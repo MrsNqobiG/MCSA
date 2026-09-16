@@ -1,7 +1,8 @@
 # MCSA — Master Build Prompt for Claude Code
 
 **Place this file at the repo root as `CLAUDE.md`. It is the constitution for this build.**
-Version 1 · 16 September 2026 · Deadline: working prototype by **tomorrow evening (17 Sept)**, competition submission 23 Sept, portal closes 25 Sept 23:59 SAST.
+Version 2 · 16 September 2026 · Deadline: working prototype by **tomorrow evening (17 Sept)**, competition submission 23 Sept, portal closes 25 Sept 23:59 SAST.
+*(v2 = v1 with factual corrections from the 16 Sep audit of the actual `/docs` and mock-up — document formats, screen counts, missing-document register, extraction outputs, AGE_POLICY decision. No [LOCKED] item changed. Diff rationale in `BUILD_LEDGER.md` L4.)*
 
 Tags used throughout:
 - **[LOCKED]** — operator decision. Never change, never reinterpret, never "improve".
@@ -31,14 +32,25 @@ Copy the project documents into `/docs` in the repo (operator does this). Preced
 1. Operator messages in the current session.
 2. This file's [LOCKED] items.
 3. `MCSA-Master-Decision-Record.docx` (decision rationale) and `MCSA_Data-Lifecycle.docx` (data, stores, POPIA, controls).
-4. `MCSA-Journey-Logic.docx` (behavioural flowcharts, NODE A1–C-series) and `MCSA_Build_and_Platform_Plan_v1.md` (architecture, WhatsApp boundary, cut list).
+4. `MCSA-Journey-Logic.docx` (behavioural flowcharts, NODE A1–C-series) and `MCSA_Build_and_Platform_Plan_v1.md` (architecture, WhatsApp boundary, cut list — **missing, §1a**).
 5. The interactive mock-up `MCSA_App_-_Offline.html` — **authoritative for layout, copy, navigation and screen behaviour**.
-6. `MCSA_Visual_System_v1.md` + `claude_MCSA_Screen_Design_System_v2.md` (heading says v3) — tokens, type, contrast. Where they disagree with the mock-up on *values*, the design docs win on tokens, the mock-up wins on layout.
+6. `MCSA_Visual_System_v1.md` + `claude_MCSA_Screen_Design_System_v2.md` (heading says v3) — tokens, type, contrast (**both missing, §1a**; interim: `docs/extracted/tokens.json` + `docs/design-canvas/`). Where they disagree with the mock-up on *values*, the design docs win on tokens, the mock-up wins on layout.
 7. Everything else in `/docs` (risk plan, sticker research, competition audit, research PDFs).
 
-Note: several `.docx` files in this project are actually plain markdown — read them with cat/grep, not a docx parser. The research `.pdf` files are ZIP archives of page scans.
+Note (corrected in v2 — v1 had this backwards): the `.docx` files are **genuine OOXML Word documents**, not markdown. Read them via the generated `docs/converted/*.md` (produced by `tools/convert-docs.mjs`; re-run after any docx change); the source `.docx` wins over its conversion. The research `.pdf` files are real PDFs but **image-only scans with no text layer** — they cannot be grepped or text-extracted; reading them is a vision/human task, listed, not silently skipped.
 
-**The mock-up is a design source, not a code source** [LOCKED]. It runs a ~3 MB in-browser compiler and bundled libraries — correct for a design file, unacceptable for men on prepaid data. Rebuild every screen natively; never ship the mock-up's runtime, its CDN references, or its bundler. Extract its template/screen definitions programmatically to derive copy and structure; do not retype from memory.
+**The mock-up is a design source, not a code source** [LOCKED]. It is a 5.17 MB self-extracting bundle (React 18.3.1 + Babel standalone + a design-canvas runtime, all inlined) — correct for a design file, unacceptable for men on prepaid data. Rebuild every screen natively; never ship the mock-up's runtime, its CDN references, or its bundler. Extract its template/screen definitions programmatically to derive copy and structure; do not retype from memory. **This extraction exists**: `tools/extract-mockup.mjs` (deterministic, dependency-free, hard-fails on drift) emits `docs/extracted/` — 40 per-screen HTML files, `tokens.json`, `crisis-lines.json`, `lexicon.json`, `lang.json`, `seed-data.json`, `screen-index.json`. Cite those paths; never quote the mock-up from memory.
+
+### 1a. Missing-documents register (v2)
+
+Three referenced documents (and one "everything else" item) **do not exist in `/docs` or anywhere on this machine** as of 16 Sep. The operator has confirmed they will supply them; until each lands, every claim sourced only to it carries `⟦NEEDS-SOURCE: awaiting <doc>⟧`, and the moment it lands it takes its place in the precedence above and wins over the interim stand-in.
+
+| Missing document | What cites it | Interim stand-in until it arrives |
+|---|---|---|
+| `MCSA_Build_and_Platform_Plan_v1.md` | WhatsApp boundary; §§1.1/1.2/1.4 (offline card, ≤3 taps, Tier-1 broadcast); the cut list; "never cut" list | The requirements as restated in this file, tagged `⟦NEEDS-SOURCE: awaiting Build Plan⟧` |
+| `MCSA_Visual_System_v1.md` | Tokens, type, contrast | `docs/extracted/tokens.json` (palette + moods extracted from the mock-up itself) |
+| `claude_MCSA_Screen_Design_System_v2.md` (heading v3) | Token values; the "crisis numbers verified 4 Sep vs SADAG" claim | Same as above; plus `docs/design-canvas/` (the exported design canvas, incl. real avatar part art). The 4 Sep verification claim is **unverifiable** until the doc arrives — treat the numbers as unverified pending the §12.4 human re-dial either way |
+| "Sticker research" | §1 item 7 | None — placeholder art is already the declared state (Appendix #7) |
 
 ## 2. Non-negotiables [LOCKED unless tagged otherwise]
 
@@ -46,7 +58,7 @@ Product and safety:
 - **Human-gated crisis path.** No AI, no ML model, no classifier anywhere on the crisis path. Screening is a clinician-built keyword/idiom **lexicon that pre-sorts only** — it never blocks a post, never makes the safety decision, and sits above a human review queue plus an always-visible human report control [DOC: MDR "what we chose instead"]. The lexicon ships as a versioned config file marked `⟦CLINICIAN-UNSIGNED⟧` [OPEN-OPERATOR].
 - **Two-axis triage** [DOC: MDR + Journey NODE A7]: Axis A = clinical severity (clinician-owned ladder; every numeric threshold is a clinician sign-off item — ship thresholds as config marked unsigned), Axis B = reachability (ops-owned). **Reachability never lowers the severity tier.** Tier 1 (imminent): immediately surface SA crisis lines with click-to-call AND broadcast a top-priority ticket to all on-call experts, first-to-claim, timeout fallback to backup [DOC: Build Plan 1.4].
 - **The help path needs no account, no data, no server** [DOC: Data-Lifecycle type 6]: crisis numbers cached on-device; help button reachable in ≤3 taps from anywhere; the offline crisis card is **≤50 KB, works with JavaScript disabled, cache-first** [DOC: Build Plan 1.1–1.2]. Never cut: 1.1, 1.2, 1.4, directory core [DOC: Build Plan].
-- **Crisis numbers**: use ONLY the values already rendered in the mock-up/design system (verified 4 Sep 2026 against SADAG's directory per Screen Design System v3). Before submission, a human re-dials them (§12). You never type a helpline number from memory.
+- **Crisis numbers**: use ONLY the values already rendered in the mock-up/design system — extracted verbatim to `docs/extracted/crisis-lines.json` (6 lines: SADAG ×2 + SADAG WhatsApp, LifeLine, Police, Ambulance); import from there, never retype. The "verified 4 Sep 2026 vs SADAG per Screen Design System v3" claim rests on a missing document (§1a) — treat all six as **unverified** until a human re-dials them (§12.4). You never type a helpline number from memory.
 - Consent (NODE A4) gates data use, **never help**. "Not now — just show me the help numbers" must always work.
 - WhatsApp channel: discovery/onboarding only; generic install link; **no join key ever** between a phone number and a PWA identity; the bot is deliberately dumb — static crisis footer on every outbound message, never engages with distress [DOC: Build Plan]. (Channel work is last and cuttable; the non-linkage rule is not.)
 - Pseudonymous identity; no real-name or social login [DOC: MDR]. Media = first-party stickers + curated emoji + named reactions (Respect, Solidarity) only; no photos/video/GIF libraries. Stickers are for members and moderators only — experts never send stickers. Rooms and rally comments take free text; DMs are earned (dmUnlocked toggle); user↔user DMs ship with their safety design or not at all [DOC: MDR].
@@ -54,7 +66,7 @@ Product and safety:
 - Clinic / assisted-admission is roadmap only. Never present it as a current capability.
 
 Visual [LOCKED]:
-- White + brown only (avatar system excepted), **one** brown scheme per Screen Design System v3; flat tonal depth — **no shadows, no blur, no gradients**; system font stack; the mock-up's copy voice (kasi English — majita, mfethu, grootman) everywhere except crisis and expert surfaces, which stay plain. Reference tokens from the design doc file — never retype hex values into components; import them from one generated tokens module whose values are diff-checked against the doc by an audit script.
+- White + brown only (avatar system excepted), **one** brown scheme per Screen Design System v3; flat tonal depth — **no shadows, no blur, no gradients**; system font stack; the mock-up's copy voice (kasi English — majita, mfethu, grootman) everywhere except crisis and expert surfaces, which stay plain. Reference tokens from one generated tokens module — never retype hex values into components. Interim token authority (until `MCSA_Visual_System_v1.md` arrives, §1a): `docs/extracted/tokens.json`, extracted from the mock-up itself; the `token-diff` audit script checks component colours ⊆ tokens module ⊆ that file, and re-targets the design doc the day it lands.
 - Ignore every generic "design quality" rule that demands depth/shadows/glass/dark-mode — the design authority is the visual system + mock-up, full stop.
 
 Architecture [DOC: Data-Lifecycle + Build Plan]:
@@ -67,11 +79,11 @@ Architecture [DOC: Data-Lifecycle + Build Plan]:
 
 Produce, then STOP for operator approval:
 1. **Stack recommendation** [CC-DECIDES → APPROVAL]. Constraints it must satisfy (do not name a stack in your reasoning until you've written the constraints): installable PWA + service worker; runs well on a 3-year-old Android in Chrome on prepaid data (app JS budget: state one, justified; the crisis card's 50 KB is separate and absolute); a backend able to enforce the store separation of §2 with SQL-level roles; hosting with a South African region (data residency for special personal information — s72 cross-border analysis is a lawyer item, so default to SA region); one language across front and back if it saves time; boring, documented, hireable. For each choice give: what it is, why, the strongest argument against it, and the fallback. Also: how the mock-up's screen definitions will be extracted.
-2. **Screen reconciliation table**: the mock-up's 36 `startScreen` keys + `checkin`/`sticker` overlays + A21 locked-DM state + `boardMode`/`dmUnlocked`/`rallyTiming` toggles, mapped to the side-panel list A0–A26 (incl. A2b), L1–L2, S1–S2, E1–E5, D1–D3, mapped to Journey NODEs. Flag any mismatch instead of resolving it silently.
+2. **Screen reconciliation table** (counts corrected in v2 against the actual file): the mock-up's **37** `startScreen` keys + `checkin`/`sticker` overlays + `boardMode`/`dmUnlocked`/`rallyTiming` toggles, mapped to the side-panel index (**39 rows**; `Screens · 40` header) and the **40** labelled markup blocks — `A21 DM locked` is markup-only, the `dmUnlocked=false` variant of A19 — mapped to Journey NODEs. Ground truth: `docs/extracted/screen-index.json`. Flag any mismatch instead of resolving it silently.
 3. **Screen × data × store matrix**: for every screen — data captured, store it lands in, POPIA hook, who can read it — derived from Data-Lifecycle types 1–10, not invented. Where the doc is silent, mark `⟦NEEDS-SOURCE⟧`.
 4. **Sign-in + recovery design** [CC-DECIDES → APPROVAL]: pseudonymous, no phone/email linkage requirement, recovery that doesn't destroy anonymity (e.g. recovery code shown once), rate-limited, sessions in httpOnly cookies. The mock-up has no sign-in screen — this is a real gap, design it explicitly.
 5. **Device storage policy** [CC-DECIDES → APPROVAL]: exactly what may persist on the phone (crisis card + numbers: yes, unencrypted, that's the point; consent state and queued check-ins: encrypted queue; anything clinical beyond the queue: default no), and what logout/deletion wipes (all caches, service-worker storage included).
-6. `AGE_POLICY` config [OPEN-OPERATOR]: `18_PLUS` or `INCLUDE_16_17`. The app refuses to start without a value; every consent and DM safeguard reads it. Do not default it.
+6. `AGE_POLICY` config — **operator decided 16 Sep 2026: `18_PLUS`** (minors' lawful basis stays an OPEN ethics/lawyer item; widening to `INCLUDE_16_17` needs counsel sign-off). Still shipped as config: the app refuses to start without a value; every consent and DM safeguard reads it.
 
 ## 4. Security baseline (front + back) — enforced by audit scripts, not intentions
 
@@ -159,7 +171,7 @@ Working deployment + repo + `BUILD_LEDGER.md` + a report: per milestone — REAL
 
 ## Appendix — known blind spots (carry these into every report)
 
-1. AGE_POLICY undecided (minors' lawful basis is an OPEN ethics/lawyer item — MDR).
+1. AGE_POLICY decided (`18_PLUS`, operator, 16 Sep) — but minors' lawful basis remains an OPEN ethics/lawyer item (MDR) if the policy ever widens.
 2. Sign-in/recovery absent from the mock-up; designed fresh at Gate 0.
 3. Mood ring: visibility-to-others + colour-only meaning unresolved [OPEN-OPERATOR].
 4. All triage thresholds, the distress lexicon, check-in scale and "Not okay" routing: clinician-unsigned config.
@@ -172,3 +184,5 @@ Working deployment + repo + `BUILD_LEDGER.md` + a report: per milestone — REAL
 11. Moderator/on-call roster is demo-configured; a real roster is an operations task.
 12. POPIA implementation here is a reasoned engineering reading, not legal advice; pen-test and PIA outstanding by design.
 13. One-day-to-prototype is aggressive; the milestone order is the defence, not a promise.
+14. Three referenced source docs are missing (§1a: Build Plan, Visual System, Screen Design System) — operator supplying; interim stand-ins are explicitly tagged and re-derive when the docs land.
+15. The image-only research PDFs have not been read by any build agent (no text layer); nothing in the build cites them yet.

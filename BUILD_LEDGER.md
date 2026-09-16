@@ -34,4 +34,20 @@ Honesty rule: audits catch what they mechanically check, nothing more.
 - Data-Lifecycle: 10 numbered data types + "Cross-cutting security" — matches inventory. ✅
 - Journey-Logic: Parts A/B/C present. Master-Decision-Record: 90 headings (step triads). Revenue-Strategy: 0 headings — expected, the source uses no Word heading styles. ✅
 **STUBBED/OPEN:** bold/italic/numbering-depth dropped by design; source .docx stays authoritative. Image-only research PDFs are NOT converted — they have no text layer; vision/human reading only.
+**COMMITS:** `bc1e3d4`
+
+## L4 · CLAUDE.md v2 — factual corrections — 16 Sep 2026
+
+**SPEC:** correct v1's verifiably false claims without touching any [LOCKED] decision. Done-check: diff reviewed against this amendment list; `git diff` shows no [LOCKED] line altered in substance.
+**AMENDMENTS (each verified this session):**
+1. §1 note: docx are real OOXML (were claimed "plain markdown"); PDFs are image-only real PDFs (were claimed "ZIP archives"). → read via `docs/converted/`.
+2. §1 mock-up paragraph: actual size 5.17 MB (was "~3 MB"); extraction toolchain + `docs/extracted/` named as the mandated mechanical bridge.
+3. New §1a missing-documents register: Build Plan / Visual System / Screen Design System / sticker research absent; operator supplying; interim stand-ins tagged; arriving docs win. Precedence items 4 & 6 annotated.
+4. §2 crisis numbers: point at `docs/extracted/crisis-lines.json`; the "verified 4 Sep vs SADAG" claim rests on a missing doc → all six numbers treated unverified until §12.4 human re-dial.
+5. §2 visual tokens: interim authority `docs/extracted/tokens.json`; `token-diff` re-targets the design doc when it lands.
+6. §3 Gate-0 item 2: 36 → **37 startScreen keys / 39 index rows / 40 markup blocks** (A21 markup-only); ground truth `screen-index.json`.
+7. §3 item 6: AGE_POLICY = `18_PLUS` recorded (operator, 16 Sep); still config-gated.
+8. Appendix: blind spot 1 updated; #14 (missing docs) and #15 (unread image-only PDFs) added.
+**AUDITS:** mechanical grep of the diff — every [LOCKED] tag position unchanged; no new digits typed anywhere (crisis numbers referenced by file path only... exception: none).
+**STUBBED/OPEN:** §1a stand-ins re-derive when the operator's docs arrive.
 **COMMITS:** (this loop's commit)

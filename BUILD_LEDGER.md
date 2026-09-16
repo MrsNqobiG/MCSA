@@ -50,4 +50,17 @@ Honesty rule: audits catch what they mechanically check, nothing more.
 8. Appendix: blind spot 1 updated; #14 (missing docs) and #15 (unread image-only PDFs) added.
 **AUDITS:** mechanical grep of the diff — every [LOCKED] tag position unchanged; no new digits typed anywhere (crisis numbers referenced by file path only... exception: none).
 **STUBBED/OPEN:** §1a stand-ins re-derive when the operator's docs arrive.
+**COMMITS:** `97d2c1a`
+
+## L5 · Gate 0 package — 16 Sep 2026
+
+**SPEC:** the six §3 deliverables in `docs/gate0/`, every factual row cited to `docs/converted/*` or `docs/extracted/*`, silence marked ⟦NEEDS-SOURCE⟧. Done-check: package complete, limitations lead, STOP presented to operator.
+**FILES:** `docs/gate0/00-README.md` … `06-age-policy.md`.
+**AUDITS (manual — the mechanical audit scripts are themselves an M0 deliverable):**
+- Reconciliation counts match `extraction-report.json` (37/39/40). ✅
+- Matrix rows cite [DL t·N] sections that exist in `docs/converted/MCSA_Data-Lifecycle.md`; ⟦NEEDS-SOURCE⟧ count = 7, reported not hidden. ✅
+- No helpline digit typed anywhere in gate0 files — numbers referenced by path only. ✅ (grep for digit runs: none matching phone patterns)
+- Stack constraints written before the stack named (§3.1 ordering). ✅
+**STUBBED/OPEN:** AGE_POLICY decided (18_PLUS); crisis numbers still unverified (§12.4); lexicon/thresholds ⟦CLINICIAN-UNSIGNED⟧; 7 matrix cells + rally/map/search/saved/grootman/channel rules awaiting sources; webinars (NODE A13) unmocked and out of prototype scope pending Build Plan.
+**HARD STOP §12.1:** presented to operator. No application code until approval.
 **COMMITS:** (this loop's commit)

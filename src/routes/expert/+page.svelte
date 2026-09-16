@@ -1,0 +1,71 @@
+<script lang="ts">
+  // E4 Expert dashboard — M1 slice: Tier-1 claim view. Expert surfaces stay plain
+  // (no kasi voice). Enhance-progressively: forms work without JS.
+  let { data, form } = $props();
+</script>
+
+<svelte:head><title>Expert dashboard</title></svelte:head>
+
+<div class="dash">
+  <h1>On-call queue</h1>
+  <p class="demo">Demo data — prototype build. Roster is demo-configured.</p>
+
+  {#if form?.message}<p class="err">{form.message}</p>{/if}
+  {#if form?.claimed === false}<p class="err">Another expert claimed this ticket first.</p>{/if}
+  {#if form?.content}
+    <div class="content">
+      <h2>Ticket content</h2>
+      <p>{form.content}</p>
+    </div>
+  {/if}
+
+  {#if data.tickets.length === 0}
+    <p class="empty">No open tickets.</p>
+  {/if}
+
+  {#each data.tickets as t (t.id)}
+    <div class="ticket" class:tier1={t.severity_tier === 1}>
+      <div class="row">
+        <span class="tier">{t.severity_tier ? `Tier ${t.severity_tier}` : 'Unassessed'}</span>
+        <span class="src">{t.source}</span>
+        <span class="status">{t.status}</span>
+      </div>
+      <div class="row meta">
+        <span>{new Date(t.created_at).toLocaleTimeString()}</span>
+        {#if t.timeout_at}<span>fallback at {new Date(t.timeout_at).toLocaleTimeString()}</span>{/if}
+      </div>
+      <div class="row">
+        <form method="POST" action="?/claim">
+          <input type="hidden" name="ticketId" value={t.id} />
+          <button>Claim</button>
+        </form>
+        <form method="POST" action="?/view" class="viewform">
+          <input type="hidden" name="ticketId" value={t.id} />
+          <input name="why" placeholder="Why do you need to view this? (logged)" required />
+          <button class="ghost">View</button>
+        </form>
+      </div>
+    </div>
+  {/each}
+</div>
+
+<style>
+  .dash { display: flex; flex-direction: column; gap: 12px; }
+  h1 { font-size: 24px; margin: 0; }
+  .demo { color: var(--line); font-size: 12px; border: 1px dashed var(--wash); border-radius: 10px; padding: 8px 10px; margin: 0; }
+  .err { color: var(--ink); background: var(--wash); border-radius: 10px; padding: 10px 12px; }
+  .empty { color: var(--muted); }
+  .ticket { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .ticket.tier1 { border: 2px solid var(--ink); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .tier { font-weight: 750; }
+  .src, .status { color: var(--muted); font-size: 13.5px; }
+  .meta { color: var(--line); font-size: 12.5px; }
+  button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: none; background: var(--ink); color: var(--white); font-weight: 700; font-size: 14px; }
+  button.ghost { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }
+  .viewform { display: flex; gap: 8px; flex: 1; }
+  .viewform input[name='why'] { flex: 1; min-height: 48px; border: 1px solid var(--wash); border-radius: 12px; padding: 0 12px; font-size: 14px; min-width: 0; }
+  .content { background: var(--white); border: 1.5px solid var(--ink); border-radius: 14px; padding: 12px 14px; }
+  .content h2 { font-size: 15px; margin: 0 0 6px; }
+  .content p { margin: 0; }
+</style>

@@ -1,0 +1,10 @@
+{
+  "name": "Men's Conference SA",
+  "short_name": "MCSA",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F0E8DE",
+  "theme_color": "#F0E8DE",
+  "description": "Majita. Real talk. Real backup.",
+  "icons": []
+}

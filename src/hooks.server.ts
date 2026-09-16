@@ -1,0 +1,42 @@
+import type { Handle } from '@sveltejs/kit';
+import { env } from './lib/server/env';
+import { getSession } from './lib/server/auth';
+import { storeConfigured } from './lib/server/db';
+import { sweepTimeouts } from './lib/server/triage';
+import { log } from './lib/server/log';
+
+// One-time server init on the first request: env gate (refuses to serve without
+// AGE_POLICY) + the Tier-1 timeout sweeper interval (no client polling).
+let initialised = false;
+function initOnce() {
+  if (initialised) return;
+  env(); // throws REFUSING TO START if AGE_POLICY / SESSION_SECRET are missing
+  if (storeConfigured('clinical')) {
+    setInterval(() => {
+      sweepTimeouts().catch(() => log.error('sweep_failed', {}));
+    }, 30_000);
+  }
+  initialised = true;
+}
+
+/**
+ * Security headers on every response (CLAUDE.md §4). CSP script-src comes from
+ * svelte.config.js (nonce-based, no unsafe-inline). Permissions-Policy denies
+ * camera/mic/geolocation outright — the app never asks for them.
+ */
+export const handle: Handle = async ({ event, resolve }) => {
+  initOnce();
+  try {
+    event.locals.session = await getSession(event.cookies.get('mcsa_session'));
+  } catch {
+    event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
+  }
+
+  const response = await resolve(event);
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('Referrer-Policy', 'no-referrer');
+  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  response.headers.set('X-Frame-Options', 'DENY');
+  return response;
+};

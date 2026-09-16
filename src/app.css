@@ -1,0 +1,31 @@
+/* Global floor: flat tonal depth — no shadows, no blur, no gradients (CLAUDE.md §2).
+   System font stack; 320px-up; visible focus; reduced motion respected. */
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--paper);
+}
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.4;
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+button {
+  font-family: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

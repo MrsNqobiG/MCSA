@@ -63,4 +63,33 @@ Honesty rule: audits catch what they mechanically check, nothing more.
 - Stack constraints written before the stack named (§3.1 ordering). ✅
 **STUBBED/OPEN:** AGE_POLICY decided (18_PLUS); crisis numbers still unverified (§12.4); lexicon/thresholds ⟦CLINICIAN-UNSIGNED⟧; 7 matrix cells + rally/map/search/saved/grootman/channel rules awaiting sources; webinars (NODE A13) unmocked and out of prototype scope pending Build Plan.
 **HARD STOP §12.1:** presented to operator. No application code until approval.
+**COMMITS:** `992e3b6`
+
+## L6 · Gate 0 passed; recovery design revised — 16 Sep 2026
+
+**SPEC:** operator approved 01 (stack) and 05 (storage incl. keep-card deviation); rejected 04's unrecoverable-account cliff. Revise 04.
+**FILES:** `docs/gate0/04-signin-recovery-design.md` (five one-time codes + optional off-by-default recovery email), `00-README.md` gate-passed note.
+**COMMITS:** (gate commit)
+
+## L7 · M0 scaffold — 16 Sep 2026
+
+**SPEC:** SvelteKit + TS app per approved stack; five-store migrations with real DB roles; generated tokens module; audit scripts; CI; env gate (AGE_POLICY refuse-to-start). Done-check: audits green on the empty app.
+**FILES:** `package.json` (deps pinned exact, 0 vulnerabilities), `svelte.config.js` (CSP: script-src 'self', frame-ancestors none), `vite.config.ts`, `src/app.html`, `src/app.css`, `src/hooks.server.ts` (security headers; lazy env gate; Tier-1 sweeper), `src/lib/server/{env,db,crypto,audit,log}.ts`, `tools/{gen-tokens,gen-crisis-card,migrate,provision-db,seed-demo}.mjs`, `db/migrations/0001–0005`, `scripts/audit/{secret-scan,token-diff,no-raw-html,log-scan,bundle-budget,store-isolation,run-all}.mjs`, `.github/workflows/ci.yml`, `.env.example`.
+**AUDITS:** secret-scan ✅ · token-diff ✅ · no-raw-html ✅ · log-scan ✅ · bundle-budget ✅ (client JS 34.9 KB gz of 300 budget) · **store-isolation SKIP — no PostgreSQL on this machine; M0 DoD is NOT met until it runs green** (CI job provides a green path once pushed).
+**STUBBED/OPEN:** manifest has no icons (installability incomplete); sessions/auth are M1-minimal (full sign-up/recovery UI = M2); per-store login users need `npm run provision:db` against a real DB.
+**COMMITS:** (this loop's commit)
+
+## L8 · M1 crisis spine — 16 Sep 2026 (PARTIAL — blocked by machine, not by code)
+
+**SPEC:** offline card, help button everywhere, A7 triage capture with lexicon pre-sort, Tier-1 broadcast/claim/fallback, expert claim view, hash-chained audit writes; Tier-1 tests + crisis-path e2e.
+**BUILT:**
+- Crisis card: `tools/gen-crisis-card.mjs` → `static/help/index.html` — **4,911 bytes** (budget 51,200), ZERO `<script>`, numbers+copy generated from `docs/extracted/` (never typed), freshness rings, 3-language headline. Served at `/help`.
+- Help button: layout-level plain `<a>` on every screen (incl. error pages), ≥48dp, SSR — works with JS disabled. `/crisis` (A7, verbatim copy) → `/help`. 2 taps from anywhere; 3rd tap dials.
+- Service worker: precaches `/help` at install (install fails loudly if the card won't cache); cache-first card; explicit fetch timeouts; `navigator.onLine` never consulted.
+- Triage: `src/lib/server/triage.ts` — lexicon pre-sort (config `⟦CLINICIAN-UNSIGNED⟧`), tier assignment from `config/triage.v0.json` (all values unsigned placeholders), ticket creation with app-side AES-256-GCM field encryption, Tier-1 broadcast events, atomic first-to-claim, timeout→fallback sweep (server-side interval, no client polling).
+- Expert claim view `/expert` (E4 slice): server-side role check, metadata-only list, claim action, view action behind a REQUIRED justification ("why") that is audit-logged (NODE C1).
+- API `/api/crisis/tickets`: zod-validated, NO rate limiter by design (fail-open), every failure answers with `helpUrl: '/help'`.
+- Tests written: `tests/tier1/crisis-spine.test.ts` (spine end-to-end + tamper-detection incl. trigger-bypass tampering), `tests/e2e/crisis-path.spec.ts` (≤3 taps from every screen, ≤50 KB, JS-off, 320px, offline leg that refuses to pass vacuously in dev).
+**NOT VERIFIED — machine constraint, reported honestly:** the host has 0.3 GB free RAM / commit charge 29.8 of 30.6 GB. `vite build` (Rolldown), `vitest`, and `playwright install` all die on memory allocation. The client bundle from the one build that got furthest passes bundle-budget; the full build, all tests, and the SW offline leg have NOT run. No PostgreSQL/Docker exists on the machine, so the DB-backed Tier-1 tests and store-isolation cannot run locally at all. **M1 is not closable until these run** — CI (`.github/workflows/ci.yml`) runs every one of them against a real Postgres 16 service.
+**STUBBED:** demo roster via `tools/seed-demo.mjs` (Appendix #11); sign-in rate limit is per-process (real limiter = M2); reachability Axis B captured but not yet fed by anything.
 **COMMITS:** (this loop's commit)

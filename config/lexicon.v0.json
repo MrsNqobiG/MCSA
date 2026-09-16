@@ -1,0 +1,16 @@
+{
+  "version": "v0",
+  "status": "CLINICIAN-UNSIGNED",
+  "note": "Extracted verbatim from the mock-up (docs/extracted/lexicon.json). Pre-sorts ONLY — never blocks a post, never makes the safety decision (CLAUDE.md sec 2). A clinician must replace/sign this before launch.",
+  "phrases": [
+    "give up",
+    "tired of",
+    "alone",
+    "no point",
+    "end it",
+    "can’t do this",
+    "can't do this",
+    "hurting",
+    "done with"
+  ]
+}

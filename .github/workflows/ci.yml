@@ -1,0 +1,41 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  build-audit-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mcsa_owner
+          POSTGRES_PASSWORD: ci-owner-pass
+          POSTGRES_DB: mcsa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      AGE_POLICY: 18_PLUS
+      SESSION_SECRET: ci-session-secret-32-chars-minimum-x
+      CLINICAL_FIELD_KEY: 6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a
+      PG_URL_OWNER: postgres://mcsa_owner:ci-owner-pass@localhost:5432/mcsa
+      PG_URL_OPERATIONAL: postgres://mcsa_op:ci-op-pass@localhost:5432/mcsa
+      PG_URL_CLINICAL: postgres://mcsa_cl:ci-cl-pass@localhost:5432/mcsa
+      PG_URL_ANALYTICS: postgres://mcsa_an:ci-an-pass@localhost:5432/mcsa
+      PG_URL_AUDIT: postgres://mcsa_au:ci-au-pass@localhost:5432/mcsa
+      PG_URL_CHANNEL: postgres://mcsa_ch:ci-ch-pass@localhost:5432/mcsa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run migrate
+      - run: npm run provision:db
+      - run: npm run gen
+      - run: npm run build
+      - run: node scripts/audit/run-all.mjs
+      - run: npx vitest run
+      - name: e2e (crisis path)
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test

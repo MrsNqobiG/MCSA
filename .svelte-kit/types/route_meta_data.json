@@ -1,0 +1,14 @@
+{
+	"/": [],
+	"/api/crisis/tickets": [
+		"src/routes/api/crisis/tickets/+server.ts"
+	],
+	"/crisis": [],
+	"/expert": [
+		"src/routes/expert/+page.server.ts"
+	],
+	"/home": [],
+	"/signin": [
+		"src/routes/signin/+page.server.ts"
+	]
+}

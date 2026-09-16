@@ -1,30 +1,30 @@
-# SESSION_STATE — updated 16 Sep 2026 (session 1: audit, optimise, plan → Gate 0)
+# SESSION_STATE — updated 16 Sep 2026 (session 2: Gate 0 passed → M0 + M1 built, verification blocked by the machine)
 
 ## What works (with evidence)
 
-- **Repo** at `C:\Users\nqobi\Projects\MCSA` (git, `main`), 5 commits: baseline → supplementary docs → toolchain → CLAUDE.md v2 → Gate 0 package.
-- **`tools/extract-mockup.mjs`**: deterministic (two runs `diff -r` clean), asserts 40 screens / 6 crisis lines / 12 token colours / 9 lexicon phrases / 3×5 lang strings; output in `docs/extracted/`.
-- **`tools/convert-docs.mjs`**: 7/7 docx → `docs/converted/*.md`; headings spot-checked against the independent audit inventory.
-- **CLAUDE.md v2**: factual corrections only (formats, sizes, counts, §1a missing-docs register, AGE_POLICY record); no [LOCKED] decision changed — verified via `git diff` review, ledger L4.
-- **Gate 0 package** complete in `docs/gate0/` (six deliverables, limitations first).
+- **Gate 0 PASSED** (operator): stack approved; storage approved incl. keep-card-after-logout; recovery revised (5 one-time codes + optional off-by-default email); AGE_POLICY=18_PLUS.
+- **M0 scaffold**: SvelteKit+TS app, deps pinned (0 vulnerabilities); 5 migrations (schemas, NOLOGIN group roles, grants, hash-chained append-only audit log with verify_chain()); tools: migrate/provision-db/seed-demo/gen-tokens/gen-crisis-card; env gate refuses to start without AGE_POLICY (verified: it fired during the first build).
+- **Audits**: secret-scan / token-diff / no-raw-html / log-scan / bundle-budget all PASS locally (client JS 34.9 KB gz). `store-isolation` SKIPs — no local DB.
+- **M1 crisis spine code complete**: crisis card 4,911 B zero-JS at `/help` (generated from extraction, never typed); help button on every screen incl. error pages; `/crisis` A7 verbatim; SW cache-first card; triage/broadcast/claim/fallback with field-level AES-256-GCM; `/expert` claim view with logged justification checkpoint; fail-open ticket API. Tier-1 + e2e tests written.
+- **CI** (`.github/workflows/ci.yml`): full pipeline incl. Postgres 16 service — migrate → provision → audits → vitest (Tier-1) → playwright (crisis-path). This is the fastest green path.
 
-## What failed / was corrected along the way
+## What failed / is blocked (machine, not code)
 
-- v1 constitution's claims that docx were markdown and PDFs were ZIPs were false (both verified by magic bytes) — corrected in v2, conversion toolchain added instead.
-- First extraction run: `PEOPLE` didn't evaluate (referenced `M`) — fixed by passing the extracted moods into the sandbox; `expertList` is actually `const EXPERTS`.
+- Host RAM exhausted: 0.3 GB free, commit 29.8/30.6 GB. `vite build`, `vitest`, `playwright install` all die on memory allocation (three retries + slimmed config attempted). Culprits: many Opera/app processes; nothing safe for the agent to kill.
+- No PostgreSQL or Docker installed → store-isolation audit and all Tier-1 DB tests cannot run locally.
+- Consequence: **M0 DoD (store-isolation green) and M1 DoD (Tier-1 + crisis-path green) are NOT met yet.** Code is written and committed; verification is the gap. Do not claim these milestones.
 
-## What's next (blocked on operator)
+## What unblocks it (operator)
 
-1. **HARD STOP §12.1** — operator approves/edits `docs/gate0/` (esp. 01 stack, 04 sign-in, 05 storage). Then: M0 scaffold (five schemas as migrations with real DB roles, tokens module, `scripts/audit/*`, CI, empty-app `store-isolation` + `secret-scan` green) → M1 crisis spine.
-2. Operator drops the three missing docs into `docs/` when found (§1a register lists what re-derives).
-3. §12.4 human re-dial of the six crisis numbers before submission.
+1. Free RAM (close Opera windows/WhatsApp or reboot), then: `npm run build && node scripts/audit/run-all.mjs && npx playwright install chromium && npx playwright test`.
+2. PostgreSQL: install PG16 or Docker Desktop, OR push to GitHub and let CI run everything against its Postgres service, OR approve download of the official portable PG16 binaries (~350 MB zip, enterprisedb.com) for a no-install local instance.
+3. Still outstanding from before: the 3 missing docs; §12.4 human re-dial of the 6 crisis numbers.
 
-## Open questions for the operator
+## Next build work (after verification or in parallel)
 
-- 05 storage policy proposes keeping the (zero-personal-data) crisis card cached after logout — literal §3.5 would wipe it. Approve deviation or literal wipe?
-- Webinars (NODE A13) have no mock-up screen: out of prototype scope unless said otherwise.
-- Orphaned-account deletion claims (lost passphrase + recovery code): operator policy needed (04 §Recovery).
+- M2: sign-up + recovery-codes UI, consent screens A2/A2b from extracted copy, consent records + withdrawal propagation, S1/S2 privacy centre, s23/s24 endpoints, real rate limiter, `consent-gate` + `popia-endpoints` audits.
+- Manifest icons (installability), axe smoke per screen, screen-parity audit.
 
 ## Ledger position
 
-`BUILD_LEDGER.md` through **L5**. No application code exists; no STRUCTURAL failures.
+`BUILD_LEDGER.md` through **L8**. L7/L8 carry explicit NOT-VERIFIED flags.

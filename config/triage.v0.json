@@ -1,0 +1,18 @@
+{
+  "version": "v0",
+  "status": "CLINICIAN-UNSIGNED",
+  "note": "Two-axis triage config (NODE A7). EVERY value here is a placeholder pending clinician sign-off — the mechanism is real, the numbers are not. Reachability (Axis B) never lowers the severity tier (Axis A).",
+  "tiers": {
+    "1": { "label": "imminent", "action": "surface_lines_and_broadcast" },
+    "2": { "label": "urgent", "action": "human_queue_priority" },
+    "3": { "label": "concern", "action": "human_queue" }
+  },
+  "sourceDefaults": {
+    "help_not_safe": 1,
+    "help_other_danger": 1,
+    "checkin_heavy": 2,
+    "composer_lexicon_match": 2
+  },
+  "tier1TimeoutSeconds": 120,
+  "backupRosterOnTimeout": true
+}

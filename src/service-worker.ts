@@ -1,0 +1,93 @@
+/// <reference types="@sveltejs/kit" />
+/// <reference lib="webworker" />
+import { build, files, version } from '$service-worker';
+
+declare const self: ServiceWorkerGlobalScope;
+
+/**
+ * Cache-first crisis card, cached app shell (CLAUDE.md §2, Gate 0.5).
+ * /help is precached at install and ALWAYS served cache-first — never trust
+ * navigator.onLine, never let a network error stand between a man and the numbers.
+ */
+const SHELL = `mcsa-shell-${version}`;
+const HELP = 'mcsa-help-v1'; // stable across releases; refreshed in the background
+const HELP_URL = '/help';
+
+const shellAssets = [...build, ...files];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    (async () => {
+      const help = await caches.open(HELP);
+      await help.add(HELP_URL); // the card MUST cache or install fails loudly
+      const shell = await caches.open(SHELL);
+      await shell.addAll(shellAssets);
+      await self.skipWaiting();
+    })()
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const key of await caches.keys()) {
+        if (key !== SHELL && key !== HELP) await caches.delete(key);
+      }
+      await self.clients.claim();
+    })()
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== location.origin) return;
+
+  // Crisis card: cache-first, refresh in background. On ANY doubt, the cache answers.
+  if (url.pathname === HELP_URL || url.pathname === `${HELP_URL}/`) {
+    event.respondWith(
+      (async () => {
+        const cached = await caches.match(HELP_URL);
+        const refresh = fetch(event.request)
+          .then(async (res) => {
+            if (res.ok) (await caches.open(HELP)).put(HELP_URL, res.clone());
+            return res;
+          })
+          .catch(() => undefined);
+        if (cached) {
+          void refresh;
+          return cached;
+        }
+        const fresh = await refresh;
+        if (fresh) return fresh;
+        return new Response('Offline and the help card is not cached yet. Dial 10111 in an emergency.', {
+          status: 503,
+          headers: { 'content-type': 'text/plain' }
+        });
+      })()
+    );
+    return;
+  }
+
+  // Built assets: cache-first (immutable by version). Pages: network with timeout,
+  // falling back to cache, falling back to the crisis card for navigations.
+  if (shellAssets.includes(url.pathname)) {
+    event.respondWith(caches.match(url.pathname).then((r) => r ?? fetch(event.request)));
+    return;
+  }
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      (async () => {
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 6000); // explicit timeout, always
+          const res = await fetch(event.request, { signal: ctrl.signal });
+          clearTimeout(t);
+          return res;
+        } catch {
+          const cached = await caches.match(event.request);
+          return cached ?? (await caches.match(HELP_URL)) ?? Response.error();
+        }
+      })()
+    );
+  }
+});

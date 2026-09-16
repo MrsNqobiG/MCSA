@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<style>
+body{margin:0;background:#EDE8E0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#2B1D14;-webkit-font-smoothing:antialiased}
+a{color:#6F5340}a:hover{color:#2B1D14}
+*{box-sizing:border-box}
+</style>
+</helmet>
+<div style="padding:48px 56px 80px;display:flex;flex-direction:column;gap:56px;width:max-content">
+  <div style="display:flex;align-items:baseline;gap:18px">
+    <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8A6A50;font-weight:700">Men's Conference SA · iPhone</div>
+    <div style="font-size:28px;font-weight:700;letter-spacing:-.02em">Screen collection · 30 screens</div>
+    <a href="MCSA App.dc.html" style="font-size:13px;font-weight:600;margin-left:auto">Open the tappable prototype ›</a>
+  </div>
+  <sc-for list="{{ groups }}" as="g" hint-placeholder-count="6">
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;align-items:baseline;gap:12px;border-bottom:1px solid #DCC9B2;padding-bottom:10px"><div style="font-size:18px;font-weight:700;letter-spacing:-.01em">{{ g.title }}</div><div style="font-size:13px;color:#6F5340">{{ g.sub }}</div></div>
+      <div style="display:flex;gap:28px">
+        <sc-for list="{{ g.screens }}" as="sc" hint-placeholder-count="5">
+          <div style="display:flex;flex-direction:column;gap:10px;width:402px">
+            <div style="display:flex;gap:10px;align-items:baseline"><span style="font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#8A6A50">{{ sc.code }}</span><span style="font-size:14px;font-weight:600">{{ sc.label }}</span></div>
+            <dc-import name="MCSA App" start-screen="{{ sc.id }}" start-overlay="{{ sc.overlay }}" dm-unlocked="{{ sc.dmUnlocked }}" board-mode="{{ true }}" hint-size="402px,874px" style="width:402px;height:874px"></dc-import>
+            <div style="font-size:12px;color:#6F5340;line-height:1.45;text-wrap:pretty">{{ sc.note }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const S = (code, id, label, note, extra={}) => ({ code, id, label, note, overlay:'', dmUnlocked:true, ...extra });
+    return { groups: [
+      { title:'First run', sub:'Landing → role → POPIA consent → extras → avatar', screens:[
+        S('A0','landing','Landing','Faces first, brand second. Help is reachable before any account exists.'),
+        S('A1','role','Role fork','Member and professional paths split here; both pass through POPIA.'),
+        S('A2','popia','Informed consent (POPIA)','Plain-language notice, three explicit ticks incl. s.27 health data.'),
+        S('A2b','consent','Your data, your call','Four optional switches. Off never closes the help pathway.'),
+        S('A3','avatar','Avatar builder','Real part sheet, tap to select; static preview until parts are drawn as layers. Mood colour = ring.'),
+      ]},
+      { title:'Majita feed', sub:'Home, check-in, composer, reactions', screens:[
+        S('A4','home','Majita feed','Pinned check-in, Learn strip, unranked feed. Respect / Solidarity named and large.'),
+        S('A9','home','Daily check-in','Five moods; recolours your avatar app-wide.',{overlay:'checkin'}),
+        S('A5','composer','Composer + routing','Feeling, room, visibility, optional rally request. Lexicon routing card appears on heavy words.'),
+        S('A6','home','Sticker picker','Closed bank, seven categories, no search.',{overlay:'sticker'}),
+        S('A26','notifs','Notifications','Batched daily; filters; unread dots in accent.'),
+      ]},
+      { title:'Rooms & rally', sub:'Discovery, room, rally moment, map', screens:[
+        S('A11','rooms','Room discovery','Busier rooms carry more faces; no counts. Search + Start a room.'),
+        S('A10','room','Room','Feed / Members / Resources. Free text lives here.'),
+        S('A12','rally','Majita rally','Words open under one post; experts and grootmen first, peers reviewed.'),
+        S('A13','map','Majita across SA','Real outline, province-level dots only.'),
+      ]},
+      { title:'Help', sub:'Never more than one tap away', screens:[
+        S('A7','crisis','Crisis routing','Four big choices, no colour, no clutter.'),
+        S('A8','help','Help','Numbers with freshness rings; works without account or signal.'),
+      ]},
+      { title:'You', sub:'Profile, inbox, grootman, learn, settings', screens:[
+        S('A14','profile','Profile','Handle, streak, rooms, grootman, map, learn, data, settings.'),
+        S('A19','dms','Inbox','Search + filters; only majita you have talked with.'),
+        S('A21','dms','Inbox · locked','Before the room threshold is met.',{dmUnlocked:false}),
+        S('A20','dm','Conversation','Routing card also fires here, privately.'),
+        S('A25','bigbro','My grootman','One mentor, supervised; last message and call marks.'),
+        S('L1','learn','Learn','Expert-written tracks, three minutes, no scores.'),
+        S('L2','lesson','Lesson','One step per screen with a Try tonight card.'),
+        S('S1','settings','Settings','Language, privacy, notifications, help.'),
+        S('S2','privacy','Privacy centre','Same switches as day one, plus download / block / delete.'),
+      ]},
+      { title:'Professional & moderator', sub:'Verification flow and the two ops surfaces (wash background)', screens:[
+        S('E1','pro1','Professional onboarding','Profession, years, registration, languages.'),
+        S('E2','pro2','Verify credentials','Three documents, hand-reviewed, then deleted.'),
+        S('E3','pro3','Verification status','Timeline; read-only access meanwhile.'),
+        S('E4','expert','Expert dashboard','Rally queue sized by wait, no triage colours.'),
+        S('D2','mod','Moderator','Reports + rally requests. Reactive only.'),
+      ]},
+    ] };
+  }
+}
+</script>
+</body>
+</html>

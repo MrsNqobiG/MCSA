@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#EDE8E0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#2B1D14;-webkit-font-smoothing:antialiased}
+a{color:#6F5340}a:hover{color:#2B1D14}
+*{box-sizing:border-box}
+input,textarea{font-family:inherit}
+[data-om-starter] *{scrollbar-width:none}
+[data-om-starter] *::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;gap:36px;padding:{{ wrapPad }};align-items:flex-start;justify-content:center;min-height:{{ wrapMinH }}">
+
+<!-- Left: brief -->
+<sc-if value="{{ showPanels }}" hint-placeholder-val="{{ true }}">
+<div style="flex:1 1 260px;max-width:320px;display:flex;flex-direction:column;gap:22px;font-size:13px;line-height:1.5;color:#6F5340">
+  <div>
+    <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8A6A50;margin-bottom:6px">Men's Conference SA · iPhone</div>
+    <div style="font-size:22px;font-weight:700;color:#2B1D14;line-height:1.2;letter-spacing:-.01em">Tappable prototype, v4 — audited against the boards</div>
+  </div>
+  <div>
+    <div style="font-weight:600;color:#2B1D14;margin-bottom:4px">What I assumed</div>
+    <div>Tokens from the doc, verbatim. Flat throughout — no shadows, blur or gradients; depth is white → paper → wash. Avatars cropped from the avatar sheet; mood shows as a colour ring on every avatar because the illustrated backgrounds are baked in.</div>
+  </div>
+  <div>
+    <div style="font-weight:600;color:#2B1D14;margin-bottom:4px">Where the boards and the doc disagree</div>
+    <div style="margin-bottom:14px">Board shows member counts, a reputation score and For-you tabs; the doc says no counts, no ranking, no scores — I followed the doc. Board's centre + tab became a header button so Help keeps the fifth slot. Role fork now leads into a POPIA informed-consent form (s.11, s.18, s.27 explicit consent for health data) before the granular switches. Board 4 (ops consoles) is desktop work, not in the phone.</div>
+    <div style="font-weight:600;color:#2B1D14;margin-bottom:4px">Design reasoning</div>
+    <div>Help is a fixed fifth tab — the exit sign in the nav, outlined in ink, never coloured. Respect and Solidarity are named, large, and show the majita who gave them; emoji sit beneath, small. Rooms take free text; rally comments too, gated by the timing tweak; everything else answers with stickers. A rally now also happens on request — by the poster when posting, or by any reader when reacting — and a moderator opens or declines it. The avatar builder shows the real part sheet — tap any tile to select it; the preview stays static until parts exist as layers.</div>
+  </div>
+  <div>
+    <div style="font-weight:600;color:#2B1D14;margin-bottom:4px">Try</div>
+    <div>Check in on Majita to recolour your avatar app-wide · type "tired of" in the composer to see the routing card · tap Respect · open Zakes' post for the rally · build an avatar from the real part sheet · flip the DM tweak.</div>
+  </div>
+  <div style="font-size:12px;color:#8A6A50">Copy voice: kasi English — majita, mfethu, grootman, sharp — warm, never performative. Crisis and expert copy stays plain. Avatar parts are the real sheet; the composed preview is a placeholder until parts are drawn as layers. Stickers are placeholders. isiXhosa/isiZulu strings are unreviewed. Map outline is real geometry (Natural Earth); dots are province-level only.</div>
+</div>
+</sc-if>
+
+<!-- Phone -->
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" width="{{ 402 }}" height="{{ 874 }}" hint-size="402px,874px">
+<div style="position:relative;height:100%;background:#fff;color:#2B1D14;font-size:15px;line-height:1.4;overflow:hidden">
+
+<!-- A0 LANDING -->
+<sc-if value="{{ is.landing }}" hint-placeholder-val="{{ true }}">
+<div data-screen-label="A0 Landing" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#F0E8DE">
+  <div style="padding:66px 22px 0;display:flex;align-items:center;gap:10px">
+    <svg width="30" height="34" viewBox="0 0 30 34" fill="none" stroke="#2B1D14" stroke-width="1.8" stroke-linejoin="round"><path d="M15 2l12 4v10c0 8-5.5 13.5-12 16C8.5 29.5 3 24 3 16V6z"></path><path d="M15 9v14M9.5 14.5h11" stroke-linecap="round"></path></svg>
+    <div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#2B1D14;font-weight:700;line-height:1.2">Men's Conference<br />South Africa</div>
+  </div>
+  <div style="padding:16px 22px 0;display:flex;flex-direction:column;gap:8px">
+    <sc-for list="{{ wallRows }}" as="row" hint-placeholder-count="4">
+      <div style="display:flex;justify-content:center;align-items:center;gap:8px">
+        <sc-for list="{{ row.faces }}" as="w" hint-placeholder-count="6">
+          <div style="width:{{ w.size }};height:{{ w.size }};border-radius:50%;padding:3px;background:{{ w.ring }};flex-shrink:0"><img src="{{ w.av }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block;background:#F6F1EA" /></div>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div>
+  <div style="flex:1;padding:22px 28px 0;display:flex;flex-direction:column;justify-content:center;gap:10px">
+    <div style="font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.02em;text-wrap:pretty">{{ t.headline }}</div>
+    <div style="font-size:17px;color:#6F5340;text-wrap:pretty">{{ t.tag }}</div>
+  </div>
+  <div style="padding:0 22px 44px;display:flex;flex-direction:column;gap:10px">
+    <button onClick="{{ goRole }}" style="height:54px;border:0;border-radius:14px;background:#2B1D14;color:#fff;font-size:17px;font-weight:600;cursor:pointer">{{ t.enter }}</button>
+    <button onClick="{{ goHelp }}" style="height:48px;border:1.5px solid #2B1D14;border-radius:14px;background:transparent;color:#2B1D14;font-size:16px;font-weight:500;cursor:pointer">{{ t.need }}</button>
+    <div style="display:flex;justify-content:center;gap:4px;margin-top:6px">
+      <sc-for list="{{ langs }}" as="l" hint-placeholder-count="3">
+        <button onClick="{{ l.pick }}" style="height:30px;padding:0 12px;border-radius:15px;border:1px solid {{ l.border }};background:{{ l.bg }};color:{{ l.fg }};font-size:12px;font-weight:600;cursor:pointer">{{ l.label }}</button>
+      </sc-for>
+    </div>
+    <div style="text-align:center;font-size:12px;color:#6F5340;margin-top:2px">Help is always one tap away — no account needed.</div>
+  </div>
+</div>
+</sc-if>
+
+<!-- A1 ROLE FORK -->
+<sc-if value="{{ is.role }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A1 Role fork" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:72px 22px 44px;gap:22px">
+  <div>
+    <div style="font-size:28px;font-weight:700;letter-spacing:-.02em">Hola, mfethu.</div>
+    <div style="font-size:17px;color:#6F5340;margin-top:4px">What brings you here?</div>
+  </div>
+  <button onClick="{{ goPopiaMember }}" style="display:flex;align-items:center;gap:16px;padding:18px;border:0;border-radius:18px;background:#F0E8DE;text-align:left;cursor:pointer;color:#2B1D14">
+    <img src="avatars/a1.png" alt="" style="width:64px;height:64px;border-radius:50%" />
+    <div style="flex:1"><div style="font-size:17px;font-weight:600">I'm here for the majita</div><div style="font-size:14px;color:#6F5340;margin-top:2px">Join the rooms. Talk. Listen.</div></div>
+  </button>
+  <button onClick="{{ goPopiaPro }}" style="display:flex;align-items:center;gap:16px;padding:18px;border:0;border-radius:18px;background:#F0E8DE;text-align:left;cursor:pointer;color:#2B1D14">
+    <img src="avatars/a6.png" alt="" style="width:64px;height:64px;border-radius:50%" />
+    <div style="flex:1"><div style="font-size:17px;font-weight:600">I'm a professional</div><div style="font-size:14px;color:#6F5340;margin-top:2px">Offer time and expertise. We verify by hand before you meet any of the guys.</div></div>
+  </button>
+  <div style="margin-top:auto;font-size:13px;color:#8A6A50;text-align:center">You can change this later.</div>
+</div>
+</sc-if>
+
+<!-- A2 INFORMED CONSENT (POPIA) -->
+<sc-if value="{{ is.popia }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A2 Informed consent (POPIA)" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fff">
+  <div style="padding:64px 22px 10px">
+    <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8A6A50;font-weight:700">Informed consent · POPIA</div>
+    <div style="font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:4px">Before you come in, read this.</div>
+    <div style="font-size:14px;color:#6F5340;margin-top:4px;line-height:1.45">Plain language, on purpose. Nothing you agree to here can be used against you.</div>
+  </div>
+  <div style="flex:1;overflow:auto;padding:4px 22px 16px;display:flex;flex-direction:column;gap:14px">
+    <sc-for list="{{ popiaSections }}" as="ps" hint-placeholder-count="6">
+      <div style="padding:14px 16px;border-radius:14px;background:#F0E8DE">
+        <div style="font-size:14px;font-weight:700">{{ ps.title }}</div>
+        <div style="font-size:14px;color:#2B1D14;line-height:1.45;margin-top:4px;text-wrap:pretty">{{ ps.body }}</div>
+      </div>
+    </sc-for>
+    <div style="font-size:12px;color:#8A6A50;line-height:1.45">Responsible party: Men's Conference SA NPC. Information Officer: privacy@mcsa.org.za. You can complain to the Information Regulator (South Africa) at any time. Full notice, all three languages, at mcsa.org.za/privacy.</div>
+    <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px">
+      <sc-for list="{{ popiaChecks }}" as="pc" hint-placeholder-count="3">
+        <button onClick="{{ pc.toggle }}" style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:14px;border:1.5px solid {{ pc.border }};background:{{ pc.bg }};text-align:left;cursor:pointer;color:#2B1D14">
+          <div style="width:24px;height:24px;border-radius:7px;border:2px solid #2B1D14;background:{{ pc.boxBg }};display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></div>
+          <div style="font-size:14px;line-height:1.4">{{ pc.label }}</div>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+  <div style="padding:10px 22px 44px;display:flex;flex-direction:column;gap:8px;border-top:1px solid #F0E8DE;background:#fff">
+    <button onClick="{{ popiaContinue }}" style="height:54px;border:0;border-radius:14px;background:{{ popiaBg }};color:{{ popiaFg }};font-size:17px;font-weight:600;cursor:pointer">{{ popiaCta }}</button>
+    <button onClick="{{ goHelp }}" style="border:0;background:transparent;color:#6F5340;font-size:13px;font-weight:600;cursor:pointer;padding:4px">Not now — just show me the help numbers</button>
+  </div>
+</div>
+</sc-if>
+
+<!-- A2b GRANULAR CONSENT -->
+<sc-if value="{{ is.consent }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A2b Your data, your call" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:72px 22px 44px;gap:18px">
+  <div>
+    <div style="font-size:28px;font-weight:700;letter-spacing:-.02em">Your data. Your call.</div>
+    <div style="font-size:16px;color:#6F5340;margin-top:4px">You said yes to the basics. These four are extra, and each one is yours to switch.</div>
+  </div>
+  <div style="display:flex;flex-direction:column;border-radius:18px;background:#F0E8DE;overflow:hidden">
+    <sc-for list="{{ consents }}" as="c" hint-placeholder-count="4">
+      <button onClick="{{ c.toggle }}" style="display:flex;align-items:center;gap:14px;padding:16px 18px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14">
+        <div style="width:34px;height:34px;border-radius:10px;border:1.5px solid #8A6A50;display:flex;align-items:center;justify-content:center;font-size:14px;color:#6F5340;font-weight:700">{{ c.glyph }}</div>
+        <div style="flex:1"><div style="font-size:16px;font-weight:600">{{ c.title }}</div><div style="font-size:13px;color:#6F5340">{{ c.sub }}</div></div>
+        <div style="width:48px;height:28px;border-radius:14px;background:{{ c.trackBg }};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{{ c.knobLeft }};width:22px;height:22px;border-radius:50%;background:#fff"></div></div>
+      </button>
+    </sc-for>
+  </div>
+  <div style="font-size:14px;color:#6F5340;line-height:1.45">Turning everything off never closes the help pathway. <a href="#" style="color:#2B1D14;font-weight:600">What each one means</a></div>
+  <button onClick="{{ goAvatar }}" style="margin-top:auto;height:54px;border:0;border-radius:14px;background:#2B1D14;color:#fff;font-size:17px;font-weight:600;cursor:pointer">Sharp. Let's set you up</button>
+</div>
+</sc-if>
+
+<!-- A3 AVATAR BUILDER -->
+<sc-if value="{{ is.avatar }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A3 Avatar builder" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#F0E8DE">
+  <div style="padding:64px 22px 0;display:flex;align-items:baseline;justify-content:space-between">
+    <div style="font-size:22px;font-weight:700;letter-spacing:-.02em">Make him look like you, bra.</div>
+    <button onClick="{{ goHome }}" style="border:0;background:transparent;color:#6F5340;font-size:15px;font-weight:600;cursor:pointer;padding:0">Skip</button>
+  </div>
+  <div style="display:flex;justify-content:center;padding:22px 0 14px">
+    <div style="width:196px;height:196px;border-radius:50%;padding:6px;background:{{ mood.color }}"><img src="avatars/hero.png" alt="" style="width:100%;height:100%;border-radius:50%;display:block" /></div>
+  </div>
+  <div style="display:flex;justify-content:center;gap:8px;padding:0 22px">
+    <sc-for list="{{ moods }}" as="m" hint-placeholder-count="5">
+      <button onClick="{{ m.pick }}" style="width:34px;height:34px;border-radius:50%;background:{{ m.color }};border:3px solid {{ m.ring }};cursor:pointer;padding:0"></button>
+    </sc-for>
+  </div>
+  <div style="text-align:center;font-size:13px;color:#8A6A50;margin-top:8px">Today's colour. It changes every time you check in.</div>
+  <div style="flex:1;margin-top:16px;background:#fff;border-radius:24px 24px 0 0;display:flex;flex-direction:column;overflow:hidden">
+    <div style="display:flex;gap:6px;padding:14px 16px 8px;overflow-x:auto">
+      <sc-for list="{{ avCats }}" as="c" hint-placeholder-count="6">
+        <button onClick="{{ c.pick }}" style="height:34px;padding:0 14px;border-radius:17px;border:0;background:{{ c.bg }};color:{{ c.fg }};font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer">{{ c.label }}</button>
+      </sc-for>
+    </div>
+    <div style="flex:1;overflow:auto;padding:6px 16px 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-content:start">
+      <sc-for list="{{ avOptions }}" as="o" hint-placeholder-count="12">
+        <button onClick="{{ o.pick }}" style="display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:transparent;padding:0;cursor:pointer;color:#2B1D14">
+          <div style="width:100%;aspect-ratio:1;border-radius:14px;border:2px solid {{ o.border }};background:{{ o.bg }};overflow:hidden;display:flex;align-items:center;justify-content:center">
+            <sc-if value="{{ o.isColor }}" hint-placeholder-val="{{ false }}"><div style="width:58%;height:58%;border-radius:50%;background:{{ o.color }}"></div></sc-if>
+            <sc-if value="{{ o.isImg }}" hint-placeholder-val="{{ true }}"><img src="{{ o.src }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.08)" /></sc-if>
+          </div>
+          <span style="font-size:10px;font-weight:600;color:{{ o.fg }};line-height:1.1;text-align:center">{{ o.label }}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="padding:10px 16px 44px;background:#fff">
+      <button onClick="{{ goHome }}" style="width:100%;height:54px;border:0;border-radius:14px;background:#2B1D14;color:#fff;font-size:17px;font-weight:600;cursor:pointer">Sharp, that's me</button>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- A4 HOME FEED -->
+<sc-if value="{{ is.home }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A4 Home feed" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 20px 10px;display:flex;align-items:center;justify-content:space-between">
+    <div><div style="font-size:28px;font-weight:700;letter-spacing:-.02em">Majita</div><div style="font-size:13px;color:#8A6A50;margin-top:-2px">{{ homeSub }}</div></div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <button onClick="{{ goNotifs }}" style="width:40px;height:40px;border-radius:50%;border:1.5px solid #8A6A50;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;color:#2B1D14"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></button>
+      <button onClick="{{ goComposer }}" style="width:40px;height:40px;border-radius:50%;border:0;background:#2B1D14;color:#fff;font-size:24px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 2px">+</button>
+    </div>
+  </div>
+  <div style="flex:1;overflow:auto;padding:0 0 90px">
+    <!-- own pinned -->
+    <button onClick="{{ openCheckin }}" style="margin:4px 16px 8px;width:calc(100% - 32px);display:flex;align-items:center;gap:14px;padding:14px 16px;border:0;border-radius:18px;background:#F0E8DE;text-align:left;cursor:pointer;color:#2B1D14">
+      <div style="width:52px;height:52px;border-radius:50%;padding:3px;background:{{ mood.color }};flex-shrink:0"><img src="avatars/hero.png" alt="" style="width:100%;height:100%;border-radius:50%;display:block" /></div>
+      <div style="flex:1">
+        <div style="font-size:16px;font-weight:600">{{ checkinTitle }}</div>
+        <div style="display:flex;gap:5px;margin-top:7px;align-items:center">
+          <sc-for list="{{ streakMarks }}" as="s" hint-placeholder-count="7">
+            <div style="width:14px;height:8px;border-radius:2px;background:{{ s.color }}"></div>
+          </sc-for>
+          <span style="font-size:12px;color:#6F5340;margin-left:4px">{{ streakLabel }}</span>
+        </div>
+      </div>
+      <div style="font-size:13px;color:#8A6A50">{{ mood.label }}</div>
+    </button>
+    <button onClick="{{ goLearn }}" style="margin:0 16px 10px;width:calc(100% - 32px);display:flex;align-items:center;gap:14px;padding:12px 16px;border:1.5px solid #F0E8DE;border-radius:18px;background:#fff;text-align:left;cursor:pointer;color:#2B1D14">
+      <div style="width:40px;height:40px;border-radius:12px;background:#F0E8DE;display:flex;align-items:center;justify-content:center;color:#2B1D14;flex-shrink:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"></path></svg></div>
+      <div style="flex:1;min-width:0"><div style="font-size:12px;color:#8A6A50;font-weight:600">Learn · 3 minutes</div><div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ learnNext.title }}</div></div>
+      <div style="display:flex;gap:3px"><sc-for list="{{ learnNext.marks }}" as="lm" hint-placeholder-count="4"><div style="width:10px;height:6px;border-radius:2px;background:{{ lm }}"></div></sc-for></div>
+    </button>
+    <!-- feed -->
+    <sc-for list="{{ posts }}" as="p" hint-placeholder-count="4">
+      <div style="padding:16px 20px 14px;border-top:1px solid #F0E8DE">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:44px;height:44px;border-radius:50%;padding:2.5px;background:{{ p.mood }};flex-shrink:0"><img src="{{ p.av }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block" /></div>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:6px"><span style="font-size:15px;font-weight:600">{{ p.name }}</span>
+              <sc-if value="{{ p.expert }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px;font-weight:700;letter-spacing:.06em;border:1.5px solid #2B1D14;border-radius:6px;padding:1px 6px;text-transform:uppercase">Verified</span></sc-if>
+            </div>
+            <div style="font-size:13px;color:#6F5340"><button onClick="{{ p.openRoom }}" style="border:0;background:transparent;padding:0;color:#6F5340;font-size:13px;font-weight:600;cursor:pointer">{{ p.room }}</button> · {{ p.time }}</div>
+          </div>
+        </div>
+        <button onClick="{{ p.open }}" style="display:block;width:100%;border:0;background:transparent;text-align:left;padding:12px 0 0;font-size:17px;line-height:1.4;color:#2B1D14;cursor:pointer;text-wrap:pretty">{{ p.text }}</button>
+        <sc-if value="{{ p.rally }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ p.open }}" style="margin-top:12px;display:flex;align-items:center;gap:10px;border:1.5px solid #DCC9B2;border-radius:12px;background:#fff;padding:8px 12px;cursor:pointer;color:#2B1D14;font-size:13px;font-weight:600;width:100%;text-align:left">
+            <div style="display:flex">
+              <sc-for list="{{ p.rallyAvs }}" as="a" hint-placeholder-count="4"><img src="{{ a }}" alt="" style="width:26px;height:26px;border-radius:50%;border:2px solid #fff;margin-left:-8px" /></sc-for>
+            </div>
+            <span style="flex:1">{{ p.rallyLabel }}</span><span style="color:#8A6A50">Words open here ›</span>
+          </button>
+        </sc-if>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button onClick="{{ p.respect }}" style="flex:1;height:46px;border-radius:13px;border:1.5px solid {{ p.respectBorder }};background:{{ p.respectBg }};color:#2B1D14;display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;cursor:pointer">
+            <span style="font-size:14px;font-weight:700">Respect</span>
+            <div style="display:flex;margin-left:auto">
+              <sc-for list="{{ p.respectAvs }}" as="a" hint-placeholder-count="3"><img src="{{ a }}" alt="" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;margin-left:-7px;background:#F6F1EA" /></sc-for>
+            </div>
+            <span style="font-size:13px;color:#6F5340;font-variant-numeric:tabular-nums">{{ p.respectN }}</span>
+          </button>
+          <button onClick="{{ p.solidarity }}" style="flex:1;height:46px;border-radius:13px;border:1.5px solid {{ p.solBorder }};background:{{ p.solBg }};color:#2B1D14;display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;cursor:pointer">
+            <span style="font-size:14px;font-weight:700">Solidarity</span>
+            <div style="display:flex;margin-left:auto">
+              <sc-for list="{{ p.solAvs }}" as="a" hint-placeholder-count="3"><img src="{{ a }}" alt="" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;margin-left:-7px;background:#F6F1EA" /></sc-for>
+            </div>
+            <span style="font-size:13px;color:#6F5340;font-variant-numeric:tabular-nums">{{ p.solN }}</span>
+          </button>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;margin-top:10px">
+          <sc-for list="{{ emojis }}" as="e" hint-placeholder-count="8">
+            <button style="width:30px;height:30px;border:0;border-radius:8px;background:transparent;font-size:16px;cursor:pointer;padding:0;opacity:.85" style-hover="background:#F0E8DE">{{ e }}</button>
+          </sc-for>
+          <button onClick="{{ p.sticker }}" style="margin-left:auto;height:30px;padding:0 10px;border-radius:8px;border:1px solid #DCC9B2;background:#fff;color:#6F5340;font-size:12px;font-weight:600;cursor:pointer">Sticker</button>
+          <sc-if value="{{ p.canRequest }}" hint-placeholder-val="{{ false }}"><button onClick="{{ p.requestRally }}" style="height:30px;padding:0 10px;border-radius:8px;border:1px solid {{ p.reqBorder }};background:{{ p.reqBg }};color:{{ p.reqFg }};font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">{{ p.reqLabel }}</button></sc-if>
+        </div>
+        <sc-if value="{{ p.showReq }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top:10px;display:flex;align-items:center;gap:8px;font-size:12px;color:#6F5340"><div style="width:8px;height:8px;border-radius:50%;background:#A67C52"></div>{{ p.reqStatus }}</div>
+        </sc-if>
+      </div>
+    </sc-for>
+    <div style="padding:22px 20px 10px;text-align:center;font-size:13px;color:#8A6A50">Your rooms first, newest first. Nothing here is ranked.</div>
+  </div>
+</div>
+</sc-if>
+
+<!-- A5 COMPOSER -->
+<sc-if value="{{ is.composer }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A5 Composer + routing" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 20px 6px;display:flex;align-items:center;justify-content:space-between">
+    <button onClick="{{ back }}" style="border:0;background:transparent;color:#6F5340;font-size:16px;cursor:pointer;padding:0">Cancel</button>
+    <button onClick="{{ share }}" style="height:38px;padding:0 18px;border:0;border-radius:19px;background:{{ shareBg }};color:{{ shareFg }};font-size:15px;font-weight:600;cursor:pointer">Post &amp; route</button>
+  </div>
+  <div style="flex:1;overflow:auto;padding:8px 20px 40px;display:flex;flex-direction:column;gap:18px">
+    <div style="display:flex;gap:12px">
+      <div style="width:44px;height:44px;border-radius:50%;padding:2.5px;background:{{ mood.color }};flex-shrink:0"><img src="avatars/hero.png" alt="" style="width:100%;height:100%;border-radius:50%;display:block" /></div>
+      <textarea value="{{ text }}" onChange="{{ onText }}" placeholder="What's on your mind, mfethu?" rows="{{ 5 }}" style="flex:1;border:0;outline:none;resize:none;font-size:18px;line-height:1.45;color:#2B1D14;background:transparent;padding:8px 0"></textarea>
+    </div>
+    <sc-if value="{{ distress }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-left:56px;border-radius:16px;background:#F0E8DE;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:15px;line-height:1.45;text-wrap:pretty">Heavy day? Your post is going up either way. If you want to talk to someone, we're here.</div>
+        <div style="display:flex;gap:8px">
+          <button onClick="{{ goCrisis }}" style="height:38px;padding:0 14px;border:0;border-radius:10px;background:#2B1D14;color:#fff;font-size:14px;font-weight:600;cursor:pointer">Talk to someone</button>
+          <button style="height:38px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:#6F5340;font-size:14px;font-weight:600;cursor:pointer">Not now</button>
+        </div>
+        <div style="font-size:12px;color:#8A6A50">This stays on your phone. Nobody was notified.</div>
+      </div>
+    </sc-if>
+    <div>
+      <div style="font-size:13px;font-weight:600;color:#6F5340;margin-bottom:10px">Which room?</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <sc-for list="{{ roomPicks }}" as="r" hint-placeholder-count="6">
+          <button onClick="{{ r.pick }}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1.5px solid {{ r.border }};background:{{ r.bg }};cursor:pointer;text-align:left;color:#2B1D14">
+            <div style="display:flex;flex-shrink:0"><sc-for list="{{ r.avs }}" as="a" hint-placeholder-count="3"><img src="{{ a }}" alt="" style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;margin-left:-6px" /></sc-for></div>
+            <span style="font-size:13px;font-weight:600;line-height:1.2">{{ r.name }}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:13px;font-weight:600;color:#6F5340;margin-bottom:10px">How are you feeling?</div>
+      <div style="display:flex;gap:8px">
+        <sc-for list="{{ feelings }}" as="f" hint-placeholder-count="3">
+          <button onClick="{{ f.pick }}" style="flex:1;height:44px;border-radius:12px;border:1.5px solid {{ f.border }};background:{{ f.bg }};color:#2B1D14;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer"><div style="width:12px;height:12px;border-radius:50%;background:{{ f.color }}"></div>{{ f.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:13px;font-weight:600;color:#6F5340;margin-bottom:10px">Who can see this?</div>
+      <div style="display:flex;gap:4px;padding:4px;background:#F0E8DE;border-radius:12px">
+        <sc-for list="{{ visOpts }}" as="v" hint-placeholder-count="3">
+          <button onClick="{{ v.pick }}" style="flex:1;height:36px;border:0;border-radius:9px;background:{{ v.bg }};color:{{ v.fg }};font-size:13px;font-weight:600;cursor:pointer">{{ v.label }}</button>
+        </sc-for>
+      </div>
+      <div style="font-size:12px;color:#8A6A50;margin-top:8px">{{ visHint }}</div>
+    </div>
+    <button onClick="{{ toggleReqRally }}" style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;border:1.5px solid {{ reqBorder }};background:{{ reqBg }};text-align:left;cursor:pointer;color:#2B1D14">
+      <div style="flex:1"><div style="font-size:15px;font-weight:600">Ask for a rally on this</div><div style="font-size:13px;color:#6F5340;margin-top:2px;line-height:1.4">A moderator opens words under your post. Experts and grootmen answer first; the rest is read before it lands.</div></div>
+      <div style="width:48px;height:28px;border-radius:14px;background:{{ reqTrack }};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{{ reqKnob }};width:22px;height:22px;border-radius:50%;background:#fff"></div></div>
+    </button>
+    <button style="display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:12px;border:1.5px dashed #C4A484;background:transparent;color:#6F5340;font-size:14px;font-weight:600;cursor:pointer;text-align:left"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 16l5-5 4 4 3-3 6 6"></path><circle cx="16" cy="9" r="1.5"></circle></svg>Add a photo (optional)</button>
+    <div style="font-size:13px;color:#8A6A50;line-height:1.45">The majita answer with Respect, Solidarity and stickers. Words open up if it's a hard one.</div>
+  </div>
+</div>
+</sc-if>
+
+<!-- A7 CRISIS ROUTING -->
+<sc-if value="{{ is.crisis }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A7 Crisis routing" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:72px 22px 44px;gap:14px;background:#fff">
+  <div style="font-size:24px;font-weight:700;letter-spacing:-.01em;margin-bottom:8px">What do you need right now?</div>
+  <button onClick="{{ goHelp }}" style="min-height:76px;border:0;border-radius:16px;background:#2B1D14;color:#fff;font-size:19px;font-weight:600;text-align:left;padding:0 20px;cursor:pointer">Talk to a human now</button>
+  <button onClick="{{ goHelp }}" style="min-height:76px;border:2px solid #2B1D14;border-radius:16px;background:#fff;color:#2B1D14;font-size:19px;font-weight:600;text-align:left;padding:0 20px;cursor:pointer">Text instead of calling</button>
+  <button onClick="{{ goHelp }}" style="min-height:76px;border:2px solid #2B1D14;border-radius:16px;background:#fff;color:#2B1D14;font-size:19px;font-weight:600;text-align:left;padding:0 20px;cursor:pointer">I'm not safe right now</button>
+  <button onClick="{{ goHelp }}" style="min-height:76px;border:2px solid #2B1D14;border-radius:16px;background:#fff;color:#2B1D14;font-size:19px;font-weight:600;text-align:left;padding:0 20px;cursor:pointer">Someone else is in danger</button>
+  <button onClick="{{ back }}" style="margin-top:auto;border:0;background:transparent;color:#6F5340;font-size:16px;cursor:pointer;padding:12px">Go back</button>
+</div>
+</sc-if>
+
+<!-- A8 HELP -->
+<sc-if value="{{ is.help }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A8 Help" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fff">
+  <div style="padding:64px 22px 10px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+    <div style="font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.15">{{ t.help }}<div style="font-size:16px;font-weight:400;margin-top:4px">Free. 24 hours.</div></div>
+    <div style="display:flex;gap:2px;flex-shrink:0">
+      <sc-for list="{{ langs }}" as="l" hint-placeholder-count="3">
+        <button onClick="{{ l.pick }}" style="height:28px;padding:0 8px;border-radius:6px;border:1px solid {{ l.border }};background:{{ l.bg }};color:{{ l.fg }};font-size:11px;font-weight:700;cursor:pointer">{{ l.short }}</button>
+      </sc-for>
+    </div>
+  </div>
+  <div style="flex:1;overflow:auto;padding:4px 22px 40px">
+    <sc-for list="{{ lines }}" as="h" hint-placeholder-count="6">
+      <a href="{{ h.href }}" style="display:flex;align-items:center;gap:14px;padding:16px 0;border-top:1px solid #2B1D14;text-decoration:none;color:#2B1D14">
+        <div style="flex:1"><div style="font-size:16px;font-weight:600">{{ h.name }}</div><div style="font-size:13px;color:#2B1D14;margin-top:2px">{{ h.what }}</div></div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <svg width="18" height="18" viewBox="0 0 18 18" style="transform:rotate(-90deg)"><circle cx="9" cy="9" r="7" fill="none" stroke="#DCC9B2" stroke-width="3"></circle><circle cx="9" cy="9" r="7" fill="none" stroke="#2B1D14" stroke-width="3" stroke-dasharray="{{ h.dash }}"></circle></svg>
+          <div style="font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em">{{ h.number }}</div>
+        </div>
+      </a>
+    </sc-for>
+    <div style="border-top:1px solid #2B1D14;padding-top:14px;font-size:13px;line-height:1.5">Numbers checked 4 September 2026. The ring beside each one empties as that check ages. This page works without an account, without data and without signal.</div>
+    <button onClick="{{ back }}" style="margin-top:22px;width:100%;height:50px;border:1.5px solid #2B1D14;border-radius:12px;background:#fff;color:#2B1D14;font-size:16px;font-weight:600;cursor:pointer">Back</button>
+  </div>
+</div>
+</sc-if>
+
+<!-- A10 ROOM -->
+<sc-if value="{{ is.room }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A10 Room" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #F0E8DE">
+    <button onClick="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+    <div style="flex:1;min-width:0"><div style="font-size:18px;font-weight:700">{{ room.name }}</div><div style="font-size:13px;color:#6F5340">{{ room.desc }}</div></div>
+    <div style="display:flex"><sc-for list="{{ room.avs }}" as="a" hint-placeholder-count="4"><img src="{{ a }}" alt="" style="width:28px;height:28px;border-radius:50%;border:2px solid #fff;margin-left:-9px" /></sc-for></div>
+  </div>
+  <div style="display:flex;gap:18px;padding:10px 20px 0;border-bottom:1px solid #F0E8DE">
+    <sc-for list="{{ roomTabs }}" as="rt" hint-placeholder-count="3">
+      <button onClick="{{ rt.pick }}" style="border:0;background:transparent;padding:6px 0 10px;font-size:14px;font-weight:600;color:{{ rt.fg }};border-bottom:2px solid {{ rt.line }};margin-bottom:-1px;cursor:pointer">{{ rt.label }}</button>
+    </sc-for>
+  </div>
+  <sc-if value="{{ roomIs.members }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;overflow:auto;padding:8px 20px 20px">
+    <sc-for list="{{ roomMembers }}" as="mb" hint-placeholder-count="5">
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #F0E8DE">
+        <div style="width:40px;height:40px;border-radius:50%;padding:2px;background:{{ mb.mood }}"><img src="{{ mb.av }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block" /></div>
+        <div style="flex:1"><div style="font-size:15px;font-weight:600">{{ mb.name }}</div><div style="font-size:12px;color:#6F5340">{{ mb.role }}</div></div>
+      </div>
+    </sc-for>
+    <div style="padding-top:14px;font-size:12px;color:#8A6A50;line-height:1.45">Members are listed by how recently they spoke. No join dates, no counts.</div>
+  </div>
+  </sc-if>
+  <sc-if value="{{ roomIs.resources }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;overflow:auto;padding:12px 16px 20px;display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{ roomResources }}" as="rs" hint-placeholder-count="3">
+      <div style="padding:14px 16px;border-radius:16px;background:#F0E8DE"><div style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8A6A50">{{ rs.kind }}</div><div style="font-size:15px;font-weight:600;margin-top:4px">{{ rs.title }}</div><div style="font-size:13px;color:#6F5340;margin-top:2px">{{ rs.by }}</div></div>
+    </sc-for>
+    <div style="padding:4px;font-size:12px;color:#8A6A50;line-height:1.45">Pinned by the room's moderator. Verified experts can add here; members can't.</div>
+  </div>
+  </sc-if>
+  <sc-if value="{{ roomIs.feed }}" hint-placeholder-val="{{ true }}">
+  <div style="flex:1;overflow:auto;padding:14px 16px 20px;display:flex;flex-direction:column;gap:14px">
+    <sc-for list="{{ room.msgs }}" as="m" hint-placeholder-count="5">
+      <div style="display:flex;gap:10px;align-items:flex-end;flex-direction:{{ m.dir }}">
+        <div style="width:32px;height:32px;border-radius:50%;padding:2px;background:{{ m.mood }};flex-shrink:0"><img src="{{ m.av }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block" /></div>
+        <div style="max-width:78%"><div style="font-size:11px;color:#8A6A50;margin:0 4px 3px;text-align:{{ m.align }}">{{ m.name }}</div><div style="padding:10px 14px;border-radius:16px;background:{{ m.bg }};color:{{ m.fg }};font-size:15px;line-height:1.4">{{ m.text }}</div></div>
+      </div>
+    </sc-for>
+    <div style="text-align:center;font-size:12px;color:#8A6A50;padding:6px 0">Report any message with a long press. A room moderator reads reports, not the room.</div>
+  </div>
+  </sc-if>
+  <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid #F0E8DE">
+    <input placeholder="Say something, mfethu" style="flex:1;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff" />
+    <button style="width:44px;height:44px;border-radius:50%;border:0;background:#2B1D14;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
+  </div>
+</div>
+</sc-if>
+
+<!-- A11 ROOM DISCOVERY -->
+<sc-if value="{{ is.rooms }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A11 Room discovery" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 20px 8px"><div style="font-size:28px;font-weight:700;letter-spacing:-.02em">Find your room</div><div style="font-size:15px;color:#6F5340">Busier rooms carry more faces. No counts.</div></div>
+  <div style="padding:4px 16px 8px"><div style="display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border-radius:12px;background:#F0E8DE;color:#8A6A50"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input placeholder="Search rooms, topics, tags" style="flex:1;border:0;background:transparent;outline:none;font-size:15px;color:#2B1D14" /></div></div>
+  <div style="flex:1;overflow:auto;padding:4px 16px 100px;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start">
+    <sc-for list="{{ roomTiles }}" as="r" hint-placeholder-count="6">
+      <button onClick="{{ r.open }}" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:140px;padding:14px;border:0;border-radius:18px;background:{{ r.bg }};text-align:left;cursor:pointer;color:#2B1D14">
+        <div style="display:flex"><sc-for list="{{ r.avs }}" as="a" hint-placeholder-count="4"><img src="{{ a }}" alt="" style="width:30px;height:30px;border-radius:50%;border:2px solid {{ r.bg }};margin-left:-10px" /></sc-for></div>
+        <div><div style="font-size:16px;font-weight:700;line-height:1.2">{{ r.name }}</div><div style="font-size:12px;color:#6F5340;margin-top:3px;line-height:1.3">{{ r.desc }}</div></div>
+      </button>
+    </sc-for>
+    <button style="grid-column:1 / -1;height:50px;border:1.5px solid #2B1D14;border-radius:14px;background:#fff;color:#2B1D14;font-size:15px;font-weight:600;cursor:pointer;margin-top:4px">Start a room</button>
+    <div style="grid-column:1 / -1;font-size:12px;color:#8A6A50;line-height:1.45;padding:0 4px">New rooms open once a moderator has agreed to hold them.</div>
+  </div>
+</div>
+</sc-if>
+
+<!-- A12 RALLY MOMENT -->
+<sc-if value="{{ is.rally }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A12 Rally moment" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:10px">
+    <button onClick="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+    <div style="font-size:17px;font-weight:700">Majita rally</div>
+    <div style="margin-left:auto;text-align:right"><div style="font-size:12px;color:#8A6A50">{{ rallyTimingLabel }}</div><div style="font-size:11px;color:#A67C52;font-weight:600">{{ rallyOrigin }}</div></div>
+  </div>
+  <div style="flex:1;overflow:auto;padding:6px 20px 20px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="width:48px;height:48px;border-radius:50%;padding:2.5px;background:{{ rallyPost.mood }}"><img src="{{ rallyPost.av }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block" /></div>
+      <div><div style="font-size:15px;font-weight:600">{{ rallyPost.name }}</div><div style="font-size:13px;color:#6F5340">{{ rallyPost.room }} · {{ rallyPost.time }}</div></div>
+    </div>
+    <div style="font-size:21px;line-height:1.35;margin:14px 0 18px;letter-spacing:-.01em;text-wrap:pretty">{{ rallyPost.text }}</div>
+    <div style="display:flex;flex-direction:column;gap:12px;padding:14px 16px;border-radius:16px;background:#F0E8DE">
+      <div style="display:flex;padding-left:8px"><sc-for list="{{ rallyCluster }}" as="a" hint-placeholder-count="8"><img src="{{ a }}" alt="" style="width:34px;height:34px;border-radius:50%;border:2px solid #F0E8DE;margin-left:-8px" /></sc-for></div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="flex:1;font-size:16px;font-weight:600;line-height:1.3">{{ rallyPost.solN }} majita have his back.</div>
+        <button onClick="{{ rallyPost.solidarity }}" style="height:38px;padding:0 14px;border-radius:10px;border:1.5px solid #2B1D14;background:{{ rallyPost.solBg }};color:#2B1D14;font-size:13px;font-weight:700;cursor:pointer;flex-shrink:0">Solidarity</button>
+      </div>
+    </div>
+    <div style="margin:22px 0 10px;font-size:13px;font-weight:600;color:#6F5340">Words</div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <sc-for list="{{ rallyComments }}" as="c" hint-placeholder-count="3">
+        <div style="display:flex;gap:10px;opacity:{{ c.opacity }}">
+          <div style="width:34px;height:34px;border-radius:50%;padding:2px;background:{{ c.mood }};flex-shrink:0"><img src="{{ c.av }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block" /></div>
+          <div style="flex:1"><div style="display:flex;align-items:center;gap:6px;font-size:13px"><span style="font-weight:600">{{ c.name }}</span>
+            <sc-if value="{{ c.badge }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px;font-weight:700;letter-spacing:.06em;border:1.5px solid #2B1D14;border-radius:6px;padding:0 5px;text-transform:uppercase">{{ c.badge }}</span></sc-if>
+            <sc-if value="{{ c.pending }}" hint-placeholder-val="{{ false }}"><span style="margin-left:auto;font-size:11px;color:#8A6A50">In review</span></sc-if>
+          </div><div style="font-size:15px;line-height:1.4;margin-top:3px">{{ c.text }}</div></div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid #F0E8DE">
+    <input value="{{ comment }}" onChange="{{ onComment }}" placeholder="Say something to him, bra" style="flex:1;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff" />
+    <button onClick="{{ sendComment }}" style="width:44px;height:44px;border-radius:50%;border:0;background:#2B1D14;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
+  </div>
+</div>
+</sc-if>
+
+<!-- A13 BROTHERHOOD MAP -->
+<sc-if value="{{ is.map }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A13 Brotherhood map" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#F0E8DE">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px">
+    <button onClick="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+    <div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em">Majita across SA</div><div style="font-size:13px;color:#6F5340">Province-level only. Never closer.</div></div>
+  </div>
+  <div style="flex:1;margin:6px 16px 0;display:flex;align-items:center">
+    <iframe src="map.html?me=Gauteng" title="Majita across South Africa" style="border:0;width:100%;height:380px;background:transparent;display:block"></iframe>
+  </div>
+  <div style="margin:0 22px 14px;display:flex;gap:14px;font-size:12px;color:#6F5340">
+    <div style="display:flex;align-items:center;gap:6px"><div style="width:10px;height:10px;border-radius:50%;background:#2B1D14"></div>Many</div>
+    <div style="display:flex;align-items:center;gap:6px"><div style="width:10px;height:10px;border-radius:50%;background:#A67C52"></div>Some</div>
+    <div style="display:flex;align-items:center;gap:6px"><div style="width:10px;height:10px;border-radius:50%;background:#C4A484"></div>A few</div>
+    <div style="display:flex;align-items:center;gap:6px;margin-left:auto"><div style="width:10px;height:10px;border-radius:50%;border:1.5px solid #2B1D14"></div>You</div>
+  </div>
+  <div style="padding:0 22px 44px;font-size:13px;color:#6F5340;line-height:1.45">Dot size is how many majita checked in this week. You're counted in Gauteng. Lesotho is shown for shape only.</div>
+</div>
+</sc-if>
+
+<!-- A14 PROFILE -->
+<sc-if value="{{ is.profile }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A14 Profile" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="flex:1;overflow:auto;padding:64px 20px 100px">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+      <div style="width:132px;height:132px;border-radius:50%;padding:5px;background:{{ mood.color }}"><img src="avatars/hero.png" alt="" style="width:100%;height:100%;border-radius:50%;display:block" /></div>
+      <div style="text-align:center"><div style="font-size:24px;font-weight:700;letter-spacing:-.02em">RiseTogether</div><div style="font-size:14px;color:#6F5340">@rise_bro · here since May 2026 · Gauteng</div></div>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
+        <sc-for list="{{ streakMarks }}" as="s" hint-placeholder-count="7"><div style="width:22px;height:10px;border-radius:3px;background:{{ s.color }}"></div></sc-for>
+      </div>
+      <div style="font-size:13px;color:#6F5340">{{ streakLabel }} · Miss one, nothing breaks.</div>
+    </div>
+    <div style="display:flex;margin-top:22px;border-radius:16px;background:#F0E8DE;padding:14px 0">
+      <sc-for list="{{ stats }}" as="st" hint-placeholder-count="3">
+        <div style="flex:1;text-align:center;border-left:1px solid {{ st.line }}"><div style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">{{ st.n }}</div><div style="font-size:12px;color:#6F5340">{{ st.label }}</div></div>
+      </sc-for>
+    </div>
+    <div style="margin-top:28px;font-size:13px;font-weight:600;color:#6F5340">My rooms</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <sc-for list="{{ myRooms }}" as="r" hint-placeholder-count="3">
+        <button onClick="{{ r.open }}" style="display:flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 16px;border-radius:20px;border:0;background:#F0E8DE;color:#2B1D14;font-size:13px;font-weight:600;cursor:pointer">{{ r.name }}<div style="display:flex"><sc-for list="{{ r.avs }}" as="a" hint-placeholder-count="3"><img src="{{ a }}" alt="" style="width:20px;height:20px;border-radius:50%;border:2px solid #F0E8DE;margin-left:-6px" /></sc-for></div></button>
+      </sc-for>
+    </div>
+    <div style="margin-top:28px;border-radius:18px;background:#F0E8DE;overflow:hidden">
+      <button onClick="{{ goBigBro }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14">
+        <img src="avatars/a9.png" alt="" style="width:44px;height:44px;border-radius:50%" />
+        <div style="flex:1"><div style="font-size:15px;font-weight:600">My grootman</div><div style="font-size:13px;color:#6F5340">James · next call Thursday</div></div><span style="color:#8A6A50">›</span>
+      </button>
+      <button onClick="{{ goMap }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1;font-size:15px;font-weight:600">Majita across SA</div><span style="color:#8A6A50">›</span></button>
+      <button onClick="{{ goLearn }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Learn</div><div style="font-size:13px;color:#6F5340">{{ learnSummary }}</div></div><span style="color:#8A6A50">›</span></button>
+      <button onClick="{{ goPrivacy }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1;font-size:15px;font-weight:600">Your data. Your call.</div><span style="color:#8A6A50">›</span></button>
+      <button onClick="{{ goSettings }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1;font-size:15px;font-weight:600">Settings</div><span style="color:#8A6A50">›</span></button>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- A19 DM LIST / A21 LOCKED -->
+<sc-if value="{{ is.dms }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A19 DM list" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 20px 8px"><div style="font-size:28px;font-weight:700;letter-spacing:-.02em">Inbox</div></div>
+  <sc-if value="{{ dmOpen }}" hint-placeholder-val="{{ true }}">
+    <div style="padding:0 16px 6px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border-radius:12px;background:#F0E8DE;color:#8A6A50"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input placeholder="Search messages" style="flex:1;border:0;background:transparent;outline:none;font-size:15px;color:#2B1D14" /></div>
+      <div style="display:flex;gap:6px">
+        <sc-for list="{{ dmFilters }}" as="f" hint-placeholder-count="3"><button onClick="{{ f.pick }}" style="height:32px;padding:0 14px;border-radius:16px;border:1px solid {{ f.border }};background:{{ f.bg }};color:{{ f.fg }};font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">{{ f.label }}</button></sc-for>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ dmLocked }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="A21 DM locked" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 36px 120px;text-align:center">
+      <div style="display:flex"><sc-for list="{{ lockedAvs }}" as="a" hint-placeholder-count="4"><img src="{{ a }}" alt="" style="width:44px;height:44px;border-radius:50%;border:3px solid #fff;margin-left:-12px;filter:grayscale(1);opacity:.7" /></sc-for></div>
+      <div style="font-size:19px;font-weight:600;line-height:1.3;text-wrap:pretty">Inbox opens once you've been in the rooms a bit.</div>
+      <div style="font-size:15px;color:#6F5340;line-height:1.45">It keeps this place safe. You'll only ever message majita you've already talked with in a room.</div>
+      <div style="display:flex;gap:5px;margin-top:6px"><sc-for list="{{ unlockMarks }}" as="u" hint-placeholder-count="5"><div style="width:26px;height:8px;border-radius:2px;background:{{ u.color }}"></div></sc-for></div>
+      <button onClick="{{ goRooms }}" style="height:46px;padding:0 20px;border:0;border-radius:12px;background:#2B1D14;color:#fff;font-size:15px;font-weight:600;cursor:pointer">Find a room</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{ dmOpen }}" hint-placeholder-val="{{ true }}">
+    <div style="flex:1;overflow:auto;padding:4px 0 100px">
+      <sc-for list="{{ dmThreads }}" as="d" hint-placeholder-count="4">
+        <button onClick="{{ d.open }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:12px 20px;border:0;background:transparent;text-align:left;cursor:pointer;color:#2B1D14">
+          <div style="width:50px;height:50px;border-radius:50%;padding:2.5px;background:{{ d.mood }};flex-shrink:0"><img src="{{ d.av }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block" /></div>
+          <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:16px;font-weight:600">{{ d.name }}</span><span style="font-size:12px;color:#8A6A50">{{ d.time }}</span></div><div style="font-size:14px;color:#6F5340;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ d.last }}</div></div>
+        </button>
+      </sc-for>
+      <div style="padding:20px 20px 0;font-size:13px;color:#8A6A50;line-height:1.45">Only majita you've talked with in a room, or an expert who reached out first. The colour ring is how he's doing today.</div>
+    </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- A20 DM CONVERSATION -->
+<sc-if value="{{ is.dm }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A20 DM conversation" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #F0E8DE">
+    <button onClick="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+    <div style="width:38px;height:38px;border-radius:50%;padding:2px;background:{{ dmPerson.mood }}"><img src="{{ dmPerson.av }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block" /></div>
+    <div style="flex:1"><div style="font-size:16px;font-weight:700">{{ dmPerson.name }}</div><div style="font-size:12px;color:#6F5340">Met in {{ dmPerson.metIn }}</div></div>
+    <button style="height:32px;padding:0 10px;border-radius:8px;border:1px solid #DCC9B2;background:#fff;color:#6F5340;font-size:12px;font-weight:600;cursor:pointer">Report</button>
+  </div>
+  <div style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+    <sc-for list="{{ dmMsgs }}" as="m" hint-placeholder-count="5">
+      <div style="display:flex;flex-direction:{{ m.dir }}"><div style="max-width:78%;padding:10px 14px;border-radius:16px;background:{{ m.bg }};color:{{ m.fg }};font-size:15px;line-height:1.4">{{ m.text }}</div></div>
+    </sc-for>
+    <sc-if value="{{ dmDistress }}" hint-placeholder-val="{{ false }}">
+      <div style="align-self:flex-end;max-width:85%;border-radius:14px;background:#F0E8DE;padding:12px 14px;font-size:14px;line-height:1.4">
+        <div>If tonight is heavy, there's someone to talk to. Only you can see this.</div>
+        <button onClick="{{ goCrisis }}" style="margin-top:8px;height:34px;padding:0 12px;border:0;border-radius:9px;background:#2B1D14;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Talk to someone</button>
+      </div>
+    </sc-if>
+  </div>
+  <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid #F0E8DE">
+    <input value="{{ dmText }}" onChange="{{ onDmText }}" placeholder="Message" style="flex:1;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff" />
+    <button onClick="{{ sendDm }}" style="width:44px;height:44px;border-radius:50%;border:0;background:#2B1D14;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
+  </div>
+</div>
+</sc-if>
+
+<!-- A25 BIG BROTHER -->
+<sc-if value="{{ is.bigbro }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A25 My grootman" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#F0E8DE">
+  <div style="padding:64px 16px 0;display:flex"><button onClick="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
+  <div style="flex:1;overflow:auto;padding:6px 24px 40px;display:flex;flex-direction:column;align-items:center;gap:14px">
+    <div style="width:168px;height:168px;border-radius:50%;padding:5px;background:#7E8B5A"><img src="avatars/a9.png" alt="" style="width:100%;height:100%;border-radius:50%;display:block" /></div>
+    <div style="text-align:center"><div style="font-size:26px;font-weight:700;letter-spacing:-.02em">James</div><div style="font-size:15px;color:#6F5340;margin-top:2px">Soweto · 14 years sober · father of three</div></div>
+    <div style="font-size:19px;line-height:1.35;text-align:center;text-wrap:pretty;margin-top:6px">James has been where you are. He's not a counsellor. He's a grootman who made it through and stayed.</div>
+    <div style="width:100%;margin-top:10px;border-radius:18px;background:#fff;padding:16px;display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:12px;font-weight:600;color:#8A6A50;letter-spacing:.06em;text-transform:uppercase">Last from James · Tuesday</div>
+      <div style="font-size:16px;line-height:1.45">"Saw you checked in heavy on Monday. No need to explain. Thursday still good? I'll call at 7."</div>
+      <div style="display:flex;gap:8px">
+        <button onClick="{{ goDmJames }}" style="flex:1;height:46px;border:0;border-radius:12px;background:#2B1D14;color:#fff;font-size:15px;font-weight:600;cursor:pointer">Reply</button>
+        <button style="flex:1;height:46px;border:1.5px solid #2B1D14;border-radius:12px;background:#fff;color:#2B1D14;font-size:15px;font-weight:600;cursor:pointer">Thursday works</button>
+      </div>
+    </div>
+    <div style="width:100%;display:flex;gap:8px">
+      <div style="flex:1;border-radius:14px;background:#fff;padding:12px 14px"><div style="font-size:12px;color:#8A6A50">Together since</div><div style="font-size:16px;font-weight:600">June</div></div>
+      <div style="flex:1;border-radius:14px;background:#fff;padding:12px 14px"><div style="font-size:12px;color:#8A6A50">Calls</div><div style="display:flex;gap:4px;margin-top:6px"><sc-for list="{{ callMarks }}" as="c" hint-placeholder-count="6"><div style="width:12px;height:12px;border-radius:50%;background:{{ c.color }}"></div></sc-for></div></div>
+    </div>
+    <div style="font-size:13px;color:#6F5340;text-align:center;line-height:1.45">James is supervised by the mentor team. If it's ever not working, ask for someone else — no explanation needed.</div>
+  </div>
+</div>
+</sc-if>
+
+<!-- A26 NOTIFICATIONS -->
+<sc-if value="{{ is.notifs }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A26 Notifications" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button onClick="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="font-size:22px;font-weight:700;letter-spacing:-.02em;flex:1">Notifications</div><button onClick="{{ markRead }}" style="border:0;background:transparent;color:#6F5340;font-size:13px;font-weight:600;cursor:pointer;padding:0">Mark all read</button></div>
+  <div style="display:flex;gap:6px;padding:4px 20px 10px">
+    <sc-for list="{{ notifFilters }}" as="f" hint-placeholder-count="4"><button onClick="{{ f.pick }}" style="height:32px;padding:0 14px;border-radius:16px;border:1px solid {{ f.border }};background:{{ f.bg }};color:{{ f.fg }};font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">{{ f.label }}</button></sc-for>
+  </div>
+  <div style="flex:1;overflow:auto;padding:0 20px 100px">
+    <sc-for list="{{ notifs }}" as="n" hint-placeholder-count="5">
+      <div style="padding:13px 0;border-bottom:1px solid #F0E8DE;display:flex;gap:12px;align-items:center">
+        <div style="width:8px;height:8px;border-radius:50%;background:{{ n.dot }};flex-shrink:0"></div>
+        <sc-if value="{{ n.hasAv }}" hint-placeholder-val="{{ true }}"><img src="{{ n.av }}" alt="" style="width:38px;height:38px;border-radius:50%;flex-shrink:0" /></sc-if>
+        <sc-if value="{{ n.isSystem }}" hint-placeholder-val="{{ false }}"><div style="width:38px;height:38px;border-radius:50%;border:1.5px solid #8A6A50;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#2B1D14"><svg width="18" height="18" viewBox="0 0 30 34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M15 2l12 4v10c0 8-5.5 13.5-12 16C8.5 29.5 3 24 3 16V6z"></path></svg></div></sc-if>
+        <div style="flex:1;font-size:15px;line-height:1.4">{{ n.text }}</div><div style="font-size:12px;color:#8A6A50;white-space:nowrap">{{ n.time }}</div>
+      </div>
+    </sc-for>
+    <div style="padding-top:16px;font-size:13px;color:#8A6A50;line-height:1.45">Batched once a day. Twelve majita, one ping.</div>
+  </div>
+</div>
+</sc-if>
+
+<!-- E4 EXPERT DASHBOARD -->
+<sc-if value="{{ is.expert }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="E4 Expert dashboard" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#DCC9B2">
+  <div style="padding:64px 20px 10px;display:flex;align-items:center;gap:12px">
+    <img src="avatars/a6.png" alt="" style="width:44px;height:44px;border-radius:50%" />
+    <div style="flex:1"><div style="display:flex;align-items:center;gap:6px"><span style="font-size:17px;font-weight:700">Dr Mokoena</span><span style="font-size:10px;font-weight:700;letter-spacing:.06em;border:1.5px solid #2B1D14;border-radius:6px;padding:1px 6px">VERIFIED</span></div><div style="font-size:13px;color:#6F5340">Clinical psychologist · isiZulu, English</div></div>
+    <button onClick="{{ toggleOnCall }}" style="height:34px;padding:0 12px;border-radius:17px;border:1.5px solid #2B1D14;background:{{ onCallBg }};color:{{ onCallFg }};font-size:12px;font-weight:700;cursor:pointer">{{ onCallLabel }}</button>
+  </div>
+  <div style="flex:1;overflow:auto;padding:6px 16px 40px;display:flex;flex-direction:column;gap:10px">
+    <div style="font-size:12px;font-weight:600;color:#6F5340;letter-spacing:.06em;text-transform:uppercase;padding:6px 4px 0">Rally moments waiting for you</div>
+    <sc-for list="{{ expertQueue }}" as="q" hint-placeholder-count="3">
+      <button onClick="{{ q.open }}" style="display:flex;gap:12px;align-items:flex-start;padding:{{ q.pad }};border:0;border-radius:18px;background:#fff;text-align:left;cursor:pointer;color:#2B1D14">
+        <img src="{{ q.av }}" alt="" style="width:{{ q.avSize }};height:{{ q.avSize }};border-radius:50%;flex-shrink:0" />
+        <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:13px;color:#6F5340"><span style="font-weight:600">{{ q.name }} · {{ q.room }}</span><span>{{ q.time }}</span></div><div style="font-size:{{ q.fs }};line-height:1.35;margin-top:4px">{{ q.text }}</div><div style="font-size:12px;color:#8A6A50;margin-top:8px">{{ q.meta }}</div></div>
+      </button>
+    </sc-for>
+    <div style="margin-top:8px;border-radius:18px;background:#F0E8DE;padding:14px 16px;display:flex;gap:16px">
+      <div style="flex:1"><div style="font-size:12px;color:#6F5340">Answered this week</div><div style="font-size:22px;font-weight:700">14</div></div>
+      <div style="flex:1"><div style="font-size:12px;color:#6F5340">Response target</div><div style="font-size:22px;font-weight:700">2h</div></div>
+      <div style="flex:1"><div style="font-size:12px;color:#6F5340">Supervision</div><div style="font-size:15px;font-weight:600;margin-top:4px">Fri 10:00</div></div>
+    </div>
+    <div style="font-size:12px;color:#6F5340;line-height:1.45;padding:4px">Order and size reflect how long a man has waited and how the post was flagged. No triage colours. Targets are set against this roster, not hospital bands.</div>
+  </div>
+</div>
+</sc-if>
+
+<!-- D2 MODERATOR QUEUE -->
+<sc-if value="{{ is.mod }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="D2 Moderator queue" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#DCC9B2">
+  <div style="padding:64px 20px 10px"><div style="font-size:24px;font-weight:700;letter-spacing:-.02em">Moderator</div><div style="font-size:13px;color:#6F5340">Reactive only. Nothing here was read proactively.</div></div>
+  <div style="flex:1;overflow:auto;padding:6px 16px 40px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;gap:8px">
+      <sc-for list="{{ modStats }}" as="ms" hint-placeholder-count="3"><div style="flex:1;border-radius:14px;background:#F0E8DE;padding:12px 14px"><div style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">{{ ms.n }}</div><div style="font-size:12px;color:#6F5340">{{ ms.label }}</div></div></sc-for>
+    </div>
+    <div style="display:flex;gap:6px;padding-top:4px">
+      <sc-for list="{{ modFilters }}" as="f" hint-placeholder-count="4"><button onClick="{{ f.pick }}" style="height:32px;padding:0 14px;border-radius:16px;border:1px solid {{ f.border }};background:{{ f.bg }};color:{{ f.fg }};font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">{{ f.label }}</button></sc-for>
+    </div>
+    <sc-for list="{{ modQueue }}" as="q" hint-placeholder-count="4">
+      <div style="padding:{{ q.pad }};border-radius:18px;background:#fff;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#6F5340"><span style="font-weight:700;letter-spacing:.06em;text-transform:uppercase">{{ q.kind }}</span><span>{{ q.time }} · {{ q.where }}</span></div>
+        <div style="font-size:{{ q.fs }};line-height:1.35">{{ q.text }}</div>
+        <div style="display:flex;gap:8px">
+          <button style="height:38px;padding:0 14px;border-radius:10px;border:0;background:#2B1D14;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Remove</button>
+          <button style="height:38px;padding:0 14px;border-radius:10px;border:1.5px solid #2B1D14;background:#fff;color:#2B1D14;font-size:13px;font-weight:600;cursor:pointer">Keep</button>
+          <button style="height:38px;padding:0 14px;border-radius:10px;border:0;background:transparent;color:#6F5340;font-size:13px;font-weight:600;cursor:pointer;margin-left:auto">Escalate</button>
+        </div>
+      </div>
+    </sc-for>
+    <div style="font-size:12px;font-weight:600;color:#6F5340;letter-spacing:.06em;text-transform:uppercase;padding:10px 4px 0">Rally requests</div>
+    <sc-for list="{{ rallyRequests }}" as="rq" hint-placeholder-count="2">
+      <div style="padding:14px;border-radius:18px;background:#fff;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;gap:10px;align-items:center">
+          <img src="{{ rq.av }}" alt="" style="width:36px;height:36px;border-radius:50%" />
+          <div style="flex:1;min-width:0"><div style="font-size:13px;color:#6F5340"><span style="font-weight:600;color:#2B1D14">{{ rq.name }}</span> · {{ rq.room }} · {{ rq.time }}</div><div style="font-size:12px;color:#A67C52;font-weight:600">{{ rq.by }}</div></div>
+        </div>
+        <div style="font-size:15px;line-height:1.35">{{ rq.text }}</div>
+        <sc-if value="{{ rq.open }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;gap:8px">
+            <button onClick="{{ rq.approve }}" style="height:38px;padding:0 14px;border-radius:10px;border:0;background:#2B1D14;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Open words</button>
+            <button onClick="{{ rq.decline }}" style="height:38px;padding:0 14px;border-radius:10px;border:1.5px solid #2B1D14;background:#fff;color:#2B1D14;font-size:13px;font-weight:600;cursor:pointer">Keep it to stickers</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ rq.decided }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;font-weight:600;color:#6F5340">{{ rq.decision }}</div></sc-if>
+      </div>
+    </sc-for>
+    <div style="border-radius:18px;background:#F0E8DE;padding:14px 16px;font-size:13px;line-height:1.45;color:#2B1D14">You've been on for 1h 40m. Your check-in with the supervisor is Wednesday. Step away any time — the queue holds.</div>
+  </div>
+</div>
+</sc-if>
+
+<!-- E1 PROFESSIONAL ONBOARDING -->
+<sc-if value="{{ is.pro1 }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="E1 Professional onboarding" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:18px;background:#fff">
+  <div style="display:flex"><button onClick="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
+  <div><div style="font-size:26px;font-weight:700;letter-spacing:-.02em">Professional onboarding</div><div style="font-size:15px;color:#6F5340;margin-top:4px">Tell us about your practice. A person reads this, not a model.</div></div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div><div style="font-size:13px;font-weight:600;color:#6F5340;margin-bottom:6px">Profession</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ professions }}" as="pf" hint-placeholder-count="5"><button onClick="{{ pf.pick }}" style="height:36px;padding:0 14px;border-radius:18px;border:1px solid {{ pf.border }};background:{{ pf.bg }};color:{{ pf.fg }};font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">{{ pf.label }}</button></sc-for></div></div>
+    <div><div style="font-size:13px;font-weight:600;color:#6F5340;margin-bottom:6px">Years of experience</div>
+      <div style="display:flex;gap:4px;padding:4px;background:#F0E8DE;border-radius:12px"><sc-for list="{{ yearsOpts }}" as="y" hint-placeholder-count="4"><button onClick="{{ y.pick }}" style="flex:1;height:36px;border:0;border-radius:9px;background:{{ y.bg }};color:{{ y.fg }};font-size:13px;font-weight:600;cursor:pointer">{{ y.label }}</button></sc-for></div></div>
+    <div><div style="font-size:13px;font-weight:600;color:#6F5340;margin-bottom:6px">Registration number</div>
+      <input value="{{ proReg }}" onChange="{{ onProReg }}" placeholder="e.g. HPCSA PS 0123456" style="width:100%;height:48px;border-radius:12px;border:1.5px solid #DCC9B2;padding:0 14px;font-size:15px;outline:none;color:#2B1D14;background:#fff" /></div>
+    <div><div style="font-size:13px;font-weight:600;color:#6F5340;margin-bottom:6px">Languages you work in</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ proLangs }}" as="pl" hint-placeholder-count="5"><button onClick="{{ pl.pick }}" style="height:36px;padding:0 14px;border-radius:18px;border:1px solid {{ pl.border }};background:{{ pl.bg }};color:{{ pl.fg }};font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">{{ pl.label }}</button></sc-for></div></div>
+  </div>
+  <button onClick="{{ goPro2 }}" style="margin-top:auto;height:54px;border:0;border-radius:14px;background:#2B1D14;color:#fff;font-size:17px;font-weight:600;cursor:pointer">Continue</button>
+</div>
+</sc-if>
+
+<!-- E2 VERIFICATION UPLOAD -->
+<sc-if value="{{ is.pro2 }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="E2 Verify credentials" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:18px;background:#fff">
+  <div style="display:flex"><button onClick="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
+  <div><div style="font-size:26px;font-weight:700;letter-spacing:-.02em">Verify your credentials</div><div style="font-size:15px;color:#6F5340;margin-top:4px">Three documents. Reviewed by hand within five days, then deleted.</div></div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{ verifDocs }}" as="d" hint-placeholder-count="3">
+      <button onClick="{{ d.toggle }}" style="display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;border:1.5px solid {{ d.border }};background:{{ d.bg }};text-align:left;cursor:pointer;color:#2B1D14">
+        <div style="width:40px;height:40px;border-radius:12px;border:1.5px solid #8A6A50;display:flex;align-items:center;justify-content:center;color:#2B1D14;flex-shrink:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4M9 13h6M9 17h6"></path></svg></div>
+        <div style="flex:1"><div style="font-size:15px;font-weight:600">{{ d.title }}</div><div style="font-size:13px;color:#6F5340">{{ d.sub }}</div></div>
+        <div style="font-size:13px;font-weight:700;color:{{ d.stateFg }}">{{ d.state }}</div>
+      </button>
+    </sc-for>
+  </div>
+  <div style="font-size:13px;color:#6F5340;line-height:1.45">Only the verification team sees these. Nothing here ever reaches a room.</div>
+  <button onClick="{{ goPro3 }}" style="margin-top:auto;height:54px;border:0;border-radius:14px;background:{{ pro2Bg }};color:{{ pro2Fg }};font-size:17px;font-weight:600;cursor:pointer">Submit for review</button>
+</div>
+</sc-if>
+
+<!-- E3 VERIFICATION STATUS -->
+<sc-if value="{{ is.pro3 }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="E3 Verification status" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:18px;background:#F0E8DE">
+  <div><div style="font-size:26px;font-weight:700;letter-spacing:-.02em">Under review</div><div style="font-size:15px;color:#6F5340;margin-top:4px">We'll tell you within five days. Until then you can read the rooms but not post as an expert.</div></div>
+  <div style="border-radius:18px;background:#fff;padding:18px 16px;display:flex;flex-direction:column;gap:0">
+    <sc-for list="{{ verifSteps }}" as="vs" hint-placeholder-count="4">
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div style="display:flex;flex-direction:column;align-items:center"><div style="width:14px;height:14px;border-radius:50%;background:{{ vs.dot }};border:2px solid {{ vs.ring }}"></div><div style="width:2px;height:{{ vs.lineH }};background:{{ vs.lineC }}"></div></div>
+        <div style="padding-bottom:16px;margin-top:-3px"><div style="font-size:15px;font-weight:600;color:{{ vs.fg }}">{{ vs.title }}</div><div style="font-size:13px;color:#6F5340">{{ vs.sub }}</div></div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="font-size:13px;color:#6F5340;line-height:1.45">Verified experts appear with an outlined badge, never a colour. Your name and registration stay off the profile.</div>
+  <button onClick="{{ goExpert }}" style="margin-top:auto;height:54px;border:0;border-radius:14px;background:#2B1D14;color:#fff;font-size:17px;font-weight:600;cursor:pointer">Preview the expert view</button>
+  <button onClick="{{ goHome }}" style="border:0;background:transparent;color:#6F5340;font-size:15px;font-weight:600;cursor:pointer;padding:4px">Read the rooms for now</button>
+</div>
+</sc-if>
+
+<!-- S1 SETTINGS -->
+<sc-if value="{{ is.settings }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="S1 Settings" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button onClick="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="font-size:22px;font-weight:700;letter-spacing:-.02em">Settings</div></div>
+  <div style="flex:1;overflow:auto;padding:10px 20px 40px;display:flex;flex-direction:column;gap:18px">
+    <div style="border-radius:18px;background:#F0E8DE;overflow:hidden">
+      <button style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Account</div><div style="font-size:13px;color:#6F5340">Handle, avatar, grootman</div></div><span style="color:#8A6A50">›</span></button>
+      <button onClick="{{ goPrivacy }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Privacy &amp; data</div><div style="font-size:13px;color:#6F5340">Your data. Your call.</div></div><span style="color:#8A6A50">›</span></button>
+      <button style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Notifications</div><div style="font-size:13px;color:#6F5340">Once a day, batched</div></div><span style="color:#8A6A50">›</span></button>
+      <button onClick="{{ goHelp }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Help &amp; safety</div><div style="font-size:13px;color:#6F5340">Crisis numbers, guidelines</div></div><span style="color:#8A6A50">›</span></button>
+    </div>
+    <div style="border-radius:18px;background:#F0E8DE;overflow:hidden">
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid #DCC9B2"><div style="flex:1"><div style="font-size:15px;font-weight:600">Language</div><div style="font-size:13px;color:#6F5340">Help page always shows all three</div></div>
+        <div style="display:flex;gap:2px"><sc-for list="{{ langs }}" as="l" hint-placeholder-count="3"><button onClick="{{ l.pick }}" style="height:28px;padding:0 8px;border-radius:6px;border:1px solid {{ l.border }};background:{{ l.bg }};color:{{ l.fg }};font-size:11px;font-weight:700;cursor:pointer">{{ l.short }}</button></sc-for></div></div>
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 16px"><div style="flex:1"><div style="font-size:15px;font-weight:600">Appearance</div><div style="font-size:13px;color:#6F5340">Light only for now</div></div><span style="font-size:13px;color:#8A6A50">Light</span></div>
+    </div>
+    <div style="border-radius:18px;background:#F0E8DE;overflow:hidden">
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 16px"><div style="flex:1"><div style="font-size:15px;font-weight:600">About</div><div style="font-size:13px;color:#6F5340">Version 1.0.0 · Men's Conference SA</div></div></div>
+    </div>
+    <button style="border:0;background:transparent;color:#8A6A50;font-size:15px;font-weight:600;cursor:pointer;padding:6px">Log out</button>
+  </div>
+</div>
+</sc-if>
+
+<!-- S2 PRIVACY CENTRE -->
+<sc-if value="{{ is.privacy }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="S2 Privacy centre" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button onClick="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em">Your data. Your call.</div><div style="font-size:13px;color:#6F5340">Same four switches as day one.</div></div></div>
+  <div style="flex:1;overflow:auto;padding:10px 20px 40px;display:flex;flex-direction:column;gap:18px">
+    <div style="display:flex;flex-direction:column;border-radius:18px;background:#F0E8DE;overflow:hidden">
+      <sc-for list="{{ consents }}" as="c" hint-placeholder-count="4">
+        <button onClick="{{ c.toggle }}" style="display:flex;align-items:center;gap:14px;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14">
+          <div style="flex:1"><div style="font-size:15px;font-weight:600">{{ c.title }}</div><div style="font-size:13px;color:#6F5340">{{ c.sub }}</div></div>
+          <div style="width:48px;height:28px;border-radius:14px;background:{{ c.trackBg }};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{{ c.knobLeft }};width:22px;height:22px;border-radius:50%;background:#fff"></div></div>
+        </button>
+      </sc-for>
+    </div>
+    <div style="border-radius:18px;background:#F0E8DE;overflow:hidden">
+      <button style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Download your data</div><div style="font-size:13px;color:#6F5340">A copy of everything, in plain files</div></div><span style="color:#8A6A50">›</span></button>
+      <button style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Blocked</div><div style="font-size:13px;color:#6F5340">Majita you never want to hear from</div></div><span style="color:#8A6A50">›</span></button>
+      <button style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Delete your data</div><div style="font-size:13px;color:#6F5340">Gone in 30 days. Help page still works after.</div></div><span style="color:#8A6A50">›</span></button>
+    </div>
+    <div style="font-size:13px;color:#6F5340;line-height:1.45">Every access to your data is logged and you can read that log. The map only ever sees your province.</div>
+  </div>
+</div>
+</sc-if>
+
+<!-- L1 LEARN -->
+<sc-if value="{{ is.learn }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="L1 Learn" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#F0E8DE">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button onClick="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em">Learn</div><div style="font-size:13px;color:#6F5340">Written by verified experts. Three minutes. No tests, no scores.</div></div></div>
+  <div style="flex:1;overflow:auto;padding:10px 16px 40px;display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{ tracks }}" as="tr" hint-placeholder-count="4">
+      <button onClick="{{ tr.open }}" style="display:flex;flex-direction:column;gap:12px;padding:16px;border:0;border-radius:18px;background:#fff;text-align:left;cursor:pointer;color:#2B1D14">
+        <div style="display:flex;align-items:center;gap:12px">
+          <img src="{{ tr.av }}" alt="" style="width:40px;height:40px;border-radius:50%;flex-shrink:0" />
+          <div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:700;line-height:1.2">{{ tr.title }}</div><div style="font-size:13px;color:#6F5340;margin-top:2px">{{ tr.by }}</div></div>
+        </div>
+        <div style="font-size:14px;color:#2B1D14;line-height:1.4;text-wrap:pretty">{{ tr.blurb }}</div>
+        <div style="display:flex;align-items:center;gap:10px"><div style="display:flex;gap:4px"><sc-for list="{{ tr.marks }}" as="m" hint-placeholder-count="4"><div style="width:22px;height:8px;border-radius:2px;background:{{ m }}"></div></sc-for></div><span style="font-size:12px;color:#6F5340">{{ tr.progress }}</span><span style="margin-left:auto;font-size:13px;font-weight:600">{{ tr.cta }} ›</span></div>
+      </button>
+    </sc-for>
+    <div style="padding:4px;font-size:12px;color:#8A6A50;line-height:1.45">Each track is reviewed by a second expert before it goes live. Finishing one unlocks nothing — it's just yours.</div>
+  </div>
+</div>
+</sc-if>
+
+<!-- L2 LESSON -->
+<sc-if value="{{ is.lesson }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="L2 Lesson" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fff">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button onClick="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ lesson.title }}</div><div style="font-size:12px;color:#6F5340">{{ lesson.by }}</div></div><div style="font-size:12px;color:#8A6A50;font-variant-numeric:tabular-nums">{{ lesson.counter }}</div></div>
+  <div style="display:flex;gap:4px;padding:6px 20px 0"><sc-for list="{{ lesson.marks }}" as="m" hint-placeholder-count="4"><div style="flex:1;height:4px;border-radius:2px;background:{{ m }}"></div></sc-for></div>
+  <div style="flex:1;overflow:auto;padding:28px 24px 20px;display:flex;flex-direction:column;gap:16px">
+    <div style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#A67C52">{{ lesson.kicker }}</div>
+    <div style="font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.15;text-wrap:pretty">{{ lesson.stepTitle }}</div>
+    <div style="font-size:17px;line-height:1.5;text-wrap:pretty">{{ lesson.body }}</div>
+    <sc-if value="{{ lesson.hasTry }}" hint-placeholder-val="{{ false }}"><div style="padding:14px 16px;border-radius:14px;background:#F0E8DE"><div style="font-size:12px;font-weight:700;color:#6F5340">Try tonight</div><div style="font-size:15px;line-height:1.45;margin-top:4px">{{ lesson.tryIt }}</div></div></sc-if>
+  </div>
+  <div style="padding:10px 20px 44px;display:flex;gap:8px;border-top:1px solid #F0E8DE">
+    <button onClick="{{ lessonPrev }}" style="height:50px;padding:0 18px;border:1.5px solid #DCC9B2;border-radius:14px;background:#fff;color:#6F5340;font-size:15px;font-weight:600;cursor:pointer">Back</button>
+    <button onClick="{{ lessonNext }}" style="flex:1;height:50px;border:0;border-radius:14px;background:#2B1D14;color:#fff;font-size:16px;font-weight:600;cursor:pointer">{{ lesson.nextLabel }}</button>
+  </div>
+</div>
+</sc-if>
+
+<!-- TAB BAR -->
+<sc-if value="{{ is.tabs }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #F0E8DE;display:flex;align-items:flex-start;padding:10px 8px 30px">
+  <sc-for list="{{ tabs }}" as="tb" hint-placeholder-count="5">
+    <button onClick="{{ tb.go }}" style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:0;color:{{ tb.fg }}">
+      <div style="width:26px;height:26px;display:flex;align-items:center;justify-content:center">
+        <sc-if value="{{ tb.isProfile }}" hint-placeholder-val="{{ false }}"><div style="width:26px;height:26px;border-radius:50%;padding:2px;background:{{ tb.ring }}"><img src="avatars/hero.png" alt="" style="width:100%;height:100%;border-radius:50%;display:block" /></div></sc-if>
+        <sc-if value="{{ tb.isHelp }}" hint-placeholder-val="{{ false }}"><div style="height:20px;padding:0 6px;border:1.5px solid #2B1D14;border-radius:4px;font-size:9px;font-weight:800;letter-spacing:.1em;display:flex;align-items:center;color:#2B1D14">HELP</div></sc-if>
+        <sc-if value="{{ tb.isHome }}" hint-placeholder-val="{{ true }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="{{ tb.fill }}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg></sc-if>
+        <sc-if value="{{ tb.isRooms }}" hint-placeholder-val="{{ false }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="{{ tb.fill }}" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="9" r="3.5"></circle><circle cx="16" cy="9" r="3.5"></circle><path d="M3 19c0-3 2.5-5 5-5s5 2 5 5M11 19c0-3 2.5-5 5-5s5 2 5 5" fill="none"></path></svg></sc-if>
+        <sc-if value="{{ tb.isDms }}" hint-placeholder-val="{{ false }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="{{ tb.fill }}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"></path></svg></sc-if>
+      </div>
+      <span style="font-size:10px;font-weight:600">{{ tb.label }}</span>
+    </button>
+  </sc-for>
+</div>
+</sc-if>
+
+<!-- A9 CHECK-IN OVERLAY -->
+<sc-if value="{{ ov.checkin }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A9 Daily check-in" style="position:absolute;inset:0;background:rgba(43,29,20,.35);display:flex;flex-direction:column;justify-content:flex-end">
+  <div style="background:#fff;border-radius:28px 28px 0 0;padding:22px 22px 48px;display:flex;flex-direction:column;gap:18px">
+    <div style="display:flex;justify-content:center"><div style="width:96px;height:96px;border-radius:50%;padding:4px;background:{{ mood.color }}"><img src="avatars/hero.png" alt="" style="width:100%;height:100%;border-radius:50%;display:block" /></div></div>
+    <div style="text-align:center;font-size:24px;font-weight:700;letter-spacing:-.02em">Howzit today, mfethu?</div>
+    <div style="display:flex;justify-content:space-between;gap:6px">
+      <sc-for list="{{ moods }}" as="m" hint-placeholder-count="5">
+        <button onClick="{{ m.pickAndClose }}" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:transparent;cursor:pointer;padding:0;color:#2B1D14">
+          <div style="width:52px;height:52px;border-radius:50%;background:{{ m.color }};border:3px solid {{ m.ring }};display:flex;align-items:center;justify-content:center"><div style="width:22px;height:{{ m.mouthH }};border-radius:0 0 11px 11px;border:2.5px solid #fff;border-top:0;transform:{{ m.mouthT }}"></div></div>
+          <span style="font-size:12px;font-weight:600">{{ m.label }}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="display:flex;justify-content:center;gap:6px"><sc-for list="{{ streakMarks }}" as="s" hint-placeholder-count="7"><div style="width:20px;height:9px;border-radius:2px;background:{{ s.color }}"></div></sc-for></div>
+    <div style="text-align:center;font-size:13px;color:#6F5340">Miss one, nothing breaks.</div>
+    <button onClick="{{ closeOverlay }}" style="border:0;background:transparent;color:#8A6A50;font-size:14px;cursor:pointer;padding:4px">Not today</button>
+  </div>
+</div>
+</sc-if>
+
+<!-- A6 STICKER PICKER OVERLAY -->
+<sc-if value="{{ ov.sticker }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A6 Sticker picker" style="position:absolute;inset:0;background:rgba(43,29,20,.35);display:flex;flex-direction:column;justify-content:flex-end">
+  <div style="background:#fff;border-radius:28px 28px 0 0;padding:16px 0 40px;display:flex;flex-direction:column;gap:12px;height:520px">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:0 20px"><div style="font-size:17px;font-weight:700">Answer without words</div><button onClick="{{ closeOverlay }}" style="border:0;background:transparent;color:#6F5340;font-size:15px;cursor:pointer">Close</button></div>
+    <div style="display:flex;gap:6px;padding:0 16px;overflow-x:auto">
+      <sc-for list="{{ stickerTabs }}" as="s" hint-placeholder-count="7">
+        <button onClick="{{ s.pick }}" style="height:34px;padding:0 13px;border-radius:17px;border:0;background:{{ s.bg }};color:{{ s.fg }};font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer">{{ s.label }}</button>
+      </sc-for>
+    </div>
+    <div style="padding:0 16px;font-size:12px;color:#8A6A50">Recently used</div>
+    <div style="display:flex;gap:8px;padding:0 16px"><sc-for list="{{ recentStickers }}" as="r" hint-placeholder-count="4"><div style="width:56px;height:56px;border-radius:12px;background:repeating-linear-gradient(135deg,#F0E8DE 0 6px,#fff 6px 12px);border:1px solid #DCC9B2;display:flex;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,monospace;font-size:9px;color:#8A6A50;text-align:center;line-height:1.2">{{ r }}</div></sc-for></div>
+    <div style="flex:1;overflow:auto;padding:4px 16px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-content:start">
+      <sc-for list="{{ stickers }}" as="s" hint-placeholder-count="8">
+        <button onClick="{{ s.send }}" style="aspect-ratio:1;border-radius:14px;background:repeating-linear-gradient(135deg,#F0E8DE 0 6px,#fff 6px 12px);border:1px solid #DCC9B2;display:flex;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,monospace;font-size:9px;color:#8A6A50;text-align:center;line-height:1.2;cursor:pointer;padding:6px">{{ s.label }}</button>
+      </sc-for>
+    </div>
+    <div style="padding:0 20px;font-size:12px;color:#8A6A50;line-height:1.4">No search. Closed bank, drawn for South African men. A sticker is a full stop — nobody can react to it.</div>
+  </div>
+</div>
+</sc-if>
+
+</div>
+</x-import>
+
+<!-- Right: index -->
+<sc-if value="{{ showPanels }}" hint-placeholder-val="{{ true }}">
+<div style="flex:0 1 230px;min-width:200px;display:flex;flex-direction:column;gap:18px;font-size:13px">
+  <div>
+    <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8A6A50;margin-bottom:8px">Who's holding the phone</div>
+    <div style="display:flex;gap:4px;padding:4px;background:#E3DCD1;border-radius:10px">
+      <sc-for list="{{ roles }}" as="r" hint-placeholder-count="3">
+        <button onClick="{{ r.pick }}" style="flex:1;height:32px;border:0;border-radius:7px;background:{{ r.bg }};color:{{ r.fg }};font-size:12px;font-weight:600;cursor:pointer">{{ r.label }}</button>
+      </sc-for>
+    </div>
+  </div>
+  <div>
+    <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8A6A50;margin-bottom:8px">Screens · 26</div>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <sc-for list="{{ index }}" as="s" hint-placeholder-count="18">
+        <button onClick="{{ s.go }}" style="display:flex;gap:10px;align-items:baseline;text-align:left;border:0;background:{{ s.bg }};color:{{ s.fg }};padding:6px 10px;border-radius:8px;cursor:pointer;font-size:13px"><span style="font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#8A6A50;width:28px">{{ s.code }}</span><span style="font-weight:{{ s.weight }}">{{ s.label }}</span></button>
+      </sc-for>
+    </div>
+  </div>
+  <div style="font-size:12px;color:#8A6A50;line-height:1.5">Open in the doc but shown here as a lean: DM unlock threshold, rally comment timing (tiered), sticker categories (7, untested).</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;startScreen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;landing&quot;,&quot;options&quot;:[&quot;landing&quot;,&quot;role&quot;,&quot;popia&quot;,&quot;consent&quot;,&quot;avatar&quot;,&quot;home&quot;,&quot;composer&quot;,&quot;crisis&quot;,&quot;help&quot;,&quot;room&quot;,&quot;rooms&quot;,&quot;rally&quot;,&quot;map&quot;,&quot;profile&quot;,&quot;dms&quot;,&quot;dm&quot;,&quot;bigbro&quot;,&quot;notifs&quot;,&quot;learn&quot;,&quot;lesson&quot;,&quot;settings&quot;,&quot;privacy&quot;,&quot;pro1&quot;,&quot;pro2&quot;,&quot;pro3&quot;,&quot;expert&quot;,&quot;mod&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Prototype&quot;},&quot;startOverlay&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;&quot;,&quot;options&quot;:[&quot;&quot;,&quot;checkin&quot;,&quot;sticker&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Prototype&quot;},&quot;boardMode&quot;:{&quot;editor&quot;:null,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;dmUnlocked&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Behaviour&quot;},&quot;rallyTiming&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;tiered&quot;,&quot;options&quot;:[&quot;pre&quot;,&quot;post&quot;,&quot;tiered&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Behaviour&quot;}}">
+const A = n => `avatars/a${n}.png`;
+const INK='#2B1D14', MUTED='#6F5340', LINE='#8A6A50', ACCENT='#A67C52', TINT='#C4A484', WASH='#DCC9B2', PAPER='#F0E8DE';
+const MOODS = [
+  {id:'heavy', label:'Heavy', color:'#5A6478', mouthH:'11px', mouthT:'rotate(180deg) translateY(-4px)'},
+  {id:'low', label:'Low', color:'#8A6A50', mouthH:'6px', mouthT:'rotate(180deg) translateY(-2px)'},
+  {id:'okay', label:'Okay', color:'#C4A484', mouthH:'3px', mouthT:'none'},
+  {id:'good', label:'Sharp', color:'#7E8B5A', mouthH:'8px', mouthT:'none'},
+  {id:'strong', label:'Strong', color:'#4E7A63', mouthH:'12px', mouthT:'none'},
+];
+const M = Object.fromEntries(MOODS.map(m=>[m.id,m.color]));
+const PEOPLE = {
+  thabo:{name:'Thabo_Rise', av:A(1), mood:M.good},
+  sipho:{name:'Sipho_90', av:A(2), mood:M.low},
+  lebo:{name:'Lebo_Dad', av:A(3), mood:M.okay},
+  kagiso:{name:'Kagiso', av:A(4), mood:M.strong},
+  zakes:{name:'Zakes', av:A(5), mood:M.heavy},
+  mokoena:{name:'Dr Mokoena', av:A(6), mood:M.okay, expert:true},
+  papa:{name:'Papa_P', av:A(7), mood:M.good},
+  mzwakhe:{name:'Mzwakhe', av:A(8), mood:M.okay},
+  james:{name:'James', av:A(9), mood:M.good},
+  neo:{name:'Neo', av:A(10), mood:M.low},
+};
+const ROOMS = [
+  {id:'father', name:'Fatherhood', desc:'Where fathers talk about being fathers.', avs:[A(1),A(3),A(7),A(4),A(8)]},
+  {id:'mind', name:'Mental Health', desc:'The stuff we carry and don\u2019t say.', avs:[A(5),A(2),A(6),A(10)]},
+  {id:'rel', name:'Relationships', desc:'Partners, exes, the ones who left.', avs:[A(8),A(1),A(10)]},
+  {id:'growth', name:'Purpose & Growth', desc:'Work, study, the next step.', avs:[A(3),A(4)]},
+  {id:'money', name:'Money & Work', desc:'Rent, debt, the job hunt.', avs:[A(2),A(7),A(1)]},
+  {id:'faith', name:'Faith', desc:'For men who pray. Offered, never pushed.', avs:[A(9),A(6)]},
+];
+const LEX = ['give up','tired of','alone','no point','end it','can\u2019t do this',"can't do this",'hurting','done with'];
+const LANG = {
+  EN:{headline:'Majita. Real talk. Real backup.', tag:"You're not carrying this alone, mfethu.", enter:'Take me to majita', need:'I need help now', help:'Talk to someone now'},
+  isiXhosa:{headline:'Majita. Inyani. Inkxaso.', tag:'Awuwedwa kule nto, mfethu.', enter:'Ndise kumajita', need:'Ndifuna uncedo ngoku', help:'Thetha nomntu ngoku'},
+  isiZulu:{headline:'Majita. Iqiniso. Ukwesekwa.', tag:'Awuwedwa kulokhu, mfethu.', enter:'Ngiyise kumajita', need:'Ngidinga usizo manje', help:'Khuluma nomuntu manje'},
+};
+const TABS_SCREENS = ['home','rooms','dms','profile'];
+const INDEX = [
+  ['A0','landing','Landing'],['A1','role','Role fork'],['A2','popia','Informed consent'],['A2b','consent','Your data, your call'],['A3','avatar','Avatar builder'],
+  ['A4','home','Majita feed'],['A5','composer','Composer + routing'],['A6','sticker','Sticker picker'],['A7','crisis','Crisis routing'],
+  ['A8','help','Help'],['A9','checkin','Daily check-in'],['A10','room','Room'],['A11','rooms','Room discovery'],
+  ['A12','rally','Rally moment'],['A13','map','Majita map'],['A14','profile','Profile'],['A19','dms','Inbox'],
+  ['A20','dm','Conversation'],['A25','bigbro','My grootman'],['A26','notifs','Notifications'],['L1','learn','Learn'],['L2','lesson','Lesson'],['S1','settings','Settings'],['S2','privacy','Privacy centre'],
+  ['E1','pro1','Professional onboarding'],['E2','pro2','Verify credentials'],['E3','pro3','Verification status'],['E4','expert','Expert dashboard'],['D2','mod','Moderator queue'],
+];
+
+class Component extends DCLogic {
+  state = {
+    screen: this.props.startScreen ?? 'landing', hist: [], overlay: this.props.startOverlay || null,
+    moodId: 'okay', checkedIn: false, lang: 'EN', role: /^(pro|expert)/.test(this.props.startScreen||'') ? 'expert' : this.props.startScreen==='mod' ? 'moderator' : 'member',
+    text: '', roomPick: null, comment: '', dmText: '', stickerTab: 0, stickerFor: null,
+    consents: [true, true, false, false], avCat: 0, avSel: {}, onCall: true,
+    trackId: 'sleep', step: 0, lessonDone: {sleep: 2, money: 0, anger: 4, debt: 0},
+    popia: [false,false,false], consentFor: 'member', reqRally: false, rallyReqs: {3:{n:2, mine:false, by:'sipho'}, 4:{n:0, mine:false}}, modDecisions: {},
+    roomTab: 'feed', dmFilter: 'All', notifFilter: 'All', modFilter: 'All', feeling: null, visibility: 'Room', readAll: false,
+    pro: {profession: null, years: null, reg: '', langs: ['English']}, verif: [false, false, false],
+    roomId: 'father', dmId: 'thabo',
+    posts: [
+      {id:1, who:'thabo', room:'Fatherhood', roomId:'father', time:'2h', text:'Three weeks sober today. My daughter noticed before I said anything.', respectN:47, solN:12, respectAvs:[A(3),A(7),A(4)], solAvs:[A(10),A(2)]},
+      {id:2, who:'zakes', room:'Mental Health', roomId:'mind', time:'4h', text:'My son asked me why I never smile. Didn\u2019t have an answer for him.', rally:true, requestedBy:'Zakes asked for this rally', respectN:3, solN:42, respectAvs:[A(8)], solAvs:[A(1),A(3),A(6),A(9),A(7),A(2),A(4),A(10)]},
+      {id:3, who:'mokoena', room:'Mental Health', roomId:'mind', time:'6h', text:'Sleep is the first thing to go and the first thing to fix. If you\u2019re reading this at 2am, that isn\u2019t a character flaw. It\u2019s a signal.', respectN:88, solN:5, respectAvs:[A(1),A(5),A(2)], solAvs:[A(10)]},
+      {id:4, who:'lebo', room:'Purpose & Growth', roomId:'growth', time:'9h', text:'Got the job. Start Monday. Bus leaves at 5:10 so I\u2019m going to be that guy in the room at 4am.', respectN:61, solN:0, respectAvs:[A(4),A(7),A(1)], solAvs:[]},
+    ],
+    reacted: {},
+    comments: [
+      {who:'mokoena', badge:'Verified', text:'Zakes, that question from your son says he wants more of you, not less. That\u2019s not a verdict. Want to talk about what the days look like?'},
+      {who:'james', badge:'Grootman', text:'Been asked the same thing by mine. Still here. You will be too.'},
+      {who:'kagiso', peer:true, text:'Respect for saying it out loud, mfethu. We\u2019re here.'},
+    ],
+    dmMsgs: {
+      thabo:[{me:false,text:'Saw your post in Fatherhood. My boy\u2019s the same age.'},{me:true,text:'Ja. Some days it\u2019s a lot.'},{me:false,text:'Anytime you want to talk it through. No pressure.'}],
+      james:[{me:false,text:'Saw you checked in heavy on Monday. No need to explain. Thursday still good? I\u2019ll call at 7.'}],
+      mokoena:[{me:false,text:'Hi RiseTogether \u2014 I saw the rally post. If you\u2019d like a proper conversation, I have time Friday. Free.'}],
+    },
+  };
+
+  go = (screen, extra={}) => this.setState(s => ({ screen, hist:[...s.hist, s.screen], overlay:null, ...extra }));
+  back = () => this.setState(s => { const h=[...s.hist]; const prev=h.pop() || 'home'; return { screen: prev, hist: h, overlay:null }; });
+
+  renderVals() {
+    const s = this.state, p = this.props;
+    const is = Object.fromEntries(INDEX.map(([,id])=>[id, s.screen===id]));
+    is.tabs = TABS_SCREENS.includes(s.screen);
+    const ov = { checkin: s.overlay==='checkin', sticker: s.overlay==='sticker' };
+    const mood = MOODS.find(m=>m.id===s.moodId);
+    const t = LANG[s.lang];
+    const seg = (on) => ({ bg: on ? INK : 'transparent', fg: on ? '#fff' : MUTED, border: on ? INK : WASH });
+
+    const RING = [M.good, M.okay, M.strong, M.low, M.okay, M.heavy, M.good, M.strong, M.okay, M.good];
+    const FACES = [A(1),'avatars/parts/k-hair-9.png',A(2),'avatars/parts/k-beard-6.png',A(3),'avatars/parts/k-hair-22.png', A(4),'avatars/parts/k-hat-3.png',A(5),'avatars/parts/k-hair-14.png',A(6),'avatars/parts/k-beard-11.png', 'avatars/parts/k-hair-2.png',A(7),'avatars/parts/k-age-4.png',A(8),'avatars/parts/k-hair-27.png',A(9), 'avatars/parts/k-hat-6.png',A(10),'avatars/parts/k-hair-17.png','avatars/parts/k-beard-2.png','avatars/parts/k-hair-31.png','avatars/parts/k-hat-0.png'];
+    const SIZES = [[60,44,52,48,56,44],[48,56,44,60,44,52],[52,48,60,44,48,56],[44,60,48,52,44,60]];
+    const wallRows = SIZES.map((row,r)=>({ faces: row.map((sz,c)=>({ av: FACES[r*6+c], size: sz+'px', ring: RING[(r*6+c)*3%10] })) }));
+    const langs = ['EN','isiXhosa','isiZulu'].map(l => ({ label:l, short: l==='EN'?'EN':l.slice(3,5).toUpperCase()==='XH'?'XH':'ZU', pick:()=>this.setState({lang:l}), ...seg(s.lang===l) }));
+
+    const consents = [
+      {glyph:'A', title:'App experience', sub:'Remember your rooms and your streak.'},
+      {glyph:'C', title:'Crisis features', sub:'Lets the composer offer help when words get heavy.'},
+      {glyph:'R', title:'Research', sub:'Anonymous patterns, never your posts.'},
+      {glyph:'M', title:'Messages from us', sub:'Occasional. About the community, never sales.'},
+    ].map((c,i)=>({ ...c, trackBg: s.consents[i] ? INK : WASH, knobLeft: s.consents[i] ? '23px' : '3px', toggle:()=>this.setState(st=>{ const c=[...st.consents]; c[i]=!c[i]; return {consents:c}; }) }));
+
+    const moods = MOODS.map(m => ({ ...m, ring: m.id===s.moodId ? INK : 'transparent', pick:()=>this.setState({moodId:m.id}), pickAndClose:()=>this.setState({moodId:m.id, checkedIn:true, overlay:null}) }));
+    const avCatNames = ['Face','Hair','Headwear','Beard','Eyewear','Clothing','Extras'];
+    const avCats = avCatNames.map((c,i)=>({ label:c, pick:()=>this.setState({avCat:i}), ...seg(s.avCat===i) }));
+    const P = (cat,labels)=>labels.map((l,i)=>({label:l, src:`avatars/parts/${cat}-${i}.png`}));
+    const avOpts = {
+      0: [...P('age',['18–24','25–34','35–44','45–54','55+']), ...[['Light','#F1D3B3'],['Light brown','#D9A97C'],['Medium brown','#B5814F'],['Tan brown','#8E5A34'],['Dark brown','#6B3F24'],['Deep brown','#4A2A18'],['Ebony','#2E1A10']].map(([label,color])=>({label,color}))],
+      1: P('hair',['Bald','Buzz cut','Crew cut','Low fade','Mid fade','High fade','Skin fade','Taper fade','Mini afro','Afro','High top','Short curls','Tight curls','Finger coils','Sponge twists','Curly top','Cornrows','Zig-zag rows','Feed-in braids','Braids','Two-strand twist','Locs short','Locs medium','Locs long','Side part','Curtains','Slick back','Quiff','Pompadour','Undercut','Messy','Wavy']),
+      2: P('hat',['Bucket hat','Cap','Cap back','Beanie','Durag','Bandana','Flat cap','Hard hat']),
+      3: P('beard',['Clean shave','Stubble','Goatee','Moustache','Chin strap','Short beard','Full beard','Patchy','Van Dyke','Circle beard','Grey beard','Salt & pepper','Blonde beard','Ginger beard','No beard']),
+      4: P('eyes',['None','Clear','Round','Aviators','Sunglasses','Sports']),
+      5: P('cloth',['T-shirt','Hoodie','Polo','Denim','Bomber','Tracksuit','Puffer','Utility','Workwear','Hi-vis','Jersey','Soccer jersey','Rugby jersey','Overall','Superhero','Armour']),
+      6: P('extra',['Earrings','Hoop','Nose ring','Eyebrow slit','Scar','Freckles','Earbuds','Headphones','Necklace','Gold chain','Dog tags','Bandana','Mask black','Mask blue','Mask green','Mask red']),
+    };
+    const avOptions = (avOpts[s.avCat]||[]).map((o,i)=>{ const on = (s.avSel[s.avCat] ?? 0)===i; const blank = (s.avCat===4 && i===0); return { ...o, isColor: !!o.color || blank, color: o.color || '#fff', isImg: !o.color && !blank, bg: o.color ? PAPER : '#fff', border: on ? INK : (o.color ? PAPER : WASH), fg: on ? INK : MUTED, pick:()=>this.setState(st=>({avSel:{...st.avSel,[st.avCat]:i}})) }; });
+    const me = { head: 'avatars/hero.png' };
+
+    const streakN = s.checkedIn ? 6 : 5;
+    const streakMarks = Array.from({length:7},(_,i)=>({ color: i<streakN ? (i===streakN-1 ? ACCENT : INK) : WASH }));
+    const streakLabel = `${streakN} days`;
+    const checkinTitle = s.checkedIn ? 'Sharp. See you tomorrow.' : 'Howzit today, mfethu?';
+    const homeSub = s.checkedIn ? 'Your rooms, newest first' : 'Check in first, then the rooms';
+
+    const posts = s.posts.map(po => {
+      const who = PEOPLE[po.who]; const r = s.reacted[po.id] || {};
+      const own = me.head;
+      return {
+        ...po, name: who.name, av: who.av, mood: who.mood, expert: !!who.expert,
+        respectN: po.respectN + (r.respect?1:0), solN: po.solN + (r.sol?1:0),
+        respectAvs: (r.respect ? [...po.respectAvs.slice(0,2), own] : po.respectAvs.slice(0,3)),
+        solAvs: (r.sol ? [...po.solAvs.slice(0,2), own] : po.solAvs.slice(0,3)),
+        respectBg: r.respect ? PAPER : '#fff', respectBorder: r.respect ? INK : WASH,
+        solBg: r.sol ? PAPER : '#fff', solBorder: r.sol ? INK : WASH,
+        canRequest: !po.rally && po.who!=='me', ...(()=>{ const rq = s.rallyReqs[po.id] || {n:0, mine:false}; const n = rq.n + (rq.mine?1:0); return {
+          reqLabel: rq.mine ? 'Rally asked' : 'Ask for a rally', reqBorder: rq.mine ? INK : WASH, reqBg: rq.mine ? PAPER : '#fff', reqFg: rq.mine ? INK : MUTED,
+          showReq: n>0 || po.rallyRequested, reqStatus: po.rallyRequested ? 'You asked for a rally · a moderator is looking' : (n===1 ? (rq.mine ? 'You asked for a rally for him · moderator reviewing' : '1 brother asked for a rally · moderator reviewing') : `${n} majita asked for a rally for him · moderator reviewing`),
+          requestRally: () => this.setState(st=>({ rallyReqs:{...st.rallyReqs, [po.id]:{...(st.rallyReqs[po.id]||{n:0}), mine:!rq.mine}} })) }; })(),
+        rallyAvs: po.solAvs.slice(0,4), rallyLabel: `${po.solN + (r.sol?1:0)} majita have his back`,
+        respect: () => this.setState(st=>({ reacted:{...st.reacted, [po.id]:{...(st.reacted[po.id]||{}), respect:!r.respect}} })),
+        solidarity: () => this.setState(st=>({ reacted:{...st.reacted, [po.id]:{...(st.reacted[po.id]||{}), sol:!r.sol}} })),
+        open: () => po.rally ? this.go('rally', {rallyId: po.id}) : this.go('room', {roomId: po.roomId}),
+        openRoom: () => this.go('room', {roomId: po.roomId}),
+        sticker: () => this.setState({overlay:'sticker', stickerFor: po.id}),
+      };
+    });
+    const emojis = ['\u270A','\uD83D\uDE4F','\u2764\uFE0F','\uD83D\uDD25','\uD83D\uDC4A','\uD83D\uDE02','\uD83D\uDCAA','\uD83E\uDD1D'];
+
+    const distress = LEX.some(w => s.text.toLowerCase().includes(w));
+    const canShare = s.text.trim().length>0 && s.roomPick;
+    const roomPicks = ROOMS.map(r => ({ ...r, avs: r.avs.slice(0,3), pick:()=>this.setState({roomPick:r.id}), bg: s.roomPick===r.id ? PAPER : '#fff', border: s.roomPick===r.id ? INK : WASH }));
+    const feelings = [['heavy','Struggling'],['okay','Okay'],['good','Sharp']].map(([id,label])=>({ label, color: M[id], pick:()=>this.setState({feeling:id}), bg: s.feeling===id ? PAPER : '#fff', border: s.feeling===id ? INK : WASH }));
+    const visOpts = ['Room','Public','Trusted'].map(v=>({ label:v, pick:()=>this.setState({visibility:v}), ...seg(s.visibility===v) }));
+    const visHint = { Room:'Only the room you pick. Default.', Public:'Every room\u2019s feed. Your handle, never your name.', Trusted:'Your grootman and majita you\u2019ve messaged.' }[s.visibility];
+    const share = () => { if(!canShare) return; const room = ROOMS.find(r=>r.id===s.roomPick);
+      const np = {id: Date.now(), who:'me', room: room.name, roomId: room.id, time:'now', text: s.text, rally: distress, rallyRequested: s.reqRally && !distress, requestedBy: s.reqRally ? 'You asked for this rally' : '', respectN:0, solN:0, respectAvs:[], solAvs:[]};
+      this.setState(st=>({ posts:[np, ...st.posts], text:'', roomPick:null, feeling:null, visibility:'Room', reqRally:false, screen:'home', hist:[], overlay:null })); };
+    PEOPLE.me = {name:'RiseTogether', av: me.head, mood: mood.color};
+
+    const lines = [
+      {name:'SADAG Suicide Crisis Line', what:'Talk. 24 hours. Free.', number:'0800 567 567', href:'tel:0800567567', age:.05},
+      {name:'SADAG Mental Health Line', what:'Talk. 24 hours. Free.', number:'0800 456 789', href:'tel:0800456789', age:.05},
+      {name:'SADAG WhatsApp', what:'Text instead of calling.', number:'076 882 2775', href:'https://wa.me/27768822775', age:.12},
+      {name:'LifeLine', what:'Talk. 24 hours.', number:'0861 322 322', href:'tel:0861322322', age:.3},
+      {name:'Police', what:'Someone is in danger.', number:'10111', href:'tel:10111', age:0},
+      {name:'Ambulance', what:'Medical emergency.', number:'10177', href:'tel:10177', age:0},
+    ].map(l => ({ ...l, dash: `${(1-l.age)*44} 44` }));
+
+    const roomObj = ROOMS.find(r=>r.id===s.roomId) || ROOMS[0];
+    const roomMsgsBy = {
+      father:[['lebo','Anyone else\u2019s kid started asking about money? Mine wants to know why we don\u2019t have a car.'],['thabo','Mine did at 7. I told him the truth, gently. He was fine. I wasn\u2019t.'],['me','Told mine we take the taxi so we can talk more. He bought it. Half true.'],['papa','Half true is still true. Well done.']],
+      mind:[['zakes','Didn\u2019t sleep again.'],['sipho','Same. Third night.'],['mokoena','Neither of you has to fix that tonight. Put the phone face down at 3, drink water, lie down anyway. Tomorrow we talk about the pattern.'],['me','Going to try that.']],
+    };
+    const room = { ...roomObj, avs: roomObj.avs.slice(0,4), msgs: (roomMsgsBy[roomObj.id]||roomMsgsBy.father).map(([w,text])=>{ const who=PEOPLE[w]; const me=w==='me'; return { name: who.name, av: who.av, mood: who.mood, text, dir: me?'row-reverse':'row', align: me?'right':'left', bg: me?INK:PAPER, fg: me?'#fff':INK }; }) };
+    const roomTabs = [['feed','Feed'],['members','Members'],['resources','Resources']].map(([id,label])=>({ label, pick:()=>this.setState({roomTab:id}), fg: s.roomTab===id ? INK : LINE, line: s.roomTab===id ? INK : 'transparent' }));
+    const roomIs = { feed: s.roomTab==='feed', members: s.roomTab==='members', resources: s.roomTab==='resources' };
+    const roomMembers = roomObj.avs.map(av => { const who = Object.values(PEOPLE).find(p=>p.av===av) || PEOPLE.thabo; return { name: who.name, av, mood: who.mood, role: who.expert ? 'Verified expert' : who.name==='James' ? 'Grootman' : 'Member' }; });
+    const roomResources = [
+      {kind:'Read', title:'Talking to your kids about money', by:'Pinned by Dr Mokoena'},
+      {kind:'Listen', title:'Fatherhood voice notes · 12 min', by:'Recorded in this room, with consent'},
+      {kind:'Number', title:'Fathers 4 Justice SA helpline', by:'Checked 4 Sep 2026'},
+    ];
+    const roomTiles = ROOMS.map((r,i)=>({ ...r, bg: i%2===0 ? PAPER : '#F6F1EA', open:()=>this.go('room',{roomId:r.id}) }));
+    const myRooms = ROOMS.slice(0,3).map(r=>({ name:r.name, avs:r.avs.slice(0,3), open:()=>this.go('room',{roomId:r.id}) }));
+
+    const TRACKS = [
+      {id:'sleep', title:'Sleep first', by:'Dr Mokoena · clinical psychologist', av:A(6), blurb:'Sleep is the first thing to go and the first thing to fix. Four short steps, no supplements, no apps.', steps:[
+        {kicker:'Step 1', title:'Sleep goes first, and it comes back first.', body:'When life gets heavy, sleep is the first thing that breaks. That\u2019s not weakness \u2014 it\u2019s the body doing what bodies do under load. The good news is it also recovers first, and everything else follows it.', tryIt:'Notice tonight what time you actually put the phone down. Don\u2019t change it yet. Just notice.'},
+        {kicker:'Step 2', title:'Phone face down at eleven.', body:'The phone isn\u2019t the enemy, but the feed is a room with no door. Face down, other side of the room, at a fixed time. The first three nights feel like withdrawal. That passes.', tryIt:'Face down at 23:00. If you reach for it, drink water instead.'},
+        {kicker:'Step 3', title:'Lying down is the job. Sleeping isn\u2019t.', body:'Men try to force sleep and lose the fight every night. Change the job: your only task is to lie down, in the dark, at the same time. Whether sleep comes is not your responsibility. Take the pressure off and it tends to arrive.', tryIt:'Same time every night this week, even Saturday.'},
+        {kicker:'Step 4', title:'Tell one person.', body:'Say it in your room: \u201CI\u2019m fixing my sleep this week.\u201D Not for accountability \u2014 for company. The majita who\u2019ve done it will tell you what nights three and four were like.', tryIt:'Post it in Mental Health. Ask for stickers, not advice.'},
+      ]},
+      {id:'money', title:'Talking to your kids about money', by:'Nomsa Dlamini · social worker', av:A(3), blurb:'What to say when a child asks why you don\u2019t have a car. The truth, gently, at their size.', steps:[
+        {kicker:'Step 1', title:'They already know more than you think.', body:'Kids read the house. Silence teaches them that money is shameful. A short, calm answer teaches them it\u2019s just a thing families manage.', tryIt:'Next time they ask, answer in one sentence and stop.'},
+        {kicker:'Step 2', title:'Say the true thing at their size.', body:'\u201CWe don\u2019t have money for that right now\u201D is complete. You don\u2019t owe a seven-year-old the whole story.', tryIt:'Practise the sentence out loud once. It gets easier.'},
+        {kicker:'Step 3', title:'Don\u2019t make it their job.', body:'Children who are told the household worries start carrying them. Share the facts, keep the fear.', tryIt:'Notice when you\u2019re venting near them. Step out.'},
+        {kicker:'Step 4', title:'Show them one plan.', body:'A jar, a list, a date. Kids relax when they see an adult with a plan, even a small one.', tryIt:'Pick one thing you\u2019re saving for and say it aloud at supper.'},
+      ]},
+      {id:'anger', title:'Anger, before it\u2019s loud', by:'Dr Mokoena · clinical psychologist', av:A(6), blurb:'Anger has a warm-up. Learn yours and you get thirty seconds you didn\u2019t have before.', steps:[
+        {kicker:'Step 1', title:'Anger is a second feeling.', body:'Underneath it is almost always something quieter \u2014 shame, fear, being unseen. Anger is faster and feels stronger. That\u2019s why it wins.', tryIt:'After the next flash, ask: what was under that?'},
+        {kicker:'Step 2', title:'Find the warm-up.', body:'Jaw, hands, heat in the chest, going quiet. Everyone has a sequence. Yours is the same every time.', tryIt:'Write your three signs somewhere you\u2019ll see them.'},
+        {kicker:'Step 3', title:'Leave before you\u2019re asked to.', body:'\u201CI need five minutes\u201D said calmly is strength, not retreat. Say it early, while you still can.', tryIt:'Agree the sentence with your partner in advance.'},
+        {kicker:'Step 4', title:'Come back.', body:'Leaving without returning teaches people you\u2019re unreliable. Returning teaches them you\u2019re safe.', tryIt:'Set a timer. Go back when it rings, even if you\u2019re not done.'},
+      ]},
+      {id:'debt', title:'Debt: the first phone call', by:'Sipho Ndlovu · registered debt counsellor', av:A(2), blurb:'The call you\u2019ve been avoiding is shorter than you think. Here\u2019s the script.', steps:[
+        {kicker:'Step 1', title:'They want to be paid, not to punish you.', body:'Credit providers would rather a plan than a default. Calling first changes how the file is handled.', tryIt:'Find the account number. That\u2019s all for today.'},
+        {kicker:'Step 2', title:'The script.', body:'\u201CI\u2019m calling about account X. I can\u2019t make the full amount this month. What arrangements are available?\u201D Then stop talking.', tryIt:'Say it to a wall three times.'},
+        {kicker:'Step 3', title:'Write down the name.', body:'Every call: date, name, what was agreed. This is your protection.', tryIt:'Start a note on your phone called Calls.'},
+        {kicker:'Step 4', title:'Know your rights.', body:'Debt review under the National Credit Act exists for exactly this. It\u2019s not failure. It\u2019s a legal tool.', tryIt:'Post one question in Money &amp; Work. Someone there has done it.'},
+      ]},
+    ];
+    const tracks = TRACKS.map(t => { const done = s.lessonDone[t.id]||0; const n = t.steps.length; return { ...t, marks: t.steps.map((_,i)=> i<done ? INK : WASH), progress: done===0 ? 'Not started' : done>=n ? 'Done' : `${done} of ${n}`, cta: done===0 ? 'Start' : done>=n ? 'Read again' : 'Continue', open:()=>this.go('lesson',{trackId:t.id, step: done>=n ? 0 : done}) }; });
+    const nextTrack = TRACKS.find(t => (s.lessonDone[t.id]||0) < t.steps.length) || TRACKS[0];
+    const learnNext = { title: nextTrack.title, marks: nextTrack.steps.map((_,i)=> i<(s.lessonDone[nextTrack.id]||0) ? INK : WASH) };
+    const learnSummary = `${TRACKS.filter(t=>(s.lessonDone[t.id]||0)>=t.steps.length).length} of ${TRACKS.length} tracks done`;
+    const tr = TRACKS.find(t=>t.id===s.trackId) || TRACKS[0]; const st0 = tr.steps[Math.min(s.step, tr.steps.length-1)]; const last = s.step>=tr.steps.length-1;
+    const lesson = { title: tr.title, by: tr.by, counter: `${s.step+1} / ${tr.steps.length}`, marks: tr.steps.map((_,i)=> i<=s.step ? INK : WASH), kicker: st0.kicker, stepTitle: st0.title, body: st0.body, hasTry: !!st0.tryIt, tryIt: st0.tryIt, nextLabel: last ? 'Done — back to Learn' : 'Next' };
+    const lessonNext = () => this.setState(st => { const done = Math.max(st.lessonDone[tr.id]||0, st.step+1); const ld = {...st.lessonDone, [tr.id]: done}; return last ? { lessonDone: ld, screen:'learn', hist: st.hist.slice(0,-1) } : { lessonDone: ld, step: st.step+1 }; });
+    const lessonPrev = () => this.setState(st => st.step===0 ? { screen:'learn', hist: st.hist.slice(0,-1) } : { step: st.step-1 });
+    const stats = [['24','Posts'],['128','Respect given'],['3','Rooms']].map(([n,label],i)=>({ n, label, line: i===0 ? 'transparent' : WASH }));
+    const rp = posts.find(x=>x.id===(s.rallyId||2)) || posts.find(x=>x.rally) || posts[1];
+    const rallyPost = { ...rp, solBg: (s.reacted[rp.id]||{}).sol ? PAPER : '#fff' };
+    const rallyOrigin = rp.requestedBy || 'Opened by the routing rule';
+    const rallyCluster = rp.rallyAvs.concat([A(9),A(7),A(2),A(4)]).slice(0,8);
+    const timing = p.rallyTiming ?? 'tiered';
+    const rallyTimingLabel = timing==='tiered' ? 'Mentors appear first · peers reviewed' : timing==='pre' ? 'All words reviewed first' : 'Words appear at once';
+    const rallyComments = s.comments.map(c => { const who=PEOPLE[c.who]; const pending = (timing==='pre' && !c.badge) || (timing==='tiered' && c.peer); return { name:who.name, av:who.av, mood:who.mood, text:c.text, badge:c.badge||'', pending, opacity: pending ? .55 : 1 }; });
+    const sendComment = () => { if(!s.comment.trim()) return; this.setState(st=>({ comments:[...st.comments, {who:'me', peer:true, text: st.comment}], comment:'' })); };
+
+
+    const dmLocked = !(p.dmUnlocked ?? true);
+    const dmThreads = [
+      {id:'james', time:'Tue', last:'Thursday still good? I\u2019ll call at 7.'},
+      {id:'thabo', time:'3h', last:'Anytime you want to talk it through. No pressure.'},
+      {id:'mokoena', time:'Mon', last:'I have time Friday. Free.'},
+    ].filter(d => s.dmFilter==='All' || (s.dmFilter==='Unread' && d.id!=='mokoena') || (s.dmFilter==='Grootman' && d.id==='james')).map(d=>({ ...d, ...PEOPLE[d.id], open:()=>this.go('dm',{dmId:d.id}) }));
+    const dmFilters = ['All','Unread','Grootman'].map(f=>({ label:f, pick:()=>this.setState({dmFilter:f}), ...seg(s.dmFilter===f) }));
+    const dmPerson = { ...PEOPLE[s.dmId], metIn: s.dmId==='james' ? 'the mentor programme' : s.dmId==='mokoena' ? 'Mental Health (he reached out)' : 'Fatherhood' };
+    const dmMsgs = (s.dmMsgs[s.dmId]||[]).map(m=>({ text:m.text, dir: m.me?'row-reverse':'row', bg: m.me?INK:PAPER, fg: m.me?'#fff':INK }));
+    const dmDistress = LEX.some(w => s.dmText.toLowerCase().includes(w));
+    const sendDm = () => { if(!s.dmText.trim()) return; this.setState(st=>({ dmMsgs:{...st.dmMsgs, [st.dmId]:[...(st.dmMsgs[st.dmId]||[]), {me:true, text:st.dmText}]}, dmText:'' })); };
+
+    const notifFilters = ['All','Mentions','Rooms','System'].map(f=>({ label:f, pick:()=>this.setState({notifFilter:f}), ...seg(s.notifFilter===f) }));
+    const notifs = [
+      {kind:'Rooms', av:A(3), text:'12 majita have your back on your Fatherhood post.', time:'Today', unread:true},
+      {kind:'Mentions', av:A(6), text:'Dr Mokoena answered in a rally you backed.', time:'Today', unread:true},
+      {kind:'Mentions', av:A(9), text:'James confirmed Thursday, 7pm.', time:'Tue'},
+      {kind:'Rooms', av:A(4), text:'3 new majita joined Purpose & Growth.', time:'Mon'},
+      {kind:'System', text:'Your crisis numbers were re-checked. All current.', time:'4 Sep'},
+      {kind:'System', text:'Community guidelines updated. Two lines changed.', time:'1 Sep'},
+    ].filter(n => s.notifFilter==='All' || n.kind===s.notifFilter).map(n=>({ ...n, hasAv: !!n.av, isSystem: !n.av, dot: (n.unread && !s.readAll) ? ACCENT : 'transparent' }));
+    const markRead = () => this.setState({readAll:true});
+
+    const tabs = [
+      {id:'home', label:'Majita', isHome:true},
+      {id:'rooms', label:'Rooms', isRooms:true},
+      {id:'dms', label:'Inbox', isDms:true},
+      {id:'profile', label:'You', isProfile:true},
+      {id:'help', label:'Help', isHelp:true},
+    ].map(tb => { const on = s.screen===tb.id; return { ...tb, fg: on ? INK : LINE, fill: on ? INK : 'none', ring: mood.color, go: () => this.go(tb.id, {hist:[]}) }; });
+
+    const stickerCats = ['I hear you','I\u2019m with you','Respect','Stay standing','Celebrate','Light','Thinking of you'];
+    const stickerTabs = stickerCats.map((c,i)=>({ label:c, pick:()=>this.setState({stickerTab:i}), ...seg(s.stickerTab===i) }));
+    const stickers = Array.from({length:8},(_,i)=>({ label:`${stickerCats[s.stickerTab]} · ${i+1}`, send:()=>this.setState({overlay:null}) }));
+    const recentStickers = ['I hear you · 2','Respect · 4','Stay standing · 1','Light · 3'];
+
+    const expertQueue = [
+      {who:'zakes', room:'Mental Health', time:'4h', text:'My son asked me why I never smile. Didn\u2019t have an answer for him.', meta:'42 backed · 2 mentor replies · waiting on you', big:true},
+      {who:'sipho', room:'Mental Health', time:'1h', text:'Third night no sleep. Starting to scare me.', meta:'8 backed · no words yet'},
+      {who:'neo', room:'Relationships', time:'40m', text:'She took the kids to her mother\u2019s. I\u2019m in the flat alone.', meta:'3 backed · no words yet'},
+    ].map(q=>({ ...q, ...PEOPLE[q.who], pad: q.big ? '18px' : '14px', avSize: q.big ? '56px' : '40px', fs: q.big ? '17px' : '15px', open:()=>this.go('rally',{rallyId:2}) }));
+    const rallyRequests = [
+      {id:3, by:'2 majita asked, including Sipho', room:'Mental Health', time:'5h'},
+      {id:1, by:'Thabo asked for himself', room:'Fatherhood', time:'1h'},
+    ].map(r => { const po = s.posts.find(p=>p.id===r.id); const who = PEOPLE[po.who]; const d = s.modDecisions[r.id]; return { ...r, name: who.name, av: who.av, text: po.text, open: !d, decided: !!d, decision: d==='yes' ? 'Words opened · experts notified' : 'Kept to stickers · requester told why',
+      approve:()=>this.setState(st=>({ modDecisions:{...st.modDecisions,[r.id]:'yes'}, posts: st.posts.map(p=>p.id===r.id ? {...p, rally:true, requestedBy: r.by} : p) })), decline:()=>this.setState(st=>({ modDecisions:{...st.modDecisions,[r.id]:'no'} })) }; });
+    const modStats = [['1.2k','Posts today'],['3','Open reports'],['2','Rally requests']].map(([n,label])=>({n,label}));
+    const modFilters = ['All','Harassment','Spam','Self-report'].map(f=>{ const on = s.modFilter===f; return { label:f, pick:()=>this.setState({modFilter:f}), bg: on ? INK : PAPER, fg: on ? '#fff' : MUTED, border: on ? INK : PAPER }; });
+    const modQueue = [
+      {kind:'Harassment', time:'12m', where:'Relationships', text:'"Men like you are why she left." \u2014 reply under a post about custody.', big:true},
+      {kind:'Spam', time:'1h', where:'Money & Work', text:'Loan offer with a WhatsApp number, posted in three rooms.'},
+      {kind:'Self-report', time:'3h', where:'DM', text:'A man reported a private message he received. Only the reported message is shown.'},
+    ].filter(q => s.modFilter==='All' || q.kind===s.modFilter).map(q=>({ ...q, pad: q.big ? '18px' : '14px', fs: q.big ? '17px' : '15px' }));
+
+    const pro = s.pro;
+    const setPro = patch => this.setState(st=>({pro:{...st.pro, ...patch}}));
+    const professions = ['Psychologist','Social worker','Counsellor','GP','Pastor / imam','Lawyer'].map(p=>({ label:p, pick:()=>setPro({profession:p}), ...seg(pro.profession===p) }));
+    const yearsOpts = ['0–2','3–5','6–10','10+'].map(y=>({ label:y, pick:()=>setPro({years:y}), ...seg(pro.years===y) }));
+    const proLangs = ['English','isiZulu','isiXhosa','Sesotho','Afrikaans','Setswana'].map(l=>{ const on = pro.langs.includes(l); return { label:l, pick:()=>setPro({langs: on ? pro.langs.filter(x=>x!==l) : [...pro.langs, l]}), ...seg(on) }; });
+    const verifDocs = [
+      {title:'Professional certificate', sub:'Degree or diploma'},
+      {title:'ID document', sub:'SA ID or passport'},
+      {title:'Proof of practice', sub:'HPCSA / SACSSP card or letterhead'},
+    ].map((d,i)=>({ ...d, toggle:()=>this.setState(st=>{ const v=[...st.verif]; v[i]=!v[i]; return {verif:v}; }), border: s.verif[i] ? INK : WASH, bg: s.verif[i] ? PAPER : '#fff', state: s.verif[i] ? 'Attached' : 'Upload', stateFg: s.verif[i] ? INK : ACCENT }));
+    const allDocs = s.verif.every(Boolean);
+    const verifSteps = [
+      {title:'Documents received', sub:'Today, 14:02', done:true},
+      {title:'Under review', sub:'A verification officer has your file', done:true, current:true},
+      {title:'Registration check', sub:'We phone the council, not a website', done:false},
+      {title:'Decision', sub:'Within five working days', done:false, last:true},
+    ].map(v=>({ ...v, dot: v.done ? INK : '#fff', ring: v.done ? INK : WASH, fg: v.done ? INK : MUTED, lineH: v.last ? '0px' : '30px', lineC: v.done && !v.current ? INK : WASH }));
+    const popiaSections = [
+      {title:'Who we are', body:'Men\u2019s Conference SA NPC runs this app. We are the responsible party under the Protection of Personal Information Act, 2013.'},
+      {title:'What we collect', body:'A handle, an avatar, the province you pick, your posts and reactions, and your daily check-in. No real name, no phone contacts, no location from your device.'},
+      {title:'Why', body:'To run the rooms, keep them safe, show the province map, and offer help when words get heavy. Nothing is sold. Nothing is used for advertising.'},
+      {title:'Special personal information', body:'How you\u2019re feeling counts as health information under POPIA. We only process it with your explicit yes below, and only to colour your avatar, route help and keep aggregate counts.'},
+      {title:'Who sees it', body:'Room moderators see reports, not rooms. Verified experts see what you post publicly and what you send them. Our hosting is in South Africa; nothing leaves the country without your separate consent.'},
+      {title:'Your rights', body:'Read, correct, download or delete your data at any time from Settings. Withdraw consent whenever you like \u2014 the help page keeps working. We keep data for 12 months after your last visit, then delete it.'},
+    ];
+    const popiaChecks = [
+      'I am 18 or older and I\u2019m agreeing for myself.',
+      'I\u2019ve read this and I understand what MCSA does with my information.',
+      'I explicitly consent to MCSA processing how I\u2019m feeling (special personal information) for the purposes above.',
+    ].map((label,i)=>({ label, toggle:()=>this.setState(st=>{ const p=[...st.popia]; p[i]=!p[i]; return {popia:p}; }), border: s.popia[i] ? INK : WASH, bg: s.popia[i] ? PAPER : '#fff', boxBg: s.popia[i] ? INK : '#fff' }));
+    const popiaOk = s.popia.every(Boolean);
+    const roles = [['member','Member','home'],['expert','Expert','expert'],['moderator','Moderator','mod']].map(([id,label,screen])=>({ label, pick:()=>this.setState({role:id, screen, hist:[], overlay:null}), bg: s.role===id ? '#fff' : 'transparent', fg: s.role===id ? INK : MUTED }));
+    const index = INDEX.map(([code,id,label])=>{ const on = s.screen===id || (id==='checkin'&&ov.checkin) || (id==='sticker'&&ov.sticker); return { code, label, bg: on ? '#fff' : 'transparent', fg: on ? INK : MUTED, weight: on ? 600 : 400, go: () => {
+      if(id==='checkin') this.setState({screen:'home', overlay:'checkin'});
+      else if(id==='sticker') this.setState({screen:'home', overlay:'sticker'});
+      else this.setState({screen:id, hist: id==='landing' ? [] : ['home'], overlay:null, role: id==='expert'||id.startsWith('pro')?'expert':id==='mod'?'moderator':'member'});
+    } }; });
+
+    return {
+      showPanels: !p.boardMode, wrapPad: p.boardMode ? '0' : '36px 32px 60px', wrapMinH: p.boardMode ? '0' : '100vh',
+      is, ov, mood, t, wallRows, tracks, learnNext, learnSummary, lesson, lessonNext, lessonPrev, goLearn: ()=>this.go('learn'), langs, consents, moods, avCats, avOptions, streakMarks, streakLabel, checkinTitle, homeSub,
+      posts, emojis, text: s.text, onText: e=>this.setState({text:e.target.value}), distress, roomPicks, share, shareBg: canShare ? INK : WASH, shareFg: canShare ? '#fff' : MUTED,
+      lines, room, roomTiles, myRooms, rallyPost, rallyCluster, rallyTimingLabel, rallyComments, comment: s.comment, onComment: e=>this.setState({comment:e.target.value}), sendComment,
+      dmLocked, dmOpen: !dmLocked, lockedAvs:[A(1),A(3),A(9),A(6)], unlockMarks: [INK,INK,WASH,WASH,WASH].map(c=>({color:c})), dmThreads, dmPerson, dmMsgs, dmDistress, dmText: s.dmText, onDmText: e=>this.setState({dmText:e.target.value}), sendDm,
+      callMarks: [INK,INK,INK,ACCENT,WASH,WASH].map(c=>({color:c})), notifs, tabs, stickerTabs, stickers, recentStickers,
+      expertQueue, modQueue, onCallLabel: s.onCall ? 'On call' : 'Off', onCallBg: s.onCall ? INK : 'transparent', onCallFg: s.onCall ? '#fff' : INK, toggleOnCall: ()=>this.setState(st=>({onCall:!st.onCall})),
+      popiaSections, popiaChecks, popiaBg: popiaOk ? INK : WASH, popiaFg: popiaOk ? '#fff' : MUTED, popiaCta: s.consentFor==='pro' ? 'I agree — verify me' : 'I agree — take me in',
+      popiaContinue: ()=>{ if(popiaOk) this.go(s.consentFor==='pro' ? 'pro1' : 'consent'); },
+      goPopiaMember: ()=>this.go('popia',{consentFor:'member'}), goPopiaPro: ()=>this.go('popia',{consentFor:'pro', role:'expert'}),
+      toggleReqRally: ()=>this.setState(st=>({reqRally:!st.reqRally})), reqBorder: s.reqRally ? INK : WASH, reqBg: s.reqRally ? PAPER : '#fff', reqTrack: s.reqRally ? INK : WASH, reqKnob: s.reqRally ? '23px' : '3px',
+      rallyOrigin, rallyRequests,
+      roles, index, feelings, visOpts, visHint, roomTabs, roomIs, roomMembers, roomResources, stats, dmFilters, notifFilters, markRead, modStats, modFilters,
+      professions, yearsOpts, proLangs, proReg: pro.reg, onProReg: e=>setPro({reg:e.target.value}), verifDocs, pro2Bg: allDocs ? INK : WASH, pro2Fg: allDocs ? '#fff' : MUTED,
+      verifSteps, goPro: ()=>this.go('pro1',{role:'expert'}), goPro2: ()=>this.go('pro2'), goPro3: ()=>{ if(allDocs) this.go('pro3'); }, goExpert: ()=>this.go('expert',{hist:[]}), goSettings: ()=>this.go('settings'), goPrivacy: ()=>this.go('privacy'),
+      back: this.back, goRole: ()=>this.go('role'), goConsent: ()=>this.go('consent'), goAvatar: ()=>this.go('avatar'), goHome: ()=>this.go('home',{hist:[]}), goHelp: ()=>this.go('help'), goCrisis: ()=>this.go('crisis'), goComposer: ()=>this.go('composer'), goNotifs: ()=>this.go('notifs'), goRooms: ()=>this.go('rooms',{hist:[]}), goBigBro: ()=>this.go('bigbro'), goMap: ()=>this.go('map'), goDmJames: ()=>this.go('dm',{dmId:'james'}),
+      openCheckin: ()=>this.setState({overlay:'checkin'}), closeOverlay: ()=>this.setState({overlay:null}),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<script src="https://unpkg.com/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67" crossorigin="anonymous"></script>
+<style>html,body{margin:0;background:transparent;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}svg{display:block;width:100%;height:100%}</style>
+</head><body>
+<svg id="m"></svg>
+<script>
+(async()=>{
+  const W=370,H=380;
+  const svg=d3.select('#m').attr('viewBox',`0 0 ${W} ${H}`);
+  const topo=await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json')).json();
+  const all=topojson.feature(topo,topo.objects.countries);
+  const za=all.features.find(f=>f.properties.name==='South Africa');
+  const ls=all.features.find(f=>f.properties.name==='Lesotho');
+  const proj=d3.geoMercator().fitExtent([[16,16],[W-16,H-16]],za);
+  const path=d3.geoPath(proj);
+  svg.append('path').attr('d',path(za)).attr('fill','#F6F1EA').attr('stroke','#2B1D14').attr('stroke-width',1.2).attr('stroke-linejoin','round');
+  if(ls) svg.append('path').attr('d',path(ls)).attr('fill','#F0E8DE').attr('stroke','#8A6A50').attr('stroke-width',.8).attr('stroke-dasharray','2 2');
+  const P=[['Limpopo',29.4,-23.9,24],['North West',25.6,-26.6,20],['Gauteng',28.1,-26.2,44],['Mpumalanga',30.4,-25.9,22],['Northern Cape',21.5,-29.4,12],['Free State',26.5,-28.9,18],['KwaZulu-Natal',30.6,-28.9,36],['Eastern Cape',26.9,-32.2,26],['Western Cape',20.4,-33.4,32]];
+  const me=new URLSearchParams(location.search).get('me')||'Gauteng';
+  const g=svg.append('g');
+  P.forEach(([n,lon,lat,r])=>{
+    const [x,y]=proj([lon,lat]);
+    const c=r>=36?'#2B1D14':r>=24?'#A67C52':'#C4A484';
+    const gg=g.append('g');
+    gg.append('circle').attr('cx',x).attr('cy',y).attr('r',r/2).attr('fill',c);
+    if(n===me) gg.append('circle').attr('cx',x).attr('cy',y).attr('r',r/2+5).attr('fill','none').attr('stroke','#2B1D14').attr('stroke-width',1.5);
+    gg.append('text').attr('x',x).attr('y',y+r/2+13).attr('text-anchor','middle').attr('font-size',10).attr('font-weight',600).attr('fill','#6F5340').text(n);
+  });
+})();
+</script>
+</body></html>

@@ -23,3 +23,5 @@ Produced 16 Sep 2026 per CLAUDE.md §3. **This is a hard stop (§12.1): no appli
 | `06-age-policy.md` | `AGE_POLICY = 18_PLUS` (operator, 16 Sep) — how it is enforced | decided |
 
 **Approving Gate 0 = approving 01, 04, 05 as written (or with edits), acknowledging the flagged mismatches in 02/03, and authorising M0 (scaffold + audit scripts) → M1 (crisis spine) per CLAUDE.md §8.** Deployment and any paid resource remain separately stop-gated (§12.2), as does any dependency outside 01's approved list (§12.3).
+
+> **GATE PASSED — operator, 16 Sep 2026:** 01 stack approved as written · 04 approved after revision (five recovery codes + optional off-by-default recovery email replace the unrecoverable-by-design cliff) · 05 approved including the keep-crisis-card-after-logout deviation · 02/03 gaps acknowledged, sources to follow. M0 → M1 authorised.

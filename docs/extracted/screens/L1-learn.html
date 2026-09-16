@@ -1,0 +1,18 @@
+<sc-if value="{{ is.learn }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="L1 Learn" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#F0E8DE">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button sc-camel-on-click="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em">Learn</div><div style="font-size:13px;color:#6F5340">Written by verified experts. Three minutes. No tests, no scores.</div></div></div>
+  <div style="flex:1;overflow:auto;padding:10px 16px 40px;display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{ tracks }}" as="tr" hint-placeholder-count="4">
+      <button sc-camel-on-click="{{ tr.open }}" style="display:flex;flex-direction:column;gap:12px;padding:16px;border:0;border-radius:18px;background:#fff;text-align:left;cursor:pointer;color:#2B1D14">
+        <div style="display:flex;align-items:center;gap:12px">
+          <img src="{{ tr.av }}" alt="" style="width:40px;height:40px;border-radius:50%;flex-shrink:0">
+          <div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:700;line-height:1.2">{{ tr.title }}</div><div style="font-size:13px;color:#6F5340;margin-top:2px">{{ tr.by }}</div></div>
+        </div>
+        <div style="font-size:14px;color:#2B1D14;line-height:1.4;text-wrap:pretty">{{ tr.blurb }}</div>
+        <div style="display:flex;align-items:center;gap:10px"><div style="display:flex;gap:4px"><sc-for list="{{ tr.marks }}" as="m" hint-placeholder-count="4"><div style="width:22px;height:8px;border-radius:2px;background:{{ m }}"></div></sc-for></div><span style="font-size:12px;color:#6F5340">{{ tr.progress }}</span><span style="margin-left:auto;font-size:13px;font-weight:600">{{ tr.cta }} ›</span></div>
+      </button>
+    </sc-for>
+    <div style="padding:4px;font-size:12px;color:#8A6A50;line-height:1.45">Each track is reviewed by a second expert before it goes live. Finishing one unlocks nothing — it's just yours.</div>
+  </div>
+</div>
+</sc-if>

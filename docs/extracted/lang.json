@@ -1,0 +1,23 @@
+{
+  "EN": {
+    "headline": "Majita. Real talk. Real backup.",
+    "tag": "You're not carrying this alone, mfethu.",
+    "enter": "Take me to majita",
+    "need": "I need help now",
+    "help": "Talk to someone now"
+  },
+  "isiXhosa": {
+    "headline": "Majita. Inyani. Inkxaso.",
+    "tag": "Awuwedwa kule nto, mfethu.",
+    "enter": "Ndise kumajita",
+    "need": "Ndifuna uncedo ngoku",
+    "help": "Thetha nomntu ngoku"
+  },
+  "isiZulu": {
+    "headline": "Majita. Iqiniso. Ukwesekwa.",
+    "tag": "Awuwedwa kulokhu, mfethu.",
+    "enter": "Ngiyise kumajita",
+    "need": "Ngidinga usizo manje",
+    "help": "Khuluma nomuntu manje"
+  }
+}

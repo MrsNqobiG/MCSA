@@ -1,0 +1,48 @@
+<sc-if value="{{ is.room }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A10 Room" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #F0E8DE">
+    <button sc-camel-on-click="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+    <button sc-camel-on-click="{{ goRoomSettings }}" style="flex:1;min-width:0;border:0;background:transparent;text-align:left;padding:0;cursor:pointer;color:#2B1D14"><div style="font-size:18px;font-weight:700">{{ room.name }}</div><div style="font-size:13px;color:#6F5340">{{ room.desc }}</div></button>
+    <div style="display:flex"><sc-for list="{{ room.avs }}" as="a" hint-placeholder-count="4"><img src="{{ a }}" alt="" style="width:28px;height:28px;border-radius:50%;border:2px solid #fff;margin-left:-9px"></sc-for></div>
+  </div>
+  <div style="display:flex;gap:18px;padding:10px 20px 0;border-bottom:1px solid #F0E8DE">
+    <sc-for list="{{ roomTabs }}" as="rt" hint-placeholder-count="3">
+      <button sc-camel-on-click="{{ rt.pick }}" style="border:0;background:transparent;padding:6px 0 10px;font-size:14px;font-weight:600;color:{{ rt.fg }};border-bottom:2px solid {{ rt.line }};margin-bottom:-1px;cursor:pointer">{{ rt.label }}</button>
+    </sc-for>
+  </div>
+  <sc-if value="{{ roomIs.members }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;overflow:auto;padding:8px 20px 20px">
+    <sc-for list="{{ roomMembers }}" as="mb" hint-placeholder-count="5">
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #F0E8DE">
+        <div style="width:40px;height:40px;border-radius:50%;padding:2px;background:{{ mb.mood }}"><img src="{{ mb.av }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
+        <div style="flex:1"><div style="font-size:15px;font-weight:600">{{ mb.name }}</div><div style="font-size:12px;color:#6F5340">{{ mb.role }}</div></div>
+      </div>
+    </sc-for>
+    <div style="padding-top:14px;font-size:12px;color:#8A6A50;line-height:1.45">Members are listed by how recently they spoke. No join dates, no counts.</div>
+  </div>
+  </sc-if>
+  <sc-if value="{{ roomIs.resources }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;overflow:auto;padding:12px 16px 20px;display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{ roomResources }}" as="rs" hint-placeholder-count="3">
+      <div style="padding:14px 16px;border-radius:16px;background:#F0E8DE"><div style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8A6A50">{{ rs.kind }}</div><div style="font-size:15px;font-weight:600;margin-top:4px">{{ rs.title }}</div><div style="font-size:13px;color:#6F5340;margin-top:2px">{{ rs.by }}</div></div>
+    </sc-for>
+    <div style="padding:4px;font-size:12px;color:#8A6A50;line-height:1.45">Pinned by the room's moderator. Verified experts can add here; members can't.</div>
+  </div>
+  </sc-if>
+  <sc-if value="{{ roomIs.feed }}" hint-placeholder-val="{{ true }}">
+  <div style="flex:1;overflow:auto;padding:14px 16px 20px;display:flex;flex-direction:column;gap:14px">
+    <sc-for list="{{ room.msgs }}" as="m" hint-placeholder-count="5">
+      <div style="display:flex;gap:10px;align-items:flex-end;flex-direction:{{ m.dir }}">
+        <div style="width:32px;height:32px;border-radius:50%;padding:2px;background:{{ m.mood }};flex-shrink:0"><img src="{{ m.av }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
+        <div style="max-width:78%"><div style="font-size:11px;color:#8A6A50;margin:0 4px 3px;text-align:{{ m.align }}">{{ m.name }}</div><div style="padding:10px 14px;border-radius:16px;background:{{ m.bg }};color:{{ m.fg }};font-size:15px;line-height:1.4">{{ m.text }}</div></div>
+      </div>
+    </sc-for>
+    <div style="text-align:center;font-size:12px;color:#8A6A50;padding:6px 0">Report any message with a long press. A room moderator reads reports, not the room.</div>
+  </div>
+  </sc-if>
+  <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid #F0E8DE">
+    <input placeholder="Say something, mfethu" style="flex:1;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff">
+    <button style="width:44px;height:44px;border-radius:50%;border:0;background:#2B1D14;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
+  </div>
+</div>
+</sc-if>

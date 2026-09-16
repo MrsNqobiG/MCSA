@@ -1,0 +1,20 @@
+<sc-if value="{{ ov.sticker }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A6 Sticker picker" style="position:absolute;inset:0;background:rgba(43,29,20,.35);display:flex;flex-direction:column;justify-content:flex-end">
+  <div style="background:#fff;border-radius:28px 28px 0 0;padding:16px 0 40px;display:flex;flex-direction:column;gap:12px;height:520px">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:0 20px"><div style="font-size:17px;font-weight:700">Answer without words</div><button sc-camel-on-click="{{ closeOverlay }}" style="border:0;background:transparent;color:#6F5340;font-size:15px;cursor:pointer">Close</button></div>
+    <div style="display:flex;gap:6px;padding:0 16px;overflow-x:auto">
+      <sc-for list="{{ stickerTabs }}" as="s" hint-placeholder-count="7">
+        <button sc-camel-on-click="{{ s.pick }}" style="height:34px;padding:0 13px;border-radius:17px;border:0;background:{{ s.bg }};color:{{ s.fg }};font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer">{{ s.label }}</button>
+      </sc-for>
+    </div>
+    <div style="padding:0 16px;font-size:12px;color:#8A6A50">Recently used</div>
+    <div style="display:flex;gap:8px;padding:0 16px"><sc-for list="{{ recentStickers }}" as="r" hint-placeholder-count="4"><div style="width:56px;height:56px;border-radius:12px;background:repeating-linear-gradient(135deg,#F0E8DE 0 6px,#fff 6px 12px);border:1px solid #DCC9B2;display:flex;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,monospace;font-size:9px;color:#8A6A50;text-align:center;line-height:1.2">{{ r }}</div></sc-for></div>
+    <div style="flex:1;overflow:auto;padding:4px 16px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-content:start">
+      <sc-for list="{{ stickers }}" as="s" hint-placeholder-count="8">
+        <button sc-camel-on-click="{{ s.send }}" style="aspect-ratio:1;border-radius:14px;background:repeating-linear-gradient(135deg,#F0E8DE 0 6px,#fff 6px 12px);border:1px solid #DCC9B2;display:flex;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,monospace;font-size:9px;color:#8A6A50;text-align:center;line-height:1.2;cursor:pointer;padding:6px">{{ s.label }}</button>
+      </sc-for>
+    </div>
+    <div style="padding:0 20px;font-size:12px;color:#8A6A50;line-height:1.4">No search. Closed bank, drawn for South African men. A sticker is a full stop — nobody can react to it.</div>
+  </div>
+</div>
+</sc-if>

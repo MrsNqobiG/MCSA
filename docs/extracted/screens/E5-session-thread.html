@@ -1,0 +1,23 @@
+<sc-if value="{{ is.session }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="E5 Session thread" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fff">
+  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #F0E8DE"><button sc-camel-on-click="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+    <div style="width:38px;height:38px;border-radius:50%;padding:2px;background:#5A6478"><img src="8c02b2b4-8f65-4ce4-aa25-b3e531ee87ae" alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
+    <div style="flex:1"><div style="font-size:16px;font-weight:700">Zakes</div><div style="font-size:12px;color:#6F5340">Session 2 of 4 · today, 18:00</div></div>
+    <button style="height:32px;padding:0 12px;border-radius:8px;border:1.5px solid #2B1D14;background:#fff;color:#2B1D14;font-size:12px;font-weight:700;cursor:pointer">Start</button>
+  </div>
+  <div style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+    <div style="padding:14px 16px;border-radius:16px;background:#F0E8DE">
+      <div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8A6A50">Private note · only you</div>
+      <div style="font-size:15px;line-height:1.45;margin-top:6px">Sleep improving. Son mentioned again. Agreed to try the 23:00 rule. Watch for the anniversary in October.</div>
+    </div>
+    <sc-for list="{{ sessionMsgs }}" as="m" hint-placeholder-count="4">
+      <div style="display:flex;flex-direction:{{ m.dir }}"><div style="max-width:78%;padding:10px 14px;border-radius:16px;background:{{ m.bg }};color:{{ m.fg }};font-size:15px;line-height:1.4">{{ m.text }}</div></div>
+    </sc-for>
+    <div style="padding:12px 14px;border-radius:14px;border:1.5px dashed #C4A484;font-size:13px;color:#6F5340;line-height:1.45">Supervision: flag this thread if you need a second opinion. Your supervisor sees only what you flag.</div>
+  </div>
+  <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid #F0E8DE">
+    <input placeholder="Write to Zakes" style="flex:1;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff">
+    <button style="width:44px;height:44px;border-radius:50%;border:0;background:#2B1D14;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
+  </div>
+</div>
+</sc-if>

@@ -1,0 +1,619 @@
+{
+  "PEOPLE": {
+    "thabo": {
+      "name": "Thabo_Rise",
+      "av": "avatars/a1.png"
+    },
+    "sipho": {
+      "name": "Sipho_90",
+      "av": "avatars/a2.png"
+    },
+    "lebo": {
+      "name": "Lebo_Dad",
+      "av": "avatars/a3.png"
+    },
+    "kagiso": {
+      "name": "Kagiso",
+      "av": "avatars/a4.png"
+    },
+    "zakes": {
+      "name": "Zakes",
+      "av": "avatars/a5.png"
+    },
+    "mokoena": {
+      "name": "Dr Mokoena",
+      "av": "avatars/a6.png",
+      "expert": true
+    },
+    "papa": {
+      "name": "Papa_P",
+      "av": "avatars/a7.png"
+    },
+    "mzwakhe": {
+      "name": "Mzwakhe",
+      "av": "avatars/a8.png"
+    },
+    "james": {
+      "name": "James",
+      "av": "avatars/a9.png"
+    },
+    "neo": {
+      "name": "Neo",
+      "av": "avatars/a10.png"
+    }
+  },
+  "ROOMS": [
+    {
+      "id": "father",
+      "name": "Fatherhood",
+      "desc": "Where fathers talk about being fathers.",
+      "avs": [
+        "avatars/a1.png",
+        "avatars/a3.png",
+        "avatars/a7.png",
+        "avatars/a4.png",
+        "avatars/a8.png"
+      ]
+    },
+    {
+      "id": "mind",
+      "name": "Mental Health",
+      "desc": "The stuff we carry and don’t say.",
+      "avs": [
+        "avatars/a5.png",
+        "avatars/a2.png",
+        "avatars/a6.png",
+        "avatars/a10.png"
+      ]
+    },
+    {
+      "id": "rel",
+      "name": "Relationships",
+      "desc": "Partners, exes, the ones who left.",
+      "avs": [
+        "avatars/a8.png",
+        "avatars/a1.png",
+        "avatars/a10.png"
+      ]
+    },
+    {
+      "id": "growth",
+      "name": "Purpose & Growth",
+      "desc": "Work, study, the next step.",
+      "avs": [
+        "avatars/a3.png",
+        "avatars/a4.png"
+      ]
+    },
+    {
+      "id": "money",
+      "name": "Money & Work",
+      "desc": "Rent, debt, the job hunt.",
+      "avs": [
+        "avatars/a2.png",
+        "avatars/a7.png",
+        "avatars/a1.png"
+      ]
+    },
+    {
+      "id": "faith",
+      "name": "Faith",
+      "desc": "For men who pray. Offered, never pushed.",
+      "avs": [
+        "avatars/a9.png",
+        "avatars/a6.png"
+      ]
+    }
+  ],
+  "dmThreads": [
+    {
+      "id": "james",
+      "time": "Tue",
+      "last": "Thursday still good? I’ll call at 7."
+    },
+    {
+      "id": "thabo",
+      "time": "3h",
+      "last": "Anytime you want to talk it through. No pressure."
+    },
+    {
+      "id": "mokoena",
+      "time": "Mon",
+      "last": "I have time Friday. Free."
+    }
+  ],
+  "EXPERTS": {
+    "mokoena": {
+      "name": "Dr Mokoena",
+      "av": "avatars/a6.png",
+      "role": "Clinical psychologist · HPCSA",
+      "langs": "isiZulu, English",
+      "next": "Next free: Friday 10:00",
+      "bio": "Twenty years in public health, most of it in Soweto clinics. Works mostly with men who have never spoken to anyone about this before.",
+      "facts": [
+        {
+          "label": "Practising",
+          "value": "20 years"
+        },
+        {
+          "label": "Speaks",
+          "value": "isiZulu, EN"
+        },
+        {
+          "label": "Session",
+          "value": "45 min, free"
+        }
+      ],
+      "how": "First session is just talking — no forms, no diagnosis. He’ll tell you straight if he thinks someone else is a better fit."
+    },
+    "sipho": {
+      "name": "Sipho Ndlovu",
+      "av": "avatars/a2.png",
+      "role": "Registered debt counsellor · NCR",
+      "langs": "isiXhosa, English, Afrikaans",
+      "next": "Next free: Tuesday 16:00",
+      "bio": "Fifteen years untangling household debt. Has made the call you’re avoiding a few thousand times.",
+      "facts": [
+        {
+          "label": "Practising",
+          "value": "15 years"
+        },
+        {
+          "label": "Speaks",
+          "value": "isiXhosa, EN"
+        },
+        {
+          "label": "Session",
+          "value": "45 min, free"
+        }
+      ],
+      "how": "Bring your account numbers if you have them. If you don’t, he starts by helping you find them."
+    },
+    "nomsa": {
+      "name": "Nomsa Dlamini",
+      "av": "avatars/a3.png",
+      "role": "Social worker · SACSSP",
+      "langs": "Sesotho, English",
+      "next": "Next free: Thursday 09:00",
+      "bio": "Family and custody work across Gauteng. Sits with fathers who are frightened of getting it wrong.",
+      "facts": [
+        {
+          "label": "Practising",
+          "value": "11 years"
+        },
+        {
+          "label": "Speaks",
+          "value": "Sesotho, EN"
+        },
+        {
+          "label": "Session",
+          "value": "45 min, free"
+        }
+      ],
+      "how": "Practical first: what happens on Monday, who fetches the child, what the letter should say."
+    },
+    "naidoo": {
+      "name": "Dr Naidoo",
+      "av": "avatars/a10.png",
+      "role": "GP · substance use · HPCSA",
+      "langs": "English, isiZulu",
+      "next": "Next free: Monday 08:00",
+      "bio": "General practice with a special interest in alcohol and men’s health. Does not lecture.",
+      "facts": [
+        {
+          "label": "Practising",
+          "value": "9 years"
+        },
+        {
+          "label": "Speaks",
+          "value": "English"
+        },
+        {
+          "label": "Session",
+          "value": "45 min, free"
+        }
+      ],
+      "how": "Starts with sleep, appetite and the body. The rest follows once you’re not exhausted."
+    }
+  },
+  "TRACKS": [
+    {
+      "id": "sleep",
+      "title": "Sleep first",
+      "by": "Dr Mokoena · clinical psychologist",
+      "av": "avatars/a6.png",
+      "blurb": "Sleep is the first thing to go and the first thing to fix. Four short steps, no supplements, no apps.",
+      "steps": [
+        {
+          "kicker": "Step 1",
+          "title": "Sleep goes first, and it comes back first.",
+          "body": "When life gets heavy, sleep is the first thing that breaks. That’s not weakness — it’s the body doing what bodies do under load. The good news is it also recovers first, and everything else follows it.",
+          "tryIt": "Notice tonight what time you actually put the phone down. Don’t change it yet. Just notice."
+        },
+        {
+          "kicker": "Step 2",
+          "title": "Phone face down at eleven.",
+          "body": "The phone isn’t the enemy, but the feed is a room with no door. Face down, other side of the room, at a fixed time. The first three nights feel like withdrawal. That passes.",
+          "tryIt": "Face down at 23:00. If you reach for it, drink water instead."
+        },
+        {
+          "kicker": "Step 3",
+          "title": "Lying down is the job. Sleeping isn’t.",
+          "body": "Men try to force sleep and lose the fight every night. Change the job: your only task is to lie down, in the dark, at the same time. Whether sleep comes is not your responsibility. Take the pressure off and it tends to arrive.",
+          "tryIt": "Same time every night this week, even Saturday."
+        },
+        {
+          "kicker": "Step 4",
+          "title": "Tell one person.",
+          "body": "Say it in your room: “I’m fixing my sleep this week.” Not for accountability — for company. The majita who’ve done it will tell you what nights three and four were like.",
+          "tryIt": "Post it in Mental Health. Ask for stickers, not advice."
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "title": "Talking to your kids about money",
+      "by": "Nomsa Dlamini · social worker",
+      "av": "avatars/a3.png",
+      "blurb": "What to say when a child asks why you don’t have a car. The truth, gently, at their size.",
+      "steps": [
+        {
+          "kicker": "Step 1",
+          "title": "They already know more than you think.",
+          "body": "Kids read the house. Silence teaches them that money is shameful. A short, calm answer teaches them it’s just a thing families manage.",
+          "tryIt": "Next time they ask, answer in one sentence and stop."
+        },
+        {
+          "kicker": "Step 2",
+          "title": "Say the true thing at their size.",
+          "body": "“We don’t have money for that right now” is complete. You don’t owe a seven-year-old the whole story.",
+          "tryIt": "Practise the sentence out loud once. It gets easier."
+        },
+        {
+          "kicker": "Step 3",
+          "title": "Don’t make it their job.",
+          "body": "Children who are told the household worries start carrying them. Share the facts, keep the fear.",
+          "tryIt": "Notice when you’re venting near them. Step out."
+        },
+        {
+          "kicker": "Step 4",
+          "title": "Show them one plan.",
+          "body": "A jar, a list, a date. Kids relax when they see an adult with a plan, even a small one.",
+          "tryIt": "Pick one thing you’re saving for and say it aloud at supper."
+        }
+      ]
+    },
+    {
+      "id": "anger",
+      "title": "Anger, before it’s loud",
+      "by": "Dr Mokoena · clinical psychologist",
+      "av": "avatars/a6.png",
+      "blurb": "Anger has a warm-up. Learn yours and you get thirty seconds you didn’t have before.",
+      "steps": [
+        {
+          "kicker": "Step 1",
+          "title": "Anger is a second feeling.",
+          "body": "Underneath it is almost always something quieter — shame, fear, being unseen. Anger is faster and feels stronger. That’s why it wins.",
+          "tryIt": "After the next flash, ask: what was under that?"
+        },
+        {
+          "kicker": "Step 2",
+          "title": "Find the warm-up.",
+          "body": "Jaw, hands, heat in the chest, going quiet. Everyone has a sequence. Yours is the same every time.",
+          "tryIt": "Write your three signs somewhere you’ll see them."
+        },
+        {
+          "kicker": "Step 3",
+          "title": "Leave before you’re asked to.",
+          "body": "“I need five minutes” said calmly is strength, not retreat. Say it early, while you still can.",
+          "tryIt": "Agree the sentence with your partner in advance."
+        },
+        {
+          "kicker": "Step 4",
+          "title": "Come back.",
+          "body": "Leaving without returning teaches people you’re unreliable. Returning teaches them you’re safe.",
+          "tryIt": "Set a timer. Go back when it rings, even if you’re not done."
+        }
+      ]
+    },
+    {
+      "id": "debt",
+      "title": "Debt: the first phone call",
+      "by": "Sipho Ndlovu · registered debt counsellor",
+      "av": "avatars/a2.png",
+      "blurb": "The call you’ve been avoiding is shorter than you think. Here’s the script.",
+      "steps": [
+        {
+          "kicker": "Step 1",
+          "title": "They want to be paid, not to punish you.",
+          "body": "Credit providers would rather a plan than a default. Calling first changes how the file is handled.",
+          "tryIt": "Find the account number. That’s all for today."
+        },
+        {
+          "kicker": "Step 2",
+          "title": "The script.",
+          "body": "“I’m calling about account X. I can’t make the full amount this month. What arrangements are available?” Then stop talking.",
+          "tryIt": "Say it to a wall three times."
+        },
+        {
+          "kicker": "Step 3",
+          "title": "Write down the name.",
+          "body": "Every call: date, name, what was agreed. This is your protection.",
+          "tryIt": "Start a note on your phone called Calls."
+        },
+        {
+          "kicker": "Step 4",
+          "title": "Know your rights.",
+          "body": "Debt review under the National Credit Act exists for exactly this. It’s not failure. It’s a legal tool.",
+          "tryIt": "Post one question in Money &amp; Work. Someone there has done it."
+        }
+      ]
+    }
+  ],
+  "roomMsgsBy": {
+    "father": [
+      [
+        "lebo",
+        "Anyone else’s kid started asking about money? Mine wants to know why we don’t have a car."
+      ],
+      [
+        "thabo",
+        "Mine did at 7. I told him the truth, gently. He was fine. I wasn’t."
+      ],
+      [
+        "me",
+        "Told mine we take the taxi so we can talk more. He bought it. Half true."
+      ],
+      [
+        "papa",
+        "Half true is still true. Well done."
+      ]
+    ],
+    "mind": [
+      [
+        "zakes",
+        "Didn’t sleep again."
+      ],
+      [
+        "sipho",
+        "Same. Third night."
+      ],
+      [
+        "mokoena",
+        "Neither of you has to fix that tonight. Put the phone face down at 3, drink water, lie down anyway. Tomorrow we talk about the pattern."
+      ],
+      [
+        "me",
+        "Going to try that."
+      ]
+    ]
+  },
+  "stickerCats": [
+    "I hear you",
+    "I’m with you",
+    "Respect",
+    "Stay standing",
+    "Celebrate",
+    "Light",
+    "Thinking of you"
+  ],
+  "TABS_SCREENS": [
+    "home",
+    "rooms",
+    "dms",
+    "profile"
+  ],
+  "state": {
+    "screen": "landing",
+    "hist": [],
+    "overlay": null,
+    "moodId": "okay",
+    "checkedIn": false,
+    "lang": "EN",
+    "role": "member",
+    "text": "",
+    "roomPick": null,
+    "comment": "",
+    "dmText": "",
+    "stickerTab": 0,
+    "stickerFor": null,
+    "consents": [
+      true,
+      true,
+      false,
+      false
+    ],
+    "avCat": 0,
+    "avSel": {},
+    "onCall": true,
+    "memberId": "thabo",
+    "expertId": "mokoena",
+    "searchTab": "All",
+    "expertFilter": "All",
+    "roomToggles": [
+      true,
+      false,
+      true,
+      true
+    ],
+    "bookMode": "Call",
+    "bookDay": 1,
+    "bookTime": null,
+    "escalationPath": null,
+    "trackId": "sleep",
+    "step": 0,
+    "lessonDone": {
+      "sleep": 2,
+      "money": 0,
+      "anger": 4,
+      "debt": 0
+    },
+    "popia": [
+      false,
+      false,
+      false
+    ],
+    "consentFor": "member",
+    "reqRally": false,
+    "rallyReqs": {
+      "3": {
+        "n": 2,
+        "mine": false,
+        "by": "sipho"
+      },
+      "4": {
+        "n": 0,
+        "mine": false
+      }
+    },
+    "modDecisions": {},
+    "roomTab": "feed",
+    "dmFilter": "All",
+    "notifFilter": "All",
+    "modFilter": "All",
+    "feeling": null,
+    "visibility": "Room",
+    "readAll": false,
+    "pro": {
+      "profession": null,
+      "years": null,
+      "reg": "",
+      "langs": [
+        "English"
+      ]
+    },
+    "verif": [
+      false,
+      false,
+      false
+    ],
+    "roomId": "father",
+    "dmId": "thabo",
+    "posts": [
+      {
+        "id": 1,
+        "who": "thabo",
+        "room": "Fatherhood",
+        "roomId": "father",
+        "time": "2h",
+        "text": "Three weeks sober today. My daughter noticed before I said anything.",
+        "respectN": 47,
+        "solN": 12,
+        "respectAvs": [
+          "avatars/a3.png",
+          "avatars/a7.png",
+          "avatars/a4.png"
+        ],
+        "solAvs": [
+          "avatars/a10.png",
+          "avatars/a2.png"
+        ]
+      },
+      {
+        "id": 2,
+        "who": "zakes",
+        "room": "Mental Health",
+        "roomId": "mind",
+        "time": "4h",
+        "text": "My son asked me why I never smile. Didn’t have an answer for him.",
+        "rally": true,
+        "requestedBy": "Zakes asked for this rally",
+        "respectN": 3,
+        "solN": 42,
+        "respectAvs": [
+          "avatars/a8.png"
+        ],
+        "solAvs": [
+          "avatars/a1.png",
+          "avatars/a3.png",
+          "avatars/a6.png",
+          "avatars/a9.png",
+          "avatars/a7.png",
+          "avatars/a2.png",
+          "avatars/a4.png",
+          "avatars/a10.png"
+        ]
+      },
+      {
+        "id": 3,
+        "who": "mokoena",
+        "room": "Mental Health",
+        "roomId": "mind",
+        "time": "6h",
+        "text": "Sleep is the first thing to go and the first thing to fix. If you’re reading this at 2am, that isn’t a character flaw. It’s a signal.",
+        "respectN": 88,
+        "solN": 5,
+        "respectAvs": [
+          "avatars/a1.png",
+          "avatars/a5.png",
+          "avatars/a2.png"
+        ],
+        "solAvs": [
+          "avatars/a10.png"
+        ]
+      },
+      {
+        "id": 4,
+        "who": "lebo",
+        "room": "Purpose & Growth",
+        "roomId": "growth",
+        "time": "9h",
+        "text": "Got the job. Start Monday. Bus leaves at 5:10 so I’m going to be that guy in the room at 4am.",
+        "respectN": 61,
+        "solN": 0,
+        "respectAvs": [
+          "avatars/a4.png",
+          "avatars/a7.png",
+          "avatars/a1.png"
+        ],
+        "solAvs": []
+      }
+    ],
+    "reacted": {},
+    "comments": [
+      {
+        "who": "mokoena",
+        "badge": "Verified",
+        "text": "Zakes, that question from your son says he wants more of you, not less. That’s not a verdict. Want to talk about what the days look like?"
+      },
+      {
+        "who": "james",
+        "badge": "Grootman",
+        "text": "Been asked the same thing by mine. Still here. You will be too."
+      },
+      {
+        "who": "kagiso",
+        "peer": true,
+        "text": "Respect for saying it out loud, mfethu. We’re here."
+      }
+    ],
+    "dmMsgs": {
+      "thabo": [
+        {
+          "me": false,
+          "text": "Saw your post in Fatherhood. My boy’s the same age."
+        },
+        {
+          "me": true,
+          "text": "Ja. Some days it’s a lot."
+        },
+        {
+          "me": false,
+          "text": "Anytime you want to talk it through. No pressure."
+        }
+      ],
+      "james": [
+        {
+          "me": false,
+          "text": "Saw you checked in heavy on Monday. No need to explain. Thursday still good? I’ll call at 7."
+        }
+      ],
+      "mokoena": [
+        {
+          "me": false,
+          "text": "Hi RiseTogether — I saw the rally post. If you’d like a proper conversation, I have time Friday. Free."
+        }
+      ]
+    }
+  }
+}

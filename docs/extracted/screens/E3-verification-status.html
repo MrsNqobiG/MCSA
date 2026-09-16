@@ -1,0 +1,16 @@
+<sc-if value="{{ is.pro3 }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="E3 Verification status" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:18px;background:#F0E8DE">
+  <div><div style="font-size:26px;font-weight:700;letter-spacing:-.02em">Under review</div><div style="font-size:15px;color:#6F5340;margin-top:4px">We'll tell you within five days. Until then you can read the rooms but not post as an expert.</div></div>
+  <div style="border-radius:18px;background:#fff;padding:18px 16px;display:flex;flex-direction:column;gap:0">
+    <sc-for list="{{ verifSteps }}" as="vs" hint-placeholder-count="4">
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div style="display:flex;flex-direction:column;align-items:center"><div style="width:14px;height:14px;border-radius:50%;background:{{ vs.dot }};border:2px solid {{ vs.ring }}"></div><div style="width:2px;height:{{ vs.lineH }};background:{{ vs.lineC }}"></div></div>
+        <div style="padding-bottom:16px;margin-top:-3px"><div style="font-size:15px;font-weight:600;color:{{ vs.fg }}">{{ vs.title }}</div><div style="font-size:13px;color:#6F5340">{{ vs.sub }}</div></div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="font-size:13px;color:#6F5340;line-height:1.45">Verified experts appear with an outlined badge, never a colour. Your name and registration stay off the profile.</div>
+  <button sc-camel-on-click="{{ goExpert }}" style="margin-top:auto;height:54px;border:0;border-radius:14px;background:#2B1D14;color:#fff;font-size:17px;font-weight:600;cursor:pointer">Preview the expert view</button>
+  <button sc-camel-on-click="{{ goHome }}" style="border:0;background:transparent;color:#6F5340;font-size:15px;font-weight:600;cursor:pointer;padding:4px">Read the rooms for now</button>
+</div>
+</sc-if>

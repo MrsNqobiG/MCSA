@@ -1,0 +1,28 @@
+<sc-if value="{{ is.escalation }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="D3 Escalation" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#DCC9B2">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button sc-camel-on-click="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em">Escalation</div><div style="font-size:13px;color:#6F5340">Case 2026-0914 · opened 12 minutes ago</div></div></div>
+  <div style="flex:1;overflow:auto;padding:10px 16px 40px;display:flex;flex-direction:column;gap:10px">
+    <div style="padding:16px;border-radius:18px;background:#fff;display:flex;flex-direction:column;gap:10px">
+      <div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8A6A50">What was reported</div>
+      <div style="font-size:16px;line-height:1.4">"Men like you are why she left." — reply under a post about custody.</div>
+      <div style="font-size:13px;color:#6F5340">Relationships · reported by two men · author has one prior removal</div>
+    </div>
+    <div style="padding:16px;border-radius:18px;background:#fff;display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8A6A50">Where it goes</div>
+      <sc-for list="{{ escalationPaths }}" as="ep" hint-placeholder-count="3">
+        <button sc-camel-on-click="{{ ep.pick }}" style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:14px;border:1.5px solid {{ ep.border }};background:{{ ep.bg }};text-align:left;cursor:pointer;color:#2B1D14">
+          <div style="flex:1"><div style="font-size:15px;font-weight:600">{{ ep.title }}</div><div style="font-size:13px;color:#6F5340;line-height:1.4">{{ ep.sub }}</div></div>
+        </button>
+      </sc-for>
+    </div>
+    <div style="padding:16px;border-radius:18px;background:#fff;display:flex;flex-direction:column;gap:10px">
+      <div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8A6A50">Trail</div>
+      <sc-for list="{{ escalationTrail }}" as="et" hint-placeholder-count="3">
+        <div style="display:flex;gap:12px;font-size:13px"><span style="color:#8A6A50;width:56px;flex-shrink:0">{{ et.time }}</span><span style="flex:1;line-height:1.4">{{ et.text }}</span></div>
+      </sc-for>
+    </div>
+    <button style="height:52px;border:0;border-radius:14px;background:#2B1D14;color:#fff;font-size:16px;font-weight:600;cursor:pointer">Record decision</button>
+    <div style="font-size:12px;color:#6F5340;line-height:1.45;padding:0 4px">Every decision is written down with your name on it, and the man affected is told what was decided and why.</div>
+  </div>
+</div>
+</sc-if>

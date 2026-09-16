@@ -1,0 +1,562 @@
+{
+  "panelIndex": [
+    [
+      "A0",
+      "landing",
+      "Landing"
+    ],
+    [
+      "A1",
+      "role",
+      "Role fork"
+    ],
+    [
+      "A2",
+      "popia",
+      "Informed consent"
+    ],
+    [
+      "A2b",
+      "consent",
+      "Your data, your call"
+    ],
+    [
+      "A3",
+      "avatar",
+      "Avatar builder"
+    ],
+    [
+      "A4",
+      "home",
+      "Majita feed"
+    ],
+    [
+      "A5",
+      "composer",
+      "Composer + routing"
+    ],
+    [
+      "A6",
+      "sticker",
+      "Sticker picker"
+    ],
+    [
+      "A7",
+      "crisis",
+      "Crisis routing"
+    ],
+    [
+      "A8",
+      "help",
+      "Help"
+    ],
+    [
+      "A9",
+      "checkin",
+      "Daily check-in"
+    ],
+    [
+      "A10",
+      "room",
+      "Room"
+    ],
+    [
+      "A11",
+      "rooms",
+      "Room discovery"
+    ],
+    [
+      "A12",
+      "rally",
+      "Rally moment"
+    ],
+    [
+      "A13",
+      "map",
+      "Majita map"
+    ],
+    [
+      "A14",
+      "profile",
+      "Profile"
+    ],
+    [
+      "A15",
+      "member",
+      "Member profile"
+    ],
+    [
+      "A16",
+      "search",
+      "Search"
+    ],
+    [
+      "A17",
+      "saved",
+      "Saved"
+    ],
+    [
+      "A18",
+      "roomSettings",
+      "Room settings"
+    ],
+    [
+      "A19",
+      "dms",
+      "Inbox"
+    ],
+    [
+      "A20",
+      "dm",
+      "Conversation"
+    ],
+    [
+      "A22",
+      "experts",
+      "Find an expert"
+    ],
+    [
+      "A23",
+      "expertProfile",
+      "Expert profile"
+    ],
+    [
+      "A24",
+      "book",
+      "Book a session"
+    ],
+    [
+      "A25",
+      "bigbro",
+      "My grootman"
+    ],
+    [
+      "A26",
+      "notifs",
+      "Notifications"
+    ],
+    [
+      "L1",
+      "learn",
+      "Learn"
+    ],
+    [
+      "L2",
+      "lesson",
+      "Lesson"
+    ],
+    [
+      "S1",
+      "settings",
+      "Settings"
+    ],
+    [
+      "S2",
+      "privacy",
+      "Privacy centre"
+    ],
+    [
+      "E1",
+      "pro1",
+      "Professional onboarding"
+    ],
+    [
+      "E2",
+      "pro2",
+      "Verify credentials"
+    ],
+    [
+      "E3",
+      "pro3",
+      "Verification status"
+    ],
+    [
+      "E4",
+      "expert",
+      "Expert dashboard"
+    ],
+    [
+      "E5",
+      "session",
+      "Session thread"
+    ],
+    [
+      "D1",
+      "health",
+      "Room health"
+    ],
+    [
+      "D2",
+      "mod",
+      "Moderator queue"
+    ],
+    [
+      "D3",
+      "escalation",
+      "Escalation"
+    ]
+  ],
+  "screens": [
+    {
+      "code": "A0",
+      "label": "A0 Landing",
+      "stateId": "landing",
+      "file": "screens/A0-landing.html",
+      "bytes": 2711
+    },
+    {
+      "code": "A1",
+      "label": "A1 Role fork",
+      "stateId": "role",
+      "file": "screens/A1-role-fork.html",
+      "bytes": 1610
+    },
+    {
+      "code": "A2",
+      "label": "A2 Informed consent (POPIA)",
+      "stateId": "popia",
+      "file": "screens/A2-informed-consent-popia.html",
+      "bytes": 2928
+    },
+    {
+      "code": "A2b",
+      "label": "A2b Your data, your call",
+      "stateId": "consent",
+      "file": "screens/A2b-your-data-your-call.html",
+      "bytes": 1972
+    },
+    {
+      "code": "A3",
+      "label": "A3 Avatar builder",
+      "stateId": "avatar",
+      "file": "screens/A3-avatar-builder.html",
+      "bytes": 3349
+    },
+    {
+      "code": "A4",
+      "label": "A4 Home feed",
+      "stateId": "home",
+      "file": "screens/A4-home-feed.html",
+      "bytes": 9439
+    },
+    {
+      "code": "A5",
+      "label": "A5 Composer + routing",
+      "stateId": "composer",
+      "file": "screens/A5-composer-routing.html",
+      "bytes": 5965
+    },
+    {
+      "code": "A7",
+      "label": "A7 Crisis routing",
+      "stateId": "crisis",
+      "file": "screens/A7-crisis-routing.html",
+      "bytes": 1519
+    },
+    {
+      "code": "A8",
+      "label": "A8 Help",
+      "stateId": "help",
+      "file": "screens/A8-help.html",
+      "bytes": 2382
+    },
+    {
+      "code": "A10",
+      "label": "A10 Room",
+      "stateId": "room",
+      "file": "screens/A10-room.html",
+      "bytes": 5107
+    },
+    {
+      "code": "A11",
+      "label": "A11 Room discovery",
+      "stateId": "rooms",
+      "file": "screens/A11-room-discovery.html",
+      "bytes": 2229
+    },
+    {
+      "code": "A12",
+      "label": "A12 Rally moment",
+      "stateId": "rally",
+      "file": "screens/A12-rally-moment.html",
+      "bytes": 4503
+    },
+    {
+      "code": "A13",
+      "label": "A13 Brotherhood map",
+      "stateId": "map",
+      "file": "screens/A13-brotherhood-map.html",
+      "bytes": 5493
+    },
+    {
+      "code": "A14",
+      "label": "A14 Profile",
+      "stateId": "profile",
+      "file": "screens/A14-profile.html",
+      "bytes": 5321
+    },
+    {
+      "code": "A19",
+      "label": "A19 DM list",
+      "stateId": "dms",
+      "file": "screens/A19-dm-list.html",
+      "bytes": 3873
+    },
+    {
+      "code": "A21",
+      "label": "A21 DM locked",
+      "stateId": null,
+      "file": "screens/A21-dm-locked.html",
+      "bytes": 1265
+    },
+    {
+      "code": "A20",
+      "label": "A20 DM conversation",
+      "stateId": "dm",
+      "file": "screens/A20-dm-conversation.html",
+      "bytes": 3032
+    },
+    {
+      "code": "A25",
+      "label": "A25 My grootman",
+      "stateId": "bigbro",
+      "file": "screens/A25-my-grootman.html",
+      "bytes": 3159
+    },
+    {
+      "code": "A26",
+      "label": "A26 Notifications",
+      "stateId": "notifs",
+      "file": "screens/A26-notifications.html",
+      "bytes": 2668
+    },
+    {
+      "code": "E4",
+      "label": "E4 Expert dashboard",
+      "stateId": "expert",
+      "file": "screens/E4-expert-dashboard.html",
+      "bytes": 3524
+    },
+    {
+      "code": "D2",
+      "label": "D2 Moderator queue",
+      "stateId": "mod",
+      "file": "screens/D2-moderator-queue.html",
+      "bytes": 4480
+    },
+    {
+      "code": "E1",
+      "label": "E1 Professional onboarding",
+      "stateId": "pro1",
+      "file": "screens/E1-professional-onboarding.html",
+      "bytes": 3089
+    },
+    {
+      "code": "E2",
+      "label": "E2 Verify credentials",
+      "stateId": "pro2",
+      "file": "screens/E2-verify-credentials.html",
+      "bytes": 2369
+    },
+    {
+      "code": "E3",
+      "label": "E3 Verification status",
+      "stateId": "pro3",
+      "file": "screens/E3-verification-status.html",
+      "bytes": 1851
+    },
+    {
+      "code": "E5",
+      "label": "E5 Session thread",
+      "stateId": "session",
+      "file": "screens/E5-session-thread.html",
+      "bytes": 3043
+    },
+    {
+      "code": "D1",
+      "label": "D1 Room health",
+      "stateId": "health",
+      "file": "screens/D1-room-health.html",
+      "bytes": 1698
+    },
+    {
+      "code": "D3",
+      "label": "D3 Escalation",
+      "stateId": "escalation",
+      "file": "screens/D3-escalation.html",
+      "bytes": 3180
+    },
+    {
+      "code": "S1",
+      "label": "S1 Settings",
+      "stateId": "settings",
+      "file": "screens/S1-settings.html",
+      "bytes": 4116
+    },
+    {
+      "code": "S2",
+      "label": "S2 Privacy centre",
+      "stateId": "privacy",
+      "file": "screens/S2-privacy-centre.html",
+      "bytes": 3349
+    },
+    {
+      "code": "A15",
+      "label": "A15 Member profile",
+      "stateId": "member",
+      "file": "screens/A15-member-profile.html",
+      "bytes": 3338
+    },
+    {
+      "code": "A16",
+      "label": "A16 Search",
+      "stateId": "search",
+      "file": "screens/A16-search.html",
+      "bytes": 3216
+    },
+    {
+      "code": "A17",
+      "label": "A17 Saved",
+      "stateId": "saved",
+      "file": "screens/A17-saved.html",
+      "bytes": 1700
+    },
+    {
+      "code": "A18",
+      "label": "A18 Room settings",
+      "stateId": "roomSettings",
+      "file": "screens/A18-room-settings.html",
+      "bytes": 2727
+    },
+    {
+      "code": "A22",
+      "label": "A22 Find an expert",
+      "stateId": "experts",
+      "file": "screens/A22-find-an-expert.html",
+      "bytes": 2600
+    },
+    {
+      "code": "A23",
+      "label": "A23 Expert profile",
+      "stateId": "expertProfile",
+      "file": "screens/A23-expert-profile.html",
+      "bytes": 2791
+    },
+    {
+      "code": "A24",
+      "label": "A24 Book a session",
+      "stateId": "book",
+      "file": "screens/A24-book-a-session.html",
+      "bytes": 3084
+    },
+    {
+      "code": "L1",
+      "label": "L1 Learn",
+      "stateId": "learn",
+      "file": "screens/L1-learn.html",
+      "bytes": 2413
+    },
+    {
+      "code": "L2",
+      "label": "L2 Lesson",
+      "stateId": "lesson",
+      "file": "screens/L2-lesson.html",
+      "bytes": 2564
+    },
+    {
+      "code": "A9",
+      "label": "A9 Daily check-in",
+      "stateId": "checkin",
+      "file": "screens/A9-daily-check-in.html",
+      "bytes": 2034
+    },
+    {
+      "code": "A6",
+      "label": "A6 Sticker picker",
+      "stateId": "sticker",
+      "file": "screens/A6-sticker-picker.html",
+      "bytes": 2484
+    }
+  ],
+  "prototypeProps": {
+    "startScreen": {
+      "editor": "enum",
+      "default": "landing",
+      "options": [
+        "landing",
+        "role",
+        "popia",
+        "consent",
+        "avatar",
+        "home",
+        "composer",
+        "crisis",
+        "help",
+        "room",
+        "rooms",
+        "rally",
+        "map",
+        "profile",
+        "member",
+        "search",
+        "saved",
+        "roomSettings",
+        "dms",
+        "dm",
+        "experts",
+        "expertProfile",
+        "book",
+        "bigbro",
+        "notifs",
+        "learn",
+        "lesson",
+        "settings",
+        "privacy",
+        "pro1",
+        "pro2",
+        "pro3",
+        "expert",
+        "session",
+        "health",
+        "mod",
+        "escalation"
+      ],
+      "tsType": "string",
+      "section": "Prototype"
+    },
+    "startOverlay": {
+      "editor": "enum",
+      "default": "",
+      "options": [
+        "",
+        "checkin",
+        "sticker"
+      ],
+      "tsType": "string",
+      "section": "Prototype"
+    },
+    "boardMode": {
+      "editor": null,
+      "default": false,
+      "tsType": "boolean"
+    },
+    "dmUnlocked": {
+      "editor": "boolean",
+      "default": true,
+      "tsType": "boolean",
+      "section": "Behaviour"
+    },
+    "rallyTiming": {
+      "editor": "enum",
+      "default": "tiered",
+      "options": [
+        "pre",
+        "post",
+        "tiered"
+      ],
+      "tsType": "string",
+      "section": "Behaviour"
+    }
+  },
+  "note": "A21 DM locked exists as markup but has no panel-index row: it is the dmUnlocked=false variant of A19."
+}

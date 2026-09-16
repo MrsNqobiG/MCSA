@@ -1,0 +1,10 @@
+<sc-if value="{{ is.crisis }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A7 Crisis routing" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:72px 22px 44px;gap:14px;background:#fff">
+  <div style="font-size:24px;font-weight:700;letter-spacing:-.01em;margin-bottom:8px">What do you need right now?</div>
+  <button sc-camel-on-click="{{ goHelp }}" style="min-height:76px;border:0;border-radius:16px;background:#2B1D14;color:#fff;font-size:19px;font-weight:600;text-align:left;padding:0 20px;cursor:pointer">Talk to a human now</button>
+  <button sc-camel-on-click="{{ goHelp }}" style="min-height:76px;border:2px solid #2B1D14;border-radius:16px;background:#fff;color:#2B1D14;font-size:19px;font-weight:600;text-align:left;padding:0 20px;cursor:pointer">Text instead of calling</button>
+  <button sc-camel-on-click="{{ goHelp }}" style="min-height:76px;border:2px solid #2B1D14;border-radius:16px;background:#fff;color:#2B1D14;font-size:19px;font-weight:600;text-align:left;padding:0 20px;cursor:pointer">I'm not safe right now</button>
+  <button sc-camel-on-click="{{ goHelp }}" style="min-height:76px;border:2px solid #2B1D14;border-radius:16px;background:#fff;color:#2B1D14;font-size:19px;font-weight:600;text-align:left;padding:0 20px;cursor:pointer">Someone else is in danger</button>
+  <button sc-camel-on-click="{{ back }}" style="margin-top:auto;border:0;background:transparent;color:#6F5340;font-size:16px;cursor:pointer;padding:12px">Go back</button>
+</div>
+</sc-if>

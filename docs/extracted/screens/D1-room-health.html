@@ -1,0 +1,17 @@
+<sc-if value="{{ is.health }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="D1 Room health" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#DCC9B2">
+  <div style="padding:64px 20px 10px"><div style="font-size:24px;font-weight:700;letter-spacing:-.02em">Room health</div><div style="font-size:13px;color:#6F5340">Signals about the room, never about one man.</div></div>
+  <div style="flex:1;overflow:auto;padding:6px 16px 40px;display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{ healthRooms }}" as="hr" hint-placeholder-count="4">
+      <div style="padding:16px;border-radius:18px;background:#fff;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:baseline;gap:10px"><div style="font-size:16px;font-weight:700">{{ hr.name }}</div><div style="font-size:12px;color:#6F5340">{{ hr.mods }}</div><div style="margin-left:auto;font-size:12px;font-weight:700;color:{{ hr.stateFg }}">{{ hr.state }}</div></div>
+        <div style="display:flex;gap:3px;align-items:flex-end;height:40px">
+          <sc-for list="{{ hr.bars }}" as="b" hint-placeholder-count="14"><div style="flex:1;height:{{ b.h }};background:{{ b.c }};border-radius:2px"></div></sc-for>
+        </div>
+        <div style="display:flex;gap:14px;font-size:12px;color:#6F5340"><span>{{ hr.a }}</span><span>{{ hr.b }}</span><span style="margin-left:auto">{{ hr.c }}</span></div>
+      </div>
+    </sc-for>
+    <div style="border-radius:18px;background:#F0E8DE;padding:14px 16px;font-size:13px;line-height:1.45">A room going quiet matters more than a room going loud. Quiet rooms get a mentor visit, not a warning.</div>
+  </div>
+</div>
+</sc-if>

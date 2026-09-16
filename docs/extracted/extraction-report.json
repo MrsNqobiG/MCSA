@@ -1,0 +1,25 @@
+{
+  "source": "docs/MCSA_App_-_Offline.html",
+  "sourceSha256": "90f8ce471a505ae13c2733820d570587ae66f6c05a84129852b4ede0d9fe17b5",
+  "counts": {
+    "screens": 40,
+    "panelIndexRows": 39,
+    "crisisLines": 6,
+    "paletteColours": 7,
+    "moodColours": 5,
+    "lexiconPhrases": 9,
+    "languages": 3,
+    "seedEvaluated": [
+      "PEOPLE",
+      "ROOMS",
+      "dmThreads",
+      "EXPERTS",
+      "TRACKS",
+      "roomMsgsBy",
+      "stickerCats",
+      "TABS_SCREENS",
+      "state"
+    ],
+    "seedRawOnly": []
+  }
+}

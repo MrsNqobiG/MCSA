@@ -1,0 +1,22 @@
+<sc-if value="{{ is.experts }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A22 Find an expert" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button sc-camel-on-click="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em">Find an expert</div><div style="font-size:13px;color:#6F5340">Verified by hand. Free sessions, funded by MCSA.</div></div></div>
+  <div style="display:flex;gap:6px;padding:8px 20px 8px;overflow-x:auto">
+    <sc-for list="{{ expertFilters }}" as="f" hint-placeholder-count="4"><button sc-camel-on-click="{{ f.pick }}" style="height:32px;padding:0 14px;border-radius:16px;border:1px solid {{ f.border }};background:{{ f.bg }};color:{{ f.fg }};font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">{{ f.label }}</button></sc-for>
+  </div>
+  <div style="flex:1;overflow:auto;padding:4px 16px 100px;display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{ expertList }}" as="ex" hint-placeholder-count="4">
+      <button sc-camel-on-click="{{ ex.open }}" style="display:flex;gap:14px;align-items:flex-start;padding:16px;border:0;border-radius:18px;background:#F0E8DE;text-align:left;cursor:pointer;color:#2B1D14">
+        <img src="{{ ex.av }}" alt="" style="width:52px;height:52px;border-radius:50%;flex-shrink:0">
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:6px"><span style="font-size:16px;font-weight:700">{{ ex.name }}</span><span style="font-size:10px;font-weight:700;letter-spacing:.06em;border:1.5px solid #2B1D14;border-radius:6px;padding:1px 6px">VERIFIED</span></div>
+          <div style="font-size:13px;color:#6F5340;margin-top:2px">{{ ex.role }}</div>
+          <div style="font-size:13px;color:#2B1D14;margin-top:6px;line-height:1.4">{{ ex.langs }}</div>
+          <div style="font-size:13px;font-weight:600;margin-top:8px">{{ ex.next }}</div>
+        </div>
+      </button>
+    </sc-for>
+    <div style="padding:4px;font-size:12px;color:#8A6A50;line-height:1.45">No ratings and no reviews — men in crisis shouldn't be asked to shop.</div>
+  </div>
+</div>
+</sc-if>

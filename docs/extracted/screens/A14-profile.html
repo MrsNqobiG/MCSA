@@ -1,0 +1,37 @@
+<sc-if value="{{ is.profile }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A14 Profile" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="flex:1;overflow:auto;padding:64px 20px 100px">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+      <div style="width:132px;height:132px;border-radius:50%;padding:5px;background:{{ mood.color }}"><img src="{{ heroAv }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
+      <div style="text-align:center"><div style="font-size:24px;font-weight:700;letter-spacing:-.02em">RiseTogether</div><div style="font-size:14px;color:#6F5340">@rise_bro · here since May 2026 · Gauteng</div></div>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
+        <sc-for list="{{ streakMarks }}" as="s" hint-placeholder-count="7"><div style="width:22px;height:10px;border-radius:3px;background:{{ s.color }}"></div></sc-for>
+      </div>
+      <div style="font-size:13px;color:#6F5340">{{ streakLabel }} · Miss one, nothing breaks.</div>
+    </div>
+    <div style="display:flex;margin-top:22px;border-radius:16px;background:#F0E8DE;padding:14px 0">
+      <sc-for list="{{ stats }}" as="st" hint-placeholder-count="3">
+        <div style="flex:1;text-align:center;border-left:1px solid {{ st.line }}"><div style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">{{ st.n }}</div><div style="font-size:12px;color:#6F5340">{{ st.label }}</div></div>
+      </sc-for>
+    </div>
+    <div style="margin-top:28px;font-size:13px;font-weight:600;color:#6F5340">My rooms</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <sc-for list="{{ myRooms }}" as="r" hint-placeholder-count="3">
+        <button sc-camel-on-click="{{ r.open }}" style="display:flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 16px;border-radius:20px;border:0;background:#F0E8DE;color:#2B1D14;font-size:13px;font-weight:600;cursor:pointer">{{ r.name }}<div style="display:flex"><sc-for list="{{ r.avs }}" as="a" hint-placeholder-count="3"><img src="{{ a }}" alt="" style="width:20px;height:20px;border-radius:50%;border:2px solid #F0E8DE;margin-left:-6px"></sc-for></div></button>
+      </sc-for>
+    </div>
+    <div style="margin-top:28px;border-radius:18px;background:#F0E8DE;overflow:hidden">
+      <button sc-camel-on-click="{{ goBigBro }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14">
+        <img src="2b826006-b5e5-4bd2-aea5-39c707980a93" alt="" style="width:44px;height:44px;border-radius:50%">
+        <div style="flex:1"><div style="font-size:15px;font-weight:600">My grootman</div><div style="font-size:13px;color:#6F5340">James · next call Thursday</div></div><span style="color:#8A6A50">›</span>
+      </button>
+      <button sc-camel-on-click="{{ goMap }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1;font-size:15px;font-weight:600">Majita across SA</div><span style="color:#8A6A50">›</span></button>
+      <button sc-camel-on-click="{{ goExperts }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Find an expert</div><div style="font-size:13px;color:#6F5340">Verified, free, funded by MCSA</div></div><span style="color:#8A6A50">›</span></button>
+      <button sc-camel-on-click="{{ goSaved }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Saved</div><div style="font-size:13px;color:#6F5340">Only you can see this</div></div><span style="color:#8A6A50">›</span></button>
+      <button sc-camel-on-click="{{ goLearn }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Learn</div><div style="font-size:13px;color:#6F5340">{{ learnSummary }}</div></div><span style="color:#8A6A50">›</span></button>
+      <button sc-camel-on-click="{{ goPrivacy }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1;font-size:15px;font-weight:600">Your data. Your call.</div><span style="color:#8A6A50">›</span></button>
+      <button sc-camel-on-click="{{ goSettings }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1;font-size:15px;font-weight:600">Settings</div><span style="color:#8A6A50">›</span></button>
+    </div>
+  </div>
+</div>
+</sc-if>

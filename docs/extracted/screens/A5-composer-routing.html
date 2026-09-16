@@ -1,0 +1,58 @@
+<sc-if value="{{ is.composer }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A5 Composer + routing" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 20px 6px;display:flex;align-items:center;justify-content:space-between">
+    <button sc-camel-on-click="{{ back }}" style="border:0;background:transparent;color:#6F5340;font-size:16px;cursor:pointer;padding:0">Cancel</button>
+    <button sc-camel-on-click="{{ share }}" style="height:38px;padding:0 18px;border:0;border-radius:19px;background:{{ shareBg }};color:{{ shareFg }};font-size:15px;font-weight:600;cursor:pointer">Post &amp; route</button>
+  </div>
+  <div style="flex:1;overflow:auto;padding:8px 20px 40px;display:flex;flex-direction:column;gap:18px">
+    <div style="display:flex;gap:12px">
+      <div style="width:44px;height:44px;border-radius:50%;padding:2.5px;background:{{ mood.color }};flex-shrink:0"><img src="{{ heroAv }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
+      <textarea value="{{ text }}" sc-camel-on-change="{{ onText }}" placeholder="What's on your mind, mfethu?" rows="{{ 5 }}" style="flex:1;border:0;outline:none;resize:none;font-size:18px;line-height:1.45;color:#2B1D14;background:transparent;padding:8px 0"></textarea>
+    </div>
+    <sc-if value="{{ distress }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-left:56px;border-radius:16px;background:#F0E8DE;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:15px;line-height:1.45;text-wrap:pretty">Heavy day? Your post is going up either way. If you want to talk to someone, we're here.</div>
+        <div style="display:flex;gap:8px">
+          <button sc-camel-on-click="{{ goCrisis }}" style="height:38px;padding:0 14px;border:0;border-radius:10px;background:#2B1D14;color:#fff;font-size:14px;font-weight:600;cursor:pointer">Talk to someone</button>
+          <button style="height:38px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:#6F5340;font-size:14px;font-weight:600;cursor:pointer">Not now</button>
+        </div>
+        <div style="font-size:12px;color:#8A6A50">This stays on your phone. Nobody was notified.</div>
+      </div>
+    </sc-if>
+    <div>
+      <div style="font-size:13px;font-weight:600;color:#6F5340;margin-bottom:10px">Which room?</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <sc-for list="{{ roomPicks }}" as="r" hint-placeholder-count="6">
+          <button sc-camel-on-click="{{ r.pick }}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1.5px solid {{ r.border }};background:{{ r.bg }};cursor:pointer;text-align:left;color:#2B1D14">
+            <div style="display:flex;flex-shrink:0"><sc-for list="{{ r.avs }}" as="a" hint-placeholder-count="3"><img src="{{ a }}" alt="" style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;margin-left:-6px"></sc-for></div>
+            <span style="font-size:13px;font-weight:600;line-height:1.2">{{ r.name }}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:13px;font-weight:600;color:#6F5340;margin-bottom:10px">How are you feeling?</div>
+      <div style="display:flex;gap:8px">
+        <sc-for list="{{ feelings }}" as="f" hint-placeholder-count="3">
+          <button sc-camel-on-click="{{ f.pick }}" style="flex:1;height:44px;border-radius:12px;border:1.5px solid {{ f.border }};background:{{ f.bg }};color:#2B1D14;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer"><div style="width:12px;height:12px;border-radius:50%;background:{{ f.color }}"></div>{{ f.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:13px;font-weight:600;color:#6F5340;margin-bottom:10px">Who can see this?</div>
+      <div style="display:flex;gap:4px;padding:4px;background:#F0E8DE;border-radius:12px">
+        <sc-for list="{{ visOpts }}" as="v" hint-placeholder-count="3">
+          <button sc-camel-on-click="{{ v.pick }}" style="flex:1;height:36px;border:0;border-radius:9px;background:{{ v.bg }};color:{{ v.fg }};font-size:13px;font-weight:600;cursor:pointer">{{ v.label }}</button>
+        </sc-for>
+      </div>
+      <div style="font-size:12px;color:#8A6A50;margin-top:8px">{{ visHint }}</div>
+    </div>
+    <button sc-camel-on-click="{{ toggleReqRally }}" style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;border:1.5px solid {{ reqBorder }};background:{{ reqBg }};text-align:left;cursor:pointer;color:#2B1D14">
+      <div style="flex:1"><div style="font-size:15px;font-weight:600">Ask for a rally on this</div><div style="font-size:13px;color:#6F5340;margin-top:2px;line-height:1.4">A moderator opens words under your post. Experts and grootmen answer first; the rest is read before it lands.</div></div>
+      <div style="width:48px;height:28px;border-radius:14px;background:{{ reqTrack }};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{{ reqKnob }};width:22px;height:22px;border-radius:50%;background:#fff"></div></div>
+    </button>
+    <button style="display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:12px;border:1.5px dashed #C4A484;background:transparent;color:#6F5340;font-size:14px;font-weight:600;cursor:pointer;text-align:left"><svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 16l5-5 4 4 3-3 6 6"></path><circle cx="16" cy="9" r="1.5"></circle></svg>Add a photo (optional)</button>
+    <div style="font-size:13px;color:#8A6A50;line-height:1.45">The majita answer with Respect, Solidarity and stickers. Words open up if it's a hard one.</div>
+  </div>
+</div>
+</sc-if>

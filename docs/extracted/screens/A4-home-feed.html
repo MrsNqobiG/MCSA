@@ -1,0 +1,83 @@
+<sc-if value="{{ is.home }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A4 Home feed" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 20px 10px;display:flex;align-items:center;justify-content:space-between">
+    <div><div style="font-size:28px;font-weight:700;letter-spacing:-.02em">Majita</div><div style="font-size:13px;color:#8A6A50;margin-top:-2px">{{ homeSub }}</div></div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <button sc-camel-on-click="{{ goSearch }}" style="width:40px;height:40px;border-radius:50%;border:1.5px solid #8A6A50;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;color:#2B1D14"><svg width="19" height="19" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+      <button sc-camel-on-click="{{ goNotifs }}" style="width:40px;height:40px;border-radius:50%;border:1.5px solid #8A6A50;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;color:#2B1D14"><svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></button>
+      <button sc-camel-on-click="{{ goComposer }}" style="width:40px;height:40px;border-radius:50%;border:0;background:#2B1D14;color:#fff;font-size:24px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 2px">+</button>
+    </div>
+  </div>
+  <div style="flex:1;overflow:auto;padding:0 0 90px">
+    <!-- own pinned -->
+    <button sc-camel-on-click="{{ openCheckin }}" style="margin:4px 16px 8px;width:calc(100% - 32px);display:flex;align-items:center;gap:14px;padding:14px 16px;border:0;border-radius:18px;background:#F0E8DE;text-align:left;cursor:pointer;color:#2B1D14">
+      <div style="width:52px;height:52px;border-radius:50%;padding:3px;background:{{ mood.color }};flex-shrink:0"><img src="{{ heroAv }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
+      <div style="flex:1">
+        <div style="font-size:16px;font-weight:600">{{ checkinTitle }}</div>
+        <div style="display:flex;gap:5px;margin-top:7px;align-items:center">
+          <sc-for list="{{ streakMarks }}" as="s" hint-placeholder-count="7">
+            <div style="width:14px;height:8px;border-radius:2px;background:{{ s.color }}"></div>
+          </sc-for>
+          <span style="font-size:12px;color:#6F5340;margin-left:4px">{{ streakLabel }}</span>
+        </div>
+      </div>
+      <div style="font-size:13px;color:#8A6A50">{{ mood.label }}</div>
+    </button>
+    <button sc-camel-on-click="{{ goLearn }}" style="margin:0 16px 10px;width:calc(100% - 32px);display:flex;align-items:center;gap:14px;padding:12px 16px;border:1.5px solid #F0E8DE;border-radius:18px;background:#fff;text-align:left;cursor:pointer;color:#2B1D14">
+      <div style="width:40px;height:40px;border-radius:12px;background:#F0E8DE;display:flex;align-items:center;justify-content:center;color:#2B1D14;flex-shrink:0"><svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"></path></svg></div>
+      <div style="flex:1;min-width:0"><div style="font-size:12px;color:#8A6A50;font-weight:600">Learn · 3 minutes</div><div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ learnNext.title }}</div></div>
+      <div style="display:flex;gap:3px"><sc-for list="{{ learnNext.marks }}" as="lm" hint-placeholder-count="4"><div style="width:10px;height:6px;border-radius:2px;background:{{ lm }}"></div></sc-for></div>
+    </button>
+    <!-- feed -->
+    <sc-for list="{{ posts }}" as="p" hint-placeholder-count="4">
+      <div style="padding:16px 20px 14px;border-top:1px solid #F0E8DE">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:44px;height:44px;border-radius:50%;padding:2.5px;background:{{ p.mood }};flex-shrink:0"><img src="{{ p.av }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:6px"><button sc-camel-on-click="{{ p.openMember }}" style="border:0;background:transparent;padding:0;font-size:15px;font-weight:600;color:#2B1D14;cursor:pointer">{{ p.name }}</button>
+              <sc-if value="{{ p.expert }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px;font-weight:700;letter-spacing:.06em;border:1.5px solid #2B1D14;border-radius:6px;padding:1px 6px;text-transform:uppercase">Verified</span></sc-if>
+            </div>
+            <div style="font-size:13px;color:#6F5340"><button sc-camel-on-click="{{ p.openRoom }}" style="border:0;background:transparent;padding:0;color:#6F5340;font-size:13px;font-weight:600;cursor:pointer">{{ p.room }}</button> · {{ p.time }}</div>
+          </div>
+        </div>
+        <button sc-camel-on-click="{{ p.open }}" style="display:block;width:100%;border:0;background:transparent;text-align:left;padding:12px 0 0;font-size:17px;line-height:1.4;color:#2B1D14;cursor:pointer;text-wrap:pretty">{{ p.text }}</button>
+        <sc-if value="{{ p.rally }}" hint-placeholder-val="{{ false }}">
+          <button sc-camel-on-click="{{ p.open }}" style="margin-top:12px;display:flex;align-items:center;gap:10px;border:1.5px solid #DCC9B2;border-radius:12px;background:#fff;padding:8px 12px;cursor:pointer;color:#2B1D14;font-size:13px;font-weight:600;width:100%;text-align:left">
+            <div style="display:flex">
+              <sc-for list="{{ p.rallyAvs }}" as="a" hint-placeholder-count="4"><img src="{{ a }}" alt="" style="width:26px;height:26px;border-radius:50%;border:2px solid #fff;margin-left:-8px"></sc-for>
+            </div>
+            <span style="flex:1">{{ p.rallyLabel }}</span><span style="color:#8A6A50">Words open here ›</span>
+          </button>
+        </sc-if>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button sc-camel-on-click="{{ p.respect }}" style="flex:1;height:46px;border-radius:13px;border:1.5px solid {{ p.respectBorder }};background:{{ p.respectBg }};color:#2B1D14;display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;cursor:pointer">
+            <span style="font-size:14px;font-weight:700">Respect</span>
+            <div style="display:flex;margin-left:auto">
+              <sc-for list="{{ p.respectAvs }}" as="a" hint-placeholder-count="3"><img src="{{ a }}" alt="" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;margin-left:-7px;background:#F6F1EA"></sc-for>
+            </div>
+            <span style="font-size:13px;color:#6F5340;font-variant-numeric:tabular-nums">{{ p.respectN }}</span>
+          </button>
+          <button sc-camel-on-click="{{ p.solidarity }}" style="flex:1;height:46px;border-radius:13px;border:1.5px solid {{ p.solBorder }};background:{{ p.solBg }};color:#2B1D14;display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;cursor:pointer">
+            <span style="font-size:14px;font-weight:700">Solidarity</span>
+            <div style="display:flex;margin-left:auto">
+              <sc-for list="{{ p.solAvs }}" as="a" hint-placeholder-count="3"><img src="{{ a }}" alt="" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;margin-left:-7px;background:#F6F1EA"></sc-for>
+            </div>
+            <span style="font-size:13px;color:#6F5340;font-variant-numeric:tabular-nums">{{ p.solN }}</span>
+          </button>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;margin-top:10px">
+          <sc-for list="{{ emojis }}" as="e" hint-placeholder-count="8">
+            <button style="width:30px;height:30px;border:0;border-radius:8px;background:transparent;font-size:16px;cursor:pointer;padding:0;opacity:.85" style-hover="background:#F0E8DE">{{ e }}</button>
+          </sc-for>
+          <button sc-camel-on-click="{{ p.sticker }}" style="margin-left:auto;height:30px;padding:0 10px;border-radius:8px;border:1px solid #DCC9B2;background:#fff;color:#6F5340;font-size:12px;font-weight:600;cursor:pointer">Sticker</button>
+          <sc-if value="{{ p.canRequest }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ p.requestRally }}" style="height:30px;padding:0 10px;border-radius:8px;border:1px solid {{ p.reqBorder }};background:{{ p.reqBg }};color:{{ p.reqFg }};font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">{{ p.reqLabel }}</button></sc-if>
+        </div>
+        <sc-if value="{{ p.showReq }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top:10px;display:flex;align-items:center;gap:8px;font-size:12px;color:#6F5340"><div style="width:8px;height:8px;border-radius:50%;background:#A67C52"></div>{{ p.reqStatus }}</div>
+        </sc-if>
+      </div>
+    </sc-for>
+    <div style="padding:22px 20px 10px;text-align:center;font-size:13px;color:#8A6A50">Your rooms first, newest first. Nothing here is ranked.</div>
+  </div>
+</div>
+</sc-if>

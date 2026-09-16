@@ -1,0 +1,9 @@
+<sc-if value="{{ dmLocked }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="A21 DM locked" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 36px 120px;text-align:center">
+      <div style="display:flex"><sc-for list="{{ lockedAvs }}" as="a" hint-placeholder-count="4"><img src="{{ a }}" alt="" style="width:44px;height:44px;border-radius:50%;border:3px solid #fff;margin-left:-12px;filter:grayscale(1);opacity:.7"></sc-for></div>
+      <div style="font-size:19px;font-weight:600;line-height:1.3;text-wrap:pretty">Inbox opens once you've been in the rooms a bit.</div>
+      <div style="font-size:15px;color:#6F5340;line-height:1.45">It keeps this place safe. You'll only ever message majita you've already talked with in a room.</div>
+      <div style="display:flex;gap:5px;margin-top:6px"><sc-for list="{{ unlockMarks }}" as="u" hint-placeholder-count="5"><div style="width:26px;height:8px;border-radius:2px;background:{{ u.color }}"></div></sc-for></div>
+      <button sc-camel-on-click="{{ goRooms }}" style="height:46px;padding:0 20px;border:0;border-radius:12px;background:#2B1D14;color:#fff;font-size:15px;font-weight:600;cursor:pointer">Find a room</button>
+    </div>
+  </sc-if>

@@ -1,0 +1,25 @@
+<sc-if value="{{ is.dm }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="A20 DM conversation" style="position:absolute;inset:0;display:flex;flex-direction:column">
+  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #F0E8DE">
+    <button sc-camel-on-click="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+    <div style="width:38px;height:38px;border-radius:50%;padding:2px;background:{{ dmPerson.mood }}"><img src="{{ dmPerson.av }}" alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
+    <div style="flex:1"><div style="font-size:16px;font-weight:700">{{ dmPerson.name }}</div><div style="font-size:12px;color:#6F5340">Met in {{ dmPerson.metIn }}</div></div>
+    <button style="height:32px;padding:0 10px;border-radius:8px;border:1px solid #DCC9B2;background:#fff;color:#6F5340;font-size:12px;font-weight:600;cursor:pointer">Report</button>
+  </div>
+  <div style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+    <sc-for list="{{ dmMsgs }}" as="m" hint-placeholder-count="5">
+      <div style="display:flex;flex-direction:{{ m.dir }}"><div style="max-width:78%;padding:10px 14px;border-radius:16px;background:{{ m.bg }};color:{{ m.fg }};font-size:15px;line-height:1.4">{{ m.text }}</div></div>
+    </sc-for>
+    <sc-if value="{{ dmDistress }}" hint-placeholder-val="{{ false }}">
+      <div style="align-self:flex-end;max-width:85%;border-radius:14px;background:#F0E8DE;padding:12px 14px;font-size:14px;line-height:1.4">
+        <div>If tonight is heavy, there's someone to talk to. Only you can see this.</div>
+        <button sc-camel-on-click="{{ goCrisis }}" style="margin-top:8px;height:34px;padding:0 12px;border:0;border-radius:9px;background:#2B1D14;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Talk to someone</button>
+      </div>
+    </sc-if>
+  </div>
+  <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid #F0E8DE">
+    <input value="{{ dmText }}" sc-camel-on-change="{{ onDmText }}" placeholder="Message" style="flex:1;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff">
+    <button sc-camel-on-click="{{ sendDm }}" style="width:44px;height:44px;border-radius:50%;border:0;background:#2B1D14;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
+  </div>
+</div>
+</sc-if>

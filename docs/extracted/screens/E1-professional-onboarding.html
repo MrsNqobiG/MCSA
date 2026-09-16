@@ -1,0 +1,17 @@
+<sc-if value="{{ is.pro1 }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="E1 Professional onboarding" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:18px;background:#fff">
+  <div style="display:flex"><button sc-camel-on-click="{{ back }}" style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
+  <div><div style="font-size:26px;font-weight:700;letter-spacing:-.02em">Professional onboarding</div><div style="font-size:15px;color:#6F5340;margin-top:4px">Tell us about your practice. A person reads this, not a model.</div></div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div><div style="font-size:13px;font-weight:600;color:#6F5340;margin-bottom:6px">Profession</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ professions }}" as="pf" hint-placeholder-count="5"><button sc-camel-on-click="{{ pf.pick }}" style="height:36px;padding:0 14px;border-radius:18px;border:1px solid {{ pf.border }};background:{{ pf.bg }};color:{{ pf.fg }};font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">{{ pf.label }}</button></sc-for></div></div>
+    <div><div style="font-size:13px;font-weight:600;color:#6F5340;margin-bottom:6px">Years of experience</div>
+      <div style="display:flex;gap:4px;padding:4px;background:#F0E8DE;border-radius:12px"><sc-for list="{{ yearsOpts }}" as="y" hint-placeholder-count="4"><button sc-camel-on-click="{{ y.pick }}" style="flex:1;height:36px;border:0;border-radius:9px;background:{{ y.bg }};color:{{ y.fg }};font-size:13px;font-weight:600;cursor:pointer">{{ y.label }}</button></sc-for></div></div>
+    <div><div style="font-size:13px;font-weight:600;color:#6F5340;margin-bottom:6px">Registration number</div>
+      <input value="{{ proReg }}" sc-camel-on-change="{{ onProReg }}" placeholder="e.g. HPCSA PS 0123456" style="width:100%;height:48px;border-radius:12px;border:1.5px solid #DCC9B2;padding:0 14px;font-size:15px;outline:none;color:#2B1D14;background:#fff"></div>
+    <div><div style="font-size:13px;font-weight:600;color:#6F5340;margin-bottom:6px">Languages you work in</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ proLangs }}" as="pl" hint-placeholder-count="5"><button sc-camel-on-click="{{ pl.pick }}" style="height:36px;padding:0 14px;border-radius:18px;border:1px solid {{ pl.border }};background:{{ pl.bg }};color:{{ pl.fg }};font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">{{ pl.label }}</button></sc-for></div></div>
+  </div>
+  <button sc-camel-on-click="{{ goPro2 }}" style="margin-top:auto;height:54px;border:0;border-radius:14px;background:#2B1D14;color:#fff;font-size:17px;font-weight:600;cursor:pointer">Continue</button>
+</div>
+</sc-if>

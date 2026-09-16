@@ -1,0 +1,20 @@
+# Dependencies & build
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment & secrets — never committed (CLAUDE.md §4)
+.env
+.env.*
+!.env.example
+
+# OS / editor noise
+Thumbs.db
+.DS_Store
+*.swp
+
+# Local scratch
+tmp/
+*.log

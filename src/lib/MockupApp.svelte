@@ -25,6 +25,12 @@
 
 <div class="phone" data-screen={v.screenId}>
   <Phone {v} />
+  {#if v.showHelpBadge}
+    <!-- the design's own tab-bar HELP badge, for the seven screens that lack any help route -->
+    <button class="help-badge" data-action="goHelp" onclick={v.goHelp} aria-label="Help — talk to someone now">
+      <span>HELP</span>
+    </button>
+  {/if}
 </div>
 
 <style>
@@ -35,6 +41,34 @@
     height: 100dvh;
     margin-inline: auto;
     overflow: hidden;
+  }
+  /* 48px touch target (§9) around the mock-up's 20px badge; sits in the empty status-bar zone */
+  .help-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 64px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+  }
+  .help-badge span {
+    height: 20px;
+    padding: 0 6px;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    display: flex;
+    align-items: center;
+    color: var(--ink);
+    background: var(--white);
   }
   .nojs-help {
     display: flex;

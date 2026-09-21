@@ -112,3 +112,22 @@ Honesty rule: audits catch what they mechanically check, nothing more.
 **STILL NOT VERIFIED:** store-isolation + Tier-1 spine tests (no local PostgreSQL) and the Playwright suite (not yet run) — CI on GitHub is the path; M0/M1 DoD remain open until it is green.
 **NOTED, NOT ACTIONED:** `operator/OPERATOR_GBV_v1.md` (GBV scope addendum, dated 17 Sep) found in the repo; committed as supplied. It was not referenced in the operator's chat message, so no loop from it has been started — awaiting the operator's go-ahead in session.
 **COMMITS:** (this loop's commit)
+
+## L10 · CI green — M0 and M1 CLOSED — 21 Sep 2026
+
+**SPEC:** get the DB-backed Tier-1 proof that this machine cannot produce. Done-check: every CI step green on a real PostgreSQL 16, read from the published logs (not assumed).
+**HOW RESULTS ARE READ:** no `gh` CLI, and the operator's GitHub session lives in Opera (the agent's browser pane is separate and the agent never enters credentials). So `ci.yml` publishes per-step logs + `SUMMARY.txt` to a `ci-results` branch using the run's own `GITHUB_TOKEN`; the agent reads them with `git fetch`. `contents: write` exists only for that step.
+**RESULT — run 35550394297, commit `13f43d4`: install / migrate / provision / build / audits / tier1 / e2e = ALL success.**
+- `store-isolation` **PASS against real Postgres**: 5 stores, every cross-schema read denied, audit UPDATE/DELETE denied, channel FK-free. → **M0 DoD met.**
+- Tier-1 vitest **6/6**: lexicon pre-sort never blocks; field encryption round-trips with no plaintext at rest; help/not_safe → Tier 1 → broadcast + timeout; first-to-claim atomic (exactly one of two concurrent claims wins); unclaimed Tier-1 → fallback; audit chain verifies, UPDATE refused, and tampering via an owner-level trigger bypass is DETECTED by `verify_chain()`.
+- Playwright **9/9** against the production build: card ≤50 KB / zero scripts / six links; renders with JS disabled; ≤3 taps from `/`, `/home`, `/crisis`, `/signin`, `/expert` (incl. the 403 error page); 320px no overflow; **offline leg RAN (not skipped) and passed.** → **M1 DoD met.**
+**HONEST LIMITS OF WHAT GREEN MEANS:** the lexicon, tiers and the 120 s timeout are `⟦CLINICIAN-UNSIGNED⟧` placeholders — the *mechanism* is proven, not its clinical correctness. The six numbers are still unverified (§12.4). On-call roster is demo-seeded. Broadcast is a DB state + expert dashboard, not yet a push/queue worker (§10). MFA on the expert role is not built (M3). CSRF relies on SvelteKit's origin check. Not load-tested.
+
+## L11 · A0 landing fidelity — 21 Sep 2026
+
+**SPEC:** bring A0 to the mock-up (`docs/extracted/screens/A0-landing.html`, cross-checked visually against the operator-supplied `MCSA Semi-fiinal screens.pdf`, whose JPEGs were pulled from the PDF streams — no poppler on this machine).
+**BUILT:** shield mark + wordmark (SVG paths verbatim from extraction); sizes from the extracted inline styles (30/17/54/48 px); three-language switcher rendered **server-side via `?lang=`** — works with JS disabled, zero client JS, nothing stored (NODE A1); strings from generated `src/lib/generated/lang.ts` (isiXhosa/isiZulu `⟦UNREVIEWED⟧`); pills are 30 px visual inside a 48 px touch target (§9 floor). The layout's help button follows the page language.
+**CORRECTED:** the mock-up's landing "I need help now" is `goHelp` — straight to the numbers (1 tap). The earlier build detoured via A7. Fixed.
+**VERIFIED (browser, production build, 375 px):** isiZulu headline/CTA render; `need → /help`; pill targets 48/48/48; no overflow; audits PASS.
+**DEFERRED — needs operator/asset decision:** the avatar wall. The ten avatar PNGs are ~46–54 KB each (~500 KB) — more than 10× the whole app's JS, unacceptable as a first paint on prepaid data. Needs ~96 px WebP/AVIF renditions (~3–5 KB each); no image tooling is in the approved dependency list (§12.3) and none exists on this machine.
+**COMMITS:** (this loop's commit)

@@ -1,7 +1,10 @@
 <script lang="ts">
   import '../lib/generated/tokens.css';
   import '../app.css';
+  import { page } from '$app/state';
   let { children } = $props();
+  // follows the page's language when the page provides one (A0); plain English otherwise
+  const needLabel = $derived((page.data?.t?.need as string | undefined) ?? 'I need help now');
 </script>
 
 <!--
@@ -9,7 +12,7 @@
   above the navigation — works with JS disabled, ≥48dp target, ≤3 taps to the numbers.
 -->
 <div class="shell">
-  <a class="help-now" href="/crisis" data-sveltekit-preload-data="off">I need help now</a>
+  <a class="help-now" href="/crisis" data-sveltekit-preload-data="off">{needLabel}</a>
   <main>{@render children()}</main>
 </div>
 

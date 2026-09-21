@@ -30,6 +30,14 @@ export const crisisLines = [
     "age": 0.3
   },
   {
+    "name": "GBV Command Centre",
+    "what": "Violence at home. 24 hours. Free.",
+    "number": "0800 428 428",
+    "href": "tel:0800428428",
+    "age": 1,
+    "pending": true
+  },
+  {
     "name": "Police",
     "what": "Someone is in danger.",
     "number": "10111",
@@ -42,6 +50,18 @@ export const crisisLines = [
     "number": "10177",
     "href": "tel:10177",
     "age": 0
+  }
+] as const;
+/** Rows beyond the mock-up's six, approved by the operator; merged into the in-app A8 by wire.js. */
+export const extraCrisisLines = [
+  {
+    "name": "GBV Command Centre",
+    "what": "Violence at home. 24 hours. Free.",
+    "number": "0800 428 428",
+    "href": "tel:0800428428",
+    "age": 1,
+    "pending": true,
+    "insertAt": 4
   }
 ] as const;
 export const crisisCheckedDate = "4 September 2026";

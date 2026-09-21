@@ -52,7 +52,24 @@ const xs = template.indexOf('<x-import');
 const xe = template.indexOf('>', xs);
 const xc = template.lastIndexOf('</x-import>');
 if (xs < 0 || xc < 0) fail('phone frame <x-import> not found');
-const markup = template.slice(xe + 1, xc);
+let markup = template.slice(xe + 1, xc);
+
+// COPY SEAMS — a few literal sentences become bindings so wire.js can vary them by context
+// (e.g. the GBV routing card must not promise "Nobody was notified"). The ORIGINAL words are
+// captured from the mock-up into copy-defaults.json and are the default, so by default the
+// rendered text is identical to the design. Each seam must match exactly once.
+const SEAMS = [
+  { bind: 'routeBody', startsWith: 'Heavy day?' },
+  { bind: 'routeNote', startsWith: 'This stays on your phone.' }
+];
+const copyDefaults = {};
+for (const seam of SEAMS) {
+  const at = markup.indexOf('>' + seam.startsWith);
+  if (at < 0 || markup.indexOf('>' + seam.startsWith, at + 1) >= 0) fail(`copy seam "${seam.bind}" must match exactly once`);
+  const end = markup.indexOf('<', at + 1);
+  copyDefaults[seam.bind] = markup.slice(at + 1, end);
+  markup = markup.slice(0, at + 1) + `{{ ${seam.bind} }}` + markup.slice(end);
+}
 
 const BINDING = /\{\{\s*([^}]*?)\s*\}\}/g;
 const IDENT_PATH = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/;
@@ -163,7 +180,7 @@ fs.writeFileSync(
 // @ts-nocheck
 import { DCLogic } from '../mockup-runtime/dclogic.js';
 ${logic}
-export { Component, INDEX };
+export { Component, INDEX, ROOMS, PEOPLE };
 `
 );
 
@@ -179,6 +196,8 @@ fs.writeFileSync(
 ${svelte.trim()}
 `
 );
+
+fs.writeFileSync(path.join(OUT, 'copy-defaults.json'), JSON.stringify(copyDefaults, null, 2) + '\n');
 
 fs.writeFileSync(
   path.join(OUT, 'conversion-report.json'),

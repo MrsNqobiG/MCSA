@@ -1,4 +1,4 @@
-import lexiconCfg from '../../../config/lexicon.v0.json';
+import lexiconCfg from '../../../config/lexicon.v1.json';
 import triageCfg from '../../../config/triage.v0.json';
 import { getPool } from './db';
 import { encryptField } from './crypto';
@@ -14,7 +14,7 @@ import { log } from './log';
 
 export function presort(text: string): { match: boolean; matched: string[] } {
   const lower = text.toLowerCase();
-  const matched = lexiconCfg.phrases.filter((p) => lower.includes(p.toLowerCase()));
+  const matched = lexiconCfg.categories.distress.en.filter((p) => lower.includes(p.toLowerCase()));
   return { match: matched.length > 0, matched };
 }
 

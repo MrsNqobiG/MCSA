@@ -427,4 +427,4 @@ class Component extends DCLogic {
   }
 }
 
-export { Component, INDEX };
+export { Component, INDEX, ROOMS, PEOPLE };

@@ -4,6 +4,7 @@ import { getSession } from './lib/server/auth';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { log } from './lib/server/log';
+import { ensureRooms } from './lib/server/posts';
 
 // One-time server init on the first request: env gate (refuses to serve without
 // AGE_POLICY) + the Tier-1 timeout sweeper interval (no client polling).
@@ -16,6 +17,8 @@ function initOnce() {
       sweepTimeouts().catch(() => log.error('sweep_failed', {}));
     }, 30_000);
   }
+  // rooms come from the mock-up's own list + operator-approved additions; idempotent
+  if (storeConfigured('operational')) ensureRooms().catch(() => log.error('ensure_rooms_failed', {}));
   initialised = true;
 }
 

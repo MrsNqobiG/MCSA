@@ -39,8 +39,14 @@
   const logic = wire(new Component({ startScreen, startOverlay, boardMode: true, dmUnlocked, rallyTiming }), {
     signedIn: () => signedIn,
     requestJoin: (payload, resume) => { error = ''; join = { payload, resume }; },
-    saveAvatar: (recipe) => { api('/api/profile/avatar', { recipe }).catch(() => {}); }
+    saveAvatar: (recipe) => { api('/api/profile/avatar', { recipe }).catch(() => {}); },
+    // the post appears in the feed at once (the mock-up's own behaviour); saving is best-effort
+    // and never blocks or delays what he sees
+    savePost: (post) => { api('/api/posts', post).catch(() => {}); }
   });
+
+  // Ground rule 3: demo data is always labelled. These screens show no seeded people/posts.
+  const NO_DEMO_CONTENT = new Set(['landing', 'role', 'popia', 'consent', 'avatar', 'crisis', 'help']);
   let tick = $state(0);
   logic.onChange = () => tick++;
   const v = $derived.by(() => {
@@ -134,6 +140,10 @@
         <button class="primary" disabled={!saved} onclick={finishCodes}>Sharp. Let's set you up</button>
       </div>
     </div>
+  {/if}
+
+  {#if !NO_DEMO_CONTENT.has(v.screenId)}
+    <div class="demo-chip" aria-label="This screen shows demo data">DEMO DATA</div>
   {/if}
 
   {#if v.showHelpBadge}
@@ -304,6 +314,24 @@
     align-items: center;
     color: var(--ink);
     background: var(--white);
+  }
+  /* non-interactive label in the empty status-bar zone, mirroring the HELP badge */
+  .demo-chip {
+    position: absolute;
+    top: 24px;
+    left: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border: 1.5px dashed var(--line);
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    display: flex;
+    align-items: center;
+    color: var(--line);
+    background: var(--white);
+    pointer-events: none;
   }
   .nojs-help {
     display: flex;

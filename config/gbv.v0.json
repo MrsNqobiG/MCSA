@@ -1,0 +1,55 @@
+{
+  "version": "v0",
+  "status": "UNREVIEWED — needs GBV-sector + clinician + lawyer review",
+  "operatorDecisions": {
+    "date": "2026-09-22",
+    "Q1_gbvLineOnCrisisCard": true,
+    "Q2_demoPersonas": ["witness", "own_behaviour"],
+    "Q3_ownBehaviourInterim": "human review only + 'legal-OPEN — escalate to operator' banner for the reviewer; no automated action of any kind",
+    "Q4_roomName": "Better Man Journey",
+    "Q5_minorsMaySeeOrJoin": false,
+    "stickers": "approved as proposed"
+  },
+  "room": {
+    "id": "bmj",
+    "name": "Better Man Journey",
+    "desc": "For what happens at home — seeing it, or scared of your own anger. Believed first.",
+    "descStatus": "⟦COPY-UNREVIEWED⟧ the operator named the room; this one-line description is a draft",
+    "minors": false,
+    "allowedStickerCategories": ["I hear you", "I’m with you", "Respect", "Stay standing", "Thinking of you"],
+    "pinnedResources": "⟦NEEDS-SOURCE⟧ no resource, organisation or programme may be invented — slot stays empty until an expert supplies one"
+  },
+  "routingCard": {
+    "status": "⟦COPY-UNREVIEWED⟧ plain, not kasi; never says 'flagged', never shows a tier (operator addendum G2)",
+    "body": "Your post is going up either way. If things are hard at home, you can talk to someone now. It's free and private.",
+    "note": ""
+  },
+  "reviewerBanner": {
+    "legalOpen": "LEGAL-OPEN — the law on reporting here is not settled. Offer help only. Take no other action. Escalate to the operator."
+  },
+  "demoThreads": {
+    "status": "⟦UNREVIEWED — needs GBV-sector + clinician review⟧ synthetic, demo data only. Reply style (believe him, stay with him, point to the help button) is operator JUDGMENT, not clinical guidance. No graphic detail, no victim-blaming, no real names/places/organisations/numbers, no legal or clinical advice.",
+    "threads": [
+      {
+        "persona": "witness",
+        "tripsLexicon": true,
+        "messages": [
+          ["sipho", "I think my brother-in-law hits my sister. I don't know what to do with that."],
+          ["thabo", "I believe you, mfethu. That's heavy to carry on your own."],
+          ["papa", "You noticing it matters. You're not alone with it now."],
+          ["lebo", "The Help tab is there any hour if it gets urgent — for her or for you."]
+        ]
+      },
+      {
+        "persona": "own_behaviour",
+        "tripsLexicon": false,
+        "messages": [
+          ["zakes", "Shouted at my wife again last night. I don't like the man I was in that moment."],
+          ["kagiso", "Saying it out loud takes something. Respect."],
+          ["neo", "I've stood where you're standing. Keep talking, we're here."],
+          ["thabo", "If it feels like too much tonight, the Help tab has people you can talk to."]
+        ]
+      }
+    ]
+  }
+}

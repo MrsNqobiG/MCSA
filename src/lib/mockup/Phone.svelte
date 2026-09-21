@@ -251,12 +251,12 @@
     </div>
     {#if v.distress}
       <div style="margin-left:56px;border-radius:16px;background:#F0E8DE;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
-        <div style="font-size:15px;line-height:1.45;text-wrap:pretty">Heavy day? Your post is going up either way. If you want to talk to someone, we're here.</div>
+        <div style="font-size:15px;line-height:1.45;text-wrap:pretty">{v.routeBody}</div>
         <div style="display:flex;gap:8px">
           <button data-action="goCrisis" onclick={v.goCrisis} style="height:38px;padding:0 14px;border:0;border-radius:10px;background:#2B1D14;color:#fff;font-size:14px;font-weight:600;cursor:pointer">Talk to someone</button>
           <button style="height:38px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:#6F5340;font-size:14px;font-weight:600;cursor:pointer">Not now</button>
         </div>
-        <div style="font-size:12px;color:#8A6A50">This stays on your phone. Nobody was notified.</div>
+        <div style="font-size:12px;color:#8A6A50">{v.routeNote}</div>
       </div>
     {/if}
     <div>

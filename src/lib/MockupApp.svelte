@@ -1,21 +1,91 @@
 <script>
   // Host for the converted mock-up: instantiates the mock-up's own logic class and feeds
-  // its view-model to the transpiled markup. Backend wiring is layered on in wire.js by
-  // overriding handlers — the generated files are never edited.
+  // its view-model to the transpiled markup. Backend wiring is layered on in wire.js —
+  // the generated files are never edited. The host also owns the ONE step the mock-up
+  // has no screen for: choosing a handle + passphrase and being shown the recovery codes
+  // (Gate 0.4). Its copy is new → ⟦COPY-UNREVIEWED⟧ in the ledger.
+  import { onMount } from 'svelte';
   import { Component } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
   import { wire } from './mockup-runtime/wire.js';
 
   let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered' } = $props();
 
-  // boardMode:true = the design canvas's "no side panels" presentation
-  const logic = wire(new Component({ startScreen, startOverlay, boardMode: true, dmUnlocked, rallyTiming }));
+  let signedIn = $state(false);
+  /** @type {null | { payload: any, resume: () => void }} */
+  let join = $state(null);
+  /** @type {null | string[]} */
+  let codes = $state(null);
+  let handle = $state('');
+  let passphrase = $state('');
+  let saved = $state(false);
+  let busy = $state(false);
+  let error = $state('');
+
+  /** fetch with an explicit timeout (CLAUDE.md §4) */
+  async function api(path, body) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const res = await fetch(path, body === undefined ? { signal: ctrl.signal } : {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal
+      });
+      return await res.json();
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  const logic = wire(new Component({ startScreen, startOverlay, boardMode: true, dmUnlocked, rallyTiming }), {
+    signedIn: () => signedIn,
+    requestJoin: (payload, resume) => { error = ''; join = { payload, resume }; },
+    saveAvatar: (recipe) => { api('/api/profile/avatar', { recipe }).catch(() => {}); }
+  });
   let tick = $state(0);
   logic.onChange = () => tick++;
   const v = $derived.by(() => {
     tick; // re-derive whenever the logic calls setState
     return logic.renderVals();
   });
+
+  onMount(() => { api('/api/me').then((me) => { signedIn = Boolean(me?.signedIn); }).catch(() => {}); });
+
+  const REASONS = {
+    bad_handle: 'Use 3–24 letters, numbers or underscores — no spaces.',
+    weak_passphrase: 'Make the passphrase at least 8 characters.',
+    handle_taken: 'That handle is taken. Try another.',
+    rate_limited: 'Too many tries from here. Give it a while.',
+    unavailable: 'Accounts are down right now. The help button still works.'
+  };
+
+  async function submitJoin(e) {
+    e.preventDefault();
+    if (!join || busy) return;
+    busy = true; error = '';
+    try {
+      const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
+      if (res?.ok) {
+        signedIn = true; passphrase = ''; saved = false;
+        codes = res.recoveryCodes;
+      } else if (res?.reason === 'attestation_required' || res?.reason === 'special_consent_required') {
+        // he reached A2b without the A2 tick-boxes (e.g. a deep link) — send him back to them
+        join = null;
+        logic.go('popia', { consentFor: 'member' });
+      } else {
+        error = REASONS[res?.reason] ?? 'That did not work. Try again.';
+      }
+    } catch {
+      error = 'Could not reach us. Try again — the help button still works.';
+    } finally {
+      busy = false;
+    }
+  }
+
+  function finishCodes() {
+    const resume = join?.resume;
+    codes = null; join = null;
+    resume?.();
+  }
 </script>
 
 <noscript>
@@ -23,10 +93,53 @@
   <a class="nojs-help" href="/help">I need help now</a>
 </noscript>
 
-<div class="phone" data-screen={v.screenId}>
+<div class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''}>
   <Phone {v} />
+
+  {#if join && !codes && v.screenId === 'consent'}
+    <form class="panel" onsubmit={submitJoin} data-host-screen="join">
+      <div class="head">
+        <h1>Pick your handle.</h1>
+        <p>This is your name in the rooms. Not your real one — no phone, no email.</p>
+      </div>
+      <label>Handle
+        <input name="handle" bind:value={handle} autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" required />
+      </label>
+      <label>Passphrase
+        <input name="passphrase" type="password" bind:value={passphrase} autocomplete="new-password" minlength="8" required />
+        <span class="hint">At least 8 characters. A few words works well.</span>
+      </label>
+      {#if error}<p class="error" role="alert">{error}</p>{/if}
+      <div class="foot">
+        <button class="primary" disabled={busy}>{busy ? 'One moment…' : 'Create my handle'}</button>
+        <a class="quiet" href="/signin">Already have a handle? Sign in</a>
+      </div>
+    </form>
+  {/if}
+
+  {#if codes && v.screenId === 'consent'}
+    <div class="panel" data-host-screen="codes">
+      <div class="head">
+        <h1>Keep these safe.</h1>
+        <p>Forget your passphrase and any one of these gets you back in — once each. We can't reset it for you, because we don't know who you are. Screenshot them or write them down.</p>
+      </div>
+      <ol class="codes">
+        {#each codes as c (c)}<li>{c}</li>{/each}
+      </ol>
+      <label class="check">
+        <input type="checkbox" bind:checked={saved} />
+        <span>I've saved my codes</span>
+      </label>
+      <div class="foot">
+        <button class="primary" disabled={!saved} onclick={finishCodes}>Sharp. Let's set you up</button>
+      </div>
+    </div>
+  {/if}
+
   {#if v.showHelpBadge}
-    <!-- the design's own tab-bar HELP badge, for the seven screens that lack any help route -->
+    <!-- the design's own tab-bar HELP badge, for screens that lack any help route. The join/codes
+         panels sit on A2b (a badge screen) and are only HIDDEN while he is on the help screen —
+         recovery codes are never discarded by asking for help. -->
     <button class="help-badge" data-action="goHelp" onclick={v.goHelp} aria-label="Help — talk to someone now">
       <span>HELP</span>
     </button>
@@ -41,6 +154,128 @@
     height: 100dvh;
     margin-inline: auto;
     overflow: hidden;
+  }
+  /* host panels follow the mock-up's onboarding idiom: white sheet, 66px top, 22px gutters */
+  .panel {
+    position: absolute;
+    inset: 0;
+    background: var(--white);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 66px 22px 44px;
+    overflow-y: auto;
+  }
+  .head h1 {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+  }
+  .head p {
+    font-size: 16px;
+    color: var(--muted);
+    margin: 0;
+    text-wrap: pretty;
+  }
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  input:not([type='checkbox']) {
+    height: 52px;
+    border: 1.5px solid var(--wash);
+    border-radius: 14px;
+    padding: 0 14px;
+    font-size: 17px;
+    font-family: inherit;
+    color: var(--ink);
+    background: var(--white);
+  }
+  input:focus-visible {
+    outline: 2.5px solid var(--ink);
+    outline-offset: 1px;
+  }
+  .hint {
+    font-weight: 400;
+    font-size: 12.5px;
+    color: var(--line);
+  }
+  .error {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    font-size: 14px;
+  }
+  .foot {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .primary {
+    height: 54px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--ink);
+    color: var(--white);
+    font-size: 17px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .primary:disabled {
+    background: var(--wash);
+    color: var(--muted);
+    cursor: default;
+  }
+  .quiet {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .codes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .codes li {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 18px;
+    letter-spacing: 0.06em;
+    text-align: center;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--paper);
+    user-select: all;
+  }
+  .check {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .check input {
+    width: 24px;
+    height: 24px;
+    accent-color: var(--ink);
   }
   /* 48px touch target (§9) around the mock-up's 20px badge; sits in the empty status-bar zone */
   .help-badge {

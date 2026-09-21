@@ -1,5 +1,18 @@
-OPERATOR: Showcase addendum — extraction, monitoring, optimisation · v2.2 · 21 Sept 2026
-(v2.2: ordering now names the crisis-label fix and the language addendum. v2.1: published contact numbers are never auto-accepted — confidence routing applies to non-contact fields only; one note on the digit-pattern grep)
+OPERATOR: Showcase addendum — extraction, monitoring, optimisation · v2.3 · 21 Sept 2026
+(v2.3: adds the objectives section below — each block's error to prefer is now stated and bound, and every reported figure carries its denominator. v2.2: ordering names the crisis-label fix and the language addendum. v2.1: published contact numbers are never auto-accepted — confidence routing applies to non-contact fields only; one note on the digit-pattern grep)
+
+## Objectives — which error each block prefers [LOCKED]
+An algorithm without a stated objective gets tuned toward whatever looks good in a demo. Each block below has one objective, and it is not the same objective, because the cost of being wrong is not the same.
+
+**X — extraction: optimise precision.** A wrong field in a help directory is worse than a missing one: it sends a man somewhere that does not exist, at his own airtime cost. Never guess to fill a gap — `null` always beats a plausible value, and a low-confidence field is routed to a human, never softened into an answer. Report per-field precision as the headline; report coverage (how many fields were filled at all) separately and never blend the two into one number.
+
+**M — monitoring: split by what a miss costs.** Two classes, tuned in opposite directions, and the class is declared for each detector in the M1 inventory.
+- *Net-health detectors* — Tier-1 unclaimed past timeout, fallback fired, roster empty, service-worker cache-install failure, `/help` fetch failures, audit-chain verification failure: **optimise recall.** A miss is a man not reached. False positives are acceptable, are counted, and are managed by alert routing and severity — **never** by raising a threshold until the noise stops. Any threshold change on a net-health detector is recorded in the ledger with its measured effect on both rates.
+- *Investigative detectors* — access-pattern anomalies, decryption-volume outliers, justification clustering, directory decay: **optimise precision**, because each alert spends human investigation time. A miss here is a delayed review, not an unreached man.
+
+**R — roster: optimise the stated objective, and report the gap.** Expected time-to-human is the objective; worst-case coverage is reported alongside and never traded away silently. Do not claim optimality — report the objective value achieved, the bound if the method provides one, and the constraints that bind. A heuristic result is labelled a heuristic result.
+
+**Reporting precision, everywhere [applies to all blocks].** Every rate carries its denominator: write "19 of 20 fields correct", not "95% precision". Below n = 30, give the count alone and state that the sample is too small for a rate to be meaningful — do not compute a percentage from a handful of records and let it travel into a slide. No figure is reported without the method that produced it and the date it was measured. A metric whose run cannot be reproduced from the repo is not reported at all.
 
 Operator message, precedence 1 under CLAUDE.md §1. Supersedes `operator/OPERATOR_SHOWCASE_v1.md` in full — v1 is superseded, not amended; work from this file. Adds scope. Weakens no [LOCKED] item — if anything here appears to, STOP (§12.5).
 
@@ -73,7 +86,7 @@ Then STOP for approval before building.
 **M3 — Boundary audit.**
 `scripts/audit/monitor-boundary.mjs`, wired into `run-all.mjs`: fails the build if the monitor module imports the crypto/decrypt path, reads any content-bearing column, writes to any crisis table, or emits a user identifier in an alert. This audit is what lets the claim be made out loud.
 
-**M4 — Fault-injection demo.**
+**M4 — Fault-injection demo.** (Tune to the objectives section: net-health detectors are tuned for recall and their false-positive count is reported, not minimised into silence; investigative detectors are tuned for precision.)
 `tools/fault-inject.mjs` with named scenarios — empty roster, stalled claim, cache-install failure, bulk-decryption burst, tampered audit row — run against seeded synthetic traffic. Output `docs/demo/monitoring-report.md`: per scenario, detected yes or no, time-to-detect, and false positives over a clean baseline run. Thresholds are tuned against a stated false-positive budget and the trade-off is reported, not hidden. The header states in one line that all traffic is synthetic and no real user data exists.
 
 **M5 — Tests.**

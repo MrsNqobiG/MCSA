@@ -1,0 +1,161 @@
+import argon2 from 'argon2';
+import { randomBytes } from 'node:crypto';
+import { getPool } from './db';
+import { env } from './env';
+import { auditEvent } from './audit';
+import { ACK_PURPOSES, SWITCH_PURPOSES, ALL_PURPOSES, wordings, type Purpose } from './consent-wording';
+
+/**
+ * Pseudonymous identity + consent (Gate 0.4 as revised; Data-Lifecycle types 1 & 3).
+ * No real name, no phone, no email required. Five one-time recovery codes, shown once,
+ * stored only as argon2id hashes. Consent is append-only history.
+ */
+const HANDLE_RE = /^[A-Za-z0-9_]{3,24}$/;
+const SESSION_TTL_MS = 1000 * 60 * 60 * 12;
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I/L lookalikes
+
+function newRecoveryCode(): string {
+  const bytes = randomBytes(16);
+  const chars = [...bytes].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]);
+  return [0, 4, 8, 12].map((i) => chars.slice(i, i + 4).join('')).join('-');
+}
+const normaliseCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+export type SignUpResult =
+  | { ok: true; accountId: string; handle: string; sessionId: string; recoveryCodes: string[] }
+  | { ok: false; reason: 'bad_handle' | 'weak_passphrase' | 'attestation_required' | 'special_consent_required' | 'handle_taken' };
+
+export async function signUp(input: {
+  handle: string;
+  passphrase: string;
+  role: 'member' | 'expert';
+  acks: boolean[];
+  consents: boolean[];
+}): Promise<SignUpResult> {
+  if (!HANDLE_RE.test(input.handle)) return { ok: false, reason: 'bad_handle' };
+  if (input.passphrase.length < 8) return { ok: false, reason: 'weak_passphrase' };
+  // AGE_POLICY gate: under 18_PLUS the 18+ attestation is mandatory. (INCLUDE_16_17 would
+  // need the competent-person path — not enabled; it needs counsel sign-off first.)
+  if (env().AGE_POLICY !== '18_PLUS') throw new Error('AGE_POLICY INCLUDE_16_17 path is not enabled');
+  if (input.acks[0] !== true || input.acks[1] !== true) return { ok: false, reason: 'attestation_required' };
+  if (input.acks[2] !== true) return { ok: false, reason: 'special_consent_required' };
+
+  const passHash = await argon2.hash(input.passphrase, { type: argon2.argon2id });
+  const codes = Array.from({ length: 5 }, newRecoveryCode);
+  const codeHashes = await Promise.all(codes.map((c) => argon2.hash(normaliseCode(c), { type: argon2.argon2id })));
+  const sessionId = randomBytes(32).toString('base64url');
+  const w = wordings();
+
+  const client = await getPool('operational').connect();
+  let accountId: string;
+  try {
+    await client.query('BEGIN');
+    const acc = await client.query(
+      `INSERT INTO operational.accounts (handle, pass_hash, role, expert_status)
+       VALUES ($1, $2, $3, $4) RETURNING id`,
+      [input.handle, passHash, input.role, input.role === 'expert' ? 'pending' : 'none']
+    );
+    accountId = acc.rows[0].id;
+    for (const h of codeHashes) {
+      await client.query('INSERT INTO operational.recovery_codes (account_id, code_hash) VALUES ($1, $2)', [accountId, h]);
+    }
+    const grants: [Purpose, boolean][] = [
+      ...ACK_PURPOSES.map((p, i) => [p, input.acks[i] === true] as [Purpose, boolean]),
+      ...SWITCH_PURPOSES.map((p, i) => [p, input.consents[i] === true] as [Purpose, boolean])
+    ];
+    for (const [purpose, granted] of grants) {
+      const word = w.get(purpose)!;
+      await client.query(
+        `INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`,
+        [word.version, purpose, word.wording]
+      );
+      await client.query(
+        `INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version) VALUES ($1, $2, $3, $4)`,
+        [accountId, purpose, granted, word.version]
+      );
+    }
+    await client.query('INSERT INTO operational.profiles (account_id) VALUES ($1)', [accountId]);
+    await client.query('INSERT INTO operational.sessions (id, account_id, expires_at) VALUES ($1, $2, $3)', [
+      sessionId, accountId, new Date(Date.now() + SESSION_TTL_MS)
+    ]);
+    await client.query('COMMIT');
+    // audit AFTER commit: events only — purpose + granted, never content
+    for (const [purpose, granted] of grants) await auditEvent(accountId, 'consent.changed', { purpose, granted });
+    await auditEvent(accountId, 'account.created', { role: input.role });
+  } catch (e: unknown) {
+    await client.query('ROLLBACK').catch(() => {});
+    if ((e as { code?: string }).code === '23505') return { ok: false, reason: 'handle_taken' };
+    throw e;
+  } finally {
+    client.release();
+  }
+  return { ok: true, accountId, handle: input.handle, sessionId, recoveryCodes: codes };
+}
+
+export async function recordConsent(accountId: string, purpose: string, granted: boolean): Promise<void> {
+  if (!(ALL_PURPOSES as readonly string[]).includes(purpose)) throw new Error(`unknown consent purpose: ${purpose}`);
+  const word = wordings().get(purpose as Purpose)!;
+  const op = getPool('operational');
+  await op.query(
+    `INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`,
+    [word.version, purpose, word.wording]
+  );
+  await op.query(
+    `INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version) VALUES ($1, $2, $3, $4)`,
+    [accountId, purpose, granted, word.version]
+  );
+  await auditEvent(accountId, 'consent.changed', { purpose, granted });
+}
+
+export async function currentConsents(accountId: string): Promise<Record<string, boolean>> {
+  const { rows } = await getPool('operational').query(
+    `SELECT DISTINCT ON (purpose) purpose, granted FROM operational.consent_records
+      WHERE account_id = $1 ORDER BY purpose, id DESC`,
+    [accountId]
+  );
+  return Object.fromEntries(rows.map((r) => [r.purpose, r.granted]));
+}
+
+/** Withdrawal propagates because every health-data path asks THIS, live, every time. */
+export async function hasConsent(accountId: string, purpose: Purpose): Promise<boolean> {
+  const { rows } = await getPool('operational').query(
+    `SELECT granted FROM operational.consent_records WHERE account_id = $1 AND purpose = $2 ORDER BY id DESC LIMIT 1`,
+    [accountId, purpose]
+  );
+  return rows.length > 0 && rows[0].granted === true;
+}
+
+export async function recoverWithCode(input: { handle: string; code: string; newPassphrase: string }): Promise<{ ok: true; remaining: number } | { ok: false }> {
+  if (input.newPassphrase.length < 8) return { ok: false };
+  const op = getPool('operational');
+  const acc = await op.query('SELECT id FROM operational.accounts WHERE lower(handle) = lower($1)', [input.handle]);
+  if (!acc.rows.length) {
+    await argon2.hash(input.code); // constant-ish time
+    return { ok: false };
+  }
+  const accountId: string = acc.rows[0].id;
+  const codes = await op.query('SELECT id, code_hash FROM operational.recovery_codes WHERE account_id = $1 AND used_at IS NULL', [accountId]);
+  let matched: string | null = null;
+  for (const c of codes.rows) {
+    if (await argon2.verify(c.code_hash, normaliseCode(input.code))) { matched = c.id; break; }
+  }
+  if (!matched) {
+    await auditEvent(accountId, 'auth.recovery_failed', {});
+    return { ok: false };
+  }
+  const burned = await op.query('UPDATE operational.recovery_codes SET used_at = now() WHERE id = $1 AND used_at IS NULL', [matched]);
+  if (!burned.rowCount) return { ok: false }; // lost a race: the code was just used
+  await op.query('UPDATE operational.accounts SET pass_hash = $2 WHERE id = $1', [
+    accountId, await argon2.hash(input.newPassphrase, { type: argon2.argon2id })
+  ]);
+  await op.query('DELETE FROM operational.sessions WHERE account_id = $1', [accountId]); // revoke everything
+  await auditEvent(accountId, 'auth.recovered', {});
+  return { ok: true, remaining: codes.rows.length - 1 };
+}
+
+export async function saveAvatarRecipe(accountId: string, recipe: Record<string, number>): Promise<void> {
+  await getPool('operational').query(
+    `UPDATE operational.profiles SET avatar_recipe = $2, updated_at = now() WHERE account_id = $1`,
+    [accountId, JSON.stringify(recipe)]
+  );
+}

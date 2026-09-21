@@ -1,7 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions } from './$types';
-import { signIn } from '$lib/server/auth';
+import { signIn, getSession } from '$lib/server/auth';
 import { storeConfigured } from '$lib/server/db';
+import { setSessionCookie } from '$lib/server/http';
 
 /**
  * Minimal sign-in (Gate 0.4; full sign-up/recovery UI lands in M2).
@@ -28,13 +29,8 @@ export const actions: Actions = {
       return fail(400, { message: 'That handle and passphrase do not match.' });
     }
     attempts.delete(key);
-    cookies.set('mcsa_session', sessionId, {
-      path: '/',
-      httpOnly: true,
-      secure: true,
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 12
-    });
-    throw redirect(303, '/expert');
+    setSessionCookie(cookies, sessionId);
+    const who = await getSession(sessionId);
+    throw redirect(303, who?.role === 'expert' ? '/expert' : '/?screen=home');
   }
 };

@@ -1,0 +1,26 @@
+import { json } from '@sveltejs/kit';
+import { z } from 'zod';
+import type { RequestHandler } from './$types';
+import { signUp } from '$lib/server/identity';
+import { storeConfigured } from '$lib/server/db';
+import { setSessionCookie, limited } from '$lib/server/http';
+
+const Body = z.object({
+  handle: z.string().min(3).max(24),
+  passphrase: z.string().min(1).max(200),
+  role: z.enum(['member', 'expert']).default('member'),
+  acks: z.array(z.boolean()).length(3),
+  consents: z.array(z.boolean()).length(4)
+});
+
+export const POST: RequestHandler = async ({ request, cookies, getClientAddress }) => {
+  if (!storeConfigured('operational')) return json({ ok: false, reason: 'unavailable' }, { status: 503 });
+  if (limited(`signup:${getClientAddress()}`, 10, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited' }, { status: 429 });
+  const parsed = Body.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });
+  const res = await signUp(parsed.data);
+  if (!res.ok) return json(res, { status: res.reason === 'handle_taken' ? 409 : 400 });
+  setSessionCookie(cookies, res.sessionId);
+  // recovery codes leave the server exactly once — here
+  return json({ ok: true, handle: res.handle, recoveryCodes: res.recoveryCodes });
+};

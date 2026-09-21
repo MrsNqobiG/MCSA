@@ -26,6 +26,18 @@ function initOnce() {
  */
 export const handle: Handle = async ({ event, resolve }) => {
   initOnce();
+
+  // CSRF (CLAUDE.md §4): SvelteKit already origin-checks form posts; JSON API writes get
+  // the same rule here. A state-changing request must come from our own origin.
+  if (event.url.pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(event.request.method)) {
+    const origin = event.request.headers.get('origin');
+    if (origin !== event.url.origin) {
+      return new Response(JSON.stringify({ ok: false, reason: 'cross_origin', helpUrl: '/help' }), {
+        status: 403,
+        headers: { 'content-type': 'application/json' }
+      });
+    }
+  }
   try {
     event.locals.session = await getSession(event.cookies.get('mcsa_session'));
   } catch {

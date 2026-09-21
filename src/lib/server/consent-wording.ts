@@ -1,0 +1,33 @@
+import { createHash } from 'node:crypto';
+// @ts-expect-error generated JS module without types
+import { Component } from '../mockup/logic.js';
+
+/**
+ * The exact words a man agreed to, taken from the mock-up's own screens at runtime
+ * (A2 tick-boxes + A2b switches) — never retyped. Each wording gets a content-derived
+ * version, so if the design's copy ever changes, new consents record the new version
+ * and old records still point at the words that were actually shown.
+ */
+export const ACK_PURPOSES = ['attest_18_plus', 'notice_read', 'special_info_feelings'] as const;
+export const SWITCH_PURPOSES = ['app_experience', 'crisis_features', 'research', 'messages'] as const;
+export type Purpose = (typeof ACK_PURPOSES)[number] | (typeof SWITCH_PURPOSES)[number];
+export const ALL_PURPOSES: readonly Purpose[] = [...ACK_PURPOSES, ...SWITCH_PURPOSES];
+
+export interface Wording { purpose: Purpose; wording: string; version: string }
+
+let cache: Map<Purpose, Wording> | null = null;
+
+export function wordings(): Map<Purpose, Wording> {
+  if (cache) return cache;
+  const v = new Component({ startScreen: 'popia' }).renderVals();
+  const out = new Map<Purpose, Wording>();
+  const add = (purpose: Purpose, wording: string) =>
+    out.set(purpose, { purpose, wording, version: createHash('sha256').update(`${purpose}\n${wording}`).digest('hex').slice(0, 16) });
+  if (v.popiaChecks.length !== ACK_PURPOSES.length || v.consents.length !== SWITCH_PURPOSES.length) {
+    throw new Error('mock-up consent screens changed shape — re-map purposes before recording consent');
+  }
+  v.popiaChecks.forEach((c: { label: string }, i: number) => add(ACK_PURPOSES[i], c.label));
+  v.consents.forEach((c: { title: string; sub: string }, i: number) => add(SWITCH_PURPOSES[i], `${c.title} — ${c.sub}`));
+  cache = out;
+  return out;
+}

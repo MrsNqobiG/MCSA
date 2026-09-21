@@ -1,5 +1,18 @@
 name: ci
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# contents: write is used ONLY by the final step, which publishes this run's logs to
+# the `ci-results` branch so the build agent can read results via `git fetch`
+# (no gh CLI / browser session on the operator's machine).
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash # => bash -eo pipefail, so `cmd | tee log` still fails when cmd fails
 
 jobs:
   build-audit-test:
@@ -15,6 +28,7 @@ jobs:
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
+      CI: 'true'
       AGE_POLICY: 18_PLUS
       SESSION_SECRET: ci-session-secret-32-chars-minimum-x
       CLINICAL_FIELD_KEY: 6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a
@@ -28,14 +42,60 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm run migrate
-      - run: npm run provision:db
-      - run: npm run gen
-      - run: npm run build
-      - run: node scripts/audit/run-all.mjs
-      - run: npx vitest run
-      - name: e2e (crisis path)
+      - run: mkdir -p "$RUNNER_TEMP/ci-out"
+
+      - id: install
+        continue-on-error: true
+        run: npm ci 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
+      - id: migrate
+        continue-on-error: true
+        run: npm run migrate 2>&1 | tee "$RUNNER_TEMP/ci-out/02-migrate.log"
+      - id: provision
+        continue-on-error: true
+        run: npm run provision:db 2>&1 | tee "$RUNNER_TEMP/ci-out/03-provision.log"
+      - id: build
+        continue-on-error: true
+        run: npm run build 2>&1 | tee "$RUNNER_TEMP/ci-out/04-build.log"
+      - id: audits
+        continue-on-error: true
+        run: node scripts/audit/run-all.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/05-audits.log"
+      - id: tier1
+        continue-on-error: true
+        run: npx vitest run 2>&1 | tee "$RUNNER_TEMP/ci-out/06-tier1-vitest.log"
+      - id: e2e
+        continue-on-error: true
         run: |
-          npx playwright install --with-deps chromium
-          npx playwright test
+          npx playwright install --with-deps chromium > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
+          npx playwright test --reporter=list 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
+
+      - name: publish results to ci-results branch
+        if: always() && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/ci-out"
+          {
+            echo "commit: ${{ github.sha }}"
+            echo "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "install:   ${{ steps.install.outcome }}"
+            echo "migrate:   ${{ steps.migrate.outcome }}"
+            echo "provision: ${{ steps.provision.outcome }}"
+            echo "build:     ${{ steps.build.outcome }}"
+            echo "audits:    ${{ steps.audits.outcome }}"
+            echo "tier1:     ${{ steps.tier1.outcome }}"
+            echo "e2e:       ${{ steps.e2e.outcome }}"
+          } > SUMMARY.txt
+          for f in *.log; do tail -c 60000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"; done
+          git init -q -b ci-results
+          git config user.name "mcsa-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "ci results for ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ci-results
+
+      - name: gate
+        if: always()
+        run: |
+          for o in "${{ steps.install.outcome }}" "${{ steps.migrate.outcome }}" "${{ steps.provision.outcome }}" "${{ steps.build.outcome }}" "${{ steps.audits.outcome }}" "${{ steps.tier1.outcome }}" "${{ steps.e2e.outcome }}"; do
+            [ "$o" = "success" ] || { echo "a step did not succeed: $o"; exit 1; }
+          done

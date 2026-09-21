@@ -1,0 +1,71 @@
+# MCSA — demo script (about 6 minutes)
+
+Shows only what is REAL. Anything on screen carrying the dashed **DEMO DATA** label is the design's seeded content — say so if asked; never present it as live.
+
+## Before you start
+
+You need the app running against a database (it is not deployed — see the honesty report §7). With one configured:
+
+```
+npm run migrate && npm run provision:db
+node tools/seed-demo.mjs        # prints a passphrase for Mod_demo, Dr_Mokoena_demo … — note them
+node tools/seed-gbv-demo.mjs    # one demo post that lands in the human review queue
+npm run build && node --env-file=.env build/index.js
+```
+
+Open it in a phone-sized window (402 × 874). Any screen can be opened directly with `/?screen=<id>` — e.g. `/?screen=privacy`, `/?screen=home&overlay=checkin`.
+
+Have a second browser profile (or a private window) ready: it plays "another man".
+
+## 1 · The help path — 60 seconds. *Open with this; it is the point.*
+
+1. Landing → **I need help now**. One tap: the numbers.
+2. Open `/help` directly. Say: *"This page is 5.6 KB, has no JavaScript at all, and is cached the first time a man opens the app."*
+3. **Stop the server** (Ctrl-C). Reload `/help`. It still loads, every number tappable. *"No account, no data, no server."* Restart the server.
+4. Say the honest part: *"None of these seven numbers has been dialled by a person yet. That happens before any man sees this."* Point at the GBV row's empty ring and "Not yet checked by phone".
+
+## 2 · Joining, and consent that means something — 90 seconds
+
+1. Landing → **Take me to majita** → *I'm here for the majita*.
+2. The POPIA notice: the button stays grey until all three boxes are ticked — 18 or older; read it; and the explicit yes to processing how he's feeling. Note **"Not now — just show me the help numbers"**: consent gates data, never help.
+3. *Your data, your call*: four switches. Turn **Research** on. Continue.
+4. **Pick your handle** (the one screen the design didn't have): a handle and a passphrase — no name, no phone, no e-mail.
+5. **Five recovery codes**, shown once. Tap **HELP** mid-way, come back: the codes are still there. *"Asking for help never costs him anything."*
+6. Avatar → home.
+
+## 3 · A check-in, and taking consent back — 60 seconds
+
+1. Home → the *Howzit today* card → tap a mood. It closes; the card now says *Sharp. See you tomorrow.*
+2. **You** tab → Settings → **Privacy & data**. The four switches are his real choices, from the server.
+3. **Download your data** — a file arrives: his handle, his posts, every consent with the exact words he agreed to, his check-in, and the log of who has touched his data.
+4. Say (don't demo live unless you have the API tool open): *"If he withdraws the health consent, the very next check-in is refused by the server. A test proves that on every build."*
+
+## 4 · Two men, one feed — 60 seconds
+
+1. As man A: **+** → write something ordinary → pick **Fatherhood** → share. It appears at once.
+2. In the second window, join as man B. His feed shows A's post under A's handle, above the design's DEMO DATA posts.
+3. B taps **Respect**. Reload: it says 1, and it's still his. *"Two named reactions, counted. No downvote exists — the database refuses any other kind. Nothing about what he taps decides what he sees: the feed is joined rooms first, then newest. That's the whole algorithm."*
+
+## 5 · Better Man Journey — 90 seconds. *The part to handle with care.*
+
+1. As A: **Rooms** → **Better Man Journey**. The thread you see is labelled DEMO DATA — synthetic, written to show peer support: believing him, staying with him, pointing to the Help tab. No advice.
+2. A taps **JOIN**, then writes in the message box.
+3. As B: that post is **not** on his home feed. He opens the room — still not there. He taps **JOIN** — now it is. *"What a man says in that room reaches only men who chose to be in it."* (Room settings → **Leave this room** puts the wall back up.)
+4. As A, in the composer, type *"I think he hits my sister and I don't know what to do"*. A plain card appears: *your post is going up either way; if things are hard at home you can talk to someone now.* No "flagged", no tier, no alarm — and the post is never blocked.
+5. Sign in as **Mod_demo** → `/review`. It asks **why** before it opens (that reason is logged). The post is there, with the words it matched. *"A word list sorted it; a person decides. This queue cannot hide or remove anything — there is no such button on it."* If an own-behaviour item is present, point at the **LEGAL-OPEN** banner: *"The law on reporting here isn't settled, so the reviewer is told to offer help only and escalate. We don't pretend to know."*
+
+## 6 · Close — 30 seconds
+
+Show `docs/submission/HONESTY_REPORT.md`, section 1. *"Here is everything that is unsigned, unverified, faked for this demo or not built — starting with the fact that it isn't deployed and the numbers haven't been dialled. We would rather you hear it from us."*
+
+## If something breaks
+
+The help card is independent of everything else — go back to section 1. Accounts unavailable? The app says so and the help button still works; that is itself the design.
+
+## Do not claim
+
+- That it is deployed, load-tested, penetration-tested or legally reviewed.
+- That the word lists or triage thresholds are clinically approved.
+- That reporting works (the long-press in rooms does nothing yet).
+- That experts, the directory, DMs, rally, the map, search, learning or mentorship are functional — they are the design, faithfully rendered, on demo data.
+- That there is any AI anywhere. There is none, by design — say that one proudly.

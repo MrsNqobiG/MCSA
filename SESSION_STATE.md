@@ -1,4 +1,4 @@
-# SESSION_STATE — updated 22 Sep 2026 (UI = converted mock-up; onboarding, check-in, privacy centre, recovery, feed + rooms, GBV real; CI 35 Tier-1 + 60 e2e green)
+# SESSION_STATE — updated 22 Sep 2026 (submission pack written; CI 40 Tier-1 + 63 e2e green; NOT deployed)
 
 ## What works (with evidence)
 
@@ -19,6 +19,10 @@
 ## Onboarding is real (L14)
 
 A0→A1→A2→A2b→handle→codes→A3→home saves an account, 7 consent records (wording read from the mock-up, versioned), avatar recipe. Withdrawal propagates (check-in refuses live). NOT yet: S1/S2 toggles, s23/s24, optional recovery e-mail, expert sign-up path, check-in overlay wiring → M2 still open.
+
+## Reactions, join/leave, submission pack — DONE (L19)
+
+Respect/Solidarity saved (counted, no downvote, never ranks). Explicit room membership: design's A18 "Leave this room" works + reads "Join this room"; JOIN pill on the room screen; opening ≠ joining; posting = joining. **`docs/submission/HONESTY_REPORT.md` + `DEMO_SCRIPT.md` written.** Operator is producing SVG avatar art — when it lands: layer the saved recipe into real avatars and replace the ~1 MB of landing PNGs. NOT deployed (§12.2). Not built: M3 directory/experts, reporting, M5.
 
 ## Recovery + feed + rooms — BUILT (L18)
 

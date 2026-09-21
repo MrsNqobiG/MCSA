@@ -1,30 +1,32 @@
-# SESSION_STATE — updated 16 Sep 2026 (session 2: Gate 0 passed → M0 + M1 built, verification blocked by the machine)
+# SESSION_STATE — updated 21 Sep 2026 (session 3: first verified build, offline proof, pushed to GitHub)
 
 ## What works (with evidence)
 
-- **Gate 0 PASSED** (operator): stack approved; storage approved incl. keep-card-after-logout; recovery revised (5 one-time codes + optional off-by-default email); AGE_POLICY=18_PLUS.
-- **M0 scaffold**: SvelteKit+TS app, deps pinned (0 vulnerabilities); 5 migrations (schemas, NOLOGIN group roles, grants, hash-chained append-only audit log with verify_chain()); tools: migrate/provision-db/seed-demo/gen-tokens/gen-crisis-card; env gate refuses to start without AGE_POLICY (verified: it fired during the first build).
-- **Audits**: secret-scan / token-diff / no-raw-html / log-scan / bundle-budget all PASS locally (client JS 34.9 KB gz). `store-isolation` SKIPs — no local DB.
-- **M1 crisis spine code complete**: crisis card 4,911 B zero-JS at `/help` (generated from extraction, never typed); help button on every screen incl. error pages; `/crisis` A7 verbatim; SW cache-first card; triage/broadcast/claim/fallback with field-level AES-256-GCM; `/expert` claim view with logged justification checkpoint; fail-open ticket API. Tier-1 + e2e tests written.
-- **CI** (`.github/workflows/ci.yml`): full pipeline incl. Postgres 16 service — migrate → provision → audits → vitest (Tier-1) → playwright (crisis-path). This is the fastest green path.
+- **Production build succeeds locally** (adapter-node). Browser-verified at 375px: landing → "I need help now" → A7 → card in **2 taps**; card has 0 `<script>`, all 6 links verbatim, no overflow, no console errors.
+- **Offline proof**: service worker registered, `/help` in Cache Storage; with the **server process killed** the card still renders every tel: link. (Ledger L9.)
+- Audits PASS locally: secret-scan, token-diff, no-raw-html, log-scan, bundle-budget (client JS ~35 KB gz).
+- **Pushed** to the private repo https://github.com/MrsNqobiG/MCSA (`main`, tracking set). CI (`.github/workflows/ci.yml`) runs migrate → provision → build → audits incl. store-isolation → Tier-1 vitest → Playwright against Postgres 16.
+- Pre-push review fixed four first-run defects (pgcrypto/search_path in the audit chain, `/help` static-directory 404 in dev, tier1 tests not discovered, preview-under-CI). Ledger L9.
 
-## What failed / is blocked (machine, not code)
+## Not verified yet
 
-- Host RAM exhausted: 0.3 GB free, commit 29.8/30.6 GB. `vite build`, `vitest`, `playwright install` all die on memory allocation (three retries + slimmed config attempted). Culprits: many Opera/app processes; nothing safe for the agent to kill.
-- No PostgreSQL or Docker installed → store-isolation audit and all Tier-1 DB tests cannot run locally.
-- Consequence: **M0 DoD (store-isolation green) and M1 DoD (Tier-1 + crisis-path green) are NOT met yet.** Code is written and committed; verification is the gap. Do not claim these milestones.
+- **CI result unknown.** No `gh` CLI on this machine; the connected Chrome browsers are Macs and did not respond; the built-in browser pane is not signed in to GitHub (private repo → 404). The operator must sign in to GitHub in the pane (or read the Actions tab) — the agent never enters credentials.
+- Therefore store-isolation, the Tier-1 spine tests and the Playwright suite are still unproven. **M0/M1 DoD remain open** until CI is green. Expect a first-run failure or two; fix from the Actions log.
 
-## What unblocks it (operator)
+## Waiting on the operator
 
-1. Free RAM (close Opera windows/WhatsApp or reboot), then: `npm run build && node scripts/audit/run-all.mjs && npx playwright install chromium && npx playwright test`.
-2. PostgreSQL: install PG16 or Docker Desktop, OR push to GitHub and let CI run everything against its Postgres service, OR approve download of the official portable PG16 binaries (~350 MB zip, enterprisedb.com) for a no-install local instance.
-3. Still outstanding from before: the 3 missing docs; §12.4 human re-dial of the 6 crisis numbers.
+1. CI: sign in to GitHub in the browser pane, or paste the failing step's log.
+2. `operator/OPERATOR_GBV_v1.md` (GBV scope addendum, 17 Sep) is committed but **not actioned** — it was not mentioned in chat. Confirm and the agent starts its G0 (read-only reconcile → Q1–Q5).
+3. Three missing docs (§1a); §12.4 human re-dial of the six crisis numbers — submission is 23 Sep.
 
-## Next build work (after verification or in parallel)
+## Design reference gained
 
-- M2: sign-up + recovery-codes UI, consent screens A2/A2b from extracted copy, consent records + withdrawal propagation, S1/S2 privacy centre, s23/s24 endpoints, real rate limiter, `consent-gate` + `popia-endpoints` audits.
-- Manifest icons (installability), axe smoke per screen, screen-parity audit.
+`MCSA Semi-fiinal screens.pdf` = rendered captures of the mock-up screens (12 pages, ~40 JPEGs, rotated 90°; extractable straight from the PDF streams since there is no poppler here). It shows the current A0 landing is missing the avatar wall, shield mark and EN/isiXhosa/isiZulu pills — screen fidelity is the next build gap after CI.
+
+## Next build work
+
+Screen fidelity for A0/A1 from `docs/extracted/screens/` + avatar art in `docs/design-canvas/avatars/`; then M2 (sign-up + 5 recovery codes, consent A2/A2b, S1/S2, s23/s24 endpoints, consent-gate + popia-endpoints audits).
 
 ## Ledger position
 
-`BUILD_LEDGER.md` through **L8**. L7/L8 carry explicit NOT-VERIFIED flags.
+`BUILD_LEDGER.md` through **L9**.

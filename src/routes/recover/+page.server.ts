@@ -1,0 +1,34 @@
+import { fail } from '@sveltejs/kit';
+import type { Actions } from './$types';
+import { recoverWithCode, regenerateRecoveryCodes } from '$lib/server/identity';
+import { storeConfigured } from '$lib/server/db';
+import { limited, setSessionCookie } from '$lib/server/http';
+
+/**
+ * Recovery (Gate 0.4 as revised): handle + any unused recovery code + a new passphrase.
+ * The code is burned, every old session is revoked, he is signed in with a fresh one, and
+ * told how many codes remain. When he is down to one he is prompted to get a fresh set
+ * (shown once). Plain forms: works with JavaScript disabled.
+ */
+export const actions: Actions = {
+  recover: async ({ request, cookies }) => {
+    if (!storeConfigured('operational')) return fail(503, { message: 'Accounts are unavailable right now. The help button still works.' });
+    const form = await request.formData();
+    const handle = String(form.get('handle') ?? '').trim().slice(0, 24);
+    const code = String(form.get('code') ?? '').trim().slice(0, 40);
+    const newPassphrase = String(form.get('passphrase') ?? '');
+    if (newPassphrase.length < 8) return fail(400, { message: 'Make the new passphrase at least 8 characters.', handle });
+    if (limited(`recover:${handle.toLowerCase()}`, 3, 60 * 60 * 1000)) return fail(429, { message: 'Too many tries for this handle. Wait an hour and try again.', handle });
+    const res = await recoverWithCode({ handle, code, newPassphrase });
+    // one message for every failure — never reveal whether the handle exists
+    if (!res.ok) return fail(400, { message: 'That handle and code do not match, or the code has been used already.', handle });
+    setSessionCookie(cookies, res.sessionId);
+    return { recovered: true, remaining: res.remaining };
+  },
+
+  regenerate: async ({ locals }) => {
+    if (!locals.session) return fail(401, { message: 'Sign in first.' });
+    const codes = await regenerateRecoveryCodes(locals.session.accountId);
+    return { recovered: true, remaining: 5, codes };
+  }
+};

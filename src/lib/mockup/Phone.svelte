@@ -380,8 +380,8 @@
   </div>
   {/if}
   <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid #F0E8DE">
-    <input placeholder="Say something, mfethu" style="flex:1;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff">
-    <button style="width:44px;height:44px;border-radius:50%;border:0;background:#2B1D14;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
+    <input value={v.roomText} oninput={v.onRoomText} placeholder="Say something, mfethu" style="flex:1;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff">
+    <button data-action="sendRoomMsg" onclick={v.sendRoomMsg} style="width:44px;height:44px;border-radius:50%;border:0;background:#2B1D14;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
   </div>
 </div>
 {/if}

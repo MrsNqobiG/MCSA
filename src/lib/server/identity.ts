@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { getPool } from './db';
 import { env } from './env';
 import { auditEvent } from './audit';
+import { createSession } from './auth';
 import { ACK_PURPOSES, SWITCH_PURPOSES, ALL_PURPOSES, wordings, type Purpose } from './consent-wording';
 
 /**
@@ -125,7 +126,7 @@ export async function hasConsent(accountId: string, purpose: Purpose): Promise<b
   return rows.length > 0 && rows[0].granted === true;
 }
 
-export async function recoverWithCode(input: { handle: string; code: string; newPassphrase: string }): Promise<{ ok: true; remaining: number } | { ok: false }> {
+export async function recoverWithCode(input: { handle: string; code: string; newPassphrase: string }): Promise<{ ok: true; remaining: number; accountId: string; sessionId: string } | { ok: false }> {
   if (input.newPassphrase.length < 8) return { ok: false };
   const op = getPool('operational');
   const acc = await op.query('SELECT id FROM operational.accounts WHERE lower(handle) = lower($1)', [input.handle]);
@@ -150,7 +151,29 @@ export async function recoverWithCode(input: { handle: string; code: string; new
   ]);
   await op.query('DELETE FROM operational.sessions WHERE account_id = $1', [accountId]); // revoke everything
   await auditEvent(accountId, 'auth.recovered', {});
-  return { ok: true, remaining: codes.rows.length - 1 };
+  // he proved possession of a code: every old session is dead, this fresh one is his
+  const sessionId = await createSession(accountId);
+  return { ok: true, remaining: codes.rows.length - 1, accountId, sessionId };
+}
+
+/** Replace every unused code with five new ones, shown once (Gate 0.4: prompted when he is down to one). */
+export async function regenerateRecoveryCodes(accountId: string): Promise<string[]> {
+  const codes = Array.from({ length: 5 }, newRecoveryCode);
+  const hashes = await Promise.all(codes.map((c) => argon2.hash(normaliseCode(c), { type: argon2.argon2id })));
+  const client = await getPool('operational').connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('DELETE FROM operational.recovery_codes WHERE account_id = $1', [accountId]);
+    for (const h of hashes) await client.query('INSERT INTO operational.recovery_codes (account_id, code_hash) VALUES ($1, $2)', [accountId, h]);
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+  await auditEvent(accountId, 'auth.recovery_codes_regenerated', {});
+  return codes;
 }
 
 export async function saveAvatarRecipe(accountId: string, recipe: Record<string, number>): Promise<void> {

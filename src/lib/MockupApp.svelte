@@ -7,7 +7,7 @@
   import { onMount } from 'svelte';
   import { Component } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
-  import { wire } from './mockup-runtime/wire.js';
+  import { wire, applyFeed } from './mockup-runtime/wire.js';
 
   let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered' } = $props();
 
@@ -53,6 +53,8 @@
       window.location.href = '/api/me/export'; // Content-Disposition: attachment — the page stays put
     },
     requestDelete: () => { del = signedIn ? 'confirm' : 'signin'; },
+    needSignIn: () => { del = 'signin'; },
+    openRoom: (roomId) => { loadRoom(roomId); },
     logOut: async () => {
       await api('/api/auth/signout', {}).catch(() => {});
       await wipeDevice({ keepCrisisCard: true });
@@ -88,6 +90,14 @@
     return logic.renderVals();
   });
 
+  async function loadRoom(roomId) {
+    try {
+      await api('/api/rooms/join', { roomId });
+      const res = await api('/api/rooms/' + encodeURIComponent(roomId) + '/posts');
+      if (res?.ok) logic.setState({ x_roomPosts: { ...(logic.state.x_roomPosts ?? {}), [roomId]: res.posts } });
+    } catch { /* the design's own thread still shows; nothing else to do */ }
+  }
+
   // restore what the server holds: his four switches and whether he checked in today
   const SWITCHES = ['app_experience', 'crisis_features', 'research', 'messages'];
   onMount(() => {
@@ -98,6 +108,8 @@
         consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
         checkedIn: Boolean(me.checkedInToday)
       });
+      api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts); }).catch(() => {});
+      if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
     }).catch(() => {});
   });
 
@@ -209,7 +221,7 @@
       {:else}
         <div class="head">
           <h1>Sign in first</h1>
-          <p>This is about your own data, so we need to know which handle is yours.</p>
+          <p>You need a handle for this, so we know it's you.</p>
         </div>
         <div class="foot">
           <a class="primary link" href="/signin">Sign in</a>

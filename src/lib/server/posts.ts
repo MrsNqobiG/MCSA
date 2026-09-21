@@ -22,14 +22,14 @@ import { ROOMS } from '../mockup/logic.js';
  */
 export const presort = (text: string) => presortWith(lexicon as never, text);
 
-interface RoomCfg { id: string; name: string; desc: string; minors: boolean; stickers: string[] | null }
+interface RoomCfg { id: string; name: string; desc: string; minors: boolean; sensitive: boolean; stickers: string[] | null }
 
 export function roomConfig(roomId: string): RoomCfg | null {
   if (roomId === gbv.room.id) {
-    return { id: gbv.room.id, name: gbv.room.name, desc: gbv.room.desc, minors: gbv.room.minors, stickers: gbv.room.allowedStickerCategories };
+    return { id: gbv.room.id, name: gbv.room.name, desc: gbv.room.desc, minors: gbv.room.minors, sensitive: gbv.room.sensitive === true, stickers: gbv.room.allowedStickerCategories };
   }
   const r = (ROOMS as { id: string; name: string; desc: string }[]).find((x) => x.id === roomId);
-  return r ? { id: r.id, name: r.name, desc: r.desc, minors: true, stickers: null } : null;
+  return r ? { id: r.id, name: r.name, desc: r.desc, minors: true, sensitive: false, stickers: null } : null;
 }
 
 /** Rooms come from the mock-up's own ROOMS list plus the operator-approved GBV room. Idempotent. */
@@ -39,10 +39,10 @@ export async function ensureRooms(): Promise<void> {
   for (const rid of [...new Set(all)]) {
     const c = roomConfig(rid)!;
     await op.query(
-      `INSERT INTO operational.rooms (id, name, description, minors, sticker_categories) VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO operational.rooms (id, name, description, minors, sticker_categories, sensitive) VALUES ($1, $2, $3, $4, $5, $6)
        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description,
-         minors = EXCLUDED.minors, sticker_categories = EXCLUDED.sticker_categories`,
-      [c.id, c.name, c.desc, c.minors, c.stickers]
+         minors = EXCLUDED.minors, sticker_categories = EXCLUDED.sticker_categories, sensitive = EXCLUDED.sensitive`,
+      [c.id, c.name, c.desc, c.minors, c.stickers, c.sensitive]
     );
   }
 }
@@ -79,6 +79,11 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   );
   const postId: string = rows[0].id;
   await auditEvent(input.accountId, 'post.created', { postId }); // no body, no room
+  // the design has no join button: posting in a room is what makes it one of "his" rooms
+  await getPool('operational').query(
+    `INSERT INTO operational.room_members (room_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+    [input.roomId, input.accountId]
+  );
 
   // 2. pre-sort only with consent; 3. a hit → one human-review item, nothing else.
   let offeredHelp = false;

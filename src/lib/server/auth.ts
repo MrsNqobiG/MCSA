@@ -28,13 +28,19 @@ export async function signIn(handle: string, passphrase: string): Promise<string
     await auditEvent(acc.id, 'auth.failed', {});
     return null;
   }
+  const id = await createSession(acc.id);
+  await auditEvent(acc.id, 'auth.signin', {});
+  return id;
+}
+
+/** Mint a fresh opaque session id (sessions rotate: a new id on every sign-in / recovery). */
+export async function createSession(accountId: string): Promise<string> {
   const id = randomBytes(32).toString('base64url');
-  await op.query('INSERT INTO operational.sessions (id, account_id, expires_at) VALUES ($1, $2, $3)', [
+  await getPool('operational').query('INSERT INTO operational.sessions (id, account_id, expires_at) VALUES ($1, $2, $3)', [
     id,
-    acc.id,
+    accountId,
     new Date(Date.now() + SESSION_TTL_MS)
   ]);
-  await auditEvent(acc.id, 'auth.signin', {});
   return id;
 }
 

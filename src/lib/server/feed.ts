@@ -1,0 +1,63 @@
+import { getPool } from './db';
+import { roomConfig } from './posts';
+
+/**
+ * The feed (NODE A5): ordered deterministically — joined rooms first, then newest first.
+ * NOTHING else decides the order: no engagement, dwell or behavioural signal is collected,
+ * let alone used ("DENY … as ranking inputs — forever"). Expert-content interleaving at
+ * fixed intervals is NOT built yet (no expert content exists to interleave).
+ *
+ * Never shown: enforcement-hidden posts, author-deleted posts, demo-seeded rows, posts of a
+ * man who has asked to be deleted (gone from view at once, not after the grace period), and —
+ * on the HOME feed — posts from a sensitive room to anyone who is not in that room.
+ * Only the pseudonymous handle leaves the server, never an account id.
+ */
+export interface FeedPost { id: string; handle: string; roomId: string; roomName: string; body: string; createdAt: string; mine: boolean }
+
+const BASE = `
+  FROM operational.posts p
+  JOIN operational.accounts a ON a.id = p.account_id
+  JOIN operational.rooms r ON r.id = p.room_id
+  LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $1
+ WHERE p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL AND NOT p.is_demo
+   AND a.deletion_requested_at IS NULL`;
+
+const shape = (r: Record<string, unknown>): FeedPost => ({
+  id: r.id as string,
+  handle: r.handle as string,
+  roomId: r.room_id as string,
+  roomName: r.room_name as string,
+  body: r.body as string,
+  createdAt: (r.created_at as Date).toISOString(),
+  mine: r.mine as boolean
+});
+
+export async function feedFor(accountId: string, opts: { limit?: number; before?: string } = {}): Promise<FeedPost[]> {
+  const limit = Math.min(Math.max(opts.limit ?? 30, 1), 200);
+  const { rows } = await getPool('operational').query(
+    `SELECT p.id, p.body, p.room_id, r.name AS room_name, p.created_at, a.handle, (p.account_id = $1) AS mine
+     ${BASE}
+       AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1)
+       AND ($3::timestamptz IS NULL OR p.created_at < $3)
+     ORDER BY (m.account_id IS NOT NULL) DESC, p.created_at DESC
+     LIMIT $2`,
+    [accountId, limit, opts.before ?? null]
+  );
+  return rows.map(shape);
+}
+
+/** A room's own posts, oldest first (it reads as a conversation). A sensitive room is readable only by its members. */
+export async function roomPosts(accountId: string, roomId: string, limit = 100): Promise<FeedPost[]> {
+  const cfg = roomConfig(roomId);
+  if (!cfg) return [];
+  const { rows } = await getPool('operational').query(
+    `SELECT p.id, p.body, p.room_id, r.name AS room_name, p.created_at, a.handle, (p.account_id = $1) AS mine
+     ${BASE}
+       AND p.room_id = $2
+       AND (NOT r.sensitive OR m.account_id IS NOT NULL)
+     ORDER BY p.created_at ASC
+     LIMIT $3`,
+    [accountId, roomId, Math.min(limit, 200)]
+  );
+  return rows.map(shape);
+}

@@ -16,10 +16,12 @@
     <label>Passphrase <input name="passphrase" type="password" autocomplete="current-password" required /></label>
     <button>Sign in</button>
   </form>
+  <a class="forgot" href="/recover">Forgot your passphrase? Use a recovery code</a>
 </div>
 
 <style>
   .native { max-width: 480px; margin-inline: auto; padding: 16px; }
+  .forgot { min-height: 48px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; }
   .signin { display: flex; flex-direction: column; gap: 12px; padding-top: 6vh; }
   h1 { font-size: 24px; margin: 0; }
   .sub { color: var(--muted); margin: 0; font-size: 14px; }

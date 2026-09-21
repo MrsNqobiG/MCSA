@@ -28,6 +28,10 @@
  *     the four S2 switches record a grant/withdrawal each time they move; the design's
  *     handler-less "Download your data", "Delete your data" and "Log out" buttons get real
  *     handlers through the converter's action seams.
+ *   - FEED + ROOMS (L18): real posts from the server sit above the design's seeded (demo)
+ *     posts in A4; a room shows its real posts after the design's thread; the room's
+ *     handler-less message box sends for real (converter INPUT SEAM). Reactions and
+ *     stickers on real posts are still the mock-up's local demo behaviour.
  */
 
 /** A2b / S2 switch order → consent purpose (must match src/lib/server/consent-wording.ts). */
@@ -52,6 +56,34 @@ if (!ROOMS.some((r) => r.id === GBV_ROOM)) {
 
 const DEMO_MSGS = gbv.demoThreads.threads.flatMap((t) => t.messages);
 
+/** "now", "5m", "3h", "2d" — the mock-up's own time style */
+export function shortAgo(iso, now = Date.now()) {
+  const m = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));
+  if (m < 1) return 'now';
+  if (m < 60) return m + 'm';
+  if (m < 60 * 24) return Math.round(m / 60) + 'h';
+  return Math.round(m / (60 * 24)) + 'd';
+}
+
+/** Avatars are static stock art until layered art exists (CLAUDE.md Appendix #7): a stable pick per handle. */
+export function stockAvatar(handle) {
+  let h = 0;
+  for (const ch of String(handle)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return '/avatars/a' + ((h % 10) + 1) + '.png';
+}
+
+/** The design's OWN bubble styles, borrowed by rendering its Fatherhood room — no colour is typed here. */
+function bubbleStyles(logic) {
+  const probe = Object.getPrototypeOf(logic).renderVals.call({
+    state: { ...logic.state, roomId: 'father' }, props: logic.props, go() {}, back() {}, setState() {}
+  });
+  const pick = (m) => ({ dir: m.dir, align: m.align, bg: m.bg, fg: m.fg });
+  return {
+    mine: pick(probe.room.msgs.find((m) => m.align === 'right') ?? probe.room.msgs[0]),
+    other: pick(probe.room.msgs.find((m) => m.align === 'left') ?? probe.room.msgs[0])
+  };
+}
+
 /**
  * @param {any} logic an instance of the mock-up's Component
  * @param {{ signedIn: () => boolean,
@@ -60,9 +92,11 @@ const DEMO_MSGS = gbv.demoThreads.threads.flatMap((t) => t.messages);
  *           savePost: (post: {roomId: string, body: string}) => void,
  *           saveConsent: (purpose: string, granted: boolean) => void,
  *           saveCheckin: (moodId: string) => void,
- *           downloadData: () => void, requestDelete: () => void, logOut: () => void }} [host]
+ *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
+ *           openRoom: (roomId: string) => void, needSignIn: () => void }} [host]
  */
 export function wire(logic, host) {
+  const STYLE = bubbleStyles(logic);
   const baseRender = logic.renderVals.bind(logic);
   logic.renderVals = () => {
     const v = baseRender();
@@ -101,6 +135,25 @@ export function wire(logic, host) {
       v.roomResources = [{ kind: 'Pinned', title: 'Nothing pinned yet', by: 'Waiting for an expert to supply and review resources' }];
     }
 
+    // real posts in this room follow the design's thread. No mood ring for other men:
+    // mood visibility-to-others is an OPEN operator question (Appendix #3) — ring = bubble colour.
+    const roomKey = s.roomId ?? ROOMS[0].id;
+    const realMsgs = (s.x_roomPosts ?? {})[roomKey] ?? [];
+    if (v.room && realMsgs.length) {
+      v.room = {
+        ...v.room,
+        msgs: [
+          ...v.room.msgs,
+          ...realMsgs.map((p) =>
+            p.mine
+              ? { ...STYLE.mine, name: 'You', av: v.heroAv, mood: v.mood?.color ?? STYLE.other.bg, text: p.body }
+              : { ...STYLE.other, name: p.handle, av: stockAvatar(p.handle), mood: STYLE.other.bg, text: p.body }
+          )
+        ]
+      };
+    }
+    v.roomText = s.x_roomText ?? '';
+
     // stickers: a banter sticker must not be able to land on a disclosure
     const forPost = (s.posts ?? []).find((p) => p.id === s.stickerFor);
     if (s.overlay === 'sticker' && forPost?.roomId === GBV_ROOM && Array.isArray(v.stickerTabs)) {
@@ -136,6 +189,18 @@ export function wire(logic, host) {
           }
         }));
       }
+      // A10 message box (INPUT SEAM): appears at once, saves in the background
+      v.onRoomText = (e) => logic.setState({ x_roomText: e.target.value });
+      v.sendRoomMsg = () => {
+        const st = logic.state;
+        const body = (st.x_roomText ?? '').trim();
+        if (!body) return;
+        if (!host.signedIn()) { host.needSignIn(); return; }
+        const key = st.roomId ?? ROOMS[0].id;
+        const all = st.x_roomPosts ?? {};
+        logic.setState({ x_roomText: '', x_roomPosts: { ...all, [key]: [...(all[key] ?? []), { body, mine: true }] } });
+        host.savePost({ roomId: key, body });
+      };
       v.downloadData = host.downloadData;
       v.deleteData = host.requestDelete;
       v.logOut = host.logOut;
@@ -165,8 +230,28 @@ export function wire(logic, host) {
         return;
       }
       if (from === 'avatar' && screen === 'home' && host.signedIn()) host.saveAvatar({ ...logic.state.avSel });
+      // opening a room IS joining it (the design has no join button) and loads its real posts
+      if (screen === 'room' && host.signedIn()) host.openRoom(extra.roomId ?? logic.state.roomId ?? ROOMS[0].id);
       return baseGo(screen, extra);
     };
   }
   return logic;
+}
+
+/**
+ * Server feed -> the mock-up's own post shape, placed ABOVE the design's seeded (demo) posts.
+ * Browser-only: it registers other men's handles in the design's PEOPLE table, which is
+ * per-tab in the browser but shared across requests on the server.
+ * @param {any} logic
+ * @param {{id:string,handle:string,roomId:string,roomName:string,body:string,createdAt:string,mine:boolean}[]} posts
+ */
+export function applyFeed(logic, posts) {
+  if (typeof window === 'undefined') return;
+  const noRing = bubbleStyles(logic).other.bg;
+  const real = posts.map((p) => {
+    const who = p.mine ? 'me' : 'u:' + p.handle;
+    if (!p.mine) PEOPLE[who] = { name: p.handle, av: stockAvatar(p.handle), mood: noRing };
+    return { id: 'r:' + p.id, real: true, who, room: p.roomName, roomId: p.roomId, time: shortAgo(p.createdAt), text: p.body, respectN: 0, solN: 0, respectAvs: [], solAvs: [] };
+  });
+  logic.setState({ posts: [...real, ...logic.state.posts.filter((x) => !x.real)] });
 }

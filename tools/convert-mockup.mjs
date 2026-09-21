@@ -100,6 +100,26 @@ for (const a of ACTIONS) {
   markup = markup.slice(0, btn + '<button'.length) + ` sc-camel-on-click="{{ ${a.handler} }}"` + markup.slice(btn + '<button'.length);
 }
 
+// INPUT SEAMS — a text box + send button the design draws but never wires (static in the
+// mock-up). Matched by the input's unique placeholder; the send button is the next <button>.
+const INPUTS = [
+  { placeholder: 'Say something, mfethu', value: 'roomText', onChange: 'onRoomText', send: 'sendRoomMsg' }
+];
+for (const inp of INPUTS) {
+  const needle = `placeholder="${inp.placeholder}"`;
+  const at = markup.indexOf(needle);
+  if (at < 0 || markup.indexOf(needle, at + 1) >= 0) fail(`input seam "${inp.placeholder}" must match exactly once`);
+  const tagStart = markup.lastIndexOf('<input', at);
+  const tagEnd = markup.indexOf('>', at);
+  if (tagStart < 0 || /sc-camel-on-change|value=/.test(markup.slice(tagStart, tagEnd))) fail(`input seam "${inp.placeholder}": the design already wires this input`);
+  const btn = markup.indexOf('<button', tagEnd);
+  const btnEnd = markup.indexOf('>', btn);
+  if (btn < 0 || btn - tagEnd > 40 || markup.slice(btn, btnEnd).includes('sc-camel-on-click')) fail(`input seam "${inp.placeholder}": no handler-free send button right after it`);
+  // insert the later one first so earlier offsets stay valid
+  markup = markup.slice(0, btn + '<button'.length) + ` sc-camel-on-click="{{ ${inp.send} }}"` + markup.slice(btn + '<button'.length);
+  markup = markup.slice(0, tagStart + '<input'.length) + ` value="{{ ${inp.value} }}" sc-camel-on-change="{{ ${inp.onChange} }}"` + markup.slice(tagStart + '<input'.length);
+}
+
 const BINDING = /\{\{\s*([^}]*?)\s*\}\}/g;
 const IDENT_PATH = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/;
 const scope = []; // loop variable names currently in scope

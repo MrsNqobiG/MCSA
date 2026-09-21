@@ -4,7 +4,10 @@
   "operatorDecisions": {
     "date": "2026-09-22",
     "Q1_gbvLineOnCrisisCard": true,
-    "Q2_demoPersonas": ["witness", "own_behaviour"],
+    "Q2_demoPersonas": [
+      "witness",
+      "own_behaviour"
+    ],
     "Q3_ownBehaviourInterim": "human review only + 'legal-OPEN — escalate to operator' banner for the reviewer; no automated action of any kind",
     "Q4_roomName": "Better Man Journey",
     "Q5_minorsMaySeeOrJoin": false,
@@ -16,8 +19,16 @@
     "desc": "For what happens at home — seeing it, or scared of your own anger. Believed first.",
     "descStatus": "⟦COPY-UNREVIEWED⟧ the operator named the room; this one-line description is a draft",
     "minors": false,
-    "allowedStickerCategories": ["I hear you", "I’m with you", "Respect", "Stay standing", "Thinking of you"],
-    "pinnedResources": "⟦NEEDS-SOURCE⟧ no resource, organisation or programme may be invented — slot stays empty until an expert supplies one"
+    "allowedStickerCategories": [
+      "I hear you",
+      "I’m with you",
+      "Respect",
+      "Stay standing",
+      "Thinking of you"
+    ],
+    "pinnedResources": "⟦NEEDS-SOURCE⟧ no resource, organisation or programme may be invented — slot stays empty until an expert supplies one",
+    "sensitive": true,
+    "sensitiveNote": "Posts from this room appear on the home feed only of men who are in the room; the room's real posts are readable only once he has opened (= joined) it. Build decision, flagged to the operator (ledger L18)."
   },
   "routingCard": {
     "status": "⟦COPY-UNREVIEWED⟧ plain, not kasi; never says 'flagged', never shows a tier (operator addendum G2)",
@@ -34,20 +45,44 @@
         "persona": "witness",
         "tripsLexicon": true,
         "messages": [
-          ["sipho", "I think my brother-in-law hits my sister. I don't know what to do with that."],
-          ["thabo", "I believe you, mfethu. That's heavy to carry on your own."],
-          ["papa", "You noticing it matters. You're not alone with it now."],
-          ["lebo", "The Help tab is there any hour if it gets urgent — for her or for you."]
+          [
+            "sipho",
+            "I think my brother-in-law hits my sister. I don't know what to do with that."
+          ],
+          [
+            "thabo",
+            "I believe you, mfethu. That's heavy to carry on your own."
+          ],
+          [
+            "papa",
+            "You noticing it matters. You're not alone with it now."
+          ],
+          [
+            "lebo",
+            "The Help tab is there any hour if it gets urgent — for her or for you."
+          ]
         ]
       },
       {
         "persona": "own_behaviour",
         "tripsLexicon": false,
         "messages": [
-          ["zakes", "Shouted at my wife again last night. I don't like the man I was in that moment."],
-          ["kagiso", "Saying it out loud takes something. Respect."],
-          ["neo", "I've stood where you're standing. Keep talking, we're here."],
-          ["thabo", "If it feels like too much tonight, the Help tab has people you can talk to."]
+          [
+            "zakes",
+            "Shouted at my wife again last night. I don't like the man I was in that moment."
+          ],
+          [
+            "kagiso",
+            "Saying it out loud takes something. Respect."
+          ],
+          [
+            "neo",
+            "I've stood where you're standing. Keep talking, we're here."
+          ],
+          [
+            "thabo",
+            "If it feels like too much tonight, the Help tab has people you can talk to."
+          ]
         ]
       }
     ]

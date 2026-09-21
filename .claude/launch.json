@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mcsa-prod",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--env-file=C:/Users/nqobi/Projects/MCSA/.env", "C:/Users/nqobi/Projects/MCSA/build/index.js"],
+      "port": 3000
+    },
+    {
+      "name": "mcsa-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "5173", "--strictPort"],
+      "port": 5173
+    }
+  ]
+}

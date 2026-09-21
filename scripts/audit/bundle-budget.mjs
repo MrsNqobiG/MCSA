@@ -13,7 +13,7 @@ const clientDir = path.join(ROOT, '.svelte-kit', 'output', 'client');
 const failures = [];
 
 // crisis card (independent of the vite build)
-const card = path.join(ROOT, 'static', 'help', 'index.html');
+const card = path.join(ROOT, 'src', 'lib', 'generated', 'crisis-card.html');
 if (!fs.existsSync(card)) failures.push('crisis card missing (npm run gen)');
 else {
   const html = fs.readFileSync(card);

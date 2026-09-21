@@ -44,12 +44,12 @@ for (const f of walk(path.join(ROOT, 'src'))) {
 }
 
 // 3. crisis card colours ⊆ tokens
-const card = path.join(ROOT, 'static', 'help', 'index.html');
+const card = path.join(ROOT, 'src', 'lib', 'generated', 'crisis-card.html');
 if (fs.existsSync(card)) {
   for (const hex of fs.readFileSync(card, 'utf8').match(/#[0-9a-fA-F]{3,8}\b/g) ?? []) {
     if (!allowed.has(hex.toLowerCase())) failures.push(`crisis card has non-token colour ${hex}`);
   }
-} else failures.push('static/help/index.html missing — run npm run gen');
+} else failures.push('src/lib/generated/crisis-card.html missing — run npm run gen');
 
 if (failures.length) {
   console.error('token-diff FAIL:\n  ' + failures.join('\n  '));

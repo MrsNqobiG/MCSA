@@ -9,10 +9,10 @@
 <div class="crisis">
   <h1>What do you need right now?</h1>
 
-  <a class="intent" href="/help">Talk to a human now</a>
-  <a class="intent" href="/help">Text instead of calling</a>
-  <a class="intent urgent" href="/help">I'm not safe right now</a>
-  <a class="intent" href="/help">Someone else is in danger</a>
+  <a class="intent" href="/help" data-sveltekit-reload>Talk to a human now</a>
+  <a class="intent" href="/help" data-sveltekit-reload>Text instead of calling</a>
+  <a class="intent urgent" href="/help" data-sveltekit-reload>I'm not safe right now</a>
+  <a class="intent" href="/help" data-sveltekit-reload>Someone else is in danger</a>
 
   <a class="back" href="/">Go back</a>
 </div>

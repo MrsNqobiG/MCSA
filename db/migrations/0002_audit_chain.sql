@@ -18,9 +18,8 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('audit.log.chain'));
   SELECT COALESCE((SELECT l.hash FROM audit.log l ORDER BY l.id DESC LIMIT 1), '\x00'::bytea)
     INTO NEW.prev_hash;
-  NEW.hash := digest(
-    NEW.prev_hash || convert_to(NEW.actor || '|' || NEW.event_type || '|' || NEW.meta::text || '|' || NEW.at::text, 'UTF8'),
-    'sha256'
+  NEW.hash := sha256(
+    NEW.prev_hash || convert_to(NEW.actor || '|' || NEW.event_type || '|' || NEW.meta::text || '|' || NEW.at::text, 'UTF8')
   );
   RETURN NEW;
 END $$;
@@ -48,7 +47,7 @@ DECLARE
 BEGIN
   FOR r IN SELECT * FROM audit.log ORDER BY id LOOP
     IF r.prev_hash <> expected_prev THEN RETURN r.id; END IF;
-    IF r.hash <> digest(r.prev_hash || convert_to(r.actor || '|' || r.event_type || '|' || r.meta::text || '|' || r.at::text, 'UTF8'), 'sha256')
+    IF r.hash <> sha256(r.prev_hash || convert_to(r.actor || '|' || r.event_type || '|' || r.meta::text || '|' || r.at::text, 'UTF8'))
       THEN RETURN r.id; END IF;
     expected_prev := r.hash;
   END LOOP;

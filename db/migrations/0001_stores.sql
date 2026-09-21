@@ -1,7 +1,8 @@
 -- Four stores + one (CLAUDE.md §2): schema-per-store, group-role-per-store.
 -- A credential for one store must be UNABLE to read another — enforced here, proven
 -- by scripts/audit/store-isolation.mjs against a live database.
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- No extensions needed: sha256() and gen_random_uuid() are PostgreSQL built-ins (pg_catalog),
+-- so store roles never need access to the public schema.
 
 CREATE SCHEMA operational;
 CREATE SCHEMA clinical;

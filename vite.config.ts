@@ -9,6 +9,7 @@ export default defineConfig({
     reportCompressedSize: false
   },
   test: {
-    include: ['tests/unit/**/*.test.ts']
+    include: ['tests/unit/**/*.test.ts', 'tests/tier1/**/*.test.ts'],
+    passWithNoTests: false
   }
 });

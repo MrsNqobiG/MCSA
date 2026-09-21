@@ -93,3 +93,22 @@ Honesty rule: audits catch what they mechanically check, nothing more.
 **NOT VERIFIED — machine constraint, reported honestly:** the host has 0.3 GB free RAM / commit charge 29.8 of 30.6 GB. `vite build` (Rolldown), `vitest`, and `playwright install` all die on memory allocation. The client bundle from the one build that got furthest passes bundle-budget; the full build, all tests, and the SW offline leg have NOT run. No PostgreSQL/Docker exists on the machine, so the DB-backed Tier-1 tests and store-isolation cannot run locally at all. **M1 is not closable until these run** — CI (`.github/workflows/ci.yml`) runs every one of them against a real Postgres 16 service.
 **STUBBED:** demo roster via `tools/seed-demo.mjs` (Appendix #11); sign-in rate limit is per-process (real limiter = M2); reachability Axis B captured but not yet fed by anything.
 **COMMITS:** (this loop's commit)
+
+## L9 · Pre-push review, first verified build, offline proof — 21 Sep 2026
+
+**SPEC:** review the never-executed M0/M1 code for first-run failures before CI; get one real build; prove the crisis path in a browser. Done-check: production build serves the path; card survives a dead server.
+**FIXES (each a defect that would have failed on first run):**
+1. Audit chain used `pgcrypto`'s `digest()` from schema `public` — but store roles have no access to `public` (deny-by-default) and run with an empty `search_path`, so every audit INSERT would have failed. Replaced with PostgreSQL's built-in `sha256()`; pgcrypto dropped entirely.
+2. `/help` was a static directory index (`static/help/index.html`); SvelteKit's dev server refuses directory paths (verified in kit source), so the card would 404 in dev. Now served by `src/routes/help/+server.ts` from a build-time string (no DB/session/env); a pure-static copy stays at `/help-card.html`.
+3. vitest `include` did not cover `tests/tier1/` — the Tier-1 suite would never have run. Fixed; `passWithNoTests: false`.
+4. Links into the card now carry `data-sveltekit-reload` (the card is an endpoint, not a page).
+5. Playwright uses `npm run preview` under CI so the service-worker/offline leg genuinely runs there.
+**VERIFIED (real, this machine, production build via adapter-node):**
+- `npm run build` ✅ (first full success; RAM headroom had recovered).
+- Browser walk at 375px: landing → "I need help now" → A7 → card = **2 taps**; card has **0 `<script>`**, all 6 links (5 `tel:` + wa.me) verbatim, no horizontal overflow, no console errors.
+- Service worker registered; `/help` present in Cache Storage.
+- **Server process killed → `/home` fetch fails ("Failed to fetch") → `/help` still renders with all tel: links from the SW cache.** The no-server requirement is demonstrated, not asserted.
+- Audits: secret-scan / token-diff / no-raw-html / log-scan / bundle-budget PASS.
+**STILL NOT VERIFIED:** store-isolation + Tier-1 spine tests (no local PostgreSQL) and the Playwright suite (not yet run) — CI on GitHub is the path; M0/M1 DoD remain open until it is green.
+**NOTED, NOT ACTIONED:** `operator/OPERATOR_GBV_v1.md` (GBV scope addendum, dated 17 Sep) found in the repo; committed as supplied. It was not referenced in the operator's chat message, so no loop from it has been started — awaiting the operator's go-ahead in session.
+**COMMITS:** (this loop's commit)

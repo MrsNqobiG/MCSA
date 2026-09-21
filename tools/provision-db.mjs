@@ -12,7 +12,8 @@ const MAP = [
   ['PG_URL_CLINICAL', 'mcsa_cl_role'],
   ['PG_URL_ANALYTICS', 'mcsa_an_role'],
   ['PG_URL_AUDIT', 'mcsa_au_role'],
-  ['PG_URL_CHANNEL', 'mcsa_ch_role']
+  ['PG_URL_CHANNEL', 'mcsa_ch_role'],
+  ['PG_URL_MONITOR', 'mcsa_mon_role']
 ];
 
 const ownerUrl = process.env.PG_URL_OWNER;

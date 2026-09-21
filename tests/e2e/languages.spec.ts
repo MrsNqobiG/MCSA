@@ -26,7 +26,8 @@ test('an incomplete language shows ENGLISH for what it lacks — and never inven
   const landing = page.locator('[data-screen-label="A0 Landing"]');
   for (const id of data.incomplete as string[]) {
     await page.locator('[data-action="l.pick"]', { hasText: id }).click();
-    for (const k of data.keys as string[]) {
+    // the landing shows four of the five switchable strings (`help` lives on the help screen)
+    for (const k of ['headline', 'tag', 'enter', 'need']) {
       const s = data.strings[id]?.[k];
       await expect(landing).toContainText(s ? s.display : data.strings.EN[k].value);
     }

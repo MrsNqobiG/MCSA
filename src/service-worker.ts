@@ -14,6 +14,13 @@ const HELP = 'mcsa-help-v1'; // stable across releases; refreshed in the backgro
 const HELP_URL = '/help';
 
 // Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
+/** Content-free net-health beacon (Block M): event name + coarse device class. Never awaited. */
+function beacon(event: 'sw_install_failed' | 'help_fetch_failed') {
+  const ua = self.navigator.userAgent;
+  const deviceClass = /Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/i.test(ua) ? 'ios' : /Windows|Macintosh|Linux/i.test(ua) ? 'desktop' : 'other';
+  fetch('/api/telemetry/net', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event, deviceClass }), keepalive: true }).catch(() => {});
+}
+
 const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/'))];
 const ART = 'mcsa-art-v1';
 
@@ -21,7 +28,12 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const help = await caches.open(HELP);
-      await help.add(HELP_URL); // the card MUST cache or install fails loudly
+      try {
+        await help.add(HELP_URL); // the card MUST cache or install fails loudly
+      } catch (e) {
+        beacon('sw_install_failed'); // …and the people running this must hear about it
+        throw e;
+      }
       const shell = await caches.open(SHELL);
       await shell.addAll(shellAssets);
       await self.skipWaiting();
@@ -54,7 +66,7 @@ self.addEventListener('fetch', (event) => {
             if (res.ok) (await caches.open(HELP)).put(HELP_URL, res.clone());
             return res;
           })
-          .catch(() => undefined);
+          .catch(() => { beacon('help_fetch_failed'); return undefined; });
         if (cached) {
           void refresh;
           return cached;

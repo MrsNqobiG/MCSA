@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
-const AUDITS = ['crisis-override', 'i18n-coverage', 'secret-scan', 'token-diff', 'no-raw-html', 'log-scan', 'bundle-budget', 'store-isolation'];
+const AUDITS = ['crisis-override', 'i18n-coverage', 'secret-scan', 'token-diff', 'no-raw-html', 'log-scan', 'bundle-budget', 'monitor-boundary', 'store-isolation'];
 
 const results = [];
 for (const name of AUDITS) {

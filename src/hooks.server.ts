@@ -6,6 +6,8 @@ import { sweepTimeouts } from './lib/server/triage';
 import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
 import { purgeDueDeletions } from './lib/server/rights';
+import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
+import { recordTicketEndpoint } from './lib/server/metrics';
 
 // One-time server init on the first request: env gate (refuses to serve without
 // AGE_POLICY) + the Tier-1 timeout sweeper interval (no client polling).
@@ -25,6 +27,13 @@ function initOnce() {
     setInterval(() => {
       purgeDueDeletions().catch(() => log.error('deletion_sweep_failed', {}));
     }, 60 * 60 * 1000);
+  }
+  // Block M: the monitor runs BESIDE the sweeper, observe-and-alert only, on its own
+  // metadata-only credential. It never touches a ticket.
+  if (storeConfigured('monitor')) {
+    setInterval(() => {
+      monitorTick().catch(() => log.error('monitor_tick_failed', {}));
+    }, monitorTickSeconds * 1000);
   }
   initialised = true;
 }
@@ -55,6 +64,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
 
   const response = await resolve(event);
+  if (event.request.method === 'POST' && event.url.pathname === '/api/crisis/tickets') recordTicketEndpoint(response.status);
   response.headers.set('X-Content-Type-Options', 'nosniff');
   // same-origin, NOT no-referrer: under no-referrer browsers send `Origin: null` on plain form
   // posts, which SvelteKit's CSRF check rightly rejects — it broke every sign-in form.

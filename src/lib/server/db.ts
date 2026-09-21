@@ -7,7 +7,7 @@ import { env } from './env';
  * shared "app" superuser connection anywhere in the app.
  * The crisis card path never touches any of these.
  */
-type Store = 'operational' | 'clinical' | 'analytics' | 'audit' | 'channel';
+type Store = 'operational' | 'clinical' | 'analytics' | 'audit' | 'channel' | 'monitor';
 
 function urlFor(store: Store): string | undefined {
   const e = env();
@@ -16,7 +16,8 @@ function urlFor(store: Store): string | undefined {
     clinical: e.PG_URL_CLINICAL,
     analytics: e.PG_URL_ANALYTICS,
     audit: e.PG_URL_AUDIT,
-    channel: e.PG_URL_CHANNEL
+    channel: e.PG_URL_CHANNEL,
+    monitor: e.PG_URL_MONITOR
   }[store];
 }
 

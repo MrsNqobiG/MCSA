@@ -15,6 +15,7 @@ const EnvSchema = z.object({
   PG_URL_ANALYTICS: z.string().url().optional(),
   PG_URL_AUDIT: z.string().url().optional(),
   PG_URL_CHANNEL: z.string().url().optional(),
+  PG_URL_MONITOR: z.string().url().optional(), // metadata-only credential (migration 0011)
   CLINICAL_FIELD_KEY: z
     .string()
     .regex(/^[0-9a-f]{64}$/i, 'CLINICAL_FIELD_KEY must be 32 bytes hex (separate key management)')

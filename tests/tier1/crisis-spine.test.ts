@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
+import monitorCfg from '../../config/monitor.v0.json';
+// @ts-expect-error plain JS core
+import { runDetectors } from '../../src/lib/server/monitor-core.js';
 
 /**
  * Tier-1 crisis spine (CLAUDE.md §7): post → lexicon flag → tiering → Tier-1
@@ -97,6 +100,19 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('crisis spine (Tier 1)', () => {
       await owner.query(`UPDATE audit.log SET actor = 'tampered' WHERE id = (SELECT max(id) FROM audit.log)`);
       const broken = await audit.query('SELECT audit.verify_chain() AS broken');
       expect(broken.rows[0].broken).not.toBeNull();
+
+      // Block M5: the monitor's net-health detector sees the same break — through its own
+      // metadata-only credential, learning only THAT the chain is broken, not which row.
+      if (process.env.PG_URL_MONITOR) {
+        const mon = new pg.Pool({ connectionString: process.env.PG_URL_MONITOR });
+        try {
+          const alerts = await runDetectors({ q: (sql: string, p?: unknown[]) => mon.query(sql, p), now: new Date(), cfg: monitorCfg, only: ['audit_chain_broken'] });
+          expect(alerts).toHaveLength(1);
+          expect(alerts[0]).toMatchObject({ class: 'net-health', severity: 'page', summary: { chainIntact: false } });
+        } finally {
+          await mon.end();
+        }
+      }
       // restore so later runs start from an intact chain? No — tampering is permanent
       // evidence by design; tests use a disposable database.
     } finally {

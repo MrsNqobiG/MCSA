@@ -80,6 +80,47 @@ for (const [store, envName, ownTable] of STORES) {
   }
 }
 
+// Block M: the MONITOR credential is metadata-only — enforced by column-level grants.
+if (process.env.PG_URL_MONITOR) {
+  const mon = new pg.Client({ connectionString: process.env.PG_URL_MONITOR });
+  await mon.connect();
+  try {
+    const allowed = [
+      'SELECT status, severity_tier, created_at, claimed_at, timeout_at FROM clinical.crisis_tickets LIMIT 1',
+      'SELECT ticket_id, at, kind FROM clinical.ticket_events LIMIT 1',
+      'SELECT is_backup, active FROM operational.on_call LIMIT 1',
+      'SELECT id, at, event_type, reason_hash, has_reason, actor_hash FROM monitor.audit_events LIMIT 1',
+      'SELECT monitor.audit_chain_broken_at()',
+      'SELECT detector FROM monitor.alerts LIMIT 1'
+    ];
+    for (const sql of allowed) {
+      try { await mon.query(sql); } catch (e) { failures.push('monitor credential cannot run its own metadata query: ' + sql + ' — ' + e.message); }
+    }
+    const denied = [
+      ['content_enc', 'SELECT content_enc FROM clinical.crisis_tickets LIMIT 1'],
+      ['raised_by', 'SELECT raised_by FROM clinical.crisis_tickets LIMIT 1'],
+      ['claimed_by', 'SELECT claimed_by FROM clinical.crisis_tickets LIMIT 1'],
+      ['ticket_events.meta', 'SELECT meta FROM clinical.ticket_events LIMIT 1'],
+      ['mood_enc', 'SELECT mood_enc FROM clinical.checkins LIMIT 1'],
+      ['checkins at all', 'SELECT 1 FROM clinical.checkins LIMIT 1'],
+      ['review_items', 'SELECT 1 FROM clinical.review_items LIMIT 1'],
+      ['post body', 'SELECT body FROM operational.posts LIMIT 1'],
+      ['accounts', 'SELECT handle FROM operational.accounts LIMIT 1'],
+      ['on_call.account_id', 'SELECT account_id FROM operational.on_call LIMIT 1'],
+      ['audit meta', 'SELECT meta FROM audit.log LIMIT 1'],
+      ['audit actor', 'SELECT actor FROM audit.log LIMIT 1'],
+      ['WRITE to a ticket', "UPDATE clinical.crisis_tickets SET status = 'closed' WHERE false"],
+      ['WRITE to the roster', 'UPDATE operational.on_call SET active = false WHERE false'],
+      ['WRITE to the audit log', "INSERT INTO audit.log (actor, event_type) VALUES ('x', 'y')"]
+    ];
+    for (const [label, sql] of denied) await expectDenied(mon, sql, 'monitor -> ' + label);
+  } finally {
+    await mon.end();
+  }
+} else {
+  failures.push('PG_URL_MONITOR not configured — the monitor boundary was NOT checked');
+}
+
 if (failures.length) {
   console.error('store-isolation FAIL:\n  ' + failures.join('\n  '));
   process.exit(1);

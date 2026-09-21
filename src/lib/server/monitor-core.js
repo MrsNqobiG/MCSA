@@ -1,0 +1,150 @@
+/**
+ * monitor-core.js — the detectors (operator showcase addendum v2.3, Block M).
+ *
+ * "The model watches the system and the public record; a human watches the man." There is no
+ * model here at all: these are threshold rules and statistical process control, and the
+ * reports say so. Observe-and-alert ONLY — nothing in this file can change a tier, a queue
+ * position, or anything about a person.
+ *
+ * Plain JS with everything injected (query function, clock, config, request counters) so the
+ * running server (monitor.ts) and the fault-injection tool (tools/fault-inject.mjs) execute
+ * the SAME code. The query function must be bound to the MONITOR credential, which the
+ * database restricts to metadata columns (db/migrations/0011_monitor.sql); the static
+ * boundary audit (scripts/audit/monitor-boundary.mjs) checks this file as well.
+ *
+ * Alert summaries carry counts, rates and thresholds. Never a person, never a ticket id.
+ */
+
+/** Exponentially-weighted mean/variance update (West's incremental form). */
+export function ewmaUpdate(b, x, lambda) {
+  if (b.n === 0) return { n: 1, mean: x, variance: 0 };
+  const diff = x - b.mean;
+  const incr = lambda * diff;
+  return { n: b.n + 1, mean: b.mean + incr, variance: (1 - lambda) * (b.variance + diff * incr) };
+}
+
+/** Upper control limit test. Returns the limit so the alert can state it. */
+export function overLimit(b, x, sigma, minSamples, floor = -Infinity) {
+  if (b.n < minSamples) return { fired: false, limit: null, warmingUp: true };
+  const limit = Math.max(b.mean + sigma * Math.sqrt(b.variance), floor);
+  return { fired: x > limit, limit, warmingUp: false };
+}
+
+async function baseline(q, detector, series = '') {
+  const { rows } = await q('SELECT n, mean, variance FROM monitor.baselines WHERE detector = $1 AND series = $2', [detector, series]);
+  return rows[0] ?? { n: 0, mean: 0, variance: 0 };
+}
+async function saveBaseline(q, detector, series, b, now) {
+  await q(
+    `INSERT INTO monitor.baselines (detector, series, n, mean, variance, updated_at) VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT (detector, series) DO UPDATE SET n = EXCLUDED.n, mean = EXCLUDED.mean, variance = EXCLUDED.variance, updated_at = EXCLUDED.updated_at`,
+    [detector, series, b.n, b.mean, b.variance, now]
+  );
+}
+
+const DETECTORS = {
+  // ---------- net-health: tuned for RECALL ----------
+  async tier1_unclaimed({ q, now, c }) {
+    const { rows } = await q(
+      `SELECT count(*)::int AS n FROM clinical.crisis_tickets
+        WHERE severity_tier = 1 AND status IN ('broadcast', 'fallback') AND timeout_at IS NOT NULL
+          AND timeout_at + make_interval(secs => $2) < $1`, [now, c.graceSeconds]);
+    return rows[0].n > 0 ? { unclaimedPastTimeout: rows[0].n } : null;
+  },
+  async fallback_fired({ q, now, c }) {
+    const { rows } = await q(
+      `SELECT count(*)::int AS n FROM clinical.ticket_events WHERE kind = 'fallback' AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1`,
+      [now, c.windowSeconds]);
+    return rows[0].n > 0 ? { fallbacksInWindow: rows[0].n, windowSeconds: c.windowSeconds } : null;
+  },
+  async roster_empty({ q, c }) {
+    const { rows } = await q(`SELECT count(*) FILTER (WHERE active AND NOT is_backup)::int AS primary_n, count(*) FILTER (WHERE active AND is_backup)::int AS backup_n FROM operational.on_call`);
+    return rows[0].primary_n < c.minActive ? { activePrimary: rows[0].primary_n, activeBackup: rows[0].backup_n, required: c.minActive } : null;
+  },
+  async help_path_client_failure({ q, now, c }) {
+    const { rows } = await q(
+      `SELECT event, coalesce(props->>'deviceClass', 'unknown') AS device_class, count(*)::int AS n FROM analytics.events
+        WHERE event = ANY($3) AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1 GROUP BY 1, 2 ORDER BY 3 DESC`,
+      [now, c.windowSeconds, c.events]);
+    return rows.length ? { failures: rows.map((r) => ({ event: r.event, deviceClass: r.device_class, n: r.n })), windowSeconds: c.windowSeconds } : null;
+  },
+  async audit_chain_broken({ q }) {
+    const { rows } = await q('SELECT monitor.audit_chain_broken_at() AS broken');
+    return rows[0].broken === null ? null : { chainIntact: false }; // the entry id is deliberately not emitted
+  },
+
+  // ---------- investigative: tuned for PRECISION ----------
+  async claim_latency_drift({ q, now, c }) {
+    const { rows } = await q(
+      `SELECT avg(extract(epoch FROM (cl.at - br.at)))::float AS secs, count(*)::int AS n
+         FROM clinical.ticket_events br JOIN clinical.ticket_events cl ON cl.ticket_id = br.ticket_id AND cl.kind = 'claimed'
+        WHERE br.kind = 'broadcast' AND cl.at > $1::timestamptz - make_interval(secs => $2) AND cl.at <= $1`, [now, c.windowSeconds]);
+    if (!rows[0].n) return null;
+    const b = await baseline(q, 'claim_latency_drift');
+    const test = overLimit(b, rows[0].secs, c.sigma, c.minSamples);
+    await saveBaseline(q, 'claim_latency_drift', '', ewmaUpdate(b, rows[0].secs, c.lambda), now);
+    return test.fired ? { meanClaimSeconds: Math.round(rows[0].secs), upperLimitSeconds: Math.round(test.limit), claimsInWindow: rows[0].n } : null;
+  },
+  async ticket_api_errors({ q, now, c, metrics }) {
+    const m = metrics?.ticketEndpoint;
+    if (!m || m.requests < c.minRequests) return null;
+    const rate = m.errors / m.requests;
+    const b = await baseline(q, 'ticket_api_errors');
+    const test = overLimit(b, rate, c.sigma, c.minSamples, c.floorRate);
+    await saveBaseline(q, 'ticket_api_errors', '', ewmaUpdate(b, rate, 0.2), now);
+    return test.fired ? { errors: m.errors, requests: m.requests, upperLimitRate: Number(test.limit.toFixed(3)) } : null;
+  },
+  async decrypt_volume({ q, now, c }) {
+    const { rows } = await q(
+      `SELECT coalesce(max(per_actor), 0)::int AS max_one_actor FROM (
+         SELECT count(*) AS per_actor FROM monitor.audit_events
+          WHERE event_type = 'clinical.decrypt' AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1
+          GROUP BY actor_hash) t`, [now, c.windowSeconds]);
+    const total = (await q(
+      `SELECT count(*)::int AS n FROM monitor.audit_events WHERE event_type = 'clinical.decrypt' AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1`,
+      [now, c.windowSeconds])).rows[0].n;
+    const b = await baseline(q, 'decrypt_volume');
+    const test = overLimit(b, total, c.sigma, c.minSamples, c.floor);
+    await saveBaseline(q, 'decrypt_volume', '', ewmaUpdate(b, total, c.lambda), now);
+    return test.fired ? { decryptionsInWindow: total, mostByOneActor: rows[0]?.max_one_actor ?? 0, upperLimit: Math.round(test.limit), windowSeconds: c.windowSeconds } : null;
+  },
+  async justification_clustering({ q, now, c }) {
+    const { rows } = await q(
+      `SELECT count(*)::int AS n, count(DISTINCT reason_hash)::int AS distinct_n FROM monitor.audit_events
+        WHERE has_reason AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1`, [now, c.windowSeconds]);
+    const { n, distinct_n } = rows[0];
+    if (n < c.minEvents) return null;
+    const ratio = distinct_n / n;
+    return ratio <= c.maxDistinctRatio ? { justifiedAccesses: n, distinctReasons: distinct_n, maxDistinctRatio: c.maxDistinctRatio } : null;
+  },
+  async off_hours_privileged({ q, now, c }) {
+    const hourSAST = (new Date(now).getUTCHours() + 2) % 24;
+    const [from, to] = c.quietHoursSAST;
+    const quiet = from > to ? hourSAST >= from || hourSAST < to : hourSAST >= from && hourSAST < to;
+    if (!quiet) return null;
+    const { rows } = await q(
+      `SELECT count(*)::int AS n FROM monitor.audit_events WHERE event_type = ANY($3) AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1`,
+      [now, c.windowSeconds, c.privilegedEvents]);
+    return rows[0].n >= c.minEvents ? { privilegedEventsInQuietHours: rows[0].n, quietHoursSAST: c.quietHoursSAST } : null;
+  }
+};
+
+/**
+ * One monitoring tick. @returns the alerts raised (also written to monitor.alerts).
+ * @param {{ q: (sql: string, params?: any[]) => Promise<{rows: any[]}>, now: Date, cfg: any, metrics?: any, only?: string[] }} ctx
+ */
+export async function runDetectors({ q, now, cfg, metrics, only }) {
+  const alerts = [];
+  for (const [name, fn] of Object.entries(DETECTORS)) {
+    if (only && !only.includes(name)) continue;
+    const c = cfg.detectors[name];
+    if (!c) continue;
+    const summary = await fn({ q, now, c, metrics });
+    if (!summary) continue;
+    await q('INSERT INTO monitor.alerts (at, detector, class, severity, summary) VALUES ($1, $2, $3, $4, $5)', [now, name, c.class, c.severity, JSON.stringify(summary)]);
+    alerts.push({ detector: name, class: c.class, severity: c.severity, summary });
+  }
+  return alerts;
+}
+
+export const DETECTOR_NAMES = Object.keys(DETECTORS);

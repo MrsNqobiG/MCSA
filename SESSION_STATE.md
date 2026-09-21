@@ -1,4 +1,4 @@
-# SESSION_STATE — updated 21 Sep 2026 (session 3: M0+M1 closed; UI is now the converted mock-up; CI 44/44 green)
+# SESSION_STATE — updated 21 Sep 2026 (session 3: UI = converted mock-up; onboarding wired; GBV G0 done; CI 13 Tier-1 + 46 e2e green)
 
 ## What works (with evidence)
 
@@ -16,6 +16,14 @@
 - Seven screens had no help route in the design; operator approved a host-level HELP badge on all seven (L13). Help path deliberately creates no record (Data-Lifecycle t6).
 - **Everything on screen is still the mock-up's demo state.** Next: wire flows through wire.js in §8 order — sign-up + consent (A1→A2→A2b→A3) first, then check-in, composer→lexicon→ticket, rooms/feed.
 
+## Onboarding is real (L14)
+
+A0→A1→A2→A2b→handle→codes→A3→home saves an account, 7 consent records (wording read from the mock-up, versioned), avatar recipe. Withdrawal propagates (check-in refuses live). NOT yet: S1/S2 toggles, s23/s24, optional recovery e-mail, expert sign-up path, check-in overlay wiring → M2 still open.
+
+## GBV addendum (L15)
+
+G0 done → `docs/gbv/G0-reconcile.md`. **STOPPED for Q1–Q5.** Do not start G1 without the operator's answers. New finding: two card numbers are in no project doc.
+
 ## Honest limits of "green"
 
 Mechanism proven, clinical content not: lexicon, tiers, 120 s timeout are ⟦CLINICIAN-UNSIGNED⟧. Six crisis numbers still unverified (§12.4). Roster demo-seeded. Broadcast is DB state + dashboard, not a queue worker yet. No MFA on expert role yet (M3). Not load-tested.
@@ -23,7 +31,8 @@ Mechanism proven, clinical content not: lexicon, tiers, 120 s timeout are ⟦CLI
 ## Waiting on the operator
 
 1. **§12.4 — a human dials the six crisis numbers.** Submission is 23 Sep.
-2. `operator/OPERATOR_GBV_v1.md` (GBV addendum, 17 Sep): committed, NOT actioned — not mentioned in chat. Say go and G0 (read-only reconcile → Q1–Q5) starts.
+2. **Answer GBV Q1–Q5** (`docs/gbv/G0-reconcile.md`) — G1 is blocked on them.
+2b. Mock-up A2 copy promises "12 months" retention and "hosting is in South Africa" — constitution says retention is OPEN; decide whether the words stay.
 3. Avatar art at ~96 px WebP (landing now downloads ~1 MB of avatar PNGs on first visit) (~3–5 KB each) — the supplied PNGs total ~500 KB, too heavy for the landing on prepaid data; no image tooling in the approved deps.
 4. The three missing docs (§1a).
 

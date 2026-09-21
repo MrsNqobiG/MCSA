@@ -3,9 +3,18 @@
   "status": "CLINICIAN-UNSIGNED",
   "note": "Two-axis triage config (NODE A7). EVERY value here is a placeholder pending clinician sign-off — the mechanism is real, the numbers are not. Reachability (Axis B) never lowers the severity tier (Axis A).",
   "tiers": {
-    "1": { "label": "imminent", "action": "surface_lines_and_broadcast" },
-    "2": { "label": "urgent", "action": "human_queue_priority" },
-    "3": { "label": "concern", "action": "human_queue" }
+    "1": {
+      "label": "imminent",
+      "action": "surface_lines_and_broadcast"
+    },
+    "2": {
+      "label": "urgent",
+      "action": "human_queue_priority"
+    },
+    "3": {
+      "label": "concern",
+      "action": "human_queue"
+    }
   },
   "sourceDefaults": {
     "help_not_safe": 1,
@@ -14,5 +23,9 @@
     "composer_lexicon_match": 2
   },
   "tier1TimeoutSeconds": 120,
-  "backupRosterOnTimeout": true
+  "backupRosterOnTimeout": true,
+  "checkinEscalates": [
+    "heavy"
+  ],
+  "checkinEscalatesNote": "NODE A10: 'IF the mood indicates acute distress THEN GOTO NODE A7'. WHICH mood indicates that is a clinician decision — 'heavy' is a placeholder. The ticket carries no content and is never Tier 1 from a mood tap alone."
 }

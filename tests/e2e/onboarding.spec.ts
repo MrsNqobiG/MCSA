@@ -7,8 +7,8 @@ import { test, expect } from '@playwright/test';
  * Needs a database: runs in CI; skips loudly elsewhere.
  */
 test('a man can join: consent is recorded as chosen, codes shown once, avatar saved', async ({ page }) => {
-  const probe = await page.request.post('/api/auth/signup', { data: {}, headers: { origin: 'http://localhost:4173' } });
-  test.skip(probe.status() === 503, 'NO DATABASE — the onboarding e2e DID NOT RUN');
+  const health = await (await page.request.get('/api/health')).json();
+  test.skip(!health.accounts, 'NO DATABASE — the onboarding e2e DID NOT RUN');
 
   const handle = 'e2e_' + Math.random().toString(36).slice(2, 10);
   await page.goto('/');

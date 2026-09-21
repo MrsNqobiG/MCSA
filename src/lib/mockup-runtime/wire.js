@@ -24,10 +24,18 @@
  *         "Nobody was notified" (a human-review item IS created server-side)
  *       · the operator-approved GBV row on the in-app help screen (A8)
  *       · composer "share" also saves the post for real when he is signed in
+ *   - CHECK-IN + PRIVACY CENTRE (L17): a mood tap is saved (field-encrypted, consent-gated);
+ *     the four S2 switches record a grant/withdrawal each time they move; the design's
+ *     handler-less "Download your data", "Delete your data" and "Log out" buttons get real
+ *     handlers through the converter's action seams.
  */
+
+/** A2b / S2 switch order → consent purpose (must match src/lib/server/consent-wording.ts). */
+export const SWITCH_PURPOSES = ['app_experience', 'crisis_features', 'research', 'messages'];
 import { ROOMS, PEOPLE } from '../mockup/logic.js';
 import copyDefaults from '../mockup/copy-defaults.json';
 import gbv from '../../../config/gbv.v0.json';
+import copyOverrides from '../../../config/copy-overrides.v0.json';
 import lexicon from '../../../config/lexicon.v1.json';
 import { presortWith } from '../lexicon.js';
 import { extraCrisisLines } from '../generated/crisis-lines';
@@ -49,7 +57,10 @@ const DEMO_MSGS = gbv.demoThreads.threads.flatMap((t) => t.messages);
  * @param {{ signedIn: () => boolean,
  *           requestJoin: (payload: {role: string, acks: boolean[], consents: boolean[]}, resume: () => void) => void,
  *           saveAvatar: (recipe: Record<string, number>) => void,
- *           savePost: (post: {roomId: string, body: string}) => void }} [host]
+ *           savePost: (post: {roomId: string, body: string}) => void,
+ *           saveConsent: (purpose: string, granted: boolean) => void,
+ *           saveCheckin: (moodId: string) => void,
+ *           downloadData: () => void, requestDelete: () => void, logOut: () => void }} [host]
  */
 export function wire(logic, host) {
   const baseRender = logic.renderVals.bind(logic);
@@ -63,7 +74,7 @@ export function wire(logic, host) {
     const hit = presortWith(lexicon, s.text ?? '');
     const gbvHit = hit.categories.some((c) => c.startsWith('gbv_'));
     v.routeBody = gbvHit ? gbv.routingCard.body : copyDefaults.routeBody;
-    v.routeNote = gbvHit ? gbv.routingCard.note : copyDefaults.routeNote;
+    v.routeNote = gbvHit ? gbv.routingCard.note : (copyOverrides.overrides.routeNote?.value ?? copyDefaults.routeNote);
     if (gbvHit) v.distress = true;
 
     // A8: operator-approved extra rows, same shape the mock-up gives its own
@@ -101,6 +112,33 @@ export function wire(logic, host) {
         const first = tabs[0];
         v.stickers = v.stickers.map((st, i) => ({ ...st, label: `${first.label} · ${i + 1}` }));
       }
+    }
+
+    if (host) {
+      // S2 (and A2b once signed in): every movement of a switch is a consent record
+      if (Array.isArray(v.consents)) {
+        v.consents = v.consents.map((c, i) => ({
+          ...c,
+          toggle: () => {
+            const next = !logic.state.consents[i];
+            c.toggle();
+            if (host.signedIn()) host.saveConsent(SWITCH_PURPOSES[i], next);
+          }
+        }));
+      }
+      // A9: the tap is saved; the overlay closes exactly as designed, saved or not
+      if (Array.isArray(v.moods)) {
+        v.moods = v.moods.map((m) => ({
+          ...m,
+          pickAndClose: () => {
+            if (host.signedIn()) host.saveCheckin(m.id);
+            m.pickAndClose();
+          }
+        }));
+      }
+      v.downloadData = host.downloadData;
+      v.deleteData = host.requestDelete;
+      v.logOut = host.logOut;
     }
 
     if (host && typeof v.share === 'function') {

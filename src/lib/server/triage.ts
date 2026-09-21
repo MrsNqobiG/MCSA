@@ -52,7 +52,9 @@ export async function raiseTicket(opts: {
     ticketId,
     JSON.stringify({ source: opts.source, tier })
   ]);
-  await auditEvent(opts.raisedBy ?? 'anonymous', 'ticket.created', { ticketId, source: opts.source, tier });
+  // ids only: source + tier would let a reader of the audit log infer health state (e.g. a
+  // 'checkin' ticket implies a heavy mood). The routing detail stays in the clinical store.
+  await auditEvent(opts.raisedBy ?? 'anonymous', 'ticket.created', { ticketId });
 
   if (isTier1) {
     // Tier-1 broadcast: top-priority, all on-call experts, first-to-claim (NODE A7).

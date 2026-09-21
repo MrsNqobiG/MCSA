@@ -1,0 +1,102 @@
+import retention from '../../../config/retention.v0.json';
+import { getPool } from './db';
+import { decryptField } from './crypto';
+import { auditEvent } from './audit';
+import { log } from './log';
+
+/**
+ * Data-subject rights (POPIA s23 access, s24 deletion; NODE C3). A reasoned engineering
+ * reading, not legal advice. Every rule that is really a legal decision lives in
+ * config/retention.v0.json, marked LEGAL-UNSIGNED.
+ */
+export const deletionGraceDays = (): number => retention.deletionGraceDays;
+
+/** s23 — everything we hold about him, in plain form, for HIM. Never secrets. */
+export async function exportData(accountId: string) {
+  const op = getPool('operational');
+  const cl = getPool('clinical');
+
+  const account = (await op.query(
+    `SELECT handle, role, expert_status, created_at, deletion_requested_at FROM operational.accounts WHERE id = $1`, [accountId])).rows[0];
+  const profile = (await op.query(`SELECT avatar_recipe, updated_at FROM operational.profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
+  const consentHistory = (await op.query(
+    `SELECT r.purpose, r.granted, r.at, w.wording FROM operational.consent_records r
+       JOIN operational.consent_wordings w ON w.version = r.wording_version
+      WHERE r.account_id = $1 ORDER BY r.id`, [accountId])).rows;
+  const rooms = (await op.query(`SELECT room_id, joined_at FROM operational.room_members WHERE account_id = $1`, [accountId])).rows;
+  const posts = (await op.query(
+    `SELECT id, room_id, body, created_at, deleted_at FROM operational.posts WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
+
+  // clinical fields are decrypted here for the data subject himself — counted and logged
+  const checkRows = (await cl.query(`SELECT at, mood_enc FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
+  const checkIns = checkRows.map((r) => ({ at: r.at, mood: decryptField(r.mood_enc) }));
+  const ticketRows = (await cl.query(
+    `SELECT id, created_at, source, status, content_enc FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY created_at`, [accountId])).rows;
+  const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null }));
+  const reviewed = (await cl.query(
+    `SELECT post_ref, created_at, categories, status FROM clinical.review_items WHERE account_ref = $1 ORDER BY created_at`, [accountId])).rows;
+
+  // "Every access to your data is logged and you can read that log" (the design's S2 copy)
+  const refs = [accountId, ...ticketRows.map((t) => t.id)];
+  const accessLog = (await getPool('audit').query(
+    `SELECT at, event_type, (actor = $1) AS by_you FROM audit.log
+      WHERE actor = $1 OR meta->>'ticketId' = ANY($2) OR meta->>'accountRef' = $1
+      ORDER BY id DESC LIMIT 500`, [accountId, refs])).rows;
+
+  await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length });
+  return {
+    generatedAt: new Date().toISOString(),
+    notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there.',
+    account, profile, consentHistory, rooms, posts, checkIns, helpRequests,
+    postsShownToAReviewer: reviewed,
+    accessLog
+  };
+}
+
+/** s24 step 1 — the request: recorded, every session revoked at once. */
+export async function requestDeletion(accountId: string): Promise<void> {
+  const op = getPool('operational');
+  await op.query(`UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1`, [accountId]);
+  await op.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]);
+  await auditEvent(accountId, 'subject.deletion_requested', { graceDays: retention.deletionGraceDays });
+}
+
+export async function cancelDeletion(accountId: string): Promise<void> {
+  await getPool('operational').query(`UPDATE operational.accounts SET deletion_requested_at = NULL WHERE id = $1`, [accountId]);
+  await auditEvent(accountId, 'subject.deletion_cancelled', {});
+}
+
+/**
+ * s24 step 2 — the purge, run by the server's housekeeping interval. Eligibility check
+ * first (NODE C3), then a documented cascade: clinical rows by pseudonymous ref, then the
+ * account row, whose ON DELETE CASCADE removes sessions, recovery codes, consent records,
+ * profile, room memberships and posts. Analytics hold no identifier by construction, so
+ * there is nothing to find there. The audit log is append-only and keeps only events
+ * against a now-meaningless uuid. Deletion is irreversible — hence the gate.
+ */
+export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purged: string[]; held: string[] }> {
+  const op = getPool('operational');
+  const cl = getPool('clinical');
+  const cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
+  const due = (await op.query(
+    `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1`, [cutoff])).rows;
+  const purged: string[] = [], held: string[] = [];
+  for (const { id } of due) {
+    if (retention.holds.openCrisisTicket) {
+      const live = await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1 AND status <> 'closed' LIMIT 1`, [id]);
+      if (live.rowCount) {
+        held.push(id);
+        await auditEvent('system', 'subject.deletion_held', { accountRef: id, reason: 'open_crisis_ticket' });
+        continue;
+      }
+    }
+    await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
+    await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
+    await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
+    await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
+    await auditEvent('system', 'subject.deleted', { accountRef: id });
+    purged.push(id);
+  }
+  if (purged.length || held.length) log.info('deletion_sweep', { count: purged.length });
+  return { purged, held };
+}

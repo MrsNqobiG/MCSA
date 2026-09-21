@@ -83,13 +83,9 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   // 2. pre-sort only with consent; 3. a hit → one human-review item, nothing else.
   let offeredHelp = false;
   if (await hasConsent(input.accountId, 'crisis_features')) {
-    const all = presort(body);
-    // ONLY the GBV categories queue today. The mock-up's card for the generic 'distress'
-    // phrases tells him "This stays on your phone. Nobody was notified." — queueing those
-    // would make that sentence false. Mock-up copy vs NODE A6 is an open operator decision
-    // (ledger L16); until it is settled the generic phrases stay on-device, as designed.
-    const cats = all.categories.filter((c) => c.startsWith('gbv_'));
-    const hit = { categories: cats, legalOpen: all.legalOpen && cats.includes('gbv_own_behaviour') };
+    // Operator, 22 Sep: "drop the sentence" — the card no longer promises "Nobody was notified",
+    // so ordinary heavy words reach the human distress queue too, as NODE A6 always said.
+    const hit = presort(body);
     if (hit.categories.length) {
       offeredHelp = true;
       const item = await getPool('clinical').query(

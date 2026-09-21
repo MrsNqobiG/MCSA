@@ -21,6 +21,9 @@
   let saved = $state(false);
   let busy = $state(false);
   let error = $state('');
+  /** @type {null | 'confirm' | 'done' | 'signin'} */
+  let del = $state(null);
+  let notice = $state('');
 
   /** fetch with an explicit timeout (CLAUDE.md §4) */
   async function api(path, body) {
@@ -42,8 +45,39 @@
     saveAvatar: (recipe) => { api('/api/profile/avatar', { recipe }).catch(() => {}); },
     // the post appears in the feed at once (the mock-up's own behaviour); saving is best-effort
     // and never blocks or delays what he sees
-    savePost: (post) => { api('/api/posts', post).catch(() => {}); }
+    savePost: (post) => { api('/api/posts', post).catch(() => {}); },
+    saveConsent: (purpose, granted) => { api('/api/consent', { purpose, granted }).catch(() => {}); },
+    saveCheckin: (moodId) => { api('/api/checkin', { moodId }).catch(() => {}); },
+    downloadData: () => {
+      if (!signedIn) { del = 'signin'; return; }
+      window.location.href = '/api/me/export'; // Content-Disposition: attachment — the page stays put
+    },
+    requestDelete: () => { del = signedIn ? 'confirm' : 'signin'; },
+    logOut: async () => {
+      await api('/api/auth/signout', {}).catch(() => {});
+      await wipeDevice({ keepCrisisCard: true });
+      window.location.href = '/';
+    }
   });
+
+  // Device storage policy (Gate 0.5, approved): log-out wipes everything user-linked but KEEPS
+  // the crisis card + app shell (they hold no personal data); account deletion wipes the lot.
+  async function wipeDevice({ keepCrisisCard }) {
+    try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage may be blocked */ }
+    if (keepCrisisCard || !('caches' in window)) return;
+    for (const k of await caches.keys()) await caches.delete(k);
+    for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
+  }
+
+  async function confirmDelete() {
+    busy = true;
+    try {
+      const res = await api('/api/me/delete', { confirm: 'DELETE' });
+      if (res?.ok) { signedIn = false; await wipeDevice({ keepCrisisCard: false }); del = 'done'; }
+      else notice = 'That did not work. Try again.';
+    } catch { notice = 'Could not reach us. Try again — the help page still works.'; }
+    finally { busy = false; }
+  }
 
   // Ground rule 3: demo data is always labelled. These screens show no seeded people/posts.
   const NO_DEMO_CONTENT = new Set(['landing', 'role', 'popia', 'consent', 'avatar', 'crisis', 'help']);
@@ -54,7 +88,18 @@
     return logic.renderVals();
   });
 
-  onMount(() => { api('/api/me').then((me) => { signedIn = Boolean(me?.signedIn); }).catch(() => {}); });
+  // restore what the server holds: his four switches and whether he checked in today
+  const SWITCHES = ['app_experience', 'crisis_features', 'research', 'messages'];
+  onMount(() => {
+    api('/api/me').then((me) => {
+      signedIn = Boolean(me?.signedIn);
+      if (!signedIn) return;
+      logic.setState({
+        consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
+        checkedIn: Boolean(me.checkedInToday)
+      });
+    }).catch(() => {});
+  });
 
   const REASONS = {
     bad_handle: 'Use 3–24 letters, numbers or underscores — no spaces.',
@@ -142,15 +187,47 @@
     </div>
   {/if}
 
+  {#if del}
+    <div class="panel" data-host-screen="delete-{del}">
+      {#if del === 'confirm'}
+        <div class="head">
+          <h1>Delete your data</h1>
+          <p>Gone in 30 days. Help page still works after.</p>
+          <p class="more">You will be signed out now. Your handle, posts, check-ins and consent history are removed after the 30 days. Sign in again before then and you can cancel. After that it cannot be undone.</p>
+        </div>
+        {#if notice}<p class="error" role="alert">{notice}</p>{/if}
+        <div class="foot">
+          <button class="primary" disabled={busy} onclick={confirmDelete}>{busy ? 'One moment…' : 'Delete everything'}</button>
+          <button class="ghost" onclick={() => { del = null; notice = ''; }}>Keep my account</button>
+        </div>
+      {:else if del === 'done'}
+        <div class="head">
+          <h1>Done.</h1>
+          <p>You're signed out and your data is set to be removed. The help page keeps working.</p>
+        </div>
+        <div class="foot"><a class="primary link" href="/" data-sveltekit-reload>Back to the start</a></div>
+      {:else}
+        <div class="head">
+          <h1>Sign in first</h1>
+          <p>This is about your own data, so we need to know which handle is yours.</p>
+        </div>
+        <div class="foot">
+          <a class="primary link" href="/signin">Sign in</a>
+          <button class="ghost" onclick={() => (del = null)}>Not now</button>
+        </div>
+      {/if}
+    </div>
+  {/if}
+
   {#if !NO_DEMO_CONTENT.has(v.screenId)}
     <div class="demo-chip" aria-label="This screen shows demo data">DEMO DATA</div>
   {/if}
 
-  {#if v.showHelpBadge}
+  {#if v.showHelpBadge || del}
     <!-- the design's own tab-bar HELP badge, for screens that lack any help route. The join/codes
          panels sit on A2b (a badge screen) and are only HIDDEN while he is on the help screen —
          recovery codes are never discarded by asking for help. -->
-    <button class="help-badge" data-action="goHelp" onclick={v.goHelp} aria-label="Help — talk to someone now">
+    <button class="help-badge" data-action="goHelp" onclick={() => { del = null; v.goHelp(); }} aria-label="Help — talk to someone now">
       <span>HELP</span>
     </button>
   {/if}
@@ -247,6 +324,19 @@
     color: var(--muted);
     cursor: default;
   }
+  .more { margin-top: 10px !important; font-size: 14px !important; }
+  .ghost {
+    height: 48px;
+    border: 1.5px solid var(--ink);
+    border-radius: 14px;
+    background: transparent;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
   .quiet {
     min-height: 48px;
     display: flex;

@@ -37,10 +37,11 @@ test('G2: GBV wording gets the plain GBV card — no "Nobody was notified" promi
   await expect(screen).not.toContainText(/tier/i);
   await expect(page.locator('[data-action="goCrisis"]').first()).toBeVisible(); // "Talk to someone"
 
-  // generic heavy words keep the mock-up's own card, word for word
+  // generic heavy words keep the mock-up's own card — minus the sentence the operator dropped
+  // on 22 Sep (those words now reach the human distress queue, so the promise would be false)
   await box.fill("I'm tired of everything");
   await expect(screen).toContainText('Heavy day?');
-  await expect(screen).toContainText('This stays on your phone. Nobody was notified.');
+  await expect(screen).not.toContainText('Nobody was notified');
 
   // ordinary talk: no card at all
   await box.fill('Braai on Saturday?');
@@ -64,8 +65,8 @@ test('G3 + G4: Better Man Journey is in room discovery, opens to ITS OWN threads
 });
 
 test('a signed-in man can post GBV wording: it publishes, and the response tells him nothing about sorting', async ({ page }) => {
-  const probe = await page.request.post('/api/auth/signup', { data: {}, headers: { origin: 'http://localhost:4173' } });
-  test.skip(probe.status() === 503, 'NO DATABASE — this leg DID NOT RUN');
+  const health = await (await page.request.get('/api/health')).json();
+  test.skip(!health.accounts, 'NO DATABASE — this leg DID NOT RUN');
   await page.goto('/');
   const out = await page.evaluate(async ([text]) => {
     const post = (p: string, b: unknown) => fetch(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(async (r) => ({ status: r.status, json: await r.json() }));

@@ -15,9 +15,11 @@ const Body = z.object({
 
 export const POST: RequestHandler = async ({ request, cookies, getClientAddress }) => {
   if (!storeConfigured('operational')) return json({ ok: false, reason: 'unavailable' }, { status: 503 });
-  if (limited(`signup:${getClientAddress()}`, 10, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited' }, { status: 429 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });
+  // Per-IP, and deliberately generous: on SA mobile networks (carrier-grade NAT) thousands of
+  // men share one address, so a tight per-IP cap would lock out a whole township at once.
+  if (limited(`signup:${getClientAddress()}`, 60, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited' }, { status: 429 });
   const res = await signUp(parsed.data);
   if (!res.ok) return json(res, { status: res.reason === 'handle_taken' ? 409 : 400 });
   setSessionCookie(cookies, res.sessionId);

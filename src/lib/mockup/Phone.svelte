@@ -256,7 +256,7 @@
           <button data-action="goCrisis" onclick={v.goCrisis} style="height:38px;padding:0 14px;border:0;border-radius:10px;background:#2B1D14;color:#fff;font-size:14px;font-weight:600;cursor:pointer">Talk to someone</button>
           <button style="height:38px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:#6F5340;font-size:14px;font-weight:600;cursor:pointer">Not now</button>
         </div>
-        <div style="font-size:12px;color:#8A6A50">{v.routeNote}</div>
+        {#if v.routeNote}<div style="font-size:12px;color:#8A6A50">{v.routeNote}</div>{/if}
       </div>
     {/if}
     <div>
@@ -832,7 +832,7 @@
     <div style="border-radius:18px;background:#F0E8DE;overflow:hidden">
       <div style="display:flex;align-items:center;gap:14px;padding:14px 16px"><div style="flex:1"><div style="font-size:15px;font-weight:600">About</div><div style="font-size:13px;color:#6F5340">Version 1.0.0 · Men's Conference SA</div></div></div>
     </div>
-    <button style="border:0;background:transparent;color:#8A6A50;font-size:15px;font-weight:600;cursor:pointer;padding:6px">Log out</button>
+    <button data-action="logOut" onclick={v.logOut} style="border:0;background:transparent;color:#8A6A50;font-size:15px;font-weight:600;cursor:pointer;padding:6px">Log out</button>
   </div>
 </div>
 {/if}
@@ -851,9 +851,9 @@
       {/each}
     </div>
     <div style="border-radius:18px;background:#F0E8DE;overflow:hidden">
-      <button style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Download your data</div><div style="font-size:13px;color:#6F5340">A copy of everything, in plain files</div></div><span style="color:#8A6A50">›</span></button>
+      <button data-action="downloadData" onclick={v.downloadData} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Download your data</div><div style="font-size:13px;color:#6F5340">A copy of everything, in plain files</div></div><span style="color:#8A6A50">›</span></button>
       <button style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Blocked</div><div style="font-size:13px;color:#6F5340">Majita you never want to hear from</div></div><span style="color:#8A6A50">›</span></button>
-      <button style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Delete your data</div><div style="font-size:13px;color:#6F5340">Gone in 30 days. Help page still works after.</div></div><span style="color:#8A6A50">›</span></button>
+      <button data-action="deleteData" onclick={v.deleteData} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Delete your data</div><div style="font-size:13px;color:#6F5340">Gone in 30 days. Help page still works after.</div></div><span style="color:#8A6A50">›</span></button>
     </div>
     <div style="font-size:13px;color:#6F5340;line-height:1.45">Every access to your data is logged and you can read that log. The map only ever sees your province.</div>
   </div>

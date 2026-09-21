@@ -60,7 +60,9 @@ let markup = template.slice(xe + 1, xc);
 // rendered text is identical to the design. Each seam must match exactly once.
 const SEAMS = [
   { bind: 'routeBody', startsWith: 'Heavy day?' },
-  { bind: 'routeNote', startsWith: 'This stays on your phone.' }
+  // optional: when wire.js supplies an empty string the whole element is omitted, so a
+  // dropped sentence leaves no empty gap (operator, 22 Sep: "drop the sentence")
+  { bind: 'routeNote', startsWith: 'This stays on your phone.', optional: true }
 ];
 const copyDefaults = {};
 for (const seam of SEAMS) {
@@ -68,7 +70,34 @@ for (const seam of SEAMS) {
   if (at < 0 || markup.indexOf('>' + seam.startsWith, at + 1) >= 0) fail(`copy seam "${seam.bind}" must match exactly once`);
   const end = markup.indexOf('<', at + 1);
   copyDefaults[seam.bind] = markup.slice(at + 1, end);
-  markup = markup.slice(0, at + 1) + `{{ ${seam.bind} }}` + markup.slice(end);
+  if (seam.optional) {
+    const open = markup.lastIndexOf('<', at); // the element whose only child is this text
+    const tag = markup.slice(open + 1).match(/^[A-Za-z][\w-]*/)?.[0];
+    const close = `</${tag}>`;
+    if (!tag || markup.slice(end, end + close.length) !== close) fail(`optional seam "${seam.bind}" is not a text-only element`);
+    markup = markup.slice(0, open) + `<sc-if value="{{ ${seam.bind} }}">` + markup.slice(open, at + 1) +
+      `{{ ${seam.bind} }}` + close + '</sc-if>' + markup.slice(end + close.length);
+  } else {
+    markup = markup.slice(0, at + 1) + `{{ ${seam.bind} }}` + markup.slice(end);
+  }
+}
+
+// ACTION SEAMS — the design draws these as buttons but gives them no handler (they are
+// static in the mock-up). The converter attaches a named handler; wire.js supplies it.
+// Matched by the button's own label; each must match exactly once and be handler-free.
+const ACTIONS = [
+  { label: 'Download your data', handler: 'downloadData' },
+  { label: 'Delete your data', handler: 'deleteData' },
+  { label: 'Log out', handler: 'logOut' }
+];
+for (const a of ACTIONS) {
+  const at = markup.indexOf('>' + a.label + '<');
+  if (at < 0 || markup.indexOf('>' + a.label + '<', at + 1) >= 0) fail(`action seam "${a.label}" must match exactly once`);
+  const btn = markup.lastIndexOf('<button', at);
+  const btnEnd = markup.indexOf('>', btn);
+  if (btn < 0 || markup.slice(btn, at).includes('</button>')) fail(`action seam "${a.label}" is not inside a <button>`);
+  if (markup.slice(btn, btnEnd).includes('sc-camel-on-click')) fail(`action seam "${a.label}": the design already gives this button a handler`);
+  markup = markup.slice(0, btn + '<button'.length) + ` sc-camel-on-click="{{ ${a.handler} }}"` + markup.slice(btn + '<button'.length);
 }
 
 const BINDING = /\{\{\s*([^}]*?)\s*\}\}/g;

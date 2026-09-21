@@ -1,0 +1,10 @@
+{
+  "version": "v0",
+  "note": "Operator decisions that change the mock-up's own words. The originals stay captured in src/lib/mockup/copy-defaults.json; an override here wins. An empty string removes the element.",
+  "overrides": {
+    "routeNote": {
+      "value": "",
+      "decision": "operator, 22 Sep 2026: \"drop the sentence\" — the mock-up said \"This stays on your phone. Nobody was notified.\"; heavy words now reach the human distress queue (NODE A6), so the sentence would be false."
+    }
+  }
+}

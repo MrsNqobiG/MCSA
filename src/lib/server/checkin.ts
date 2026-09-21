@@ -2,6 +2,8 @@ import { getPool } from './db';
 import { encryptField } from './crypto';
 import { hasConsent } from './identity';
 import { auditEvent } from './audit';
+import { raiseTicket } from './triage';
+import triageCfg from '../../../config/triage.v0.json';
 // @ts-expect-error generated JS module without types
 import { Component } from '../mockup/logic.js';
 
@@ -20,5 +22,10 @@ export async function storeCheckin(accountId: string, moodId: string): Promise<{
     accountId, encryptField(moodId)
   ]);
   await auditEvent(accountId, 'checkin.recorded', {}); // the event, never the value
+  // NODE A10 → A7: a mood the (unsigned) config lists reaches the human queue. No content,
+  // never Tier 1 from a tap alone; covered by the same explicit special-information consent.
+  if ((triageCfg.checkinEscalates as string[]).includes(moodId)) {
+    await raiseTicket({ raisedBy: accountId, source: 'checkin', hint: moodId });
+  }
   return { ok: true };
 }

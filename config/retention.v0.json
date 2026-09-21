@@ -1,0 +1,16 @@
+{
+  "version": "v0",
+  "status": "LEGAL-UNSIGNED — retention and deletion rules are OPEN (clinician + lawyer), CLAUDE.md §5. Nothing here is a legal position.",
+  "deletionGraceDays": 30,
+  "deletionGraceDaysSource": "the mock-up's privacy centre (S2): \"Delete your data — Gone in 30 days.\" It is the operator's design copy, implemented as written, NOT a duration chosen by the build.",
+  "holds": {
+    "openCrisisTicket": true,
+    "openCrisisTicketNote": "NODE C3 eligibility check '[legal-defined: retention duties, safeguarding holds]'. This single hold is a placeholder so the MECHANISM exists and is tested: a man with a live crisis ticket is not silently erased mid-care. Whether that is the right rule — and what else should hold — is for the lawyer and clinician."
+  },
+  "perTypeRetention": {
+    "note": "Durations for clinical / crisis / DM / recording data are deliberately absent. Do not invent them.",
+    "clinical": null,
+    "crisis": null,
+    "dm": null
+  }
+}

@@ -8,16 +8,17 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "node tools/gen-tokens.mjs && node tools/gen-crisis-card.mjs && vite build",
+    "build": "node tools/gen-tokens.mjs && node tools/gen-i18n.mjs && node tools/gen-crisis-card.mjs && vite build",
     "preview": "vite preview",
-    "gen": "node tools/gen-tokens.mjs && node tools/gen-crisis-card.mjs",
+    "gen": "node tools/gen-tokens.mjs && node tools/gen-i18n.mjs && node tools/gen-crisis-card.mjs",
     "extract": "node tools/extract-mockup.mjs",
     "convert:docs": "node tools/convert-docs.mjs",
     "migrate": "node tools/migrate.mjs",
     "provision:db": "node tools/provision-db.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "audit:all": "node scripts/audit/run-all.mjs"
+    "audit:all": "node scripts/audit/run-all.mjs",
+    "convert:mockup": "node tools/convert-mockup.mjs"
   },
   "dependencies": {
     "argon2": "0.45.1",

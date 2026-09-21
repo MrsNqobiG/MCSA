@@ -1,0 +1,161 @@
+{
+  "locales": [
+    {
+      "id": "EN",
+      "short": "EN"
+    },
+    {
+      "id": "isiZulu",
+      "short": "ZU"
+    },
+    {
+      "id": "isiXhosa",
+      "short": "XH"
+    },
+    {
+      "id": "Setswana",
+      "short": "TN"
+    },
+    {
+      "id": "Afrikaans",
+      "short": "AF"
+    }
+  ],
+  "keys": [
+    "headline",
+    "tag",
+    "enter",
+    "need",
+    "help"
+  ],
+  "crisisKeys": [
+    "need",
+    "help"
+  ],
+  "strings": {
+    "EN": {
+      "headline": {
+        "value": "Majita. Real talk. Real backup.",
+        "source": "mock-up (design source language)",
+        "review": "SOURCE",
+        "display": "Majita. Real talk. Real backup."
+      },
+      "tag": {
+        "value": "You're not carrying this alone, mfethu.",
+        "source": "mock-up (design source language)",
+        "review": "SOURCE",
+        "display": "You're not carrying this alone, mfethu."
+      },
+      "enter": {
+        "value": "Take me to majita",
+        "source": "mock-up (design source language)",
+        "review": "SOURCE",
+        "display": "Take me to majita"
+      },
+      "need": {
+        "value": "I need help now",
+        "source": "mock-up (design source language)",
+        "review": "SOURCE",
+        "display": "I need help now"
+      },
+      "help": {
+        "value": "Talk to someone now",
+        "source": "mock-up (design source language)",
+        "review": "SOURCE",
+        "display": "Talk to someone now"
+      }
+    },
+    "isiZulu": {
+      "headline": {
+        "value": "Majita. Iqiniso. Ukwesekwa.",
+        "source": "mock-up (docs/extracted/lang.json)",
+        "suppliedBy": "design",
+        "date": null,
+        "review": "UNREVIEWED",
+        "display": "Majita. Iqiniso. Ukwesekwa."
+      },
+      "tag": {
+        "value": "Awuwedwa kulokhu, mfethu.",
+        "source": "mock-up (docs/extracted/lang.json)",
+        "suppliedBy": "design",
+        "date": null,
+        "review": "UNREVIEWED",
+        "display": "Awuwedwa kulokhu, mfethu."
+      },
+      "enter": {
+        "value": "Ngiyise kumajita",
+        "source": "mock-up (docs/extracted/lang.json)",
+        "suppliedBy": "design",
+        "date": null,
+        "review": "UNREVIEWED",
+        "display": "Ngiyise kumajita"
+      },
+      "need": {
+        "value": "Ngidinga usizo manje",
+        "source": "mock-up (docs/extracted/lang.json)",
+        "suppliedBy": "design",
+        "date": null,
+        "review": "UNREVIEWED",
+        "display": "Ngidinga usizo manje*"
+      },
+      "help": {
+        "value": "Khuluma nomuntu manje",
+        "source": "mock-up (docs/extracted/lang.json)",
+        "suppliedBy": "design",
+        "date": null,
+        "review": "UNREVIEWED",
+        "display": "Khuluma nomuntu manje*"
+      }
+    },
+    "isiXhosa": {
+      "headline": {
+        "value": "Majita. Inyani. Inkxaso.",
+        "source": "mock-up (docs/extracted/lang.json)",
+        "suppliedBy": "design",
+        "date": null,
+        "review": "UNREVIEWED",
+        "display": "Majita. Inyani. Inkxaso."
+      },
+      "tag": {
+        "value": "Awuwedwa kule nto, mfethu.",
+        "source": "mock-up (docs/extracted/lang.json)",
+        "suppliedBy": "design",
+        "date": null,
+        "review": "UNREVIEWED",
+        "display": "Awuwedwa kule nto, mfethu."
+      },
+      "enter": {
+        "value": "Ndise kumajita",
+        "source": "mock-up (docs/extracted/lang.json)",
+        "suppliedBy": "design",
+        "date": null,
+        "review": "UNREVIEWED",
+        "display": "Ndise kumajita"
+      },
+      "need": {
+        "value": "Ndifuna uncedo ngoku",
+        "source": "mock-up (docs/extracted/lang.json)",
+        "suppliedBy": "design",
+        "date": null,
+        "review": "UNREVIEWED",
+        "display": "Ndifuna uncedo ngoku*"
+      },
+      "help": {
+        "value": "Thetha nomntu ngoku",
+        "source": "mock-up (docs/extracted/lang.json)",
+        "suppliedBy": "design",
+        "date": null,
+        "review": "UNREVIEWED",
+        "display": "Thetha nomntu ngoku*"
+      }
+    },
+    "Setswana": {},
+    "Afrikaans": {}
+  },
+  "incomplete": [
+    "Setswana",
+    "Afrikaans"
+  ],
+  "unreviewedMark": "*",
+  "unreviewedFootnote": "Translations not yet checked by a native speaker."
+}

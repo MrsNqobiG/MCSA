@@ -1,0 +1,35 @@
+{
+  "version": "v0",
+  "note": "Operator language addendum v1.3 (21 Sep 2026): the switcher is FIVE languages — English, isiZulu, isiXhosa, Setswana, Afrikaans — deliberately changing CLAUDE.md §9's 'three-language switcher as mocked'. Setswana means Setswana: not Sesotho, not Sepedi. NO translation is ever written from memory, machine-translated or inferred. A string exists in a language only if the mock-up supplies it (docs/extracted/lang.json) or a named source does (config/i18n/supplied/<language>.json). Anything else renders in English and the language is shown as incomplete — never a silent fallback.",
+  "locales": [
+    {
+      "id": "EN",
+      "short": "EN"
+    },
+    {
+      "id": "isiZulu",
+      "short": "ZU"
+    },
+    {
+      "id": "isiXhosa",
+      "short": "XH"
+    },
+    {
+      "id": "Setswana",
+      "short": "TN"
+    },
+    {
+      "id": "Afrikaans",
+      "short": "AF"
+    }
+  ],
+  "crisisKeys": [
+    "need",
+    "help"
+  ],
+  "incompleteSuffix": " · EN",
+  "unreviewedFootnote": "Translations not yet checked by a native speaker.",
+  "copyStatus": "⟦COPY-UNREVIEWED⟧ the incomplete marker and the footnote are new English copy",
+  "unreviewedMark": "*",
+  "unreviewedMarkNote": "Appended to every CRISIS string (need, help) that is translated but not yet signed off by a native speaker — on the card and in the app. A man must be able to tell that the words he is reading in a crisis have not been checked."
+}

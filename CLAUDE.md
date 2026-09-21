@@ -145,7 +145,7 @@ Parallel subagents: allowed **within** one milestone only; the orchestrator wait
 
 ## 9. UX & inclusion floor
 
-320 px up; touch targets ≥48 dp; meaning never by colour alone; visible focus states; reduced-motion respected; TalkBack pass on key flows is a listed human task; three-language switcher as mocked with isiXhosa/isiZulu strings marked `⟦UNREVIEWED⟧` [DOC: mock-up notes]; loading/error/empty states explicit everywhere; data-cost respect (no polling loops, no autoplay, aggressive caching); crisis copy plain and personality-free.
+320 px up; touch targets ≥48 dp; meaning never by colour alone; visible focus states; reduced-motion respected; TalkBack pass on key flows is a listed human task; **five**-language switcher — English, isiZulu, isiXhosa, Setswana, Afrikaans (operator language addendum v1.3, 21 Sep; was "three as mocked") — with every non-English string marked `⟦UNREVIEWED⟧` until a native speaker signs it off; no translation is ever written, machine-translated or inferred by the build; a missing string shows English and the language is visibly marked incomplete [DOC: mock-up notes + `config/i18n.v0.json`]; loading/error/empty states explicit everywhere; data-cost respect (no polling loops, no autoplay, aggressive caching); crisis copy plain and personality-free.
 
 ## 10. Scalability (design for it, don't claim it)
 
@@ -176,7 +176,7 @@ Working deployment + repo + `BUILD_LEDGER.md` + a report: per milestone — REAL
 3. Mood ring: visibility-to-others + colour-only meaning unresolved [OPEN-OPERATOR].
 4. All triage thresholds, the distress lexicon, check-in scale and "Not okay" routing: clinician-unsigned config.
 5. Crisis/DM/clinical retention durations: OPEN (clinician + lawyer).
-6. isiXhosa/isiZulu strings unreviewed by native speakers.
+6. isiZulu, isiXhosa, Setswana and Afrikaans strings are unreviewed by native speakers. (Setswana and Afrikaans: none supplied yet as of 22 Sep — those languages show English, marked incomplete.)
 7. Sticker/avatar art are placeholders; avatar preview static until layered art exists.
 8. Crisis numbers need human re-dial before submission (last verified 4 Sep 2026 — unevidenced). The card previously carried a **mislabelled line** ("SADAG Mental Health Line" for the Cipla helpline), corrected 22 Sep from the operator's 18 Sep check, pending re-dial. 10111 and 10177 have no primary-source verification on file.
 9. Expert credential retention duration beyond "for accountability": unspecified.

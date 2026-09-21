@@ -127,6 +127,35 @@ for (const inp of INPUTS) {
   markup = markup.slice(0, tagStart + '<input'.length) + ` value="{{ ${inp.value} }}" sc-camel-on-change="{{ ${inp.onChange} }}"` + markup.slice(tagStart + '<input'.length);
 }
 
+// LAYOUT SEAM — the design lays its language pills out for THREE languages on one line. The
+// operator made it five (language addendum v1.3), which cannot fit a 320 px phone, so every
+// pill row is allowed to wrap. Nothing else about the row changes.
+{
+  const needle = '<sc-for list="{{ langs }}"';
+  let from = 0, rows = 0;
+  for (;;) {
+    const at = markup.indexOf(needle, from);
+    if (at < 0) break;
+    const open = markup.lastIndexOf('<div style="', at);
+    if (open < 0 || /<\/div>/.test(markup.slice(open, at))) fail('language pill row: parent <div style> not found');
+    const ins = open + '<div style="'.length;
+    markup = markup.slice(0, ins) + 'flex-wrap:wrap;row-gap:4px;' + markup.slice(ins);
+    from = at + needle.length + 'flex-wrap:wrap;row-gap:4px;'.length;
+    rows++;
+  }
+  if (rows === 0) fail('no language pill rows found');
+}
+
+// LAYOUT SEAM — the landing is drawn for an 874 px-tall phone and cannot scroll, so on a short
+// phone (640 px is common on entry-level Androids) the language pills and the "no account
+// needed" line fall below the fold and are unreachable. The landing may scroll. Found 22 Sep.
+{
+  const needle = 'data-screen-label="A0 Landing" style="';
+  const at = markup.indexOf(needle);
+  if (at < 0) fail('A0 landing root not found for the scroll seam');
+  markup = markup.slice(0, at + needle.length) + 'overflow-y:auto;' + markup.slice(at + needle.length);
+}
+
 const BINDING = /\{\{\s*([^}]*?)\s*\}\}/g;
 const IDENT_PATH = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/;
 const scope = []; // loop variable names currently in scope
@@ -236,7 +265,7 @@ fs.writeFileSync(
 // @ts-nocheck
 import { DCLogic } from '../mockup-runtime/dclogic.js';
 ${logic}
-export { Component, INDEX, ROOMS, PEOPLE };
+export { Component, INDEX, ROOMS, PEOPLE, LANG };
 `
 );
 

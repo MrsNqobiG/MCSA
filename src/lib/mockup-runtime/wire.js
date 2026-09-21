@@ -37,11 +37,16 @@
  *     the design's own "Leave this room" button in A18 now works and reads "Join this room"
  *     for a non-member; the host adds a JOIN pill on the room screen. Opening a room no
  *     longer joins it; posting in it still does.
+ *   - FIVE LANGUAGES (L21, operator language addendum v1.3): the switcher lists English,
+ *     isiZulu, isiXhosa, Setswana, Afrikaans. Words come only from the mock-up or from
+ *     config/i18n/supplied/. A language with any missing string shows English for that
+ *     string AND is visibly marked incomplete in its pill — never a silent fallback.
  */
 
 /** A2b / S2 switch order → consent purpose (must match src/lib/server/consent-wording.ts). */
 export const SWITCH_PURPOSES = ['app_experience', 'crisis_features', 'research', 'messages'];
-import { ROOMS, PEOPLE } from '../mockup/logic.js';
+import { ROOMS, PEOPLE, LANG } from '../mockup/logic.js';
+import { LOCALES, STRINGS, INCOMPLETE, INCOMPLETE_SUFFIX } from '../generated/i18n';
 import copyDefaults from '../mockup/copy-defaults.json';
 import gbv from '../../../config/gbv.v0.json';
 import copyOverrides from '../../../config/copy-overrides.v0.json';
@@ -60,6 +65,23 @@ if (!ROOMS.some((r) => r.id === GBV_ROOM)) {
 }
 
 const DEMO_MSGS = gbv.demoThreads.threads.flatMap((t) => t.messages);
+
+// Register every locale in the design's own LANG table (once per process). A missing string
+// takes the ENGLISH value — and the language is then listed in INCOMPLETE, which the pill shows.
+for (const { id } of LOCALES) {
+  // `display` = the words, plus the unreviewed marker on crisis strings no native speaker has checked
+  const known = Object.fromEntries(Object.entries(STRINGS[id] ?? {}).map(([k, s]) => [k, s.display]));
+  LANG[id] = { ...LANG.EN, ...known };
+}
+
+/** The design's OWN pill styles (selected / not), borrowed by rendering once with English selected. */
+function pillStyles(logic) {
+  const probe = Object.getPrototypeOf(logic).renderVals.call({
+    state: { ...logic.state, lang: 'EN' }, props: logic.props, go() {}, back() {}, setState() {}
+  });
+  const pick = (l) => ({ bg: l.bg, fg: l.fg, border: l.border });
+  return { on: pick(probe.langs.find((l) => l.label === 'EN')), off: pick(probe.langs.find((l) => l.label !== 'EN')) };
+}
 
 /** "now", "5m", "3h", "2d" — the mock-up's own time style */
 export function shortAgo(iso, now = Date.now()) {
@@ -104,11 +126,24 @@ function bubbleStyles(logic) {
  */
 export function wire(logic, host) {
   const STYLE = bubbleStyles(logic);
+  const PILL = pillStyles(logic);
   const baseRender = logic.renderVals.bind(logic);
   logic.renderVals = () => {
     const v = baseRender();
     const s = logic.state;
     v.screenId = s.screen;
+
+    // five languages, in the operator's order, in the design's own pill style
+    v.langs = LOCALES.map(({ id, short }) => {
+      const incomplete = INCOMPLETE.includes(id);
+      return {
+        label: incomplete ? id + INCOMPLETE_SUFFIX : id,
+        short: incomplete ? short + INCOMPLETE_SUFFIX.trimEnd() : short,
+        incomplete,
+        pick: () => logic.setState({ lang: id }),
+        ...(s.lang === id ? PILL.on : PILL.off)
+      };
+    });
     v.showHelpBadge = NEEDS_HELP_BADGE.has(s.screen) && !s.overlay;
 
     // routing card: the mock-up's words by default; GBV wording gets the GBV card

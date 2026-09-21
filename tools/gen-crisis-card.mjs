@@ -67,6 +67,12 @@ for (const o of overrides) {
 const lines = gbvRow ? [...corrected.slice(0, 4), gbvRow, ...corrected.slice(4)] : corrected;
 const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'tokens.json'), 'utf8'));
 const lang = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'lang.json'), 'utf8'));
+// Five languages (operator language addendum v1.3, G3). Words come from tools/gen-i18n.mjs's
+// output only (mock-up + supplied files). A language with no supplied `help` string is simply
+// absent from the line — never approximated. Unreviewed words carry the marker + a footnote.
+const i18n = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'lib', 'generated', 'i18n.data.json'), 'utf8'));
+const altHelp = i18n.locales.filter((l) => l.id !== 'EN' && i18n.strings[l.id]?.help).map((l) => i18n.strings[l.id].help);
+const anyUnreviewed = altHelp.some((s) => s.review !== 'REVIEWED');
 
 const { INK, MUTED, LINE, PAPER, WASH } = tokens.palette;
 const CHECKED_DATE = '4 September 2026'; // mock-up copy — update ONLY after the human re-dial (§12.4)
@@ -111,9 +117,9 @@ const html = `<!doctype html>
 </head>
 <body>
   <h1>${lang.EN.help}</h1>
-  <p class="alt">${lang.isiXhosa.help} · ${lang.isiZulu.help}</p>
+  <p class="alt">${altHelp.map((s) => s.display).join(' · ')}</p>
 ${lines.map(row).join('\n')}
-  <p class="note">Numbers checked ${CHECKED_DATE}. The ring beside each one empties as that check ages. This page works without an account, without data and without signal.</p>
+  <p class="note">Numbers checked ${CHECKED_DATE}. The ring beside each one empties as that check ages. This page works without an account, without data and without signal.${anyUnreviewed ? ' ' + i18n.unreviewedMark + ' ' + i18n.unreviewedFootnote : ''}</p>
 </body>
 </html>
 `;

@@ -9,7 +9,7 @@
 
 
 {#if v.is.landing}
-<div data-screen-label="A0 Landing" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#F0E8DE">
+<div data-screen-label="A0 Landing" style="overflow-y:auto;position:absolute;inset:0;display:flex;flex-direction:column;background:#F0E8DE">
   <div style="padding:66px 22px 0;display:flex;align-items:center;gap:10px">
     <svg width="30" height="34" viewBox="0 0 30 34" fill="none" stroke="#2B1D14" stroke-width="1.8" stroke-linejoin="round"><path d="M15 2l12 4v10c0 8-5.5 13.5-12 16C8.5 29.5 3 24 3 16V6z"></path><path d="M15 9v14M9.5 14.5h11" stroke-linecap="round"></path></svg>
     <div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#2B1D14;font-weight:700;line-height:1.2">Men's Conference<br>South Africa</div>
@@ -30,7 +30,7 @@
   <div style="padding:0 22px 44px;display:flex;flex-direction:column;gap:10px">
     <button data-action="goRole" onclick={v.goRole} style="height:54px;border:0;border-radius:14px;background:#2B1D14;color:#fff;font-size:17px;font-weight:600;cursor:pointer">{v.t.enter}</button>
     <button data-action="goHelp" onclick={v.goHelp} style="height:48px;border:1.5px solid #2B1D14;border-radius:14px;background:transparent;color:#2B1D14;font-size:16px;font-weight:500;cursor:pointer">{v.t.need}</button>
-    <div style="display:flex;justify-content:center;gap:4px;margin-top:6px">
+    <div style="flex-wrap:wrap;row-gap:4px;display:flex;justify-content:center;gap:4px;margin-top:6px">
       {#each v.langs as l}
         <button data-action="l.pick" onclick={l.pick} style="height:30px;padding:0 12px;border-radius:15px;border:1px solid {l.border};background:{l.bg};color:{l.fg};font-size:12px;font-weight:600;cursor:pointer">{l.label}</button>
       {/each}
@@ -314,7 +314,7 @@
 <div data-screen-label="A8 Help" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fff">
   <div style="padding:64px 22px 10px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
     <div style="font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.15">{v.t.help}<div style="font-size:16px;font-weight:400;margin-top:4px">Free. 24 hours.</div></div>
-    <div style="display:flex;gap:2px;flex-shrink:0">
+    <div style="flex-wrap:wrap;row-gap:4px;display:flex;gap:2px;flex-shrink:0">
       {#each v.langs as l}
         <button data-action="l.pick" onclick={l.pick} style="height:28px;padding:0 8px;border-radius:6px;border:1px solid {l.border};background:{l.bg};color:{l.fg};font-size:11px;font-weight:700;cursor:pointer">{l.short}</button>
       {/each}
@@ -826,7 +826,7 @@
     </div>
     <div style="border-radius:18px;background:#F0E8DE;overflow:hidden">
       <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid #DCC9B2"><div style="flex:1"><div style="font-size:15px;font-weight:600">Language</div><div style="font-size:13px;color:#6F5340">Help page always shows all three</div></div>
-        <div style="display:flex;gap:2px">{#each v.langs as l}<button data-action="l.pick" onclick={l.pick} style="height:28px;padding:0 8px;border-radius:6px;border:1px solid {l.border};background:{l.bg};color:{l.fg};font-size:11px;font-weight:700;cursor:pointer">{l.short}</button>{/each}</div></div>
+        <div style="flex-wrap:wrap;row-gap:4px;display:flex;gap:2px">{#each v.langs as l}<button data-action="l.pick" onclick={l.pick} style="height:28px;padding:0 8px;border-radius:6px;border:1px solid {l.border};background:{l.bg};color:{l.fg};font-size:11px;font-weight:700;cursor:pointer">{l.short}</button>{/each}</div></div>
       <div style="display:flex;align-items:center;gap:14px;padding:14px 16px"><div style="flex:1"><div style="font-size:15px;font-weight:600">Appearance</div><div style="font-size:13px;color:#6F5340">Light only for now</div></div><span style="font-size:13px;color:#8A6A50">Light</span></div>
     </div>
     <div style="border-radius:18px;background:#F0E8DE;overflow:hidden">

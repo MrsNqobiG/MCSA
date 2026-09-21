@@ -1,0 +1,1194 @@
+{
+ "status": "PROPOSED — not loaded",
+ "note": "Synthetic simulation output. Nothing in the app reads this file; loading a roster is a human operations task. Expert ids are synthetic.",
+ "input": {
+  "file": "config/roster-sim.v0.json",
+  "sha256_16": "c640d8d3bd48e4e2",
+  "seed": 20260922
+ },
+ "solver": "greedy marginal-gain + move local search (heuristic, no optimality guarantee)",
+ "objectiveSeconds": {
+  "naive": 243.711,
+  "proposed": 221.004,
+  "relaxedLowerBound": 130.612
+ },
+ "hoursUsed": {
+  "S1": {
+   "primary": 24,
+   "primaryCap": 24,
+   "backup": 20,
+   "backupCap": 20
+  },
+  "S2": {
+   "primary": 20,
+   "primaryCap": 20,
+   "backup": 11,
+   "backupCap": 20
+  },
+  "S3": {
+   "primary": 24,
+   "primaryCap": 24,
+   "backup": 20,
+   "backupCap": 20
+  },
+  "S4": {
+   "primary": 20,
+   "primaryCap": 20,
+   "backup": 12,
+   "backupCap": 16
+  },
+  "S5": {
+   "primary": 16,
+   "primaryCap": 16,
+   "backup": 16,
+   "backupCap": 16
+  },
+  "S6": {
+   "primary": 20,
+   "primaryCap": 20,
+   "backup": 20,
+   "backupCap": 20
+  },
+  "S7": {
+   "primary": 16,
+   "primaryCap": 16,
+   "backup": 12,
+   "backupCap": 12
+  },
+  "S8": {
+   "primary": 12,
+   "primaryCap": 12,
+   "backup": 7,
+   "backupCap": 12
+  }
+ },
+ "week": {
+  "Sun": [
+   {
+    "hour": 0,
+    "primary": [
+     "S7"
+    ],
+    "backup": "S5"
+   },
+   {
+    "hour": 1,
+    "primary": [
+     "S8"
+    ],
+    "backup": "S5"
+   },
+   {
+    "hour": 2,
+    "primary": [
+     "S8"
+    ],
+    "backup": "S5"
+   },
+   {
+    "hour": 3,
+    "primary": [
+     "S7"
+    ],
+    "backup": "S5"
+   },
+   {
+    "hour": 4,
+    "primary": [],
+    "backup": "S7"
+   },
+   {
+    "hour": 5,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 6,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 7,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 8,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 9,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 10,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 11,
+    "primary": [],
+    "backup": "S5"
+   },
+   {
+    "hour": 12,
+    "primary": [
+     "S5"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 13,
+    "primary": [
+     "S3"
+    ],
+    "backup": "S5"
+   },
+   {
+    "hour": 14,
+    "primary": [
+     "S3"
+    ],
+    "backup": "S5"
+   },
+   {
+    "hour": 15,
+    "primary": [
+     "S5"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 16,
+    "primary": [
+     "S5"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 17,
+    "primary": [
+     "S5"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 18,
+    "primary": [
+     "S3",
+     "S4"
+    ],
+    "backup": "S5"
+   },
+   {
+    "hour": 19,
+    "primary": [
+     "S3",
+     "S5"
+    ],
+    "backup": "S4"
+   },
+   {
+    "hour": 20,
+    "primary": [
+     "S3",
+     "S5"
+    ],
+    "backup": "S4"
+   },
+   {
+    "hour": 21,
+    "primary": [
+     "S3",
+     "S5"
+    ],
+    "backup": "S4"
+   },
+   {
+    "hour": 22,
+    "primary": [
+     "S3",
+     "S5"
+    ],
+    "backup": "S4"
+   },
+   {
+    "hour": 23,
+    "primary": [
+     "S3",
+     "S5"
+    ],
+    "backup": "S4"
+   }
+  ],
+  "Mon": [
+   {
+    "hour": 0,
+    "primary": [
+     "S7"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 1,
+    "primary": [
+     "S7"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 2,
+    "primary": [
+     "S7"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 3,
+    "primary": [],
+    "backup": "S7"
+   },
+   {
+    "hour": 4,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 5,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 6,
+    "primary": [],
+    "backup": "S6"
+   },
+   {
+    "hour": 7,
+    "primary": [],
+    "backup": "S6"
+   },
+   {
+    "hour": 8,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 9,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 10,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 11,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 12,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S6"
+   },
+   {
+    "hour": 13,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 14,
+    "primary": [],
+    "backup": "S1"
+   },
+   {
+    "hour": 15,
+    "primary": [
+     "S1"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 16,
+    "primary": [
+     "S1"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 17,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S2"
+   },
+   {
+    "hour": 18,
+    "primary": [
+     "S4"
+    ],
+    "backup": "S2"
+   },
+   {
+    "hour": 19,
+    "primary": [
+     "S3"
+    ],
+    "backup": "S2"
+   },
+   {
+    "hour": 20,
+    "primary": [
+     "S2",
+     "S4"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 21,
+    "primary": [
+     "S2",
+     "S3",
+     "S4"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 22,
+    "primary": [
+     "S2",
+     "S4"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 23,
+    "primary": [
+     "S2"
+    ],
+    "backup": "S4"
+   }
+  ],
+  "Tue": [
+   {
+    "hour": 0,
+    "primary": [],
+    "backup": "S7"
+   },
+   {
+    "hour": 1,
+    "primary": [
+     "S7"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 2,
+    "primary": [
+     "S7"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 3,
+    "primary": [],
+    "backup": "S7"
+   },
+   {
+    "hour": 4,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 5,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 6,
+    "primary": [],
+    "backup": "S6"
+   },
+   {
+    "hour": 7,
+    "primary": [],
+    "backup": "S6"
+   },
+   {
+    "hour": 8,
+    "primary": [
+     "S6"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 9,
+    "primary": [
+     "S6"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 10,
+    "primary": [
+     "S6"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 11,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 12,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S6"
+   },
+   {
+    "hour": 13,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 14,
+    "primary": [],
+    "backup": "S1"
+   },
+   {
+    "hour": 15,
+    "primary": [
+     "S1"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 16,
+    "primary": [
+     "S1"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 17,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S2"
+   },
+   {
+    "hour": 18,
+    "primary": [
+     "S4"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 19,
+    "primary": [
+     "S4"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 20,
+    "primary": [
+     "S3",
+     "S4"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 21,
+    "primary": [
+     "S3",
+     "S4"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 22,
+    "primary": [
+     "S2",
+     "S3"
+    ],
+    "backup": "S4"
+   },
+   {
+    "hour": 23,
+    "primary": [
+     "S2"
+    ],
+    "backup": "S4"
+   }
+  ],
+  "Wed": [
+   {
+    "hour": 0,
+    "primary": [],
+    "backup": "S7"
+   },
+   {
+    "hour": 1,
+    "primary": [
+     "S7"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 2,
+    "primary": [
+     "S7"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 3,
+    "primary": [],
+    "backup": "S7"
+   },
+   {
+    "hour": 4,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 5,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 6,
+    "primary": [],
+    "backup": "S6"
+   },
+   {
+    "hour": 7,
+    "primary": [],
+    "backup": "S6"
+   },
+   {
+    "hour": 8,
+    "primary": [],
+    "backup": "S6"
+   },
+   {
+    "hour": 9,
+    "primary": [],
+    "backup": "S6"
+   },
+   {
+    "hour": 10,
+    "primary": [],
+    "backup": "S6"
+   },
+   {
+    "hour": 11,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 12,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 13,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 14,
+    "primary": [],
+    "backup": "S1"
+   },
+   {
+    "hour": 15,
+    "primary": [],
+    "backup": "S1"
+   },
+   {
+    "hour": 16,
+    "primary": [
+     "S1"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 17,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S2"
+   },
+   {
+    "hour": 18,
+    "primary": [
+     "S4"
+    ],
+    "backup": "S2"
+   },
+   {
+    "hour": 19,
+    "primary": [
+     "S2"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 20,
+    "primary": [
+     "S2",
+     "S3"
+    ],
+    "backup": "S4"
+   },
+   {
+    "hour": 21,
+    "primary": [
+     "S3",
+     "S4"
+    ],
+    "backup": "S2"
+   },
+   {
+    "hour": 22,
+    "primary": [
+     "S2",
+     "S3"
+    ],
+    "backup": "S4"
+   },
+   {
+    "hour": 23,
+    "primary": [
+     "S2"
+    ],
+    "backup": "S4"
+   }
+  ],
+  "Thu": [
+   {
+    "hour": 0,
+    "primary": [
+     "S7"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 1,
+    "primary": [
+     "S7"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 2,
+    "primary": [
+     "S7"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 3,
+    "primary": [],
+    "backup": "S7"
+   },
+   {
+    "hour": 4,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 5,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 6,
+    "primary": [],
+    "backup": "S6"
+   },
+   {
+    "hour": 7,
+    "primary": [],
+    "backup": "S6"
+   },
+   {
+    "hour": 8,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 9,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 10,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 11,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 12,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S6"
+   },
+   {
+    "hour": 13,
+    "primary": [
+     "S6"
+    ],
+    "backup": "S1"
+   },
+   {
+    "hour": 14,
+    "primary": [],
+    "backup": "S1"
+   },
+   {
+    "hour": 15,
+    "primary": [
+     "S1"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 16,
+    "primary": [
+     "S1"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 17,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S2"
+   },
+   {
+    "hour": 18,
+    "primary": [
+     "S2"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 19,
+    "primary": [
+     "S3"
+    ],
+    "backup": "S2"
+   },
+   {
+    "hour": 20,
+    "primary": [
+     "S2",
+     "S3",
+     "S4"
+    ],
+    "backup": "S8"
+   },
+   {
+    "hour": 21,
+    "primary": [
+     "S2",
+     "S8"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 22,
+    "primary": [
+     "S2",
+     "S3",
+     "S4"
+    ],
+    "backup": "S8"
+   },
+   {
+    "hour": 23,
+    "primary": [
+     "S2",
+     "S4"
+    ],
+    "backup": "S8"
+   }
+  ],
+  "Fri": [
+   {
+    "hour": 0,
+    "primary": [
+     "S7"
+    ],
+    "backup": "S8"
+   },
+   {
+    "hour": 1,
+    "primary": [
+     "S8"
+    ],
+    "backup": "S7"
+   },
+   {
+    "hour": 2,
+    "primary": [
+     "S7"
+    ],
+    "backup": "S8"
+   },
+   {
+    "hour": 3,
+    "primary": [
+     "S7"
+    ],
+    "backup": "S8"
+   },
+   {
+    "hour": 4,
+    "primary": [],
+    "backup": "S7"
+   },
+   {
+    "hour": 5,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 6,
+    "primary": [
+     "S6"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 7,
+    "primary": [
+     "S6"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 8,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S6"
+   },
+   {
+    "hour": 9,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S6"
+   },
+   {
+    "hour": 10,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S6"
+   },
+   {
+    "hour": 11,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S6"
+   },
+   {
+    "hour": 12,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S6"
+   },
+   {
+    "hour": 13,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S6"
+   },
+   {
+    "hour": 14,
+    "primary": [
+     "S1"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 15,
+    "primary": [
+     "S1"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 16,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 17,
+    "primary": [
+     "S1"
+    ],
+    "backup": "S2"
+   },
+   {
+    "hour": 18,
+    "primary": [
+     "S3",
+     "S4"
+    ],
+    "backup": "S2"
+   },
+   {
+    "hour": 19,
+    "primary": [
+     "S2",
+     "S3",
+     "S4"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 20,
+    "primary": [
+     "S2",
+     "S4"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 21,
+    "primary": [
+     "S2",
+     "S4"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 22,
+    "primary": [
+     "S2",
+     "S4"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 23,
+    "primary": [
+     "S2",
+     "S8"
+    ],
+    "backup": "S3"
+   }
+  ],
+  "Sat": [
+   {
+    "hour": 0,
+    "primary": [
+     "S8"
+    ],
+    "backup": "S5"
+   },
+   {
+    "hour": 1,
+    "primary": [
+     "S8"
+    ],
+    "backup": "S5"
+   },
+   {
+    "hour": 2,
+    "primary": [
+     "S8"
+    ],
+    "backup": "S7"
+   },
+   {
+    "hour": 3,
+    "primary": [
+     "S7"
+    ],
+    "backup": "S8"
+   },
+   {
+    "hour": 4,
+    "primary": [],
+    "backup": "S7"
+   },
+   {
+    "hour": 5,
+    "primary": [],
+    "backup": "S7"
+   },
+   {
+    "hour": 6,
+    "primary": [],
+    "backup": null
+   },
+   {
+    "hour": 7,
+    "primary": [],
+    "backup": "S5"
+   },
+   {
+    "hour": 8,
+    "primary": [],
+    "backup": "S5"
+   },
+   {
+    "hour": 9,
+    "primary": [],
+    "backup": "S5"
+   },
+   {
+    "hour": 10,
+    "primary": [],
+    "backup": "S5"
+   },
+   {
+    "hour": 11,
+    "primary": [
+     "S5"
+    ],
+    "backup": null
+   },
+   {
+    "hour": 12,
+    "primary": [
+     "S5"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 13,
+    "primary": [
+     "S5"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 14,
+    "primary": [
+     "S5"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 15,
+    "primary": [
+     "S5"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 16,
+    "primary": [
+     "S5"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 17,
+    "primary": [
+     "S3"
+    ],
+    "backup": "S5"
+   },
+   {
+    "hour": 18,
+    "primary": [
+     "S3",
+     "S4"
+    ],
+    "backup": "S5"
+   },
+   {
+    "hour": 19,
+    "primary": [
+     "S3",
+     "S5"
+    ],
+    "backup": "S4"
+   },
+   {
+    "hour": 20,
+    "primary": [
+     "S8"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 21,
+    "primary": [
+     "S8"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 22,
+    "primary": [
+     "S8"
+    ],
+    "backup": "S3"
+   },
+   {
+    "hour": 23,
+    "primary": [
+     "S8"
+    ],
+    "backup": "S3"
+   }
+  ]
+ }
+}

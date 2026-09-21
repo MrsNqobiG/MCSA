@@ -263,3 +263,31 @@ Honesty rule: audits catch what they mechanically check, nothing more.
 **G5** `scripts/audit/i18n-coverage.mjs` (in `run-all`): prints coverage as counts with denominators; fails on a translation without a source, on an unreviewed crisis string displayed without its marker (data + card), and on an incomplete language not flagged incomplete.
 **AUDITS:** crisis-override · i18n-coverage · secret-scan · token-diff · no-raw-html · log-scan · bundle-budget PASS (client JS 86.8 KB gz of 300).
 **COMMITS:** (this loop's commit)
+
+## L23 · Block M1–M3 — metadata-only monitor, DB-enforced boundary, boundary audit — CI green — 22 Sep 2026
+
+**SPEC:** operator showcase addendum v2.3 Block M; M1 detector inventory approved with the plan. Touches a NEW `monitor` schema only; reads metadata of clinical/operational/audit/analytics through a sixth credential. Does not touch `triage.ts`, `/help`, `/crisis`, `/expert`, or the card generator.
+**BUILT:** migration `0011_monitor.sql` (`mcsa_mon_role`, **column-level** grants — never `content_enc`, `mood_enc`, `body`, `raised_by`, audit `meta`; view `monitor.audit_events` exposes a HASH of the actor and of the justification; SECURITY DEFINER `monitor.audit_chain_broken_at()` returns only whether the chain is intact) · `config/monitor.v0.json` · `src/lib/server/monitor-core.js` (10 detectors: 5 net-health, 5 investigative) · `monitor.ts` · `metrics.ts` · `/api/telemetry/net` (content-free beacon) · service-worker beacons · `PG_URL_MONITOR` plumbing.
+**NOT MACHINE LEARNING:** threshold rules + EWMA / Shewhart-style control charts. Said so in the report.
+**M3 (never cut):** `scripts/audit/monitor-boundary.mjs` in `run-all` — fails if monitor code imports crypto/decrypt, names a content column, writes outside `monitor.*`, or emits a non-whitelisted alert key. `store-isolation` extended: monitor credential denied content, identity and foreign writes.
+**DEVIATION, reported:** decryption volume is per actor-hash and overall, **not per role** as the addendum asked — the audit row carries no role, and adding it means editing `/expert`, which this block may not touch. `directory_decay` belongs to Block X's tool, not the server monitor.
+**CORRECTION to my own plan:** the plan said `operator/OPERATOR_SHOWCASE_v2.md` on disk was older than v2.3. It is v2.3 (recorded L20).
+**COMMIT:** 7291c7d.
+
+## L24 · Block M4–M5 — fault injection + Tier-1 detector tests — CI green — 22 Sep 2026
+
+**M4:** `tools/fault-inject.mjs`, seeded, synthetic clock, runs the server's own detector code on the monitor credential against a disposable `mcsa_fault` database (it refuses any database whose name lacks fault/disposable/test — it tampers with the audit log, permanent by design). CI publishes the report; copied verbatim to `docs/demo/monitoring-report.md` with run id.
+**MEASURED (CI run 35669153174, commit 7291c7d, all traffic synthetic):** 6 of 6 injected faults detected (a count — n = 6 is far too few for a rate); net-health misses 0; false positives over 48 clean hourly windows: 0 for every detector except `claim_latency_drift` 1 of 48 (inside its stated budget of ≤ 1). Four investigative detectors have no injected scenario — their only evidence is their false-positive count. The beacon has never run on a real phone.
+**M5:** `tests/tier1/monitor.test.ts` (control-chart maths; decryption burst → one alert carrying counts and no identifier; REGRESSION: a full detector run changes no ticket/event/roster row; credential refused content + writes). Audit-chain detector asserted inside `crisis-spine`'s single tamper test — two tampering files in parallel raced (found and fixed before push).
+**CI:** Tier-1 44/44 · e2e 70/70 · audits all PASS incl. `store-isolation` against the real roles. Also fixed my own test bug from L22 (`languages.spec` looked for `help` on the landing screen; it lives on A8).
+**RE-DERIVED FACT:** Tier-1 timeout 120 s — `config/triage.v0.json` `tier1TimeoutSeconds` (clinician-unsigned); the report's 150 s stalled-claim detection = 120 s + one 30 s tick.
+
+## L25 · Block R — roster optimisation, simulation only, inert — 22 Sep 2026
+
+**SPEC:** showcase v2.3 Block R; R1 model approved with the plan. Touches NO store. Done-check: deterministic run, report with bound + gap + binding constraints + where-worse, inertness test.
+**BUILT:** `config/roster-sim.v0.json` (entirely synthetic, states its own provenance; outage windows are NOT a load-shedding schedule — none fabricated or fetched) · `tools/roster-sim.mjs` (no dependency, no DB, no network, no clock; seeded mulberry32; common random numbers across rosters) · `docs/demo/roster-optimisation.md` · `docs/demo/roster-proposed.json` (status "PROPOSED — not loaded") · `tests/tier1/roster-inert.test.ts`.
+**SOLVER, labelled:** greedy marginal-gain + move local search = a HEURISTIC, no optimality guarantee. Lower bound from the relaxed problem (caps ignored) — stated as loose.
+**MEASURED (synthetic; `node tools/roster-sim.mjs`, input sha256 in the report):** computed expected time-to-human 243.7 s naive → 221.0 s proposed; relaxed lower bound 130.6 s; gap 90.4 s. Simulated on 1,909 identical seeded arrivals: mean 263.9 s → 240.5 s; fell to backup 1,129 of 1,909 → 1,018 of 1,909.
+**WHAT THE REPORT DOES NOT HIDE:** the worst case did not improve (420 s in both); the proposal leaves MORE slots bare than naive (47 vs 27 of 168) because it doubles up on busy hours; it is worse than naive in 61 of 168 slots; **it is worse for English-speaking men** (simulated mean 131.9 s → 148.4 s, n = 537); mandatory backup cannot be met (unfilled 50 of 168). Whether a quiet-hour man should wait longer so a busy-hour man waits less is an operator/clinician decision, listed — not an engineering one.
+**DEVIATIONS from the plan, reported:** province cover is *reported, not enforced* (only 103 of 168 slots have two provinces available at all); "max concurrent load" is one session at a time, enforced in the simulation only — the objective ignores busy experts. The strict "only a same-language claim counts" assumption drives the high fallback counts and is unreviewed by a clinician.
+**SELF-AUDIT:** run twice → byte-identical (sha256 compared); `roster-inert` 3 passed locally + 1 DB check that runs in CI; `grep` of `src/` for the output names → none.

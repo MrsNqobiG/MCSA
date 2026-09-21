@@ -1,0 +1,34 @@
+{
+  "version": "v0",
+  "provenance": "ENTIRELY SYNTHETIC. Written by the build on 22 Sep 2026 for the roster simulation (operator showcase addendum v2.3, Block R; operator decision Q6 = synthetic throughout). No expert here is a real person; no arrival rate, response time or outage window is measured from anything. The outage windows are NOT a load-shedding schedule — none was fabricated from, or fetched from, any real source. Every figure produced from this file is a property of this invented input, and says nothing about a real service.",
+  "seed": 20260922,
+  "simulatedWeeks": 52,
+  "fallback": {
+    "note": "When nobody compatible is on call, time-to-human = the Tier-1 timeout (read from config/triage.v0.json, clinician-unsigned) + this synthetic backup delay.",
+    "backupDelaySeconds": 300
+  },
+  "sessionMinutes": 45,
+  "languages": ["English", "isiZulu", "isiXhosa", "Setswana", "Afrikaans"],
+  "arrivals": {
+    "note": "Synthetic Tier-1 broadcasts per hour. A flat base rate with an evening and a late-night rise, heavier at weekends. Invented to give the optimiser something uneven to work with.",
+    "basePerHour": 0.15,
+    "hourMultiplier": { "0": 1.6, "1": 1.8, "2": 1.8, "3": 1.4, "4": 0.8, "5": 0.6, "6": 0.6, "7": 0.7, "8": 0.8, "9": 0.8, "10": 0.8, "11": 0.9, "12": 1.0, "13": 0.9, "14": 0.9, "15": 1.0, "16": 1.1, "17": 1.3, "18": 1.6, "19": 1.9, "20": 2.2, "21": 2.4, "22": 2.2, "23": 1.9 },
+    "dayMultiplier": { "0": 1.3, "1": 0.9, "2": 0.9, "3": 0.9, "4": 1.0, "5": 1.3, "6": 1.5 },
+    "languageMix": { "English": 0.3, "isiZulu": 0.3, "isiXhosa": 0.2, "Setswana": 0.1, "Afrikaans": 0.1 }
+  },
+  "experts": [
+    { "id": "S1", "province": "GP", "languages": ["English", "isiZulu"], "maxHoursPerWeek": 24, "backupHoursPerWeek": 20, "meanResponseSeconds": 40, "availability": [{ "days": [1, 2, 3, 4, 5], "from": 8, "to": 18 }] },
+    { "id": "S2", "province": "GP", "languages": ["English", "Setswana"], "maxHoursPerWeek": 20, "backupHoursPerWeek": 20, "meanResponseSeconds": 55, "availability": [{ "days": [1, 2, 3, 4, 5], "from": 17, "to": 24 }] },
+    { "id": "S3", "province": "KZN", "languages": ["English", "isiZulu"], "maxHoursPerWeek": 24, "backupHoursPerWeek": 20, "meanResponseSeconds": 35, "availability": [{ "days": [0, 5, 6], "from": 12, "to": 24 }, { "days": [1, 2, 3, 4], "from": 18, "to": 23 }] },
+    { "id": "S4", "province": "EC", "languages": ["English", "isiXhosa"], "maxHoursPerWeek": 20, "backupHoursPerWeek": 16, "meanResponseSeconds": 60, "availability": [{ "days": [0, 1, 2, 3, 4, 5, 6], "from": 18, "to": 24 }] },
+    { "id": "S5", "province": "WC", "languages": ["English", "Afrikaans", "isiXhosa"], "maxHoursPerWeek": 16, "backupHoursPerWeek": 16, "meanResponseSeconds": 45, "availability": [{ "days": [0, 6], "from": 0, "to": 24 }] },
+    { "id": "S6", "province": "WC", "languages": ["English", "Afrikaans"], "maxHoursPerWeek": 20, "backupHoursPerWeek": 20, "meanResponseSeconds": 50, "availability": [{ "days": [1, 2, 3, 4, 5], "from": 6, "to": 14 }] },
+    { "id": "S7", "province": "GP", "languages": ["English", "isiZulu", "Setswana"], "maxHoursPerWeek": 16, "backupHoursPerWeek": 12, "meanResponseSeconds": 70, "availability": [{ "days": [0, 1, 2, 3, 4, 5, 6], "from": 0, "to": 6 }] },
+    { "id": "S8", "province": "KZN", "languages": ["English", "isiZulu", "isiXhosa"], "maxHoursPerWeek": 12, "backupHoursPerWeek": 12, "meanResponseSeconds": 45, "availability": [{ "days": [4, 5, 6], "from": 20, "to": 24 }, { "days": [0, 5, 6], "from": 0, "to": 4 }] }
+  ],
+  "outages": [
+    { "note": "synthetic", "province": "GP", "day": 2, "from": 18, "to": 22 },
+    { "note": "synthetic", "province": "KZN", "day": 5, "from": 20, "to": 23 },
+    { "note": "synthetic", "province": "WC", "day": 6, "from": 2, "to": 5 }
+  ]
+}

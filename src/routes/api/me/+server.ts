@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { currentConsents } from '$lib/server/identity';
 import { getPool } from '$lib/server/db';
+import { myRooms } from '$lib/server/posts';
 
 export const GET: RequestHandler = async ({ locals }) => {
   if (!locals.session) return json({ signedIn: false });
@@ -18,6 +19,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     role: locals.session.role,
     consents: await currentConsents(id),
     avatarRecipe: acc?.avatar_recipe ?? {},
+    rooms: await myRooms(id),
     checkedInToday,
     deletionRequestedAt: acc?.deletion_requested_at ?? null
   });

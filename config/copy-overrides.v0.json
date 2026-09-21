@@ -6,5 +6,15 @@
       "value": "",
       "decision": "operator, 22 Sep 2026: \"drop the sentence\" — the mock-up said \"This stays on your phone. Nobody was notified.\"; heavy words now reach the human distress queue (NODE A6), so the sentence would be false."
     }
+  },
+  "additions": {
+    "joinRoomLabel": {
+      "value": "Join this room",
+      "status": "COPY-UNREVIEWED — new; mirrors the design's \"Leave this room\""
+    },
+    "joinPill": {
+      "value": "JOIN",
+      "status": "COPY-UNREVIEWED — the room-screen pill, in the HELP badge idiom"
+    }
   }
 }

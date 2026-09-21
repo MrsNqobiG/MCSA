@@ -32,6 +32,11 @@
  *     posts in A4; a room shows its real posts after the design's thread; the room's
  *     handler-less message box sends for real (converter INPUT SEAM). Reactions and
  *     stickers on real posts are still the mock-up's local demo behaviour.
+ *   - REACTIONS + MEMBERSHIP (L19): Respect / Solidarity on REAL posts are saved (counted,
+ *     one per man, no downvote — NODE A9). Room membership is explicit (operator, 22 Sep):
+ *     the design's own "Leave this room" button in A18 now works and reads "Join this room"
+ *     for a non-member; the host adds a JOIN pill on the room screen. Opening a room no
+ *     longer joins it; posting in it still does.
  */
 
 /** A2b / S2 switch order → consent purpose (must match src/lib/server/consent-wording.ts). */
@@ -93,7 +98,9 @@ function bubbleStyles(logic) {
  *           saveConsent: (purpose: string, granted: boolean) => void,
  *           saveCheckin: (moodId: string) => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
- *           openRoom: (roomId: string) => void, needSignIn: () => void }} [host]
+ *           openRoom: (roomId: string) => void, needSignIn: () => void,
+ *           setMembership: (roomId: string, member: boolean) => void,
+ *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => void }} [host]
  */
 export function wire(logic, host) {
   const STYLE = bubbleStyles(logic);
@@ -154,6 +161,12 @@ export function wire(logic, host) {
     }
     v.roomText = s.x_roomText ?? '';
 
+    // membership: the design's A18 button, with its label following his state
+    const isMember = (s.x_myRooms ?? []).includes(roomKey);
+    v.roomMembershipLabel = isMember ? copyDefaults.roomMembershipLabel : copyOverrides.additions.joinRoomLabel.value;
+    v.showJoinPill = Boolean(host) && s.screen === 'room' && !s.overlay && !isMember;
+    v.joinPillLabel = copyOverrides.additions.joinPill.value;
+
     // stickers: a banter sticker must not be able to land on a disclosure
     const forPost = (s.posts ?? []).find((p) => p.id === s.stickerFor);
     if (s.overlay === 'sticker' && forPost?.roomId === GBV_ROOM && Array.isArray(v.stickerTabs)) {
@@ -198,9 +211,36 @@ export function wire(logic, host) {
         if (!host.signedIn()) { host.needSignIn(); return; }
         const key = st.roomId ?? ROOMS[0].id;
         const all = st.x_roomPosts ?? {};
-        logic.setState({ x_roomText: '', x_roomPosts: { ...all, [key]: [...(all[key] ?? []), { body, mine: true }] } });
+        const rooms = st.x_myRooms ?? [];
+        logic.setState({
+          x_roomText: '',
+          x_roomPosts: { ...all, [key]: [...(all[key] ?? []), { body, mine: true }] },
+          x_myRooms: rooms.includes(key) ? rooms : [...rooms, key]
+        });
         host.savePost({ roomId: key, body });
       };
+      v.toggleRoomMembership = () => {
+        if (!host.signedIn()) { host.needSignIn(); return; }
+        const key = logic.state.roomId ?? ROOMS[0].id;
+        host.setMembership(key, !(logic.state.x_myRooms ?? []).includes(key));
+      };
+      v.joinRoom = () => {
+        if (!host.signedIn()) { host.needSignIn(); return; }
+        host.setMembership(logic.state.roomId ?? ROOMS[0].id, true);
+      };
+      // Respect / Solidarity on REAL posts: the design's own toggle runs, then it is saved.
+      // (Seeded demo posts keep the mock-up's local behaviour — there is nothing to save to.)
+      if (Array.isArray(v.posts)) {
+        v.posts = v.posts.map((po) => {
+          if (!po.real) return po;
+          const mine = logic.state.reacted[po.id] ?? {};
+          return {
+            ...po,
+            respect: () => { po.respect(); host.react(po.id.slice(2), 'respect', !mine.respect); },
+            solidarity: () => { po.solidarity(); host.react(po.id.slice(2), 'solidarity', !mine.sol); }
+          };
+        });
+      }
       v.downloadData = host.downloadData;
       v.deleteData = host.requestDelete;
       v.logOut = host.logOut;
@@ -230,7 +270,7 @@ export function wire(logic, host) {
         return;
       }
       if (from === 'avatar' && screen === 'home' && host.signedIn()) host.saveAvatar({ ...logic.state.avSel });
-      // opening a room IS joining it (the design has no join button) and loads its real posts
+      // opening a room loads its real posts; it does NOT join it (membership is explicit now)
       if (screen === 'room' && host.signedIn()) host.openRoom(extra.roomId ?? logic.state.roomId ?? ROOMS[0].id);
       return baseGo(screen, extra);
     };
@@ -243,15 +283,23 @@ export function wire(logic, host) {
  * Browser-only: it registers other men's handles in the design's PEOPLE table, which is
  * per-tab in the browser but shared across requests on the server.
  * @param {any} logic
- * @param {{id:string,handle:string,roomId:string,roomName:string,body:string,createdAt:string,mine:boolean}[]} posts
+ * @param {any[]} posts  FeedPost[] from /api/feed
+ * @param {string} myHandle
  */
-export function applyFeed(logic, posts) {
+export function applyFeed(logic, posts, myHandle) {
   if (typeof window === 'undefined') return;
   const noRing = bubbleStyles(logic).other.bg;
   const real = posts.map((p) => {
     const who = p.mine ? 'me' : 'u:' + p.handle;
     if (!p.mine) PEOPLE[who] = { name: p.handle, av: stockAvatar(p.handle), mood: noRing };
-    return { id: 'r:' + p.id, real: true, who, room: p.roomName, roomId: p.roomId, time: shortAgo(p.createdAt), text: p.body, respectN: 0, solN: 0, respectAvs: [], solAvs: [] };
+    const faces = (handles) => handles.filter((h) => h !== myHandle).map(stockAvatar);
+    return {
+      id: 'r:' + p.id, real: true, who, room: p.roomName, roomId: p.roomId, time: shortAgo(p.createdAt), text: p.body,
+      respectN: p.respectN - (p.myRespect ? 1 : 0), solN: p.solidarityN - (p.mySolidarity ? 1 : 0),
+      respectAvs: faces(p.respectBy ?? []), solAvs: faces(p.solidarityBy ?? [])
+    };
   });
-  logic.setState({ posts: [...real, ...logic.state.posts.filter((x) => !x.real)] });
+  const reacted = { ...logic.state.reacted };
+  for (const p of posts) reacted['r:' + p.id] = { respect: p.myRespect, sol: p.mySolidarity };
+  logic.setState({ posts: [...real, ...logic.state.posts.filter((x) => !x.real)], reacted });
 }

@@ -64,6 +64,19 @@ export async function joinRoom(accountId: string, roomId: string): Promise<boole
   return true;
 }
 
+export async function leaveRoom(accountId: string, roomId: string): Promise<boolean> {
+  if (!roomConfig(roomId)) return false;
+  await getPool('operational').query(`DELETE FROM operational.room_members WHERE room_id = $1 AND account_id = $2`, [roomId, accountId]);
+  await auditEvent(accountId, 'room.left', {}); // no room id — membership can imply health status
+  return true;
+}
+
+export async function myRooms(accountId: string): Promise<string[]> {
+  const { rows } = await getPool('operational').query(
+    `SELECT room_id FROM operational.room_members WHERE account_id = $1 ORDER BY joined_at`, [accountId]);
+  return rows.map((r) => r.room_id as string);
+}
+
 export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' };
 
 export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean }): Promise<CreatePostResult> {

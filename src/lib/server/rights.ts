@@ -27,6 +27,9 @@ export async function exportData(accountId: string) {
   const posts = (await op.query(
     `SELECT id, room_id, body, created_at, deleted_at FROM operational.posts WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
 
+  const reactions = (await op.query(
+    `SELECT post_id AS "postId", kind, created_at AS at FROM operational.reactions WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
+
   // clinical fields are decrypted here for the data subject himself — counted and logged
   const checkRows = (await cl.query(`SELECT at, mood_enc FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
   const checkIns = checkRows.map((r) => ({ at: r.at, mood: decryptField(r.mood_enc) }));
@@ -47,7 +50,7 @@ export async function exportData(accountId: string) {
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there.',
-    account, profile, consentHistory, rooms, posts, checkIns, helpRequests,
+    account, profile, consentHistory, rooms, posts, reactions, checkIns, helpRequests,
     postsShownToAReviewer: reviewed,
     accessLog
   };

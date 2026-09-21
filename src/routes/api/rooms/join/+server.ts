@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { joinRoom, roomConfig } from '$lib/server/posts';
+import { joinRoom, roomConfig, myRooms } from '$lib/server/posts';
 import { env } from '$lib/server/env';
 
 const Body = z.object({ roomId: z.string().min(1).max(32) });
@@ -17,5 +17,5 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   // refused outright until per-account age exists to check against.
   if (!cfg.minors && env().AGE_POLICY !== '18_PLUS') return json({ ok: false, reason: 'adults_only' }, { status: 403 });
   await joinRoom(locals.session.accountId, parsed.data.roomId);
-  return json({ ok: true });
+  return json({ ok: true, rooms: await myRooms(locals.session.accountId) });
 };

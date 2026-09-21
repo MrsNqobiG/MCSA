@@ -24,6 +24,7 @@
   /** @type {null | 'confirm' | 'done' | 'signin'} */
   let del = $state(null);
   let notice = $state('');
+  let myHandle = '';
 
   /** fetch with an explicit timeout (CLAUDE.md §4) */
   async function api(path, body) {
@@ -55,6 +56,16 @@
     requestDelete: () => { del = signedIn ? 'confirm' : 'signin'; },
     needSignIn: () => { del = 'signin'; },
     openRoom: (roomId) => { loadRoom(roomId); },
+    react: (postId, kind, on) => { api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).catch(() => {}); },
+    setMembership: async (roomId, member) => {
+      try {
+        const res = await api(member ? '/api/rooms/join' : '/api/rooms/leave', { roomId });
+        if (!res?.ok) return;
+        logic.setState({ x_myRooms: res.rooms });
+        await loadRoom(roomId); // joining reveals a sensitive room's posts; leaving hides them again
+        api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
+      } catch { /* unchanged on failure */ }
+    },
     logOut: async () => {
       await api('/api/auth/signout', {}).catch(() => {});
       await wipeDevice({ keepCrisisCard: true });
@@ -92,7 +103,6 @@
 
   async function loadRoom(roomId) {
     try {
-      await api('/api/rooms/join', { roomId });
       const res = await api('/api/rooms/' + encodeURIComponent(roomId) + '/posts');
       if (res?.ok) logic.setState({ x_roomPosts: { ...(logic.state.x_roomPosts ?? {}), [roomId]: res.posts } });
     } catch { /* the design's own thread still shows; nothing else to do */ }
@@ -104,11 +114,13 @@
     api('/api/me').then((me) => {
       signedIn = Boolean(me?.signedIn);
       if (!signedIn) return;
+      myHandle = me.handle ?? '';
       logic.setState({
+        x_myRooms: me.rooms ?? [],
         consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
         checkedIn: Boolean(me.checkedInToday)
       });
-      api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts); }).catch(() => {});
+      api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
     }).catch(() => {});
   });
@@ -233,6 +245,14 @@
 
   {#if !NO_DEMO_CONTENT.has(v.screenId)}
     <div class="demo-chip" aria-label="This screen shows demo data">DEMO DATA</div>
+  {/if}
+
+  {#if v.showJoinPill && !del}
+    <!-- operator, 22 Sep: "add leave and join buttons for rooms". Leave is the design's own A18
+         button; this is the join half, on the room itself, in the HELP badge idiom. -->
+    <button class="join-pill" data-action="joinRoom" onclick={v.joinRoom} aria-label="Join this room">
+      <span>{v.joinPillLabel}</span>
+    </button>
   {/if}
 
   {#if v.showHelpBadge || del}
@@ -403,6 +423,32 @@
     background: transparent;
     padding: 0;
     cursor: pointer;
+  }
+  .join-pill {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 64px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+  }
+  .join-pill span {
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    display: flex;
+    align-items: center;
+    color: var(--white);
+    background: var(--ink);
   }
   .help-badge span {
     height: 20px;

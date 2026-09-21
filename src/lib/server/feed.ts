@@ -12,7 +12,23 @@ import { roomConfig } from './posts';
  * on the HOME feed — posts from a sensitive room to anyone who is not in that room.
  * Only the pseudonymous handle leaves the server, never an account id.
  */
-export interface FeedPost { id: string; handle: string; roomId: string; roomName: string; body: string; createdAt: string; mine: boolean }
+export interface FeedPost {
+  id: string; handle: string; roomId: string; roomName: string; body: string; createdAt: string; mine: boolean;
+  respectN: number; solidarityN: number; myRespect: boolean; mySolidarity: boolean;
+  /** up to 3 most recent handles per reaction — the faces the design stacks beside each count */
+  respectBy: string[]; solidarityBy: string[];
+}
+
+// Counts only (NODE A9). These columns are DISPLAY data: the ORDER BY below never reads them.
+const REACTIONS = `
+  (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'respect') AS respect_n,
+  (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'solidarity') AS solidarity_n,
+  EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'respect') AS my_respect,
+  EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'solidarity') AS my_solidarity,
+  ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id
+         WHERE x.post_id = p.id AND x.kind = 'respect' ORDER BY x.created_at DESC LIMIT 3) AS respect_by,
+  ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id
+         WHERE x.post_id = p.id AND x.kind = 'solidarity' ORDER BY x.created_at DESC LIMIT 3) AS solidarity_by`;
 
 const BASE = `
   FROM operational.posts p
@@ -29,13 +45,20 @@ const shape = (r: Record<string, unknown>): FeedPost => ({
   roomName: r.room_name as string,
   body: r.body as string,
   createdAt: (r.created_at as Date).toISOString(),
-  mine: r.mine as boolean
+  mine: r.mine as boolean,
+  respectN: r.respect_n as number,
+  solidarityN: r.solidarity_n as number,
+  myRespect: r.my_respect as boolean,
+  mySolidarity: r.my_solidarity as boolean,
+  respectBy: r.respect_by as string[],
+  solidarityBy: r.solidarity_by as string[]
 });
 
 export async function feedFor(accountId: string, opts: { limit?: number; before?: string } = {}): Promise<FeedPost[]> {
   const limit = Math.min(Math.max(opts.limit ?? 30, 1), 200);
   const { rows } = await getPool('operational').query(
-    `SELECT p.id, p.body, p.room_id, r.name AS room_name, p.created_at, a.handle, (p.account_id = $1) AS mine
+    `SELECT p.id, p.body, p.room_id, r.name AS room_name, p.created_at, a.handle, (p.account_id = $1) AS mine,
+            ${REACTIONS}
      ${BASE}
        AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1)
        AND ($3::timestamptz IS NULL OR p.created_at < $3)
@@ -51,7 +74,8 @@ export async function roomPosts(accountId: string, roomId: string, limit = 100):
   const cfg = roomConfig(roomId);
   if (!cfg) return [];
   const { rows } = await getPool('operational').query(
-    `SELECT p.id, p.body, p.room_id, r.name AS room_name, p.created_at, a.handle, (p.account_id = $1) AS mine
+    `SELECT p.id, p.body, p.room_id, r.name AS room_name, p.created_at, a.handle, (p.account_id = $1) AS mine,
+            ${REACTIONS}
      ${BASE}
        AND p.room_id = $2
        AND (NOT r.sensitive OR m.account_id IS NOT NULL)

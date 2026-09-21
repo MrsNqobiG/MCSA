@@ -123,15 +123,22 @@ test('rooms: the message box sends for real; Better Man Journey stays behind its
   await expect(b.page.locator('[data-screen-label="A4 Home feed"]')).not.toContainText(secret);
   expect(JSON.stringify((await call(b.page, '/api/feed')).json)).not.toContain(secret);
 
-  // B opens the room → now he can read it there, after the design's own thread
-  await b.page.goto('/?screen=rooms');
-  const loaded = b.page.waitForResponse((r) => /\/api\/rooms\/bmj\/posts$/.test(r.url()));
+  // B opens the room: opening is NOT joining (operator, 22 Sep) — the wall still holds
+  await open(b.page, '?screen=rooms');
+  let loaded = b.page.waitForResponse((r) => /\/api\/rooms\/bmj\/posts$/.test(r.url()));
   await b.page.locator('[data-action="r.open"]', { hasText: 'Better Man Journey' }).click();
   await loaded;
   const roomB = b.page.locator('[data-screen-label="A10 Room"]');
-  await expect(roomB).toContainText('I believe you, mfethu'); // design thread first
+  await expect(roomB).toContainText('I believe you, mfethu'); // the design's thread is there
+  await expect(roomB).not.toContainText(secret);
+
+  // he taps JOIN → now he can read it, after the design's own thread
+  loaded = b.page.waitForResponse((r) => /\/api\/rooms\/bmj\/posts$/.test(r.url()));
+  await b.page.locator('[data-action="joinRoom"]').click();
+  await loaded;
   await expect(roomB).toContainText(secret);
   await expect(roomB).toContainText(a.handle);
+  await expect(b.page.locator('[data-action="joinRoom"]')).toHaveCount(0); // the pill goes once he is in
 
   await a.ctx.close(); await b.ctx.close();
 });

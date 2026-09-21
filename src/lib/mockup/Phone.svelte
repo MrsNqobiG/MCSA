@@ -942,7 +942,7 @@
       <div style="display:flex;align-items:center;gap:12px"><img src="/avatars/a9.png" alt="" style="width:40px;height:40px;border-radius:50%"><div style="flex:1"><div style="font-size:15px;font-weight:600">James</div><div style="font-size:13px;color:#6F5340">Moderator · supervised weekly</div></div></div>
       <div style="font-size:13px;color:#6F5340;line-height:1.45">He reads reports, not the room. He can remove a message and tell you why.</div>
     </div>
-    <button style="height:50px;border:1.5px solid #2B1D14;border-radius:14px;background:#fff;color:#2B1D14;font-size:15px;font-weight:600;cursor:pointer">Leave this room</button>
+    <button data-action="toggleRoomMembership" onclick={v.toggleRoomMembership} style="height:50px;border:1.5px solid #2B1D14;border-radius:14px;background:#fff;color:#2B1D14;font-size:15px;font-weight:600;cursor:pointer">{v.roomMembershipLabel}</button>
   </div>
 </div>
 {/if}

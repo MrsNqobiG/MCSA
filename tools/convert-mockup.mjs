@@ -88,7 +88,10 @@ for (const seam of SEAMS) {
 const ACTIONS = [
   { label: 'Download your data', handler: 'downloadData' },
   { label: 'Delete your data', handler: 'deleteData' },
-  { label: 'Log out', handler: 'logOut' }
+  { label: 'Log out', handler: 'logOut' },
+  // A18: the design's own button. Its label becomes a binding so it can read "Join this room"
+  // for a man who is not a member (operator, 22 Sep: "add leave and join buttons for rooms").
+  { label: 'Leave this room', handler: 'toggleRoomMembership', labelBind: 'roomMembershipLabel' }
 ];
 for (const a of ACTIONS) {
   const at = markup.indexOf('>' + a.label + '<');
@@ -97,6 +100,10 @@ for (const a of ACTIONS) {
   const btnEnd = markup.indexOf('>', btn);
   if (btn < 0 || markup.slice(btn, at).includes('</button>')) fail(`action seam "${a.label}" is not inside a <button>`);
   if (markup.slice(btn, btnEnd).includes('sc-camel-on-click')) fail(`action seam "${a.label}": the design already gives this button a handler`);
+  if (a.labelBind) {
+    copyDefaults[a.labelBind] = a.label; // the design's word stays the default
+    markup = markup.slice(0, at + 1) + `{{ ${a.labelBind} }}` + markup.slice(at + 1 + a.label.length);
+  }
   markup = markup.slice(0, btn + '<button'.length) + ` sc-camel-on-click="{{ ${a.handler} }}"` + markup.slice(btn + '<button'.length);
 }
 

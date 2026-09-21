@@ -143,3 +143,11 @@ Honesty rule: audits catch what they mechanically check, nothing more.
 **FINDING — CI e2e RED, and it is a DESIGN gap, not a conversion bug (37 pass / 7 fail):** walking only the design's own controls, these mock-up screens have NO route to the numbers within 3 taps (no Help tab, no help control, no Back): **`role` (A1), `consent` (A2b), `avatar` (A3)** — the man's onboarding — and **`pro3` (E3), `expert` (E4), `health` (D1), `mod` (D2)** — staff consoles. This conflicts with [LOCKED] §2 ("help button reachable in ≤3 taps from anywhere"), NODE A8 ("render 'I need help now' on every screen") and NODE A4 ("the crisis help path is available EVEN IF every consent is declined"). Conflict between the operator's "exact UI" and a [LOCKED] safety rule → **STOP, operator decides (§0.4 / §12.5)**. `main` is left honestly red until then.
 **STUBBED:** every screen still runs the mock-up's demo state (FAKED-FOR-DEMO) — backend wiring proceeds flow by flow through `wire.js`.
 **COMMITS:** `6e810a7`
+
+## L13 · HELP badge on the seven route-less screens — CI green — 21 Sep 2026
+
+**OPERATOR DECISION (resolves the L12 STOP):** "yes add the help badge to all seven".
+**BUILT:** `wire.js` exposes `showHelpBadge` for `role, consent, avatar, pro3, expert, health, mod`; `MockupApp.svelte` renders the design's own tab-bar badge (20 px pill, tokens only) inside a 64×48 touch target, top-right in the empty status-bar zone, `data-action="goHelp"`. Generated mock-up files untouched. Hidden whenever an overlay is open or the screen has its own route.
+**VERIFIED:** browser — consent: badge topmost at its centre, one tap → A8 with 5 tel links, badge gone on A8; geometric collision check on role/avatar/expert/mod = none. (Screenshots unavailable: app window was backgrounded.) **CI run on `311d0dc`: all 7 steps success; Playwright 44/44** — numbers within 3 taps from every one of the 37 mock-up screens + both native pages, card ≤50 KB / zero scripts / JS-off, app JS-off route, 320 px, offline leg ran.
+**STATE OF THE UI:** the converted mock-up is the app. Every screen still runs the design's demo state (FAKED-FOR-DEMO) until wired through `wire.js`.
+**COMMITS:** `311d0dc`

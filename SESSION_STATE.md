@@ -1,4 +1,4 @@
-# SESSION_STATE — updated 21 Sep 2026 (session 3: CI green — M0 + M1 closed; A0 fidelity)
+# SESSION_STATE — updated 21 Sep 2026 (session 3: M0+M1 closed; UI is now the converted mock-up; CI 44/44 green)
 
 ## What works (with evidence)
 
@@ -7,8 +7,14 @@
   - Tier-1 vitest 6/6 (pre-sort never blocks, field encryption, Tier-1 broadcast + timeout, atomic first-to-claim, fallback, audit tamper detection incl. trigger-bypass).
   - Playwright 9/9 on the production build, offline leg RAN and passed.
 - Local: production build works; crisis path browser-verified; card survives a killed server.
-- **A0 landing** now matches the mock-up except the avatar wall: shield mark, server-rendered EN/isiXhosa/isiZulu switcher (works with JS off), help → numbers in 1 tap.
-- **How to read CI:** `git fetch -f origin ci-results:refs/remotes/origin/ci-results && git show origin/ci-results:SUMMARY.txt` (per-step logs sit beside it). No gh CLI / browser login needed.
+- - **How to read CI:** `git fetch -f origin ci-results:refs/remotes/origin/ci-results && git show origin/ci-results:SUMMARY.txt` (per-step logs sit beside it). No gh CLI / browser login needed.
+
+## The UI is the mock-up itself (operator direction, 21 Sep)
+
+- "the mock-up is exactly the ui i want" → `tools/convert-mockup.mjs` transpiles the mock-up markup to `src/lib/mockup/Phone.svelte` and carries its logic verbatim to `logic.js` (GENERATED — never edit; re-run the converter). 74 KB gz JS for all 40 screens.
+- Real behaviour is layered on ONLY in `src/lib/mockup-runtime/wire.js` (override handlers / wrap renderVals). Deep links: `/?screen=<id>&overlay=checkin|sticker&dm=locked`.
+- Seven screens had no help route in the design; operator approved a host-level HELP badge on all seven (L13). Help path deliberately creates no record (Data-Lifecycle t6).
+- **Everything on screen is still the mock-up's demo state.** Next: wire flows through wire.js in §8 order — sign-up + consent (A1→A2→A2b→A3) first, then check-in, composer→lexicon→ticket, rooms/feed.
 
 ## Honest limits of "green"
 
@@ -18,7 +24,7 @@ Mechanism proven, clinical content not: lexicon, tiers, 120 s timeout are ⟦CLI
 
 1. **§12.4 — a human dials the six crisis numbers.** Submission is 23 Sep.
 2. `operator/OPERATOR_GBV_v1.md` (GBV addendum, 17 Sep): committed, NOT actioned — not mentioned in chat. Say go and G0 (read-only reconcile → Q1–Q5) starts.
-3. Avatar art at ~96 px WebP (~3–5 KB each) — the supplied PNGs total ~500 KB, too heavy for the landing on prepaid data; no image tooling in the approved deps.
+3. Avatar art at ~96 px WebP (landing now downloads ~1 MB of avatar PNGs on first visit) (~3–5 KB each) — the supplied PNGs total ~500 KB, too heavy for the landing on prepaid data; no image tooling in the approved deps.
 4. The three missing docs (§1a).
 
 ## Next build work — M2 Identity & consent

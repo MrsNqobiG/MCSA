@@ -56,7 +56,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   const response = await resolve(event);
   response.headers.set('X-Content-Type-Options', 'nosniff');
-  response.headers.set('Referrer-Policy', 'no-referrer');
+  // same-origin, NOT no-referrer: under no-referrer browsers send `Origin: null` on plain form
+  // posts, which SvelteKit's CSRF check rightly rejects — it broke every sign-in form.
+  // same-origin still sends nothing at all to any other site.
+  response.headers.set('Referrer-Policy', 'same-origin');
   response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   response.headers.set('X-Frame-Options', 'DENY');

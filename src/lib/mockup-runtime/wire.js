@@ -47,7 +47,7 @@ import gbv from '../../../config/gbv.v0.json';
 import copyOverrides from '../../../config/copy-overrides.v0.json';
 import lexicon from '../../../config/lexicon.v1.json';
 import { presortWith } from '../lexicon.js';
-import { extraCrisisLines } from '../generated/crisis-lines';
+import { extraCrisisLines, labelOverrides } from '../generated/crisis-lines';
 
 /** Screens with no Help tab, no help control and no Back in the design itself. */
 export const NEEDS_HELP_BADGE = new Set(['role', 'consent', 'avatar', 'pro3', 'expert', 'health', 'mod']);
@@ -120,7 +120,9 @@ export function wire(logic, host) {
 
     // A8: operator-approved extra rows, same shape the mock-up gives its own
     if (Array.isArray(v.lines)) {
-      const lines = [...v.lines];
+      // label corrections with provenance (docs/extracted/overrides/) — the in-app screen must
+      // never say something the card no longer says
+      const lines = v.lines.map((l) => (labelOverrides[l.href] ? { ...l, ...labelOverrides[l.href] } : l));
       for (const x of extraCrisisLines) {
         if (lines.some((l) => l.href === x.href)) continue;
         lines.splice(x.insertAt, 0, { ...x, what: `${x.what} Not yet checked by phone.`, dash: `${(1 - x.age) * 44} 44` });

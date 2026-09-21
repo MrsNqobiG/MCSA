@@ -9,8 +9,8 @@ export const crisisLines = [
     "age": 0.05
   },
   {
-    "name": "SADAG Mental Health Line",
-    "what": "Talk. 24 hours. Free.",
+    "name": "Cipla Mental Health Helpline (via SADAG)",
+    "what": "Talk. Mental health support.",
     "number": "0800 456 789",
     "href": "tel:0800456789",
     "age": 0.05
@@ -31,7 +31,7 @@ export const crisisLines = [
   },
   {
     "name": "GBV Command Centre",
-    "what": "Violence at home. 24 hours. Free.",
+    "what": "Violence at home.",
     "number": "0800 428 428",
     "href": "tel:0800428428",
     "age": 1,
@@ -56,7 +56,7 @@ export const crisisLines = [
 export const extraCrisisLines = [
   {
     "name": "GBV Command Centre",
-    "what": "Violence at home. 24 hours. Free.",
+    "what": "Violence at home.",
     "number": "0800 428 428",
     "href": "tel:0800428428",
     "age": 1,
@@ -64,4 +64,11 @@ export const extraCrisisLines = [
     "insertAt": 4
   }
 ] as const;
+/** Provenance-carrying label corrections (href -> fields), so the in-app A8 screen shows the SAME words as the card. */
+export const labelOverrides: Record<string, { name?: string; what?: string }> = {
+  "tel:0800456789": {
+    "name": "Cipla Mental Health Helpline (via SADAG)",
+    "what": "Talk. Mental health support."
+  }
+};
 export const crisisCheckedDate = "4 September 2026";

@@ -1,4 +1,4 @@
-# SESSION_STATE — updated 22 Sep 2026 (submission pack written; CI 40 Tier-1 + 63 e2e green; NOT deployed)
+# SESSION_STATE — updated 22 Sep 2026 (crisis label corrected; three operator addenda in progress: label → languages → M → R → X)
 
 ## What works (with evidence)
 
@@ -39,6 +39,10 @@ Operator answered Q1–Q5 on 22 Sep (`config/gbv.v0.json`). Lexicon v1 (3 GBV ca
 ## Honest limits of "green"
 
 Mechanism proven, clinical content not: lexicon, tiers, 120 s timeout are ⟦CLINICIAN-UNSIGNED⟧. Six crisis numbers still unverified (§12.4). Roster demo-seeded. Broadcast is DB state + dashboard, not a queue worker yet. No MFA on expert role yet (M3). Not load-tested.
+
+## §12.4 re-dial list (as of L20)
+
+All **seven** card numbers still need a human re-dial. **10111 and 10177 have no primary-source verification on file at all.** `0800 456 789` is now labelled "Cipla Mental Health Helpline (via SADAG)" — confirm **hours and cost by voice**. GBV Command Centre: number verified by the operator at the Department of Justice page (18 Sep) — confirm **hours and cost by voice**. SADAG Suicide Crisis Line, SADAG WhatsApp, LifeLine: dial.
 
 ## Waiting on the operator
 

@@ -1,4 +1,4 @@
-# SESSION_STATE — updated 22 Sep 2026 (UI = converted mock-up; onboarding real; GBV G1–G5 built; CI 22 Tier-1 + 51 e2e green)
+# SESSION_STATE — updated 22 Sep 2026 (UI = converted mock-up; onboarding, check-in, privacy centre, GBV real; CI 28 Tier-1 + 56 e2e green)
 
 ## What works (with evidence)
 
@@ -19,6 +19,10 @@
 ## Onboarding is real (L14)
 
 A0→A1→A2→A2b→handle→codes→A3→home saves an account, 7 consent records (wording read from the mock-up, versioned), avatar recipe. Withdrawal propagates (check-in refuses live). NOT yet: S1/S2 toggles, s23/s24, optional recovery e-mail, expert sign-up path, check-in overlay wiring → M2 still open.
+
+## Check-in + privacy centre — BUILT (L17)
+
+Mood tap saved (encrypted, consent-gated; `heavy` → content-free ticket, unsigned config). S2 switches = consent records, hydrate from server. Download / Delete / Log out wired through converter ACTION SEAMS. s23 export; s24 = request → 30-day grace (design's words; `retention.v0.json` LEGAL-UNSIGNED) → eligibility-checked purge. "Nobody was notified" dropped → ordinary heavy words now reach the distress queue. **Fixed a real bug: `Referrer-Policy: no-referrer` broke every form sign-in (Origin: null vs SvelteKit CSRF).** M2 NOT closed: no recovery-code SCREEN, no recovery e-mail, no expert sign-up path, no s24 correction.
 
 ## GBV addendum — BUILT (L15–L16)
 

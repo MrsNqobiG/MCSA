@@ -70,6 +70,11 @@ jobs:
         run: |
           npx playwright install --with-deps chromium > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
           npx playwright test --reporter=list 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
+      - name: collect e2e failure context
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci-out/e2e-context"
+          find test-results -name 'error-context.md' 2>/dev/null | while read -r f; do cp "$f" "$RUNNER_TEMP/ci-out/e2e-context/$(basename "$(dirname "$f")").md"; done || true
 
       - name: publish results to ci-results branch
         if: always() && github.event_name == 'push'

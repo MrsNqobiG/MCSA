@@ -115,7 +115,9 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   await page.fill('input[name="handle"]', handle);
   await page.fill('input[name="passphrase"]', 'correct horse battery');
   await page.locator('form button').click();
-  await page.waitForURL(/screen=home/);
+  await page.waitForLoadState('load');
+  // if sign-in did not land, say what the page says instead of timing out silently
+  expect(page.url(), `sign-in stayed on ${page.url()} — page says: ${(await page.locator('body').innerText()).slice(0, 300)}`).toMatch(/screen=home/);
   const me = (await call(page, '/api/me')).json;
   expect(me.signedIn).toBe(true);
   expect(me.deletionRequestedAt).not.toBeNull();

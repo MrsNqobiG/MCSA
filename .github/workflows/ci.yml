@@ -53,6 +53,9 @@ jobs:
       - id: provision
         continue-on-error: true
         run: npm run provision:db 2>&1 | tee "$RUNNER_TEMP/ci-out/03-provision.log"
+      - id: seed
+        continue-on-error: true
+        run: (node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs) 2>&1 | tee "$RUNNER_TEMP/ci-out/03b-seed.log"
       - id: build
         continue-on-error: true
         run: npm run build 2>&1 | tee "$RUNNER_TEMP/ci-out/04-build.log"
@@ -80,6 +83,7 @@ jobs:
             echo "install:   ${{ steps.install.outcome }}"
             echo "migrate:   ${{ steps.migrate.outcome }}"
             echo "provision: ${{ steps.provision.outcome }}"
+            echo "seed:      ${{ steps.seed.outcome }}"
             echo "build:     ${{ steps.build.outcome }}"
             echo "audits:    ${{ steps.audits.outcome }}"
             echo "tier1:     ${{ steps.tier1.outcome }}"
@@ -96,6 +100,6 @@ jobs:
       - name: gate
         if: always()
         run: |
-          for o in "${{ steps.install.outcome }}" "${{ steps.migrate.outcome }}" "${{ steps.provision.outcome }}" "${{ steps.build.outcome }}" "${{ steps.audits.outcome }}" "${{ steps.tier1.outcome }}" "${{ steps.e2e.outcome }}"; do
+          for o in "${{ steps.install.outcome }}" "${{ steps.migrate.outcome }}" "${{ steps.provision.outcome }}" "${{ steps.seed.outcome }}" "${{ steps.build.outcome }}" "${{ steps.audits.outcome }}" "${{ steps.tier1.outcome }}" "${{ steps.e2e.outcome }}"; do
             [ "$o" = "success" ] || { echo "a step did not succeed: $o"; exit 1; }
           done

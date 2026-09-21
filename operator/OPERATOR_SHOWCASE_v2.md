@@ -1,4 +1,5 @@
-OPERATOR: Showcase addendum — extraction, monitoring, optimisation · v2 · 21 Sept 2026
+OPERATOR: Showcase addendum — extraction, monitoring, optimisation · v2.2 · 21 Sept 2026
+(v2.2: ordering now names the crisis-label fix and the language addendum. v2.1: published contact numbers are never auto-accepted — confidence routing applies to non-contact fields only; one note on the digit-pattern grep)
 
 Operator message, precedence 1 under CLAUDE.md §1. Supersedes `operator/OPERATOR_SHOWCASE_v1.md` in full — v1 is superseded, not amended; work from this file. Adds scope. Weakens no [LOCKED] item — if anything here appears to, STOP (§12.5).
 
@@ -14,7 +15,7 @@ The sentence these must earn: **the model watches the system and the public reco
 ## Ordering and cut list
 Nothing starts until CI is green and M0/M1 DoD are closed (L7/L8 remain open; L9 verified the card in a browser but not the suites). `operator/OPERATOR_GBV_v1.md` also awaits a go-ahead; if both are live, GBV runs first.
 
-Then: **X → M → R.** If time runs short, cut in reverse: R first (it ships as a designed-and-simulated component with its report, which is still submittable), then M4–M5, then X5. Never cut X4 or M3 — the measurement and the boundary audit are what make the claims sayable. None of these blocks touches `src/lib/server/triage.ts`, `tools/gen-crisis-card.mjs`, `/crisis`, `/help` or `/expert`.
+Full sequence across all addenda: **`OPERATOR_CRISIS_LABEL_v1` (immediately, it is an M1 fix) → GBV → `OPERATOR_LANGUAGES` G2–G5 → X → M → R.** The crisis-label fix is the one thing permitted to touch `tools/gen-crisis-card.mjs`. Within this file: **X → M → R.** If time runs short, cut in reverse: R first (it ships as a designed-and-simulated component with its report, which is still submittable), then M4–M5, then X5. Never cut X4 or M3 — the measurement and the boundary audit are what make the claims sayable. None of these blocks touches `src/lib/server/triage.ts`, `tools/gen-crisis-card.mjs`, `/crisis`, `/help` or `/expert`.
 
 ## Hard boundaries [LOCKED for this addendum]
 1. No model, at any point, reads user-generated content, check-ins, tickets, DMs or clinical plaintext. Extraction reads public organisational sources only. Monitoring reads metadata, timings, counts and audit-log rows — never the content they refer to. Roster optimisation reads expert availability and operational timings only.
@@ -41,15 +42,19 @@ Cascade, cheapest first: deterministic parsing handles what it can (phone patter
 A minimal ops view, or a generated CSV round-trip if that is faster, where a person marks each record dialled, correct, corrected or dead, with initials and timestamp. Nothing reaches the public directory without it, except records auto-accepted under X4 — and those carry that status visibly.
 
 **X4 — Confidence routing, with the experiment that justifies it.**
-Records above a confidence threshold are auto-accepted; the rest are routed to a human. The threshold is chosen from data, not picked: run a calibration pass first, in which a human verifies **every** record including the high-confidence ones, and report the observed error rate at each confidence band. Choose the threshold against a stated error budget, then report what the routing saves.
+One rule sits above the routing: **a phone number is published only after a human has dialled it.** The Build Plan's verified core promises every number dialled, and a wrong un-dialled number in a help directory costs a man airtime and trust at the exact moment he spent both. So confidence routing applies to the non-contact fields — hours, languages, cost, province, walk-in — and to prioritising which records humans process first; it never substitutes for the dial.
 
-The deliverable is `docs/demo/extraction-routing.md`: records auto-accepted versus routed, human minutes spent under routing versus full verification, the error rate inside the auto-accepted band measured on a random sample, and the threshold with the reasoning behind it. Claiming "accuracy held while effort fell" without that sample is a fabrication — if the sample is too small to say anything, say that instead.
+Within that rule: non-contact fields above a confidence threshold are auto-accepted; the rest are routed to a human. The threshold is chosen from data, not picked: run a calibration pass first, in which a human verifies **every** field including the high-confidence ones, and report the observed error rate at each confidence band. Choose the threshold against a stated error budget, then report what the routing saves.
+
+The deliverable is `docs/demo/extraction-routing.md`: fields auto-accepted versus routed, human minutes spent under routing versus full verification, the error rate inside the auto-accepted band measured on a random sample, and the threshold with the reasoning behind it. Claiming "accuracy held while effort fell" without that sample is a fabrication — if the sample is too small to say anything, say that instead.
 
 **X5 — Accuracy measurement.**
 `scripts/audit/extraction-accuracy.mjs`, runnable standalone and in CI, producing `docs/demo/extraction-accuracy.md`: per field, records extracted, correct, wrong, missing; overall precision; cost per verified record; and separately the count of numbers extracted correctly whose line was dead anyway. That last column stays in the report — it is the evidence that extraction accuracy and real-world accuracy are different things, which is the argument for the human loop.
 
 **X6 — Directory read path.**
-Serve verified records with visible verified-on dates, and an explicit unverified or auto-accepted state for anything not dialled by a person. Tier-2 smoke test plus axe.
+Serve records with visible verified-on dates. Numbers appear only on dialled records; a record whose number is not yet dialled renders without a callable number, with its state explicit. Auto-accepted non-contact fields carry their state visibly. Tier-2 smoke test plus axe.
+
+Note on the §6 digit grep: extraction output under `docs/extracted/directory/` is tool-generated data with provenance, the same convention as `docs/extracted/crisis-lines.json` — the "digits that look like phone numbers" check in the loop protocol applies to hand-written source and copy, not to these outputs. Never hand-edit an extracted file; corrections go through X3 so they carry verified-by.
 
 ## Block M — anomaly detection on our own infrastructure
 
@@ -97,7 +102,7 @@ Every block appends to `BUILD_LEDGER.md` in the existing L-format and updates `S
 ## Open questions for the operator (raise at X0, M1 and R1)
 - Q1: Budget and approval for an extraction service, or deterministic-only?
 - Q2: How many directory entries for the submission — a small, fully dialled set with a measured table, or a larger partly-verified one?
-- Q3: What error rate is acceptable inside the auto-accepted band, and who decides it?
+- Q3: What error rate is acceptable inside the auto-accepted band for non-contact fields, and who decides it?
 - Q4: Who dials, and by when?
 - Q5: Is abuse-pattern detection in scope, or infrastructure and audit only?
 - Q6: Real expert availability for the roster model, or synthetic throughout?

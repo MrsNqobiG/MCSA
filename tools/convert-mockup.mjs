@@ -1,0 +1,187 @@
+#!/usr/bin/env node
+/**
+ * convert-mockup.mjs — turn the design mock-up INTO the app's UI, mechanically.
+ *
+ * The operator's direction (21 Sep): "the mock-up is exactly the UI I want". CLAUDE.md
+ * [LOCKED] still forbids shipping the mock-up's runtime (React + Babel + the design-canvas
+ * runtime, 5 MB). This converter satisfies both: it transpiles the mock-up's own markup
+ * and carries its logic script across verbatim, so nothing is retyped and nothing of the
+ * design tool ships.
+ *
+ *   template markup (inside the phone frame)  ->  src/lib/mockup/Phone.svelte
+ *       <sc-if value="{{ e }}">      -> {#if e}
+ *       <sc-for list="{{ e }}" as=n> -> {#each e as n}
+ *       sc-camel-on-click="{{ h }}"  -> onclick={h}      (on-change -> oninput)
+ *       sc-camel-view-box            -> viewBox           (any sc-camel-x-y -> xY)
+ *       {{ a.b }}                    -> {v.a.b}           (loop variables stay bare)
+ *       hint-* attributes            -> dropped (design-tool placeholders)
+ *   logic <script type="text/x-dc">  ->  src/lib/mockup/logic.js   (verbatim + 3 seams)
+ *
+ * Bindings in the mock-up are only `name` or `name.field` — there are no expressions in
+ * the templates — which is what makes a mechanical conversion safe. The converter
+ * hard-fails on anything outside that grammar rather than guessing.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
+const SRC = path.join(ROOT, 'docs', 'MCSA_App_-_Offline.html');
+const OUT = path.join(ROOT, 'src', 'lib', 'mockup');
+const fail = (m) => { console.error(`CONVERT FAILED: ${m}`); process.exit(1); };
+
+// ---------- load template ----------
+const fileLines = fs.readFileSync(SRC, 'utf8').split(/\r?\n/);
+const tIdx = fileLines.findIndex((l) => l.includes('<script type="__bundler/template">'));
+if (tIdx < 0) fail('template script tag not found');
+let template = JSON.parse(fileLines[tIdx + 1]);
+
+// Assets written directly in the markup carry the bundler's UUIDs; the bundle ships the
+// uuid -> path table. Resolve them to the same site-absolute paths the logic's R() uses.
+const rIdx = fileLines.findIndex((l) => l.includes('<script type="__bundler/ext_resources">'));
+if (rIdx < 0) fail('ext_resources table not found');
+let uuidHits = 0;
+for (const { id, uuid } of JSON.parse(fileLines[rIdx + 1])) {
+  if (!/^avatars\//.test(id)) continue; // only first-party art; never the bundled JS libraries
+  const before = template.length;
+  template = template.split(uuid).join('/' + id);
+  if (template.length !== before) uuidHits++;
+}
+
+// ---------- phone-frame markup ----------
+const xs = template.indexOf('<x-import');
+const xe = template.indexOf('>', xs);
+const xc = template.lastIndexOf('</x-import>');
+if (xs < 0 || xc < 0) fail('phone frame <x-import> not found');
+const markup = template.slice(xe + 1, xc);
+
+const BINDING = /\{\{\s*([^}]*?)\s*\}\}/g;
+const IDENT_PATH = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/;
+const scope = []; // loop variable names currently in scope
+
+function expr(raw) {
+  const e = raw.trim();
+  if (/^(true|false|null|-?\d+(\.\d+)?)$/.test(e)) return e;
+  if (!IDENT_PATH.test(e)) fail(`binding outside the name/name.field grammar: {{ ${e} }}`);
+  const root = e.split('.')[0];
+  return scope.includes(root) ? e : `v.${e}`;
+}
+const escText = (s) => s.replace(/[{}]/g, (c) => `{'${c}'}`);
+function convertText(s) {
+  let out = '', last = 0, m;
+  BINDING.lastIndex = 0;
+  while ((m = BINDING.exec(s)) !== null) {
+    out += escText(s.slice(last, m.index)) + `{${expr(m[1])}}`;
+    last = m.index + m[0].length;
+  }
+  return out + escText(s.slice(last));
+}
+const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+
+function convertAttrs(attrStr) {
+  const out = [];
+  const re = /([^\s=]+)(?:\s*=\s*"([^"]*)")?/g;
+  let m;
+  while ((m = re.exec(attrStr)) !== null) {
+    let [, name, value] = m;
+    if (name === '/') continue;
+    if (name.startsWith('hint-')) continue;
+    if (name.startsWith('sc-camel-')) {
+      name = camel(name.slice('sc-camel-'.length));
+      if (name === 'onClick') name = 'onclick';
+      else if (name === 'onChange') name = 'oninput'; // React onChange fires per keystroke
+      else if (/^on[A-Z]/.test(name)) name = name.toLowerCase();
+    }
+    if (value === undefined) { out.push(name); continue; }
+    const whole = value.match(/^\s*\{\{\s*([^}]*?)\s*\}\}\s*$/);
+    // handler name survives as data-action so audits can find e.g. the help control on any screen
+    if (whole && name === 'onclick') out.push(`data-action="${whole[1].trim()}"`);
+    if (whole) out.push(`${name}={${expr(whole[1])}}`);
+    else out.push(`${name}="${convertText(value).replace(/"/g, '&quot;')}"`);
+  }
+  return out.length ? ' ' + out.join(' ') : '';
+}
+
+let svelte = '';
+const counts = { if: 0, each: 0, click: 0, bindings: (markup.match(BINDING) || []).length, screens: 0 };
+const tokenRe = /<!--[\s\S]*?-->|<\/([A-Za-z][\w-]*)\s*>|<([A-Za-z][\w-]*)((?:\s+[^\s=>\/]+(?:\s*=\s*"[^"]*")?)*)\s*(\/?)>/g;
+let pos = 0, tk;
+const forStack = [];
+while ((tk = tokenRe.exec(markup)) !== null) {
+  svelte += convertText(markup.slice(pos, tk.index));
+  pos = tk.index + tk[0].length;
+  if (tk[0].startsWith('<!--')) continue; // design comments dropped
+  const [, closeTag, openTag, attrs, selfClose] = tk;
+  if (closeTag) {
+    if (closeTag === 'sc-if') svelte += '{/if}';
+    else if (closeTag === 'sc-for') { svelte += '{/each}'; scope.splice(scope.lastIndexOf(forStack.pop()), 1); }
+    else svelte += `</${closeTag}>`;
+    continue;
+  }
+  if (openTag === 'sc-if') {
+    const v = attrs.match(/value="\{\{\s*([^}]*?)\s*\}\}"/);
+    if (!v) fail(`<sc-if> without a value binding: ${attrs}`);
+    svelte += `{#if ${expr(v[1])}}`;
+    counts.if++;
+  } else if (openTag === 'sc-for') {
+    const l = attrs.match(/list="\{\{\s*([^}]*?)\s*\}\}"/);
+    const a = attrs.match(/\bas="([A-Za-z_$][\w$]*)"/);
+    if (!l || !a) fail(`<sc-for> without list/as: ${attrs}`);
+    svelte += `{#each ${expr(l[1])} as ${a[1]}}`; // list resolved BEFORE the loop var enters scope
+    scope.push(a[1]);
+    forStack.push(a[1]);
+    counts.each++;
+  } else {
+    if (/data-screen-label=/.test(attrs)) counts.screens++;
+    if (/sc-camel-on-click=/.test(attrs)) counts.click++;
+    svelte += `<${openTag}${convertAttrs(attrs)}${selfClose ? ' /' : ''}>`;
+  }
+}
+svelte += convertText(markup.slice(pos));
+if (forStack.length) fail('unbalanced <sc-for>');
+if (counts.screens !== 40) fail(`expected 40 labelled screens inside the phone frame, found ${counts.screens}`);
+if (/\{\{|sc-camel-|<sc-|hint-/.test(svelte)) fail('unconverted design-tool syntax survived');
+
+// ---------- logic script ----------
+const ls = template.lastIndexOf('<script type="text/x-dc"');
+const le = template.indexOf('>', ls);
+let logic = template.slice(le + 1, template.indexOf('</script>', le));
+const rDef = /const R = p => \{[^\n]*\};\n/;
+if (!rDef.test(logic)) fail('resource resolver R not found in logic script');
+// seam 1: assets resolve to site-absolute paths instead of the bundler's blob map
+logic = logic.replace(rDef, "const R = p => '/' + p;\n");
+if (!/class Component extends DCLogic/.test(logic)) fail('class Component extends DCLogic not found');
+
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+
+fs.writeFileSync(
+  path.join(OUT, 'logic.js'),
+  `// GENERATED by tools/convert-mockup.mjs from docs/MCSA_App_-_Offline.html — do not edit.
+// The mock-up's logic script, verbatim, with three seams: (1) asset paths are site-absolute,
+// (2) DCLogic is the local shim, (3) the class is exported. Real backend wiring happens in
+// src/lib/mockup/wire.js by overriding handlers — never by editing this file.
+// @ts-nocheck
+import { DCLogic } from '../mockup-runtime/dclogic.js';
+${logic}
+export { Component, INDEX };
+`
+);
+
+fs.writeFileSync(
+  path.join(OUT, 'Phone.svelte'),
+  `<!-- GENERATED by tools/convert-mockup.mjs from docs/MCSA_App_-_Offline.html — do not edit.
+     The mock-up's own markup, transpiled: layout, inline styles and copy are the design's. -->
+<script>
+  /** @type {{ v: any }} */
+  let { v } = $props();
+</script>
+
+${svelte.trim()}
+`
+);
+
+fs.writeFileSync(
+  path.join(OUT, 'conversion-report.json'),
+  JSON.stringify({ source: 'docs/MCSA_App_-_Offline.html', ...counts, markupBytes: markup.length, logicBytes: logic.length }, null, 2) + '\n'
+);
+console.log(`OK: ${counts.screens} screens, ${counts.if} if-blocks, ${counts.each} each-blocks, ${counts.click} click handlers, ${counts.bindings} bindings -> src/lib/mockup/`);

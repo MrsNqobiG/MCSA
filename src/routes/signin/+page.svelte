@@ -1,10 +1,13 @@
 <script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
   let { form } = $props();
 </script>
 
 <svelte:head><title>Sign in</title></svelte:head>
 
-<div class="signin">
+<HelpLink />
+
+<div class="signin native">
   <h1>Sign in</h1>
   <p class="sub">Your handle is a pseudonym. No real name, no phone, no email required.</p>
   {#if form?.message}<p class="err">{form.message}</p>{/if}
@@ -16,6 +19,7 @@
 </div>
 
 <style>
+  .native { max-width: 480px; margin-inline: auto; padding: 16px; }
   .signin { display: flex; flex-direction: column; gap: 12px; padding-top: 6vh; }
   h1 { font-size: 24px; margin: 0; }
   .sub { color: var(--muted); margin: 0; font-size: 14px; }

@@ -13,7 +13,9 @@ const SHELL = `mcsa-shell-${version}`;
 const HELP = 'mcsa-help-v1'; // stable across releases; refreshed in the background
 const HELP_URL = '/help';
 
-const shellAssets = [...build, ...files];
+// Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
+const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/'))];
+const ART = 'mcsa-art-v1';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -31,7 +33,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       for (const key of await caches.keys()) {
-        if (key !== SHELL && key !== HELP) await caches.delete(key);
+        if (key !== SHELL && key !== HELP && key !== ART) await caches.delete(key);
       }
       await self.clients.claim();
     })()
@@ -63,6 +65,20 @@ self.addEventListener('fetch', (event) => {
           status: 503,
           headers: { 'content-type': 'text/plain' }
         });
+      })()
+    );
+    return;
+  }
+
+  // Avatar art: cache-first on demand — a face is downloaded once, ever.
+  if (url.pathname.startsWith('/avatars/')) {
+    event.respondWith(
+      (async () => {
+        const hit = await caches.match(event.request);
+        if (hit) return hit;
+        const res = await fetch(event.request);
+        if (res.ok) (await caches.open(ART)).put(event.request, res.clone());
+        return res;
       })()
     );
     return;

@@ -1,19 +1,20 @@
 import type { PageServerLoad } from './$types';
-import { LANG, type LangId } from '$lib/generated/lang';
+import { INDEX } from '$lib/mockup/logic.js';
 
 /**
- * A0 Landing. Language is chosen with plain links (?lang=…) and rendered on the
- * server, so the three-language switcher works with JavaScript disabled and costs
- * no client JS. No account, no personal data (NODE A1) — the choice is not stored.
+ * The app IS the converted mock-up. `?screen=` / `?overlay=` deep-link to any of its
+ * screens (used by the screen-parity and crisis-path audits, and handy for demos);
+ * values are validated against the mock-up's own INDEX, never trusted.
  */
-const IDS = Object.keys(LANG) as LangId[];
+const SCREEN_IDS = new Set((INDEX as [string, string, string][]).map(([, id]) => id));
+const OVERLAYS = new Set(['checkin', 'sticker']);
 
 export const load: PageServerLoad = ({ url }) => {
-  const asked = url.searchParams.get('lang');
-  const lang: LangId = IDS.includes(asked as LangId) ? (asked as LangId) : 'EN';
+  const s = url.searchParams.get('screen') ?? '';
+  const o = url.searchParams.get('overlay') ?? '';
   return {
-    lang,
-    t: LANG[lang],
-    langs: IDS.map((id) => ({ id, label: id, active: id === lang }))
+    startScreen: SCREEN_IDS.has(s) && !OVERLAYS.has(s) ? s : 'landing',
+    startOverlay: OVERLAYS.has(o) ? o : '',
+    dmUnlocked: url.searchParams.get('dm') !== 'locked'
   };
 };

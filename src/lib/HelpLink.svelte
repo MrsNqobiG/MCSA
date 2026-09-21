@@ -1,0 +1,21 @@
+<!-- Native (non-mock-up) pages carry their own always-on route to the numbers: a plain
+     link, server-rendered, works with JS disabled. The mock-up screens use the design's
+     own Help tab instead. -->
+<a class="help-link" href="/help" data-sveltekit-reload>I need help now</a>
+
+<style>
+  .help-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    margin: 10px 16px 0;
+    border: 1.5px solid var(--ink);
+    border-radius: 14px;
+    background: var(--white);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 15px;
+    text-decoration: none;
+  }
+</style>

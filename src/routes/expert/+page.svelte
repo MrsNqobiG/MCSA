@@ -1,4 +1,5 @@
 <script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
   // E4 Expert dashboard — M1 slice: Tier-1 claim view. Expert surfaces stay plain
   // (no kasi voice). Enhance-progressively: forms work without JS.
   let { data, form } = $props();
@@ -6,7 +7,9 @@
 
 <svelte:head><title>Expert dashboard</title></svelte:head>
 
-<div class="dash">
+<HelpLink />
+
+<div class="dash native">
   <h1>On-call queue</h1>
   <p class="demo">Demo data — prototype build. Roster is demo-configured.</p>
 
@@ -50,6 +53,7 @@
 </div>
 
 <style>
+  .native { max-width: 480px; margin-inline: auto; padding: 16px; }
   .dash { display: flex; flex-direction: column; gap: 12px; }
   h1 { font-size: 24px; margin: 0; }
   .demo { color: var(--line); font-size: 12px; border: 1px dashed var(--wash); border-radius: 10px; padding: 8px 10px; margin: 0; }

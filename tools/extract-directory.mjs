@@ -36,7 +36,7 @@ export function htmlToText(html) {
 }
 const snippet = (text, index, len) => text.slice(Math.max(0, index - 60), index + len + 60).replace(/\s+/g, ' ').trim().slice(0, 400);
 const digits = (s) => s.replace(/\D/g, '');
-const pretty = (d) => (d.length === 10 ? `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : d.startsWith('27') && d.length === 11 ? `+27 ${d.slice(2, 4)} ${d.slice(4, 7)} ${d.slice(7)}` : d);
+const pretty = (d) => (d.length === 10 ? (/^08[06]/.test(d) ? `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}` : `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`) : d.startsWith('27') && d.length === 11 ? `+27 ${d.slice(2, 4)} ${d.slice(4, 7)} ${d.slice(7)}` : d);
 const national = (d) => (d.startsWith('27') && d.length === 11 ? '0' + d.slice(2) : d);
 const nullField = { value: null, confidence: null, rule: null, raw: null };
 

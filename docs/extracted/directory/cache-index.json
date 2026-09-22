@@ -1,0 +1,17 @@
+{
+ "vimbo-health": {
+  "url": "https://www.vimbohealth.com/",
+  "sha256": "87ad2dd6bc5f24ea507571b53909b415712f737d9cd53e09aadf02cd3d74d2b4",
+  "fetchedAt": "2026-09-22T00:18:14.310Z"
+ },
+ "mens-foundation": {
+  "url": "https://puretradeafrica.com/2021/11/18/the-mens-foundation-of-south-africa/",
+  "sha256": "e4fc6740b7941444d5ba2ecf8b88376786546c1e70c4f728084fb1b4cfc05a2e",
+  "fetchedAt": "2026-09-22T00:18:17.612Z"
+ },
+ "ndoh": {
+  "url": "https://www.health.gov.za/",
+  "sha256": "72aa813f72b4e763235db86c6a9561e00114b948957f09f421aa1d0d4be2bd19",
+  "fetchedAt": "2026-09-22T00:18:18.124Z"
+ }
+}

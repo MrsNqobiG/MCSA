@@ -2,7 +2,7 @@
 
 **Method:** deterministic parsing only — no model, no external service, no per-run cost (`tools/extract-directory.mjs`, method `deterministic-v1`). No model reads user content, and no model output affects any decision about a person; this tool reads public organisation web pages and nothing else.
 
-**Sources:** 4 in `config/directory-sources.v0.json` — operator approval: **NOT YET GIVEN — nothing has been fetched**. Records extracted: 0. Field/number rows verified by a human: 0. Reproduce: `node scripts/audit/extraction-accuracy.mjs`.
+**Sources:** 4 in `config/directory-sources.v0.json` — operator approval: **approved by operator (MrsNqobiG), in session: "approved. use all four sources. go ahead and fetch" on 2026-09-22**. Records extracted: 3. Field/number rows verified by a human: 0. Reproduce: `node scripts/audit/extraction-accuracy.mjs`.
 
 > **n = 0.** No human has verified anything yet, so there is **no accuracy figure of any kind** — not an estimate, not an expectation. This report fills itself in from `docs/extracted/directory/verify.csv` once numbers are dialled and fields checked.
 
@@ -12,13 +12,13 @@
 
 | Field | Candidates extracted | Human-verified rows | Correct | Wrong | Missing (tool found nothing, human did) | Rightly empty |
 |---|---|---|---|---|---|---|
-| `province` | 0 | 0 | 0 | 0 | 0 | 0 |
+| `province` | 1 | 0 | 0 | 0 | 0 | 0 |
 | `languages` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `cost` | 0 | 0 | 0 | 0 | 0 | 0 |
-| `hours` | 0 | 0 | 0 | 0 | 0 | 0 |
+| `hours` | 1 | 0 | 0 | 0 | 0 | 0 |
 | `walkInOrReferral` | 0 | 0 | 0 | 0 | 0 | 0 |
-| `number:voice` | 0 | 0 | 0 | 0 | 0 | 0 |
-| `number:whatsapp` | 0 | 0 | 0 | 0 | 0 | 0 |
+| `number:voice` | 6 | 0 | 0 | 0 | 0 | 0 |
+| `number:whatsapp` | 1 | 0 | 0 | 0 | 0 | 0 |
 
 - **Precision (correct ÷ verified extracted values):** n = 0
 - **Coverage (values found ÷ values a human says exist):** n = 0

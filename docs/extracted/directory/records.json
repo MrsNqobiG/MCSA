@@ -1,0 +1,188 @@
+[
+ {
+  "id": "vimbo-health",
+  "organisation": "Vimbo Health",
+  "serviceType": "self-guided digital therapy (paid app)",
+  "pageTitle": "VIMBO - HOME",
+  "province": {
+   "value": null,
+   "confidence": null,
+   "rule": null,
+   "raw": null
+  },
+  "languages": {
+   "value": null,
+   "confidence": null,
+   "rule": null,
+   "raw": null
+  },
+  "cost": {
+   "value": null,
+   "confidence": null,
+   "rule": null,
+   "raw": null
+  },
+  "hours": {
+   "value": null,
+   "confidence": null,
+   "rule": null,
+   "raw": null
+  },
+  "walkInOrReferral": {
+   "value": null,
+   "confidence": null,
+   "rule": null,
+   "raw": null
+  },
+  "contactNumbers": [],
+  "sourceUrl": "https://www.vimbohealth.com/",
+  "sourceContentHash": "87ad2dd6bc5f24ea507571b53909b415712f737d9cd53e09aadf02cd3d74d2b4",
+  "extractedAt": "2026-09-22T00:18:14.310Z",
+  "extractionMethod": "deterministic-v1",
+  "status": "extracted"
+ },
+ {
+  "id": "mens-foundation",
+  "organisation": "The Men's Foundation of South Africa",
+  "serviceType": "men's-health NGO (awareness; not a clinical service)",
+  "pageTitle": "The Men&#039;s Foundation of South Africa - Pure Trade Africa",
+  "province": {
+   "value": null,
+   "confidence": null,
+   "rule": null,
+   "raw": null
+  },
+  "languages": {
+   "value": null,
+   "confidence": null,
+   "rule": null,
+   "raw": null
+  },
+  "cost": {
+   "value": null,
+   "confidence": null,
+   "rule": null,
+   "raw": null
+  },
+  "hours": {
+   "value": null,
+   "confidence": null,
+   "rule": null,
+   "raw": null
+  },
+  "walkInOrReferral": {
+   "value": null,
+   "confidence": null,
+   "rule": null,
+   "raw": null
+  },
+  "contactNumbers": [
+   {
+    "value": "031 818 0840",
+    "kind": "voice",
+    "confidence": 0.95,
+    "rule": "tel-link+text-pattern",
+    "raw": "href=\"tel:+27318180840\""
+   }
+  ],
+  "sourceUrl": "https://puretradeafrica.com/2021/11/18/the-mens-foundation-of-south-africa/",
+  "sourceContentHash": "e4fc6740b7941444d5ba2ecf8b88376786546c1e70c4f728084fb1b4cfc05a2e",
+  "extractedAt": "2026-09-22T00:18:17.612Z",
+  "extractionMethod": "deterministic-v1",
+  "status": "extracted"
+ },
+ {
+  "id": "ndoh",
+  "organisation": "National Department of Health",
+  "serviceType": "public health department",
+  "pageTitle": "National Department of Health &#8211; National Department of Health Website",
+  "province": {
+   "value": [
+    "Eastern Cape",
+    "Free State",
+    "Gauteng",
+    "Limpopo",
+    "Mpumalanga",
+    "North West",
+    "Northern Cape",
+    "Western Cape"
+   ],
+   "confidence": 0.2,
+   "rule": "several-provinces-named",
+   "raw": "cted Facebook X-twitter Whatsapp Provincial Health Links Eastern Cape Free State Gauteng KwaZulu Natal Limpopo Mpumalanga N"
+  },
+  "languages": {
+   "value": null,
+   "confidence": null,
+   "rule": null,
+   "raw": null
+  },
+  "cost": {
+   "value": null,
+   "confidence": null,
+   "rule": null,
+   "raw": null
+  },
+  "hours": {
+   "value": "24 hours",
+   "confidence": 0.4,
+   "rule": "24h-phrase",
+   "raw": "uberculosis National Health Insurance Primary Health Care 24-Hour clinics and CHCs Communicable Diseases Environmental Health"
+  },
+  "walkInOrReferral": {
+   "value": null,
+   "confidence": null,
+   "rule": null,
+   "raw": null
+  },
+  "contactNumbers": [
+   {
+    "value": "060 012 3456",
+    "kind": "whatsapp",
+    "confidence": 0.9,
+    "rule": "wa-link",
+    "raw": "href=\"https://wa.me/27600123456"
+   },
+   {
+    "value": "060 012 3456",
+    "kind": "voice",
+    "confidence": 0.6,
+    "rule": "text-pattern",
+    "raw": "Website NATIONAL HELPLINE: 0800 012 322 WHATSAPP NUMBER: 0600 123 456 info@health.gov.za Anti-Corruption Hotline: 0800 701 701"
+   },
+   {
+    "value": "0800 012 322",
+    "kind": "voice",
+    "confidence": 0.6,
+    "rule": "text-pattern",
+    "raw": "– National Department of Health Website NATIONAL HELPLINE: 0800 012 322 WHATSAPP NUMBER: 0600 123 456 info@health.gov.za Anti-Co"
+   },
+   {
+    "value": "0800 333 555",
+    "kind": "voice",
+    "confidence": 0.6,
+    "rule": "text-pattern",
+    "raw": "nformation Line: 0800 567 567 Children’s Cancer Helpline: 0800 333 555 National Health System Ethics Line: 0800 20 14 144 14 -->"
+   },
+   {
+    "value": "0800 567 567",
+    "kind": "voice",
+    "confidence": 0.6,
+    "rule": "text-pattern",
+    "raw": "DS Helpline: 0800 012 322 Mental Health Information Line: 0800 567 567 Children’s Cancer Helpline: 0800 333 555 National Health S"
+   },
+   {
+    "value": "0800 701 701",
+    "kind": "voice",
+    "confidence": 0.6,
+    "rule": "text-pattern",
+    "raw": "0600 123 456 info@health.gov.za Anti-Corruption Hotline: 0800 701 701 HOME ABOUT US Programmes Health Infrastructure and Faci"
+   }
+  ],
+  "sourceUrl": "https://www.health.gov.za/",
+  "sourceContentHash": "72aa813f72b4e763235db86c6a9561e00114b948957f09f421aa1d0d4be2bd19",
+  "extractedAt": "2026-09-22T00:18:18.124Z",
+  "extractionMethod": "deterministic-v1",
+  "status": "extracted"
+ }
+]

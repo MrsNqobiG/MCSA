@@ -1,0 +1,22 @@
+[
+ {
+  "id": "vimbo-health",
+  "event": "parsed_from_cache",
+  "detail": "fetched 2026-09-22T00:18:14.310Z"
+ },
+ {
+  "id": "october-health",
+  "event": "no_record",
+  "detail": "page unavailable and not cached — record absent, nothing guessed"
+ },
+ {
+  "id": "mens-foundation",
+  "event": "parsed_from_cache",
+  "detail": "fetched 2026-09-22T00:18:17.612Z"
+ },
+ {
+  "id": "ndoh",
+  "event": "parsed_from_cache",
+  "detail": "fetched 2026-09-22T00:18:18.124Z"
+ }
+]

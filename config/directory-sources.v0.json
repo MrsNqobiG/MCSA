@@ -1,13 +1,39 @@
 {
   "version": "v0",
-  "approved": false,
-  "approvedBy": null,
-  "approvedOn": null,
+  "approved": true,
+  "approvedBy": "operator (MrsNqobiG), in session: \"approved. use all four sources. go ahead and fetch\"",
+  "approvedOn": "2026-09-22",
   "note": "STOP POINT (showcase addendum v2.3, Block X): tools/extract-directory.mjs refuses to fetch anything while approved is false. Every URL below was copied from docs/ManCaveSA-Loop3-Existing-Solutions.md (its line is cited) — none was typed from memory or found by searching. The operator approves, removes or adds sources, then sets approved/approvedBy/approvedOn. CRISIS-TIER organisations (SADAG, LifeLine, police, ambulance, the GBV Command Centre) are deliberately NOT here: crisis entries are never published from extraction and never confidence-routed — they live on the crisis card, from docs/extracted/crisis-lines.json, after a human dial.",
   "sources": [
-    { "id": "vimbo-health", "organisation": "Vimbo Health", "serviceType": "self-guided digital therapy (paid app)", "url": "https://www.vimbohealth.com/", "citedIn": "docs/ManCaveSA-Loop3-Existing-Solutions.md:24" },
-    { "id": "october-health", "organisation": "October Health (formerly Panda)", "serviceType": "mental-health app (peer audio community, counsellor chat)", "url": "https://www.octoberhealth.com/", "citedIn": "docs/ManCaveSA-Loop3-Existing-Solutions.md:37" },
-    { "id": "mens-foundation", "organisation": "The Men's Foundation of South Africa", "serviceType": "men's-health NGO (awareness; not a clinical service)", "url": "https://puretradeafrica.com/2021/11/18/the-mens-foundation-of-south-africa/", "citedIn": "docs/ManCaveSA-Loop3-Existing-Solutions.md:70", "caution": "A third-party article ABOUT the organisation, not its own page. Contact details on it may be the publisher's. The operator may prefer to supply the organisation's own URL." },
-    { "id": "ndoh", "organisation": "National Department of Health", "serviceType": "public health department", "url": "https://www.health.gov.za/", "citedIn": "docs/ManCaveSA-Loop3-Existing-Solutions.md:51", "caution": "A department home page, not a service listing. Probably extracts little that helps a man." }
+    {
+      "id": "vimbo-health",
+      "organisation": "Vimbo Health",
+      "serviceType": "self-guided digital therapy (paid app)",
+      "url": "https://www.vimbohealth.com/",
+      "citedIn": "docs/ManCaveSA-Loop3-Existing-Solutions.md:24"
+    },
+    {
+      "id": "october-health",
+      "organisation": "October Health (formerly Panda)",
+      "serviceType": "mental-health app (peer audio community, counsellor chat)",
+      "url": "https://www.octoberhealth.com/",
+      "citedIn": "docs/ManCaveSA-Loop3-Existing-Solutions.md:37"
+    },
+    {
+      "id": "mens-foundation",
+      "organisation": "The Men's Foundation of South Africa",
+      "serviceType": "men's-health NGO (awareness; not a clinical service)",
+      "url": "https://puretradeafrica.com/2021/11/18/the-mens-foundation-of-south-africa/",
+      "citedIn": "docs/ManCaveSA-Loop3-Existing-Solutions.md:70",
+      "caution": "A third-party article ABOUT the organisation, not its own page. Contact details on it may be the publisher's. The operator may prefer to supply the organisation's own URL."
+    },
+    {
+      "id": "ndoh",
+      "organisation": "National Department of Health",
+      "serviceType": "public health department",
+      "url": "https://www.health.gov.za/",
+      "citedIn": "docs/ManCaveSA-Loop3-Existing-Solutions.md:51",
+      "caution": "A department home page, not a service listing. Probably extracts little that helps a man."
+    }
   ]
 }

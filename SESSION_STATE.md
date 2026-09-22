@@ -1,4 +1,4 @@
-# SESSION_STATE — updated 22 Sep 2026 (all three operator addenda BUILT: label → languages → M → R → X; three STOPs open: source list, error budget, language strings)
+# SESSION_STATE — updated 23 Sep 2026 (submission day: a11y loop closed, accessibility addendum v3.4 today-items built — A1 · E1 · E2 baseline+after · H1 · H2)
 
 ## What works (with evidence)
 
@@ -55,6 +55,7 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 
 ## Waiting on the operator
 
+00. **Accessibility addendum v3.4 — after submission (operator: "everything else runs after submission unless I say otherwise"):** A2–A6 (names from the i18n table — replaces the converter's English ARIA seam; headings; `lang`; image alt); Block C (focus/announce on screen change, states, forms, interruptible onboarding); Block D (D4 preference-never-reaches-server audit first; time-limit audit; field-keyed errors; JS-required report; help route on server errors); Block B (settings inventory → approval); Block F (voice prosthesis / dictation / build-time audio — every item CC-DECIDES + STOPs); Block G (G1 spelling-tolerant pre-sort → operator + clinician with measured numbers; G2 text-spacing test; G3 capitals; G4 on-device read-aloud; G6 sign-in); H3–H8 (live region for new tickets, claim scan-steps, accessible auth, justification presets → operator, dense staff views); E3–E8 (E4 gesture-regression audit is cheap; E6 sms:/USSD route → approval + clinician). The known a11y defect (`book`) closes when A24 is wired.
 0. **Three STOPs from the showcase/language addenda:**
    - **X source list** — approve/edit `config/directory-sources.v0.json` (4 candidates, all from `docs/ManCaveSA-Loop3-Existing-Solutions.md`; two carry cautions) and set `approved: true`, `approvedBy`, `approvedOn`. Then: `node tools/extract-directory.mjs && node tools/directory-verify.mjs export` → fill `docs/extracted/directory/verify.csv` while dialling → `node tools/directory-verify.mjs import && node scripts/audit/extraction-accuracy.mjs && npm run build`.
    - **X4 error budget (Q3)** — only decidable after the calibration dial; until then routing stays off and says so.
@@ -81,4 +82,4 @@ Nothing further is planned for the 23 Sep submission beyond reacting to the oper
 
 ## Ledger position
 
-`BUILD_LEDGER.md` through **L27**.
+`BUILD_LEDGER.md` through **L32**.

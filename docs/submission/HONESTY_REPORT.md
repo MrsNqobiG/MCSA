@@ -1,6 +1,6 @@
 # MCSA prototype — honesty report
 
-22 September 2026 · CLAUDE.md §13 · repo `github.com/MrsNqobiG/MCSA` (private) · evidence: `BUILD_LEDGER.md` L1–L30, CI results on the `ci-results` branch.
+22 September 2026 · CLAUDE.md §13 · repo `github.com/MrsNqobiG/MCSA` (private) · evidence: `BUILD_LEDGER.md` L1–L32, CI results on the `ci-results` branch.
 
 Every claim below is one of: **REAL** (runs against the real backend, tested), **STUBBED** (mechanism exists, value or piece missing), **FAKED-FOR-DEMO** (the design's seeded demo behaviour, labelled "DEMO DATA" on screen), **NOT BUILT**.
 
@@ -80,6 +80,8 @@ An operator decision on hosting in a South African region (the approved recommen
 5. Session handling and rate limits are single-process; nothing has been load-tested.
 6. `cookie <0.7.0` (low severity) arrives transitively through SvelteKit. Not exploitable here — cookie names are never built from user input — and the offered fix is a breaking downgrade, so it is recorded, not applied. Runtime dependencies (`pg`, `argon2`, `zod`): 0 advisories.
 7. Screenshot blocking is not available to a web app (PWA limitation).
+8. A new Tier-1 ticket on the expert's claim view is silent to a screen reader (no live region) and its list has no per-ticket structure or action names ("Claim", not "Claim ticket from 14:02") — a blind or switch-using expert would be slower to claim, and the 120-second fallback does not wait for them (addendum H3, H4, H7; after submission).
+9. Every icon-only control's accessible name is build-time English (the converter's ARIA seam), not from the i18n table — it does not translate, and a voice-control user must say the English word (addendum A2/E3; after submission).
 
 ## 9. Algorithms (operator showcase addendum v2.3) — what each does, what it measurably achieved, what it touched
 
@@ -96,6 +98,12 @@ Nothing in any block optimises engagement, retention, time-in-app or any behavio
 ## 9a. Accessibility — what was checked by machine, and what was found
 
 `tests/e2e/a11y.spec.ts` runs axe on **46 targets** (37 mock-up screens, the check-in and sticker overlays, the DM-locked variant, `/help`, `/signin`, `/recover`, `/expert`, `/directory`, the error page) at 320 px, and checks for horizontal overflow. First run (23 Sep, commit `2e7fc1d`): 46 of 46 fit 320 px; findings on every screen — no landmarks, 28 icon-only buttons with no accessible name, 8 scroll regions unreachable by keyboard, missing titles on two pages, and 16 colour-contrast failures inherited from the design's palette. Fixed the same day: landmarks on every page and the card; the converter now labels every icon-only button (a text-less button with no label fails the build); scroll regions are focusable; three tokens darkened by operator decision (above). Remaining known defects are listed in `config/a11y-known.v0.json` with a reason each — after the fixes: **45 of 46 targets clean, 1 listed** (the demo booking screen's two unavailable time slots, a hard-coded colour on an inert control; CI run 35794305173). **Not checked by any machine here:** large-font rendering, TalkBack, a real phone.
+
+**Scan steps, not taps (accessibility addendum v3.4, E1/E2 — 23 Sep).** The design target is a man who drives the phone with one switch: for him the unit is focus stops, not taps. `tests/e2e/scan-steps.spec.ts` counts, from every screen, the Tab presses until a help control has focus, then requires Enter to show the numbers. **Before** (commit `ba6405d`, CI run 35795947483): on the pre-fix build, **27 of 40 mock-up screens had no help control reachable by keyboard without first leaving the screen**; where one existed it took 1–71 Tabs (home 71, avatar 28, mod 22); every native and staff page: 1. **After** E1 (the help route is now the first focusable element on every screen, invisible until it has focus, then a full-width bar): **1 Tab on all 40 mock-up screens and every native and staff page** (0 on the two that already show the numbers) — CI run 35796379573, commit `38a9962`. Reported as measured; no number was set in advance. The per-screen tables are in ledger L31 (before) and L32 (after). The ≤3-tap rule and its test are unchanged; the hidden link is excluded from that count because a thumb cannot see it.
+
+The staff pages were audited **signed in** for the first time (H1): that immediately found the Tier-1 claim view overflowing a 320 px screen, now fixed, and its justification field had only a placeholder for a label, now a real label (H2). Neither page announces a new ticket to a screen reader yet (H3), and their lists have no per-ticket structure (H7) — both are listed below.
+
+In the addendum's own words, which this report adopts: the build *"conforms to the checks we can run, and was designed against a named access need"* — never "accessible". Nothing here is validated until a man who uses a switch, a screen reader or large text tries it.
 
 ## 10. Language coverage (operator language addendum v1.3)
 

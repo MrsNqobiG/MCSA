@@ -20,6 +20,7 @@ Have a second browser profile (or a private window) ready: it plays "another man
 ## 1 · The help path — 60 seconds. *Open with this; it is the point.*
 
 1. Landing → **I need help now**. One tap: the numbers.
+1b. Press **Tab** once, on any screen, then Enter. *"The help route is the first thing a switch or keyboard user reaches — one activation from anywhere. A thumb never sees it."*
 2. Open `/help` directly. Say: *"This page is 5.6 KB, has no JavaScript at all, and is cached the first time a man opens the app."*
 3. **Stop the server** (Ctrl-C). Reload `/help`. It still loads, every number tappable. *"No account, no data, no server."* Restart the server.
 4. Say the honest part: *"None of these seven numbers has been dialled by a person yet. That happens before any man sees this."* Point at the GBV row's empty ring and "Not yet checked by phone".

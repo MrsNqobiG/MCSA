@@ -62,7 +62,7 @@ test('the first Tab on every screen and page lands on the help link; it is hidde
     const before = await page.locator('.help-first').boundingBox();
     if (!before || (before.width > 1 && before.height > 1)) problems.push(`${t.name}: help link visible before focus`);
     await page.keyboard.press('Tab');
-    const focused = await page.evaluate(() => document.activeElement?.className ?? '');
+    const focused = await page.evaluate(() => (document.activeElement?.classList.contains('help-first') ? 'help-first' : document.activeElement?.className ?? ''));
     if (focused !== 'help-first') { problems.push(`${t.name}: first Tab landed on "${focused || 'nothing'}"`); continue; }
     const after = await page.locator('.help-first').boundingBox();
     if (!after || after.height < 44) problems.push(`${t.name}: help link not shown on focus`);

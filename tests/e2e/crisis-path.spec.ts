@@ -24,7 +24,8 @@ async function tapTowardHelp(page: Page): Promise<string | null> {
     ['goHelp', page.locator('[data-action="goHelp"]')],
     ['Help tab', page.locator('[data-action="tb.go"]', { hasText: /help/i })],
     ['goCrisis', page.locator('[data-action="goCrisis"]')],
-    ['help link', page.locator('a[href="/help"]:not(.help-first)')] // E1's hidden-until-focused link is not a thumb control: the locked tap measure ignores it,
+    // E1's hidden-until-focused link is not a thumb control: the locked tap measure ignores it
+    ['help link', page.locator('a[href="/help"]:not(.help-first)')],
     ['back', page.locator('[data-action="back"]')]
   ];
   for (const [name, loc] of candidates) {

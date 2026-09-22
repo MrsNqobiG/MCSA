@@ -169,6 +169,28 @@
 </noscript>
 
 <main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''}>
+  <!-- E1 (accessibility addendum v3.4, 23 Sep): the help route is the FIRST focusable element on
+       every screen — one Tab, one switch activation, from anywhere. Invisible until it has focus
+       (never display:none), then shown in the status-bar zone. A thumb user never sees it; the
+       design's own Help tab and the HELP badge stay the visible routes. -->
+  <a class="help-first" href="/help" data-sveltekit-reload>I need help now</a>
+  {#if v.showJoinPill && !del}
+    <!-- operator, 22 Sep: "add leave and join buttons for rooms". Leave is the design's own A18
+         button; this is the join half, on the room itself, in the HELP badge idiom. -->
+    <button class="join-pill" data-action="joinRoom" onclick={v.joinRoom} aria-label="Join this room">
+      <span>{v.joinPillLabel}</span>
+    </button>
+  {/if}
+
+  {#if v.showHelpBadge || del}
+    <!-- the design's own tab-bar HELP badge, for screens that lack any help route. The join/codes
+         panels sit on A2b (a badge screen) and are only HIDDEN while he is on the help screen —
+         recovery codes are never discarded by asking for help. -->
+    <button class="help-badge" data-action="goHelp" onclick={() => { del = null; v.goHelp(); }} aria-label="Help — talk to someone now">
+      <span>HELP</span>
+    </button>
+  {/if}
+
   <Phone {v} />
 
   {#if join && !codes && v.screenId === 'consent'}
@@ -247,25 +269,39 @@
     <div class="demo-chip" aria-label="This screen shows demo data">DEMO DATA</div>
   {/if}
 
-  {#if v.showJoinPill && !del}
-    <!-- operator, 22 Sep: "add leave and join buttons for rooms". Leave is the design's own A18
-         button; this is the join half, on the room itself, in the HELP badge idiom. -->
-    <button class="join-pill" data-action="joinRoom" onclick={v.joinRoom} aria-label="Join this room">
-      <span>{v.joinPillLabel}</span>
-    </button>
-  {/if}
-
-  {#if v.showHelpBadge || del}
-    <!-- the design's own tab-bar HELP badge, for screens that lack any help route. The join/codes
-         panels sit on A2b (a badge screen) and are only HIDDEN while he is on the help screen —
-         recovery codes are never discarded by asking for help. -->
-    <button class="help-badge" data-action="goHelp" onclick={() => { del = null; v.goHelp(); }} aria-label="Help — talk to someone now">
-      <span>HELP</span>
-    </button>
-  {/if}
 </main>
 
 <style>
+  /* DOM order is now scan order, not paint order (E1) — every absolutely positioned layer
+     states its own z-index: chip 1 < panels 2 < badge/pill 3 < focused help link 4. */
+  .help-first {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    z-index: 4;
+  }
+  .help-first:focus {
+    width: auto;
+    height: 48px;
+    right: 0;
+    padding: 0 16px;
+    clip-path: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ink);
+    color: var(--white);
+    font-weight: 700;
+    font-size: 15px;
+    text-decoration: none;
+    outline: 3px solid var(--white);
+    outline-offset: -5px;
+  }
   .phone {
     position: relative;
     width: 100%;
@@ -278,6 +314,7 @@
   .panel {
     position: absolute;
     inset: 0;
+    z-index: 2;
     background: var(--white);
     color: var(--ink);
     display: flex;
@@ -412,6 +449,7 @@
   /* 48px touch target (§9) around the mock-up's 20px badge; sits in the empty status-bar zone */
   .help-badge {
     position: absolute;
+    z-index: 3;
     top: 10px;
     right: 10px;
     width: 64px;
@@ -426,6 +464,7 @@
   }
   .join-pill {
     position: absolute;
+    z-index: 3;
     top: 10px;
     right: 10px;
     width: 64px;
@@ -466,6 +505,7 @@
   /* non-interactive label in the empty status-bar zone, mirroring the HELP badge */
   .demo-chip {
     position: absolute;
+    z-index: 1;
     top: 24px;
     left: 22px;
     height: 20px;

@@ -20,6 +20,8 @@ const isHelpControl = (page: Page) => page.evaluate(() => {
 async function measure(page: Page, t: Target): Promise<{ steps: number | 'unreachable'; shown: boolean }> {
   await page.goto(t.url);
   await page.waitForTimeout(150);
+  // the numbers are already on screen (A8, the card): zero steps — nothing to reach
+  if (await page.locator(NUMBERS).first().isVisible()) return { steps: 0, shown: true };
   for (let steps = 1; steps <= CAP; steps++) {
     await page.keyboard.press('Tab');
     if (await isHelpControl(page)) {

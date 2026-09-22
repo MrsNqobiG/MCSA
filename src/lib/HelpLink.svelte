@@ -1,7 +1,7 @@
 <!-- Native (non-mock-up) pages carry their own always-on route to the numbers: a plain
      link, server-rendered, works with JS disabled. The mock-up screens use the design's
      own Help tab instead. -->
-<a class="help-link" href="/help" data-sveltekit-reload>I need help now</a>
+<nav aria-label="Help now"><a class="help-link" href="/help" data-sveltekit-reload>I need help now</a></nav>
 
 <style>
   .help-link {

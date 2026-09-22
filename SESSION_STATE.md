@@ -1,4 +1,4 @@
-# SESSION_STATE — updated 22 Sep 2026 (crisis label corrected; three operator addenda in progress: label → languages → M → R → X)
+# SESSION_STATE — updated 22 Sep 2026 (all three operator addenda BUILT: label → languages → M → R → X; three STOPs open: source list, error budget, language strings)
 
 ## What works (with evidence)
 
@@ -8,6 +8,15 @@
   - Playwright 9/9 on the production build, offline leg RAN and passed.
 - Local: production build works; crisis path browser-verified; card survives a killed server.
 - - **How to read CI:** `git fetch -f origin ci-results:refs/remotes/origin/ci-results && git show origin/ci-results:SUMMARY.txt` (per-step logs sit beside it). No gh CLI / browser login needed.
+
+## Showcase addenda — BUILT (L20–L27), commits 9a9ce89 → b3a34d0
+
+- **Label fix (L20):** card + in-app A8 say "Cipla Mental Health Helpline (via SADAG)"; override file may touch only `name`/`what` — generator fails otherwise (audit `crisis-override`).
+- **Languages (L21–L22):** five locales on crisis surfaces; Setswana/Afrikaans have 0 strings → shown "· EN" and flagged incomplete; unreviewed crisis strings carry `*` + card footnote. Audit `i18n-coverage`.
+- **Block M (L23–L24):** migration 0011, `mcsa_mon_role` with column-level grants, 10 rule/control-chart detectors, `monitor-boundary` audit, fault injection in CI on a disposable DB. `docs/demo/monitoring-report.md`: 6 of 6 faults detected (a count), 1 of 48 spurious (claim-latency drift). CI 7291c7d: Tier-1 44/44, e2e 70/70.
+- **Block R (L25):** `node tools/roster-sim.mjs` — synthetic, deterministic, inert (no DB). 243.7 → 221.0 s expected time-to-human; worse for English-speaking men and in 61 of 168 slots — reported, not tuned away. `docs/demo/roster-proposed.json` "PROPOSED — not loaded".
+- **Block X (L26–L27):** deterministic extractor gated on `config/directory-sources.v0.json` `approved` (currently false → exits 3, fetches nothing); CSV loop `tools/directory-verify.mjs export|import`; audit `extraction-accuracy`; `/directory` page. **n = 0 everywhere.**
+- Honesty report §9 (algorithms, verbatim boundary line) + §10 (language table); demo script 5b.
 
 ## The UI is the mock-up itself (operator direction, 21 Sep)
 
@@ -46,6 +55,11 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 
 ## Waiting on the operator
 
+0. **Three STOPs from the showcase/language addenda:**
+   - **X source list** — approve/edit `config/directory-sources.v0.json` (4 candidates, all from `docs/ManCaveSA-Loop3-Existing-Solutions.md`; two carry cautions) and set `approved: true`, `approvedBy`, `approvedOn`. Then: `node tools/extract-directory.mjs && node tools/directory-verify.mjs export` → fill `docs/extracted/directory/verify.csv` while dialling → `node tools/directory-verify.mjs import && node scripts/audit/extraction-accuracy.mjs && npm run build`.
+   - **X4 error budget (Q3)** — only decidable after the calibration dial; until then routing stays off and says so.
+   - **Language strings** — Setswana and Afrikaans into `config/i18n/supplied/<language>.json` (min `need` + `help` each; see `config/i18n/supplied/README.md`).
+
 1. **§12.4 — a human dials the six crisis numbers.** Submission is 23 Sep.
 2. **Re-dial list is now 7 numbers** (GBV row added). Two card numbers appear in no project doc — see `docs/gbv/G0-reconcile.md` §3.
 2a. Three GBV decisions in ledger L16 (consent-gated pre-sort; "Nobody was notified" vs NODE A6; report control).
@@ -53,16 +67,18 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 3. Avatar art at ~96 px WebP (landing now downloads ~1 MB of avatar PNGs on first visit) (~3–5 KB each) — the supplied PNGs total ~500 KB, too heavy for the landing on prepaid data; no image tooling in the approved deps.
 4. The three missing docs (§1a).
 
-## Next build work — M2 Identity & consent
+## Next build work
 
-Sign-up with 5 one-time recovery codes (+ optional opt-in email), A1 role fork, A2/A2b consent from extracted copy with consent records + withdrawal propagation, A3 avatar builder, S1/S2 privacy centre, s23/s24 endpoints, real rate limiter, `consent-gate` + `popia-endpoints` audits. Tier-1: consent capture/withdrawal, auth/session rotation, s23/s24 — test-first.
+Nothing further is planned for the 23 Sep submission beyond reacting to the operator's three STOP answers and the re-dial. Candidates after that, in constitution order: wire the design's directory screen to `/directory` data; the report control (M6); E1–E5 expert onboarding; `a11y` and `screen-parity` audit scripts.
 
 ## Tooling notes for the next session
 
 - Machine RAM is tight (7.6 GB, often <0.5 GB free): build with `NODE_OPTIONS=--max-old-space-size=768`; if Rolldown panics on allocation, free RAM and retry — it is not a code bug.
 - Preview: `.claude/launch.json` here defines `mcsa-prod` (node build + `--env-file=.env`) and `mcsa-dev`.
 - PDFs: no poppler; embedded JPEGs can be pulled straight from the PDF streams (DCTDecode).
+- `/directory` sends `cache-control: max-age=3600` — after a rebuild, reload the preview with a query string or the browser shows the old page.
+- Bash heredocs with quotes/backticks fail on this shell; write patch scripts to the scratchpad with the Write tool and run them with node.
 
 ## Ledger position
 
-`BUILD_LEDGER.md` through **L11**.
+`BUILD_LEDGER.md` through **L27**.

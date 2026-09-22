@@ -54,6 +54,10 @@ Have a second browser profile (or a private window) ready: it plays "another man
 4. As A, in the composer, type *"I think he hits my sister and I don't know what to do"*. A plain card appears: *your post is going up either way; if things are hard at home you can talk to someone now.* No "flagged", no tier, no alarm — and the post is never blocked.
 5. Sign in as **Mod_demo** → `/review`. It asks **why** before it opens (that reason is logged). The post is there, with the words it matched. *"A word list sorted it; a person decides. This queue cannot hide or remove anything — there is no such button on it."* If an own-behaviour item is present, point at the **LEGAL-OPEN** banner: *"The law on reporting here isn't settled, so the reviewer is told to offer help only and escalate. We don't pretend to know."*
 
+## 5b · The showcase — 60 seconds. *Only measured figures; say "synthetic" every time it applies.*
+
+Open `docs/demo/monitoring-report.md`. *"We monitor our own infrastructure with rules and control charts — not machine learning — on a database credential that cannot read a single word a man wrote. In a fault-injection run on synthetic traffic, 6 of 6 injected faults were caught. Six is a count, not a rate."* Then `docs/demo/roster-optimisation.md`: *"A roster heuristic on invented experts and invented arrivals: about 23 seconds faster on average, and we print where it does worse — it is worse for English-speaking men in that synthetic mix, and it leaves more quiet hours bare. That trade-off is a human decision, so the output is a proposal nothing loads."* Then `/directory`: *"Empty, on purpose. A number appears here only after a person has dialled it. Nobody has yet."*
+
 ## 6 · Close — 30 seconds
 
 Show `docs/submission/HONESTY_REPORT.md`, section 1. *"Here is everything that is unsigned, unverified, faked for this demo or not built — starting with the fact that it isn't deployed and the numbers haven't been dialled. We would rather you hear it from us."*
@@ -68,4 +72,5 @@ The help card is independent of everything else — go back to section 1. Accoun
 - That the word lists or triage thresholds are clinically approved.
 - That reporting works (the long-press in rooms does nothing yet).
 - That experts, the directory, DMs, rally, the map, search, learning or mentorship are functional — they are the design, faithfully rendered, on demo data.
-- That there is any AI anywhere. There is none, by design — say that one proudly.
+- That there is any AI anywhere. There is none, by design — say that one proudly. The monitoring, roster and extraction blocks are rules, control charts, a heuristic search and a parser; "No model reads user content, and no model output affects any decision about a person."
+- That the directory has content, that any accuracy figure exists for extraction, or that the roster figures say anything about a real service.

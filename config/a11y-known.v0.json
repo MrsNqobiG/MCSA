@@ -1,0 +1,5 @@
+{
+  "version": "v0",
+  "note": "Known accessibility defects found by tests/e2e/a11y.spec.ts (axe at 320 px). Listing one here does NOT fix it: it stops CI failing on it while it is reported in the honesty report. Every entry needs a reason and a plan. target = screen key or native path; rule = axe rule id or 'overflow-320'.",
+  "known": []
+}

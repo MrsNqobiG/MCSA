@@ -187,3 +187,4 @@ Working deployment + repo + `BUILD_LEDGER.md` + a report: per milestone — REAL
 14. Three referenced source docs are missing (§1a: Build Plan, Visual System, Screen Design System) — operator supplying; interim stand-ins are explicitly tagged and re-derive when the docs land.
 15. The image-only research PDFs have not been read by any build agent (no text layer); nothing in the build cites them yet.
 16. GBV lexicon, routing copy, demo threads and own-behaviour handling are unsigned by a clinician, a GBV-sector reviewer and a lawyer. (Operator GBV addendum v1; answers recorded in `config/gbv.v0.json`.)
+17. Accessibility: axe runs on all 46 screens/pages at 320 px in CI (`tests/e2e/a11y.spec.ts`); anything it still finds is listed with a reason in `config/a11y-known.v0.json`, never silently allowed. Not tested at large font, with TalkBack, or on a real device — human tasks.

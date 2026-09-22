@@ -74,3 +74,4 @@ The help card is independent of everything else — go back to section 1. Accoun
 - That experts, the directory, DMs, rally, the map, search, learning or mentorship are functional — they are the design, faithfully rendered, on demo data.
 - That there is any AI anywhere. There is none, by design — say that one proudly. The monitoring, roster and extraction blocks are rules, control charts, a heuristic search and a parser; "No model reads user content, and no model output affects any decision about a person."
 - That the directory has content, that any accuracy figure exists for extraction, or that the roster figures say anything about a real service.
+- That the colours match the design file to the digit — three tokens (MUTED, LINE, ACCENT) were darkened on 23 Sep for AA contrast, by operator decision. The layout is the design's.

@@ -24,6 +24,21 @@
   /** @type {null | 'confirm' | 'done' | 'signin'} */
   let del = $state(null);
   let notice = $state('');
+  // M6 report control: what he is reporting, his optional words, and the outcome shown to him
+  let rep = $state(null);
+  let repReason = $state('');
+  let repDone = $state('');
+  let repDemo = $state(false);
+  async function sendReport() {
+    if (!rep) return;
+    busy = true; notice = '';
+    try {
+      const res = await api('/api/reports', { kind: rep.kind, ref: rep.ref, roomId: rep.roomId ?? null, reason: repReason.trim() || null });
+      if (res?.ok) { repDone = 'sent'; rep = null; repReason = ''; }
+      else notice = res?.reason === 'signed_out' ? 'Sign in first.' : 'That did not work. Try again.';
+    } catch { notice = 'Could not reach us. Try again — the help page still works.'; }
+    finally { busy = false; }
+  }
   let myHandle = '';
 
   /** fetch with an explicit timeout (CLAUDE.md §4) */
@@ -55,6 +70,9 @@
     },
     requestDelete: () => { del = signedIn ? 'confirm' : 'signin'; },
     needSignIn: () => { del = 'signin'; },
+    // M6: a visible button on every post/message/profile/thread files a report; never a gesture
+    report: (target) => { if (!signedIn) { del = 'signin'; return; } notice = ''; repDone = ''; repDemo = false; rep = target; },
+    reportDemo: () => { repDemo = true; repDone = ''; },
     openRoom: (roomId) => { loadRoom(roomId); },
     react: (postId, kind, on) => { api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).catch(() => {}); },
     setMembership: async (roomId, member) => {
@@ -233,6 +251,38 @@
     </div>
   {/if}
 
+  {#if rep || repDone || repDemo}
+    <div class="panel" data-host-screen="report">
+      {#if rep}
+        <div class="head">
+          <h1>Report this?</h1>
+          <p>Room moderators see reports, not rooms.</p>
+          <p class="more">Say what's wrong if you want to. Nothing you write here is shown to anyone but a moderator.</p>
+        </div>
+        <label class="field">Your words (optional)
+          <input maxlength="300" bind:value={repReason} />
+        </label>
+        {#if notice}<p class="error" role="alert">{notice}</p>{/if}
+        <div class="foot">
+          <button class="primary" disabled={busy} onclick={sendReport}>{busy ? 'One moment…' : 'Send report'}</button>
+          <button class="ghost" onclick={() => { rep = null; repReason = ''; notice = ''; }}>Cancel</button>
+        </div>
+      {:else if repDemo}
+        <div class="head">
+          <h1>This is demo content.</h1>
+          <p>Nothing here was written by a real person, so there is nothing to report. On real posts this button reaches a moderator.</p>
+        </div>
+        <div class="foot"><button class="primary" onclick={() => { repDemo = false; }}>Sharp</button></div>
+      {:else}
+        <div class="head" role="status">
+          <h1>Received.</h1>
+          <p>Room moderators see reports, not rooms.</p>
+        </div>
+        <div class="foot"><button class="primary" onclick={() => { repDone = ''; }}>Sharp</button></div>
+      {/if}
+    </div>
+  {/if}
+
   {#if del}
     <div class="panel" data-host-screen="delete-{del}">
       {#if del === 'confirm'}
@@ -394,6 +444,7 @@
     cursor: default;
   }
   .more { margin-top: 10px !important; font-size: 14px !important; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
   .ghost {
     height: 48px;
     border: 1.5px solid var(--ink);

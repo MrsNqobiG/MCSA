@@ -92,11 +92,23 @@ const ACTIONS = [
   { label: 'Log out', handler: 'logOut' },
   // A18: the design's own button. Its label becomes a binding so it can read "Join this room"
   // for a man who is not a member (operator, 22 Sep: "add leave and join buttons for rooms").
-  { label: 'Leave this room', handler: 'toggleRoomMembership', labelBind: 'roomMembershipLabel' }
+  { label: 'Leave this room', handler: 'toggleRoomMembership', labelBind: 'roomMembershipLabel' },
+  // M6: the design's own Report buttons on the member profile and the DM header (handler-free in the mock-up)
+  { label: 'Report', screen: 'A15 Member profile', handler: 'reportMember' },
+  { label: 'Report', screen: 'A20 DM conversation', handler: 'reportDm' }
 ];
+// A seam may be scoped to one screen (by its data-screen-label) when the same label is drawn on
+// several screens — it must then match exactly once INSIDE that screen's markup.
+const screenRange = (label) => {
+  const start = markup.indexOf(`data-screen-label="${label}"`);
+  if (start < 0) fail(`screen "${label}" not found`);
+  const next = markup.indexOf('data-screen-label="', start + 1);
+  return [start, next < 0 ? markup.length : next];
+};
 for (const a of ACTIONS) {
-  const at = markup.indexOf('>' + a.label + '<');
-  if (at < 0 || markup.indexOf('>' + a.label + '<', at + 1) >= 0) fail(`action seam "${a.label}" must match exactly once`);
+  const [lo, hi] = a.screen ? screenRange(a.screen) : [0, markup.length];
+  const at = markup.indexOf('>' + a.label + '<', lo);
+  if (at < 0 || at >= hi || (markup.indexOf('>' + a.label + '<', at + 1) >= 0 && markup.indexOf('>' + a.label + '<', at + 1) < hi)) fail(`action seam "${a.label}"${a.screen ? ' on ' + a.screen : ''} must match exactly once`);
   const btn = markup.lastIndexOf('<button', at);
   const btnEnd = markup.indexOf('>', btn);
   if (btn < 0 || markup.slice(btn, at).includes('</button>')) fail(`action seam "${a.label}" is not inside a <button>`);
@@ -106,6 +118,32 @@ for (const a of ACTIONS) {
     markup = markup.slice(0, at + 1) + `{{ ${a.labelBind} }}` + markup.slice(at + 1 + a.label.length);
   }
   markup = markup.slice(0, btn + '<button'.length) + ` sc-camel-on-click="{{ ${a.handler} }}"` + markup.slice(btn + '<button'.length);
+}
+
+// INSERT SEAM (M6; accessibility addendum v3.4 E4) — a visible Report button on every feed post
+// and every room message. The design promises "Report any message with a long press" and draws
+// no control; a gesture is not a control, so a button is added, styled by borrowing the design's
+// own Report pill (A20) — nothing typed by hand — at the §9 48 dp target height, since this control is ours, not the design's. Each anchor must match exactly once.
+{
+  const a20 = markup.indexOf('data-screen-label="A20 DM conversation"');
+  const rep = markup.indexOf('>Report<', a20);
+  const btnStart = markup.lastIndexOf('<button', rep);
+  const style = markup.slice(btnStart, rep).match(/style="([^"]*)"/)?.[1];
+  if (a20 < 0 || rep < 0 || !style) fail('insert seam: could not borrow the A20 Report pill style');
+  const pill = (handler) => `<button sc-camel-on-click="{{ ${handler} }}" style="${style};margin-left:auto;height:48px;min-height:48px">Report</button>`;
+  const insertAfterClose = (needle, what, insert) => {
+    const at = markup.indexOf(needle);
+    if (at < 0 || markup.indexOf(needle, at + 1) >= 0) fail(`insert seam "${what}" must match exactly once`);
+    const close = markup.indexOf('</button>', at);
+    markup = markup.slice(0, close + '</button>'.length) + insert + markup.slice(close + '</button>'.length);
+  };
+  // feed post: right after the Solidarity button, inside the same action row
+  insertAfterClose('sc-camel-on-click="{{ p.solidarity }}"', 'post Report', pill('p.report'));
+  // room message: a row under each bubble, inside the message loop
+  const loop = markup.indexOf('as="m"', markup.indexOf('{{ room.msgs }}'));
+  const end = markup.indexOf('</sc-for>', loop);
+  if (loop < 0 || end < 0) fail('insert seam: room message loop not found');
+  markup = markup.slice(0, end) + `<div style="display:flex;flex-direction:{{ m.dir }}">${pill('m.report')}</div>` + markup.slice(end);
 }
 
 // INPUT SEAMS — a text box + send button the design draws but never wires (static in the

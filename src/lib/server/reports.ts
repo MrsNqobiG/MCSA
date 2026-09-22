@@ -1,0 +1,93 @@
+import { getPool } from './db';
+import { auditEvent } from './audit';
+
+/**
+ * The ENFORCEMENT queue (M6). Lives in the OPERATIONAL store and reads nothing else — distress
+ * disclosures sit in clinical.review_items, and this module cannot see that table (proven by
+ * scripts/audit/two-queues.mjs and tests/tier1/reports.test.ts). A report is a man's own action
+ * through a visible button (accessibility addendum v3.4, E4); it is never produced by the lexicon.
+ * The reporter is told nothing about what happens next, beyond the design's own sentence.
+ */
+export type TargetKind = 'post' | 'member' | 'dm';
+export type Decision = 'kept' | 'removed';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const MODERATORS: ReadonlySet<string> = new Set(['moderator', 'admin']);
+
+export async function fileReport(
+  accountId: string,
+  input: { kind: TargetKind; ref: string; roomId?: string | null; reason?: string | null }
+): Promise<{ ok: true } | { ok: false; reason: 'not_found' | 'bad_request' }> {
+  const op = getPool('operational');
+  let isDemo = false;
+  if (input.kind === 'post') {
+    if (!UUID.test(input.ref)) return { ok: false, reason: 'not_found' };
+    const { rows } = await op.query('SELECT is_demo FROM operational.posts WHERE id = $1 AND deleted_at IS NULL', [input.ref]);
+    if (!rows.length) return { ok: false, reason: 'not_found' };
+    isDemo = rows[0].is_demo === true;
+  } else {
+    if (!input.ref || input.ref.length > 64) return { ok: false, reason: 'bad_request' };
+    // member/DM targets are the design's demo people until DMs and profiles are wired — say so on the row
+    const { rows } = await op.query('SELECT 1 FROM operational.accounts WHERE lower(handle) = lower($1)', [input.ref]);
+    isDemo = input.kind === 'dm' || !rows.length;
+  }
+  const { rows } = await op.query(
+    `INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref, room_id, reason, is_demo_target)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    [accountId, input.kind, input.ref, input.roomId ?? null, input.reason?.trim() || null, isDemo]
+  );
+  await auditEvent(accountId, 'report.filed', { reportId: rows[0].id, kind: input.kind }); // ids only, never the reason
+  return { ok: true };
+}
+
+export type OpenReport = {
+  id: string; createdAt: string; kind: TargetKind; ref: string; roomId: string | null; reason: string | null; isDemo: boolean;
+  target: { body: string; handle: string } | null; // the reported post, read from the operational store
+};
+
+/** Open reports, oldest first, with the reported post's text where the target is a post. Reporter ids are never returned. */
+export async function openReports(limit = 50): Promise<OpenReport[]> {
+  const op = getPool('operational');
+  const { rows } = await op.query(
+    `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.room_id, r.reason, r.is_demo_target,
+            p.body AS post_body, a.handle AS post_handle
+       FROM operational.reports r
+       LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
+       LEFT JOIN operational.accounts a ON a.id = p.account_id
+      WHERE r.status = 'open' ORDER BY r.created_at LIMIT $1`,
+    [Math.min(limit, 200)]
+  );
+  return rows.map((r: Record<string, any>) => ({
+    id: r.id, createdAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, roomId: r.room_id,
+    reason: r.reason, isDemo: r.is_demo_target, target: r.post_body != null ? { body: r.post_body, handle: r.post_handle } : null
+  }));
+}
+
+/** A moderator's decision. 'removed' on a post hides it from every feed and room — the ONLY writer of posts.hidden. */
+export async function decideReport(
+  moderator: { accountId: string; role: string }, reportId: string, decision: Decision, note: string
+): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'bad_request' }> {
+  if (!MODERATORS.has(moderator.role)) return { ok: false, reason: 'forbidden' };
+  if (!UUID.test(reportId) || !note.trim() || note.length > 300) return { ok: false, reason: 'bad_request' };
+  const op = getPool('operational');
+  const client = await op.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      `UPDATE operational.reports SET status = $2, decided_by = $3, decided_at = now(), decision_note = $4
+        WHERE id = $1 AND status = 'open' RETURNING target_kind, target_ref`,
+      [reportId, decision, moderator.accountId, note.trim()]
+    );
+    if (!rows.length) { await client.query('ROLLBACK'); return { ok: false, reason: 'not_found' }; }
+    if (decision === 'removed' && rows[0].target_kind === 'post') {
+      await client.query('UPDATE operational.posts SET hidden = true WHERE id::text = $1', [rows[0].target_ref]);
+    }
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+  await auditEvent(moderator.accountId, 'report.decided', { reportId, decision }); // never the note
+  return { ok: true };
+}

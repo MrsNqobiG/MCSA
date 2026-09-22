@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
-import { TARGETS, STAFF_TARGETS, signInAsSyntheticExpert, type Target } from './targets';
+import { TARGETS, STAFF_TARGETS, MODERATOR_TARGETS, signInAsSyntheticExpert, signInAsDemoModerator, type Target } from './targets';
 
 /**
  * a11y audit (CLAUDE.md §6; accessibility addendum v3.4 A1 + H1): axe on EVERY screen — the 37
@@ -33,6 +33,8 @@ test('axe + 320 px overflow on every screen, page and staff page', async ({ page
   await sweep(page, TARGETS, rows, unexpected);
   if (await signInAsSyntheticExpert(page)) await sweep(page, STAFF_TARGETS, staffRows, unexpected);
   else staffRows.push('(no database — staff pages not audited signed in)');
+  if (await signInAsDemoModerator(page)) await sweep(page, MODERATOR_TARGETS, staffRows, unexpected);
+  else staffRows.push('(no SEED_MOD_PASSPHRASE — /moderate not audited signed in)');
   const grp = (g: Target['group']) => rows.filter((r) => TARGETS.find((t) => t.name === r.slice(0, 36).trimEnd())?.group === g);
   console.log(`\nA11Y SWEEP — ${rows.length + staffRows.length} targets, axe at 320 px\n— mock-up screens —\n${grp('mock-up').join('\n')}\n— native pages —\n${grp('native').join('\n')}\n— staff pages (signed in) —\n${staffRows.join('\n')}\n`);
   expect(rows).toHaveLength(TARGETS.length);

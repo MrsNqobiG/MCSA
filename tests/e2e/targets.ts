@@ -33,6 +33,24 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/review (queue, signed in)', url: '/review?why=accessibility%20audit', group: 'staff' }
 ];
 
+/** The enforcement queue (M6) — visited signed in as the seeded demo moderator (SEED_MOD_PASSPHRASE, CI only). */
+export const MODERATOR_TARGETS: Target[] = [
+  { name: '/moderate (asks why, signed in)', url: '/moderate', group: 'staff' },
+  { name: '/moderate (queue, signed in)', url: '/moderate?why=accessibility%20audit', group: 'staff' }
+];
+export async function signInAsDemoModerator(page: Page): Promise<boolean> {
+  const pass = process.env.SEED_MOD_PASSPHRASE;
+  if (!pass) return false;
+  const health = await (await page.request.get('/api/health')).json();
+  if (!health.accounts) return false;
+  await page.goto('/signin');
+  await page.locator('input[name="handle"]').fill('Mod_demo');
+  await page.locator('input[name="passphrase"]').fill(pass);
+  await page.locator('form button').first().click();
+  await page.waitForLoadState('load').catch(() => {});
+  return (await (await page.request.get('/api/me')).json()).signedIn === true;
+}
+
 /** Signs up a fresh synthetic expert (role only — the pages check role, not verification) so the
  *  staff pages render for real. Returns false when there is no database (CI-less local runs). */
 export async function signInAsSyntheticExpert(page: Page): Promise<boolean> {

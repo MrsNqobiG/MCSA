@@ -16,7 +16,9 @@ const client = new pg.Client({ connectionString: url });
 await client.connect();
 
 const mk = async (handle, role, expertStatus = 'none') => {
-  const passphrase = randomBytes(9).toString('base64url');
+  // CI/demo only: a known passphrase for the demo moderator so the e2e suite can sign in as
+  // Mod_demo through the real /signin form (M6). Never set in a real deployment.
+  const passphrase = handle === 'Mod_demo' && process.env.SEED_MOD_PASSPHRASE ? process.env.SEED_MOD_PASSPHRASE : randomBytes(9).toString('base64url');
   const hash = await argon2.hash(passphrase);
   const { rows } = await client.query(
     `INSERT INTO operational.accounts (handle, pass_hash, role, expert_status, source)

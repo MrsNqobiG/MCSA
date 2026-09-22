@@ -218,7 +218,7 @@
               {#each p.solAvs as a}<img src={a} alt="" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;margin-left:-7px;background:#F6F1EA">{/each}
             </div>
             <span style="font-size:13px;color:#6C513E;font-variant-numeric:tabular-nums">{p.solN}</span>
-          </button>
+          </button><button data-action="p.report" onclick={p.report} style="height:32px;padding:0 10px;border-radius:8px;border:1px solid #DCC9B2;background:#fff;color:#6C513E;font-size:12px;font-weight:600;cursor:pointer;margin-left:auto;height:48px;min-height:48px">Report</button>
         </div>
         <div style="display:flex;align-items:center;gap:4px;margin-top:10px">
           {#each v.emojis as e}
@@ -375,7 +375,7 @@
         <div style="width:32px;height:32px;border-radius:50%;padding:2px;background:{m.mood};flex-shrink:0"><img src={m.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
         <div style="max-width:78%"><div style="font-size:11px;color:#80634A;margin:0 4px 3px;text-align:{m.align}">{m.name}</div><div style="padding:10px 14px;border-radius:16px;background:{m.bg};color:{m.fg};font-size:15px;line-height:1.4">{m.text}</div></div>
       </div>
-    {/each}
+    <div style="display:flex;flex-direction:{m.dir}"><button data-action="m.report" onclick={m.report} style="height:32px;padding:0 10px;border-radius:8px;border:1px solid #DCC9B2;background:#fff;color:#6C513E;font-size:12px;font-weight:600;cursor:pointer;margin-left:auto;height:48px;min-height:48px">Report</button></div>{/each}
     <div style="text-align:center;font-size:12px;color:#80634A;padding:6px 0">Report any message with a long press. A room moderator reads reports, not the room.</div>
   </div>
   {/if}
@@ -546,7 +546,7 @@
     <button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
     <div style="width:38px;height:38px;border-radius:50%;padding:2px;background:{v.dmPerson.mood}"><img src={v.dmPerson.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
     <div style="flex:1"><div style="font-size:16px;font-weight:700">{v.dmPerson.name}</div><div style="font-size:12px;color:#6C513E">Met in {v.dmPerson.metIn}</div></div>
-    <button style="height:32px;padding:0 10px;border-radius:8px;border:1px solid #DCC9B2;background:#fff;color:#6C513E;font-size:12px;font-weight:600;cursor:pointer">Report</button>
+    <button data-action="reportDm" onclick={v.reportDm} style="height:32px;padding:0 10px;border-radius:8px;border:1px solid #DCC9B2;background:#fff;color:#6C513E;font-size:12px;font-weight:600;cursor:pointer">Report</button>
   </div>
   <div style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px" tabindex="0">
     {#each v.dmMsgs as m}
@@ -863,7 +863,7 @@
 
 {#if v.is.member}
 <div data-screen-label="A15 Member profile" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 16px 0;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="margin-left:auto;display:flex;gap:8px"><button style="height:34px;padding:0 12px;border-radius:17px;border:1px solid #DCC9B2;background:#fff;color:#6C513E;font-size:12px;font-weight:600;cursor:pointer">Block</button><button style="height:34px;padding:0 12px;border-radius:17px;border:1px solid #DCC9B2;background:#fff;color:#6C513E;font-size:12px;font-weight:600;cursor:pointer">Report</button></div></div>
+  <div style="padding:64px 16px 0;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="margin-left:auto;display:flex;gap:8px"><button style="height:34px;padding:0 12px;border-radius:17px;border:1px solid #DCC9B2;background:#fff;color:#6C513E;font-size:12px;font-weight:600;cursor:pointer">Block</button><button data-action="reportMember" onclick={v.reportMember} style="height:34px;padding:0 12px;border-radius:17px;border:1px solid #DCC9B2;background:#fff;color:#6C513E;font-size:12px;font-weight:600;cursor:pointer">Report</button></div></div>
   <div style="flex:1;overflow:auto;padding:6px 20px 100px;display:flex;flex-direction:column;align-items:center;gap:12px" tabindex="0">
     <div style="width:120px;height:120px;border-radius:50%;padding:4px;background:{v.member.mood}"><img src={v.member.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
     <div style="text-align:center"><div style="font-size:23px;font-weight:700;letter-spacing:-.02em">{v.member.name}</div><div style="font-size:14px;color:#6C513E">{v.member.meta}</div></div>

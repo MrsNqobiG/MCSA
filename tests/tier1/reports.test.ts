@@ -1,0 +1,102 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import pg from 'pg';
+import { randomBytes } from 'node:crypto';
+
+/**
+ * M6 — the report control and the ENFORCEMENT queue, written first. Two queues, one rule:
+ * enforcement never touches a distress disclosure. Proven here against the real database by
+ * construction (reports live in operational; filing one writes nothing clinical) and by role.
+ */
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT);
+if (!HAVE_DB) console.error('TIER-1 reports SKIPPED: database not configured.');
+
+describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
+  let id: typeof import('../../src/lib/server/identity');
+  let posts: typeof import('../../src/lib/server/posts');
+  let feed: typeof import('../../src/lib/server/feed');
+  let reports: typeof import('../../src/lib/server/reports');
+  let op: pg.Pool, cl: pg.Pool, au: pg.Pool, owner: pg.Client;
+
+  const join = async (role: 'member' | 'expert' = 'member') => {
+    const handle = 'R_' + randomBytes(5).toString('hex');
+    const res = await id.signUp({ handle, passphrase: 'correct horse battery', role, acks: [true, true, true], consents: [true, true, false, false] });
+    if (!res.ok) throw new Error('signup failed');
+    return { ...res, handle };
+  };
+
+  beforeAll(async () => {
+    id = await import('../../src/lib/server/identity');
+    posts = await import('../../src/lib/server/posts');
+    feed = await import('../../src/lib/server/feed');
+    reports = await import('../../src/lib/server/reports');
+    op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
+    cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
+    au = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT });
+    owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+    await owner.connect();
+    await posts.ensureRooms();
+    return async () => { await Promise.all([op.end(), cl.end(), au.end(), owner.end()]); };
+  });
+
+  it('filing a report writes ONE operational row and NOTHING clinical; the audit entry carries ids only', async () => {
+    const author = await join(), reporter = await join();
+    const p = await posts.createPost({ accountId: author.accountId, roomId: 'father', body: 'a plain synthetic post to be reported' });
+    if (!p.ok) throw new Error('post failed');
+    const clinicalBefore = (await cl.query('SELECT count(*)::int n FROM clinical.review_items')).rows[0].n;
+    const res = await reports.fileReport(reporter.accountId, { kind: 'post', ref: p.postId, roomId: 'father', reason: 'this reads like a scam' });
+    expect(res).toEqual({ ok: true });
+    const { rows } = await op.query('SELECT * FROM operational.reports WHERE target_ref = $1', [p.postId]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: 'open', target_kind: 'post', is_demo_target: false, reporter_account_id: reporter.accountId });
+    expect((await cl.query('SELECT count(*)::int n FROM clinical.review_items')).rows[0].n).toBe(clinicalBefore);
+    const audit = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'report.filed' AND meta->>'reportId' = $1`, [rows[0].id])).rows;
+    expect(audit).toHaveLength(1);
+    expect(JSON.stringify(audit[0].meta)).not.toContain('scam'); // never the reason
+  });
+
+  it('a member cannot decide; a moderator can; "removed" hides the post from the feed and the room', async () => {
+    const author = await join(), reporter = await join(), viewer = await join();
+    const p = await posts.createPost({ accountId: author.accountId, roomId: 'father', body: 'synthetic post that will be removed' });
+    if (!p.ok) throw new Error('post failed');
+    await reports.fileReport(reporter.accountId, { kind: 'post', ref: p.postId, roomId: 'father' });
+    const open = await reports.openReports();
+    const item = open.find((r) => r.ref === p.postId)!;
+    expect(item).toBeTruthy();
+    expect(item.target?.body).toBe('synthetic post that will be removed');
+    expect(JSON.stringify(item)).not.toContain(reporter.accountId); // reporter ids are never returned
+
+    expect(await reports.decideReport({ accountId: reporter.accountId, role: 'member' }, item.id, 'removed', 'no')).toEqual({ ok: false, reason: 'forbidden' });
+    // the seeded demo moderator is the only moderator account; use it as the decider
+    const mod = (await op.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0];
+    expect(mod).toBeTruthy();
+    expect(await reports.decideReport({ accountId: mod.id, role: 'moderator' }, item.id, 'removed', '')).toEqual({ ok: false, reason: 'bad_request' }); // a decision needs a note
+    expect(await reports.decideReport({ accountId: mod.id, role: 'moderator' }, item.id, 'removed', 'spam, removed')).toEqual({ ok: true });
+
+    expect((await feed.feedFor(viewer.accountId, { limit: 200 })).find((x) => x.id === p.postId)).toBeUndefined();
+    expect((await feed.roomPosts(viewer.accountId, 'father')).find((x) => x.id === p.postId)).toBeUndefined();
+    expect((await op.query('SELECT hidden FROM operational.posts WHERE id = $1', [p.postId])).rows[0].hidden).toBe(true);
+    expect((await reports.openReports()).find((r) => r.id === item.id)).toBeUndefined();
+  });
+
+  it('"kept" leaves the post visible; reporting a demo target is recorded as such; reporting nothing fails', async () => {
+    const author = await join(), reporter = await join();
+    const p = await posts.createPost({ accountId: author.accountId, roomId: 'father', body: 'synthetic post that stays' });
+    if (!p.ok) throw new Error('post failed');
+    await reports.fileReport(reporter.accountId, { kind: 'post', ref: p.postId });
+    const item = (await reports.openReports()).find((r) => r.ref === p.postId)!;
+    const mod = (await op.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0];
+    expect(await reports.decideReport({ accountId: mod.id, role: 'moderator' }, item.id, 'kept', 'fine')).toEqual({ ok: true });
+    expect((await feed.roomPosts(author.accountId, 'father')).find((x) => x.id === p.postId)).toBeTruthy();
+
+    expect(await reports.fileReport(reporter.accountId, { kind: 'dm', ref: 'thabo' })).toEqual({ ok: true });
+    const dm = (await op.query(`SELECT is_demo_target FROM operational.reports WHERE reporter_account_id = $1 AND target_kind = 'dm'`, [reporter.accountId])).rows[0];
+    expect(dm.is_demo_target).toBe(true);
+    expect(await reports.fileReport(reporter.accountId, { kind: 'post', ref: '00000000-0000-4000-8000-000000000000' })).toEqual({ ok: false, reason: 'not_found' });
+  });
+
+  it('the enforcement module and the moderator page name nothing clinical (the two-queues audit, in-process)', async () => {
+    const fs = await import('node:fs');
+    const code = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\'"`])\/\/[^\n]*/g, '$1'); // comments may explain the rule
+    for (const f of ['src/lib/server/reports.ts', 'src/routes/moderate/+page.server.ts']) expect(code(fs.readFileSync(f, 'utf8'))).not.toMatch(/clinical|review_items/i);
+  });
+});

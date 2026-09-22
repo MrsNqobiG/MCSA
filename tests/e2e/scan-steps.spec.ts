@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { TARGETS, STAFF_TARGETS, signInAsSyntheticExpert, type Target } from './targets';
+import { TARGETS, STAFF_TARGETS, MODERATOR_TARGETS, signInAsSyntheticExpert, signInAsDemoModerator, type Target } from './targets';
 
 /**
  * Scan steps (accessibility addendum v3.4, E2): for a man driving the phone with one switch, the
@@ -46,6 +46,7 @@ test('keyboard scan steps to help, from every screen and page', async ({ page })
   const staff: [string, number | 'unreachable', boolean][] = [];
   if (await signInAsSyntheticExpert(page)) for (const t of STAFF_TARGETS) { const r = await measure(page, t); staff.push([t.name, r.steps, r.shown]); }
   else staff.push(['(no database — staff pages not measured)', 0, true]);
+  if (await signInAsDemoModerator(page)) for (const t of MODERATOR_TARGETS) { const r = await measure(page, t); staff.push([t.name, r.steps, r.shown]); }
   console.log(`\nSCAN STEPS TO HELP — Tab presses until a help control has focus, then Enter (cap ${CAP})\n— mock-up screens —\n` + table(rows.filter((r) => TARGETS.find((t) => t.name === r[0])?.group === 'mock-up')) + `\n— native pages —\n` + table(rows.filter((r) => TARGETS.find((t) => t.name === r[0])?.group === 'native')) + `\n— staff pages (signed in) —\n` + table(staff) + '\n');
   const failed = [...rows, ...staff].filter(([, s, ok]) => s === 'unreachable' || !ok).map(([n, s, ok]) => `${n}: ${s === 'unreachable' ? 'no help control reachable by keyboard' : ok ? '' : 'Enter on the help control did not show the numbers'}`);
   expect(failed, 'help must be reachable by keyboard from every target').toEqual([]);

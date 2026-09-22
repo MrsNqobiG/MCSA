@@ -39,6 +39,7 @@ jobs:
       PG_URL_AUDIT: postgres://mcsa_au:ci-au-pass@localhost:5432/mcsa
       PG_URL_CHANNEL: postgres://mcsa_ch:ci-ch-pass@localhost:5432/mcsa
       PG_URL_MONITOR: postgres://mcsa_mon:ci-mon-pass@localhost:5432/mcsa
+      SEED_MOD_PASSPHRASE: ci-mod-${{ github.run_id }}-synthetic
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

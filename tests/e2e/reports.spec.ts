@@ -1,0 +1,89 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/**
+ * M6 — the report control as a man meets it, and the enforcement queue as a moderator does.
+ * A visible button on a real post (never a gesture), a plain confirmation, and nothing about
+ * routing; then Mod_demo removes it and it is gone from the feed while the distress queue is
+ * untouched. Needs the database (CI). Mod_demo's passphrase comes from SEED_MOD_PASSPHRASE.
+ */
+const MOD_PASS = process.env.SEED_MOD_PASSPHRASE ?? '';
+const post = (page: Page, path: string, body: unknown) => page.evaluate(async ([p, b]) => {
+  const r = await fetch(p as string, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  return { status: r.status, json: await r.json() };
+}, [path, body] as const);
+
+test('a man reports a post with a button; the moderator removes it; the distress queue never sees it', async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const health = await (await page.request.get('/api/health')).json();
+  test.skip(!health.accounts || !MOD_PASS, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this leg DID NOT RUN');
+
+  // a second man writes the post; the first reports it
+  await page.goto('/');
+  const author = 'rep_author_' + Math.random().toString(36).slice(2, 8);
+  const body = 'synthetic post for the report test ' + Math.random().toString(36).slice(2, 8);
+  expect((await post(page, '/api/auth/signup', { handle: author, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).status).toBe(200);
+  const made = await post(page, '/api/posts', { roomId: 'father', body });
+  expect(made.status).toBe(200);
+  await post(page, '/api/auth/signout', {});
+
+  const reporter = 'rep_man_' + Math.random().toString(36).slice(2, 8);
+  expect((await post(page, '/api/auth/signup', { handle: reporter, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).status).toBe(200);
+  await page.goto('/?screen=home');
+  const card = page.locator('.phone', { hasText: body });
+  await expect(card).toBeVisible();
+  // the control is a BUTTON with visible text, inside the post's own action row (E4)
+  const reportBtn = page.locator('[data-action="p.report"]').filter({ has: page.locator('xpath=ancestor::*[contains(., "' + body + '")]') }).first();
+  const btn = (await reportBtn.count()) ? reportBtn : page.locator('[data-action="p.report"]').first();
+  await expect(btn).toHaveText('Report');
+  await btn.click();
+  await expect(page.locator('[data-host-screen="report"]')).toContainText('Room moderators see reports, not rooms.');
+  await page.locator('[data-host-screen="report"] input').fill('synthetic reason');
+  await page.locator('[data-host-screen="report"] button.primary').click();
+  await expect(page.locator('[data-host-screen="report"]')).toContainText('Received.');
+  // nothing about a queue, a category or a tier reaches him
+  await expect(page.locator('[data-host-screen="report"]')).not.toContainText(/queue|categor|tier|flag/i);
+  await ctx.close();
+
+  // the moderator, through the real sign-in form
+  const mctx = await browser.newContext();
+  const mod = await mctx.newPage();
+  await mod.goto('/signin');
+  await mod.locator('input[name="handle"]').fill('Mod_demo');
+  await mod.locator('input[name="passphrase"]').fill(MOD_PASS);
+  await mod.locator('form button[type="submit"], form button').first().click();
+  await mod.goto('/moderate?why=e2e%20report%20test');
+  const item = mod.locator('article.item', { hasText: body });
+  await expect(item).toBeVisible();
+  await expect(item).toContainText('synthetic reason');
+  await expect(item).not.toContainText(reporter); // the reporter is never shown
+  await item.locator('input[name="note"]').fill('synthetic removal');
+  await item.locator('button[value="removed"]').click();
+  await expect(mod.locator('body')).toContainText('Recorded: removed');
+  await expect(mod.locator('article.item', { hasText: body })).toHaveCount(0);
+  // the distress queue is a different table: the reported post is not there
+  await mod.goto('/review?why=e2e%20report%20test');
+  await expect(mod.locator('body')).not.toContainText(body);
+  await mctx.close();
+
+  // and it is gone from the feed
+  const vctx = await browser.newContext();
+  const v = await vctx.newPage();
+  await v.goto('/');
+  const viewer = 'rep_view_' + Math.random().toString(36).slice(2, 8);
+  await post(v, '/api/auth/signup', { handle: viewer, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
+  const feed = await (await v.request.get('/api/feed')).json();
+  expect(JSON.stringify(feed)).not.toContain(body);
+  await vctx.close();
+});
+
+test('every message in a room and every post on the feed carries a Report BUTTON, and there is no long-press handler', async ({ page }) => {
+  await page.goto('/?screen=room');
+  expect(await page.locator('[data-action="m.report"]').count()).toBeGreaterThan(0);
+  await page.goto('/?screen=home');
+  expect(await page.locator('[data-action="p.report"]').count()).toBeGreaterThan(0);
+  expect(await page.evaluate(() => [...document.querySelectorAll('*')].some((el) => ['onpointerdown', 'ontouchstart', 'oncontextmenu'].some((h) => (el as HTMLElement).getAttribute(h) !== null)))).toBe(false);
+  // demo content explains itself instead of filing anything
+  await page.locator('[data-action="p.report"]').first().click();
+  await expect(page.locator('[data-host-screen="report"]')).toContainText(/demo content|Sign in/i);
+});

@@ -190,12 +190,13 @@ export function wire(logic, host) {
           ...v.room.msgs,
           ...realMsgs.map((p) =>
             p.mine
-              ? { ...STYLE.mine, name: 'You', av: v.heroAv, mood: v.mood?.color ?? STYLE.other.bg, text: p.body }
-              : { ...STYLE.other, name: p.handle, av: stockAvatar(p.handle), mood: STYLE.other.bg, text: p.body }
+              ? { ...STYLE.mine, name: 'You', av: v.heroAv, mood: v.mood?.color ?? STYLE.other.bg, text: p.body, report: () => host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
+              : { ...STYLE.other, name: p.handle, av: stockAvatar(p.handle), mood: STYLE.other.bg, text: p.body, report: () => host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
           )
         ]
       };
     }
+    if (host && v.room?.msgs) v.room = { ...v.room, msgs: v.room.msgs.map((m) => (m.report ? m : { ...m, report: () => host.reportDemo() })) };
     v.roomText = s.x_roomText ?? '';
 
     // membership: the design's A18 button, with its label following his state
@@ -269,15 +270,19 @@ export function wire(logic, host) {
       // (Seeded demo posts keep the mock-up's local behaviour — there is nothing to save to.)
       if (Array.isArray(v.posts)) {
         v.posts = v.posts.map((po) => {
-          if (!po.real) return po;
+          if (!po.real) return { ...po, report: () => host.reportDemo() };
           const mine = logic.state.reacted[po.id] ?? {};
           return {
             ...po,
             respect: () => { po.respect(); host.react(po.id.slice(2), 'respect', !mine.respect); },
-            solidarity: () => { po.solidarity(); host.react(po.id.slice(2), 'solidarity', !mine.sol); }
+            solidarity: () => { po.solidarity(); host.react(po.id.slice(2), 'solidarity', !mine.sol); },
+            report: () => host.report({ kind: 'post', ref: po.id.slice(2), roomId: po.roomId ?? null })
           };
         });
       }
+      // the design's own Report buttons (A15, A20) and the demo people they point at
+      v.reportMember = () => host.report({ kind: 'member', ref: String(v.member?.name ?? s.memberId ?? ''), roomId: null });
+      v.reportDm = () => host.report({ kind: 'dm', ref: String(s.dmId ?? ''), roomId: null });
       v.downloadData = host.downloadData;
       v.deleteData = host.requestDelete;
       v.logOut = host.logOut;

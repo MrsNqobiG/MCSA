@@ -9,7 +9,7 @@
 
 <HelpLink />
 
-<div class="native">
+<main class="native">
   {#if form?.codes}
     <h1>Keep these safe.</h1>
     <p class="sub">Your old codes no longer work. Any one of these gets you back in — once each. Screenshot them or write them down. They won't be shown again.</p>
@@ -43,7 +43,7 @@
     </form>
     <a class="quiet" href="/signin">I remember it — sign in</a>
   {/if}
-</div>
+</main>
 
 <style>
   .native { max-width: 480px; margin-inline: auto; padding: 16px 22px 40px; display: flex; flex-direction: column; gap: 14px; }

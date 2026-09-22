@@ -168,7 +168,7 @@
   <a class="nojs-help" href="/help">I need help now</a>
 </noscript>
 
-<div class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''}>
+<main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''}>
   <Phone {v} />
 
   {#if join && !codes && v.screenId === 'consent'}
@@ -263,7 +263,7 @@
       <span>HELP</span>
     </button>
   {/if}
-</div>
+</main>
 
 <style>
   .phone {

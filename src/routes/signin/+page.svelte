@@ -7,7 +7,7 @@
 
 <HelpLink />
 
-<div class="signin native">
+<main class="signin native">
   <h1>Sign in</h1>
   <p class="sub">Your handle is a pseudonym. No real name, no phone, no email required.</p>
   {#if form?.message}<p class="err">{form.message}</p>{/if}
@@ -17,7 +17,7 @@
     <button>Sign in</button>
   </form>
   <a class="forgot" href="/recover">Forgot your passphrase? Use a recovery code</a>
-</div>
+</main>
 
 <style>
   .native { max-width: 480px; margin-inline: auto; padding: 16px; }

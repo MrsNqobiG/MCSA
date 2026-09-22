@@ -9,7 +9,7 @@
 
 <HelpLink />
 
-<div class="dash native">
+<main class="dash native">
   <h1>On-call queue</h1>
   <p class="demo">Demo data — prototype build. Roster is demo-configured.</p>
 
@@ -50,7 +50,7 @@
       </div>
     </div>
   {/each}
-</div>
+</main>
 
 <style>
   .native { max-width: 480px; margin-inline: auto; padding: 16px; }

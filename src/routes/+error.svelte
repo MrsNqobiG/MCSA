@@ -3,12 +3,14 @@
   import HelpLink from '$lib/HelpLink.svelte';
 </script>
 
+<svelte:head><title>Something went wrong</title></svelte:head>
+
 <HelpLink />
-<div class="err">
+<main class="err">
   <h1>{page.status}</h1>
   <p>{page.error?.message ?? 'Something went wrong.'}</p>
   <a href="/">Back to the start</a>
-</div>
+</main>
 
 <style>
   .err { max-width: 480px; margin-inline: auto; padding: 24px 16px; }

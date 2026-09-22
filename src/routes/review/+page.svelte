@@ -9,7 +9,7 @@
 
 <HelpLink />
 
-<div class="native">
+<main class="native">
   <h1>Distress review queue</h1>
   <p class="demo">Demo data — prototype build. The word list and this handling are unsigned by a clinician, a GBV-sector reviewer and a lawyer.</p>
 
@@ -35,7 +35,7 @@
       </article>
     {/each}
   {/if}
-</div>
+</main>
 
 <style>
   .native { max-width: 480px; margin-inline: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }

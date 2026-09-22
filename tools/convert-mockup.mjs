@@ -204,6 +204,27 @@ function convertAttrs(attrStr) {
   return out.length ? ' ' + out.join(' ') : '';
 }
 
+// ARIA SEAM — the design draws icon-only buttons (a chevron, a magnifier, a paper plane…) with no
+// text, so a screen reader announces "button". Each gets an aria-label: by the design's own handler
+// name, or — for the few handler-free ones — by screen + position. A text-less button with no
+// mapping FAILS the conversion and names itself, so no unnamed control can slip through.
+// Labels are screen-reader-only English ⟦COPY-UNREVIEWED⟧; "{{ m.label }}" is the design's own word.
+const ARIA_BY_ACTION = {
+  back: 'Back', goSearch: 'Search', goNotifs: 'Notifications',
+  sendRoomMsg: 'Send', sendDm: 'Send', sendComment: 'Send',
+  'm.pick': '{{ m.label }}'
+};
+const ARIA_BY_SCREEN = {
+  // screen label → nth text-less handler-free button on that screen → label
+  'E5 Session thread': { 1: 'Send' } // the session reply button; the design draws it, never wires it
+};
+const ariaCounts = { labelled: 0 };
+let currentScreen = '(outside a screen)';
+const perScreenUnnamed = {};
+
+// SCROLL SEAM — every region the design lets scroll must be reachable from a keyboard.
+let scrollRegions = 0;
+
 let svelte = '';
 const counts = { if: 0, each: 0, click: 0, bindings: (markup.match(BINDING) || []).length, screens: 0 };
 const tokenRe = /<!--[\s\S]*?-->|<\/([A-Za-z][\w-]*)\s*>|<([A-Za-z][\w-]*)((?:\s+[^\s=>\/]+(?:\s*=\s*"[^"]*")?)*)\s*(\/?)>/g;
@@ -234,14 +255,31 @@ while ((tk = tokenRe.exec(markup)) !== null) {
     forStack.push(a[1]);
     counts.each++;
   } else {
-    if (/data-screen-label=/.test(attrs)) counts.screens++;
+    const sl = attrs.match(/data-screen-label="([^"]*)"/);
+    if (sl) { counts.screens++; currentScreen = sl[1]; }
     if (/sc-camel-on-click=/.test(attrs)) counts.click++;
-    svelte += `<${openTag}${convertAttrs(attrs)}${selfClose ? ' /' : ''}>`;
+    let extra = '';
+    if (openTag === 'button' && !/\baria-label=/.test(attrs)) {
+      const end = markup.indexOf('</button>', pos);
+      if (end < 0) fail('unclosed <button>');
+      const inner = markup.slice(pos, end).replace(/<svg\b[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '');
+      if (!/\S/.test(inner)) {
+        const action = attrs.match(/sc-camel-on-click="\{\{\s*([^}]*?)\s*\}\}"/)?.[1];
+        let label = action ? ARIA_BY_ACTION[action] : undefined;
+        if (!action) { const n = (perScreenUnnamed[currentScreen] = (perScreenUnnamed[currentScreen] ?? 0) + 1); label = ARIA_BY_SCREEN[currentScreen]?.[n]; if (!label) fail(`ARIA seam: text-less handler-free <button> #${n} on "${currentScreen}" has no label — add ARIA_BY_SCREEN['${currentScreen}'][${n}]  (${markup.slice(tk.index, tk.index + 90).replace(/\s+/g, ' ')}…)`); }
+        else if (!label) fail(`ARIA seam: text-less <button> with handler "${action}" on "${currentScreen}" has no label — add ARIA_BY_ACTION['${action}']`);
+        extra += ` aria-label="${label}"`;
+        ariaCounts.labelled++;
+      }
+    }
+    if (/overflow(-y)?:\s*auto/.test(attrs) && !/\btabindex=/.test(attrs)) { extra += ' tabindex="0"'; scrollRegions++; }
+    svelte += `<${openTag}${convertAttrs(attrs + extra)}${selfClose ? ' /' : ''}>`;
   }
 }
 svelte += convertText(markup.slice(pos));
 if (forStack.length) fail('unbalanced <sc-for>');
 if (counts.screens !== 40) fail(`expected 40 labelled screens inside the phone frame, found ${counts.screens}`);
+console.log(`aria seam: ${ariaCounts.labelled} icon-only buttons labelled; scroll seam: ${scrollRegions} scroll regions made focusable`);
 if (/\{\{|sc-camel-|<sc-|hint-/.test(svelte)) fail('unconverted design-tool syntax survived');
 
 // ---------- logic script ----------

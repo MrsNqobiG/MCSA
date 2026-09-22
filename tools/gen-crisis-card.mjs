@@ -117,10 +117,12 @@ const html = `<!doctype html>
 </style>
 </head>
 <body>
+<main>
   <h1>${lang.EN.help}</h1>
   <p class="alt">${altHelp.map((s) => s.display).join(' · ')}</p>
 ${lines.map(row).join('\n')}
   <p class="note">Numbers checked ${CHECKED_DATE}. The ring beside each one empties as that check ages. This page works without an account, without data and without signal.${anyUnreviewed ? ' ' + i18n.unreviewedMark + ' ' + i18n.unreviewedFootnote : ''}</p>
+</main>
 </body>
 </html>
 `;

@@ -1,0 +1,8 @@
+{
+  "version": "v0",
+  "note": "Confidence routing for NON-CONTACT directory fields only (showcase addendum v2.3, X4). A phone number is never auto-accepted: it is published only after a human has dialled it. Both values stay null — and nothing is auto-accepted — until the calibration pass has been run (every field human-verified) and the OPERATOR has set the error budget. The threshold is then chosen from the measured error per confidence band in docs/demo/extraction-routing.md, and the decision recorded here.",
+  "errorBudget": null,
+  "autoAcceptThreshold": null,
+  "decidedBy": null,
+  "decidedOn": null
+}

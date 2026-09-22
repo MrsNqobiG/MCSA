@@ -21,3 +21,6 @@ tmp/
 .svelte-kit/
 test-results/
 playwright-report/
+
+# Third-party pages fetched by tools/extract-directory.mjs: not ours to republish
+docs/extracted/directory/cache/

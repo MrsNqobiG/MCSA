@@ -16,6 +16,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { loadPalette } from './palette.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const mockupLines = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'crisis-lines.json'), 'utf8'));
@@ -65,7 +66,7 @@ for (const o of overrides) {
 
 // after the talk lines, before Police / Ambulance
 const lines = gbvRow ? [...corrected.slice(0, 4), gbvRow, ...corrected.slice(4)] : corrected;
-const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'tokens.json'), 'utf8'));
+const tokens = loadPalette(); // tokens.json ⊕ overrides (tools/palette.mjs)
 const lang = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'lang.json'), 'utf8'));
 // Five languages (operator language addendum v1.3, G3). Words come from tools/gen-i18n.mjs's
 // output only (mock-up + supplied files). A language with no supplied `help` string is simply

@@ -1,0 +1,12 @@
+{
+  "version": "v0",
+  "decidedBy": "operator (MrsNqobiG), in session, 23 Sep 2026: \"Let me darken the failing tokens\" — lifting the CLAUDE.md §12.5 stop on the [LOCKED] palette for these three tokens only",
+  "decidedOn": "2026-09-23",
+  "why": "The a11y sweep (tests/e2e/a11y.spec.ts, axe at 320 px, CI run 35672 on commit 2e7fc1d) found 16 colour-contrast failures that come from the design's own palette: MUTED text on WASH 4.37:1, LINE text on PAPER 4.06:1, ACCENT text on PAPER 3.08:1 and white text on ACCENT 3.73:1 — WCAG AA needs 4.5:1 for small text.",
+  "method": "Same hue and saturation as the extracted value; lightness lowered in 0.5 % steps (HSL) until the token reaches 4.5:1 on the lightest background it is used on as small text. Computed by script, not eyeballed. TINT and the mood colours are untouched: TINT is never used as text, and mood colours are a separate OPEN item (CLAUDE.md Appendix #3). The mock-up file itself is unchanged — it is a design file; tools/convert-mockup.mjs substitutes these values in the generated screens.",
+  "palette": {
+    "MUTED": { "from": "#6F5340", "to": "#6C513E", "lightness": "34.3 % → 33.3 %", "ratiosBefore": { "WASH": 4.37, "PAPER": 5.79, "white": 7.03 }, "ratiosAfter": { "WASH": 4.52, "PAPER": 6.0, "white": 7.28 }, "usedAs": "text (131 uses), the disabled-looking CTA text on WASH" },
+    "LINE": { "from": "#8A6A50", "to": "#80634A", "lightness": "42.7 % → 39.7 %", "ratiosBefore": { "PAPER": 4.06, "white": 4.93 }, "ratiosAfter": { "PAPER": 4.55, "white": 5.52 }, "usedAs": "text (70 uses), 5 borders" },
+    "ACCENT": { "from": "#A67C52", "to": "#846241", "lightness": "48.6 % → 38.6 %", "ratiosBefore": { "PAPER": 3.08, "whiteTextOnIt": 3.73 }, "ratiosAfter": { "PAPER": 4.55, "whiteTextOnIt": 5.52 }, "usedAs": "state text ('Needs a visit'), 3 text uses, 2 button backgrounds with white text" }
+  }
+}

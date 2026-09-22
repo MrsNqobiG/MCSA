@@ -6,11 +6,12 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { loadPalette } from '../../tools/palette.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const failures = [];
 
-const source = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'tokens.json'), 'utf8'));
+const source = loadPalette(); // tokens.json ⊕ operator overrides — the one palette every consumer sees
 const allowed = new Set(
   [...Object.values(source.palette), ...source.moods.map((m) => m.color), '#fff', '#ffffff'].map((c) => c.toLowerCase())
 );
@@ -46,7 +47,19 @@ for (const f of walk(path.join(ROOT, 'src'))) {
   }
 }
 
-// 3. crisis card colours ⊆ tokens
+// 3. superseded (overridden) hexes must appear in NO generated file — a stale conversion is a build failure
+const superseded = source.superseded.map((o) => o.from.toLowerCase());
+if (superseded.length) {
+  for (const dir of [path.join(ROOT, 'src', 'lib', 'generated'), path.join(ROOT, 'src', 'lib', 'mockup')]) {
+    if (!fs.existsSync(dir)) continue;
+    for (const f of walk(dir)) {
+      const hits = (fs.readFileSync(f, 'utf8').match(/#[0-9a-fA-F]{6}\b/g) ?? []).filter((h) => superseded.includes(h.toLowerCase()));
+      if (hits.length) failures.push(`${path.relative(ROOT, f)}: ${hits.length} superseded colour(s) (${[...new Set(hits)].join(', ')}) — re-run npm run gen / convert:mockup`);
+    }
+  }
+}
+
+// 4. crisis card colours ⊆ tokens
 const card = path.join(ROOT, 'src', 'lib', 'generated', 'crisis-card.html');
 if (fs.existsSync(card)) {
   for (const hex of fs.readFileSync(card, 'utf8').match(/#[0-9a-fA-F]{3,8}\b/g) ?? []) {

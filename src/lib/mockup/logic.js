@@ -7,10 +7,10 @@ import { DCLogic } from '../mockup-runtime/dclogic.js';
 
 const R = p => '/' + p;
 const A = n => R(`avatars/a${n}.png`);
-const INK='#2B1D14', MUTED='#6F5340', LINE='#8A6A50', ACCENT='#A67C52', TINT='#C4A484', WASH='#DCC9B2', PAPER='#F0E8DE';
+const INK='#2B1D14', MUTED='#6C513E', LINE='#80634A', ACCENT='#846241', TINT='#C4A484', WASH='#DCC9B2', PAPER='#F0E8DE';
 const MOODS = [
   {id:'heavy', label:'Heavy', color:'#5A6478', mouthH:'11px', mouthT:'rotate(180deg) translateY(-4px)'},
-  {id:'low', label:'Low', color:'#8A6A50', mouthH:'6px', mouthT:'rotate(180deg) translateY(-2px)'},
+  {id:'low', label:'Low', color:'#80634A', mouthH:'6px', mouthT:'rotate(180deg) translateY(-2px)'},
   {id:'okay', label:'Okay', color:'#C4A484', mouthH:'3px', mouthT:'none'},
   {id:'good', label:'Sharp', color:'#7E8B5A', mouthH:'8px', mouthT:'none'},
   {id:'strong', label:'Strong', color:'#4E7A63', mouthH:'12px', mouthT:'none'},

@@ -23,6 +23,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { loadPalette } from './palette.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const SRC = path.join(ROOT, 'docs', 'MCSA_App_-_Offline.html');
@@ -252,6 +253,23 @@ if (!rDef.test(logic)) fail('resource resolver R not found in logic script');
 // seam 1: assets resolve to site-absolute paths instead of the bundler's blob map
 logic = logic.replace(rDef, "const R = p => '/' + p;\n");
 if (!/class Component extends DCLogic/.test(logic)) fail('class Component extends DCLogic not found');
+
+// COLOUR SEAM — operator-decided token overrides (docs/extracted/overrides/tokens.override.json,
+// 23 Sep 2026: three tokens darkened for AA contrast). The design file keeps its own values; the
+// generated screens and the logic's palette constants carry the overridden ones, so the app and
+// the tokens module agree. Every substitution is counted; a superseded hex that survives fails.
+{
+  const { superseded } = loadPalette();
+  for (const o of superseded) {
+    const re = new RegExp(o.from, 'gi');
+    const inMarkup = (svelte.match(re) || []).length;
+    const inLogic = (logic.match(re) || []).length;
+    svelte = svelte.replace(re, o.to);
+    logic = logic.replace(re, o.to);
+    console.log(`colour seam: ${o.token} ${o.from} → ${o.to} (${inMarkup} in markup, ${inLogic} in logic)`);
+    if ((svelte + logic).match(re)) fail(`colour seam: ${o.from} still present after substitution`);
+  }
+}
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });

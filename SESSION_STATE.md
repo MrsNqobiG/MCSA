@@ -2,6 +2,8 @@
 
 ## What works (with evidence)
 
+- **SUBMISSION STATE (23 Sep 2026): commit `c2f39a9`, CI run 35796804930 — all steps success; Tier-1 + unit 59/59; e2e 77/77 (crisis path, a11y sweep 49 targets, scan steps, help-first collision, onboarding, GBV, privacy, recovery/feed, reactions, label, languages, directory). `main` is frozen for the submission; only a recorded crisis-number dial justifies another push before 25 Sep.**
+
 - **M0 and M1 are CLOSED.** CI runs 35550394297 and 35550622784 (commit `48f00f4`): install / migrate / provision / build / audits / tier1 / e2e all success on real PostgreSQL 16.
   - `store-isolation` PASS (5 stores, cross-reads denied, audit append-only, channel FK-free).
   - Tier-1 vitest 6/6 (pre-sort never blocks, field encryption, Tier-1 broadcast + timeout, atomic first-to-claim, fallback, audit tamper detection incl. trigger-bypass).

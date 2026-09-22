@@ -44,8 +44,11 @@
         </form>
         <form method="POST" action="?/view" class="viewform">
           <input type="hidden" name="ticketId" value={t.id} />
-          <input name="why" placeholder="Why do you need to view this? (logged)" required />
-          <button class="ghost">View</button>
+          <label for="why-{t.id}">Why do you need to view this? (logged)</label>
+          <div class="viewrow">
+            <input id="why-{t.id}" name="why" required maxlength="200" />
+            <button class="ghost">View</button>
+          </div>
         </form>
       </div>
     </div>
@@ -67,7 +70,9 @@
   .meta { color: var(--line); font-size: 12.5px; }
   button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: none; background: var(--ink); color: var(--white); font-weight: 700; font-size: 14px; }
   button.ghost { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }
-  .viewform { display: flex; gap: 8px; flex: 1; }
+  .viewform { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .viewform label { font-size: 14px; color: var(--muted); }
+  .viewrow { display: flex; gap: 8px; }
   .viewform input[name='why'] { flex: 1; min-height: 48px; border: 1px solid var(--wash); border-radius: 12px; padding: 0 12px; font-size: 14px; min-width: 0; }
   .content { background: var(--white); border: 1.5px solid var(--ink); border-radius: 14px; padding: 12px 14px; }
   .content h2 { font-size: 15px; margin: 0 0 6px; }

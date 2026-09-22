@@ -24,7 +24,10 @@ async function measure(page: Page, t: Target): Promise<{ steps: number | 'unreac
     await page.keyboard.press('Tab');
     if (await isHelpControl(page)) {
       await page.keyboard.press('Enter');
-      const shown = await page.locator(NUMBERS).first().isVisible({ timeout: 3000 }).catch(() => false);
+      // Enter may navigate to the card or open A8 in-app — wait for the numbers either way, and
+      // let any navigation settle before the next target's goto
+      const shown = await page.locator(NUMBERS).first().waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+      await page.waitForLoadState('load').catch(() => {});
       return { steps, shown };
     }
   }

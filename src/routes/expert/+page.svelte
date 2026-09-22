@@ -70,9 +70,12 @@
   .meta { color: var(--line); font-size: 12.5px; }
   button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: none; background: var(--ink); color: var(--white); font-weight: 700; font-size: 14px; }
   button.ghost { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }
-  .viewform { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  /* the labelled why-form takes its own full line; min-width:0 lets the text input shrink below its
+     browser default (~20 chars), which is what overflowed a 320 px screen (a11y sweep, 23 Sep) */
+  .viewform { display: flex; flex-direction: column; gap: 6px; flex: 1 1 100%; min-width: 0; }
   .viewform label { font-size: 14px; color: var(--muted); }
-  .viewrow { display: flex; gap: 8px; }
+  .viewrow { display: flex; gap: 8px; min-width: 0; }
+  .viewrow input { width: 0; }
   .viewform input[name='why'] { flex: 1; min-height: 48px; border: 1px solid var(--wash); border-radius: 12px; padding: 0 12px; font-size: 14px; min-width: 0; }
   .content { background: var(--white); border: 1.5px solid var(--ink); border-radius: 14px; padding: 12px 14px; }
   .content h2 { font-size: 15px; margin: 0 0 6px; }

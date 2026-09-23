@@ -48,7 +48,9 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit store failure is loud (LF1)', () =
     const snap = metrics.snapshotAndReset();
     expect(snap.failOpen.audit_write_failed).toBeGreaterThanOrEqual(1);
     expect(Object.values(snap.failOpen).every((v) => typeof v === 'number')).toBe(true);
-    expect(JSON.stringify(snap)).not.toMatch(/ticket|crisis|not_safe/);
+    // (the counter's own key is "ticketEndpoint" — what must be absent is the EVENT: its id, its hint, its source)
+    expect(JSON.stringify(snap)).not.toContain(res!.ticketId);
+    expect(JSON.stringify(snap)).not.toMatch(/not_safe|help|raisedBy|event_type/);
     // 3. the detector fires on its next tick, from the counter alone, through the metadata-only credential
     const alerts = await runDetectors({ q: (sql: string, p?: unknown[]) => mon.query(sql, p), now: new Date(), cfg, metrics: snap, only: ['audit_write_failures'] });
     expect(alerts).toHaveLength(1);

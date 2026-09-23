@@ -1,4 +1,5 @@
-import { error, fail } from '@sveltejs/kit';
+import { fail } from '@sveltejs/kit';
+import { requireStaff, type StaffRole } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
 import { auditEvent } from '$lib/server/audit';
@@ -11,13 +12,13 @@ import gbv from '../../../config/gbv.v0.json';
  * a distress disclosure). Server-side role check; opening the queue is a logged,
  * justified privileged view (NODE C1).
  */
-const REVIEWERS = new Set(['moderator', 'expert', 'admin']);
+const REVIEWERS: readonly StaffRole[] = ['moderator', 'expert', 'admin']; // experts only once verified (authz.ts)
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-  if (!locals.session || !REVIEWERS.has(locals.session.role)) throw error(403, 'reviewer role required');
+  const me = requireStaff(locals, REVIEWERS, 'reviewer role');
   const why = (url.searchParams.get('why') ?? '').trim();
   if (!why) return { needsWhy: true, items: [], legalOpenBanner: gbv.reviewerBanner.legalOpen };
-  await auditEvent(locals.session.accountId, 'review.queue_viewed', { reason: why.slice(0, 200) });
+  await auditEvent(me.accountId, 'review.queue_viewed', { reason: why.slice(0, 200) });
 
   const items = (
     await getPool('clinical').query(
@@ -50,14 +51,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 export const actions: Actions = {
   reviewed: async ({ locals, request }) => {
-    if (!locals.session || !REVIEWERS.has(locals.session.role)) throw error(403, 'reviewer role required');
+    const me = requireStaff(locals, REVIEWERS, 'reviewer role');
     const id = String((await request.formData()).get('id') ?? '');
     if (!id) return fail(400, { message: 'missing id' });
     await getPool('clinical').query(
       `UPDATE clinical.review_items SET status = 'reviewed', reviewed_by = $2, reviewed_at = now() WHERE id = $1 AND status = 'open'`,
-      [id, locals.session.accountId]
+      [id, me.accountId]
     );
-    await auditEvent(locals.session.accountId, 'review.marked_reviewed', { itemId: id });
+    await auditEvent(me.accountId, 'review.marked_reviewed', { itemId: id });
     return { done: id };
   }
 };

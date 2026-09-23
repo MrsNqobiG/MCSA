@@ -31,6 +31,7 @@ export const actions: Actions = {
     attempts.delete(key);
     setSessionCookie(cookies, sessionId);
     const who = await getSession(sessionId);
-    throw redirect(303, who?.role === 'expert' ? '/expert' : '/?screen=home');
+    // a pending expert lands on the design's E3 wall (M3.0), a verified one on the claim view
+    throw redirect(303, who?.role === 'expert' ? (who.expertStatus === 'verified' ? '/expert' : '/?screen=pro3') : '/?screen=home');
   }
 };

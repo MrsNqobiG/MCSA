@@ -75,13 +75,17 @@ test('cross-site POST is refused and a signed-out session cannot be replayed', a
   const page = await ctx.newPage();
   await page.goto('/');
   const handle = 'rs3_' + Math.random().toString(36).slice(2, 8);
-  const su = await page.request.post('/api/auth/signup', { data: { handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] } });
-  test.skip(su.status() !== 200, 'NO DATABASE — this leg DID NOT RUN');
+  // L52: both writes carry the app's own origin — without it the CSRF check refused the sign-up and this leg skipped as 'no database' on every run
+  const origin = new URL(page.url()).origin;
+  const health = await (await page.request.get('/api/health')).json();
+  test.skip(!health.accounts, 'NO DATABASE — this leg DID NOT RUN');
+  const su = await page.request.post('/api/auth/signup', { data: { handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }, headers: { origin } });
+  expect(su.status()).toBe(200);
   const cookies = await ctx.cookies();
   const session = cookies.find((c) => /session/i.test(c.name));
   expect(session).toBeTruthy();
   expect(session!.httpOnly).toBe(true);
-  await page.request.post('/api/auth/signout', { data: {} });
+  expect((await page.request.post('/api/auth/signout', { data: {}, headers: { origin } })).status()).toBe(200);
   const replay = await request.post('/api/consent', { data: { purpose: 'app_experience', granted: true }, headers: { cookie: `${session!.name}=${session!.value}`, origin: 'http://localhost:4173' } });
   expect(replay.status()).toBe(401);
   await ctx.close();

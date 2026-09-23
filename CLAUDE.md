@@ -116,6 +116,8 @@ Work only in **loops** small enough that a misexecution can break at most ~2 thi
 4. **SELF-AUDIT (mechanical, not "looks right")**: run the relevant `scripts/audit/*` checks + the loop's tests; re-derive one fact against its source doc (quote file+line in the loop log); grep your diff for forbidden patterns (secrets, console/log-of-content, dangerous HTML, hardcoded hex colours, digits that look like phone numbers).
 5. **LEDGER**: append to `BUILD_LEDGER.md`: loop id, files, audits run + results, anything stubbed, open items. Commit (conventional message). A failed audit = the loop is not done; after two failed fix attempts, rewrite the unit fresh from its SPEC instead of patching a third time; if still failing, mark it STRUCTURAL in the ledger and move on.
 
+**The ratchet (resilience addendum v1, RT1 — 23 Sep 2026):** no defect, incident or near-miss closes in the ledger without a named guard — a test, audit or detector that would have caught it, written as a `GUARD:` line naming the file. A defect with no possible automated guard is recorded as `GUARD: none possible — <reason>`, and that line is reviewed by the operator. `scripts/audit/ratchet.mjs` enforces it in every CI run.
+
 Honesty rule for self-audits: they catch what they mechanically check — say so. "Precision to the smallest detail" is approached by making every checkable thing checked by script; it is never guaranteed. Anything only a human or professional can verify (clinical thresholds, legal readings, real-device feel) is listed, not claimed.
 
 Build `scripts/audit/` early (M0) — each runnable standalone and in CI:

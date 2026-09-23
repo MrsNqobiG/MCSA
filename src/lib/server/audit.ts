@@ -1,5 +1,6 @@
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
+import { recordFailOpen } from './metrics';
 
 /**
  * Append to the hash-chained audit log (events, NEVER health content — the chain
@@ -11,6 +12,7 @@ export async function auditEvent(actor: string, eventType: string, meta: Record<
   if (!storeConfigured('audit')) {
     // Never let audit unavailability break the man's path — but never be silent about it.
     log.error('audit_store_unavailable', { eventType });
+    recordFailOpen('audit_store_unavailable'); // LF1: a lost entry is counted, so "intact" is never mistaken for "complete"
     return;
   }
   try {
@@ -19,7 +21,8 @@ export async function auditEvent(actor: string, eventType: string, meta: Record<
       eventType,
       JSON.stringify(meta)
     ]);
-  } catch (e) {
+  } catch {
     log.error('audit_write_failed', { eventType });
+    recordFailOpen('audit_write_failed'); // LF1: counted for the monitor's net-health detector; the event itself is gone
   }
 }

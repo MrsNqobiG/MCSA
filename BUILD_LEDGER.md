@@ -95,6 +95,7 @@ Honesty rule: audits catch what they mechanically check, nothing more.
 **COMMITS:** (this loop's commit)
 
 ## L9 · Pre-push review, first verified build, offline proof — 21 Sep 2026
+**GUARD (backfilled 23 Sep 2026, RT2):** `tests/e2e/crisis-path.spec.ts` — card ≤50 KB, zero scripts, JS-off, offline from the service-worker cache, on every CI run.
 
 **SPEC:** review the never-executed M0/M1 code for first-run failures before CI; get one real build; prove the crisis path in a browser. Done-check: production build serves the path; card survives a dead server.
 **FIXES (each a defect that would have failed on first run):**
@@ -133,6 +134,8 @@ Honesty rule: audits catch what they mechanically check, nothing more.
 **COMMITS:** (this loop's commit)
 
 ## L12 · The UI becomes the mock-up itself (converter) — 21 Sep 2026
+**FINDING (backfilled 23 Sep 2026 for the ratchet, RT2):** seven mock-up screens (role, consent, avatar, pro3, expert, health, mod) had no route to the numbers at all.
+**GUARD:** `tests/e2e/crisis-path.spec.ts` — from every one of the 37 screens, the numbers within 3 taps, on every CI run.
 
 **OPERATOR DIRECTION (precedence 1):** "the mock-up is exactly the ui i want" — then "or ignore the rule" (permission to override the [LOCKED] no-mock-up-runtime rule if needed). Not needed: the converter delivers the exact UI without the runtime, so the [LOCKED] item stands un-weakened.
 **SPEC:** transpile the mock-up's markup + carry its logic verbatim; zero retyping; none of the design tool ships. Done-check: all 40 labelled screens render server-side, deep-linkable, zero broken assets; safety audits re-pointed at the design's own controls.
@@ -162,6 +165,7 @@ Honesty rule: audits catch what they mechanically check, nothing more.
 **COMMITS:** `e9150c0`
 
 ## L15 · GBV addendum G0 — reconcile (read-only) → STOP for Q1–Q5 — 21 Sep 2026
+**GUARD (backfilled 23 Sep 2026, RT2):** none possible — whether a crisis number is right can only be settled by a human dialling it (CLAUDE.md §12.4); the reconciliation is recorded in `docs/gbv/G0-reconcile.md` and the numbers stay marked unverified until then.
 
 **SPEC:** `operator/OPERATOR_GBV_v1.md` loop G0; operator said go 21 Sep. No code.
 **DONE:** `docs/gbv/G0-reconcile.md`. Mock-up re-decoded in full (template + all 5 non-image resources): 0 GBV matches — finding 1 confirmed. `/docs` table of every GBV / abuse / duty-to-warn line with what it governs. MDR line 355 cites a GBV number "VERIFIED, UX §6" — that spec is absent; conflict with CLAUDE.md §2 left for Q1.
@@ -189,6 +193,8 @@ Honesty rule: audits catch what they mechanically check, nothing more.
 **COMMITS:** `21c842d` + this loop's commit
 
 ## L17 · Check-in + privacy centre wired; s23/s24; "Nobody was notified" dropped — CI green — 22 Sep 2026
+**FINDING (backfilled 23 Sep 2026 for the ratchet, RT2):** a security header (`Referrer-Policy: no-referrer`) made browsers send `Origin: null`, so every form sign-in — the expert sign-in included — was rejected by the CSRF check.
+**GUARD:** `tests/e2e/onboarding.spec.ts` and `tests/e2e/recovery-feed.spec.ts` sign in through the real form on every CI run; `src/hooks.server.ts` pins `same-origin`.
 
 **OPERATOR (22 Sep):** "drop the sentence and go ahead with the check-in" → then "wire the check-in and privacy centre". Resolves L16 decision 2.
 **Tier-1, tests FIRST:** `tests/tier1/rights-checkin.test.ts` (6) written before `rights.ts`.
@@ -235,6 +241,8 @@ Honesty rule: audits catch what they mechanically check, nothing more.
 **COMMITS:** `3c54099` + this loop's commit
 
 ## L20 · Crisis-card label correction (operator CRISIS_LABEL v1, C1–C3) — 22 Sep 2026
+**FINDING (backfilled 23 Sep 2026 for the ratchet, RT2):** the help card and the in-app help screen carried a wrong label ("SADAG Mental Health Line") on a crisis number.
+**GUARD:** `scripts/audit/crisis-override.mjs` (an override may change a label, never a number — generation fails otherwise) and `tests/e2e/crisis-label.spec.ts` (both surfaces carry the corrected label).
 
 **DEFECT (M1 correctness, safety):** the help card AND the in-app help screen labelled `0800 456 789` "SADAG Mental Health Line". The operator verified on 18 Sep against SADAG's own emergency-numbers page that this number is the **Cipla Mental Health Helpline**. Source of the error: the mock-up (the design source); the extraction reproduced it faithfully. The digits are not known to be wrong — the label was. A man told he is calling SADAG was calling someone else.
 **WIDER THAN THE ADDENDUM SAID:** the addendum names the card. The same label was also on the in-app A8 screen (`src/lib/mockup/logic.js`, generated from the mock-up). Both are fixed from ONE override file.
@@ -265,6 +273,8 @@ Honesty rule: audits catch what they mechanically check, nothing more.
 **COMMITS:** (this loop's commit)
 
 ## L23 · Block M1–M3 — metadata-only monitor, DB-enforced boundary, boundary audit — CI green — 22 Sep 2026
+**FINDING (backfilled 23 Sep 2026 for the ratchet, RT2):** a monitor that could read clinical content would be a second copy of the most protected data; the boundary had to be enforced, not promised.
+**GUARD:** `scripts/audit/monitor-boundary.mjs` (code cannot name a content column or the decrypt path) and `scripts/audit/store-isolation.mjs` (the monitor credential is denied content, identity and foreign writes, against the real roles).
 
 **SPEC:** operator showcase addendum v2.3 Block M; M1 detector inventory approved with the plan. Touches a NEW `monitor` schema only; reads metadata of clinical/operational/audit/analytics through a sixth credential. Does not touch `triage.ts`, `/help`, `/crisis`, `/expert`, or the card generator.
 **BUILT:** migration `0011_monitor.sql` (`mcsa_mon_role`, **column-level** grants — never `content_enc`, `mood_enc`, `body`, `raised_by`, audit `meta`; view `monitor.audit_events` exposes a HASH of the actor and of the justification; SECURITY DEFINER `monitor.audit_chain_broken_at()` returns only whether the chain is intact) · `config/monitor.v0.json` · `src/lib/server/monitor-core.js` (10 detectors: 5 net-health, 5 investigative) · `monitor.ts` · `metrics.ts` · `/api/telemetry/net` (content-free beacon) · service-worker beacons · `PG_URL_MONITOR` plumbing.
@@ -320,6 +330,8 @@ Honesty rule: audits catch what they mechanically check, nothing more.
 **NEXT (operator):** dial from `docs/extracted/directory/verify.csv`; then `import` + audit + build. Numbers reach `/directory` only through that path.
 
 ## L29 · screen-parity audit + contrast tokens (operator decision, §12.5 stop lifted) — 23 Sep 2026
+**FINDING (backfilled 23 Sep 2026 for the ratchet, RT2):** axe found colour-contrast, landmark, name and focus defects on every screen; 16 contrast failures came from the palette itself.
+**GUARD:** `tests/e2e/a11y.spec.ts` on all targets every CI run, with `config/a11y-known.v0.json` as the only allowed exceptions; `tests/unit/tokens.test.ts` recomputes the three overridden contrast ratios.
 
 **SPEC:** the two §6 audits the honesty report listed as NOT BUILT, and the a11y sweep's first finding class. Touches no store.
 **a11y SWEEP, FIRST RUN (CI run 35672…, commit 2e7fc1d — `tests/e2e/a11y.spec.ts`, axe at 320 px, 46 targets: 37 mock-up screens + checkin/sticker overlays + DM-locked + /help /signin /recover /expert /directory /error):** 46 of 46 fit 320 px with no horizontal overflow. Findings: `region` on every mock-up screen and every native page (no landmarks); `button-name` on 28 icon-only buttons (21× back chevron, search, notifications, 3 send buttons, mood swatches, one handler-free send on E5); `scrollable-region-focusable` on 8 screens; `landmark-one-main` on 5 native pages; `document-title` on the error page (reached via /expert and /review when signed out); **`color-contrast` on 16 nodes across 15 screens + the card — all from the design's own palette**: MUTED text on WASH 4.37:1 (the disabled-looking CTAs), LINE text on PAPER 4.06:1, ACCENT text on PAPER 3.08:1, white on ACCENT 3.73:1. `main` was red on this test alone until L30.
@@ -339,6 +351,8 @@ TINT unchanged (never text). Mood colours: the design defines `low` = LINE and `
 **COMMITS:** c9c8d46 (parity), fc2852e (tokens).
 
 ## L30 · a11y fixes — landmarks, names, scroll regions; one listed defect — CI 45 of 46 clean — 23 Sep 2026
+**FINDING (backfilled 23 Sep 2026 for the ratchet, RT2):** 28 icon-only buttons had no accessible name; 33 scroll regions were unreachable by keyboard; no page had a main landmark.
+**GUARD:** `tools/convert-mockup.mjs` ARIA seam (a text-less button with no label fails the build) and `tests/e2e/a11y.spec.ts`.
 
 **SPEC:** everything the L29 sweep found except contrast (that was L29). Structural, alone. Touches the host shell, native pages, the card's structure, and the converter (two new seams) — never a generated file by hand.
 **BUILT:** `MockupApp.svelte` phone wrapper → `<main>`; native pages (`signin`, `recover`, `expert`, `review`, error) wrapper → `<main>`; error page gets a `<title>`; `HelpLink.svelte` sits in `<nav aria-label="Help now">`; card `<body><main>…</main>` (5,686 B, zero JS). Converter **ARIA SEAM**: a `<button>` with no text gets `aria-label` from the design's own handler name (`back`→Back ×21, `goSearch`→Search, `goNotifs`→Notifications, `send*`→Send ×3, `m.pick`→`{m.label}` — the design's own mood word) or by screen + position for the handler-free ones (E5 session reply → Send); a text-less button with no mapping **fails the conversion and names itself**. 28 labelled. Labels are screen-reader-only English ⟦COPY-UNREVIEWED⟧ — the addendum's A2 (names from the i18n table) supersedes this after submission. Converter **SCROLL SEAM**: 33 `overflow:auto` regions get `tabindex="0"`.
@@ -348,6 +362,8 @@ TINT unchanged (never text). Mood colours: the design defines `low` = LINE and `
 **COMMIT:** 7322761 (+ 96c00b1 docs).
 
 ## L31 · Accessibility addendum v3.4 — A1 measured, H1 staff pages audited signed in, H2 label, E2 baseline BEFORE E1 — 23 Sep 2026
+**FINDING (backfilled 23 Sep 2026 for the ratchet, RT2):** the Tier-1 claim view overflowed a 320 px screen when signed in, and its justification field had only a placeholder for a label; 27 of 40 screens had no help control reachable by keyboard.
+**GUARD:** `tests/e2e/a11y.spec.ts` (staff pages audited signed in) and `tests/e2e/scan-steps.spec.ts` (help must be reachable by keyboard from every target).
 
 **OPERATOR ADDENDUM v3.4** saved as received: `operator/OPERATOR_ACCESSIBILITY_v3.4.md`. Today's scope per the addendum: A1 + E1 + H1 + H2; operator answers in session: E1 on all 40 screens via a hidden-until-focused first link (visible badge moves first on its seven); E2 measured today, before and after E1, no target number.
 **Corrections to the addendum's premises, recorded not absorbed:** axe already ran in e2e before it arrived (L29–L30: `tests/e2e/a11y.spec.ts`), so A1 built no second script — the L29 first-run table is A1's "before" count and L30 the delta. L13's "geometric collision check" was a manual browser look at four screens; no such test existed — E1 (L32) builds it. The `<noscript>` help link was already first in the DOM.
@@ -369,3 +385,24 @@ TINT unchanged (never text). Mood colours: the design defines `low` = LINE and `
 **LOCKED TAP RULE UNTOUCHED:** `crisis-path.spec.ts` keeps counting only controls a thumb can see — the hidden link is excluded from its candidates (`a[href="/help"]:not(.help-first)`). My first push of that exclusion broke the candidate array with a misplaced comment (12 tap tests threw `.for is not iterable` on the CI run above) — fixed in the same loop; the tap outcomes are unchanged from L13.
 **HONESTY:** a keyboard/switch measure in headless Chromium. Android Switch Access and Voice Access are the OS's, not ours; nothing here is validated until a man who uses one tries it (addendum, "the honest limit").
 **COMMITS:** 38a9962 (E1), c2f39a9 (fixes + docs). **FINAL CI (run 35796804930, commit c2f39a9): all steps success — Tier-1 + unit 59/59, e2e 77/77, audits incl. store-isolation.** `main` frozen here for the 23 Sep submission.
+
+## L33 · M6 slice — the report control and the enforcement queue — CI green — 24 Sep 2026
+
+**OPERATOR (23 Sep, in session):** the extra day goes to "M6 report control first, then resilience". Precedence-1 rules applied: accessibility addendum E4 (a visible button, never a long-press); the design text may stay.
+**SPEC:** a man can report any post, room message, member profile or DM thread with a button; reports land in an ENFORCEMENT queue in the OPERATIONAL store; a moderator keeps or removes with a logged note; enforcement never touches a distress disclosure — by construction, not by promise. Touches: operational store (new table), converter (two seams), host shell, wire.js, one native page. `triage.ts`, the card, `/crisis`, `/help`, `/expert` untouched.
+**BUILT:** `db/migrations/0013_reports.sql` (`operational.reports`; a decision must carry who/when/note — CHECK) · `src/lib/server/reports.ts` (imports the operational pool only; the only writer of `posts.hidden`) · `POST /api/reports` (session, 30/h, zod; the response says nothing about routing) · converter **INSERT SEAM**: a Report button after the Solidarity button on every feed post and under every room message, styled by borrowing the design's own A20 pill (48 px tall — ours, so §9's floor applies) · converter **scoped ACTION SEAM**: the design's handler-free Report buttons on A15 and A20 get handlers (`reportMember`, `reportDm`) · `wire.js`: real posts/messages report by id; the design's demo content explains itself ("This is demo content…", host copy ⟦COPY-UNREVIEWED⟧) · host panel: optional words (≤300), Send/Cancel, then the design's own sentence "Room moderators see reports, not rooms."; signed-out → sign-in · `/moderate` (moderator|admin, logged "why", Keep/Remove with a required note, labelled fields, `<main>`, HelpLink first) · `tools/seed-demo.mjs` honours `SEED_MOD_PASSPHRASE` (CI/demo only) so e2e signs in as `Mod_demo` through the real form.
+**TESTS:** `tests/tier1/reports.test.ts` 4 — one operational row, ZERO clinical rows; audit entry carries ids only; a member cannot decide; a moderator's "removed" hides the post from feed and room; "kept" leaves it; demo targets flagged; unknown post → not_found · `tests/e2e/reports.spec.ts` 2 — a man reports a real post with a BUTTON and learns nothing about routing; Mod_demo removes it; `/review` never sees it; the feed no longer has it; every post/message carries a Report button and no gesture handler exists · a11y + scan-steps sweeps gain `/moderate` signed in.
+**GUARD:** `scripts/audit/two-queues.mjs` (in `run-all`): enforcement code may not name the clinical side; the distress path may not hide a post or name reports; no gesture-only handler anywhere in `src/` (E4). Plus the Tier-1 test above.
+**KNOWN LIMITS:** the design's own D1–D3 screens are still demo — the D2 mock queue is not wired to real reports; member/DM reports point at the design's demo people until profiles and DMs are wired; no appeal path; the design's own A15/A20 pills are 32–34 px (as drawn); one seeded moderator. Browser-verified on the dev server at 320 px (home: 4 Report buttons, 48 px, no gesture attributes, demo panel; room: 4; member/dm: sign-in prompt when signed out; panel fits, no overflow).
+**CI (run 35799777473, commit ae31bc0):** all 9 steps success — Tier-1 + unit 63/63, e2e 79/79, audits incl. two-queues and store-isolation.
+
+## L34 · Resilience addendum v1 — LF1 loud audit failures, LF2 inventory, RT1–RT3 ratchet, RS4, GD3 draft, LD1 decision — 24 Sep 2026
+
+**ADDENDUM** saved as received: `operator/OPERATOR_RESILIENCE_v1.md`. Its order is LF → RT → LD → GD → RS → TM → HO → DV; today reached LF1, LF2, RT1–3, RS4, GD3 (draft), LD1 (decision only).
+**LF1 (Tier-1, written first — `tests/tier1/audit-failopen.test.ts`):** with `INSERT` on `audit.log` revoked from the audit role, `raiseTicket(help, not_safe)` still creates and broadcasts a Tier-1 ticket; the loss is COUNTED (`src/lib/server/metrics.ts` `recordFailOpen`, numbers only — the snapshot contains no ticket id, no hint); the new net-health detector `audit_write_failures` (`src/lib/server/monitor-core.js`, threshold 1, `config/monitor.v0.json`) fires on the next tick through the metadata-only credential; a quiet window fires nothing. Both fail-open paths in `audit.ts` count. `monitor-boundary.mjs` whitelist gains the two count keys. `tools/fault-inject.mjs` gains the scenario with a SIMULATED counter (labelled so in its report; the Tier-1 test is the real path).
+**GUARD:** `tests/tier1/audit-failopen.test.ts` + the `audit_write_failures` detector in `src/lib/server/monitor-core.js`.
+**LF2 inventory (what is lost when each fail-open fires; does a detector notice):** `audit_write_failed` / `audit_store_unavailable` — an audit entry is lost; now counted + paged (LF1) · `sweep_failed` (`src/hooks.server.ts`) — timeouts do not fire that tick, so a stalled Tier-1 ticket does not fall back; counted; `tier1_unclaimed` already notices the stalled ticket itself · `deletion_sweep_failed` — an s24 purge is delayed; counted; no detector yet (investigative, next loop) · `monitor_tick_failed` — the monitor itself skipped a tick; counted, **but a dead monitor cannot report itself: GAP** — needs an external heartbeat (ops item; `/api/health` exposure next loop) · `ensure_rooms_failed` — rooms not (re)created at start; counted · service-worker `beacon()` and the telemetry insert — a content-free beacon is dropped; by design, no detector · page-load DB hiccup (`hooks.server.ts`) — the page renders anyway; by design · the ticket API's catches — the man gets `helpUrl` and a 4xx/5xx; the 5xx is counted by `ticket_api_errors`.
+**RT1:** the rule is in CLAUDE.md §6. **RT2:** `scripts/audit/ratchet.mjs` in `run-all` — an entry with a bold DEFECT/FINDING label must carry a `GUARD:` line naming an existing file or "none possible — reason"; **backfilled** L9, L12, L15 (none possible: only a human dial settles a number), L17, L20, L23, L29, L30, L31. **RT3:** 34 entries; 9 record a defect/finding; 9 carry a guard (1 none-possible) — in the honesty report §9b as counts.
+**RS4:** ECC `security-reviewer` — **not available** (not installed; the `security-guidance` plugin is unrelated). Nothing installed. No independent review has been performed; the session's self-review is not reported as one.
+**GD3:** `docs/runbooks/game-day.md` — DRAFT for the operator (five rotating scenarios incl. the s22 tabletop). **LD1:** decision recorded (operator, 23 Sep): a zero-dependency in-repo load script (`worker_threads` + `fetch`); strongest argument against — coarser timing, shares the CI runner's 2 vCPUs with the server, so numbers are lower bounds labelled CI hardware; fallback autocannon with approval. Not built.
+**CARRIED OVER (the addendum's order):** LF3, LD2–LD3, GD1–GD2, RS1–RS3, TM1, HO1, DV1.

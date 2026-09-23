@@ -7,7 +7,7 @@ import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
 import { purgeDueDeletions } from './lib/server/rights';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
-import { recordTicketEndpoint } from './lib/server/metrics';
+import { recordTicketEndpoint, recordFailOpen } from './lib/server/metrics';
 
 // One-time server init on the first request: env gate (refuses to serve without
 // AGE_POLICY) + the Tier-1 timeout sweeper interval (no client polling).
@@ -17,22 +17,22 @@ function initOnce() {
   env(); // throws REFUSING TO START if AGE_POLICY / SESSION_SECRET are missing
   if (storeConfigured('clinical')) {
     setInterval(() => {
-      sweepTimeouts().catch(() => log.error('sweep_failed', {}));
+      sweepTimeouts().catch(() => { log.error('sweep_failed', {}); recordFailOpen('sweep_failed'); });
     }, 30_000);
   }
   // rooms come from the mock-up's own list + operator-approved additions; idempotent
-  if (storeConfigured('operational')) ensureRooms().catch(() => log.error('ensure_rooms_failed', {}));
+  if (storeConfigured('operational')) ensureRooms().catch(() => { log.error('ensure_rooms_failed', {}); recordFailOpen('ensure_rooms_failed'); });
   // s24: deletion requests past their grace period are purged (eligibility-checked) hourly
   if (storeConfigured('operational') && storeConfigured('clinical')) {
     setInterval(() => {
-      purgeDueDeletions().catch(() => log.error('deletion_sweep_failed', {}));
+      purgeDueDeletions().catch(() => { log.error('deletion_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); });
     }, 60 * 60 * 1000);
   }
   // Block M: the monitor runs BESIDE the sweeper, observe-and-alert only, on its own
   // metadata-only credential. It never touches a ticket.
   if (storeConfigured('monitor')) {
     setInterval(() => {
-      monitorTick().catch(() => log.error('monitor_tick_failed', {}));
+      monitorTick().catch(() => { log.error('monitor_tick_failed', {}); recordFailOpen('monitor_tick_failed'); });
     }, monitorTickSeconds * 1000);
   }
   initialised = true;

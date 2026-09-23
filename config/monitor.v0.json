@@ -7,6 +7,8 @@
       "reads": "clinical.crisis_tickets(status, severity_tier, timeout_at)" },
     "fallback_fired": { "class": "net-health", "severity": "page", "method": "event-count rule", "windowSeconds": 300,
       "reads": "clinical.ticket_events(kind, at)" },
+    "audit_write_failures": { "class": "net-health", "severity": "page", "method": "threshold rule", "threshold": 1,
+      "reads": "in-process fail-open counters (src/lib/server/metrics.ts) — counts of audit entries lost, never the entries" },
     "roster_empty": { "class": "net-health", "severity": "page", "method": "threshold rule", "minActive": 1,
       "reads": "operational.on_call(active, is_backup)" },
     "help_path_client_failure": { "class": "net-health", "severity": "page", "method": "count > 0 in window", "windowSeconds": 900,

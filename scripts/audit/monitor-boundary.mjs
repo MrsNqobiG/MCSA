@@ -27,7 +27,8 @@ const ALLOWED_ALERT_KEYS = new Set([
   'unclaimedPastTimeout', 'fallbacksInWindow', 'windowSeconds', 'activePrimary', 'activeBackup', 'required', 'failures', 'event',
   'deviceClass', 'n', 'chainIntact', 'meanClaimSeconds', 'upperLimitSeconds', 'claimsInWindow', 'errors', 'requests', 'upperLimitRate',
   'decryptionsInWindow', 'mostByOneActor', 'upperLimit', 'justifiedAccesses', 'distinctReasons', 'maxDistinctRatio',
-  'privilegedEventsInQuietHours', 'quietHoursSAST'
+  'privilegedEventsInQuietHours', 'quietHoursSAST',
+  'auditWriteFailures', 'auditStoreUnavailable' // LF1: counts of lost audit entries, never the entries
 ]);
 
 for (const rel of FILES) {

@@ -73,7 +73,7 @@ for (let h = 0; h < WINDOWS; h++) {
   const tickets = 1 + Math.floor(rnd() * 3);
   for (let i = 0; i < tickets; i++) await claimedTier1(start + Math.floor(rnd() * 50) * 60e3, 20 + Math.floor(rnd() * 40));
   if (working) for (let i = 0; i < Math.floor(rnd() * 3); i++) await decryptEvent(start + Math.floor(rnd() * 55) * 60e3, `synthetic reason ${h}-${i}`);
-  const alerts = await runDetectors({ q, now: at(start + HOUR - 1000), cfg, metrics: { ticketEndpoint: { requests: 40 + Math.floor(rnd() * 20), errors: rnd() < 0.1 ? 1 : 0 } } });
+  const alerts = await runDetectors({ q, now: at(start + HOUR - 1000), cfg, metrics: { ticketEndpoint: { requests: 40 + Math.floor(rnd() * 20), errors: rnd() < 0.1 ? 1 : 0 }, failOpen: { audit_write_failed: 0, audit_store_unavailable: 0 } } });
   for (const a of alerts) fp[a.detector]++;
 }
 let clock = T0 + WINDOWS * HOUR + 2 * HOUR; // 10:00 SAST two days later
@@ -89,9 +89,9 @@ async function untilDetected(expect, maxTicks = 20, metrics) {
   return { detected: false, seconds: null, also: [] };
 }
 const scenarios = [];
-const run = async (name, expect, inject, restore) => {
+const run = async (name, expect, inject, restore, metrics) => {
   await inject();
-  const r = await untilDetected(expect);
+  const r = await untilDetected(expect, 20, metrics);
   scenarios.push({ name, expect, class: cfg.detectors[expect].class, ...r });
   if (restore) await restore();
   clock += 3 * HOUR;
@@ -125,6 +125,12 @@ await run('tampered audit row (privileged bypass of the append-only trigger)', '
     await db.owner.query(`UPDATE audit.log SET actor = 'tampered' WHERE id = (SELECT min(id) FROM audit.log)`);
     await db.owner.query('ALTER TABLE audit.log ENABLE TRIGGER audit_no_update');
   });
+
+// LF1 (resilience addendum): the audit writer is fail-open, so a lost entry is only ever a COUNT. The
+// server's own counter cannot be reached from this process, so the counter value is SIMULATED here
+// (labelled so in the report); tests/tier1/audit-failopen.test.ts drives the real path end to end.
+await run('audit store write failure (simulated counter: 1 lost entry)', 'audit_write_failures',
+  async () => {}, undefined, { failOpen: { audit_write_failed: 1, audit_store_unavailable: 0 } });
 
 // ---- the monitor must not have changed anything it watches ----
 const untouched = (await db.clinical.query(`SELECT count(*)::int n FROM clinical.crisis_tickets WHERE source_system = 'fault-inject' AND status NOT IN ('claimed', 'broadcast', 'closed')`)).rows[0].n === 0;

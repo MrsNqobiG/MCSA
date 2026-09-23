@@ -61,6 +61,14 @@ const DETECTORS = {
     const { rows } = await q(`SELECT count(*) FILTER (WHERE active AND NOT is_backup)::int AS primary_n, count(*) FILTER (WHERE active AND is_backup)::int AS backup_n FROM operational.on_call`);
     return rows[0].primary_n < c.minActive ? { activePrimary: rows[0].primary_n, activeBackup: rows[0].backup_n, required: c.minActive } : null;
   },
+  // LF1 (resilience addendum): the audit writer is fail-open by design, so a lost entry is silent
+  // unless counted. This reads the process's fail-open counters — numbers, never the event.
+  async audit_write_failures({ c, metrics }) {
+    const f = metrics?.failOpen;
+    if (!f) return null;
+    const n = (f.audit_write_failed ?? 0) + (f.audit_store_unavailable ?? 0);
+    return n >= c.threshold ? { auditWriteFailures: f.audit_write_failed ?? 0, auditStoreUnavailable: f.audit_store_unavailable ?? 0 } : null;
+  },
   async help_path_client_failure({ q, now, c }) {
     const { rows } = await q(
       `SELECT event, coalesce(props->>'deviceClass', 'unknown') AS device_class, count(*)::int AS n FROM analytics.events

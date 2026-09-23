@@ -88,6 +88,26 @@
       catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
     },
     markNotificationsRead: () => { api('/api/notifications', {}).catch(() => {}); },
+    // M5.4: DMs with the safety design — the server decides who may open a thread; the host only shows why not
+    openDm: async (handle, navigate = false) => {
+      if (!signedIn) { del = 'signin'; return; }
+      logic.setState({ x_dmFor: handle, x_dmThread: null });
+      try {
+        const r = await api('/api/dm', { handle });
+        if (!r?.ok) { notice = ''; bookNotice = copyOverrides.additions[r?.reason === 'locked' ? 'dmLockedNotice' : r?.reason === 'not_met' ? 'dmNotMetNotice' : r?.reason === 'staff_never_initiates' ? 'dmStaffNotice' : r?.reason === 'blocked' ? 'dmBlockedNotice' : 'bookingFailed'].value; if (navigate) logic.go('dms'); return; }
+        const t = await api('/api/dm/' + encodeURIComponent(r.threadId));
+        if (t?.ok) logic.setState({ x_dmThread: t, x_dmFor: handle });
+        if (navigate) logic.go('dm', { dmId: 'u:' + handle });
+        loadDms();
+      } catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
+    },
+    sendDm: async (threadId, body, handle) => {
+      try { const r = await api('/api/dm/' + encodeURIComponent(threadId), { body }); if (r?.ok) { const t = await api('/api/dm/' + encodeURIComponent(threadId)); if (t?.ok) logic.setState({ x_dmThread: t, x_dmFor: handle }); loadDms(); } else if (r?.reason === 'blocked') bookNotice = copyOverrides.additions.dmBlockedNotice.value; }
+      catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
+    },
+    blockDm: async (handle, on) => {
+      try { const r = await api('/api/dm', { block: handle, on }); if (r?.ok) { const cur = logic.state.x_dmThread; if (cur) logic.setState({ x_dmThread: { ...cur, blocked: on } }); loadDms(); } } catch { /* unchanged */ }
+    },
     // M5.3: the majita rally — ask, read, write a word (words are ordinary replies: same path, same pre-sort)
     requestRally: (postId, on) => { if (!signedIn) { del = 'signin'; return; } api('/api/rally/' + encodeURIComponent(postId), { on }).catch(() => {}); },
     openRally: (postId) => {
@@ -174,6 +194,10 @@
   }
 
   let bookNotice = $state('');
+  async function loadDms() {
+    const r = await api('/api/dm').catch(() => null);
+    if (r?.ok) logic.setState({ x_dm: { unlocked: r.unlocked, marks: r.marks, threads: r.threads ?? [] } });
+  }
   // the design shows "Today" / a weekday / a date beside each notification
   function sinceLabel(iso) {
     const d = new Date(iso), now = new Date();
@@ -219,6 +243,7 @@
         checkedIn: Boolean(me.checkedInToday)
       });
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
+      loadDms(); // M5.4
       // M5.1/M5.2: his notifications (server-composed lines) and how far he got in Learn
       api('/api/notifications').then((r) => { if (r?.ok) logic.setState({ x_notifs: (r.notifications ?? []).map((n) => ({ ...n, time: sinceLabel(n.createdAt) })) }); }).catch(() => {});
       api('/api/learn/progress').then((r) => { if (r?.ok && r.progress && Object.keys(r.progress).length) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});

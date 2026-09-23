@@ -255,6 +255,39 @@ export function wire(logic, host) {
         };
       }
     }
+    // DMs (M5.4): the inbox, the lock and the thread are the server's once he is signed in. The design's
+    // distress nudge on a draft (dmDistress) stays exactly as designed — it runs on the phone.
+    if (host && s.x_dm) {
+      const dm = s.x_dm; // { unlocked, marks[5], threads[] }
+      const noRing = STYLE.other.bg;
+      const onC = v.unlockMarks?.[0]?.color, offC = v.unlockMarks?.[v.unlockMarks.length - 1]?.color; // the design's own two colours
+      v.dmLocked = !dm.unlocked; v.dmOpen = dm.unlocked;
+      v.unlockMarks = (dm.marks ?? []).map((m) => ({ color: m ? onC : offC }));
+      const filter = s.dmFilter ?? 'All';
+      v.dmThreads = dm.threads.filter((t) => filter === 'All' || (filter === 'Unread' && t.unread) || (filter === 'Grootman' && t.expert)).map((t) => {
+        const who = 'u:' + t.handle;
+        PEOPLE[who] = PEOPLE[who] ?? { name: t.handle, av: stockAvatar(t.handle), mood: noRing };
+        return { id: who, time: shortAgo(t.lastAt), last: t.last, name: t.handle, av: PEOPLE[who].av, mood: PEOPLE[who].mood, open: () => logic.go('dm', { dmId: who }) };
+      });
+      if (typeof s.dmId === 'string' && s.dmId.startsWith('u:')) {
+        const handle = s.dmId.slice(2);
+        if (s.x_dmFor !== handle) host.openDm(handle); // once per thread; the host writes x_dmThread + x_dmFor
+        const t = s.x_dmThread;
+        const p = PEOPLE[s.dmId] ?? { name: handle, av: stockAvatar(handle), mood: noRing };
+        v.dmPerson = { ...p, metIn: t && s.x_dmFor === handle ? t.metIn : '…' };
+        v.dmMsgs = t && s.x_dmFor === handle ? t.messages.map((m) => ({ text: m.body, dir: m.mine ? STYLE.mine.dir : STYLE.other.dir, bg: m.mine ? STYLE.mine.bg : STYLE.other.bg, fg: m.mine ? STYLE.mine.fg : STYLE.other.fg })) : [];
+        v.sendDm = () => { const text = (s.dmText ?? '').trim(); if (!text || !t) return; logic.setState({ dmText: '' }); host.sendDm(t.threadId, text, handle); };
+        v.blockDmLabel = t?.blocked ? copyOverrides.additions.dmUnblock.value : copyOverrides.additions.dmBlock.value;
+        v.blockDm = () => host.blockDm(handle, !t?.blocked);
+        v.reportDm = () => host.report({ kind: 'dm', ref: handle, roomId: null });
+      }
+    }
+    if (v.blockDmLabel === undefined) { v.blockDmLabel = copyOverrides.additions.dmBlock.value; v.blockDm = () => host && host.reportDemo(); }
+    // A23 → a thread with a REAL expert (expert-first DMs); a demo expert has nothing to open
+    v.messageExpert = () => {
+      const ex = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
+      if (host && ex) host.openDm(ex, true); else if (host) host.reportDemo();
+    };
     v.confirmBooking = () => {
       if (s.bookTime === null || s.bookTime === undefined) return; // the design's own rule: pick a time first
       const ex = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;

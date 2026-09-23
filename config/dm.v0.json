@@ -1,0 +1,10 @@
+{
+  "version": "v0",
+  "status": "OPERATOR-UNSIGNED",
+  "note": "M5.4 (23 Sep 2026) — the DM safety design's numbers (MDR Option B: rate limits, easy block, age constraints, earned unlock). The design says the inbox 'opens once you've been in the rooms a bit' and shows five progress marks; the unlock below is the build's first reading of that sentence, changeable only by the operator. minAccountDays is 0 so a real man can be tested end-to-end in one sitting; raising it is one edit. An expert never initiates a thread (an OPEN safety decision in the MDR).",
+  "unlock": { "minPosts": 2, "minRooms": 1, "minAccountDays": 0 },
+  "maxNewThreadsPerDay": 5,
+  "maxMessagesPerHour": 40,
+  "maxBody": 2000,
+  "ageConstraint": "AGE_POLICY must be 18_PLUS — every account attests 18+ at sign-up; no thread is ever opened for an account without that attestation record"
+}

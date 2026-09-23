@@ -100,6 +100,8 @@ const ACTIONS = [
   // M6: the design's own Report buttons on the member profile and the DM header (handler-free in the mock-up)
   { label: 'Report', screen: 'A15 Member profile', handler: 'reportMember' },
   { label: 'Report', screen: 'A20 DM conversation', handler: 'reportDm' },
+  // M5.4: the design's handler-free Message button on the expert profile opens a real thread (expert-first DMs)
+  { label: 'Message', screen: 'A23 Expert profile', handler: 'messageExpert' },
   // A7 (operator, 23 Sep): this one button keeps the design's route to the numbers AND, for a signed-in
   // man whose Crisis-features consent is on, raises a Tier-1 ticket to the on-call experts. The design's
   // handler (goHelp) is replaced by one that does both; wire.js supplies it. L12's data-free help path is
@@ -195,12 +197,15 @@ const H1_BY_SCREEN = {
   const style = markup.slice(btnStart, rep).match(/style="([^"]*)"/)?.[1];
   if (a20 < 0 || rep < 0 || !style) fail('insert seam: could not borrow the A20 Report pill style');
   const pill = (handler) => `<button sc-camel-on-click="{{ ${handler} }}" style="${style};margin-left:auto;height:48px;min-height:48px">Report</button>`;
+  // M5.4: an easy Block beside the DM header's Report (MDR safety design) — the same borrowed pill style, the label a binding
+  const blockPill = `<button sc-camel-on-click="{{ blockDm }}" style="${style};height:32px">{{ blockDmLabel }}</button>`;
   const insertAfterClose = (needle, what, insert) => {
     const at = markup.indexOf(needle);
     if (at < 0 || markup.indexOf(needle, at + 1) >= 0) fail(`insert seam "${what}" must match exactly once`);
     const close = markup.indexOf('</button>', at);
     markup = markup.slice(0, close + '</button>'.length) + insert + markup.slice(close + '</button>'.length);
   };
+  insertAfterClose('sc-camel-on-click="{{ reportDm }}"', 'dm block pill', blockPill);
   // feed post: right after the Solidarity button, inside the same action row
   insertAfterClose('sc-camel-on-click="{{ p.solidarity }}"', 'post Report', pill('p.report'));
   // room message: a row under each bubble, inside the message loop

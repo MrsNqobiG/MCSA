@@ -546,7 +546,7 @@
     <button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
     <div style="width:38px;height:38px;border-radius:50%;padding:2px;background:{v.dmPerson.mood}"><img src={v.dmPerson.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
     <div style="flex:1"><div style="font-size:16px;font-weight:700" role="heading" aria-level="1">{v.dmPerson.name}</div><div style="font-size:12px;color:#6C513E">Met in {v.dmPerson.metIn}</div></div>
-    <button data-action="reportDm" onclick={v.reportDm} style="height:32px;padding:0 10px;border-radius:8px;border:1px solid #DCC9B2;background:#fff;color:#6C513E;font-size:12px;font-weight:600;cursor:pointer">Report</button>
+    <button data-action="reportDm" onclick={v.reportDm} style="height:32px;padding:0 10px;border-radius:8px;border:1px solid #DCC9B2;background:#fff;color:#6C513E;font-size:12px;font-weight:600;cursor:pointer">Report</button><button data-action="blockDm" onclick={v.blockDm} style="height:32px;padding:0 10px;border-radius:8px;border:1px solid #DCC9B2;background:#fff;color:#6C513E;font-size:12px;font-weight:600;cursor:pointer;height:32px">{v.blockDmLabel}</button>
   </div>
   <div style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px" tabindex="0">
     {#each v.dmMsgs as m}
@@ -988,7 +988,7 @@
     </div>
     <div style="width:100%;display:flex;gap:8px">
       <button data-action="goBook" onclick={v.goBook} style="flex:1;height:50px;border:0;border-radius:14px;background:#2B1D14;color:#fff;font-size:16px;font-weight:600;cursor:pointer">Book a session</button>
-      <button style="height:50px;padding:0 18px;border:1.5px solid #2B1D14;border-radius:14px;background:#fff;color:#2B1D14;font-size:16px;font-weight:600;cursor:pointer">Message</button>
+      <button data-action="messageExpert" onclick={v.messageExpert} style="height:50px;padding:0 18px;border:1.5px solid #2B1D14;border-radius:14px;background:#fff;color:#2B1D14;font-size:16px;font-weight:600;cursor:pointer">Message</button>
     </div>
     <div style="font-size:12px;color:#6C513E;text-align:center;line-height:1.45">What you say to an expert stays between you. Nothing from a session goes back to the rooms.</div>
   </div>

@@ -1,0 +1,22 @@
+import { json } from '@sveltejs/kit';
+import { z } from 'zod';
+import type { RequestHandler } from './$types';
+import { messages, send } from '$lib/server/dm';
+import { limited } from '$lib/server/http';
+
+/** A20 — one thread's messages (GET, participant only) and a new message (POST { body }). */
+export const GET: RequestHandler = async ({ locals, params }) => {
+  if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
+  const t = await messages(locals.session.accountId, params.id);
+  if (!t) return json({ ok: false, reason: 'not_found' }, { status: 404 });
+  return json({ ok: true, ...t });
+};
+
+export const POST: RequestHandler = async ({ locals, params, request }) => {
+  if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
+  if (limited(`dm-send:${locals.session.accountId}`, 60, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
+  const parsed = z.object({ body: z.string().min(1).max(2000) }).safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });
+  const res = await send(locals.session.accountId, params.id, parsed.data.body);
+  return json(res, { status: res.ok ? 200 : res.reason === 'not_found' ? 404 : 400 });
+};

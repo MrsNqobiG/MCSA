@@ -1,4 +1,4 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 
 /**
  * Server-side authorisation for every staff surface (CLAUDE.md §2: UI hiding is never access
@@ -26,8 +26,14 @@ export function isPendingExpert(session: App.Locals['session']): boolean {
   return !!session && session.role === 'expert' && session.expertStatus !== 'verified';
 }
 
-/** Throws 403 unless the session is verified staff in one of `roles`. Returns the session. */
+/** Staff who have not enrolled a second factor yet (M3.4): every staff surface sends them to enrol first. */
+export function needsMfaEnrolment(session: App.Locals['session']): boolean {
+  return !!session && isStaff(session, ['expert', 'moderator', 'admin']) && !session.mfaEnrolled;
+}
+
+/** Throws 403 unless the session is verified staff in one of `roles` — and redirects to MFA enrolment when the role has none. Returns the session. */
 export function requireStaff(locals: App.Locals, roles: readonly StaffRole[], what = 'staff role'): Session {
   if (!isStaff(locals.session, roles)) throw error(403, `${what} required`);
+  if (needsMfaEnrolment(locals.session)) throw redirect(303, '/mfa/enrol');
   return locals.session;
 }

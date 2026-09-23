@@ -8,7 +8,7 @@
  */
 import pg from 'pg';
 import argon2 from 'argon2';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createCipheriv } from 'node:crypto';
 
 const url = process.env.PG_URL_OPERATIONAL;
 if (!url) { console.error('PG_URL_OPERATIONAL not set'); process.exit(1); }
@@ -42,6 +42,19 @@ try {
     [expert, backup]
   );
   console.log('demo roster seeded (1 on-call, 1 backup)');
+  // M3.4: privileged demo accounts carry a second factor. CI/demo only: SEED_MFA_SECRET is a base32
+  // TEST secret the e2e suite also knows; it is field-encrypted exactly as the app does it
+  // (iv(12) || tag(16) || ct, AES-256-GCM under CLINICAL_FIELD_KEY). Never set in a real deployment.
+  if (process.env.SEED_MFA_SECRET && /^[0-9a-f]{64}$/i.test(process.env.CLINICAL_FIELD_KEY ?? '')) {
+    const key = Buffer.from(process.env.CLINICAL_FIELD_KEY, 'hex');
+    const iv = randomBytes(12); const c = createCipheriv('aes-256-gcm', key, iv);
+    const enc = Buffer.concat([iv, Buffer.alloc(0), c.update(process.env.SEED_MFA_SECRET, 'utf8'), c.final()]);
+    const blob = Buffer.concat([enc.subarray(0, 12), c.getAuthTag(), enc.subarray(12)]);
+    await client.query(`UPDATE operational.accounts SET mfa_totp_enc = $1, mfa_enrolled_at = now(), mfa_last_step = NULL WHERE handle IN ('Mod_demo', 'Dr_Mokoena_demo', 'Dr_Ndlovu_demo')`, [blob]);
+    console.log('demo staff enrolled with the SEED_MFA_SECRET test secret (CI/demo only)');
+  } else {
+    console.log('demo staff NOT enrolled in MFA (no SEED_MFA_SECRET / CLINICAL_FIELD_KEY): they will be asked to enrol at first sign-in');
+  }
 } finally {
   await client.end();
 }

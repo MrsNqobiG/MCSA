@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { signInAsDemoModerator } from './targets';
 
 /**
  * M6 — the report control as a man meets it, and the enforcement queue as a moderator does.
@@ -48,10 +49,7 @@ test('a man reports a post with a button; the moderator removes it; the distress
   // the moderator, through the real sign-in form
   const mctx = await browser.newContext();
   const mod = await mctx.newPage();
-  await mod.goto('/signin');
-  await mod.locator('input[name="handle"]').fill('Mod_demo');
-  await mod.locator('input[name="passphrase"]').fill(MOD_PASS);
-  await mod.locator('form button[type="submit"], form button').first().click();
+  expect(await signInAsDemoModerator(mod)).toBe(true); // through the real form, then the second factor (M3.4)
   await mod.goto('/moderate?why=e2e%20report%20test');
   const item = mod.locator('article.item', { hasText: body });
   await expect(item).toBeVisible();

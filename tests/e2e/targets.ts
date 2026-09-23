@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { generate } from 'otplib';
 
 /**
  * The one list of everything the accessibility audits visit (a11y sweep, scan steps): the 37
@@ -40,6 +41,24 @@ export const MODERATOR_TARGETS: Target[] = [
   { name: '/verify (asks why, signed in)', url: '/verify', group: 'staff' },
   { name: '/verify (queue, signed in)', url: '/verify?why=accessibility%20audit', group: 'staff' }
 ];
+/** M3.4: if sign-in stopped at /mfa, type the current code for `secret` (the seeded demo staff use SEED_MFA_SECRET). */
+export async function completeMfaIfAsked(page: Page, secret: string | undefined): Promise<void> {
+  if (!page.url().includes('/mfa') || !secret) return;
+  await page.locator('input[name="code"]').fill(await generate({ secret }));
+  await page.locator('form button').first().click();
+  await page.waitForLoadState('load').catch(() => {});
+}
+
+/** M3.4: if a staff surface sent the account to /mfa/enrol, enrol with the key the page shows and return the secret. */
+export async function enrolMfaIfAsked(page: Page): Promise<string | undefined> {
+  if (!page.url().includes('/mfa/enrol')) return undefined;
+  const secret = ((await page.locator('[data-mfa-secret]').textContent()) ?? '').replace(/\s+/g, '');
+  await page.locator('input[name="code"]').fill(await generate({ secret }));
+  await page.locator('form button').first().click();
+  await page.waitForLoadState('load').catch(() => {});
+  return secret;
+}
+
 export async function signInAsDemoModerator(page: Page): Promise<boolean> {
   const pass = process.env.SEED_MOD_PASSPHRASE;
   if (!pass) return false;
@@ -50,6 +69,8 @@ export async function signInAsDemoModerator(page: Page): Promise<boolean> {
   await page.locator('input[name="passphrase"]').fill(pass);
   await page.locator('form button').first().click();
   await page.waitForLoadState('load').catch(() => {});
+  await completeMfaIfAsked(page, process.env.SEED_MFA_SECRET);
+  await enrolMfaIfAsked(page);
   return (await (await page.request.get('/api/me')).json()).signedIn === true;
 }
 
@@ -81,10 +102,7 @@ export async function signInAsSyntheticExpert(page: Page): Promise<boolean> {
   const modCtx = await page.context().browser()!.newContext();
   const mod = await modCtx.newPage();
   try {
-    await mod.goto('/signin');
-    await mod.locator('input[name="handle"]').fill('Mod_demo');
-    await mod.locator('input[name="passphrase"]').fill(pass);
-    await mod.locator('form button').first().click();
+    if (!(await signInAsDemoModerator(mod))) return false;
     await mod.goto('/verify?why=accessibility%20audit%20setup');
     const item = mod.locator('li.item', { hasText: handle });
     await item.locator('input[name="note"]').fill('a11y audit setup (synthetic)');
@@ -98,5 +116,8 @@ export async function signInAsSyntheticExpert(page: Page): Promise<boolean> {
   await page.locator('input[name="passphrase"]').fill('correct horse battery');
   await page.locator('form button').first().click();
   await page.waitForLoadState('load').catch(() => {});
+  // a freshly verified expert has no second factor: the claim view sends him to enrol first (M3.4)
+  await page.goto('/expert');
+  await enrolMfaIfAsked(page);
   return (await (await page.request.get('/api/me')).json()).signedIn === true;
 }

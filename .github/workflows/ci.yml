@@ -40,6 +40,7 @@ jobs:
       PG_URL_CHANNEL: postgres://mcsa_ch:ci-ch-pass@localhost:5432/mcsa
       PG_URL_MONITOR: postgres://mcsa_mon:ci-mon-pass@localhost:5432/mcsa
       SEED_MOD_PASSPHRASE: ci-mod-${{ github.run_id }}-synthetic
+      SEED_MFA_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP # synthetic base32 TEST secret for the demo staff (M3.4); e2e computes codes from it
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

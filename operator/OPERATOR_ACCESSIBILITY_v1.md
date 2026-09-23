@@ -1,4 +1,5 @@
-OPERATOR: Accessibility addendum — UI, UX and backend · v3.4 · 22 Sept 2026
+OPERATOR: Accessibility addendum — UI, UX and backend · v3.5 · 23 Sept 2026
+(v3.5: Block I added — compatibility with the phone's own accessibility settings, measured against the build and researched at primary sources.)
 (v3.4: F1b dictation added to the voice layer; B3 corrected — the design already contains recorded voice notes, so transcripts are a requirement, not a future note.)
 (v3.3: Block H added — experts and moderators; every block applies to all three roles; the audits now reach the native staff pages; today's scope becomes A1 + E1 + H1 + H2.)
 (v3.2: Block G added — dyslexia and spelling, including the spelling-dependence of the distress pre-sort.)
@@ -172,6 +173,56 @@ Measured 22 Sept. What already helps: no justified text and no italics in `Phone
 **G5 — No dyslexia font.** The system font stack stays (locked in CLAUDE.md), and no "dyslexia-friendly" font is added: a 2017 study found OpenDyslexic reduced reading speed and accuracy, and a 2018 study found Dyslexie had no effect (both in children; reported by Edutopia; primary abstract not retrieved). Size, spacing and audio are what the evidence supports.
 
 **G6 — Typing his own details.** Sign-in needs a handle and passphrase typed exactly. Confirm that a failed attempt never locks him out (D1), that the error message never implies fault, and consider removing the remaining lookalike pairs from the recovery-code alphabet (S/5, Z/2, B/8, G/6), adding a character if needed to keep the entropy.
+
+## Block I — the phone's own accessibility settings [after submission; I2 first]
+
+A man who has already set his phone up for his needs should not have to set anything up again in this app. Researched 23 Sept at primary sources (Chromium's announcements and feature tracker, Chrome for Developers, MDN, W3C, Google's Android accessibility help) and measured against the build the same day.
+
+**I1 — What the build does today (measured, not assumed).**
+- **Zoom is not blocked.** The viewport in `src/app.html` is `width=device-width, initial-scale=1` — no `user-scalable=no`, no `maximum-scale`. Pinch-zoom and magnification work.
+- **"Remove animations" is honoured.** Android's setting reaches web pages as `prefers-reduced-motion: reduce` (Chrome 74+), and `src/app.css` already switches off every animation and transition when it is set. `Phone.svelte` declares no animations of its own.
+- **Nothing hides a message on a timer.** The only timer found in `logic.js`, `MockupApp.svelte`, the runtime and the routes is a 12-second network timeout. Android's "Time to take action" setting does not reach web pages, so this matters: the app must never auto-dismiss something he needs to read.
+- **Text size is the exposure.** `Phone.svelte` sets every font size in pixels — 396 declarations, none relative — and 20 of them are below 12 px, the smallest 9 px. Since Chrome 113 (per Chromium's announcement "Browser text zoom on Android will now work like it does on desktop"), Android's font-size setting drives page zoom that scales the whole layout, pixels included. Its full rollout to stable Chrome is not verified. Either way, 17 `overflow: hidden` rules and 7 fixed-height containers of 100 px or more are where enlarged text will clip first.
+- **Dark theme is undeclared.** Nothing in the app sets `color-scheme`. If a user has Chrome's website-darkening switched on, Chrome recolours the app algorithmically — including the crisis card — and the contrast ratios computed in the design system no longer describe what he sees.
+
+**I2 — Make the crisis card and help path predictable under forced darkening. [First after submission; touches the card generator — this item only.]**
+Declare `color-scheme: only light` (the meta tag and the CSS property) on the crisis card, `/help` and the help screen, so no algorithm recolours the one screen whose legibility is a safety property. Card size, zero-script, JS-off and offline tests must pass unchanged. The rest of the app waits for I6.
+
+**I3 — The phone's font size and display size.**
+Test every screen at the CSS widths equivalent to 130%, 150% and 200% zoom on a 360-pixel-wide phone — about 277, 240 and 180 pixels. Fail on clipped or overlapping text, controls pushed off-screen, or anything that needs horizontal scrolling. The crisis card and the HELP badge are tested first; the 17 `overflow: hidden` rules and 7 fixed-height containers are the first suspects. Report per screen. Fixes that change the design's appearance at normal size go to me first.
+
+**I4 — A minimum text size [CC-DECIDES → APPROVAL].** Report the 20 declarations below 12 px and what each one labels. Propose a floor — the design system chooses the value, not you — and bring it to me before changing the design.
+
+**I5 — Settings Android does not pass to web pages — say so, don't claim them.**
+- **Bold text:** Chromium's own tracker lists honouring it as "no active development".
+- **High contrast text:** no evidence Android drives `prefers-contrast`; `forced-colors` is explicitly unsupported on Android.
+- **Time to take action:** documented for native apps only.
+For users who rely on these, the app's own controls (Block B's text size and contrast variant) are the only route. That is why those controls must be reachable before sign-in.
+
+**I6 — Dark theme [operator decision; touches a LOCKED visual rule, §12.5].** CLAUDE.md locks white and one brown, and tells builders to ignore generic dark-mode rules. Some men need dark screens — light sensitivity, some low-vision conditions, migraine — and today Chrome may darken the app by algorithm with unverified contrast. Bring me two options, each with contrast computed exactly as the design system does:
+- (a) `only light` everywhere: predictable, and excludes men who need dark;
+- (b) a dark variant of the one-brown scheme that honours `prefers-color-scheme: dark`.
+Do not build either without my approval. The card stays light (I2) until a dark card is verified.
+
+**I7 — Assistive services.** TalkBack, Select to Speak, Switch Access and Voice Access all read the accessibility tree Chrome builds from the page, so Blocks A, C and E are what make them work. Two specifics:
+- Voice Access needs the visible label to appear in the accessible name (WCAG 2.5.3 Label in Name) — E3.
+- Select to Speak cannot read text drawn inside an image, and the 226 stickers are images of text — F3's alt text is what makes them readable.
+
+**I8 — The real-device matrix [human task, alongside the TalkBack pass in §9].**
+On a low-end Android handset, in both a Chrome tab and the installed app — parity between the two is expected, since they share one engine, but not verified — test each setting and record pass or fail with notes:
+- font size and display size at maximum;
+- Remove animations;
+- dark theme with Chrome's website-darkening on;
+- colour inversion and colour correction;
+- magnification;
+- TalkBack, Select to Speak, Switch Access (camera switches if the handset has them) and Voice Access;
+- Live Caption on a room voice note (expected to work, since it captions device audio, but not verified for Chrome).
+iOS Safari does not follow Dynamic Type for text set in pixels; iOS users have Safari's own page zoom. State that as a limitation — a low priority given the target handsets.
+
+**I9 — Guard what already works.** An audit in `scripts/audit/` fails the build if:
+- `user-scalable=no` or a `maximum-scale` appears in any viewport;
+- the global reduced-motion rule is removed from `app.css`;
+- a timer is added that hides a message on its own (WCAG 2.2.1, Timing Adjustable).
 
 ## The honest limit, for the report and for me
 The app cannot control the phone's dialler, its speakerphone, or its assistive settings. Switch Access and Voice Access are Android's, not ours; what we owe is not to break them — no gestures, no time limits, first in scan order, speakable labels. Automated checks find a fraction of real accessibility failures and certify none. Passing axe on every screen means the machine-checkable rules pass; it does not mean this man can join, post, or reach help.

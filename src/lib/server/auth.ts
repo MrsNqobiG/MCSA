@@ -13,10 +13,11 @@ const SESSION_TTL_MS = 1000 * 60 * 60 * 12;
 
 export type SessionInfo = NonNullable<App.Locals['session']>;
 
-export async function signIn(handle: string, passphrase: string): Promise<string | null> {
+/** Step one of sign-in: the passphrase. Says whether a second factor is enrolled; creates NO session for an enrolled account. */
+export async function authenticate(handle: string, passphrase: string): Promise<{ accountId: string; handle: string; mfaEnrolled: boolean } | null> {
   const op = getPool('operational');
   const { rows } = await op.query(
-    'SELECT id, handle, pass_hash, role FROM operational.accounts WHERE lower(handle) = lower($1)',
+    'SELECT id, handle, pass_hash, role, mfa_totp_enc IS NOT NULL AS mfa FROM operational.accounts WHERE lower(handle) = lower($1)',
     [handle]
   );
   if (!rows.length) {
@@ -28,8 +29,15 @@ export async function signIn(handle: string, passphrase: string): Promise<string
     await auditEvent(acc.id, 'auth.failed', {});
     return null;
   }
-  const id = await createSession(acc.id);
-  await auditEvent(acc.id, 'auth.signin', {});
+  return { accountId: acc.id, handle: acc.handle, mfaEnrolled: acc.mfa === true };
+}
+
+/** Passphrase-only sign-in — for accounts WITHOUT a second factor. An enrolled account gets no session here (M3.4). */
+export async function signIn(handle: string, passphrase: string): Promise<string | null> {
+  const who = await authenticate(handle, passphrase);
+  if (!who || who.mfaEnrolled) return null;
+  const id = await createSession(who.accountId);
+  await auditEvent(who.accountId, 'auth.signin', {});
   return id;
 }
 
@@ -48,14 +56,14 @@ export async function getSession(sessionId: string | undefined): Promise<Session
   if (!sessionId || !storeConfigured('operational')) return null;
   const op = getPool('operational');
   const { rows } = await op.query(
-    `SELECT s.id, a.id AS account_id, a.handle, a.role, a.expert_status
+    `SELECT s.id, a.id AS account_id, a.handle, a.role, a.expert_status, a.mfa_totp_enc IS NOT NULL AS mfa
        FROM operational.sessions s JOIN operational.accounts a ON a.id = s.account_id
       WHERE s.id = $1 AND s.expires_at > now()`,
     [sessionId]
   );
   if (!rows.length) return null;
   const r = rows[0];
-  return { id: r.id, accountId: r.account_id, handle: r.handle, role: r.role, expertStatus: r.expert_status ?? 'none' };
+  return { id: r.id, accountId: r.account_id, handle: r.handle, role: r.role, expertStatus: r.expert_status ?? 'none', mfaEnrolled: r.mfa === true };
 }
 
 export async function signOut(sessionId: string): Promise<void> {

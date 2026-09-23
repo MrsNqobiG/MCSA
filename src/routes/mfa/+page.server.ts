@@ -1,0 +1,38 @@
+import { fail, redirect } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+import { isPendingExpert } from '$lib/server/authz';
+import { completeSignIn, openPending } from '$lib/server/mfa';
+import { limited, setSessionCookie } from '$lib/server/http';
+import { storeConfigured } from '$lib/server/db';
+
+/**
+ * Sign-in, step two: the authenticator code for an enrolled account. The passphrase step left an
+ * encrypted, ten-minute, httpOnly token (mcsa_mfa) naming the account — no session exists yet.
+ * Rate-limited per account; a replayed code is refused by the server (mfa.ts). Plain form: works
+ * with JavaScript disabled. The help route is never behind this page.
+ */
+type Pending = { accountId: string; handle: string; exp: number };
+
+export const load: PageServerLoad = async ({ cookies, locals }) => {
+  if (locals.session) throw redirect(303, isPendingExpert(locals.session) ? '/?screen=pro3' : '/');
+  const p = openPending<Pending>(cookies.get('mcsa_mfa'));
+  if (!p) throw redirect(303, '/signin');
+  return { handle: p.handle };
+};
+
+export const actions: Actions = {
+  default: async ({ request, cookies }) => {
+    if (!storeConfigured('operational')) return fail(503, { message: 'Accounts are unavailable right now. The help button still works.' });
+    const p = openPending<Pending>(cookies.get('mcsa_mfa'));
+    if (!p) throw redirect(303, '/signin');
+    if (limited(`mfa:${p.accountId}`, 6, 5 * 60 * 1000)) return fail(429, { message: 'Too many codes tried. Wait five minutes and sign in again.' });
+    const form = await request.formData();
+    const code = String(form.get('code') ?? '').trim().slice(0, 12);
+    if (!/^\d{6,8}$/.test(code.replace(/\s+/g, ''))) return fail(400, { message: 'Enter the 6-digit code from your authenticator app.' });
+    const res = await completeSignIn(p.accountId, code);
+    if (!res.ok) return fail(400, { message: 'That code did not match, or it was already used. Wait for the next one and try again.' });
+    cookies.delete('mcsa_mfa', { path: '/' });
+    setSessionCookie(cookies, res.sessionId);
+    throw redirect(303, '/signin/next');
+  }
+};

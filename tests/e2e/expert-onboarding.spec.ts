@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { signInAsDemoModerator, enrolMfaIfAsked, completeMfaIfAsked } from './targets';
 
 /**
  * M3.2–M3.3 through the real screens: a professional goes E1 → (sign-up) → E2 (three files) → E3
@@ -55,13 +56,10 @@ test('professional onboarding: E1 details → E2 documents → E3 wall → human
   await page.goto('/expert');
   expect(page.url()).toContain('screen=pro3');
 
-  // a moderator verifies him
+  // a moderator verifies him (real form + second factor, M3.4)
   const modCtx = await browser.newContext();
   const mod = await modCtx.newPage();
-  await mod.goto('/signin');
-  await mod.locator('input[name="handle"]').fill('Mod_demo');
-  await mod.locator('input[name="passphrase"]').fill(MOD_PASS);
-  await mod.locator('form button').first().click();
+  expect(await signInAsDemoModerator(mod)).toBe(true);
   await mod.goto('/verify?why=e2e%20verification');
   const item = mod.locator('li.item', { hasText: handle });
   await expect(item).toBeVisible();
@@ -81,8 +79,24 @@ test('professional onboarding: E1 details → E2 documents → E3 wall → human
   await page.locator('input[name="handle"]').fill(handle);
   await page.locator('input[name="passphrase"]').fill('correct horse battery');
   await page.locator('form button').first().click();
+  // M3.4: a verified expert must enrol a second factor before the claim view opens; then it opens
+  await page.waitForURL(/\/mfa\/enrol/);
+  await expect(page.locator('input[name="code"]')).toHaveAttribute('autocomplete', 'one-time-code');
+  const secret = await enrolMfaIfAsked(page);
+  expect(secret).toBeTruthy();
   await page.waitForURL(/\/expert/);
   await expect(page.getByRole('heading', { name: /claim|tickets|expert/i }).first()).toBeVisible();
+  // next sign-in asks for the code: passphrase alone opens nothing
+  await page.request.post('/api/auth/signout', { headers: { origin: new URL(page.url()).origin } });
+  await page.goto('/signin');
+  await page.locator('input[name="handle"]').fill(handle);
+  await page.locator('input[name="passphrase"]').fill('correct horse battery');
+  await page.locator('form button').first().click();
+  await page.waitForURL(/\/mfa$/);
+  expect(await signedIn(page)).toBe(false);
+  await completeMfaIfAsked(page, secret);
+  await page.waitForURL(/\/expert/);
+  expect(await signedIn(page)).toBe(true);
   // a member-visible surface never carries the registration number
   const experts = await (await page.request.get('/api/experts')).json();
   expect(JSON.stringify(experts)).not.toContain('0000000');

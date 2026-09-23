@@ -58,7 +58,7 @@ try {
   const helpOk = help.status === 200 && numbersOn(await help.text());
   const t0 = Date.now();
   let ticketAnswered = false, ticketBody = '';
-  try { const r = await fetch(base + '/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: 'help', hint: 'not_safe' }), signal: AbortSignal.timeout(15000) }); ticketBody = await r.text(); ticketAnswered = /helpUrl/.test(ticketBody); } catch (e) { ticketBody = String(e.message); }
+  try { const r = await fetch(base + '/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify({ source: 'help', hint: 'not_safe' }), signal: AbortSignal.timeout(15000) }); ticketBody = await r.text(); ticketAnswered = /helpUrl/.test(ticketBody); } catch (e) { ticketBody = String(e.message); }
   const home = await fetch(base + '/', { signal: AbortSignal.timeout(10000) });
   record('database unreachable', helpOk && ticketAnswered && home.status === 200, `help ${help.status} ${helpOk ? 'with numbers' : 'WITHOUT numbers'}; ticket API answered in ${Date.now() - t0} ms with ${ticketAnswered ? 'the help pointer' : 'no help pointer: ' + ticketBody.slice(0, 80)}; / ${home.status}`);
   await stop();
@@ -66,7 +66,7 @@ try {
   // ---- 3. audit store unreachable: a Tier-1 ticket is still created ----
   await start({ PG_URL_AUDIT: DEAD });
   const before = Number((await cl.query('SELECT count(*) FROM clinical.crisis_tickets')).rows[0].count);
-  const r3 = await fetch(base + '/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: 'help', hint: 'not_safe' }), signal: AbortSignal.timeout(15000) });
+  const r3 = await fetch(base + '/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify({ source: 'help', hint: 'not_safe' }), signal: AbortSignal.timeout(15000) });
   const j3 = await r3.json().catch(() => ({}));
   const after = Number((await cl.query('SELECT count(*) FROM clinical.crisis_tickets')).rows[0].count);
   const queued = fs.existsSync(path.join(ROOT, 'data', 'gameday-audit-queue.jsonl')) ? fs.readFileSync(path.join(ROOT, 'data', 'gameday-audit-queue.jsonl'), 'utf8').split('\n').filter(Boolean).length : 0;
@@ -76,7 +76,7 @@ try {
   // ---- 4. roster emptied: the Tier-1 ticket falls back ----
   await op.query('UPDATE operational.on_call SET active = false');
   await start();
-  const r4 = await fetch(base + '/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: 'help', hint: 'not_safe' }), signal: AbortSignal.timeout(15000) });
+  const r4 = await fetch(base + '/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify({ source: 'help', hint: 'not_safe' }), signal: AbortSignal.timeout(15000) });
   const j4 = await r4.json().catch(() => ({}));
   const id4 = (await cl.query(`SELECT id FROM clinical.crisis_tickets ORDER BY created_at DESC LIMIT 1`)).rows[0].id;
   await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = now() - interval '1 second' WHERE id = $1`, [id4]);
@@ -90,7 +90,7 @@ try {
   const ctx5 = await browser.newContext(); const page5 = await ctx5.newPage();
   await page5.goto(base + '/'); await page5.evaluate(async () => { try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, 8000))]); } catch {} });
   await page5.goto(base + '/help');
-  const r5 = await fetch(base + '/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: 'help', hint: 'not_safe' }), signal: AbortSignal.timeout(15000) });
+  const r5 = await fetch(base + '/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify({ source: 'help', hint: 'not_safe' }), signal: AbortSignal.timeout(15000) });
   const id5 = (await cl.query(`SELECT id FROM clinical.crisis_tickets ORDER BY created_at DESC LIMIT 1`)).rows[0].id;
   await stop(); // the lights go out
   let cardDuring = false;

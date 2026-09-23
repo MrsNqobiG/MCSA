@@ -28,7 +28,7 @@ if (!isMainThread) {
     const step = plan[i++ % plan.length];
     const t0 = process.hrtime.bigint();
     try {
-      const res = await fetch(base + step.path, { method: step.method ?? 'GET', headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: step.body ? JSON.stringify(typeof step.body === 'function' ? step.body() : step.body) : undefined, signal: AbortSignal.timeout(20000) });
+      const res = await fetch(base + step.path, { method: step.method ?? 'GET', headers: { 'content-type': 'application/json', origin: base, ...(cookie ? { cookie } : {}) }, body: step.body ? JSON.stringify(step.body).replace(/\{rnd\}/g, () => Math.random().toString(36).slice(2)) : undefined, signal: AbortSignal.timeout(20000) });
       await res.arrayBuffer();
       if (res.status >= 500 || res.status === 0) { errs.total++; errs.by[res.status] = (errs.by[res.status] ?? 0) + 1; }
       else if (step.expect && res.status !== step.expect) { errs.total++; errs.by[res.status] = (errs.by[res.status] ?? 0) + 1; }
@@ -57,19 +57,20 @@ if (!isMainThread) {
   const signup = async (i) => {
     const handle = `load_${Date.now().toString(36)}_${i}`;
     const t0 = Date.now();
-    const r = await fetch(base + '/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.9.${(i >> 8) & 255}.${i & 255}` }, body: JSON.stringify({ handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) });
+    const r = await fetch(base + '/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json', origin: base, 'x-forwarded-for': `10.9.${(i >> 8) & 255}.${i & 255}` }, body: JSON.stringify({ handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) });
     const cookie = (r.headers.get('set-cookie') ?? '').split(';')[0];
     return { status: r.status, ms: Date.now() - t0, cookie };
   };
 
   const pct = (xs, p) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : 0; };
+  const lastAlertId = async () => Number((await mon.query('SELECT coalesce(max(id), 0) AS m FROM monitor.alerts')).rows[0].m);
   const stats = async (before) => {
-    const alerts = (await mon.query(`SELECT detector, count(*)::int n FROM monitor.alerts WHERE at > $1 GROUP BY 1`, [before])).rows;
+    const alerts = (await mon.query(`SELECT detector, count(*)::int n FROM monitor.alerts WHERE id > $1 GROUP BY 1`, [before])).rows;
     return Object.fromEntries(alerts.map((r) => [r.detector, r.n]));
   };
   const scenarios = [];
   const run = async (name, users_, seconds, plan, cookies = []) => {
-    const before = new Date();
+    const before = await lastAlertId();
     const t0 = Date.now();
     const results = await Promise.all(Array.from({ length: users_ }, (_, i) => new Promise((resolve, reject) => {
       const w = new Worker(new URL(import.meta.url), { workerData: { base, seconds, plan, cookie: cookies[i % Math.max(cookies.length, 1)] ?? null } });
@@ -87,16 +88,16 @@ if (!isMainThread) {
   try {
     // Sign-up rush: argon2 is CPU-bound by design — the known ceiling. 40 sign-ups, 8 at a time.
     {
-      const before = new Date(); const t0 = Date.now(); const ms = []; let errors = 0; const by = {};
+      const before = await lastAlertId(); const t0 = Date.now(); const ms = []; let errors = 0; const by = {};
       for (let b = 0; b < 5; b++) { const rs = await Promise.all(Array.from({ length: 8 }, (_, j) => signup(b * 8 + j))); for (const r of rs) { ms.push(r.ms); if (r.status === 200) users.push(r.cookie); else { errors++; by[r.status] = (by[r.status] ?? 0) + 1; } } }
       const wall = (Date.now() - t0) / 1000;
       const monitorSaw = await new Promise((r) => setTimeout(() => r(stats(before)), 6000));
       scenarios.push({ name: 'sign-up rush (argon2, 8 concurrent)', users: 8, seconds: Math.round(wall), requests: ms.length, rps: +(ms.length / wall).toFixed(1), p50: Math.round(pct(ms, 0.5)), p95: Math.round(pct(ms, 0.95)), max: Math.round(pct(ms, 1)), errors, by, monitorSaw });
       console.log(`load: sign-up rush: ${ms.length} sign-ups in ${wall.toFixed(0)} s, p50 ${Math.round(pct(ms, 0.5))} ms, p95 ${Math.round(pct(ms, 0.95))} ms, errors ${errors}`);
     }
-    await run('browse (feed + room reads, signed in)', 20, 30, [{ path: '/api/feed' }, { path: '/api/rooms/father/posts' }, { path: '/' }], users);
+    await run('browse (feed + room reads, signed in)', 20, 30, [{ path: '/api/feed', expect: 200 }, { path: '/api/rooms/father/posts', expect: 200 }, { path: '/', expect: 200 }], users);
     await run('Tier-1 burst (help → not_safe tickets)', 20, 30, [{ path: '/api/crisis/tickets', method: 'POST', body: { source: 'help', hint: 'not_safe' }, expect: 200 }]);
-    await run('audit-heavy burst (posts + reactions, every write audited under one advisory lock)', 20, 30, [{ path: '/api/posts', method: 'POST', body: () => ({ roomId: 'father', body: 'synthetic load post ' + Math.random().toString(36).slice(2) }), expect: 200 }, { path: '/api/consent', method: 'POST', body: { purpose: 'app_experience', granted: true } }], users);
+    await run('audit-heavy burst (posts + reactions, every write audited under one advisory lock)', 20, 30, [{ path: '/api/posts', method: 'POST', body: { roomId: 'father', body: 'synthetic load post {rnd}' }, expect: 200 }, { path: '/api/consent', method: 'POST', body: { purpose: 'app_experience', granted: true } }], users);
     await run('crisis day (help page + tickets, 4× the burst)', 40, 30, [{ path: '/help' }, { path: '/help' }, { path: '/help' }, { path: '/api/crisis/tickets', method: 'POST', body: { source: 'help', hint: 'not_safe' }, expect: 200 }]);
   } finally {
     server.kill();

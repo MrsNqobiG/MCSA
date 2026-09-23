@@ -10,6 +10,11 @@ on:
 permissions:
   contents: write
 
+# L46: a newer push on the same branch cancels the older run — twelve stuck runs burned Actions minutes on 23 Sep
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 defaults:
   run:
     shell: bash # => bash -eo pipefail, so `cmd | tee log` still fails when cmd fails
@@ -17,6 +22,7 @@ defaults:
 jobs:
   build-audit-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 45 # L46: a normal run takes ~10 min; nothing may run for GitHub's 6-hour default
     services:
       postgres:
         image: postgres:16
@@ -88,6 +94,7 @@ jobs:
           npx playwright test --reporter=list 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
       - id: load
         continue-on-error: true
+        timeout-minutes: 12
         # LD2/LD3: zero-dependency load generator against the production build on the disposable database (CI hardware — never a capacity claim)
         run: |
           for v in OWNER OPERATIONAL CLINICAL ANALYTICS AUDIT CHANNEL MONITOR; do n="PG_URL_$v"; export "$n"="${!n}_fault"; done
@@ -95,6 +102,7 @@ jobs:
           cp docs/demo/load-report.md "$RUNNER_TEMP/ci-out/load-report.md"
       - id: gameday
         continue-on-error: true
+        timeout-minutes: 15
         # GD1/GD2: infrastructure faults on every CI build; the pass condition is the man's path
         run: |
           for v in OWNER OPERATIONAL CLINICAL ANALYTICS AUDIT CHANNEL MONITOR; do n="PG_URL_$v"; export "$n"="${!n}_fault"; done

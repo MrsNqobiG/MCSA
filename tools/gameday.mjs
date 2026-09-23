@@ -33,7 +33,7 @@ async function start(envOverride = {}) {
   for (let i = 0; i < 60; i++) { try { const r = await fetch(base + '/api/health', { signal: AbortSignal.timeout(2000) }); if (r.ok) return; } catch {} await new Promise((r) => setTimeout(r, 500)); }
   throw new Error('server did not come up: ' + log.slice(-1500));
 }
-async function stop() { if (server) { server.kill(); await new Promise((r) => setTimeout(r, 500)); server = null; } }
+async function stop() { if (server) { const s = server; server = null; const gone = new Promise((r) => s.once('exit', r)); s.kill('SIGKILL'); await Promise.race([gone, new Promise((r) => setTimeout(r, 5000))]); } }
 const numbersOn = (html) => (html.match(/href="tel:/g) ?? []).length >= 5;
 const results = [];
 const record = (name, pass, detail) => { results.push({ name, pass, detail }); console.log(`gameday: ${pass ? 'PASS' : 'FAIL'} — ${name} — ${detail}`); };
@@ -123,3 +123,4 @@ fs.mkdirSync(path.join(ROOT, 'docs', 'demo'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'docs', 'demo', 'gameday-report.md'), md);
 if (results.some((r) => !r.pass)) { console.error('gameday: BLOCKING — a man\'s-path condition failed'); process.exit(1); }
 console.log('gameday: all scenarios held → docs/demo/gameday-report.md');
+process.exit(0); // L46: never rely on the event loop draining — a stray handle hung CI for hours

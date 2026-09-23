@@ -114,7 +114,7 @@ if (!isMainThread) {
       { path: '/help', expect: 200, manPath: true }, { path: '/api/crisis/tickets', method: 'POST', body: { source: 'help', hint: 'not_safe' }, expect: 200, manPath: true }], users);
     shedAfter = (await (await fetch(base + '/api/health')).json()).load;
   } finally {
-    server.kill();
+    server.kill('SIGKILL');
   }
   // ---- AD2: what the strain scenario measured (never a claim; the unit test proves the order, load proves whether it fired) ----
   const shedCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'load-shed.v0.json'), 'utf8'));
@@ -153,4 +153,5 @@ ${shedLines}
   fs.writeFileSync(path.join(ROOT, 'docs', 'demo', 'load-report.md'), md);
   await owner.end(); await mon.end();
   console.log('load: wrote docs/demo/load-report.md');
+  process.exit(0); // L46: never rely on the event loop draining — a stray handle hung CI for hours
 }

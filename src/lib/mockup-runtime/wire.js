@@ -6,9 +6,11 @@
  * one flow at a time, in CLAUDE.md §8 priority order. Anything not yet wired keeps the
  * mock-up's demo behaviour and stays labelled as demo data.
  *
- * Deliberately NOT wired: the help path (A7 → A8). Data-Lifecycle type 6 — the help
- * button "needs no data collection at all" — so tapping through to the numbers creates
- * no ticket, no record, no request.
+ * The help path (A7 → A8) stays data-free: Data-Lifecycle type 6 — the help button "needs no
+ * data collection at all" — so tapping through to the numbers creates no ticket, no record, no
+ * request. ONE exception, decided by the operator on 23 Sep: "I'm not safe right now" ALSO raises a
+ * Tier-1 ticket to the on-call experts for a signed-in man whose Crisis-features consent is on —
+ * numbers first, ticket alongside, never instead. Signed out or unconsented: nothing changes.
  *
  * Wired so far:
  *   - screenId on the view-model (tests, deep links)
@@ -288,6 +290,13 @@ export function wire(logic, host) {
       // the design's own Report buttons (A15, A20) and the demo people they point at
       v.reportMember = () => host.report({ kind: 'member', ref: String(v.member?.name ?? s.memberId ?? ''), roomId: null });
       v.reportDm = () => host.report({ kind: 'dm', ref: String(s.dmId ?? ''), roomId: null });
+      // A7 "I'm not safe right now" (operator, 23 Sep): the numbers show at once, exactly as the design
+      // routes them; a signed-in man whose Crisis-features switch (consents[1]) is on ALSO raises a
+      // Tier-1 ticket to the on-call experts, fire-and-forget. Signed out or unconsented: numbers only.
+      v.crisisNotSafe = () => {
+        v.goHelp();
+        if (host.signedIn() && Array.isArray(s.consents) && s.consents[1]) host.raiseTicket('not_safe');
+      };
       v.downloadData = host.downloadData;
       v.deleteData = host.requestDelete;
       v.logOut = host.logOut;

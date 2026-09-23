@@ -95,7 +95,12 @@ const ACTIONS = [
   { label: 'Leave this room', handler: 'toggleRoomMembership', labelBind: 'roomMembershipLabel' },
   // M6: the design's own Report buttons on the member profile and the DM header (handler-free in the mock-up)
   { label: 'Report', screen: 'A15 Member profile', handler: 'reportMember' },
-  { label: 'Report', screen: 'A20 DM conversation', handler: 'reportDm' }
+  { label: 'Report', screen: 'A20 DM conversation', handler: 'reportDm' },
+  // A7 (operator, 23 Sep): this one button keeps the design's route to the numbers AND, for a signed-in
+  // man whose Crisis-features consent is on, raises a Tier-1 ticket to the on-call experts. The design's
+  // handler (goHelp) is replaced by one that does both; wire.js supplies it. L12's data-free help path is
+  // unchanged for everyone else.
+  { label: "I'm not safe right now", screen: 'A7 Crisis routing', handler: 'crisisNotSafe', replaceHandler: 'goHelp' }
 ];
 // A seam may be scoped to one screen (by its data-screen-label) when the same label is drawn on
 // several screens — it must then match exactly once INSIDE that screen's markup.
@@ -112,7 +117,12 @@ for (const a of ACTIONS) {
   const btn = markup.lastIndexOf('<button', at);
   const btnEnd = markup.indexOf('>', btn);
   if (btn < 0 || markup.slice(btn, at).includes('</button>')) fail(`action seam "${a.label}" is not inside a <button>`);
-  if (markup.slice(btn, btnEnd).includes('sc-camel-on-click')) fail(`action seam "${a.label}": the design already gives this button a handler`);
+  if (a.replaceHandler) {
+    const tag = markup.slice(btn, btnEnd);
+    const had = ` sc-camel-on-click="{{ ${a.replaceHandler} }}"`;
+    if (!tag.includes(had)) fail(`action seam "${a.label}": expected the design's handler ${a.replaceHandler} to replace`);
+    markup = markup.slice(0, btn) + tag.replace(had, '') + markup.slice(btnEnd);
+  } else if (markup.slice(btn, btnEnd).includes('sc-camel-on-click')) fail(`action seam "${a.label}": the design already gives this button a handler`);
   if (a.labelBind) {
     copyDefaults[a.labelBind] = a.label; // the design's word stays the default
     markup = markup.slice(0, at + 1) + `{{ ${a.labelBind} }}` + markup.slice(at + 1 + a.label.length);

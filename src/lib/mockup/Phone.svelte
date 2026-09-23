@@ -303,7 +303,7 @@
   <div style="font-size:24px;font-weight:700;letter-spacing:-.01em;margin-bottom:8px" role="heading" aria-level="1">What do you need right now?</div>
   <button data-action="goHelp" onclick={v.goHelp} style="min-height:76px;border:0;border-radius:16px;background:#2B1D14;color:#fff;font-size:19px;font-weight:600;text-align:left;padding:0 20px;cursor:pointer">Talk to a human now</button>
   <button data-action="goHelp" onclick={v.goHelp} style="min-height:76px;border:2px solid #2B1D14;border-radius:16px;background:#fff;color:#2B1D14;font-size:19px;font-weight:600;text-align:left;padding:0 20px;cursor:pointer">Text instead of calling</button>
-  <button data-action="goHelp" onclick={v.goHelp} style="min-height:76px;border:2px solid #2B1D14;border-radius:16px;background:#fff;color:#2B1D14;font-size:19px;font-weight:600;text-align:left;padding:0 20px;cursor:pointer">I'm not safe right now</button>
+  <button data-action="crisisNotSafe" onclick={v.crisisNotSafe} style="min-height:76px;border:2px solid #2B1D14;border-radius:16px;background:#fff;color:#2B1D14;font-size:19px;font-weight:600;text-align:left;padding:0 20px;cursor:pointer">I'm not safe right now</button>
   <button data-action="goHelp" onclick={v.goHelp} style="min-height:76px;border:2px solid #2B1D14;border-radius:16px;background:#fff;color:#2B1D14;font-size:19px;font-weight:600;text-align:left;padding:0 20px;cursor:pointer">Someone else is in danger</button>
   <button data-action="back" onclick={v.back} style="margin-top:auto;border:0;background:transparent;color:#6C513E;font-size:16px;cursor:pointer;padding:12px">Go back</button>
 </div>

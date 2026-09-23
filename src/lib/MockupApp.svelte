@@ -86,6 +86,8 @@
     // M6: a visible button on every post/message/profile/thread files a report; never a gesture
     report: (target) => { if (!signedIn) { del = 'signin'; return; } notice = ''; repDone = ''; repDemo = false; rep = target; },
     reportDemo: () => { repDemo = true; repDone = ''; },
+    // A7: a Tier-1 ticket alongside the numbers (never instead of them); best-effort, timed out, silent on failure
+    raiseTicket: (hint) => { api('/api/crisis/tickets', { source: 'help', hint }).catch(() => {}); },
     openRoom: (roomId) => { loadRoom(roomId); },
     react: (postId, kind, on) => { api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).catch(() => {}); },
     setMembership: async (roomId, member) => {

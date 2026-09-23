@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { raiseTicket } from '$lib/server/triage';
 import { storeConfigured } from '$lib/server/db';
+import { hasConsent } from '$lib/server/identity';
 
 /**
  * Raise a crisis ticket. DELIBERATELY NO RATE LIMITER on this route — the crisis
@@ -31,8 +32,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
   }
   try {
+    // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27;
+    // operator decision 23 Sep); without it the ticket is raised as the help path always could — anonymous
+    const identified = locals.session ? await hasConsent(locals.session.accountId, 'crisis_features').catch(() => false) : false;
     const res = await raiseTicket({
-      raisedBy: locals.session?.accountId ?? null,
+      raisedBy: identified ? locals.session!.accountId : null,
       source: parsed.data.source,
       hint: parsed.data.hint,
       text: parsed.data.text

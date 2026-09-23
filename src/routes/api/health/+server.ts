@@ -10,6 +10,6 @@ import { monitorStatus } from '$lib/server/monitor';
  * Fail-open: if the monitor store cannot answer, health still answers.
  */
 export const GET: RequestHandler = async () => {
-  const monitor = await monitorStatus().catch(() => ({ incidentsOpen: null, evidencePacksOpen: null, oldestOpenPackSeconds: null }));
+  const monitor = await monitorStatus().catch(() => ({ incidentsOpen: null, evidencePacksOpen: null, oldestOpenPackSeconds: null, lastTickAgeSeconds: null }));
   return json({ ok: true, accounts: storeConfigured('operational'), clinical: storeConfigured('clinical'), monitor });
 };

@@ -25,6 +25,8 @@
     "decrypt_volume": { "class": "investigative", "severity": "review", "method": "EWMA control chart with an absolute floor + absolute ceiling", "lambda": 0.2, "sigma": 3, "minSamples": 12, "windowSeconds": 3600, "floor": 10, "hardCeiling": 30, "hardCeilingPerActor": 20,
       "reads": "monitor.audit_events(event_type, at)",
       "limit": "The addendum asks for volume PER ROLE. The audit row carries an actor, not a role, and adding the role means editing /expert, which this block may not touch. So volume is measured overall and per actor-hash, and that limit is reported." },
+    "background_failures": { "class": "investigative", "severity": "review", "method": "threshold rule", "threshold": 1,
+      "reads": "in-process fail-open counters (src/lib/server/metrics.ts): sweep, deletion purge, audit-queue drain, room bootstrap — counts only" },
     "justification_clustering": { "class": "investigative", "severity": "review", "method": "distinct-reason ratio per window", "windowSeconds": 3600, "minEvents": 8, "maxDistinctRatio": 0.25,
       "reads": "monitor.audit_events(reason_hash, has_reason, at) — a HASH of the typed reason, never the reason" },
     "off_hours_privileged": { "class": "investigative", "severity": "review", "method": "config-hours rule", "windowSeconds": 3600, "quietHoursSAST": [23, 5], "minEvents": 3,

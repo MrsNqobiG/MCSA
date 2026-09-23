@@ -20,12 +20,14 @@ import { runDetectors } from './monitor-core.js';
  * changes a threshold, never contains anyone, never decides that a breach occurred.
  */
 const EVIDENCE_TRIGGERS = new Set(['audit_chain_broken', 'decrypt_volume']);
+let lastTickAt: number | null = null; // LF2: the heartbeat an EXTERNAL check reads through /api/health
 
 export async function monitorTick(now: Date = new Date()): Promise<number> {
   if (!storeConfigured('monitor')) return 0;
   const pool = getPool('monitor');
   const q = (sql: string, params?: unknown[]) => pool.query(sql, params);
   const alerts = await runDetectors({ q, now, cfg, metrics: snapshotAndReset() });
+  lastTickAt = Date.now();
   for (const a of alerts) {
     // counts only: the logger whitelist would drop anything else anyway
     (a.class === 'net-health' ? log.error : log.warn)('monitor_alert', { name: a.detector, kind: a.class, count: 1 });
@@ -58,12 +60,13 @@ async function openEvidencePack(q: (s: string, p?: unknown[]) => Promise<{ rows:
 }
 
 /** Counts for /api/health (numbers only): what is open, and how long the oldest open pack has been waiting for a person. */
-export async function monitorStatus(): Promise<{ incidentsOpen: number; evidencePacksOpen: number; oldestOpenPackSeconds: number | null }> {
-  if (!storeConfigured('monitor')) return { incidentsOpen: 0, evidencePacksOpen: 0, oldestOpenPackSeconds: null };
+export async function monitorStatus(): Promise<{ incidentsOpen: number; evidencePacksOpen: number; oldestOpenPackSeconds: number | null; lastTickAgeSeconds: number | null }> {
+  const lastTickAgeSeconds = lastTickAt === null ? null : Math.round((Date.now() - lastTickAt) / 1000);
+  if (!storeConfigured('monitor')) return { incidentsOpen: 0, evidencePacksOpen: 0, oldestOpenPackSeconds: null, lastTickAgeSeconds };
   const pool = getPool('monitor');
   const i = await pool.query(`SELECT count(*)::int n FROM monitor.incidents WHERE status = 'open'`);
   const p = await pool.query(`SELECT count(*)::int n, extract(epoch FROM (now() - min(opened_at)))::int AS oldest FROM monitor.evidence_packs WHERE status = 'open'`);
-  return { incidentsOpen: i.rows[0].n, evidencePacksOpen: p.rows[0].n, oldestOpenPackSeconds: p.rows[0].n ? p.rows[0].oldest : null };
+  return { incidentsOpen: i.rows[0].n, evidencePacksOpen: p.rows[0].n, oldestOpenPackSeconds: p.rows[0].n ? p.rows[0].oldest : null, lastTickAgeSeconds };
 }
 
 export const monitorTickSeconds: number = cfg.tickSeconds;

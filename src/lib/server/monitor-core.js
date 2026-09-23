@@ -80,6 +80,14 @@ const DETECTORS = {
     const stalled = a.depth > 0 && a.oldestAgeSeconds > c.maxAgeSeconds;
     return stalled || a.lost > 0 ? { queuedEvents: a.depth, oldestAgeSeconds: a.oldestAgeSeconds, lostEvents: a.lost, maxAgeSeconds: c.maxAgeSeconds } : null;
   },
+  // LF2: the fail-open paths that are counted but were not watched — a failed sweep, deletion purge,
+  // audit-queue drain or room bootstrap. Investigative: a person looks; nothing is decided.
+  async background_failures({ c, metrics }) {
+    const f = metrics?.failOpen;
+    if (!f) return null;
+    const n = (f.sweep_failed ?? 0) + (f.deletion_sweep_failed ?? 0) + (f.audit_drain_failed ?? 0) + (f.ensure_rooms_failed ?? 0);
+    return n >= c.threshold ? { sweepFailures: f.sweep_failed ?? 0, deletionSweepFailures: f.deletion_sweep_failed ?? 0, auditDrainFailures: f.audit_drain_failed ?? 0, roomBootstrapFailures: f.ensure_rooms_failed ?? 0 } : null;
+  },
   async help_path_client_failure({ q, now, c }) {
     const { rows } = await q(
       `SELECT event, coalesce(props->>'deviceClass', 'unknown') AS device_class, count(*)::int AS n FROM analytics.events

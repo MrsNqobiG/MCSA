@@ -5,7 +5,7 @@
   // has no screen for: choosing a handle + passphrase and being shown the recovery codes
   // (Gate 0.4). Its copy is new → ⟦COPY-UNREVIEWED⟧ in the ledger.
   import { onMount } from 'svelte';
-  import { Component } from './mockup/logic.js';
+  import { Component, INDEX } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed } from './mockup-runtime/wire.js';
 
@@ -24,6 +24,19 @@
   /** @type {null | 'confirm' | 'done' | 'signin'} */
   let del = $state(null);
   let notice = $state('');
+  // C1: announce the screen on navigation; focus the shell so Tab 1 is still the help link (E1)
+  let announce = $state('');
+  let shell = $state(null);
+  let lastScreen = null;
+  const SCREEN_NAME = new Map(INDEX.map(([, id, label]) => [id, label]));
+  $effect(() => {
+    const id = v.screenId;
+    if (lastScreen !== null && id !== lastScreen) {
+      announce = SCREEN_NAME.get(id) ?? id;
+      shell?.focus({ preventScroll: true });
+    }
+    lastScreen = id;
+  });
   // M6 report control: what he is reporting, his optional words, and the outcome shown to him
   let rep = $state(null);
   let repReason = $state('');
@@ -186,7 +199,8 @@
   <a class="nojs-help" href="/help">I need help now</a>
 </noscript>
 
-<main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''}>
+<main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} tabindex="-1" bind:this={shell}>
+  <div class="sr-only" aria-live="polite" aria-atomic="true">{announce}</div>
   <!-- E1 (accessibility addendum v3.4, 23 Sep): the help route is the FIRST focusable element on
        every screen — one Tab, one switch activation, from anywhere. Invisible until it has focus
        (never display:none), then shown in the status-bar zone. A thumb user never sees it; the
@@ -324,6 +338,8 @@
 <style>
   /* DOM order is now scan order, not paint order (E1) — every absolutely positioned layer
      states its own z-index: chip 1 < panels 2 < badge/pill 3 < focused help link 4. */
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  main.phone:focus { outline: none; }
   .help-first {
     position: absolute;
     top: 0;

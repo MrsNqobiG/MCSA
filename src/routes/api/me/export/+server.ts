@@ -6,7 +6,7 @@ import { limited } from '$lib/server/http';
 /** s23 access — "Download your data": everything we hold, as one plain JSON file. */
 export const GET: RequestHandler = async ({ locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
-  if (limited(`export:${locals.session.accountId}`, 5, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited' }, { status: 429 });
+  if (limited(`export:${locals.session.accountId}`, 5, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
   const data = await exportData(locals.session.accountId);
   return new Response(JSON.stringify(data, null, 2), {
     headers: {

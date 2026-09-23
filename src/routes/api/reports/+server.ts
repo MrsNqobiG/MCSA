@@ -15,7 +15,7 @@ const Body = z.object({
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
-  if (limited(`report:${locals.session.accountId}`, 30, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited' }, { status: 429 });
+  if (limited(`report:${locals.session.accountId}`, 30, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });
   const res = await fileReport(locals.session.accountId, parsed.data);

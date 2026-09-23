@@ -22,14 +22,20 @@
     </div>
   {/if}
 
+  <p class="status-line" role="status" aria-live="assertive" aria-atomic="true">
+    {data.tickets.length === 0 ? 'No open tickets.' : `${data.tickets.length} open ticket${data.tickets.length === 1 ? '' : 's'}, ${data.tickets.filter((t) => t.severity_tier === 1).length} Tier 1.`}
+  </p>
+  <form method="GET" class="refresh"><button class="ghost">Check for new tickets</button></form>
+
   {#if data.tickets.length === 0}
     <p class="empty">No open tickets.</p>
   {/if}
 
+  <ul class="tickets">
   {#each data.tickets as t (t.id)}
-    <div class="ticket" class:tier1={t.severity_tier === 1}>
+    <li class="ticket" class:tier1={t.severity_tier === 1}>
+      <h2>{t.severity_tier ? `Tier ${t.severity_tier}` : 'Unassessed'} ticket from {new Date(t.created_at).toLocaleTimeString()}</h2>
       <div class="row">
-        <span class="tier">{t.severity_tier ? `Tier ${t.severity_tier}` : 'Unassessed'}</span>
         <span class="src">{t.source}</span>
         <span class="status">{t.status}</span>
       </div>
@@ -40,19 +46,20 @@
       <div class="row">
         <form method="POST" action="?/claim">
           <input type="hidden" name="ticketId" value={t.id} />
-          <button>Claim</button>
+          <button aria-label="Claim ticket from {new Date(t.created_at).toLocaleTimeString()}">Claim</button>
         </form>
         <form method="POST" action="?/view" class="viewform">
           <input type="hidden" name="ticketId" value={t.id} />
-          <label for="why-{t.id}">Why do you need to view this? (logged)</label>
+          <label for="why-{t.id}">Why do you need to view the ticket from {new Date(t.created_at).toLocaleTimeString()}? (logged)</label>
           <div class="viewrow">
             <input id="why-{t.id}" name="why" required maxlength="200" />
             <button class="ghost">View</button>
           </div>
         </form>
       </div>
-    </div>
+    </li>
   {/each}
+  </ul>
 </main>
 
 <style>
@@ -62,6 +69,10 @@
   .demo { color: var(--line); font-size: 12px; border: 1px dashed var(--wash); border-radius: 10px; padding: 8px 10px; margin: 0; }
   .err { color: var(--ink); background: var(--wash); border-radius: 10px; padding: 10px 12px; }
   .empty { color: var(--muted); }
+  .tickets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .ticket h2 { font-size: 16px; margin: 0; }
+  .status-line { margin: 0; font-weight: 700; }
+  .refresh button { min-height: 48px; }
   .ticket { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
   .ticket.tier1 { border: 2px solid var(--ink); }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

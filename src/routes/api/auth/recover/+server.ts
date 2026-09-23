@@ -10,7 +10,7 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false }, { status: 400 });
   // recovery is limited harder than sign-in (Gate 0.4): 3 per hour per handle
-  if (limited(`recover:${parsed.data.handle.toLowerCase()}`, 3, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited' }, { status: 429 });
+  if (limited(`recover:${parsed.data.handle.toLowerCase()}`, 3, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
   const res = await recoverWithCode(parsed.data);
   if (!res.ok) return json({ ok: false }, { status: 400 });
   setSessionCookie(cookies, res.sessionId); // the session id lives ONLY in the httpOnly cookie

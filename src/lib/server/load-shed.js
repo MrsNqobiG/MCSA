@@ -1,0 +1,72 @@
+/**
+ * AD2 (resilience addendum v1.1) — priority load-shedding. Plain JS so the unit test can import it
+ * without a database or the SvelteKit runtime.
+ *
+ * Two parts: a PURE decision (`decide`) — given a path, a method, the measured event-loop lag and
+ * the config, which tier (if any) sheds this request — and a lag sampler (`startLagSampler`) that
+ * reads Node's event-loop delay histogram once a second. Nothing here learns, tunes or remembers;
+ * the thresholds are the config's and the order is fixed.
+ *
+ * THE MAN'S PATH IS NEVER SHED. The prefixes below are hard-coded on purpose: the config cannot
+ * add to the shed list anything that serves the help card, the crisis screen, the ticket API, the
+ * service worker or the beacon that reports a help-card failure. `loadShedConfig()` refuses a
+ * config that names one of them, so the app will not start with a config that could shed help.
+ */
+import { monitorEventLoopDelay } from 'node:perf_hooks';
+
+/** Paths (prefix match) that no tier may shed, under any load. Block AD boundary: never reduce access to help. */
+export const NEVER_SHED = Object.freeze(['/help', '/help-card.html', '/api/crisis/', '/api/health', '/api/telemetry/net', '/service-worker.js', '/manifest.webmanifest']);
+
+function neverShed(pathname) {
+  return NEVER_SHED.some((p) => pathname === p || pathname.startsWith(p) || (p.endsWith('/') ? false : pathname.startsWith(p + '/')));
+}
+
+/** Validates the config: fixed order, ascending thresholds, and no tier may reach a never-shed path. Throws otherwise. */
+export function loadShedConfig(cfg) {
+  if (!cfg || !Array.isArray(cfg.tiers) || cfg.tiers.length === 0) throw new Error('load-shed config: tiers missing');
+  const expected = ['decorative', 'feed_reactions', 'everything_else'];
+  const names = cfg.tiers.map((t) => t.name);
+  if (names.join(',') !== expected.join(',')) throw new Error(`load-shed config: the order is fixed (${expected.join(' → ')}); got ${names.join(' → ')}`);
+  let last = 0;
+  for (const t of cfg.tiers) {
+    if (!(Number.isFinite(t.aboveLagMs) && t.aboveLagMs > last)) throw new Error(`load-shed config: tier "${t.name}" must have aboveLagMs greater than the tier before it`);
+    last = t.aboveLagMs;
+    if (!Array.isArray(t.prefixes) || t.prefixes.length === 0) throw new Error(`load-shed config: tier "${t.name}" has no prefixes`);
+    for (const p of t.prefixes) {
+      if (typeof p !== 'string' || !p.startsWith('/')) throw new Error(`load-shed config: bad prefix "${p}"`);
+      // a tier prefix that would match a never-shed path is refused — except the catch-all "/", which is
+      // handled by the never-shed check at decision time and is what "everything else" means
+      if (p !== '/' && NEVER_SHED.some((n) => n.startsWith(p) || p.startsWith(n))) throw new Error(`load-shed config: tier "${t.name}" prefix "${p}" reaches the man's path (${NEVER_SHED.join(', ')}) — refused`);
+    }
+  }
+  return cfg;
+}
+
+/**
+ * The decision. Returns the tier name to shed under, or null. Monotone in lag: if a higher tier
+ * sheds, every lower tier sheds too (the order is the point). A never-shed path returns null at any lag.
+ */
+export function decide(pathname, method, lagMs, cfg) {
+  if (neverShed(pathname)) return null;
+  const m = (method || 'GET').toUpperCase();
+  for (const t of cfg.tiers) {
+    if (lagMs <= t.aboveLagMs) continue; // tiers are ascending, so nothing above this one sheds either
+    if (t.methods && !t.methods.includes(m)) continue;
+    if (t.prefixes.some((p) => p === '/' || pathname === p || pathname.startsWith(p))) return t.name;
+  }
+  return null;
+}
+
+/** Samples the event loop once per `sampleSeconds`; `current()` is the mean delay (ms) over the last sample. */
+export function startLagSampler(sampleSeconds = 1) {
+  const h = monitorEventLoopDelay({ resolution: 20 });
+  h.enable();
+  let lagMs = 0, maxMs = 0;
+  const timer = setInterval(() => {
+    lagMs = Number.isFinite(h.mean) ? Math.round(h.mean / 1e6) : 0; // ns → ms
+    maxMs = Math.max(maxMs, lagMs);
+    h.reset();
+  }, sampleSeconds * 1000);
+  timer.unref?.();
+  return { current: () => lagMs, maxSeen: () => maxMs, stop: () => { clearInterval(timer); h.disable(); } };
+}

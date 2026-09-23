@@ -1,6 +1,8 @@
-# SESSION_STATE — updated 23 Sep 2026 (extra day: M6 report control REAL; resilience addendum v1.1 pre-submission subset LF1 → AD1 → AD4 done and green, plus LF2/RT/RS4/GD3; main re-frozen after the last green run, before 25 Sep 20:00 SAST)
+# SESSION_STATE — updated 23 Sep 2026 (extra days to the portal close: the operator lifted the freeze — work on `build/25sep`, merge to `main` only at a green CI checkpoint, last merge by 25 Sep 20:00 SAST, then re-freeze)
 
 ## What works (with evidence)
+
+- **BRANCH `build/25sep` (23 Sep, L36–L37):** deploy prepared (not deployed — the operator creates the Fly `jnb` app, Postgres and secrets per `docs/DEPLOY.md`); RS1/RS2 red team measured (44 of 91 synthetic positives caught; 0 of misspelt/SMS/indirect); LF3 chain cost measured (22 ms @ 10k, 210 ms @ 100k rows); LD load generator + GD game days run on every CI build; AD5/AD6 incidents and evidence packs; RS3 hostile-input spec; D4/TM1/HO1/DV1; accessibility A2–A4, C1, H3/H4/H5/H7, D1/D5, G2; A7 "not safe" raises a consented Tier-1 ticket; LF2 heartbeat + `background_failures`. **Latest CI on the branch: ⟦CI_STATE⟧.** `main` still points at the 23 Sep submission state below until a green checkpoint is merged.
 
 - **SUBMISSION STATE (23 Sep 2026): commit `a931131`, CI run 35802760743 — all steps success; Tier-1 + unit 68/68; e2e 79/79; fault-inject 8 of 8 net-health faults detected, slow boil caught by every ceiling and by no chart. The resilience addendum v1.1 pre-submission subset (LF1 → AD1 → AD4) is green as required. `main` is frozen here; portal closes 25 Sep 23:59 SAST.** (Previous freeze, 22 Sep late: `ab06782`, run 35797188753.)
 
@@ -57,7 +59,9 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 
 ## Waiting on the operator
 
-000. **Resilience addendum v1.1 — carried over, in its order:** LF2 detectors for the counted-only paths, LF3 (chain-verifier cost 10k/100k/1M + incremental-verify proposal → STOP), LD2–LD3 (zero-dependency load script, CI hardware only), GD1–GD2 (infrastructure game days in CI), RS1–RS3 (red-team harness; AI fixtures → STOP + clinician), AD2–AD3 (AD3 is CC-DECIDES → operator + clinician), AD5–AD6 (breach runbook draft), TM1, HO1, DV1. GAP from LF2: a dead monitor cannot report itself — external heartbeat (ops).
+0000. **Operator-side, now (from the 23 Sep decisions):** create the Fly.io app + Postgres in `jnb` and set the secrets (`docs/DEPLOY.md`; `node tools/deploy-env.mjs` prints the line) — then say so and the build runs `tools/smoke.mjs` against the URL; **dial the 7 crisis numbers** (§12.4); fill `docs/extracted/directory/verify.csv` for the 3 fetched sources; Setswana/Afrikaans strings.
+000. **STOPs from the resilience work (proposals written, nothing built):** LF3 `docs/proposals/chain-incremental-verify.md` (Tier-1 surface); AD3 `docs/proposals/containment-scope.md` (operator + clinician); AD4 ceiling values in `config/monitor.v0.json` (review); AD2 (a proposal is still owed). Remaining: the external heartbeat check reading `/api/health` `monitor.lastTickAgeSeconds` (ops); 1M-row chain measurement (needs real hosting).
+00a. **STOPs from the accessibility work:** G1 `docs/proposals/presort-spelling-tolerance.md` (operator + clinician); H6 `docs/proposals/justification-presets.md`; E6 `docs/proposals/help-without-speech.md` (+ §12.4 dial); H8 `docs/runbooks/moderator.md` (sign or edit); RS2 fixtures `tests/fixtures/presort/synthetic.v1.json` need a clinician's review before any recall figure is clinical evidence.
 00. **Accessibility addendum v3.4 — after submission (operator: "everything else runs after submission unless I say otherwise"):** A2–A6 (names from the i18n table — replaces the converter's English ARIA seam; headings; `lang`; image alt); Block C (focus/announce on screen change, states, forms, interruptible onboarding); Block D (D4 preference-never-reaches-server audit first; time-limit audit; field-keyed errors; JS-required report; help route on server errors); Block B (settings inventory → approval); Block F (voice prosthesis / dictation / build-time audio — every item CC-DECIDES + STOPs); Block G (G1 spelling-tolerant pre-sort → operator + clinician with measured numbers; G2 text-spacing test; G3 capitals; G4 on-device read-aloud; G6 sign-in); H3–H8 (live region for new tickets, claim scan-steps, accessible auth, justification presets → operator, dense staff views); E3–E8 (E4 gesture-regression audit is cheap; E6 sms:/USSD route → approval + clinician). The known a11y defect (`book`) closes when A24 is wired.
 0. **Three STOPs from the showcase/language addenda:**
    - **X source list** — approve/edit `config/directory-sources.v0.json` (4 candidates, all from `docs/ManCaveSA-Loop3-Existing-Solutions.md`; two carry cautions) and set `approved: true`, `approvedBy`, `approvedOn`. Then: `node tools/extract-directory.mjs && node tools/directory-verify.mjs export` → fill `docs/extracted/directory/verify.csv` while dialling → `node tools/directory-verify.mjs import && node scripts/audit/extraction-accuracy.mjs && npm run build`.
@@ -71,9 +75,13 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 3. Avatar art at ~96 px WebP (landing now downloads ~1 MB of avatar PNGs on first visit) (~3–5 KB each) — the supplied PNGs total ~500 KB, too heavy for the landing on prepaid data; no image tooling in the approved deps.
 4. The three missing docs (§1a).
 
-## Next build work
+## Next build work (operator order, 23 Sep: safety + evidence first, then screens)
 
-Nothing further is planned for the 23 Sep submission beyond reacting to the operator's three STOP answers and the re-dial. Candidates after that, in constitution order: wire the design's directory screen to `/directory` data; the report control (M6); E1–E5 expert onboarding; `a11y` and `screen-parity` audit scripts.
+1. Read the CI run for `dbd8d7b`; fill the two ⟦…⟧ placeholders in L36/L37 and §9b from its logs; **merge `build/25sep` → `main` at that green checkpoint** (last merge 25 Sep 20:00 SAST).
+2. Experts E1–E5 (M3): pending-state wall, human verification as a logged decision, MFA on the verified role, credential upload rules (§4).
+3. M5 screens: DMs A19–A21 (earned unlock + safety design), rally A12, notifications, learn L1–L2, bigbro A25 (§12.6 STOP — propose first).
+4. Accessibility remainder: A5 image inventory, C2/C3, D2 field-keyed errors, D3 JS-required report, E8, G3, G4, G6, B1 settings inventory → approval.
+5. AD2 proposal; the external heartbeat check as an ops note; HO/E7 notes.
 
 ## Tooling notes for the next session
 
@@ -85,4 +93,4 @@ Nothing further is planned for the 23 Sep submission beyond reacting to the oper
 
 ## Ledger position
 
-`BUILD_LEDGER.md` through **L35**.
+`BUILD_LEDGER.md` through **L37** (L36/L37 carry ⟦…⟧ placeholders until the CI run for `dbd8d7b` is read).

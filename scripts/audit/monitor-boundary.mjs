@@ -31,6 +31,7 @@ const ALLOWED_ALERT_KEYS = new Set([
   'auditWriteFailures', 'auditStoreUnavailable', // LF1: counts of lost audit entries, never the entries
   'queuedEvents', 'oldestAgeSeconds', 'lostEvents', 'maxAgeSeconds', // AD1: queue depth/age/lost — counts
   'sweepFailures', 'deletionSweepFailures', 'auditDrainFailures', 'roomBootstrapFailures', // LF2: background fail-open counts
+  'shedDecorative', 'shedFeedReactions', 'shedEverythingElse', 'eventLoopLagMs', // AD2: shed counts per tier + measured lag
   'hardCeilingHit', 'hardCeiling' // AD4: the human-set absolute limit, and whether it was what fired
 ]);
 

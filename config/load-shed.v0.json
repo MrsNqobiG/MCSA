@@ -1,0 +1,11 @@
+{
+  "version": "v0",
+  "note": "AD2 (resilience addendum v1.1) — priority load-shedding. Under strain the server sheds in this FIXED order and no other: decorative assets first, then feed and reactions, then everything else. The trigger is MEASURED load: the Node event-loop delay, sampled every second (perf_hooks.monitorEventLoopDelay); a tier is shed while the mean delay over the last sample exceeds its aboveLagMs. Thresholds and paths are config; the paths that are NEVER shed (the help card, the crisis screen's data, the ticket API, the service worker, health, the help-failure beacon) are hard-coded in src/lib/server/load-shed.js and CANNOT be added here — the module refuses to start if a tier names one. Values below were set by the build on 23 Sep 2026, never measured on production hardware; the load test reports whether they were ever crossed on CI hardware. Changing them is a human edit, recorded in BUILD_LEDGER.md.",
+  "sampleSeconds": 1,
+  "retryAfterSeconds": 5,
+  "tiers": [
+    { "name": "decorative", "aboveLagMs": 150, "prefixes": ["/avatars/"] },
+    { "name": "feed_reactions", "aboveLagMs": 400, "prefixes": ["/api/feed", "/api/rooms/", "/api/posts/"], "methods": ["GET", "POST"] },
+    { "name": "everything_else", "aboveLagMs": 1000, "prefixes": ["/"] }
+  ]
+}

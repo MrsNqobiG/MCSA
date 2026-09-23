@@ -88,6 +88,18 @@ const DETECTORS = {
     const n = (f.sweep_failed ?? 0) + (f.deletion_sweep_failed ?? 0) + (f.audit_drain_failed ?? 0) + (f.ensure_rooms_failed ?? 0);
     return n >= c.threshold ? { sweepFailures: f.sweep_failed ?? 0, deletionSweepFailures: f.deletion_sweep_failed ?? 0, auditDrainFailures: f.audit_drain_failed ?? 0, roomBootstrapFailures: f.ensure_rooms_failed ?? 0 } : null;
   },
+  // AD2: load shedding happened this window. Two detectors, two classes: shedding art or the feed
+  // is a degradation a person reviews; shedding the app itself means men could not open it — page.
+  // (The help card, the ticket API and the service worker are never shed, by code, not config.)
+  async load_shedding({ c, metrics }) {
+    const l = metrics?.load; if (!l?.shed) return null;
+    const n = (l.shed.decorative ?? 0) + (l.shed.feed_reactions ?? 0);
+    return n >= c.threshold ? { shedDecorative: l.shed.decorative ?? 0, shedFeedReactions: l.shed.feed_reactions ?? 0, eventLoopLagMs: l.eventLoopLagMs ?? 0 } : null;
+  },
+  async app_shed({ c, metrics }) {
+    const l = metrics?.load; if (!l?.shed) return null;
+    return (l.shed.everything_else ?? 0) >= c.threshold ? { shedEverythingElse: l.shed.everything_else, eventLoopLagMs: l.eventLoopLagMs ?? 0 } : null;
+  },
   async help_path_client_failure({ q, now, c }) {
     const { rows } = await q(
       `SELECT event, coalesce(props->>'deviceClass', 'unknown') AS device_class, count(*)::int AS n FROM analytics.events

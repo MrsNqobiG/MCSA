@@ -1,0 +1,63 @@
+import { describe, it, expect } from 'vitest';
+import cfg from '../../config/load-shed.v0.json';
+// @ts-expect-error plain JS module
+import { decide, loadShedConfig, NEVER_SHED } from '../../src/lib/server/load-shed.js';
+
+/**
+ * AD2 — the shedding ORDER is fixed and the man's path is never shed. These are the properties the
+ * load test cannot prove on its own (CI hardware may never reach the thresholds); the load test
+ * reports what it measured, this proves what the decision does at any lag.
+ */
+const HELP_PATHS = ['/help', '/help/', '/help-card.html', '/api/crisis/tickets', '/api/health', '/api/telemetry/net', '/service-worker.js', '/manifest.webmanifest'];
+const c = loadShedConfig(cfg);
+
+describe('load shedding (AD2)', () => {
+  it('the shipped config is valid and its order is decorative → feed_reactions → everything_else', () => {
+    expect(c.tiers.map((t: { name: string }) => t.name)).toEqual(['decorative', 'feed_reactions', 'everything_else']);
+  });
+
+  it('the man\'s path is never shed, at any lag, by any method', () => {
+    for (const p of HELP_PATHS) for (const lag of [0, 200, 1000, 60_000, Number.MAX_SAFE_INTEGER]) for (const m of ['GET', 'POST'])
+      expect(decide(p, m, lag, c), `${m} ${p} at ${lag} ms`).toBeNull();
+  });
+
+  it('sheds in the fixed order as lag rises, and nothing below the first threshold', () => {
+    expect(decide('/avatars/a1.png', 'GET', 100, c)).toBeNull();
+    expect(decide('/api/feed', 'GET', 100, c)).toBeNull();
+    expect(decide('/', 'GET', 100, c)).toBeNull();
+    // decorative only
+    expect(decide('/avatars/a1.png', 'GET', 200, c)).toBe('decorative');
+    expect(decide('/api/feed', 'GET', 200, c)).toBeNull();
+    expect(decide('/', 'GET', 200, c)).toBeNull();
+    // + feed and reactions
+    expect(decide('/api/feed', 'GET', 500, c)).toBe('feed_reactions');
+    expect(decide('/api/posts/abc/react', 'POST', 500, c)).toBe('feed_reactions');
+    expect(decide('/api/rooms/father/posts', 'GET', 500, c)).toBe('feed_reactions');
+    expect(decide('/', 'GET', 500, c)).toBeNull();
+    expect(decide('/api/consent', 'POST', 500, c)).toBeNull();
+    // + everything else — still never help
+    expect(decide('/', 'GET', 1500, c)).toBe('everything_else');
+    expect(decide('/api/consent', 'POST', 1500, c)).toBe('everything_else');
+    expect(decide('/avatars/a1.png', 'GET', 1500, c)).toBe('decorative');
+    for (const p of HELP_PATHS) expect(decide(p, 'GET', 1500, c)).toBeNull();
+  });
+
+  it('monotone: whenever a tier sheds, every lower tier sheds too', () => {
+    const probes = { decorative: '/avatars/a2.png', feed_reactions: '/api/feed', everything_else: '/signin' };
+    for (let lag = 0; lag <= 3000; lag += 50) {
+      const shed = c.tiers.map((t: { name: keyof typeof probes }) => decide(probes[t.name], 'GET', lag, c) !== null);
+      for (let i = 1; i < shed.length; i++) if (shed[i]) expect(shed[i - 1], `lag ${lag}: tier ${i} shed but tier ${i - 1} did not`).toBe(true);
+    }
+  });
+
+  it('a config that names the man\'s path, or breaks the order, is refused', () => {
+    const bad = (mut: (x: any) => void) => { const x = JSON.parse(JSON.stringify(cfg)); mut(x); return () => loadShedConfig(x); };
+    expect(bad((x) => x.tiers[0].prefixes.push('/help'))).toThrow(/man's path/);
+    expect(bad((x) => x.tiers[1].prefixes.push('/api/crisis/'))).toThrow(/man's path/);
+    expect(bad((x) => x.tiers[1].prefixes.push('/api'))).toThrow(/man's path/); // would cover /api/crisis
+    expect(bad((x) => x.tiers.reverse())).toThrow(/order is fixed/);
+    expect(bad((x) => { x.tiers[1].aboveLagMs = 100; })).toThrow(/greater than/);
+    expect(NEVER_SHED).toContain('/help');
+    expect(NEVER_SHED).toContain('/api/crisis/');
+  });
+});

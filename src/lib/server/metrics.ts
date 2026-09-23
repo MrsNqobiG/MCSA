@@ -12,6 +12,18 @@ const FAIL_OPEN: FailOpen[] = ['audit_write_failed', 'audit_store_unavailable', 
 const fresh = () => Object.fromEntries(FAIL_OPEN.map((k) => [k, 0])) as Record<FailOpen, number>;
 let failOpen = fresh();
 
+/** AD2: load-shedding counts per tier — a window copy for the monitor and a cumulative copy for /api/health. Names only, never a path. */
+export type ShedTier = 'decorative' | 'feed_reactions' | 'everything_else';
+const SHED_TIERS: ShedTier[] = ['decorative', 'feed_reactions', 'everything_else'];
+const freshShed = () => Object.fromEntries(SHED_TIERS.map((k) => [k, 0])) as Record<ShedTier, number>;
+let shedWindow = freshShed();
+const shedTotal = freshShed();
+let lagGauge: () => { eventLoopLagMs: number; maxLagMs: number } = () => ({ eventLoopLagMs: 0, maxLagMs: 0 });
+export function recordShed(tier: ShedTier): void { shedWindow[tier]++; shedTotal[tier]++; }
+export function setLagGauge(fn: typeof lagGauge): void { lagGauge = fn; }
+/** For /api/health: cumulative shed counts since the process started, and the measured lag. Numbers only. */
+export function loadStatus(): { eventLoopLagMs: number; maxLagMs: number; shed: Record<ShedTier, number> } { return { ...lagGauge(), shed: { ...shedTotal } }; }
+
 /** AD1: cumulative audit-queue counts, plus a gauge (depth, oldest age) the queue module registers. */
 const auditQueue = { buffered: 0, replayed: 0, lost: 0 };
 let auditQueueGauge: () => { depth: number; oldestAgeSeconds: number } = () => ({ depth: 0, oldestAgeSeconds: 0 });
@@ -33,10 +45,12 @@ export type MetricsSnapshot = {
   ticketEndpoint: { requests: number; errors: number };
   failOpen: Record<FailOpen, number>;
   auditQueue: { buffered: number; replayed: number; lost: number; depth: number; oldestAgeSeconds: number };
+  load: { eventLoopLagMs: number; maxLagMs: number; shed: Record<ShedTier, number> };
 };
 export function snapshotAndReset(): MetricsSnapshot {
-  const snap = { ticketEndpoint, failOpen, auditQueue: { ...auditQueue, ...auditQueueGauge() } };
+  const snap = { ticketEndpoint, failOpen, auditQueue: { ...auditQueue, ...auditQueueGauge() }, load: { ...lagGauge(), shed: shedWindow } };
   ticketEndpoint = { requests: 0, errors: 0 };
   failOpen = fresh();
+  shedWindow = freshShed();
   return snap;
 }

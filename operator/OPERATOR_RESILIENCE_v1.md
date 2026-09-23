@@ -1,5 +1,5 @@
-OPERATOR: Resilience addendum — loud failures, the ratchet, load, stress, red-teaming and adaptive response · v1.1 · 23 Sept 2026
-(v1.1: the portal closes 25 Sept 23:59 SAST, so a small pre-submission subset is allowed; block AD added — the system adapts toward safety automatically and never away from it.)
+OPERATOR: Resilience addendum — loud failures, the ratchet, load, stress, red-teaming and adaptive response · v1.2 · 23 Sept 2026
+(v1.2: every block now applies explicitly to members, experts and moderators; the staff side of the crisis path is protected from load-shedding, tested in game days, and load-tested. v1.1: the portal closes 25 Sept 23:59 SAST, so a small pre-submission subset is allowed; block AD added — the system adapts toward safety automatically and never away from it.)
 
 Operator message, precedence 1 under CLAUDE.md §1. Adds scope; weakens no [LOCKED] item.
 
@@ -14,6 +14,7 @@ The goal is a system where every failure leaves it stronger than before. The bui
 This addendum turns that habit into mechanism, makes silent failures loud, measures load instead of guessing it, and puts AI to work attacking our own system — never judging our users.
 
 ## Rules for every block [LOCKED for this addendum]
+0. **Every block applies to all three roles — members, experts and moderators.** The crisis path has two ends: the man who raises a ticket and the expert who claims it. A block that protects one end and not the other has not protected the path. Wherever a block below says "the man's path", read it as the whole path: his route to the numbers **and** an on-call expert's ability to receive, claim and act on his ticket.
 1. **No model reads user content or makes a decision about a person.** AI here is used only at development time: generating test inputs, reviewing code, drafting documents that a human approves. Nothing in this file runs a model in production.
 2. **Every figure is measured, labelled and carries its denominator.** Synthetic data is marked synthetic wherever it appears. CI hardware is labelled as CI hardware — never presented as production capacity.
 3. **Net-health signals are tuned for recall** (a miss is a man not reached); investigative signals for precision. Same objectives as `OPERATOR_SHOWCASE_v2.md`.
@@ -58,7 +59,7 @@ Report: events buffered, replayed and lost, as counts, under the injected failur
 **AD4 — Absolute floors on every adaptive detector, and the slow-boil test. [Pre-submission.]**
 The investigative detectors learn what "normal" looks like (EWMA control charts). That learning is an attack surface: an insider who raises decryption volume slowly enough teaches the monitor that the new level is normal. The fault-injection report shows `decrypt_volume` already has an absolute floor that learning cannot move. Give every adaptive detector one, set from config and changeable only by a human. Then add a **slow-boil** scenario to `tools/fault-inject.mjs`: an actor whose decryption rate rises gradually across many windows, and report whether each detector catches it with its floor and without. That comparison is the evidence.
 
-**AD2 — Priority load-shedding. [After submission, validated by LD.]** Under strain, shed in a fixed, stated order: avatar images and decorative assets first, then feed and reactions, then everything else. The crisis ticket API and the help path are never shed, under any load. The shedding order is config; the trigger is measured load. It must be proven by the LD load test before it is described anywhere.
+**AD2 — Priority load-shedding. [After submission, validated by LD.]** Under strain, shed in a fixed, stated order: avatar images and decorative assets first, then feed and reactions, then everything else. **Never shed, under any load:** the crisis ticket API, the help path, Tier-1 alert delivery to on-call experts, the expert claim view and its claim action, the staff status strip, and the distress review queue. Shedding either end of the crisis path strands a man just as surely as losing the numbers. The shedding order is config; the trigger is measured load. It must be proven by the LD load test before it is described anywhere.
 
 **AD3 — Account-level containment on investigative alerts [CC-DECIDES → APPROVAL, then operator + clinician].** When `decrypt_volume`, `justification_clustering` or `off_hours_privileged` fire, automatically pause *that one staff account's* ability to decrypt clinical records, require it to re-authenticate, and page the operator. The pause is logged and reversible, and it **expires unless a human confirms it**. The design question that stops here: **a pause must never prevent an on-call expert from claiming or acting on a live Tier-1 ticket.** Propose how to scope it — for example, the claim-and-contact path stays open while record views pause — and bring it to me and the clinician before building. Containment that blocks the rescue is worse than the breach.
 
@@ -85,6 +86,7 @@ The system has never been load-tested, and CLAUDE.md §10 forbids stating capaci
 - **Sign-up rush:** argon2 hashing is deliberately CPU-heavy, so this is a known ceiling.
 - **Tier-1 burst:** many tickets in a minute.
 - **Audit-heavy burst:** every audit write in the app is serialised by one database-wide advisory lock (`pg_advisory_xact_lock` in `0002_audit_chain.sql`). That lock is required for a linear chain, and it is the first ceiling to find.
+- **Staff side:** many experts on the claim view at once, simultaneous claims on a Tier-1 burst (exactly one must win each ticket, as the Tier-1 test already proves at small scale), and the moderator review queue under a posting surge.
 - **Crisis day:** a sudden many-fold surge in help-page and ticket traffic, the pattern a news event can cause.
 
 **LD3 — Report.** `docs/demo/load-report.md`. For each scenario, report p50 and p95 latency, the error rate, the `audit_write_failed` count (from LF1), and the load at which each first degrades. The header says in one line that this is CI hardware, not production, and that production capacity is unknown until hosting exists (§12.2). Report where things broke. Do not tune the scenarios until nothing breaks.
@@ -98,7 +100,7 @@ The system has never been load-tested, and CLAUDE.md §10 forbids stating capaci
 - on-call roster emptied;
 - **load-shedding**: server and on-call roster down together.
 
-For every scenario, the pass condition is the man's path: the help card and the numbers remain reachable, and no Tier-1 ticket is lost without a fallback firing. Report per scenario.
+For every scenario, the pass condition is the whole crisis path: the help card and the numbers remain reachable; an on-call expert can still receive and claim a Tier-1 ticket, or the backup roster is alerted; and no Tier-1 ticket is lost without a fallback firing. Report both ends per scenario. Report per scenario.
 
 **GD2 — Run it often.** The data-fault and infrastructure-fault suites run on every CI build, not only when asked. Stress that happens often is what makes a system stronger; a drill that happens once a year only proves it worked that day.
 

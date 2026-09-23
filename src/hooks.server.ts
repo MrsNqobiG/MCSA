@@ -7,8 +7,18 @@ import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
 import { purgeDueDeletions } from './lib/server/rights';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
-import { recordTicketEndpoint, recordFailOpen } from './lib/server/metrics';
+import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from './lib/server/metrics';
 import { drainAuditQueue } from './lib/server/audit-queue';
+// @ts-expect-error plain JS module (unit-tested without the runtime)
+import { decide, loadShedConfig, startLagSampler } from './lib/server/load-shed.js';
+import shedCfgRaw from '../config/load-shed.v0.json';
+
+// AD2: priority load-shedding. The config is validated at start (a tier that could reach the help
+// path refuses to load); the trigger is the MEASURED event-loop delay; the order is fixed.
+const SHED = loadShedConfig(shedCfgRaw);
+let lag: { current: () => number; maxSeen: () => number } | null = null;
+// Plain copy, no script, and the help route on it: the one page a shed request sees.
+const BUSY_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Busy right now</title></head><body><main><h1>The app is busy right now</h1><p>Try again in a few seconds.</p><p><a href="/help">Need help now? The help numbers are here.</a></p></main></body></html>';
 
 // One-time server init on the first request: env gate (refuses to serve without
 // AGE_POLICY) + the Tier-1 timeout sweeper interval (no client polling).
@@ -16,6 +26,8 @@ let initialised = false;
 function initOnce() {
   if (initialised) return;
   env(); // throws REFUSING TO START if AGE_POLICY / SESSION_SECRET are missing
+  lag = startLagSampler(SHED.sampleSeconds);
+  setLagGauge(() => ({ eventLoopLagMs: lag!.current(), maxLagMs: lag!.maxSeen() }));
   if (storeConfigured('clinical')) {
     setInterval(() => {
       sweepTimeouts().catch(() => { log.error('sweep_failed', {}); recordFailOpen('sweep_failed'); });
@@ -52,6 +64,18 @@ function initOnce() {
  */
 export const handle: Handle = async ({ event, resolve }) => {
   initOnce();
+
+  // AD2: under measured strain, shed in the fixed order — never the help card, the ticket API, the
+  // service worker, health or the help-failure beacon (hard-coded in load-shed.js, not config).
+  const shedTier = lag ? decide(event.url.pathname, event.request.method, lag.current(), SHED) : null;
+  if (shedTier) {
+    recordShed(shedTier);
+    const retry = String(SHED.retryAfterSeconds);
+    if (event.url.pathname.startsWith('/api/')) {
+      return new Response(JSON.stringify({ ok: false, reason: 'busy', tier: shedTier, helpUrl: '/help' }), { status: 503, headers: { 'content-type': 'application/json', 'retry-after': retry, 'cache-control': 'no-store' } });
+    }
+    return new Response(BUSY_HTML, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': retry, 'cache-control': 'no-store' } });
+  }
 
   // CSRF (CLAUDE.md §4): SvelteKit already origin-checks form posts; JSON API writes get
   // the same rule here. A state-changing request must come from our own origin.

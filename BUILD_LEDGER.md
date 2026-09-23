@@ -550,3 +550,11 @@ A with-ceiling miss fails the CI step. Baselines are reset between the two runs;
 **TEST FIXES (not app defects):** the bookings test failed because two staff sign-ins inside one 30 s window reused a TOTP code, and the server refused the replay, by design. The helper now waits for the next code. Load counts a 429 from the per-account write limit as "limited, by design", not as an error.
 **GUARD:** `tests/e2e/rally.spec.ts` + `tests/e2e/dm.spec.ts` (the screens load), `tests/e2e/expert-onboarding.spec.ts` (the codes checkbox on E1), `tests/e2e/adversarial-api.spec.ts` (every hostile request gets a 4xx, no reset), `tests/e2e/text-spacing.spec.ts` + `config/a11y-known.v0.json`.
 **CI:** ⟦CI_L48⟧
+
+## L49 · A locked inbox hid a message sent to him, and with it Report and Block — 23 Sep 2026
+
+**CI run 35813509509 (commit 1220b05):** Tier-1 **100/100** (incl. `sweep-backlog`), e2e **91 passed, 1 failed**, load green; game day still fails the two fallback drills.
+**DEFECT (DM safety):** the earned unlock was applied to *seeing* the inbox, not only to *opening* a thread. A man who had posted once was messaged by a brother from the same room, and his inbox still showed the A21 wall. He could not read the message, and so could not Report or Block it. The MDR requires reporting in every thread, so this was a hole in the safety design. **Fixed:** the unlock gates opening a new thread; any man who has a thread sees his inbox, reads it, can reply, Report and Block.
+**GUARD:** `tests/e2e/dm.spec.ts` (the brother, still locked, sees the message and blocks from the thread).
+**GAME DAY (open):** the roster-emptied and load-shedding drills still see no fallback within 80 s, after L47's fix and with Tier-1 proving the sweep correct on a 401-ticket backlog. The drill now reports on failure what it saw: ticket status, event kinds, the unswept backlog, and the server's sweep and error log lines, which are structured and content-free. The next run says where the gap is.
+**CI:** ⟦CI_L49⟧

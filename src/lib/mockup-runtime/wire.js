@@ -264,7 +264,10 @@ export function wire(logic, host) {
       const dm = s.x_dm; // { unlocked, marks[5], threads[] }
       const noRing = STYLE.other.bg;
       const onC = v.unlockMarks?.[0]?.color, offC = v.unlockMarks?.[v.unlockMarks.length - 1]?.color; // the design's own two colours
-      v.dmLocked = !dm.unlocked; v.dmOpen = dm.unlocked;
+      // L49: the earned unlock gates OPENING a thread, never SEEING one: a man who was messaged must be able
+      // to read it, and Report or Block it, even before his own inbox has unlocked
+      const canSee = dm.unlocked || (dm.threads?.length ?? 0) > 0;
+      v.dmLocked = !canSee; v.dmOpen = canSee;
       v.unlockMarks = (dm.marks ?? []).map((m) => ({ color: m ? onC : offC }));
       const filter = s.dmFilter ?? 'All';
       v.dmThreads = dm.threads.filter((t) => filter === 'All' || (filter === 'Unread' && t.unread) || (filter === 'Grootman' && t.expert)).map((t) => {

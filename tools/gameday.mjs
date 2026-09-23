@@ -34,6 +34,14 @@ async function start(envOverride = {}) {
   throw new Error('server did not come up: ' + log.slice(-1500));
 }
 async function stop() { if (server) { const s = server; server = null; const gone = new Promise((r) => s.once('exit', r)); s.kill('SIGKILL'); await Promise.race([gone, new Promise((r) => setTimeout(r, 5000))]); } }
+/** L49: what the database and the server saw when a fallback drill fails — status, event kinds, and the server's sweep/error log lines (structured, content-free). */
+async function diagnose(id) {
+  const t = (await cl.query(`SELECT status, timeout_at < now() AS expired, now() - timeout_at AS late FROM clinical.crisis_tickets WHERE id = $1`, [id])).rows[0];
+  const ev = (await cl.query(`SELECT kind FROM clinical.ticket_events WHERE ticket_id = $1 ORDER BY id`, [id])).rows.map((r) => r.kind).join(',');
+  const backlog = (await cl.query(`SELECT count(*)::int n FROM clinical.crisis_tickets WHERE status = 'broadcast' AND timeout_at < now()`)).rows[0].n;
+  const lines = log.split('\n').filter((l) => /sweep|error|fatal|timeouts/i.test(l)).slice(-6).join(' | ').slice(0, 900);
+  return ` [diag: status=${t?.status} expired=${t?.expired} late=${t?.late} events=${ev} expired-unswept=${backlog} server: ${lines || 'no sweep/error lines'}]`;
+}
 const numbersOn = (html) => (html.match(/href="tel:/g) ?? []).length >= 5;
 const results = [];
 const record = (name, pass, detail) => { results.push({ name, pass, detail }); console.log(`gameday: ${pass ? 'PASS' : 'FAIL'} — ${name} — ${detail}`); };
@@ -82,7 +90,8 @@ try {
   await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = now() - interval '1 second' WHERE id = $1`, [id4]);
   let fellBack = false;
   for (let i = 0; i < 80 && !fellBack; i++) { await new Promise((r) => setTimeout(r, 1000)); fellBack = (await cl.query(`SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'fallback'`, [id4])).rowCount > 0; }
-  record('on-call roster emptied', r4.status === 200 && j4.broadcast !== undefined && fellBack, `ticket ${r4.status}; fallback ${fellBack ? 'fired within 80 s of the timeout passing (sweeper every 30 s)' : 'did NOT fire within 80 s'}`);
+  const diag4 = fellBack ? '' : await diagnose(id4);
+  record('on-call roster emptied', r4.status === 200 && j4.broadcast !== undefined && fellBack, `ticket ${r4.status}; fallback ${fellBack ? 'fired within 80 s of the timeout passing (sweeper every 30 s)' : 'did NOT fire within 80 s'}${diag4}`);
   await stop();
 
   // ---- 5. load-shedding: server AND roster down; card from cache; after restart the stalled ticket falls back ----
@@ -99,7 +108,8 @@ try {
   await start(); // power returns, roster still empty
   let fellBack5 = false;
   for (let i = 0; i < 80 && !fellBack5; i++) { await new Promise((r) => setTimeout(r, 1000)); fellBack5 = (await cl.query(`SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'fallback'`, [id5])).rowCount > 0; }
-  record('load-shedding: server and roster down together', r5.status === 200 && cardDuring && fellBack5, `ticket ${r5.status} before the outage; card ${cardDuring ? 'served from cache during it' : 'NOT available during it'}; after restart the stalled ticket ${fellBack5 ? 'fell back' : 'did NOT fall back within 80 s'}`);
+  const diag5 = fellBack5 ? '' : await diagnose(id5);
+  record('load-shedding: server and roster down together', r5.status === 200 && cardDuring && fellBack5, `ticket ${r5.status} before the outage; card ${cardDuring ? 'served from cache during it' : 'NOT available during it'}; after restart the stalled ticket ${fellBack5 ? 'fell back' : 'did NOT fall back within 80 s'}${diag5}`);
   await ctx5.close();
   await stop();
 } finally {

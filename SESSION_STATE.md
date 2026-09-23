@@ -2,7 +2,7 @@
 
 ## What works (with evidence)
 
-- **SUBMISSION STATE (23 Sep 2026): commit `c2f39a9`, CI run 35796804930 — all steps success; Tier-1 + unit 59/59; e2e 77/77 (crisis path, a11y sweep 49 targets, scan steps, help-first collision, onboarding, GBV, privacy, recovery/feed, reactions, label, languages, directory). `main` is frozen for the submission; only a recorded crisis-number dial justifies another push before 25 Sep.**
+- **SUBMISSION STATE (24 Sep 2026): commit `a931131`, CI run 35802760743 — all steps success; Tier-1 + unit 68/68; e2e 79/79; fault-inject 8 of 8 net-health faults detected, slow boil caught by every ceiling and by no chart. The resilience addendum v1.1 pre-submission subset (LF1 → AD1 → AD4) is green as required. `main` is frozen here; portal closes 25 Sep 23:59 SAST.** (Previous freeze, 23 Sep: `ab06782`, run 35797188753.)
 
 - **M0 and M1 are CLOSED.** CI runs 35550394297 and 35550622784 (commit `48f00f4`): install / migrate / provision / build / audits / tier1 / e2e all success on real PostgreSQL 16.
   - `store-isolation` PASS (5 stores, cross-reads denied, audit append-only, channel FK-free).

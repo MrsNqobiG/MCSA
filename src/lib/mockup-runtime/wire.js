@@ -124,7 +124,13 @@ function bubbleStyles(logic) {
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
  *           openRoom: (roomId: string) => void, needSignIn: () => void,
  *           setMembership: (roomId: string, member: boolean) => void,
- *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => void }} [host]
+ *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => void,
+ *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
+ *           raiseTicket: (hint: string) => void,
+ *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
+ *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
+ *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
+ *           setOnCall: (active: boolean) => void }} [host]
  */
 export function wire(logic, host) {
   const STYLE = bubbleStyles(logic);
@@ -179,6 +185,34 @@ export function wire(logic, host) {
         // "Preview the expert view": only a verified expert has one — and it is the real claim view
         v.goExpert = () => { if (x.status === 'verified') host.openExpertView(); else logic.go('pro3'); };
       }
+    }
+    // A22/A23 (M3.6): REAL verified experts replace the design's demo people when any exist. Only what
+    // members may see: handle, profession, languages, the outlined badge — never a name or registration.
+    if (host && Array.isArray(s.x_experts) && s.x_experts.length && Array.isArray(v.expertList)) {
+      const demo = v.expertList[0] ?? {};
+      const real = s.x_experts.map((e) => ({
+        id: 'real:' + e.handle, name: e.handle, av: demo.av, role: e.profession, langs: (e.languages ?? []).join(', '), next: '',
+        bio: copyOverrides.additions.expertRealBio.value,
+        facts: [{ label: 'Speaks', value: (e.languages ?? []).join(', ') || '—' }, { label: 'Verified', value: 'by a person' }],
+        how: copyOverrides.additions.expertRealHow.value, real: true
+      }));
+      v.expertList = real.map((e) => ({ ...e, open: () => logic.go('expertProfile', { expertId: e.id, x_expertReal: e }) }));
+      if (typeof s.expertId === 'string' && s.expertId.startsWith('real:')) v.expert = real.find((e) => e.id === s.expertId) ?? v.expert;
+    }
+    v.confirmBooking = () => {
+      if (s.bookTime === null || s.bookTime === undefined) return; // the design's own rule: pick a time first
+      const ex = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
+      const day = ['Mon 15', 'Tue 16', 'Wed 17', 'Thu 18', 'Fri 19'][s.bookDay ?? 0];
+      const time = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'][s.bookTime];
+      if (host && ex) host.requestBooking({ expertHandle: ex, mode: s.bookMode ?? 'Call', day, time });
+      else if (host) host.reportDemo(); // a demo expert: nothing to book
+    };
+    // E4 (M3.7): the on-call switch is the server's; the design's label/colour logic follows it
+    if (host && s.x_onCall) {
+      const on = !!s.x_onCall.active;
+      v.onCallLabel = on ? 'On call' : 'Off';
+      v.onCallBg = on ? v.onCallBg : 'transparent';
+      v.toggleOnCall = () => host.setOnCall(!on);
     }
     v.routeBody = gbvHit ? gbv.routingCard.body : copyDefaults.routeBody;
     v.routeNote = gbvHit ? gbv.routingCard.note : (copyOverrides.overrides.routeNote?.value ?? copyDefaults.routeNote);

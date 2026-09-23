@@ -2,6 +2,7 @@
 
 ## What works (with evidence)
 
+- **BRANCH `build/25sep` (23 Sep, L38–L42):** AD2 priority load-shedding (fixed order, measured trigger, help path never shed); **M3 experts REAL** — pending-expert authorisation defect fixed (L39), E1→E2→E3 with real uploads and human verification on `/verify` (L40), MFA on privileged roles with `otplib` (L41), A22–A24 bookings + E4 on-call (L42); staff-trust docs SC0/SC1/ST7 (STOPs). **CI has published no result since the run for `5bed8ca` (03:11 SAST) despite seven pushes — see "Waiting on the operator".**
 - **BRANCH `build/25sep` (23 Sep, L36–L37):** deploy prepared (not deployed — the operator creates the Fly `jnb` app, Postgres and secrets per `docs/DEPLOY.md`); RS1/RS2 red team measured (44 of 91 synthetic positives caught; 0 of misspelt/SMS/indirect); LF3 chain cost measured (22 ms @ 10k, 210 ms @ 100k rows); LD load generator + GD game days run on every CI build; AD5/AD6 incidents and evidence packs; RS3 hostile-input spec; D4/TM1/HO1/DV1; accessibility A2–A4, C1, H3/H4/H5/H7, D1/D5, G2; A7 "not safe" raises a consented Tier-1 ticket; LF2 heartbeat + `background_failures`. **Latest CI on the branch: ⟦CI_STATE⟧.** `main` still points at the 23 Sep submission state below until a green checkpoint is merged.
 
 - **SUBMISSION STATE (23 Sep 2026): commit `a931131`, CI run 35802760743 — all steps success; Tier-1 + unit 68/68; e2e 79/79; fault-inject 8 of 8 net-health faults detected, slow boil caught by every ceiling and by no chart. The resilience addendum v1.1 pre-submission subset (LF1 → AD1 → AD4) is green as required. `main` is frozen here; portal closes 25 Sep 23:59 SAST.** (Previous freeze, 22 Sep late: `ab06782`, run 35797188753.)
@@ -59,6 +60,8 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 
 ## Waiting on the operator
 
+00000. **CI is silent.** The `ci-results` branch has not moved since the run for `5bed8ca` (published 03:11 SAST) although `0f73aca`, `dbd8d7b`, `2af92f3`, `969df50`, `b6ecb37`, `e9832b1` and later commits were pushed to `build/25sep`. Please open github.com/MrsNqobiG/MCSA/actions: if the Actions minutes for the private repo are exhausted or the workflow is disabled, no green checkpoint can be produced and `main` cannot be merged; if runs are merely queued, nothing is needed. The build cannot see this from here (no `gh`, no browser login).
+0000a. **Staff-trust addendum v1 STOPs:** SC5 decided (change the copy); SC0 `docs/legal/staff-lawful-basis.md` → lawyer; SC1 `docs/proposals/staff-notice-consent.md` → approval; ST7 `docs/proposals/expert-assignment.md` → approval; the MFA limit (recovery code bypasses the second factor) → decide; the accessibility addendum v3.5 Block I (I2 first) is queued after the cut-off.
 0000. **Operator-side, now (from the 23 Sep decisions):** create the Fly.io app + Postgres in `jnb` and set the secrets (`docs/DEPLOY.md`; `node tools/deploy-env.mjs` prints the line) — then say so and the build runs `tools/smoke.mjs` against the URL; **dial the 7 crisis numbers** (§12.4); fill `docs/extracted/directory/verify.csv` for the 3 fetched sources; Setswana/Afrikaans strings.
 000. **STOPs from the resilience work (proposals written, nothing built):** LF3 `docs/proposals/chain-incremental-verify.md` (Tier-1 surface); AD3 `docs/proposals/containment-scope.md` (operator + clinician); AD4 ceiling values in `config/monitor.v0.json` (review); AD2 (a proposal is still owed). Remaining: the external heartbeat check reading `/api/health` `monitor.lastTickAgeSeconds` (ops); 1M-row chain measurement (needs real hosting).
 00a. **STOPs from the accessibility work:** G1 `docs/proposals/presort-spelling-tolerance.md` (operator + clinician); H6 `docs/proposals/justification-presets.md`; E6 `docs/proposals/help-without-speech.md` (+ §12.4 dial); H8 `docs/runbooks/moderator.md` (sign or edit); RS2 fixtures `tests/fixtures/presort/synthetic.v1.json` need a clinician's review before any recall figure is clinical evidence.
@@ -78,7 +81,7 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 ## Next build work (operator order, 23 Sep: safety + evidence first, then screens)
 
 1. Read the CI run for `dbd8d7b`; fill the two ⟦…⟧ placeholders in L36/L37 and §9b from its logs; **merge `build/25sep` → `main` at that green checkpoint** (last merge 25 Sep 20:00 SAST).
-2. Experts E1–E5 (M3): pending-state wall, human verification as a logged decision, MFA on the verified role, credential upload rules (§4).
+2. ~~Experts E1–E5 (M3)~~ — done 23 Sep (L39–L42) except the SC1 notice step (STOP), load ordering (ST7 STOP), E4 rally/sessions/stats and E5 (design demo).
 3. M5 screens: DMs A19–A21 (earned unlock + safety design), rally A12, notifications, learn L1–L2, bigbro A25 (§12.6 STOP — propose first).
 4. Accessibility remainder: A5 image inventory, C2/C3, D2 field-keyed errors, D3 JS-required report, E8, G3, G4, G6, B1 settings inventory → approval.
 5. AD2 proposal; the external heartbeat check as an ops note; HO/E7 notes.
@@ -93,4 +96,4 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 
 ## Ledger position
 
-`BUILD_LEDGER.md` through **L37** (L36/L37 carry ⟦…⟧ placeholders until the CI run for `dbd8d7b` is read).
+`BUILD_LEDGER.md` through **L42** (L36–L42 carry ⟦CI…⟧ placeholders until CI publishes again).

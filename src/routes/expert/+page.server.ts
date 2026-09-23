@@ -5,6 +5,7 @@ import { getPool } from '$lib/server/db';
 import { claimTicket, sweepTimeouts } from '$lib/server/triage';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
+import { expertBookings, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
 
 /**
  * E4 Expert dashboard (M1 slice: the Tier-1 claim view).
@@ -25,10 +26,28 @@ export const load: PageServerLoad = async ({ locals }) => {
       ORDER BY severity_tier NULLS LAST, created_at
       LIMIT 50`
   );
-  return { tickets: rows.map((r) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })) };
+  // M3.6/M3.7: his session requests and his on-call switch (plain forms; work without JS)
+  const bookings = (await expertBookings(me.accountId)).map((b) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
+  const onCall = await onCallState(me.accountId);
+  return { tickets: rows.map((r) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })), bookings, onCall };
 };
 
 export const actions: Actions = {
+  oncall: async ({ locals, request }) => {
+    const me = requireStaff(locals, ['expert'], 'verified expert role');
+    const form = await request.formData();
+    const res = await setOnCall(me.accountId, String(form.get('active')) === 'true');
+    return res.ok ? { oncall: res.active } : fail(400, { message: 'Could not change the on-call switch.' });
+  },
+  book: async ({ locals, request }) => {
+    const me = requireStaff(locals, ['expert'], 'verified expert role');
+    const form = await request.formData();
+    const id = String(form.get('id') ?? '');
+    const decision = String(form.get('decision') ?? '');
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !['confirmed', 'declined'].includes(decision)) return fail(400, { message: 'Bad request.' });
+    const res = await decideBooking(me.accountId, id, decision as 'confirmed' | 'declined');
+    return res.ok ? { booked: decision } : fail(400, { message: 'That request is not yours or was already decided.' });
+  },
   claim: async ({ locals, request }) => {
     const me = requireStaff(locals, ['expert'], 'verified expert role');
     const form = await request.formData();

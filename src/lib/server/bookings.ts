@@ -1,0 +1,78 @@
+import { getPool } from './db';
+import { auditEvent } from './audit';
+
+/**
+ * M3.6/M3.7 — bookings and the on-call switch. OPERATIONAL store only. A booking is two account
+ * ids and a slot; nothing about why he wants to talk is stored (the presenting issue is
+ * Data-Lifecycle type 7 and is not collected here). Only a VERIFIED expert can be booked; only the
+ * expert named on a booking can decide it; audit entries carry ids only.
+ */
+export const MODES = ['Call', 'Video', 'Text'] as const;
+export type Mode = (typeof MODES)[number];
+
+export async function requestBooking(memberId: string, expertHandle: string, slot: { mode: Mode; day: string; time: string })
+  : Promise<{ ok: true; id: string; expertHandle: string } | { ok: false; reason: string }> {
+  if (!(MODES as readonly string[]).includes(slot.mode)) return { ok: false, reason: 'bad_mode' };
+  const op = getPool('operational');
+  const ex = (await op.query(`SELECT id, handle FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [expertHandle])).rows[0];
+  if (!ex) return { ok: false, reason: 'no_such_expert' };
+  if (ex.id === memberId) return { ok: false, reason: 'self' };
+  const open = (await op.query(`SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1 AND status = 'requested'`, [memberId])).rows[0].n;
+  if (open >= 3) return { ok: false, reason: 'too_many_open' };
+  const { rows } = await op.query(
+    `INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+    [memberId, ex.id, slot.mode, slot.day.slice(0, 12), slot.time.slice(0, 8)]);
+  await auditEvent(memberId, 'booking.requested', { bookingId: rows[0].id, expertId: ex.id });
+  return { ok: true, id: rows[0].id, expertHandle: ex.handle };
+}
+
+export async function myBookings(memberId: string) {
+  const { rows } = await getPool('operational').query(
+    `SELECT b.id, a.handle AS "expertHandle", b.mode, b.day, b.time, b.status, b.created_at AS "createdAt"
+       FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id
+      WHERE b.member_account_id = $1 ORDER BY b.created_at DESC LIMIT 20`, [memberId]);
+  return rows;
+}
+
+/** What the expert sees: the member's HANDLE (his pseudonym — what the rooms show anyway), the slot, the status. */
+export async function expertBookings(expertId: string) {
+  const { rows } = await getPool('operational').query(
+    `SELECT b.id, a.handle AS "memberHandle", b.mode, b.day, b.time, b.status, b.created_at AS "createdAt"
+       FROM operational.bookings b JOIN operational.accounts a ON a.id = b.member_account_id
+      WHERE b.expert_account_id = $1 AND b.status IN ('requested', 'confirmed') ORDER BY b.status DESC, b.created_at LIMIT 50`, [expertId]);
+  return rows;
+}
+
+export async function decideBooking(expertId: string, bookingId: string, decision: 'confirmed' | 'declined'): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const r = await getPool('operational').query(
+    `UPDATE operational.bookings SET status = $3, decided_at = now() WHERE id = $1 AND expert_account_id = $2 AND status = 'requested' RETURNING id`,
+    [bookingId, expertId, decision]);
+  if (!r.rowCount) return { ok: false, reason: 'not_yours_or_decided' };
+  await auditEvent(expertId, `booking.${decision}`, { bookingId });
+  return { ok: true };
+}
+
+export async function cancelBooking(memberId: string, bookingId: string): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const r = await getPool('operational').query(
+    `UPDATE operational.bookings SET status = 'cancelled', decided_at = now() WHERE id = $1 AND member_account_id = $2 AND status IN ('requested', 'confirmed') RETURNING id`, [bookingId, memberId]);
+  if (!r.rowCount) return { ok: false, reason: 'not_yours_or_done' };
+  await auditEvent(memberId, 'booking.cancelled', { bookingId });
+  return { ok: true };
+}
+
+/** The on-call switch (E4). A verified expert only; the row exists from verification (or the seed). Audited. */
+export async function setOnCall(expertId: string, active: boolean): Promise<{ ok: true; active: boolean; isBackup: boolean } | { ok: false; reason: string }> {
+  const op = getPool('operational');
+  const acc = (await op.query(`SELECT role, expert_status FROM operational.accounts WHERE id = $1`, [expertId])).rows[0];
+  if (!acc || acc.role !== 'expert' || acc.expert_status !== 'verified') return { ok: false, reason: 'not_verified' };
+  const { rows } = await op.query(
+    `INSERT INTO operational.on_call (account_id, is_backup, active) VALUES ($1, false, $2)
+     ON CONFLICT (account_id) DO UPDATE SET active = EXCLUDED.active RETURNING active, is_backup`, [expertId, active]);
+  await auditEvent(expertId, active ? 'oncall.on' : 'oncall.off', {});
+  return { ok: true, active: rows[0].active, isBackup: rows[0].is_backup };
+}
+
+export async function onCallState(expertId: string): Promise<{ active: boolean; isBackup: boolean } | null> {
+  const { rows } = await getPool('operational').query(`SELECT active, is_backup AS "isBackup" FROM operational.on_call WHERE account_id = $1`, [expertId]);
+  return rows[0] ?? null;
+}

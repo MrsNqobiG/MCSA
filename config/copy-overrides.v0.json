@@ -12,6 +12,22 @@
     }
   },
   "additions": {
+    "expertRealBio": {
+      "value": "Verified by hand: a person checked this expert's registration with the council. What they help with and the languages they work in come from their own file.",
+      "status": "COPY-UNREVIEWED — new; the design's expert bios are demo people. Shown for REAL verified experts on A23."
+    },
+    "expertRealHow": {
+      "value": "Book a session and he confirms from his side. What you say to an expert stays between you.",
+      "status": "COPY-UNREVIEWED — new; A23 'How he works' card for a real expert."
+    },
+    "bookingRequested": {
+      "value": "Asked. He confirms from his side — you'll see it under Settings when he does.",
+      "status": "COPY-UNREVIEWED — new; the design's A24 button ends the flow with no confirmation."
+    },
+    "bookingFailed": {
+      "value": "Could not send that. Try again — the help button still works.",
+      "status": "COPY-UNREVIEWED — new; A24 failure state."
+    },
     "e3Declined": {
       "value": "Not verified this time. A person looked at your file and could not confirm it. You can fix the documents and submit again.",
       "status": "COPY-UNREVIEWED — new; the design has no declined state. Plain voice (staff surface)."

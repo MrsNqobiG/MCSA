@@ -77,7 +77,7 @@ export async function signInAsDemoModerator(page: Page): Promise<boolean> {
 /** Signs up a fresh synthetic expert and has the seeded demo moderator VERIFY it through /verify
  *  (M3.0: a pending expert reaches no staff page), then signs the expert in again (verification
  *  rotates its sessions). Returns false without a database or SEED_MOD_PASSPHRASE. */
-export async function signInAsSyntheticExpert(page: Page): Promise<boolean> {
+export async function signInAsSyntheticExpert(page: Page): Promise<string | false> {
   const health = await (await page.request.get('/api/health')).json();
   const pass = process.env.SEED_MOD_PASSPHRASE;
   if (!health.accounts || !pass) return false;
@@ -119,5 +119,5 @@ export async function signInAsSyntheticExpert(page: Page): Promise<boolean> {
   // a freshly verified expert has no second factor: the claim view sends him to enrol first (M3.4)
   await page.goto('/expert');
   await enrolMfaIfAsked(page);
-  return (await (await page.request.get('/api/me')).json()).signedIn === true;
+  return (await (await page.request.get('/api/me')).json()).signedIn === true ? handle : false;
 }

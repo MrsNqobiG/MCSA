@@ -8,6 +8,7 @@
   import { Component, INDEX } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed } from './mockup-runtime/wire.js';
+  import copyOverrides from '../../config/copy-overrides.v0.json';
 
   let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered' } = $props();
 
@@ -80,6 +81,16 @@
       catch { notice = 'Could not reach us. Try again — the help button still works.'; }
     },
     openExpertView: () => { window.location.href = '/expert'; },
+    // M3.6/M3.7: a session request (A24) and the on-call switch (E4)
+    requestBooking: async (b) => {
+      if (!signedIn) { del = 'signin'; return; }
+      try { const r = await api('/api/bookings', b); bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : copyOverrides.additions.bookingFailed.value; }
+      catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
+    },
+    setOnCall: async (active) => {
+      try { const r = await api('/api/expert/oncall', { active }); if (r?.ok) logic.setState({ x_onCall: { active: r.active, isBackup: r.isBackup }, onCall: r.active }); }
+      catch { /* unchanged on failure */ }
+    },
     saveAvatar: (recipe) => { api('/api/profile/avatar', { recipe }).catch(() => {}); },
     // the post appears in the feed at once (the mock-up's own behaviour); saving is best-effort
     // and never blocks or delays what he sees
@@ -150,6 +161,7 @@
     } catch { /* the design's own thread still shows; nothing else to do */ }
   }
 
+  let bookNotice = $state('');
   // M3: his own verification status → the design's E3 wall (x_expert); the hidden file input for E2
   let credKind = $state('');
   let credInput = $state(null);
@@ -176,6 +188,8 @@
   // restore what the server holds: his four switches and whether he checked in today
   const SWITCHES = ['app_experience', 'crisis_features', 'research', 'messages'];
   onMount(() => {
+    // A22: verified experts are public information (handle, profession, languages) — loaded for everyone
+    api('/api/experts').then((r) => { if (r?.ok) logic.setState({ x_experts: r.experts ?? [] }); }).catch(() => {});
     api('/api/me').then((me) => {
       signedIn = Boolean(me?.signedIn);
       if (!signedIn) return;
@@ -186,7 +200,7 @@
         checkedIn: Boolean(me.checkedInToday)
       });
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
-      if (me.role === 'expert') loadExpertStatus();
+      if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
     }).catch(() => {});
   });
@@ -260,6 +274,14 @@
   {/if}
 
   <Phone {v} />
+
+  {#if bookNotice}
+    <!-- M3.6: the design ends A24 without a confirmation; this is the one line he gets -->
+    <div class="panel" data-host-screen="booking">
+      <div class="head" role="status"><h1>Session</h1><p>{bookNotice}</p></div>
+      <div class="foot"><button class="primary" onclick={() => { bookNotice = ''; }}>Sharp</button></div>
+    </div>
+  {/if}
 
   <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" bind:this={credInput} onchange={uploadCredential} hidden aria-hidden="true" tabindex="-1" data-host="credential-picker" />
   {#if join && !codes && (v.screenId === 'consent' || v.screenId === 'pro1')}

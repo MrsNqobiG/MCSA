@@ -14,6 +14,14 @@
   <p class="demo">Demo data — prototype build. Roster is demo-configured.</p>
 
   {#if form?.message}<p class="err">{form.message}</p>{/if}
+  {#if form?.booked}<p class="ok" role="status">Session {form.booked}.</p>{/if}
+
+  <!-- M3.7: the on-call switch (the design's E4 toggle, as a plain form). Never removed from the roster by anything but this. -->
+  <form method="POST" action="?/oncall" class="oncall">
+    <input type="hidden" name="active" value={data.onCall?.active ? 'false' : 'true'} />
+    <span>{data.onCall ? (data.onCall.active ? 'On call' : 'Off') : 'Not on the roster yet'}{data.onCall?.isBackup ? ' (backup)' : ''}</span>
+    <button class="ghost">{data.onCall?.active ? 'Go off call' : 'Go on call'}</button>
+  </form>
   {#if form?.claimed === false}<p class="err">Another expert claimed this ticket first.</p>{/if}
   {#if form?.content}
     <div class="content">
@@ -31,6 +39,25 @@
     <p class="empty">No open tickets.</p>
   {/if}
 
+  <!-- M3.6: session requests from members (handle, slot, mode — nothing else is stored) -->
+  <h2 class="section">Session requests</h2>
+  {#if data.bookings.length === 0}<p class="empty">No session requests.</p>{/if}
+  <ul class="tickets">
+  {#each data.bookings as b (b.id)}
+    <li class="booking">
+      <h3>{b.memberHandle} · {b.day} {b.time} · {b.mode} · {b.status}</h3>
+      {#if b.status === 'requested'}
+        <form method="POST" action="?/book" class="row">
+          <input type="hidden" name="id" value={b.id} />
+          <button name="decision" value="confirmed">Confirm {b.memberHandle}</button>
+          <button name="decision" value="declined" class="ghost">Decline {b.memberHandle}</button>
+        </form>
+      {/if}
+    </li>
+  {/each}
+  </ul>
+
+  <h2 class="section">Tickets</h2>
   <ul class="tickets">
   {#each data.tickets as t (t.id)}
     <li class="ticket" class:tier1={t.severity_tier === 1}>
@@ -71,6 +98,11 @@
   .empty { color: var(--muted); }
   .tickets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .ticket h2 { font-size: 16px; margin: 0; }
+  h2.section { font-size: 18px; margin: 8px 0 0; }
+  .booking { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .booking h3 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
+  .oncall { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ok { color: var(--muted); margin: 0; }
   .status-line { margin: 0; font-weight: 700; }
   .refresh button { min-height: 48px; }
   .ticket { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }

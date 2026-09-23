@@ -1014,7 +1014,7 @@
     </div>
     <div style="font-size:13px;color:#80634A;line-height:1.45">Miss it and nothing happens — no strike, no fee. Tell him if you can, that's all.</div>
   </div>
-  <div style="padding:10px 20px 44px;border-top:1px solid #F0E8DE"><button style="width:100%;height:54px;border:0;border-radius:14px;background:{v.bookBg};color:{v.bookFg};font-size:17px;font-weight:600;cursor:pointer">{v.bookLabel}</button></div>
+  <div style="padding:10px 20px 44px;border-top:1px solid #F0E8DE"><button data-action="confirmBooking" onclick={v.confirmBooking} style="width:100%;height:54px;border:0;border-radius:14px;background:{v.bookBg};color:{v.bookFg};font-size:17px;font-weight:600;cursor:pointer">{v.bookLabel}</button></div>
 </div>
 {/if}
 

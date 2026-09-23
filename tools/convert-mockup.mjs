@@ -210,6 +210,18 @@ const H1_BY_SCREEN = {
   markup = markup.slice(0, end) + `<div style="display:flex;flex-direction:{{ m.dir }}">${pill('m.report')}</div>` + markup.slice(end);
 }
 
+// BOOK SEAM (M3.6) — A24's confirm button has no handler in the design. Matched by its unique
+// background binding; the click goes to wire.js (`confirmBooking`), which asks the server for the
+// session and leaves the design's own label/colour logic untouched.
+{
+  const needle = 'background:{{ bookBg }}';
+  const at = markup.indexOf(needle);
+  if (at < 0 || markup.indexOf(needle, at + 1) >= 0) fail('book seam: the A24 confirm button must match exactly once');
+  const btn = markup.lastIndexOf('<button', at);
+  if (btn < 0 || at - btn > 200 || markup.slice(btn, at).includes('sc-camel-on-click')) fail('book seam: the A24 confirm button already has a handler');
+  markup = markup.slice(0, btn + '<button'.length) + ' sc-camel-on-click="{{ confirmBooking }}"' + markup.slice(btn + '<button'.length);
+}
+
 // INPUT SEAMS — a text box + send button the design draws but never wires (static in the
 // mock-up). Matched by the input's unique placeholder; the send button is the next <button>.
 const INPUTS = [

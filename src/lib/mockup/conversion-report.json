@@ -2,9 +2,9 @@
   "source": "docs/MCSA_App_-_Offline.html",
   "if": 67,
   "each": 82,
-  "click": 133,
-  "bindings": 732,
+  "click": 134,
+  "bindings": 733,
   "screens": 40,
-  "markupBytes": 132400,
+  "markupBytes": 132441,
   "logicBytes": 49146
 }

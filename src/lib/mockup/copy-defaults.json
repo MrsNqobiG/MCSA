@@ -1,5 +1,7 @@
 {
   "routeBody": "Heavy day? Your post is going up either way. If you want to talk to someone, we're here.",
   "routeNote": "This stays on your phone. Nobody was notified.",
+  "e2Retention": "Three documents. Reviewed by hand within five days, then deleted.",
+  "e3Status": "We'll tell you within five days. Until then you can read the rooms but not post as an expert.",
   "roomMembershipLabel": "Leave this room"
 }

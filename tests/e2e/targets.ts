@@ -33,10 +33,12 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/review (queue, signed in)', url: '/review?why=accessibility%20audit', group: 'staff' }
 ];
 
-/** The enforcement queue (M6) — visited signed in as the seeded demo moderator (SEED_MOD_PASSPHRASE, CI only). */
+/** The enforcement queue (M6) and the verification queue (M3) — visited signed in as the seeded demo moderator (SEED_MOD_PASSPHRASE, CI only). */
 export const MODERATOR_TARGETS: Target[] = [
   { name: '/moderate (asks why, signed in)', url: '/moderate', group: 'staff' },
-  { name: '/moderate (queue, signed in)', url: '/moderate?why=accessibility%20audit', group: 'staff' }
+  { name: '/moderate (queue, signed in)', url: '/moderate?why=accessibility%20audit', group: 'staff' },
+  { name: '/verify (asks why, signed in)', url: '/verify', group: 'staff' },
+  { name: '/verify (queue, signed in)', url: '/verify?why=accessibility%20audit', group: 'staff' }
 ];
 export async function signInAsDemoModerator(page: Page): Promise<boolean> {
   const pass = process.env.SEED_MOD_PASSPHRASE;
@@ -51,16 +53,50 @@ export async function signInAsDemoModerator(page: Page): Promise<boolean> {
   return (await (await page.request.get('/api/me')).json()).signedIn === true;
 }
 
-/** Signs up a fresh synthetic expert (role only — the pages check role, not verification) so the
- *  staff pages render for real. Returns false when there is no database (CI-less local runs). */
+/** Signs up a fresh synthetic expert and has the seeded demo moderator VERIFY it through /verify
+ *  (M3.0: a pending expert reaches no staff page), then signs the expert in again (verification
+ *  rotates its sessions). Returns false without a database or SEED_MOD_PASSPHRASE. */
 export async function signInAsSyntheticExpert(page: Page): Promise<boolean> {
   const health = await (await page.request.get('/api/health')).json();
-  if (!health.accounts) return false;
-  await page.goto('/');
-  const status = await page.evaluate(async () => {
-    const handle = 'a11y_expert_' + Math.random().toString(36).slice(2, 10);
-    const r = await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle, passphrase: 'correct horse battery', role: 'expert', acks: [true, true, true], consents: [true, true, false, false] }) });
-    return r.status;
-  });
-  return status === 200;
+  const pass = process.env.SEED_MOD_PASSPHRASE;
+  if (!health.accounts || !pass) return false;
+  const handle = 'a11y_expert_' + Math.random().toString(36).slice(2, 10);
+  await page.goto('/help');
+  const status = await page.evaluate(async (h) => {
+    const r = await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'expert', acks: [true, true, true], consents: [true, true, false, false] }) });
+    if (r.status !== 200) return r.status;
+    const p = await fetch('/api/expert/profile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ profession: 'Counsellor', years: '3–5', registration: 'SYNTHETIC 0000', languages: ['English'] }) });
+    if (p.status !== 200) return p.status;
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 1, 1, 1, 1, 1, 1, 1]);
+    for (const kind of ['certificate', 'id_document', 'proof_of_practice']) {
+      const fd = new FormData(); fd.append('kind', kind); fd.append('file', new File([png], kind + '.png', { type: 'image/png' }));
+      const u = await fetch('/api/expert/credentials', { method: 'POST', body: fd });
+      if (u.status !== 200) return u.status;
+    }
+    const s = await fetch('/api/expert/status', { method: 'POST' });
+    return s.status;
+  }, handle);
+  if (status !== 200) return false;
+  // the moderator verifies him in a separate context, then he signs in again
+  const modCtx = await page.context().browser()!.newContext();
+  const mod = await modCtx.newPage();
+  try {
+    await mod.goto('/signin');
+    await mod.locator('input[name="handle"]').fill('Mod_demo');
+    await mod.locator('input[name="passphrase"]').fill(pass);
+    await mod.locator('form button').first().click();
+    await mod.goto('/verify?why=accessibility%20audit%20setup');
+    const item = mod.locator('li.item', { hasText: handle });
+    await item.locator('input[name="note"]').fill('a11y audit setup (synthetic)');
+    await item.getByRole('button', { name: /^Verify / }).click();
+    await mod.getByRole('status').waitFor();
+  } finally {
+    await modCtx.close();
+  }
+  await page.goto('/signin');
+  await page.locator('input[name="handle"]').fill(handle);
+  await page.locator('input[name="passphrase"]').fill('correct horse battery');
+  await page.locator('form button').first().click();
+  await page.waitForLoadState('load').catch(() => {});
+  return (await (await page.request.get('/api/me')).json()).signedIn === true;
 }

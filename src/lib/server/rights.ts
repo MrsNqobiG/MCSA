@@ -27,6 +27,13 @@ export async function exportData(accountId: string) {
   const posts = (await op.query(
     `SELECT id, room_id, body, created_at, deleted_at FROM operational.posts WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
 
+  const expertProfile = (await op.query(`SELECT profession, years_band, languages, registration_number_enc, submitted_at FROM operational.expert_profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
+  const expertFile = expertProfile ? {
+    profession: expertProfile.profession, years: expertProfile.years_band, languages: expertProfile.languages,
+    registration: expertProfile.registration_number_enc ? decryptField(expertProfile.registration_number_enc) : null, submittedAt: expertProfile.submitted_at,
+    credentials: (await op.query(`SELECT kind, mime, bytes, uploaded_at FROM operational.expert_credentials WHERE account_id = $1`, [accountId])).rows,
+    decisions: (await op.query(`SELECT decision, note, decided_at FROM operational.verification_decisions WHERE account_id = $1 ORDER BY decided_at`, [accountId])).rows
+  } : null;
   const reactions = (await op.query(
     `SELECT post_id AS "postId", kind, created_at AS at FROM operational.reactions WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
 

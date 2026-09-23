@@ -1,0 +1,120 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import pg from 'pg';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { randomBytes } from 'node:crypto';
+
+/**
+ * M3.1–M3.3 (Tier 1, written first) — experts. Real database, real files under a temp
+ * CREDENTIAL_DIR. Proves: the registration number is encrypted at rest and appears in NO
+ * member-visible output (E3's promise: "Your name and registration stay off the profile");
+ * a credential is validated by its bytes, not its name; verification is a person's logged
+ * decision that rotates the account's sessions and never deletes a document (SC5).
+ */
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_OWNER && process.env.PG_URL_AUDIT);
+const HAVE_KEY = /^[0-9a-f]{64}$/i.test(process.env.CLINICAL_FIELD_KEY ?? '');
+if (!HAVE_DB || !HAVE_KEY) console.error('TIER-1 experts SKIPPED: database/key not configured.');
+
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
+const PDF = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(64, 2)]);
+const ALL = [true, true, true] as [boolean, boolean, boolean];
+const REG = 'HPCSA PS 9876543 SYNTHETIC';
+
+describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
+  let id: typeof import('../../src/lib/server/identity');
+  let auth: typeof import('../../src/lib/server/auth');
+  let ex: typeof import('../../src/lib/server/experts');
+  let feed: typeof import('../../src/lib/server/feed');
+  let owner: pg.Client, au: pg.Pool;
+  const handle = () => 'exp_' + randomBytes(4).toString('hex');
+
+  beforeAll(async () => {
+    process.env.CREDENTIAL_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mcsa-cred-'));
+    id = await import('../../src/lib/server/identity');
+    auth = await import('../../src/lib/server/auth');
+    ex = await import('../../src/lib/server/experts');
+    feed = await import('../../src/lib/server/feed');
+    owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+    await owner.connect();
+    au = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT });
+    return async () => { await owner.end(); await au.end(); };
+  });
+
+  async function newExpert() {
+    const h = handle();
+    const res = await id.signUp({ handle: h, passphrase: 'correct horse battery', role: 'expert', acks: ALL, consents: [true, true, false, false] });
+    const sid = (res as { sessionId: string }).sessionId;
+    const s = (await auth.getSession(sid))!;
+    return { handle: h, sid, accountId: s.accountId };
+  }
+
+  it('the registration number is encrypted at rest and never leaves the identified store to a member', async () => {
+    const e = await newExpert();
+    expect(await ex.saveProfile(e.accountId, { profession: 'Psychologist', years: '3–5', registration: REG, languages: ['English', 'isiZulu'] })).toEqual({ ok: true });
+    const row = (await owner.query(`SELECT registration_number_enc FROM operational.expert_profiles WHERE account_id = $1`, [e.accountId])).rows[0];
+    expect(row.registration_number_enc).toBeInstanceOf(Buffer);
+    expect(row.registration_number_enc.toString('latin1')).not.toContain('9876543');
+    // verify him so the member-visible list includes him, then check every member-visible surface
+    await owner.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [e.accountId]);
+    const list = await ex.listVerifiedExperts();
+    const mine = list.find((x) => x.handle === e.handle);
+    expect(mine).toEqual({ handle: e.handle, profession: 'Psychologist', languages: ['English', 'isiZulu'], verified: true });
+    expect(JSON.stringify(list)).not.toContain('9876543');
+    expect(JSON.stringify(await feed.feedFor(e.accountId))).not.toContain('9876543');
+    const st = await ex.myStatus(e.accountId);
+    expect(JSON.stringify(st)).not.toContain('9876543'); // even his own wall does not echo it back
+  });
+
+  it('a credential is validated by its bytes, not its name; too large is refused; the file lands outside static/', async () => {
+    const e = await newExpert();
+    expect(await ex.addCredential(e.accountId, 'certificate', 'cert.png', PDF)).toEqual({ ok: false, reason: 'bad_type' }); // PDF bytes, .png name
+    expect(await ex.addCredential(e.accountId, 'certificate', 'cert.exe', PNG)).toEqual({ ok: false, reason: 'bad_type' });
+    expect(await ex.addCredential(e.accountId, 'certificate', 'cert.png', Buffer.from('<script>alert(1)</script>'))).toEqual({ ok: false, reason: 'bad_type' });
+    expect(await ex.addCredential(e.accountId, 'certificate', 'big.png', Buffer.concat([PNG, Buffer.alloc(ex.MAX_CREDENTIAL_BYTES)]))).toEqual({ ok: false, reason: 'bad_size' });
+    expect(await ex.addCredential(e.accountId, 'nonsense' as never, 'x.png', PNG)).toEqual({ ok: false, reason: 'bad_kind' });
+    const ok = await ex.addCredential(e.accountId, 'certificate', 'my real name certificate.png', PNG);
+    expect(ok.ok).toBe(true);
+    const row = (await owner.query(`SELECT storage_path, mime, bytes, sha256 FROM operational.expert_credentials WHERE account_id = $1`, [e.accountId])).rows[0];
+    expect(row.mime).toBe('image/png');
+    expect(row.bytes).toBe(PNG.length);
+    expect(row.storage_path).not.toMatch(/static|real name/);
+    expect(fs.existsSync(path.join(process.env.CREDENTIAL_DIR!, row.storage_path))).toBe(true);
+    // the audit trail carries the kind and the size — never the file name
+    const audit = (await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'expert.credential_uploaded'`, [e.accountId])).rows;
+    expect(audit.length).toBeGreaterThanOrEqual(1);
+    expect(JSON.stringify(audit)).not.toContain('real name');
+    // a re-upload of the same kind replaces, never duplicates
+    await ex.addCredential(e.accountId, 'certificate', 'again.pdf', PDF);
+    expect((await owner.query(`SELECT count(*)::int n FROM operational.expert_credentials WHERE account_id = $1`, [e.accountId])).rows[0].n).toBe(1);
+  });
+
+  it('submit needs all three documents; verification is a logged human decision that rotates sessions and keeps the documents', async () => {
+    const e = await newExpert();
+    await ex.saveProfile(e.accountId, { profession: 'Social worker', years: '6–10', registration: REG, languages: ['English'] });
+    expect(await ex.submitForReview(e.accountId)).toEqual({ ok: false, reason: 'documents_missing' });
+    for (const k of ex.CREDENTIAL_KINDS) expect((await ex.addCredential(e.accountId, k, `${k}.png`, PNG)).ok).toBe(true);
+    expect(await ex.submitForReview(e.accountId)).toEqual({ ok: true });
+    expect((await ex.myStatus(e.accountId))!).toMatchObject({ status: 'pending', hasProfile: true, attached: expect.arrayContaining([...ex.CREDENTIAL_KINDS]) });
+    expect((await ex.pendingExperts()).some((p) => p.accountId === e.accountId && p.registration === REG && p.documents.length === 3)).toBe(true);
+
+    // a member cannot decide; a moderator can — with a note
+    const member = await id.signUp({ handle: handle(), passphrase: 'correct horse battery', role: 'member', acks: ALL, consents: [true, true, false, false] });
+    const ms = (await auth.getSession((member as { sessionId: string }).sessionId))!;
+    expect(await ex.decideVerification({ accountId: ms.accountId, role: ms.role }, e.accountId, 'verified', 'x')).toEqual({ ok: false, reason: 'forbidden' });
+    const mod = (await owner.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0];
+    expect(mod, 'a seeded moderator').toBeTruthy();
+    expect(await ex.decideVerification({ accountId: mod.id, role: 'moderator' }, e.accountId, 'verified', '')).toEqual({ ok: false, reason: 'note_required' });
+    expect(await ex.decideVerification({ accountId: mod.id, role: 'moderator' }, e.accountId, 'verified', 'Council confirmed by phone (synthetic).')).toEqual({ ok: true });
+
+    expect(await auth.getSession(e.sid)).toBeNull(); // his old session is gone: privilege changed
+    const acc = (await owner.query(`SELECT expert_status FROM operational.accounts WHERE id = $1`, [e.accountId])).rows[0];
+    expect(acc.expert_status).toBe('verified');
+    expect((await owner.query(`SELECT decision, note, decided_by FROM operational.verification_decisions WHERE account_id = $1`, [e.accountId])).rows).toMatchObject([{ decision: 'verified', decided_by: mod.id }]);
+    expect((await owner.query(`SELECT active, is_backup FROM operational.on_call WHERE account_id = $1`, [e.accountId])).rows).toEqual([{ active: false, is_backup: false }]);
+    expect((await owner.query(`SELECT count(*)::int n FROM operational.expert_credentials WHERE account_id = $1`, [e.accountId])).rows[0].n).toBe(3); // SC5: kept
+    const ev = (await au.query(`SELECT event_type FROM audit.log WHERE actor = $1 AND event_type IN ('expert.verified','expert.declined')`, [mod.id])).rows;
+    expect(ev.length).toBeGreaterThanOrEqual(1);
+    expect((await ex.pendingExperts()).some((p) => p.accountId === e.accountId)).toBe(false);
+  });
+});

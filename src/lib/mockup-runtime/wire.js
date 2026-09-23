@@ -156,6 +156,30 @@ export function wire(logic, host) {
     // routing card: the mock-up's words by default; GBV wording gets the GBV card
     const hit = presortWith(lexicon, s.text ?? '');
     const gbvHit = hit.categories.some((c) => c.startsWith('gbv_'));
+    // E2/E3 (M3): the copy follows the operator's SC5 decision and the REAL verification status
+    v.e2Retention = copyOverrides.overrides.e2Retention?.value ?? copyDefaults.e2Retention;
+    {
+      const x = s.x_expert; // { status, hasProfile, submittedAt, attached[] } from /api/expert/status, or undefined
+      v.e3Status = !x ? copyDefaults.e3Status
+        : x.status === 'verified' ? copyOverrides.additions.e3Verified.value
+        : x.status === 'declined' ? copyOverrides.additions.e3Declined.value
+        : !x.submittedAt ? copyOverrides.additions.e3Unsubmitted.value
+        : copyDefaults.e3Status;
+      if (x && host && Array.isArray(v.verifDocs)) {
+        // the three rows show what is really attached, and each opens the host's file picker
+        const KINDS = ['certificate', 'id_document', 'proof_of_practice'];
+        // (the design's own 'Attached' labels and button colours follow s.verif, which the host syncs from the server)
+        v.verifDocs = v.verifDocs.map((d, i) => ({ ...d, toggle: () => host.pickCredential(KINDS[i]) }));
+        const all = KINDS.every((k) => x.attached.includes(k));
+        v.goPro3 = () => { if (all) host.submitExpert(() => logic.go('pro3')); };
+        if (Array.isArray(v.verifSteps)) {
+          const step = x.status === 'verified' || x.status === 'declined' ? 4 : x.submittedAt ? 2 : x.attached.length ? 1 : 0;
+          v.verifSteps = v.verifSteps.map((st, i) => ({ ...st, done: i < step || (i === step && step === 4), current: i === step - 1 }));
+        }
+        // "Preview the expert view": only a verified expert has one — and it is the real claim view
+        v.goExpert = () => { if (x.status === 'verified') host.openExpertView(); else logic.go('pro3'); };
+      }
+    }
     v.routeBody = gbvHit ? gbv.routingCard.body : copyDefaults.routeBody;
     v.routeNote = gbvHit ? gbv.routingCard.note : (copyOverrides.overrides.routeNote?.value ?? copyDefaults.routeNote);
     if (gbvHit) v.distress = true;
@@ -326,6 +350,17 @@ export function wire(logic, host) {
         return;
       }
       if (from === 'avatar' && screen === 'home' && host.signedIn()) host.saveAvatar({ ...logic.state.avSel });
+      // the PROFESSIONAL path (E1 → E2): the account is created here, as an expert, with the notice
+      // acknowledgements from A2; the four A2b switches are not shown to a professional and stay off
+      if (from === 'pro1' && screen === 'pro2') {
+        const p = logic.state.pro ?? {};
+        const profile = { profession: p.profession ?? '', years: p.years ?? '', registration: p.reg ?? '', languages: [...(p.langs ?? [])] };
+        if (!profile.profession || !profile.years) return baseGo(screen, extra); // the design lets him continue; the wall will say the file is incomplete
+        const go = () => { host.saveExpertProfile(profile); baseGo(screen, extra); };
+        if (!host.signedIn()) { host.requestJoin({ role: 'expert', acks: [...logic.state.popia], consents: [false, false, false, false] }, go); return; }
+        go();
+        return;
+      }
       // opening a room loads its real posts; it does NOT join it (membership is explicit now)
       if (screen === 'room' && host.signedIn()) host.openRoom(extra.roomId ?? logic.state.roomId ?? ROOMS[0].id);
       return baseGo(screen, extra);

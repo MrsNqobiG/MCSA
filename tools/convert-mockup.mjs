@@ -63,7 +63,11 @@ const SEAMS = [
   { bind: 'routeBody', startsWith: 'Heavy day?' },
   // optional: when wire.js supplies an empty string the whole element is omitted, so a
   // dropped sentence leaves no empty gap (operator, 22 Sep: "drop the sentence")
-  { bind: 'routeNote', startsWith: 'This stays on your phone.', optional: true }
+  { bind: 'routeNote', startsWith: 'This stays on your phone.', optional: true },
+  // SC5 (operator, 23 Sep): E2 may no longer promise deletion — the override lives in config/copy-overrides.v0.json
+  { bind: 'e2Retention', startsWith: 'Three documents. Reviewed by hand' },
+  // E3: the wall's status line follows the REAL verification status (wire.js)
+  { bind: 'e3Status', startsWith: "We'll tell you within five days." }
 ];
 const copyDefaults = {};
 for (const seam of SEAMS) {

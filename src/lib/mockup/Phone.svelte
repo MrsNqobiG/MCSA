@@ -706,7 +706,7 @@
 {#if v.is.pro2}
 <div data-screen-label="E2 Verify credentials" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:18px;background:#fff">
   <div style="display:flex"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
-  <div><div style="font-size:26px;font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Verify your credentials</div><div style="font-size:15px;color:#6C513E;margin-top:4px">Three documents. Reviewed by hand within five days, then deleted.</div></div>
+  <div><div style="font-size:26px;font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Verify your credentials</div><div style="font-size:15px;color:#6C513E;margin-top:4px">{v.e2Retention}</div></div>
   <div style="display:flex;flex-direction:column;gap:10px">
     {#each v.verifDocs as d}
       <button data-action="d.toggle" onclick={d.toggle} style="display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;border:1.5px solid {d.border};background:{d.bg};text-align:left;cursor:pointer;color:#2B1D14">
@@ -724,7 +724,7 @@
 
 {#if v.is.pro3}
 <div data-screen-label="E3 Verification status" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:18px;background:#F0E8DE">
-  <div><div style="font-size:26px;font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Under review</div><div style="font-size:15px;color:#6C513E;margin-top:4px">We'll tell you within five days. Until then you can read the rooms but not post as an expert.</div></div>
+  <div><div style="font-size:26px;font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Under review</div><div style="font-size:15px;color:#6C513E;margin-top:4px">{v.e3Status}</div></div>
   <div style="border-radius:18px;background:#fff;padding:18px 16px;display:flex;flex-direction:column;gap:0">
     {#each v.verifSteps as vs}
       <div style="display:flex;gap:14px;align-items:flex-start">

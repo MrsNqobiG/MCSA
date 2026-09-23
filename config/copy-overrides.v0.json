@@ -2,12 +2,28 @@
   "version": "v0",
   "note": "Operator decisions that change the mock-up's own words. The originals stay captured in src/lib/mockup/copy-defaults.json; an override here wins. An empty string removes the element.",
   "overrides": {
+    "e2Retention": {
+      "value": "Three documents. Reviewed by hand, then kept for accountability — how long is pending sign-off.",
+      "decision": "operator, 23 Sep 2026 (staff-trust addendum SC5): the design said \"Reviewed by hand within five days, then deleted\", which contradicted the documents' \"kept for accountability\" (CLAUDE.md blind spot #9). Chosen: change the copy; no deletion behaviour is built. COPY-UNREVIEWED until the lawyer reads it."
+    },
     "routeNote": {
       "value": "",
       "decision": "operator, 22 Sep 2026: \"drop the sentence\" — the mock-up said \"This stays on your phone. Nobody was notified.\"; heavy words now reach the human distress queue (NODE A6), so the sentence would be false."
     }
   },
   "additions": {
+    "e3Declined": {
+      "value": "Not verified this time. A person looked at your file and could not confirm it. You can fix the documents and submit again.",
+      "status": "COPY-UNREVIEWED — new; the design has no declined state. Plain voice (staff surface)."
+    },
+    "e3Verified": {
+      "value": "Verified. A person confirmed your registration. Sign in again to open the expert view.",
+      "status": "COPY-UNREVIEWED — new; the design shows only the pending timeline."
+    },
+    "e3Unsubmitted": {
+      "value": "Your file is not submitted yet. Attach the three documents and press Submit for review.",
+      "status": "COPY-UNREVIEWED — new; reached by a deep link before E2 is done."
+    },
     "joinRoomLabel": {
       "value": "Join this room",
       "status": "COPY-UNREVIEWED — new; mirrors the design's \"Leave this room\""

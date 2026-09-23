@@ -71,6 +71,15 @@
   const logic = wire(new Component({ startScreen, startOverlay, boardMode: true, dmUnlocked, rallyTiming }), {
     signedIn: () => signedIn,
     requestJoin: (payload, resume) => { error = ''; join = { payload, resume }; },
+    // M3: the professional path. Profile → server (registration encrypted there); documents through a
+    // real file picker (never a gesture, never a camera); status back into the design's E3 wall.
+    saveExpertProfile: (profile) => { api('/api/expert/profile', profile).then(() => loadExpertStatus()).catch(() => {}); },
+    pickCredential: (kind) => { if (!signedIn) { del = 'signin'; return; } credKind = kind; credInput?.click(); },
+    submitExpert: async (resume) => {
+      try { const r = await api('/api/expert/status', {}); if (r?.ok) { await loadExpertStatus(); resume?.(); } else notice = r?.reason === 'documents_missing' ? 'Attach all three documents first.' : 'Could not submit. Try again.'; }
+      catch { notice = 'Could not reach us. Try again — the help button still works.'; }
+    },
+    openExpertView: () => { window.location.href = '/expert'; },
     saveAvatar: (recipe) => { api('/api/profile/avatar', { recipe }).catch(() => {}); },
     // the post appears in the feed at once (the mock-up's own behaviour); saving is best-effort
     // and never blocks or delays what he sees
@@ -141,6 +150,29 @@
     } catch { /* the design's own thread still shows; nothing else to do */ }
   }
 
+  // M3: his own verification status → the design's E3 wall (x_expert); the hidden file input for E2
+  let credKind = $state('');
+  let credInput = $state(null);
+  async function loadExpertStatus() {
+    const r = await api('/api/expert/status').catch(() => null);
+    if (r?.ok) logic.setState({ x_expert: { status: r.status, hasProfile: r.hasProfile, submittedAt: r.submittedAt, attached: r.attached ?? [] }, verif: ['certificate', 'id_document', 'proof_of_practice'].map((k) => (r.attached ?? []).includes(k)) });
+  }
+  async function uploadCredential(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !credKind) return;
+    if (file.size > 5 * 1024 * 1024) { notice = 'That file is over 5 MB. A smaller scan or photo works.'; return; }
+    const fd = new FormData(); fd.append('kind', credKind); fd.append('file', file, file.name);
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 30000);
+    try {
+      const res = await fetch('/api/expert/credentials', { method: 'POST', body: fd, signal: ctrl.signal });
+      const r = await res.json().catch(() => null);
+      if (r?.ok) { notice = ''; await loadExpertStatus(); }
+      else notice = r?.reason === 'bad_type' ? 'Use a PDF, JPG or PNG.' : r?.reason === 'bad_size' ? 'That file is over 5 MB.' : 'Could not attach that file. Try again.';
+    } catch { notice = 'Could not reach us. Try again — the help button still works.'; }
+    finally { clearTimeout(t); }
+  }
+
   // restore what the server holds: his four switches and whether he checked in today
   const SWITCHES = ['app_experience', 'crisis_features', 'research', 'messages'];
   onMount(() => {
@@ -154,6 +186,7 @@
         checkedIn: Boolean(me.checkedInToday)
       });
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
+      if (me.role === 'expert') loadExpertStatus();
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
     }).catch(() => {});
   });
@@ -175,6 +208,7 @@
       if (res?.ok) {
         signedIn = true; passphrase = ''; saved = false;
         codes = res.recoveryCodes;
+        if (join.payload?.role === 'expert') loadExpertStatus();
       } else if (res?.reason === 'attestation_required' || res?.reason === 'special_consent_required') {
         // he reached A2b without the A2 tick-boxes (e.g. a deep link) — send him back to them
         join = null;
@@ -227,7 +261,8 @@
 
   <Phone {v} />
 
-  {#if join && !codes && v.screenId === 'consent'}
+  <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" bind:this={credInput} onchange={uploadCredential} hidden aria-hidden="true" tabindex="-1" data-host="credential-picker" />
+  {#if join && !codes && (v.screenId === 'consent' || v.screenId === 'pro1')}
     <form class="panel" onsubmit={submitJoin} data-host-screen="join">
       <div class="head">
         <h1>Pick your handle.</h1>

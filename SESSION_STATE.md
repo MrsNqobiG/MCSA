@@ -1,4 +1,4 @@
-# SESSION_STATE — updated 24 Sep 2026 (extra day: M6 report control REAL; resilience addendum LF1/LF2/RT/RS4/GD3 done; main re-frozen after the last green run, before 25 Sep 20:00 SAST)
+# SESSION_STATE — updated 24 Sep 2026 (extra day: M6 report control REAL; resilience addendum v1.1 pre-submission subset LF1 → AD1 → AD4 done and green, plus LF2/RT/RS4/GD3; main re-frozen after the last green run, before 25 Sep 20:00 SAST)
 
 ## What works (with evidence)
 
@@ -57,7 +57,7 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 
 ## Waiting on the operator
 
-000. **Resilience addendum v1 — carried over, in its order:** LF3 (chain-verifier cost 10k/100k/1M + incremental-verify proposal → STOP), LD2–LD3 (zero-dependency load script, CI hardware only), GD1–GD2 (infrastructure game days in CI), RS1–RS3 (red-team harness; AI fixtures → STOP + clinician), TM1, HO1, DV1. GAP from LF2: a dead monitor cannot report itself — external heartbeat (ops).
+000. **Resilience addendum v1.1 — carried over, in its order:** LF2 detectors for the counted-only paths, LF3 (chain-verifier cost 10k/100k/1M + incremental-verify proposal → STOP), LD2–LD3 (zero-dependency load script, CI hardware only), GD1–GD2 (infrastructure game days in CI), RS1–RS3 (red-team harness; AI fixtures → STOP + clinician), AD2–AD3 (AD3 is CC-DECIDES → operator + clinician), AD5–AD6 (breach runbook draft), TM1, HO1, DV1. GAP from LF2: a dead monitor cannot report itself — external heartbeat (ops).
 00. **Accessibility addendum v3.4 — after submission (operator: "everything else runs after submission unless I say otherwise"):** A2–A6 (names from the i18n table — replaces the converter's English ARIA seam; headings; `lang`; image alt); Block C (focus/announce on screen change, states, forms, interruptible onboarding); Block D (D4 preference-never-reaches-server audit first; time-limit audit; field-keyed errors; JS-required report; help route on server errors); Block B (settings inventory → approval); Block F (voice prosthesis / dictation / build-time audio — every item CC-DECIDES + STOPs); Block G (G1 spelling-tolerant pre-sort → operator + clinician with measured numbers; G2 text-spacing test; G3 capitals; G4 on-device read-aloud; G6 sign-in); H3–H8 (live region for new tickets, claim scan-steps, accessible auth, justification presets → operator, dense staff views); E3–E8 (E4 gesture-regression audit is cheap; E6 sms:/USSD route → approval + clinician). The known a11y defect (`book`) closes when A24 is wired.
 0. **Three STOPs from the showcase/language addenda:**
    - **X source list** — approve/edit `config/directory-sources.v0.json` (4 candidates, all from `docs/ManCaveSA-Loop3-Existing-Solutions.md`; two carry cautions) and set `approved: true`, `approvedBy`, `approvedOn`. Then: `node tools/extract-directory.mjs && node tools/directory-verify.mjs export` → fill `docs/extracted/directory/verify.csv` while dialling → `node tools/directory-verify.mjs import && node scripts/audit/extraction-accuracy.mjs && npm run build`.
@@ -85,4 +85,4 @@ Nothing further is planned for the 23 Sep submission beyond reacting to the oper
 
 ## Ledger position
 
-`BUILD_LEDGER.md` through **L34**.
+`BUILD_LEDGER.md` through **L35**.

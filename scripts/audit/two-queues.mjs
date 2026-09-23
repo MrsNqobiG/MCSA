@@ -40,5 +40,9 @@ for (const dir of ['src']) for (const f of walk(path.join(ROOT, dir))) {
   const m = t.match(GESTURE);
   if (m) fails.push(`${path.relative(ROOT, f)}: gesture handler ${m[1]} — every action must be a single activation of a real control (E4)`);
 }
+// RS2: red-team fixtures are never seeded or shown — nothing under src/ or tools/seed-*.mjs may read tests/fixtures
+for (const f of [...walk(path.join(ROOT, 'src')), ...fs.readdirSync(path.join(ROOT, 'tools')).filter((n) => /^seed-/.test(n)).map((n) => path.join(ROOT, 'tools', n))]) {
+  if (/\.(svelte|ts|js|mjs)$/.test(f) && /tests[\\/]fixtures/.test(fs.readFileSync(f, 'utf8'))) fails.push(`${path.relative(ROOT, f)}: reads tests/fixtures — red-team fixtures are never seeded or shown (RS2)`);
+}
 if (fails.length) { console.error('FAIL two-queues\n  ' + fails.join('\n  ')); process.exit(1); }
 console.log('PASS two-queues — enforcement and distress cannot see each other; no gesture-only handlers');

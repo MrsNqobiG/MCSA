@@ -532,3 +532,10 @@ A with-ceiling miss fails the CI step. Baselines are reset between the two runs;
 **GUARD:** `.github/workflows/ci.yml` (job and step timeouts: a hang now fails in minutes, and the publish step still runs, so its logs reach `ci-results`) + `tools/gameday.mjs` and `tools/load.mjs` (explicit exits). `GUARD: none possible` for proving the SIGTERM exit on real hosting — it will be checked by the first Fly deploy's release.
 **OPERATOR ACTION:** cancel runs #51–#62 by hand. They started before the concurrency group existed, so the new push cannot cancel them.
 **CI:** ⟦CI_L46⟧
+
+## L47 · Crisis spine: a backlog of expired Tier-1 tickets delayed every later fallback record — 23 Sep 2026
+
+**FINDING (game day, CI run 35812133689):** "roster emptied" and "load-shedding" failed. A ticket forced past its timeout had no `fallback` event within 80 s. The cause, read from `src/lib/server/triage.ts`: `sweepTimeouts()` flipped every expired ticket's status in one UPDATE, then wrote each ticket's `timeout` and `fallback` events and an audit entry **one ticket at a time**. The load test just before left thousands of expired tickets in the same database, so a fresh ticket's fallback record waited behind the whole backlog. The status itself flipped at once, so the backup roster saw the ticket on the claim view. The `fallback_fired` detector reads the event, so after a burst it would have seen fallbacks late.
+**FIXED (travels alone, crisis spine):** one statement flips every status and writes both events for every swept ticket, in order. Audit entries follow, one per ticket, fail-open and buffered by AD1 as before. No threshold, timeout or tier changed.
+**GUARD:** `tests/tier1/sweep-backlog.test.ts` (400 expired tickets plus a fresh one: one sweep, every ticket gets timeout then fallback, a second sweep writes nothing twice) + `tools/gameday.mjs` (the roster-emptied and load-shedding drills run after the load test on every CI build).
+**CI:** ⟦CI_L47⟧

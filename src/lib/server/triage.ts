@@ -92,17 +92,25 @@ export async function claimTicket(ticketId: string, expertId: string): Promise<b
  */
 export async function sweepTimeouts(): Promise<number> {
   const clinical = getPool('clinical');
+  // L47: the status flip and BOTH events for every swept ticket are one statement. Before, each ticket's
+  // events and audit entry were written one at a time, so after a burst a new ticket's fallback event
+  // (which the fallback_fired detector reads) waited behind the whole backlog. Audit entries follow,
+  // still one per ticket (fail-open, buffered by AD1) — they no longer hold up the record.
   const { rows } = await clinical.query(
-    `UPDATE clinical.crisis_tickets
-       SET status = 'fallback'
-     WHERE status = 'broadcast' AND timeout_at IS NOT NULL AND timeout_at < now()
-     RETURNING id`
+    `WITH swept AS (
+       UPDATE clinical.crisis_tickets
+          SET status = 'fallback'
+        WHERE status = 'broadcast' AND timeout_at IS NOT NULL AND timeout_at < now()
+        RETURNING id
+     ), ev AS (
+       INSERT INTO clinical.ticket_events (ticket_id, kind)
+       SELECT s.id, v.kind FROM swept s CROSS JOIN (VALUES (1, 'timeout'), (2, 'fallback')) AS v(o, kind)
+       ORDER BY s.id, v.o
+       RETURNING 1
+     )
+     SELECT id FROM swept`
   );
-  for (const r of rows) {
-    await clinical.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'timeout')`, [r.id]);
-    await clinical.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'fallback')`, [r.id]);
-    await auditEvent('system', 'ticket.timeout_fallback', { ticketId: r.id });
-  }
+  for (const r of rows) await auditEvent('system', 'ticket.timeout_fallback', { ticketId: r.id });
   if (rows.length) log.warn('tier1_timeouts_swept', { count: rows.length });
   return rows.length;
 }

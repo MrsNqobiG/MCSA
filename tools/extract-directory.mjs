@@ -136,6 +136,13 @@ async function main() {
   fs.writeFileSync(indexPath, JSON.stringify(index, null, 1) + '\n');
   fs.writeFileSync(path.join(OUT, 'records.json'), JSON.stringify(records, null, 1) + '\n');
   fs.writeFileSync(path.join(OUT, 'fetch-log.json'), JSON.stringify(log, null, 1) + '\n');
+  // DV1: observed decay accumulates across runs — the re-verification queue is ordered by it
+  const histPath = path.join(OUT, 'decay-history.json');
+  const hist = fs.existsSync(histPath) ? JSON.parse(fs.readFileSync(histPath, 'utf8')) : [];
+  const runAt = new Date().toISOString();
+  for (const l of log) if (l.event === 'directory_decay' || l.event === 'fetch_failed') hist.push({ id: l.id, event: l.event, at: runAt });
+  for (const src of list.sources) if (!hist.some((h) => h.id === src.id && h.event === 'first_seen')) hist.push({ id: src.id, event: 'first_seen', at: runAt });
+  fs.writeFileSync(histPath, JSON.stringify(hist, null, 1) + '\n');
   console.log(`extract-directory: ${records.length} of ${list.sources.length} sources produced a record; ${log.filter((l) => l.event === 'directory_decay').length} changed since last run. Status of every record: extracted (NOT published).`);
 }
 

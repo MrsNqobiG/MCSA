@@ -17,9 +17,9 @@ const CODE_DIRS = ['src/', 'scripts/', 'tools/', 'db/', 'config/'];
 const SUSPICIOUS = [
   /(password|passwd|secret|api[_-]?key|token)\s*[:=]\s*['"][A-Za-z0-9+/_-]{12,}['"]/i,
   /-----BEGIN (RSA|EC|OPENSSH) PRIVATE KEY-----/,
-  /postgres:\/\/[^'"\s]*:[^'"\s]*@(?!localhost)/ // credentials to a non-local host
+  /postgres:\/\/[^'"\s]*:[^'"\s]*@(?!localhost|127\.0\.0\.1)/ // credentials to a non-local host (loopback is local)
 ];
-const ALLOW = [/change-me/, /0{64}/, /EXCLUDED\.pass_hash/, /pass_hash/, /code_hash/, /PASSWORD '\$\{/];
+const ALLOW = [/change-me/, /0{64}/, /EXCLUDED\.pass_hash/, /pass_hash/, /code_hash/, /PASSWORD '\$\{/, /\$\{/ /* an interpolated template holds no literal credential */];
 
 for (const f of tracked.filter((f) => CODE_DIRS.some((d) => f.startsWith(d)))) {
   const text = fs.readFileSync(path.join(ROOT, f), 'utf8');

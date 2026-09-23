@@ -87,6 +87,8 @@
       try { const r = await api('/api/bookings', b); bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : copyOverrides.additions.bookingFailed.value; }
       catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
     },
+    markNotificationsRead: () => { api('/api/notifications', {}).catch(() => {}); },
+    saveLessonProgress: (trackId, done) => { api('/api/learn/progress', { trackId, done }).catch(() => {}); },
     setOnCall: async (active) => {
       try { const r = await api('/api/expert/oncall', { active }); if (r?.ok) logic.setState({ x_onCall: { active: r.active, isBackup: r.isBackup }, onCall: r.active }); }
       catch { /* unchanged on failure */ }
@@ -162,6 +164,13 @@
   }
 
   let bookNotice = $state('');
+  // the design shows "Today" / a weekday / a date beside each notification
+  function sinceLabel(iso) {
+    const d = new Date(iso), now = new Date();
+    if (d.toDateString() === now.toDateString()) return 'Today';
+    if (now.getTime() - d.getTime() < 6 * 86400000) return d.toLocaleDateString('en-ZA', { weekday: 'short' });
+    return d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
+  }
   // M3: his own verification status → the design's E3 wall (x_expert); the hidden file input for E2
   let credKind = $state('');
   let credInput = $state(null);
@@ -200,6 +209,9 @@
         checkedIn: Boolean(me.checkedInToday)
       });
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
+      // M5.1/M5.2: his notifications (server-composed lines) and how far he got in Learn
+      api('/api/notifications').then((r) => { if (r?.ok) logic.setState({ x_notifs: (r.notifications ?? []).map((n) => ({ ...n, time: sinceLabel(n.createdAt) })) }); }).catch(() => {});
+      api('/api/learn/progress').then((r) => { if (r?.ok && r.progress && Object.keys(r.progress).length) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
     }).catch(() => {});

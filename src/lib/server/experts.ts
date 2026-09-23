@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { getPool } from './db';
 import { encryptField, decryptField } from './crypto';
 import { auditEvent } from './audit';
+import { notify, lines } from './notifications';
 
 /**
  * M3 — experts (E1–E3 + human verification). OPERATIONAL store only.
@@ -154,6 +155,7 @@ export async function decideVerification(staff: { accountId: string; role: strin
     client.release();
   }
   await auditEvent(staff.accountId, decision === 'verified' ? 'expert.verified' : 'expert.declined', { accountId, reason: note.trim().slice(0, 200) });
+  void notify(accountId, 'System', decision === 'verified' ? lines.verified() : lines.declined(), null);
   return { ok: true };
 }
 

@@ -43,6 +43,14 @@
  *     isiZulu, isiXhosa, Setswana, Afrikaans. Words come only from the mock-up or from
  *     config/i18n/supplied/. A language with any missing string shows English for that
  *     string AND is visibly marked incomplete in its pill — never a silent fallback.
+ *   - M6 REPORT CONTROL (L33): a visible Report button on every post/message/profile/thread.
+ *   - A7 "I'm not safe right now" (operator, 23 Sep): numbers first, a consented Tier-1 ticket alongside.
+ *   - EXPERTS (M3, L40–L42): the professional path creates the account at E1 → E2; E2's rows open a
+ *     real file picker; E3 follows the real status; A22/A23 show REAL verified experts (never a name
+ *     or registration); A24's confirm (converter BOOK seam) asks the expert for a session; E4's
+ *     on-call switch is the server's.
+ *   - NOTIFICATIONS + LEARN (M5, L43): A26 shows his real server-composed lines; a completed Learn
+ *     step is saved and restored.
  */
 
 /** A2b / S2 switch order → consent purpose (must match src/lib/server/consent-wording.ts). */
@@ -101,6 +109,14 @@ export function stockAvatar(handle) {
   return '/avatars/a' + ((h % 10) + 1) + '.png';
 }
 
+/** The design's OWN unread dot colour (A26), borrowed by rendering its demo list unread — no colour is typed here. */
+function notifDot(logic) {
+  const probe = Object.getPrototypeOf(logic).renderVals.call({
+    state: { ...logic.state, notifFilter: 'All', readAll: false }, props: logic.props, go() {}, back() {}, setState() {}
+  });
+  return (probe.notifs ?? []).find((n) => n.dot && n.dot !== 'transparent')?.dot ?? 'transparent';
+}
+
 /** The design's OWN bubble styles, borrowed by rendering its Fatherhood room — no colour is typed here. */
 function bubbleStyles(logic) {
   const probe = Object.getPrototypeOf(logic).renderVals.call({
@@ -135,6 +151,7 @@ function bubbleStyles(logic) {
 export function wire(logic, host) {
   const STYLE = bubbleStyles(logic);
   const PILL = pillStyles(logic);
+  const NOTIF_DOT = notifDot(logic);
   const baseRender = logic.renderVals.bind(logic);
   logic.renderVals = () => {
     const v = baseRender();
@@ -198,6 +215,26 @@ export function wire(logic, host) {
       }));
       v.expertList = real.map((e) => ({ ...e, open: () => logic.go('expertProfile', { expertId: e.id, x_expertReal: e }) }));
       if (typeof s.expertId === 'string' && s.expertId.startsWith('real:')) v.expert = real.find((e) => e.id === s.expertId) ?? v.expert;
+    }
+    // A26 (M5.1): the man's real notifications replace the demo list once signed in; the design's
+    // filter pills and dot rule stay. "Mark all read" goes to the server.
+    if (host && Array.isArray(s.x_notifs) && Array.isArray(v.notifs)) {
+      const filter = s.notifFilter ?? 'All';
+      v.notifs = s.x_notifs.filter((n) => filter === 'All' || n.kind === filter).map((n) => ({
+        kind: n.kind, text: n.text, time: n.time, unread: n.unread && !s.readAll, hasAv: false, isSystem: true,
+        dot: n.unread && !s.readAll ? NOTIF_DOT : 'transparent'
+      }));
+      const baseMark = v.markRead;
+      v.markRead = () => { baseMark(); host.markNotificationsRead(); };
+    }
+    // L1/L2 (M5.2): a completed step is saved; the design's own progress logic is untouched
+    if (host && typeof v.lessonNext === 'function') {
+      const baseNext = v.lessonNext;
+      v.lessonNext = () => {
+        const trackId = s.trackId, step = s.step ?? 0;
+        baseNext();
+        if (host.signedIn()) host.saveLessonProgress(trackId, step + 1);
+      };
     }
     v.confirmBooking = () => {
       if (s.bookTime === null || s.bookTime === undefined) return; // the design's own rule: pick a time first

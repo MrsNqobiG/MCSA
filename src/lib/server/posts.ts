@@ -4,6 +4,7 @@ import { presortWith } from '../lexicon.js';
 import { getPool } from './db';
 import { hasConsent } from './identity';
 import { auditEvent } from './audit';
+import { notify, lines } from './notifications';
 // @ts-expect-error generated JS module without types
 import { ROOMS } from '../mockup/logic.js';
 
@@ -92,6 +93,15 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   );
   const postId: string = rows[0].id;
   await auditEvent(input.accountId, 'post.created', { postId }); // no body, no room
+  // M5.1: a reply tells the parent's author — handle and room, never the text
+  if (input.parentId) {
+    void (async () => {
+      const p = (await getPool('operational').query(
+        `SELECT p.account_id, a.handle AS author, r.name AS room, (SELECT handle FROM operational.accounts WHERE id = $2) AS replier
+           FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [input.parentId, input.accountId])).rows[0];
+      if (p && p.account_id !== input.accountId) await notify(p.account_id, 'Mentions', lines.reply(p.replier, p.room), postId);
+    })().catch(() => {});
+  }
   // the design has no join button: posting in a room is what makes it one of "his" rooms
   await getPool('operational').query(
     `INSERT INTO operational.room_members (room_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,

@@ -63,6 +63,13 @@ Open `docs/demo/monitoring-report.md`. *"We monitor our own infrastructure with 
 
 On any post: tap **Report** — a button, not a long-press. *"He writes a line if he wants; he is told 'Room moderators see reports, not rooms' and nothing else."* Sign in as Mod_demo, open `/moderate` (it asks why, and logs it). *"Keep or Remove, with a note. This queue lives in a different store from the distress queue and cannot see it — the build fails if that ever changes."* Remove → the post is gone from the feed.
 
+## 5d · Experts, a session, a rally, a message — 90 seconds. *Everything here is new on 23 Sep and has run only under CI.*
+
+Role screen → **Expert** → the notice → E1 (profession, years, registration) → Continue → handle + passphrase → E2: attach three files through the phone's own picker (PDF/JPG/PNG; the server checks the bytes, not the name) → Submit → E3 wall. *"He can read the rooms and nothing else — the claim view is closed to him until a person verifies him."* Sign in as Mod_demo →  (asks why, logs it) → the file, the registration number the verifier phones the council about, the three documents → **Verify** with a note. *"His sessions were signed out; when he signs in again he sets up an authenticator app — MFA is required for the role — and then the claim view opens."*
+A member: A22 lists him (handle, profession, languages — never a name or registration) → A23 → **Book a session** → A24 → Confirm. The expert confirms on the claim view and switches **On call**.
+Composer with **Ask for a rally on this** → Mod_demo, , **Open words** → the feed card says "Words open here" → A12: a brother writes a word → "In review" until the moderator shows it; an expert's word shows at once with a badge.
+Inbox: locked for a new man (A21); after two posts in a room it opens; he can message a man he talked with in a room, or an expert; **Block** sits beside **Report** on every thread. *"An expert never opens a thread — that decision is still open in the Decision Record. Nothing said in a thread reaches analytics, the audit log or the crisis layer; that is why Report and the help route are always in the thread."*
+
 ## 6 · Close — 30 seconds
 
 Show `docs/submission/HONESTY_REPORT.md`, section 1. *"Here is everything that is unsigned, unverified, faked for this demo or not built — starting with the fact that it isn't deployed and the numbers haven't been dialled. We would rather you hear it from us."*
@@ -76,7 +83,7 @@ The help card is independent of everything else — go back to section 1. Accoun
 - That it is deployed, load-tested, penetration-tested or legally reviewed.
 - That the word lists or triage thresholds are clinically approved.
 - That reporting has been used by anyone real, or that a real moderator exists (one seeded demo account); the design's moderator screens are still demo.
-- That experts, the directory, DMs, rally, the map, search, learning or mentorship are functional — they are the design, faithfully rendered, on demo data.
+- That the directory has records a person has dialled, or that the map, search, saved, mentorship (A25), the session thread (E5) or the design's moderator screens D1–D3 are functional — those are the design, faithfully rendered, on demo data. Experts, sessions, notifications, learn progress, the rally and DMs are real since 23 Sep but have run only under CI, never with a real man or a real professional.
 - That there is any AI anywhere. There is none, by design — say that one proudly. The monitoring, roster and extraction blocks are rules, control charts, a heuristic search and a parser; "No model reads user content, and no model output affects any decision about a person."
 - That the directory has content, that any accuracy figure exists for extraction, or that the roster figures say anything about a real service.
 - That the colours match the design file to the digit — three tokens (MUTED, LINE, ACCENT) were darkened on 23 Sep for AA contrast, by operator decision. The layout is the design's.

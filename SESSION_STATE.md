@@ -82,7 +82,7 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 
 1. Read the CI run for `dbd8d7b`; fill the two ⟦…⟧ placeholders in L36/L37 and §9b from its logs; **merge `build/25sep` → `main` at that green checkpoint** (last merge 25 Sep 20:00 SAST).
 2. ~~Experts E1–E5 (M3)~~ — done 23 Sep (L39–L42) except the SC1 notice step (STOP), load ordering (ST7 STOP), E4 rally/sessions/stats and E5 (design demo).
-3. M5 screens: DMs A19–A21 (earned unlock + safety design), rally A12, notifications, learn L1–L2, bigbro A25 (§12.6 STOP — propose first).
+3. ~~M5 screens~~ — done 23 Sep (L43–L45): notifications, learn, rally, DMs with the MDR safety design; A25 is a proposal (docs/proposals/bigbro-mentorship.md, §12.6 STOP).
 4. Accessibility remainder: A5 image inventory, C2/C3, D2 field-keyed errors, D3 JS-required report, E8, G3, G4, G6, B1 settings inventory → approval.
 5. AD2 proposal; the external heartbeat check as an ops note; HO/E7 notes.
 

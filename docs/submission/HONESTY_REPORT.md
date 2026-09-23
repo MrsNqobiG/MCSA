@@ -124,6 +124,17 @@ In the addendum's own words, which this report adopts: the build *"conforms to t
 - **Not done:** AD2 (bounded adaptation of *when* a detector looks — a proposal is owed); the external heartbeat check; the 1M-row chain measurement; any run on real hosting. `docs/runbooks/game-day.md`, `breach.md`, `moderator.md` and `docs/security/threat-model.md` are DRAFTS for the operator. **RS4:** no independent security review has been performed — the ECC `security-reviewer` is not installed and nothing was installed; self-review by the session that wrote the code is not reported as independent review.
 - Every number here is a count from a CI run; nothing has been load-tested; **production capacity is unknown**.
 
+## 9c. Staff trust (operator staff-trust addendum v1 — 23 Sep; everything runs after the 25 Sep cut-off except ST-NOW)
+
+The addendum asks the final report to say four things. As of 23 Sep:
+
+- **What staff can see about themselves:** nothing yet beyond their own sign-in, verification status (E3) and bookings. The "My record" view of their own audit entries (ST2) is NOT BUILT. What exists on their side today: the E3 wall follows their real status; the claim view lists their session requests and their on-call switch; every clinical view they make is logged with the reason they typed.
+- **What the system watches them for:** four detectors read staff behaviour (`decrypt_volume`, `justification_clustering`, `off_hours_privileged`, `claim_latency_drift`), all counts and hashes, all reviewed by a person. The staff-visible page generated from that config (ST1) and the notice that must list it (SC2) are NOT BUILT; the notice's screens are a proposal (`docs/proposals/staff-notice-consent.md`) and its lawful bases are a lawyer's list (`docs/legal/staff-lawful-basis.md`). Nothing about staff is called "consent" that they cannot decline.
+- **The state of clinical signatures:** every clinical config file is `⟦CLINICIAN-UNSIGNED⟧` and nothing refuses to start because of it (ST3 NOT BUILT). A demo build starts as before.
+- **The claim-lease result (ST5):** NOT BUILT, as the addendum orders (first after the cut-off). **ST-NOW, in plain words: a claimed Tier-1 ticket does not yet expire if the expert who claimed it loses connection; unclaimed tickets do fall back to the backup roster.**
+
+Built on the staff side this round, from M3: a pending expert can reach no staff surface (a defect found and fixed — ledger L39); human verification with a logged note; MFA on every verified expert, moderator and admin; the E2 copy no longer promises a deletion the documents contradict (SC5, operator decision). The assignment question (ST7) is answered in `docs/proposals/expert-assignment.md`: the crisis path is first-to-claim by design; fewest-active-first for the non-urgent side is not implemented.
+
 ## 10. Language coverage (operator language addendum v1.3)
 
 | Language | Strings (of 5 in the design) | Crisis strings (`need`, `help`) | Reviewed by a native speaker | Shown as |

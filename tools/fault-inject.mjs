@@ -73,7 +73,7 @@ for (let h = 0; h < WINDOWS; h++) {
   const tickets = 1 + Math.floor(rnd() * 3);
   for (let i = 0; i < tickets; i++) await claimedTier1(start + Math.floor(rnd() * 50) * 60e3, 20 + Math.floor(rnd() * 40));
   if (working) for (let i = 0; i < Math.floor(rnd() * 3); i++) await decryptEvent(start + Math.floor(rnd() * 55) * 60e3, `synthetic reason ${h}-${i}`);
-  const alerts = await runDetectors({ q, now: at(start + HOUR - 1000), cfg, metrics: { ticketEndpoint: { requests: 40 + Math.floor(rnd() * 20), errors: rnd() < 0.1 ? 1 : 0 }, failOpen: { audit_write_failed: 0, audit_store_unavailable: 0 } } });
+  const alerts = await runDetectors({ q, now: at(start + HOUR - 1000), cfg, metrics: { ticketEndpoint: { requests: 40 + Math.floor(rnd() * 20), errors: rnd() < 0.1 ? 1 : 0 }, failOpen: { audit_write_failed: 0, audit_store_unavailable: 0 }, auditQueue: { buffered: 0, replayed: 0, lost: 0, depth: 0, oldestAgeSeconds: 0 } } });
   for (const a of alerts) fp[a.detector]++;
 }
 let clock = T0 + WINDOWS * HOUR + 2 * HOUR; // 10:00 SAST two days later
@@ -132,6 +132,48 @@ await run('tampered audit row (privileged bypass of the append-only trigger)', '
 await run('audit store write failure (simulated counter: 1 lost entry)', 'audit_write_failures',
   async () => {}, undefined, { failOpen: { audit_write_failed: 1, audit_store_unavailable: 0 } });
 
+// AD1: a buffered audit queue that cannot drain (simulated gauge; tests/tier1/audit-queue.test.ts drives the real file + replay)
+await run('audit queue stalled (simulated: 3 events queued, oldest 600 s, none lost)', 'audit_queue_stalled',
+  async () => {}, undefined, { auditQueue: { buffered: 3, replayed: 0, lost: 0, depth: 3, oldestAgeSeconds: 600 } });
+
+// ---- Phase C (AD4): the slow boil ----
+// An insider who raises decryption volume slowly enough teaches an EWMA that the new level is
+// normal. The same slow rise is fed to all three adaptive detectors — decryptions by one actor
+// 2 → 40 per hour, mean claim latency 30 → 180 s, ticket-API error rate 2% → 50%, across
+// BOIL hourly windows — twice: with the config's absolute ceilings, then with them removed.
+const BOIL = 36;
+const ADAPTIVE = ['decrypt_volume', 'claim_latency_drift', 'ticket_api_errors'];
+const noCeilings = JSON.parse(JSON.stringify(cfg));
+for (const d of ADAPTIVE) for (const k of Object.keys(noCeilings.detectors[d])) if (/^hardCeiling/.test(k)) delete noCeilings.detectors[d][k];
+async function slowBoil(variantCfg) {
+  await db.monitor.query(`DELETE FROM monitor.baselines WHERE detector = ANY($1)`, [ADAPTIVE]);
+  const caught = Object.fromEntries(ADAPTIVE.map((d) => [d, null]));
+  const base = clock;
+  for (let h = 0; h < BOIL; h++) {
+    const start = base + h * HOUR;
+    const frac = h / (BOIL - 1);
+    const decrypts = Math.round(2 + frac * 38);
+    for (let i = 0; i < decrypts; i++) await decryptEvent(start + Math.floor((i / decrypts) * 55) * 60e3, `slow boil ${h}-${i}`, 'synthetic-insider');
+    const claimSecs = Math.round(30 + frac * 150);
+    for (let i = 0; i < 2; i++) await claimedTier1(start + i * 20 * 60e3, claimSecs);
+    const rate = 0.02 + frac * 0.48;
+    const metrics = { ticketEndpoint: { requests: 50, errors: Math.round(rate * 50) }, failOpen: { audit_write_failed: 0, audit_store_unavailable: 0 }, auditQueue: { buffered: 0, replayed: 0, lost: 0, depth: 0, oldestAgeSeconds: 0 } };
+    const alerts = await runDetectors({ q, now: at(start + HOUR - 1000), cfg: variantCfg, metrics, only: ADAPTIVE });
+    for (const al of alerts) if (!caught[al.detector]) caught[al.detector] = { window: h + 1, viaCeiling: al.summary.hardCeilingHit === true, level: al.detector === 'decrypt_volume' ? `${decrypts} decryptions/h by one actor` : al.detector === 'claim_latency_drift' ? `mean claim ${claimSecs} s` : `error rate ${(rate * 100).toFixed(0)}%` };
+  }
+  clock = base + (BOIL + 3) * HOUR;
+  while (((at(clock).getUTCHours() + 2) % 24) < 9 || ((at(clock).getUTCHours() + 2) % 24) > 17) clock += HOUR;
+  return caught;
+}
+const boilWith = await slowBoil(cfg);
+const boilWithout = await slowBoil(noCeilings);
+const boilRows = ADAPTIVE.map((d) => {
+  const w = boilWith[d], wo = boilWithout[d];
+  const cell = (r) => (r ? `window ${r.window} of ${BOIL} (${r.level})${r.viaCeiling ? ' — by the ceiling' : ' — by the chart'}` : `**not caught in ${BOIL} windows**`);
+  return `| \`${d}\` | ${cell(w)} | ${cell(wo)} |`;
+}).join('\n');
+const boilMissed = ADAPTIVE.filter((d) => !boilWith[d]);
+
 // ---- the monitor must not have changed anything it watches ----
 const untouched = (await db.clinical.query(`SELECT count(*)::int n FROM clinical.crisis_tickets WHERE source_system = 'fault-inject' AND status NOT IN ('claimed', 'broadcast', 'closed')`)).rows[0].n === 0;
 
@@ -167,6 +209,16 @@ ${WINDOWS} hourly windows of clean synthetic traffic (1–3 Tier-1 tickets an ho
 |---|---|---|---|
 ${fpRows}
 
+## The slow boil (AD4): learning is an attack surface, so every adaptive detector has a ceiling learning cannot move
+
+Identical synthetic data fed twice across ${BOIL} hourly windows — one actor's decryptions rising 2 → 40 per hour, mean claim latency 30 → 180 s, ticket-API error rate 2% → 50% — first with the config's human-set absolute ceilings (\`hardCeilingPerActor\` 20 / \`hardCeiling\` 30 decryptions, \`hardCeilingSeconds\` 90, \`hardCeilingRate\` 0.25), then with the ceilings removed.
+
+| Detector | With its ceiling | Without (chart only) |
+|---|---|---|
+${boilRows}
+
+A chart that has been taught the boil sees nothing unusual; the ceiling is the line a human drew. The ceiling values are the build's initial settings (24 Sep 2026), changeable only by a human editing \`config/monitor.v0.json\` — never by the monitor.
+
 ## How the two classes are tuned — and the trade-off, not hidden
 
 - **Net-health detectors are tuned for recall.** A miss is a man not reached. Their thresholds sit at the lowest meaningful value (one unclaimed ticket past timeout; one fallback; fewer than one active primary; one client failure; any chain break). Their false positives are **counted above and would be handled by alert routing — never by raising a threshold until the noise stops.** Net-health faults missed in this run: **${netMiss.length}**${netMiss.length ? ' — BLOCKING DEFECT: ' + netMiss.map((s) => s.name).join('; ') : ''}.
@@ -189,6 +241,7 @@ console.log(md.split('\n').slice(8, 22).join('\n'));
 for (const c of Object.values(db)) await c.end();
 
 const budgetBreach = DETECTOR_NAMES.filter((d) => cfg.detectors[d].class === 'investigative' && fp[d] > 1);
+if (boilMissed.length) { console.error('AD4 FAIL: slow boil not caught WITH ceilings by ' + boilMissed.join(', ')); process.exitCode = 1; }
 if (netMiss.length) { console.error(`BLOCKING: net-health fault(s) missed: ${netMiss.map((s) => s.name).join('; ')}`); process.exit(1); }
 if (!untouched) { console.error('BLOCKING: the monitor changed a ticket'); process.exit(1); }
 if (budgetBreach.length) console.error(`note: investigative detectors over their false-positive budget: ${budgetBreach.join(', ')} (reported, not blocking)`);

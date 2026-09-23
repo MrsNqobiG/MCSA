@@ -28,7 +28,9 @@ const ALLOWED_ALERT_KEYS = new Set([
   'deviceClass', 'n', 'chainIntact', 'meanClaimSeconds', 'upperLimitSeconds', 'claimsInWindow', 'errors', 'requests', 'upperLimitRate',
   'decryptionsInWindow', 'mostByOneActor', 'upperLimit', 'justifiedAccesses', 'distinctReasons', 'maxDistinctRatio',
   'privilegedEventsInQuietHours', 'quietHoursSAST',
-  'auditWriteFailures', 'auditStoreUnavailable' // LF1: counts of lost audit entries, never the entries
+  'auditWriteFailures', 'auditStoreUnavailable', // LF1: counts of lost audit entries, never the entries
+  'queuedEvents', 'oldestAgeSeconds', 'lostEvents', 'maxAgeSeconds', // AD1: queue depth/age/lost — counts
+  'hardCeilingHit', 'hardCeiling' // AD4: the human-set absolute limit, and whether it was what fired
 ]);
 
 for (const rel of FILES) {

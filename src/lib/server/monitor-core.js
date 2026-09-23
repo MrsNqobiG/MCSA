@@ -30,6 +30,9 @@ export function overLimit(b, x, sigma, minSamples, floor = -Infinity) {
   return { fired: x > limit, limit, warmingUp: false };
 }
 
+/** AD4: a human-set absolute ceiling (config, never learned). Fires whatever the baseline has drifted to. */
+const overCeiling = (c, key, x) => c[key] != null && x >= c[key];
+
 async function baseline(q, detector, series = '') {
   const { rows } = await q('SELECT n, mean, variance FROM monitor.baselines WHERE detector = $1 AND series = $2', [detector, series]);
   return rows[0] ?? { n: 0, mean: 0, variance: 0 };
@@ -69,6 +72,14 @@ const DETECTORS = {
     const n = (f.audit_write_failed ?? 0) + (f.audit_store_unavailable ?? 0);
     return n >= c.threshold ? { auditWriteFailures: f.audit_write_failed ?? 0, auditStoreUnavailable: f.audit_store_unavailable ?? 0 } : null;
   },
+  // AD1: buffered audit events must drain. A queue older than the limit, or any event the disk
+  // itself refused (lost), is a net-health page — the record is incomplete and nobody would know.
+  async audit_queue_stalled({ c, metrics }) {
+    const a = metrics?.auditQueue;
+    if (!a) return null;
+    const stalled = a.depth > 0 && a.oldestAgeSeconds > c.maxAgeSeconds;
+    return stalled || a.lost > 0 ? { queuedEvents: a.depth, oldestAgeSeconds: a.oldestAgeSeconds, lostEvents: a.lost, maxAgeSeconds: c.maxAgeSeconds } : null;
+  },
   async help_path_client_failure({ q, now, c }) {
     const { rows } = await q(
       `SELECT event, coalesce(props->>'deviceClass', 'unknown') AS device_class, count(*)::int AS n FROM analytics.events
@@ -90,8 +101,9 @@ const DETECTORS = {
     if (!rows[0].n) return null;
     const b = await baseline(q, 'claim_latency_drift');
     const test = overLimit(b, rows[0].secs, c.sigma, c.minSamples);
+    const hard = overCeiling(c, 'hardCeilingSeconds', rows[0].secs);
     await saveBaseline(q, 'claim_latency_drift', '', ewmaUpdate(b, rows[0].secs, c.lambda), now);
-    return test.fired ? { meanClaimSeconds: Math.round(rows[0].secs), upperLimitSeconds: Math.round(test.limit), claimsInWindow: rows[0].n } : null;
+    return test.fired || hard ? { meanClaimSeconds: Math.round(rows[0].secs), upperLimitSeconds: test.limit == null ? null : Math.round(test.limit), claimsInWindow: rows[0].n, hardCeilingHit: hard, hardCeiling: c.hardCeilingSeconds ?? null } : null;
   },
   async ticket_api_errors({ q, now, c, metrics }) {
     const m = metrics?.ticketEndpoint;
@@ -99,8 +111,9 @@ const DETECTORS = {
     const rate = m.errors / m.requests;
     const b = await baseline(q, 'ticket_api_errors');
     const test = overLimit(b, rate, c.sigma, c.minSamples, c.floorRate);
-    await saveBaseline(q, 'ticket_api_errors', '', ewmaUpdate(b, rate, 0.2), now);
-    return test.fired ? { errors: m.errors, requests: m.requests, upperLimitRate: Number(test.limit.toFixed(3)) } : null;
+    const hard = overCeiling(c, 'hardCeilingRate', rate);
+    await saveBaseline(q, 'ticket_api_errors', '', ewmaUpdate(b, rate, c.lambda ?? 0.2), now);
+    return test.fired || hard ? { errors: m.errors, requests: m.requests, upperLimitRate: test.limit == null ? null : Number(test.limit.toFixed(3)), hardCeilingHit: hard, hardCeiling: c.hardCeilingRate ?? null } : null;
   },
   async decrypt_volume({ q, now, c }) {
     const { rows } = await q(
@@ -113,8 +126,10 @@ const DETECTORS = {
       [now, c.windowSeconds])).rows[0].n;
     const b = await baseline(q, 'decrypt_volume');
     const test = overLimit(b, total, c.sigma, c.minSamples, c.floor);
+    const one = rows[0]?.max_one_actor ?? 0;
+    const hard = overCeiling(c, 'hardCeiling', total) || overCeiling(c, 'hardCeilingPerActor', one);
     await saveBaseline(q, 'decrypt_volume', '', ewmaUpdate(b, total, c.lambda), now);
-    return test.fired ? { decryptionsInWindow: total, mostByOneActor: rows[0]?.max_one_actor ?? 0, upperLimit: Math.round(test.limit), windowSeconds: c.windowSeconds } : null;
+    return test.fired || hard ? { decryptionsInWindow: total, mostByOneActor: one, upperLimit: test.limit == null ? null : Math.round(test.limit), windowSeconds: c.windowSeconds, hardCeilingHit: hard, hardCeiling: c.hardCeilingPerActor ?? c.hardCeiling ?? null } : null;
   },
   async justification_clustering({ q, now, c }) {
     const { rows } = await q(

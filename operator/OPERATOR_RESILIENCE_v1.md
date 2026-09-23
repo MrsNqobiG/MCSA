@@ -39,6 +39,33 @@ Every `audit_write_failed` increments a metadata-only counter that the monitor c
 **LF3 — The chain verifier's cost. [Measure, then CC-DECIDES → APPROVAL.]**
 `audit.verify_chain()` walks the entire log from the first row. If the `audit_chain_broken` detector calls it on every 30-second tick, its cost grows with the log until the check itself becomes load. Measure its runtime at 10k, 100k and 1M synthetic rows in CI. Then propose incremental verification — from the last verified id, with the full walk kept as a scheduled deep check. This is a structural change on a Tier-1 surface: propose it and get approval before building, and the existing tamper tests must pass unchanged.
 
+## AD — Adaptive response: toward safety automatically, never away from it
+
+**The boundary [LOCKED for this block].** The system may adapt automatically only where the action is reversible, bounded, logged, and makes it *more* conservative. It may contain automatically; it never decides anything about a person. It records lessons automatically; a human decides what they mean. Nothing in this block may:
+- change a clinical threshold, a phrase list, a tier or a timeout;
+- loosen any control — raising a net-health threshold to quiet noise is already forbidden;
+- ban, hide, remove or delete anything belonging to a user;
+- decide that a POPIA breach has occurred;
+- reduce a man's access to help in any way.
+
+**AD1 — Buffer audit writes instead of dropping them. [Pre-submission; Tier-1, test first.]**
+When an audit insert fails (LF1 counts it), the event goes into a durable local queue instead of being lost, and is replayed in order once the audit store recovers. The man's path never waits on the queue. The event's original time travels in its metadata, since the chain orders entries by insertion. Tests, written first:
+- the audit store fails, then recovers: every event is present afterwards, the chain verifies, and nothing was lost;
+- the queue holds only what the audit log may hold — ids and reasons, never content;
+- a queue that cannot drain within a stated limit fires a net-health alert.
+Report: events buffered, replayed and lost, as counts, under the injected failure.
+
+**AD4 — Absolute floors on every adaptive detector, and the slow-boil test. [Pre-submission.]**
+The investigative detectors learn what "normal" looks like (EWMA control charts). That learning is an attack surface: an insider who raises decryption volume slowly enough teaches the monitor that the new level is normal. The fault-injection report shows `decrypt_volume` already has an absolute floor that learning cannot move. Give every adaptive detector one, set from config and changeable only by a human. Then add a **slow-boil** scenario to `tools/fault-inject.mjs`: an actor whose decryption rate rises gradually across many windows, and report whether each detector catches it with its floor and without. That comparison is the evidence.
+
+**AD2 — Priority load-shedding. [After submission, validated by LD.]** Under strain, shed in a fixed, stated order: avatar images and decorative assets first, then feed and reactions, then everything else. The crisis ticket API and the help path are never shed, under any load. The shedding order is config; the trigger is measured load. It must be proven by the LD load test before it is described anywhere.
+
+**AD3 — Account-level containment on investigative alerts [CC-DECIDES → APPROVAL, then operator + clinician].** When `decrypt_volume`, `justification_clustering` or `off_hours_privileged` fire, automatically pause *that one staff account's* ability to decrypt clinical records, require it to re-authenticate, and page the operator. The pause is logged and reversible, and it **expires unless a human confirms it**. The design question that stops here: **a pause must never prevent an on-call expert from claiming or acting on a live Tier-1 ticket.** Propose how to scope it — for example, the claim-and-contact path stays open while record views pause — and bring it to me and the clinician before building. Containment that blocks the rescue is worse than the breach.
+
+**AD5 — Incident to draft guard, automatically. [After submission.]** When a net-health detector fires in production, automatically open an incident record carrying the alert's metadata — never content. A model may draft a timeline and a failing test for review; a human approves both. The ratchet (RT) then keeps the incident open until an approved guard exists. The system records the lesson; a person decides what it means.
+
+**AD6 — Breach evidence pack and the s22 clock. [After submission.]** On `audit_chain_broken`, a decryption burst or a containment action, automatically assemble an evidence pack — alert history, affected record ids, containment actions taken, times — and start a visible clock for the operator. Your risk plan notes POPIA s22 requires notifying the Information Regulator and the affected people. The system prepares; a person decides whether a breach occurred and notifies. Draft the operator's checklist in `docs/runbooks/breach.md` for my review.
+
 ## RT — The ratchet: every failure leaves a guard
 
 **RT1 — The rule, recorded in CLAUDE.md §6.** No defect, incident or near-miss closes in the ledger without a named guard — a test, audit or detector that would have caught it. A defect with no possible automated guard is recorded as `GUARD: none possible — <reason>`, and that line is reviewed by me.

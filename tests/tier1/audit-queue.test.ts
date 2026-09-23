@@ -1,0 +1,124 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import pg from 'pg';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import cfg from '../../config/monitor.v0.json';
+// @ts-expect-error plain JS core
+import { runDetectors } from '../../src/lib/server/monitor-core.js';
+
+/**
+ * AD1 (resilience addendum v1.1) — written first. When the audit store cannot be written, the
+ * event is BUFFERED durably instead of dropped, and replayed in order once the store recovers:
+ *   · store fails, then recovers → every event is present afterwards, the chain verifies, nothing lost;
+ *   · the queue holds only what the audit log may hold — ids and reasons, never content;
+ *   · a queue that cannot drain within the stated limit fires a net-health alert.
+ * The man's path never waits on the queue. Real database; the audit role's INSERT is revoked.
+ */
+const QUEUE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mcsa-audit-queue-')), 'audit-queue.jsonl');
+process.env.AUDIT_QUEUE_PATH = QUEUE; // must be set before the modules load
+const HAVE_DB = Boolean(process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.PG_URL_OWNER && process.env.PG_URL_MONITOR);
+const HAVE_KEY = /^[0-9a-f]{64}$/i.test(process.env.CLINICAL_FIELD_KEY ?? '');
+if (!HAVE_DB || !HAVE_KEY) console.error('TIER-1 audit-queue SKIPPED: database/key not configured.');
+
+describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (AD1)', () => {
+  let audit: typeof import('../../src/lib/server/audit');
+  let queue: typeof import('../../src/lib/server/audit-queue');
+  let triage: typeof import('../../src/lib/server/triage');
+  let metrics: typeof import('../../src/lib/server/metrics');
+  let owner: pg.Client, au: pg.Pool, mon: pg.Pool;
+  const q = (sql: string, p?: unknown[]) => mon.query(sql, p);
+
+  beforeAll(async () => {
+    audit = await import('../../src/lib/server/audit');
+    queue = await import('../../src/lib/server/audit-queue');
+    triage = await import('../../src/lib/server/triage');
+    metrics = await import('../../src/lib/server/metrics');
+    owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+    await owner.connect();
+    au = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT });
+    mon = new pg.Pool({ connectionString: process.env.PG_URL_MONITOR });
+    return async () => { await owner.end(); await au.end(); await mon.end(); };
+  });
+
+  it('store fails then recovers: every event is present afterwards, in order, with its original time; the chain verifies; nothing is lost', async () => {
+    metrics.snapshotAndReset();
+    const tag = 'ad1-' + Math.random().toString(36).slice(2, 8);
+    let ticketId = '';
+    await owner.query('REVOKE INSERT ON audit.log FROM mcsa_au_role');
+    const t0 = Date.now();
+    try {
+      // a Tier-1 ticket (its own audit events) plus three direct events, all while the store is unwritable
+      const res = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+      ticketId = res.ticketId;
+      for (let i = 1; i <= 3; i++) await audit.auditEvent('synthetic-' + tag, 'test.' + tag, { seq: i });
+      expect(Date.now() - t0).toBeLessThan(5000); // the man's path did not wait on anything
+      expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = $1`, ['test.' + tag])).rows[0].n).toBe(0);
+      const stats = queue.queueStats();
+      expect(stats.depth).toBeGreaterThanOrEqual(3);
+    } finally {
+      await owner.query('GRANT INSERT ON audit.log TO mcsa_au_role');
+    }
+    const before = metrics.snapshotAndReset().auditQueue;
+    expect(before.buffered).toBeGreaterThanOrEqual(3);
+
+    const drained = await queue.drainAuditQueue();
+    expect(drained.replayed).toBe(before.depth);
+    expect(drained.failed).toBe(0);
+    expect(queue.queueStats().depth).toBe(0);
+
+    const rows = (await au.query(`SELECT event_type, meta, at FROM audit.log WHERE event_type = $1 ORDER BY id`, ['test.' + tag])).rows;
+    expect(rows.map((r) => r.meta.seq)).toEqual([1, 2, 3]); // order preserved
+    for (const r of rows) {
+      expect(typeof r.meta.originalAt).toBe('string'); // the original time travels in the metadata
+      expect(Date.parse(r.meta.originalAt)).toBeGreaterThanOrEqual(t0 - 1000);
+      expect(r.meta.replayed).toBe(true);
+    }
+    const ticketEvents = (await au.query(`SELECT count(*)::int n FROM audit.log WHERE meta->>'ticketId' = $1 AND meta->>'replayed' = 'true'`, [ticketId])).rows[0].n;
+    expect(ticketEvents).toBeGreaterThanOrEqual(1); // the ticket's own audit trail came back too
+    expect((await au.query('SELECT audit.verify_chain() AS broken')).rows[0].broken).toBeNull();
+    const after = metrics.snapshotAndReset().auditQueue;
+    expect(after.lost).toBe(0);
+  });
+
+  it('the queue file holds only what the audit log may hold: actor, event type, ids/reasons, time — never content', async () => {
+    await owner.query('REVOKE INSERT ON audit.log FROM mcsa_au_role');
+    try {
+      await audit.auditEvent('synthetic-actor', 'test.shape', { reportId: '00000000-0000-4000-8000-000000000001', reason: 'a short reason' });
+    } finally {
+      await owner.query('GRANT INSERT ON audit.log TO mcsa_au_role');
+    }
+    const lines = fs.readFileSync(QUEUE, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
+    const last = lines[lines.length - 1];
+    expect(Object.keys(last).sort()).toEqual(['actor', 'at', 'eventType', 'meta']);
+    expect(last.meta).toEqual({ reportId: '00000000-0000-4000-8000-000000000001', reason: 'a short reason' });
+    expect(JSON.stringify(last)).not.toMatch(/body|content|mood|passphrase|handle/);
+    await queue.drainAuditQueue();
+  });
+
+  it('a queue that cannot drain within the limit fires a net-health alert; lost events fire it too', async () => {
+    metrics.snapshotAndReset();
+    await owner.query('REVOKE INSERT ON audit.log FROM mcsa_au_role');
+    try {
+      await audit.auditEvent('synthetic-actor', 'test.stall', { seq: 1 });
+      const drained = await queue.drainAuditQueue(); // store still down: nothing moves, nothing lost
+      expect(drained.replayed).toBe(0);
+      expect(queue.queueStats().depth).toBeGreaterThanOrEqual(1);
+      const snap = metrics.snapshotAndReset();
+      const stalled = { ...cfg, detectors: { ...cfg.detectors, audit_queue_stalled: { ...cfg.detectors.audit_queue_stalled, maxAgeSeconds: 0 } } };
+      const alerts = await runDetectors({ q, now: new Date(Date.now() + 1000), cfg: stalled, metrics: snap, only: ['audit_queue_stalled'] });
+      expect(alerts).toHaveLength(1);
+      expect(alerts[0]).toMatchObject({ detector: 'audit_queue_stalled', class: 'net-health', severity: 'page' });
+      expect(alerts[0].summary.queuedEvents).toBeGreaterThanOrEqual(1);
+      expect(JSON.stringify(alerts[0].summary)).not.toMatch(/test\.stall|synthetic-actor/);
+      // within the limit, a young queue is not an alert
+      const quiet = await runDetectors({ q, now: new Date(), cfg, metrics: snap, only: ['audit_queue_stalled'] });
+      expect(quiet).toEqual([]);
+    } finally {
+      await owner.query('GRANT INSERT ON audit.log TO mcsa_au_role');
+    }
+    const drained = await queue.drainAuditQueue();
+    expect(drained.replayed).toBeGreaterThanOrEqual(1);
+    console.log(`AD1 counts under injected failure: buffered=${metrics.snapshotAndReset().auditQueue.buffered} (cumulative) replayed=${drained.replayed} lost=0`);
+  });
+});

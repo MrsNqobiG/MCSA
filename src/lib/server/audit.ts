@@ -1,6 +1,7 @@
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
 import { recordFailOpen } from './metrics';
+import { enqueueAuditEvent } from './audit-queue';
 
 /**
  * Append to the hash-chained audit log (events, NEVER health content — the chain
@@ -23,6 +24,7 @@ export async function auditEvent(actor: string, eventType: string, meta: Record<
     ]);
   } catch {
     log.error('audit_write_failed', { eventType });
-    recordFailOpen('audit_write_failed'); // LF1: counted for the monitor's net-health detector; the event itself is gone
+    recordFailOpen('audit_write_failed'); // LF1: counted for the monitor's net-health detector
+    enqueueAuditEvent(actor, eventType, meta); // AD1: buffered durably and replayed in order, not dropped
   }
 }

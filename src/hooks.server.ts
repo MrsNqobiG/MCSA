@@ -8,6 +8,7 @@ import { ensureRooms } from './lib/server/posts';
 import { purgeDueDeletions } from './lib/server/rights';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
 import { recordTicketEndpoint, recordFailOpen } from './lib/server/metrics';
+import { drainAuditQueue } from './lib/server/audit-queue';
 
 // One-time server init on the first request: env gate (refuses to serve without
 // AGE_POLICY) + the Tier-1 timeout sweeper interval (no client polling).
@@ -18,6 +19,12 @@ function initOnce() {
   if (storeConfigured('clinical')) {
     setInterval(() => {
       sweepTimeouts().catch(() => { log.error('sweep_failed', {}); recordFailOpen('sweep_failed'); });
+    }, 30_000);
+  }
+  // AD1: buffered audit events are replayed in order whenever the audit store answers again
+  if (storeConfigured('audit')) {
+    setInterval(() => {
+      drainAuditQueue().catch(() => { log.error('audit_drain_failed', {}); recordFailOpen('audit_drain_failed'); });
     }, 30_000);
   }
   // rooms come from the mock-up's own list + operator-approved additions; idempotent

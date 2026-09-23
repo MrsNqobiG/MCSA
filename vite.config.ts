@@ -10,6 +10,9 @@ export default defineConfig({
   },
   test: {
     include: ['tests/unit/**/*.test.ts', 'tests/tier1/**/*.test.ts'],
+    // Tier-1 suites share one real database, and two of them (LF1, AD1) revoke the audit role's
+    // INSERT for a moment — run files one at a time so no other suite's audit write lands in that window
+    fileParallelism: false,
     passWithNoTests: false
   }
 });

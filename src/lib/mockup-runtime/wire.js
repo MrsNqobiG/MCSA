@@ -46,7 +46,7 @@
 /** A2b / S2 switch order → consent purpose (must match src/lib/server/consent-wording.ts). */
 export const SWITCH_PURPOSES = ['app_experience', 'crisis_features', 'research', 'messages'];
 import { ROOMS, PEOPLE, LANG } from '../mockup/logic.js';
-import { LOCALES, STRINGS, INCOMPLETE, INCOMPLETE_SUFFIX } from '../generated/i18n';
+import { LOCALES, STRINGS, INCOMPLETE, INCOMPLETE_SUFFIX, A11Y_KEYS } from '../generated/i18n';
 import copyDefaults from '../mockup/copy-defaults.json';
 import gbv from '../../../config/gbv.v0.json';
 import copyOverrides from '../../../config/copy-overrides.v0.json';
@@ -145,6 +145,11 @@ export function wire(logic, host) {
       };
     });
     v.showHelpBadge = NEEDS_HELP_BADGE.has(s.screen) && !s.overlay;
+    // A2/E3: accessible names for the design's icon-only controls, from the i18n table for the active
+    // language (English when a language has none supplied — the language is already marked incomplete).
+    v.a11y = Object.fromEntries(A11Y_KEYS.map((k) => [k.replace(/^a11y_/, ''), (STRINGS[s.lang]?.[k] ?? STRINGS.EN[k]).value]));
+    // A4: the document's language follows the active locale (BCP-47 from config/i18n.v0.json)
+    if (typeof document !== 'undefined') { const tag = LOCALES.find((l) => l.id === s.lang)?.bcp47; if (tag && document.documentElement.lang !== tag) document.documentElement.lang = tag; }
 
     // routing card: the mock-up's words by default; GBV wording gets the GBV card
     const hit = presortWith(lexicon, s.text ?? '');

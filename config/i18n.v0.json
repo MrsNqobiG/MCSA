@@ -4,23 +4,28 @@
   "locales": [
     {
       "id": "EN",
-      "short": "EN"
+      "short": "EN",
+      "bcp47": "en"
     },
     {
       "id": "isiZulu",
-      "short": "ZU"
+      "short": "ZU",
+      "bcp47": "zu"
     },
     {
       "id": "isiXhosa",
-      "short": "XH"
+      "short": "XH",
+      "bcp47": "xh"
     },
     {
       "id": "Setswana",
-      "short": "TN"
+      "short": "TN",
+      "bcp47": "tn"
     },
     {
       "id": "Afrikaans",
-      "short": "AF"
+      "short": "AF",
+      "bcp47": "af"
     }
   ],
   "crisisKeys": [

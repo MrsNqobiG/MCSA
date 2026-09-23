@@ -120,6 +120,56 @@ for (const a of ACTIONS) {
   markup = markup.slice(0, btn + '<button'.length) + ` sc-camel-on-click="{{ ${a.handler} }}"` + markup.slice(btn + '<button'.length);
 }
 
+// A screen whose title is drawn inside a BUTTON (ARIA forbids a heading there) gets a visually hidden
+// heading inserted at its top instead — nothing visible changes; a screen reader gets the title.
+const H1_HIDDEN_BY_SCREEN = {
+  'A10 Room': '{{ room.name }}' // the room name is the design's settings button
+};
+const H1_BY_SCREEN = {
+  'A16 Search': 'Recent searches', // the search screen has no title larger than its section label
+  'A5 Composer + routing': 'Which room?', // the composer has no title; its first section label stands in
+  'A21 DM locked': 'Inbox opens once' // the locked-inbox message is the screen's only text
+};
+{
+  const tagRe = /<(button|div|span|h[1-6]|p)\b([^>]*)>|<\/(button)>/g;
+  const screens = [...markup.matchAll(/data-screen-label="([^"]+)"/g)].map((m) => ({ label: m[1], at: m.index }));
+  const edits = [];
+  const chosen = [];
+  for (let i = 0; i < screens.length; i++) {
+    const lo = screens[i].at, hi = screens[i + 1]?.at ?? markup.length;
+    const block = markup.slice(lo, hi);
+    const anchor = H1_BY_SCREEN[screens[i].label];
+    const hidden = H1_HIDDEN_BY_SCREEN[screens[i].label];
+    if (hidden) {
+      const rootEnd = markup.indexOf('>', lo);
+      edits.push({ at: rootEnd + 1, insert: `<div role="heading" aria-level="1" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">${hidden}</div>` });
+      chosen.push(`${screens[i].label} → (hidden) ${hidden}`);
+      continue;
+    }
+    let pick = null, depth = 0;
+    tagRe.lastIndex = 0;
+    let m;
+    while ((m = tagRe.exec(block)) !== null) {
+      if (m[3] === 'button') { depth = Math.max(0, depth - 1); continue; }
+      if (m[1] === 'button') { depth++; continue; }
+      if (depth > 0) continue;
+      const attrs = m[2];
+      const size = Number(attrs.match(/font-size:(\d+)px/)?.[1] ?? 0);
+      const textStart = m.index + m[0].length;
+      const text = block.slice(textStart, block.indexOf('<', textStart)).trim();
+      const ok = anchor ? text.startsWith(anchor) : /font-weight:700/.test(attrs) && size >= 16 && text && !/^\d+$/.test(text);
+      if (ok) { pick = { at: lo + m.index + m[0].length - 1, text }; break; }
+    }
+    if (!pick) { chosen.push(`${screens[i].label} → (NONE)`); continue; }
+    edits.push({ at: pick.at, insert: ' role="heading" aria-level="1"' }); chosen.push(`${screens[i].label} → ${pick.text.slice(0, 40)}`);
+  }
+  const missing = chosen.filter((c) => c.endsWith('(NONE)'));
+  if (missing.length) fail(`heading seam: no title element on ${missing.length} screen(s) — add each to H1_BY_SCREEN by its text, or to H1_HIDDEN_BY_SCREEN: ${missing.join('; ')}`);
+  for (const e of edits.sort((x, y) => y.at - x.at)) markup = markup.slice(0, e.at) + e.insert + markup.slice(e.at);
+  console.log(`heading seam: ${edits.length} screens given a level-1 heading`);
+  if (process.env.CONVERT_VERBOSE) console.log(chosen.join('\n'));
+}
+
 // INSERT SEAM (M6; accessibility addendum v3.4 E4) — a visible Report button on every feed post
 // and every room message. The design promises "Report any message with a long press" and draws
 // no control; a gesture is not a control, so a button is added, styled by borrowing the design's
@@ -247,14 +297,17 @@ function convertAttrs(attrStr) {
 // name, or — for the few handler-free ones — by screen + position. A text-less button with no
 // mapping FAILS the conversion and names itself, so no unnamed control can slip through.
 // Labels are screen-reader-only English ⟦COPY-UNREVIEWED⟧; "{{ m.label }}" is the design's own word.
+// A2/E3 (accessibility addendum v3.4): names are BINDINGS into the i18n table (wire.js supplies v.a11y
+// from src/lib/generated/i18n for the active language, English when unsupplied) so they translate
+// and a voice-control user can say them. "{{ m.label }}" is the design's own mood word.
 const ARIA_BY_ACTION = {
-  back: 'Back', goSearch: 'Search', goNotifs: 'Notifications',
-  sendRoomMsg: 'Send', sendDm: 'Send', sendComment: 'Send',
+  back: '{{ a11y.back }}', goSearch: '{{ a11y.search }}', goNotifs: '{{ a11y.notifications }}',
+  sendRoomMsg: '{{ a11y.send }}', sendDm: '{{ a11y.send }}', sendComment: '{{ a11y.send }}',
   'm.pick': '{{ m.label }}'
 };
 const ARIA_BY_SCREEN = {
   // screen label → nth text-less handler-free button on that screen → label
-  'E5 Session thread': { 1: 'Send' } // the session reply button; the design draws it, never wires it
+  'E5 Session thread': { 1: '{{ a11y.send }}' } // the session reply button; the design draws it, never wires it
 };
 const ariaCounts = { labelled: 0 };
 let currentScreen = '(outside a screen)';

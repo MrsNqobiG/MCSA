@@ -3,26 +3,32 @@
 export const LOCALES = [
   {
     "id": "EN",
-    "short": "EN"
+    "short": "EN",
+    "bcp47": "en"
   },
   {
     "id": "isiZulu",
-    "short": "ZU"
+    "short": "ZU",
+    "bcp47": "zu"
   },
   {
     "id": "isiXhosa",
-    "short": "XH"
+    "short": "XH",
+    "bcp47": "xh"
   },
   {
     "id": "Setswana",
-    "short": "TN"
+    "short": "TN",
+    "bcp47": "tn"
   },
   {
     "id": "Afrikaans",
-    "short": "AF"
+    "short": "AF",
+    "bcp47": "af"
   }
 ] as const;
 export const KEYS = ["headline","tag","enter","need","help"] as const;
+export const A11Y_KEYS = ["a11y_back","a11y_search","a11y_notifications","a11y_send","a11y_help_first"] as const;
 export const CRISIS_KEYS = ["need","help"] as const;
 export const STRINGS: Record<string, Record<string, { value: string; display: string; source: string; review: string }>> = {
   "EN": {
@@ -55,6 +61,36 @@ export const STRINGS: Record<string, Record<string, { value: string; display: st
       "source": "mock-up (design source language)",
       "review": "SOURCE",
       "display": "Talk to someone now"
+    },
+    "a11y_back": {
+      "value": "Back",
+      "source": "config/i18n/a11y.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "Back"
+    },
+    "a11y_search": {
+      "value": "Search",
+      "source": "config/i18n/a11y.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "Search"
+    },
+    "a11y_notifications": {
+      "value": "Notifications",
+      "source": "config/i18n/a11y.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "Notifications"
+    },
+    "a11y_send": {
+      "value": "Send",
+      "source": "config/i18n/a11y.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "Send"
+    },
+    "a11y_help_first": {
+      "value": "I need help now",
+      "source": "config/i18n/a11y.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "I need help now"
     }
   },
   "isiZulu": {

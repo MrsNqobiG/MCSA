@@ -72,7 +72,7 @@ const lang = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'la
 // output only (mock-up + supplied files). A language with no supplied `help` string is simply
 // absent from the line — never approximated. Unreviewed words carry the marker + a footnote.
 const i18n = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'lib', 'generated', 'i18n.data.json'), 'utf8'));
-const altHelp = i18n.locales.filter((l) => l.id !== 'EN' && i18n.strings[l.id]?.help).map((l) => i18n.strings[l.id].help);
+const altHelp = i18n.locales.filter((l) => l.id !== 'EN' && i18n.strings[l.id]?.help).map((l) => ({ ...i18n.strings[l.id].help, bcp47: l.bcp47 }));
 const anyUnreviewed = altHelp.some((s) => s.review !== 'REVIEWED');
 
 const { INK, MUTED, LINE, PAPER, WASH } = tokens.palette;
@@ -119,7 +119,7 @@ const html = `<!doctype html>
 <body>
 <main>
   <h1>${lang.EN.help}</h1>
-  <p class="alt">${altHelp.map((s) => s.display).join(' · ')}</p>
+  <p class="alt">${altHelp.map((s) => (s.bcp47 ? `<span lang="${s.bcp47}">${s.display}</span>` : s.display)).join(' · ')}</p>
 ${lines.map(row).join('\n')}
   <p class="note">Numbers checked ${CHECKED_DATE}. The ring beside each one empties as that check ages. This page works without an account, without data and without signal.${anyUnreviewed ? ' ' + i18n.unreviewedMark + ' ' + i18n.unreviewedFootnote : ''}</p>
 </main>

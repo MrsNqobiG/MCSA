@@ -1,0 +1,11 @@
+{
+  "version": "v0",
+  "note": "Accessibility addendum v3.4, A2/E3: accessible names for the design's icon-only controls, kept in the i18n table so they translate and so a voice-control user can say them. English is the source language and is the build's own wording (⟦COPY-UNREVIEWED⟧ — the design gives these buttons no text). Other languages come ONLY from config/i18n/supplied/<language>.json (same rules: named source, never translated by the build). An unsupplied name renders in English; i18n-coverage reports the count per language.",
+  "keys": {
+    "a11y_back": { "EN": "Back", "meaning": "the chevron that returns to the previous screen" },
+    "a11y_search": { "EN": "Search", "meaning": "the magnifier on the home feed" },
+    "a11y_notifications": { "EN": "Notifications", "meaning": "the bell on the home feed" },
+    "a11y_send": { "EN": "Send", "meaning": "the paper-plane send buttons in rooms, DMs, comments and the session thread" },
+    "a11y_help_first": { "EN": "I need help now", "meaning": "the first-in-DOM help link (E1); visible text, same words as the host link" }
+  }
+}

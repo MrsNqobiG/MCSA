@@ -352,7 +352,7 @@
     </form>
   {/if}
 
-  {#if codes && v.screenId === 'consent'}
+  {#if codes && (v.screenId === 'consent' || v.screenId === 'pro1')}
     <div class="panel" data-host-screen="codes">
       <div class="head">
         <h1>Keep these safe.</h1>

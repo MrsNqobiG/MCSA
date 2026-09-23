@@ -152,6 +152,9 @@ export function wire(logic, host) {
   const STYLE = bubbleStyles(logic);
   const PILL = pillStyles(logic);
   const NOTIF_DOT = notifDot(logic);
+  // L48: renderVals runs inside the host's $derived — loading a rally or a thread from here must be
+  // deferred (a state write during derivation throws), and asked for once, not on every render.
+  let pendingRally = null, pendingDm = null;
   const baseRender = logic.renderVals.bind(logic);
   logic.renderVals = () => {
     const v = baseRender();
@@ -239,7 +242,7 @@ export function wire(logic, host) {
     // A12 (M5.3): a REAL rally is read from the server — its words with badges and review state
     if (host && typeof s.rallyId === 'string' && s.rallyId.startsWith('r:')) {
       const postId = s.rallyId.slice(2);
-      if (s.x_rallyFor !== postId) host.openRally(postId); // once per rally; the host writes x_rally + x_rallyFor
+      if (s.x_rallyFor !== postId && pendingRally !== postId) { pendingRally = postId; queueMicrotask(() => host.openRally(postId)); } // once per rally; the host writes x_rally + x_rallyFor
       const x = s.x_rally;
       if (x && s.x_rallyFor === postId) {
         v.rallyOrigin = x.post.byAuthor ? (v.rallyPost?.who === 'me' ? 'You asked for this rally' : `${x.post.handle} asked for this rally`) : x.post.asked ? `${x.post.asked} majita asked for this rally` : 'Opened by a moderator';
@@ -271,7 +274,7 @@ export function wire(logic, host) {
       });
       if (typeof s.dmId === 'string' && s.dmId.startsWith('u:')) {
         const handle = s.dmId.slice(2);
-        if (s.x_dmFor !== handle) host.openDm(handle); // once per thread; the host writes x_dmThread + x_dmFor
+        if (s.x_dmFor !== handle && pendingDm !== handle) { pendingDm = handle; queueMicrotask(() => host.openDm(handle)); } // once per thread; the host writes x_dmThread + x_dmFor
         const t = s.x_dmThread;
         const p = PEOPLE[s.dmId] ?? { name: handle, av: stockAvatar(handle), mood: noRing };
         v.dmPerson = { ...p, metIn: t && s.x_dmFor === handle ? t.metIn : '…' };

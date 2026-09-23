@@ -206,6 +206,8 @@ const H1_BY_SCREEN = {
     markup = markup.slice(0, close + '</button>'.length) + insert + markup.slice(close + '</button>'.length);
   };
   insertAfterClose('sc-camel-on-click="{{ reportDm }}"', 'dm block pill', blockPill);
+  // L48: the A20 header now carries Report + Block; it wraps instead of overflowing under WCAG text spacing
+  { const lab = markup.indexOf('data-screen-label="A20 DM conversation"'); const d = markup.indexOf('<div style="', lab + 10); if (lab < 0 || d < 0 || d - lab > 400) fail('dm header seam not found'); const ins = d + '<div style="'.length; markup = markup.slice(0, ins) + 'flex-wrap:wrap;row-gap:6px;' + markup.slice(ins); }
   // feed post: right after the Solidarity button, inside the same action row
   insertAfterClose('sc-camel-on-click="{{ p.solidarity }}"', 'post Report', pill('p.report'));
   // room message: a row under each bubble, inside the message loop
@@ -260,6 +262,8 @@ for (const inp of INPUTS) {
     if (open < 0 || /<\/div>/.test(markup.slice(open, at))) fail('language pill row: parent <div style> not found');
     const ins = open + '<div style="'.length;
     markup = markup.slice(0, ins) + 'flex-wrap:wrap;row-gap:4px;' + markup.slice(ins);
+    // L48: a row that must not shrink cannot wrap either — let it shrink (no change at normal spacing)
+    { const end = markup.indexOf('"', ins); const st = markup.slice(ins, end); if (st.includes('flex-shrink:0')) markup = markup.slice(0, ins) + st.replace('flex-shrink:0', 'flex-shrink:1;min-width:0') + markup.slice(end); }
     from = at + needle.length + 'flex-wrap:wrap;row-gap:4px;'.length;
     rows++;
   }

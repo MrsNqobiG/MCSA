@@ -97,6 +97,9 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
 
   const response = await resolve(event);
+  // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node
+  // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
+  if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});
   if (event.request.method === 'POST' && event.url.pathname === '/api/crisis/tickets') recordTicketEndpoint(response.status);
   response.headers.set('X-Content-Type-Options', 'nosniff');
   // same-origin, NOT no-referrer: under no-referrer browsers send `Origin: null` on plain form

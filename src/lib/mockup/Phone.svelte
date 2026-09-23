@@ -314,7 +314,7 @@
 <div data-screen-label="A8 Help" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fff">
   <div style="padding:64px 22px 10px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
     <div style="font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.15" role="heading" aria-level="1">{v.t.help}<div style="font-size:16px;font-weight:400;margin-top:4px">Free. 24 hours.</div></div>
-    <div style="flex-wrap:wrap;row-gap:4px;display:flex;gap:2px;flex-shrink:0">
+    <div style="flex-wrap:wrap;row-gap:4px;display:flex;gap:2px;flex-shrink:1;min-width:0">
       {#each v.langs as l}
         <button data-action="l.pick" onclick={l.pick} style="height:28px;padding:0 8px;border-radius:6px;border:1px solid {l.border};background:{l.bg};color:{l.fg};font-size:11px;font-weight:700;cursor:pointer">{l.short}</button>
       {/each}
@@ -542,7 +542,7 @@
 
 {#if v.is.dm}
 <div data-screen-label="A20 DM conversation" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #F0E8DE">
+  <div style="flex-wrap:wrap;row-gap:6px;padding:64px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #F0E8DE">
     <button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
     <div style="width:38px;height:38px;border-radius:50%;padding:2px;background:{v.dmPerson.mood}"><img src={v.dmPerson.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
     <div style="flex:1"><div style="font-size:16px;font-weight:700" role="heading" aria-level="1">{v.dmPerson.name}</div><div style="font-size:12px;color:#6C513E">Met in {v.dmPerson.metIn}</div></div>

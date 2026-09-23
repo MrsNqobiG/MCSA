@@ -9,6 +9,34 @@
       "foundOn": "2026-09-23",
       "ciRun": "35794305173",
       "reason": "Demo booking (A24, not built): the design paints its two unavailable time slots (12:00, 16:00) in a hard-coded #B7A08A on PAPER (about 2.0:1) and makes them inert (pick returns null) without marking them disabled — so axe treats them as live controls. Not a token, so the 23 Sep darkening did not cover it. Fix when A24 is wired: unavailable slots carry disabled / aria-disabled, which axe then exempts."
+    },
+    {
+      "target": "search",
+      "rule": "text-spacing",
+      "foundOn": "2026-09-23",
+      "ciRun": "35812133689",
+      "reason": "Design layout (mock-up), found by tests/e2e/text-spacing.spec.ts under the WCAG 1.4.12 override at 320 px: the tab row and the one-line result subtitles (white-space:nowrap with ellipsis). Changing it changes the design at normal size, so it goes to the operator first (accessibility addendum I3); the full text is one tap away."
+    },
+    {
+      "target": "dms",
+      "rule": "text-spacing",
+      "foundOn": "2026-09-23",
+      "ciRun": "35812133689",
+      "reason": "Design layout (mock-up), found by tests/e2e/text-spacing.spec.ts under the WCAG 1.4.12 override at 320 px: the one-line last-message previews in the inbox (nowrap with ellipsis). Changing it changes the design at normal size, so it goes to the operator first (accessibility addendum I3); the full text is one tap away."
+    },
+    {
+      "target": "notifs",
+      "rule": "text-spacing",
+      "foundOn": "2026-09-23",
+      "ciRun": "35812133689",
+      "reason": "Design layout (mock-up), found by tests/e2e/text-spacing.spec.ts under the WCAG 1.4.12 override at 320 px: the header row (title + Mark all read) and the filter pills. Changing it changes the design at normal size, so it goes to the operator first (accessibility addendum I3); the full text is one tap away."
+    },
+    {
+      "target": "expert",
+      "rule": "text-spacing",
+      "foundOn": "2026-09-23",
+      "ciRun": "35812133689",
+      "reason": "Design layout (mock-up), found by tests/e2e/text-spacing.spec.ts under the WCAG 1.4.12 override at 320 px: the E4 header row (name + VERIFIED + role on one line beside the on-call toggle). Changing it changes the design at normal size, so it goes to the operator first (accessibility addendum I3); the full text is one tap away."
     }
   ]
 }

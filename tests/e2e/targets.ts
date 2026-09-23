@@ -44,9 +44,14 @@ export const MODERATOR_TARGETS: Target[] = [
 /** M3.4: if sign-in stopped at /mfa, type the current code for `secret` (the seeded demo staff use SEED_MFA_SECRET). */
 export async function completeMfaIfAsked(page: Page, secret: string | undefined): Promise<void> {
   if (!page.url().includes('/mfa') || !secret) return;
-  await page.locator('input[name="code"]').fill(await generate({ secret }));
-  await page.locator('form button').first().click();
-  await page.waitForLoadState('load').catch(() => {});
+  // the server refuses a code from a step it already accepted (replay protection) — so a second staff
+  // sign-in within the same 30 s waits for the next code and tries again
+  for (let attempt = 0; attempt < 3 && /\/mfa(\?|$)/.test(new URL(page.url()).pathname + new URL(page.url()).search); attempt++) {
+    if (attempt > 0) await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 1_000);
+    await page.locator('input[name="code"]').fill(await generate({ secret }));
+    await page.locator('form button').first().click();
+    await page.waitForLoadState('load').catch(() => {});
+  }
 }
 
 /** M3.4: if a staff surface sent the account to /mfa/enrol, enrol with the key the page shows and return the secret. */

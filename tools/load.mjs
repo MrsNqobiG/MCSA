@@ -21,7 +21,7 @@ import pg from 'pg';
 // ---------- worker: one virtual user, closed loop ----------
 if (!isMainThread) {
   const { base, seconds, plan, cookie } = workerData;
-  const lat = [], errs = { total: 0, by: {} }; let shed = 0; const man = { requests: 0, ok: 0 };
+  const lat = [], errs = { total: 0, by: {} }; let shed = 0, limited = 0; const man = { requests: 0, ok: 0 };
   const end = Date.now() + seconds * 1000;
   let i = 0;
   while (Date.now() < end) {
@@ -32,12 +32,13 @@ if (!isMainThread) {
       await res.arrayBuffer();
       if (step.manPath) { man.requests++; if (res.status === 200) man.ok++; }
       if (res.status === 503 && step.shedOk) { shed++; }
+      else if (res.status === 429 && step.limitOk) { limited++; }
       else if (res.status >= 500 || res.status === 0) { errs.total++; errs.by[res.status] = (errs.by[res.status] ?? 0) + 1; }
       else if (step.expect && res.status !== step.expect) { errs.total++; errs.by[res.status] = (errs.by[res.status] ?? 0) + 1; }
     } catch (e) { errs.total++; errs.by[e.name ?? 'fetch'] = (errs.by[e.name ?? 'fetch'] ?? 0) + 1; if (step.manPath) man.requests++; }
     lat.push(Number(process.hrtime.bigint() - t0) / 1e6);
   }
-  parentPort.postMessage({ lat, errs, shed, man });
+  parentPort.postMessage({ lat, errs, shed, limited, man });
 } else {
   const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
   for (const n of ['OWNER', 'OPERATIONAL', 'CLINICAL', 'AUDIT', 'MONITOR']) if (!process.env['PG_URL_' + n]) { console.error(`load: PG_URL_${n} not set`); process.exit(2); }
@@ -80,11 +81,13 @@ if (!isMainThread) {
       w.on('message', resolve); w.on('error', reject);
     })));
     const lat = results.flatMap((r) => r.lat), errors = results.reduce((a, r) => a + r.errs.total, 0);
+    const limited = results.reduce((a, r) => a + (r.limited ?? 0), 0);
     const shed = results.reduce((a, r) => a + (r.shed ?? 0), 0), man = results.reduce((a, r) => ({ requests: a.requests + (r.man?.requests ?? 0), ok: a.ok + (r.man?.ok ?? 0) }), { requests: 0, ok: 0 });
     const by = {}; for (const r of results) for (const [k, v] of Object.entries(r.errs.by)) by[k] = (by[k] ?? 0) + v;
     const wall = (Date.now() - t0) / 1000;
     const monitorSaw = await new Promise((r) => setTimeout(() => r(stats(before)), 6000)); // one monitor tick later
-    const row = { name, users: users_, seconds, requests: lat.length, rps: +(lat.length / wall).toFixed(1), p50: Math.round(pct(lat, 0.5)), p95: Math.round(pct(lat, 0.95)), max: Math.round(pct(lat, 1)), errors, by, monitorSaw, shed, man };
+    const row = { name, users: users_, seconds, requests: lat.length, rps: +(lat.length / wall).toFixed(1), p50: Math.round(pct(lat, 0.5)), p95: Math.round(pct(lat, 0.95)), max: Math.round(pct(lat, 1)), errors, by, monitorSaw, shed, man, limited };
+    if (limited) console.log(`load:   ${name}: ${limited} requests refused 429 by the per-account write limit (by design; not counted as errors)`);
     scenarios.push(row);
     if (shed || man.requests) console.log(`load:   ${name}: shed ${shed}; man's path ${man.ok} of ${man.requests} answered 200`);
     console.log(`load: ${name}: ${row.requests} req in ${wall.toFixed(0)} s (${row.rps} rps), p50 ${row.p50} ms, p95 ${row.p95} ms, errors ${errors}${Object.keys(by).length ? ' ' + JSON.stringify(by) : ''}, monitor: ${JSON.stringify(monitorSaw)}`);
@@ -103,7 +106,7 @@ if (!isMainThread) {
     }
     await run('browse (feed + room reads, signed in)', 20, 30, [{ path: '/api/feed', expect: 200 }, { path: '/api/rooms/father/posts', expect: 200 }, { path: '/', expect: 200 }], users);
     await run('Tier-1 burst (help → not_safe tickets)', 20, 30, [{ path: '/api/crisis/tickets', method: 'POST', body: { source: 'help', hint: 'not_safe' }, expect: 200 }]);
-    await run('audit-heavy burst (posts + reactions, every write audited under one advisory lock)', 20, 30, [{ path: '/api/posts', method: 'POST', body: { roomId: 'father', body: 'synthetic load post {rnd}' }, expect: 200 }, { path: '/api/consent', method: 'POST', body: { purpose: 'app_experience', granted: true } }], users);
+    await run('audit-heavy burst (posts + reactions, every write audited under one advisory lock)', 20, 30, [{ path: '/api/posts', method: 'POST', body: { roomId: 'father', body: 'synthetic load post {rnd}' }, expect: 200, limitOk: true }, { path: '/api/consent', method: 'POST', body: { purpose: 'app_experience', granted: true } }], users);
     await run('crisis day (help page + tickets, 4× the burst)', 40, 30, [{ path: '/help' }, { path: '/help' }, { path: '/help' }, { path: '/api/crisis/tickets', method: 'POST', body: { source: 'help', hint: 'not_safe' }, expect: 200 }]);
     // AD2 strain: the heaviest paths this build has (the server-rendered app page, the art, the feed) at
     // 60 users, with the man's path mixed in. A 503 on a sheddable step is counted as SHED, not an error;
@@ -143,6 +146,7 @@ ${scenarios.map((s) => `| ${s.name} | ${s.users} | ${s.seconds} | ${s.requests} 
 - **Where it first degraded:** ${scenarios.filter((s) => s.errors > 0 || s.p95 > 2000).map((s) => `${s.name} (errors ${s.errors}, p95 ${s.p95} ms)`).join('; ') || 'no scenario produced an error or a p95 over 2 s at these sizes — which says the sizes were small for this hardware, not that the system is fast'}.
 - The sign-up rush is the known ceiling by design: argon2id hashing is deliberately expensive.
 - The audit-heavy burst is bounded by the chain's advisory lock (\`0002_audit_chain.sql\`): every audited write in the process queues behind it — the first ceiling the addendum expected, and the reason AD1 buffers instead of dropping.
+- Requests refused with 429 by the per-account write limit (30 posts per 10 minutes — by design, not an error): ${scenarios.filter((s) => s.limited).map((s) => `${s.name} ${s.limited}`).join('; ') || 'none'}.
 - Not measured: anything with a real network, a real phone, a real database host, or more than one server process.
 
 ## Load shedding (AD2) — what the strain scenario measured

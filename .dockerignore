@@ -1,0 +1,16 @@
+node_modules
+build
+.svelte-kit
+.git
+.env
+.env.*
+!.env.example
+data
+tmp
+test-results
+playwright-report
+docs/*.pdf
+docs/*.docx
+docs/*.png
+docs/MCSA_App_-_Offline.html
+docs/design-canvas

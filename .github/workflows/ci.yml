@@ -1,7 +1,7 @@
 name: ci
 on:
   push:
-    branches: [main]
+    branches: [main, "build/**"]
   pull_request:
 
 # contents: write is used ONLY by the final step, which publishes this run's logs to
@@ -66,6 +66,10 @@ jobs:
           for v in OWNER OPERATIONAL CLINICAL ANALYTICS AUDIT CHANNEL MONITOR; do n="PG_URL_$v"; export "$n"="${!n}_fault"; done
           (npm run migrate && npm run provision:db && node tools/seed-demo.mjs > /dev/null && node tools/fault-inject.mjs) 2>&1 | tee "$RUNNER_TEMP/ci-out/03c-fault-inject.log"
           cp docs/demo/monitoring-report.md "$RUNNER_TEMP/ci-out/monitoring-report.md"
+      - id: image
+        continue-on-error: true
+        # the production Dockerfile is built on every run so it cannot drift from the app (docs/DEPLOY.md)
+        run: docker build -t mcsa:ci . 2>&1 | tail -n 40 | tee "$RUNNER_TEMP/ci-out/04a-docker-build.log"
       - id: build
         continue-on-error: true
         run: npm run build 2>&1 | tee "$RUNNER_TEMP/ci-out/04-build.log"
@@ -100,6 +104,7 @@ jobs:
             echo "provision: ${{ steps.provision.outcome }}"
             echo "seed:      ${{ steps.seed.outcome }}"
             echo "fault:     ${{ steps.fault.outcome }}"
+            echo "image:     ${{ steps.image.outcome }}"
             echo "build:     ${{ steps.build.outcome }}"
             echo "audits:    ${{ steps.audits.outcome }}"
             echo "tier1:     ${{ steps.tier1.outcome }}"
@@ -116,6 +121,6 @@ jobs:
       - name: gate
         if: always()
         run: |
-          for o in "${{ steps.install.outcome }}" "${{ steps.migrate.outcome }}" "${{ steps.provision.outcome }}" "${{ steps.seed.outcome }}" "${{ steps.fault.outcome }}" "${{ steps.build.outcome }}" "${{ steps.audits.outcome }}" "${{ steps.tier1.outcome }}" "${{ steps.e2e.outcome }}"; do
+          for o in "${{ steps.install.outcome }}" "${{ steps.migrate.outcome }}" "${{ steps.provision.outcome }}" "${{ steps.seed.outcome }}" "${{ steps.fault.outcome }}" "${{ steps.image.outcome }}" "${{ steps.build.outcome }}" "${{ steps.audits.outcome }}" "${{ steps.tier1.outcome }}" "${{ steps.e2e.outcome }}"; do
             [ "$o" = "success" ] || { echo "a step did not succeed: $o"; exit 1; }
           done

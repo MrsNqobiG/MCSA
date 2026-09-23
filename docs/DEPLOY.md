@@ -1,0 +1,77 @@
+# Deploying MCSA — operator runbook (Fly.io, Johannesburg)
+
+*CLAUDE.md §12.2: deployment and paid resources are the operator's decision. Approved in session 23 Sep 2026 for one app + one Postgres in a South African region. The build prepared everything below; the operator runs the account-side commands. Nobody but the operator ever sees a secret.*
+
+**What you need:** a Fly.io account with a payment method; the `fly` CLI installed and signed in (`fly auth login`); this repo cloned at the frozen commit; Node 22.
+
+## 1. Create the app (no deploy yet)
+
+```bash
+fly launch --no-deploy --copy-config --name mcsa --region jnb
+```
+
+Answer **no** to "set up a Postgres database now" — we create it explicitly next so the region is right.
+
+## 2. Create the database (SA region) and a volume for the audit queue
+
+```bash
+fly postgres create --name mcsa-db --region jnb --initial-cluster-size 1 --vm-size shared-cpu-1x --volume-size 10
+```
+
+Note the connection string it prints (the **owner** credential: host, database, user, password). Then the volume the durable audit-write queue (AD1) lives on:
+
+```bash
+fly volumes create mcsa_data --region jnb --size 1
+```
+
+Attach the database to the app's private network:
+
+```bash
+fly postgres attach mcsa-db --app mcsa
+```
+
+(This sets a `DATABASE_URL` secret the app does not use; harmless. The app uses the per-store URLs below.)
+
+## 3. Generate the environment (locally, once)
+
+```bash
+node tools/deploy-env.mjs <postgres-host> <database> <owner-user> <owner-password>
+```
+
+It prints one `fly secrets set …` command with fresh secrets and six per-store passwords. **Run that command.** Keep `CLINICAL_FIELD_KEY` in your password manager — it is the field-encryption key and cannot be regenerated without losing every encrypted record. For a Fly-internal host the URL host is `mcsa-db.flycast` (or `mcsa-db.internal`) and `sslmode=disable` is acceptable on the private network — edit the printed URLs accordingly.
+
+Then set the public origin (SvelteKit rejects every form post if this is wrong):
+
+```bash
+fly secrets set ORIGIN=https://mcsa.fly.dev
+```
+
+## 4. Deploy
+
+```bash
+fly deploy
+```
+
+The release command runs migrations 0001–0013 and provisions the six store roles before traffic is served. Watch it: `fly logs`.
+
+## 5. Prove the man's path
+
+```bash
+node tools/smoke.mjs https://mcsa.fly.dev
+```
+
+Then on a phone: open the app once, put it in flight mode, open `/help` — the numbers must still be there (service-worker cache). Only after that, seed demo data if you want the demo state:
+
+```bash
+fly ssh console -C "node tools/seed-demo.mjs"
+```
+
+## 6. What deployment does NOT change
+
+- The seven crisis numbers stay **unverified** until a person dials them (§12.4).
+- The store separation is enforced by the database roles the release command creates; `scripts/audit/store-isolation.mjs` can be pointed at the live database with the same `PG_URL_*` values to prove it there.
+- Everything the honesty report lists as unsigned, unreviewed or not built stays so.
+
+## Rollback
+
+`fly releases` lists versions; `fly deploy --image <previous image>` or `fly releases rollback`. Migrations are additive (no destructive migration exists), so rolling the app back never needs a database rollback.

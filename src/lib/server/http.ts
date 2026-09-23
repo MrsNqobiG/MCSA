@@ -14,3 +14,9 @@ export function limited(key: string, max: number, windowMs: number): boolean {
   b.n++;
   return b.n > max;
 }
+
+/** L51: read a bucket WITHOUT counting — for limits on failures, where only a failed attempt is counted (via `limited`). */
+export function overLimit(key: string, max: number): boolean {
+  const b = buckets.get(key);
+  return !!b && Date.now() <= b.reset && b.n >= max;
+}

@@ -567,3 +567,11 @@ A with-ceiling miss fails the CI step. Baselines are reset between the two runs;
 **TEST:** the Playwright per-test timeout is raised from 30 to 120 s. A staff sign-in may wait up to 31 s for the next TOTP step, because the server refuses a replayed code, and that wait ended the reports test.
 **GUARD:** `tools/gameday.mjs` (the drill's own ticket id) + `tests/e2e/dm.spec.ts` (the locked recipient opens the thread and blocks).
 **CI:** ⟦CI_L50⟧
+
+## L51 · The code-step limit counted honest sign-ins; game day's roster drill checked a field the API never sends — 23 Sep 2026
+
+**CI run 35815810621 (commit 8dbdf75):** Tier-1 green, load green, e2e **91 passed, 1 failed**; game day **4 of 5**. The load-shedding drill passed for the first time: the card served from cache during the outage and the stalled ticket fell back after the restart.
+**DEFECT (auth):** `/mfa` allowed 6 attempts per account per 5 minutes and counted every attempt, successes included. A moderator who signed in honestly more than six times in five minutes was locked out with a correct code, which is what ended the reports test. **Fixed:** only a failed or replayed code counts. `src/lib/server/http.ts` gains `overLimit()`, which reads a bucket without counting. Six wrong codes in five minutes still lock the code step, so brute force is still stopped.
+**DEFECT (tool):** the roster-emptied drill required `broadcast` in the ticket API's response, which returns `ok`, `ticketId`, `tier` and `helpUrl` only. The fallback itself fired ("fired within 80 s of the timeout passing"), but the drill reported FAIL. **Fixed:** the drill checks `tier === 1`.
+**GUARD:** `tests/unit/mfa-limit.test.ts` (reading never counts; six failures lock; other accounts untouched) + `tests/e2e/reports.spec.ts` (the moderator signs in after the suite's earlier staff sign-ins) + `tools/gameday.mjs`.
+**CI:** ⟦CI_L51⟧

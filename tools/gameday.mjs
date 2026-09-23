@@ -91,7 +91,7 @@ try {
   let fellBack = false;
   for (let i = 0; i < 80 && !fellBack; i++) { await new Promise((r) => setTimeout(r, 1000)); fellBack = (await cl.query(`SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'fallback'`, [id4])).rowCount > 0; }
   const diag4 = fellBack ? '' : await diagnose(id4);
-  record('on-call roster emptied', r4.status === 200 && j4.broadcast !== undefined && fellBack, `ticket ${r4.status}; fallback ${fellBack ? 'fired within 80 s of the timeout passing (sweeper every 30 s)' : 'did NOT fire within 80 s'}${diag4}`);
+  record('on-call roster emptied', r4.status === 200 && j4.tier === 1 && fellBack, `ticket ${r4.status}; fallback ${fellBack ? 'fired within 80 s of the timeout passing (sweeper every 30 s)' : 'did NOT fire within 80 s'}${diag4}`);
   await stop();
 
   // ---- 5. load-shedding: server AND roster down; card from cache; after restart the stalled ticket falls back ----

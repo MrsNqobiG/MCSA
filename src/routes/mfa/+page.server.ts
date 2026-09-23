@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { isPendingExpert } from '$lib/server/authz';
 import { completeSignIn, openPending } from '$lib/server/mfa';
-import { limited, setSessionCookie } from '$lib/server/http';
+import { limited, overLimit, setSessionCookie } from '$lib/server/http';
 import { storeConfigured } from '$lib/server/db';
 
 /**
@@ -25,12 +25,13 @@ export const actions: Actions = {
     if (!storeConfigured('operational')) return fail(503, { message: 'Accounts are unavailable right now. The help button still works.' });
     const p = openPending<Pending>(cookies.get('mcsa_mfa'));
     if (!p) throw redirect(303, '/signin');
-    if (limited(`mfa:${p.accountId}`, 6, 5 * 60 * 1000)) return fail(429, { message: 'Too many codes tried. Wait five minutes and sign in again.' });
+    // L51: only FAILED codes count — six wrong codes in five minutes lock the account's code step; an honest sign-in never uses the budget
+    if (overLimit(`mfa:${p.accountId}`, 6)) return fail(429, { message: 'Too many codes tried. Wait five minutes and sign in again.' });
     const form = await request.formData();
     const code = String(form.get('code') ?? '').trim().slice(0, 12);
     if (!/^\d{6,8}$/.test(code.replace(/\s+/g, ''))) return fail(400, { message: 'Enter the 6-digit code from your authenticator app.' });
     const res = await completeSignIn(p.accountId, code);
-    if (!res.ok) return fail(400, { message: 'That code did not match, or it was already used. Wait for the next one and try again.' });
+    if (!res.ok) { limited(`mfa:${p.accountId}`, 6, 5 * 60 * 1000); return fail(400, { message: 'That code did not match, or it was already used. Wait for the next one and try again.' }); }
     cookies.delete('mcsa_mfa', { path: '/' });
     setSessionCookie(cookies, res.sessionId);
     throw redirect(303, '/signin/next');

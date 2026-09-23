@@ -1,8 +1,8 @@
-# SESSION_STATE — updated 24 Sep 2026 (extra day: M6 report control REAL; resilience addendum v1.1 pre-submission subset LF1 → AD1 → AD4 done and green, plus LF2/RT/RS4/GD3; main re-frozen after the last green run, before 25 Sep 20:00 SAST)
+# SESSION_STATE — updated 23 Sep 2026 (extra day: M6 report control REAL; resilience addendum v1.1 pre-submission subset LF1 → AD1 → AD4 done and green, plus LF2/RT/RS4/GD3; main re-frozen after the last green run, before 25 Sep 20:00 SAST)
 
 ## What works (with evidence)
 
-- **SUBMISSION STATE (24 Sep 2026): commit `a931131`, CI run 35802760743 — all steps success; Tier-1 + unit 68/68; e2e 79/79; fault-inject 8 of 8 net-health faults detected, slow boil caught by every ceiling and by no chart. The resilience addendum v1.1 pre-submission subset (LF1 → AD1 → AD4) is green as required. `main` is frozen here; portal closes 25 Sep 23:59 SAST.** (Previous freeze, 23 Sep: `ab06782`, run 35797188753.)
+- **SUBMISSION STATE (23 Sep 2026): commit `a931131`, CI run 35802760743 — all steps success; Tier-1 + unit 68/68; e2e 79/79; fault-inject 8 of 8 net-health faults detected, slow boil caught by every ceiling and by no chart. The resilience addendum v1.1 pre-submission subset (LF1 → AD1 → AD4) is green as required. `main` is frozen here; portal closes 25 Sep 23:59 SAST.** (Previous freeze, 22 Sep late: `ab06782`, run 35797188753.)
 
 - **M0 and M1 are CLOSED.** CI runs 35550394297 and 35550622784 (commit `48f00f4`): install / migrate / provision / build / audits / tier1 / e2e all success on real PostgreSQL 16.
   - `store-isolation` PASS (5 stores, cross-reads denied, audit append-only, channel FK-free).

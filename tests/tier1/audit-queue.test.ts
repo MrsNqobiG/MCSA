@@ -104,6 +104,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
       const drained = await queue.drainAuditQueue(); // store still down: nothing moves, nothing lost
       expect(drained.replayed).toBe(0);
       expect(queue.queueStats().depth).toBeGreaterThanOrEqual(1);
+      await new Promise((r) => setTimeout(r, 1200)); // let the oldest event become measurably old (whole seconds)
       const snap = metrics.snapshotAndReset();
       const stalled = { ...cfg, detectors: { ...cfg.detectors, audit_queue_stalled: { ...cfg.detectors.audit_queue_stalled, maxAgeSeconds: 0 } } };
       const alerts = await runDetectors({ q, now: new Date(Date.now() + 1000), cfg: stalled, metrics: snap, only: ['audit_queue_stalled'] });

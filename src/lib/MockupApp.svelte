@@ -93,7 +93,9 @@
       if (!signedIn) { del = 'signin'; return; }
       logic.setState({ x_dmFor: handle, x_dmThread: null });
       try {
-        const r = await api('/api/dm', { handle });
+        // L50: a thread he already has (e.g. one another man opened) is just loaded — the open rules apply only to a new thread
+        const known = (logic.state.x_dm?.threads ?? []).find((t) => t.handle.toLowerCase() === String(handle).toLowerCase());
+        const r = known ? { ok: true, threadId: known.id } : await api('/api/dm', { handle });
         if (!r?.ok) { notice = ''; bookNotice = copyOverrides.additions[r?.reason === 'locked' ? 'dmLockedNotice' : r?.reason === 'not_met' ? 'dmNotMetNotice' : r?.reason === 'staff_never_initiates' ? 'dmStaffNotice' : r?.reason === 'blocked' ? 'dmBlockedNotice' : 'bookingFailed'].value; if (navigate) logic.go('dms'); return; }
         const t = await api('/api/dm/' + encodeURIComponent(r.threadId));
         if (t?.ok) logic.setState({ x_dmThread: t, x_dmFor: handle });

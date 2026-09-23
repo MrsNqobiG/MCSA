@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  timeout: 30_000,
+  timeout: 120_000, // L50: a staff sign-in may wait up to 31 s for the next TOTP step (the server refuses a replayed code)
   retries: 0,
   use: {
     baseURL: 'http://localhost:4173'

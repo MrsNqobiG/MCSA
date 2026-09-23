@@ -558,3 +558,12 @@ A with-ceiling miss fails the CI step. Baselines are reset between the two runs;
 **GUARD:** `tests/e2e/dm.spec.ts` (the brother, still locked, sees the message and blocks from the thread).
 **GAME DAY (open):** the roster-emptied and load-shedding drills still see no fallback within 80 s, after L47's fix and with Tier-1 proving the sweep correct on a 401-ticket backlog. The drill now reports on failure what it saw: ticket status, event kinds, the unswept backlog, and the server's sweep and error log lines, which are structured and content-free. The next run says where the gap is.
 **CI:** ⟦CI_L49⟧
+
+## L50 · Game day watched the wrong ticket; a thread he already had was re-opened under the open rules — 23 Sep 2026
+
+**CI run 35814600330 (commit eca90cb):** Tier-1 green, load green, e2e **90 passed, 2 failed**, game day failed the same two drills. L49's diagnostics showed why.
+**DEFECT (tool):** the fallback drills took "the newest ticket by created_at" as their own. Fault injection writes synthetic tickets dated in the future to the same disposable database, some already claimed, so the drill watched a synthetic claimed ticket (`status=claimed events=broadcast,claimed`). Its own ticket was never checked. The server's log in the same diagnostics shows the sweep running every 30 s and falling back thousands of tickets (`tier1_timeouts_swept` 1 922, 3 682, 3 990). **Fixed:** each drill watches the id the ticket API returned.
+**DEFECT (DM):** from his inbox, a man opened a thread he already had through the open-a-new-thread rules. A man still locked, who had been messaged, was refused, and the refusal notice covered Block. **Fixed:** a known thread is loaded by its id; only a new thread goes through `mayOpen`.
+**TEST:** the Playwright per-test timeout is raised from 30 to 120 s. A staff sign-in may wait up to 31 s for the next TOTP step, because the server refuses a replayed code, and that wait ended the reports test.
+**GUARD:** `tools/gameday.mjs` (the drill's own ticket id) + `tests/e2e/dm.spec.ts` (the locked recipient opens the thread and blocks).
+**CI:** ⟦CI_L50⟧

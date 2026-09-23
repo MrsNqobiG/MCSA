@@ -36,11 +36,11 @@ async function start(envOverride = {}) {
 async function stop() { if (server) { const s = server; server = null; const gone = new Promise((r) => s.once('exit', r)); s.kill('SIGKILL'); await Promise.race([gone, new Promise((r) => setTimeout(r, 5000))]); } }
 /** L49: what the database and the server saw when a fallback drill fails — status, event kinds, and the server's sweep/error log lines (structured, content-free). */
 async function diagnose(id) {
-  const t = (await cl.query(`SELECT status, timeout_at < now() AS expired, now() - timeout_at AS late FROM clinical.crisis_tickets WHERE id = $1`, [id])).rows[0];
+  const t = (await cl.query(`SELECT status, timeout_at < now() AS expired, round(extract(epoch FROM now() - timeout_at))::int AS late FROM clinical.crisis_tickets WHERE id = $1`, [id])).rows[0];
   const ev = (await cl.query(`SELECT kind FROM clinical.ticket_events WHERE ticket_id = $1 ORDER BY id`, [id])).rows.map((r) => r.kind).join(',');
   const backlog = (await cl.query(`SELECT count(*)::int n FROM clinical.crisis_tickets WHERE status = 'broadcast' AND timeout_at < now()`)).rows[0].n;
   const lines = log.split('\n').filter((l) => /sweep|error|fatal|timeouts/i.test(l)).slice(-6).join(' | ').slice(0, 900);
-  return ` [diag: status=${t?.status} expired=${t?.expired} late=${t?.late} events=${ev} expired-unswept=${backlog} server: ${lines || 'no sweep/error lines'}]`;
+  return ` [diag: status=${t?.status} expired=${t?.expired} late=${t?.late}s events=${ev} expired-unswept=${backlog} server: ${lines || 'no sweep/error lines'}]`;
 }
 const numbersOn = (html) => (html.match(/href="tel:/g) ?? []).length >= 5;
 const results = [];
@@ -86,7 +86,7 @@ try {
   await start();
   const r4 = await fetch(base + '/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify({ source: 'help', hint: 'not_safe' }), signal: AbortSignal.timeout(15000) });
   const j4 = await r4.json().catch(() => ({}));
-  const id4 = (await cl.query(`SELECT id FROM clinical.crisis_tickets ORDER BY created_at DESC LIMIT 1`)).rows[0].id;
+  const id4 = j4.ticketId; // L50: the drill's own ticket — never "the newest row" (fault injection writes future-dated synthetic tickets)
   await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = now() - interval '1 second' WHERE id = $1`, [id4]);
   let fellBack = false;
   for (let i = 0; i < 80 && !fellBack; i++) { await new Promise((r) => setTimeout(r, 1000)); fellBack = (await cl.query(`SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'fallback'`, [id4])).rowCount > 0; }
@@ -100,7 +100,7 @@ try {
   await page5.goto(base + '/'); await page5.evaluate(async () => { try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, 8000))]); } catch {} });
   await page5.goto(base + '/help');
   const r5 = await fetch(base + '/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify({ source: 'help', hint: 'not_safe' }), signal: AbortSignal.timeout(15000) });
-  const id5 = (await cl.query(`SELECT id FROM clinical.crisis_tickets ORDER BY created_at DESC LIMIT 1`)).rows[0].id;
+  const id5 = (await r5.json().catch(() => ({}))).ticketId; // L50: the drill's own ticket
   await stop(); // the lights go out
   let cardDuring = false;
   try { await page5.goto(base + '/help', { timeout: 15000 }); cardDuring = numbersOn(await page5.content()); } catch { cardDuring = false; }

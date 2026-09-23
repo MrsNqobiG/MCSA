@@ -217,7 +217,7 @@ Identical synthetic data fed twice across ${BOIL} hourly windows — one actor's
 |---|---|---|
 ${boilRows}
 
-A chart that has been taught the boil sees nothing unusual; the ceiling is the line a human drew. The ceiling values are the build's initial settings (24 Sep 2026), changeable only by a human editing \`config/monitor.v0.json\` — never by the monitor.
+A chart that has been taught the boil sees nothing unusual; the ceiling is the line a human drew. The ceiling values are the build's initial settings (23 Sep 2026), changeable only by a human editing \`config/monitor.v0.json\` — never by the monitor.
 
 ## How the two classes are tuned — and the trade-off, not hidden
 

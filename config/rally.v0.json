@@ -1,0 +1,8 @@
+{
+  "version": "v0",
+  "status": "OPERATOR-UNSIGNED",
+  "note": "M5.3 (23 Sep 2026). The design offers three timings for a rally's words (mock-up notes: rallyTiming = tiered | pre | live). 'tiered' is the design's default and ships: words from verified staff (expert, moderator) appear at once; a peer's words are shown as 'In review' until a moderator has seen them — the moderator can only REVEAL a word, never hide one here (hiding is the enforcement queue's job, by a report). Which timing MCSA runs is the operator's call; nothing here is a clinical parameter.",
+  "timing": "tiered",
+  "maxRequestsPerDay": 3,
+  "staffBadges": { "expert": "EXPERT", "moderator": "MOD" }
+}

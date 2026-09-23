@@ -17,6 +17,8 @@ export interface FeedPost {
   respectN: number; solidarityN: number; myRespect: boolean; mySolidarity: boolean;
   /** up to 3 most recent handles per reaction — the faces the design stacks beside each count */
   respectBy: string[]; solidarityBy: string[];
+  /** M5.3 rally: opened by a moderator; how many men asked; whether I asked */
+  rallyOpenedAt: string | null; rallyAsked: number; myRallyRequest: boolean;
 }
 
 // Counts only (NODE A9). These columns are DISPLAY data: the ORDER BY below never reads them.
@@ -28,7 +30,10 @@ const REACTIONS = `
   ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id
          WHERE x.post_id = p.id AND x.kind = 'respect' ORDER BY x.created_at DESC LIMIT 3) AS respect_by,
   ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id
-         WHERE x.post_id = p.id AND x.kind = 'solidarity' ORDER BY x.created_at DESC LIMIT 3) AS solidarity_by`;
+         WHERE x.post_id = p.id AND x.kind = 'solidarity' ORDER BY x.created_at DESC LIMIT 3) AS solidarity_by,
+  p.rally_opened_at,
+  (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id) AS rally_asked,
+  EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_rally_request`;
 
 const BASE = `
   FROM operational.posts p
@@ -51,7 +56,10 @@ const shape = (r: Record<string, unknown>): FeedPost => ({
   myRespect: r.my_respect as boolean,
   mySolidarity: r.my_solidarity as boolean,
   respectBy: r.respect_by as string[],
-  solidarityBy: r.solidarity_by as string[]
+  solidarityBy: r.solidarity_by as string[],
+  rallyOpenedAt: r.rally_opened_at ? (r.rally_opened_at as Date).toISOString() : null,
+  rallyAsked: r.rally_asked as number,
+  myRallyRequest: r.my_rally_request as boolean
 });
 
 export async function feedFor(accountId: string, opts: { limit?: number; before?: string } = {}): Promise<FeedPost[]> {

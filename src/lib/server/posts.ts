@@ -80,7 +80,7 @@ export async function myRooms(accountId: string): Promise<string[]> {
 
 export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' };
 
-export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean }): Promise<CreatePostResult> {
+export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean }): Promise<CreatePostResult> {
   const body = input.body.trim();
   if (!body) return { ok: false, reason: 'empty' };
   if (!roomConfig(input.roomId)) return { ok: false, reason: 'bad_room' };
@@ -93,6 +93,11 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   );
   const postId: string = rows[0].id;
   await auditEvent(input.accountId, 'post.created', { postId }); // no body, no room
+  // M5.3: "Ask for a rally on this" — the author's own request; a moderator decides (rally.ts)
+  if (input.rally && !input.parentId) {
+    await getPool('operational').query(`INSERT INTO operational.rally_requests (post_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [postId, input.accountId]);
+    await auditEvent(input.accountId, 'rally.requested', { postId });
+  }
   // M5.1: a reply tells the parent's author — handle and room, never the text
   if (input.parentId) {
     void (async () => {

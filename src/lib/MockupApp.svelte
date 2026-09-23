@@ -88,6 +88,16 @@
       catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
     },
     markNotificationsRead: () => { api('/api/notifications', {}).catch(() => {}); },
+    // M5.3: the majita rally — ask, read, write a word (words are ordinary replies: same path, same pre-sort)
+    requestRally: (postId, on) => { if (!signedIn) { del = 'signin'; return; } api('/api/rally/' + encodeURIComponent(postId), { on }).catch(() => {}); },
+    openRally: (postId) => {
+      logic.setState({ x_rallyFor: postId, x_rally: null });
+      api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (r?.ok) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); }).catch(() => {});
+    },
+    sendRallyWord: async (postId, roomId, body) => {
+      if (!signedIn) { del = 'signin'; return; }
+      try { await api('/api/posts', { roomId, body, parentId: postId }); const r = await api('/api/rally/' + encodeURIComponent(postId)); if (r?.ok) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); } catch { /* the word stays in the box */ }
+    },
     saveLessonProgress: (trackId, done) => { api('/api/learn/progress', { trackId, done }).catch(() => {}); },
     setOnCall: async (active) => {
       try { const r = await api('/api/expert/oncall', { active }); if (r?.ok) logic.setState({ x_onCall: { active: r.active, isBackup: r.isBackup }, onCall: r.active }); }

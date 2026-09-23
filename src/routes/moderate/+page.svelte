@@ -16,6 +16,8 @@
 
   {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
   {#if form?.decided}<p class="ok" role="status">Recorded: {form.decided}.</p>{/if}
+  {#if form?.rally}<p class="ok" role="status">Rally {form.rally === 'opened' ? 'opened — words are open on that post' : 'kept to stickers'}.</p>{/if}
+  {#if form?.word}<p class="ok" role="status">Word shown.</p>{/if}
 
   {#if data.needsWhy}
     <form method="GET" class="why">
@@ -24,6 +26,34 @@
       <button>Open queue</button>
     </form>
   {:else}
+    <!-- M5.3: the design's D2 queue for real — rally requests (Open words / Keep it to stickers) -->
+    <h2 class="section">Rally requests</h2>
+    {#if data.rallies.length === 0}<p class="empty">No rally requests.</p>{/if}
+    {#each data.rallies as rq (rq.id)}
+      <article class="item rally">
+        <h3>{rq.handle} · {rq.room} · {rq.asked} {rq.asked === 1 ? 'man' : 'majita'} asked{rq.byAuthor ? ' (including him)' : ''}</h3>
+        <p class="body">{rq.body}</p>
+        <form method="POST" action="?/rally" class="row">
+          <input type="hidden" name="postId" value={rq.id} />
+          <button name="decision" value="opened">Open words for {rq.handle}</button>
+          <button name="decision" value="declined" class="ghost">Keep {rq.handle}'s to stickers</button>
+        </form>
+      </article>
+    {/each}
+    <h2 class="section">Rally words in review</h2>
+    <p class="demo">A peer's word on an open rally shows as "In review" until you have seen it. You can only show it here; a report is how a word is removed.</p>
+    {#if data.words.length === 0}<p class="empty">No words waiting.</p>{/if}
+    {#each data.words as w (w.id)}
+      <article class="item">
+        <h3>{w.handle} on "{w.postExcerpt}"</h3>
+        <p class="body">{w.body}</p>
+        <form method="POST" action="?/word" class="row">
+          <input type="hidden" name="id" value={w.id} />
+          <button>Show {w.handle}'s word</button>
+        </form>
+      </article>
+    {/each}
+    <h2 class="section">Reports</h2>
     {#if data.items.length === 0}<p class="empty">Nothing waiting.</p>{/if}
     {#each data.items as item (item.id)}
       <article class="item">
@@ -56,6 +86,8 @@
   .native { max-width: 480px; margin-inline: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
   h1 { font-size: 24px; margin: 0; }
   h2 { font-size: 16px; margin: 0; }
+  h2.section { font-size: 18px; margin: 8px 0 0; }
+  h3 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
   .demo { color: var(--line); font-size: 12px; border: 1px dashed var(--wash); border-radius: 10px; padding: 8px 10px; margin: 0; }
   .why, .decide { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   label { font-size: 14px; color: var(--muted); }

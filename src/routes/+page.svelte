@@ -6,5 +6,5 @@
 <svelte:head><title>Men's Conference SA</title></svelte:head>
 
 {#key `${data.startScreen}|${data.startOverlay}|${data.dmUnlocked}`}
-  <MockupApp startScreen={data.startScreen} startOverlay={data.startOverlay} dmUnlocked={data.dmUnlocked} />
+  <MockupApp startScreen={data.startScreen} startOverlay={data.startOverlay} dmUnlocked={data.dmUnlocked} rallyTiming={data.rallyTiming} />
 {/key}

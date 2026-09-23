@@ -236,6 +236,25 @@ export function wire(logic, host) {
         if (host.signedIn()) host.saveLessonProgress(trackId, step + 1);
       };
     }
+    // A12 (M5.3): a REAL rally is read from the server — its words with badges and review state
+    if (host && typeof s.rallyId === 'string' && s.rallyId.startsWith('r:')) {
+      const postId = s.rallyId.slice(2);
+      if (s.x_rallyFor !== postId) host.openRally(postId); // once per rally; the host writes x_rally + x_rallyFor
+      const x = s.x_rally;
+      if (x && s.x_rallyFor === postId) {
+        v.rallyOrigin = x.post.byAuthor ? (v.rallyPost?.who === 'me' ? 'You asked for this rally' : `${x.post.handle} asked for this rally`) : x.post.asked ? `${x.post.asked} majita asked for this rally` : 'Opened by a moderator';
+        v.rallyCluster = (x.post.solidarityBy ?? []).map(stockAvatar).slice(0, 8);
+        const noRing = STYLE.other.bg;
+        v.rallyComments = x.words.map((w) => ({ name: w.mine ? 'You' : w.handle, av: stockAvatar(w.handle), mood: noRing, text: w.body, badge: w.badge, pending: w.pending, opacity: w.pending ? 0.55 : 1 }));
+        if (v.rallyPost) v.rallyPost = { ...v.rallyPost, solN: x.post.solidarityN - ((logic.state.reacted[s.rallyId] ?? {}).sol ? 1 : 0) };
+        v.sendComment = () => {
+          const text = (s.comment ?? '').trim();
+          if (!text) return;
+          logic.setState({ comment: '' });
+          host.sendRallyWord(postId, x.post.roomId, text);
+        };
+      }
+    }
     v.confirmBooking = () => {
       if (s.bookTime === null || s.bookTime === undefined) return; // the design's own rule: pick a time first
       const ex = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
@@ -378,7 +397,9 @@ export function wire(logic, host) {
             ...po,
             respect: () => { po.respect(); host.react(po.id.slice(2), 'respect', !mine.respect); },
             solidarity: () => { po.solidarity(); host.react(po.id.slice(2), 'solidarity', !mine.sol); },
-            report: () => host.report({ kind: 'post', ref: po.id.slice(2), roomId: po.roomId ?? null })
+            report: () => host.report({ kind: 'post', ref: po.id.slice(2), roomId: po.roomId ?? null }),
+            // M5.3: asking for a rally for him is real (a toggle; a moderator decides)
+            requestRally: () => { po.requestRally(); host.requestRally(po.id.slice(2), !(logic.state.rallyReqs[po.id]?.mine)); }
           };
         });
       }
@@ -402,7 +423,7 @@ export function wire(logic, host) {
       v.share = () => {
         const body = (s.text ?? '').trim();
         const roomId = s.roomPick;
-        if (body && roomId && host.signedIn()) host.savePost({ roomId, body });
+        if (body && roomId && host.signedIn()) host.savePost({ roomId, body, rally: !!s.reqRally });
         return baseShare();
       };
     }
@@ -458,10 +479,17 @@ export function applyFeed(logic, posts, myHandle) {
     return {
       id: 'r:' + p.id, real: true, who, room: p.roomName, roomId: p.roomId, time: shortAgo(p.createdAt), text: p.body,
       respectN: p.respectN - (p.myRespect ? 1 : 0), solN: p.solidarityN - (p.mySolidarity ? 1 : 0),
-      respectAvs: faces(p.respectBy ?? []), solAvs: faces(p.solidarityBy ?? [])
+      respectAvs: faces(p.respectBy ?? []), solAvs: faces(p.solidarityBy ?? []),
+      // M5.3: the design's rally fields from the server's state
+      rally: !!p.rallyOpenedAt, rallyRequested: p.mine && p.myRallyRequest && !p.rallyOpenedAt,
+      requestedBy: p.rallyOpenedAt ? (p.myRallyRequest && p.mine ? 'You asked for this rally' : p.rallyAsked ? `${p.rallyAsked} majita asked for this rally` : 'Opened by a moderator') : ''
     };
   });
   const reacted = { ...logic.state.reacted };
-  for (const p of posts) reacted['r:' + p.id] = { respect: p.myRespect, sol: p.mySolidarity };
-  logic.setState({ posts: [...real, ...logic.state.posts.filter((x) => !x.real)], reacted });
+  const rallyReqs = { ...logic.state.rallyReqs };
+  for (const p of posts) {
+    reacted['r:' + p.id] = { respect: p.myRespect, sol: p.mySolidarity };
+    rallyReqs['r:' + p.id] = { n: p.rallyAsked - (p.myRallyRequest ? 1 : 0), mine: p.myRallyRequest };
+  }
+  logic.setState({ posts: [...real, ...logic.state.posts.filter((x) => !x.real)], reacted, rallyReqs });
 }

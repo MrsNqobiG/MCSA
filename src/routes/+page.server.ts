@@ -1,5 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { INDEX } from '$lib/mockup/logic.js';
+import rallyCfg from '../../config/rally.v0.json';
 
 /**
  * The app IS the converted mock-up. `?screen=` / `?overlay=` deep-link to any of its
@@ -15,6 +16,7 @@ export const load: PageServerLoad = ({ url }) => {
   return {
     startScreen: SCREEN_IDS.has(s) && !OVERLAYS.has(s) ? s : 'landing',
     startOverlay: OVERLAYS.has(o) ? o : '',
-    dmUnlocked: url.searchParams.get('dm') !== 'locked'
+    dmUnlocked: url.searchParams.get('dm') !== 'locked',
+    rallyTiming: rallyCfg.timing
   };
 };

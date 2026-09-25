@@ -12,16 +12,25 @@ import { createHash } from 'node:crypto';
 /** The rule sets that are clinical parameters. Adding a clinical file means adding it here. */
 export const CLINICAL_FILES = ['config/lexicon.v1.json', 'config/triage.v0.json', 'config/gbv.v0.json'];
 
-/** Key order never changes the hash: objects are serialised with sorted keys, recursively. */
+/**
+ * Key order never changes the hash: objects are serialised with sorted keys, recursively.
+ * @param {unknown} value
+ * @returns {string}
+ */
 export function canonical(value) {
-  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+  if (Array.isArray(value)) return '[' + value.map((v) => canonical(v)).join(',') + ']';
   if (value && typeof value === 'object') {
-    return '{' + Object.keys(value).sort().map((k) => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
+    const o = /** @type {Record<string, unknown>} */ (value);
+    return '{' + Object.keys(o).sort().map((k) => JSON.stringify(k) + ':' + canonical(o[k])).join(',') + '}';
   }
-  return JSON.stringify(value);
+  return String(JSON.stringify(value));
 }
 
-/** sha256 of the rule set WITHOUT its signature block (and without the status line the signing tool writes). */
+/**
+ * sha256 of the rule set WITHOUT its signature block (and without the status line the signing tool writes).
+ * @param {Record<string, unknown> | null | undefined} ruleSet
+ * @returns {string}
+ */
 export function contentHash(ruleSet) {
   // eslint-disable-next-line no-unused-vars
   const { signature, status, ...content } = ruleSet ?? {};
@@ -33,14 +42,16 @@ export function contentHash(ruleSet) {
  *  - 'unsigned' — no signature block (the shipped state of every file today)
  *  - 'tampered' — a signature exists but the content no longer matches what was signed, or it is incomplete
  *  - 'signed'   — complete signature whose hash matches the content
+ * @param {Record<string, unknown> | null | undefined} ruleSet
+ * @returns {{ state: 'unsigned' | 'tampered' | 'signed', reason?: string, signedBy?: string, signedAt?: string }}
  */
 export function ruleSetState(ruleSet) {
-  const sig = ruleSet?.signature;
+  const sig = /** @type {Record<string, unknown> | undefined} */ (ruleSet?.signature);
   if (!sig) return { state: 'unsigned' };
-  const complete = ['signedBy', 'registration', 'signedAt', 'contentHash'].every((k) => typeof sig[k] === 'string' && sig[k].trim());
+  const complete = ['signedBy', 'registration', 'signedAt', 'contentHash'].every((k) => typeof sig[k] === 'string' && String(sig[k]).trim() !== '');
   if (!complete) return { state: 'tampered', reason: 'incomplete signature' };
   if (sig.contentHash !== contentHash(ruleSet)) return { state: 'tampered', reason: 'content changed after signing' };
-  return { state: 'signed', signedBy: sig.signedBy, signedAt: sig.signedAt };
+  return { state: 'signed', signedBy: String(sig.signedBy), signedAt: String(sig.signedAt) };
 }
 
 /**
@@ -48,6 +59,7 @@ export function ruleSetState(ruleSet) {
  * mode 'demo' never refuses and reports which sets are unsigned, for the staff-screen banner.
  * @param {'enforce' | 'demo'} mode
  * @param {{ file: string, ruleSet: any }[]} sets
+ * @returns {{ mode: 'enforce' | 'demo', unsigned: boolean, report: { file: string, version: string | null, state: string, reason?: string, signedBy?: string, signedAt?: string }[] }}
  */
 export function checkClinicalRules(mode, sets) {
   const report = sets.map(({ file, ruleSet }) => ({ file, version: ruleSet?.version ?? null, ...ruleSetState(ruleSet) }));

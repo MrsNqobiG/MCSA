@@ -133,7 +133,7 @@ export async function returnedFor(expertId: string): Promise<{ ticketId: string;
       ORDER BY at DESC LIMIT 20`,
     [expertId]
   );
-  return rows.map((r) => ({ ticketId: r.ticket_id as string, at: (r.at as Date).toISOString() }));
+  return rows.map((r: { ticket_id: string; at: Date }) => ({ ticketId: r.ticket_id as string, at: (r.at as Date).toISOString() }));
 }
 
 /**

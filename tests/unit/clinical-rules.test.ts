@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-// @ts-expect-error plain JS module shared with tools/sign-clinical.mjs
 import { contentHash, ruleSetState, checkClinicalRules, canonical, CLINICAL_FILES } from '../../src/lib/clinical-signature.js';
 import lexicon from '../../config/lexicon.v1.json';
 import triage from '../../config/triage.v0.json';

@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import cfg from '../../config/monitor.v0.json';
-// @ts-expect-error plain JS core
 import { runDetectors } from '../../src/lib/server/monitor-core.js';
 
 /**
@@ -33,7 +32,7 @@ describe.skipIf(!HAVE_DB)('claim leases (ST5, Tier 1)', () => {
     return t.ticketId;
   };
   const row = async (id: string) => (await cl.query(`SELECT status, claimed_by, lease_until, timeout_at FROM clinical.crisis_tickets WHERE id = $1`, [id])).rows[0];
-  const kinds = async (id: string) => (await cl.query(`SELECT kind FROM clinical.ticket_events WHERE ticket_id = $1 ORDER BY id`, [id])).rows.map((r) => r.kind);
+  const kinds = async (id: string) => (await cl.query(`SELECT kind FROM clinical.ticket_events WHERE ticket_id = $1 ORDER BY id`, [id])).rows.map((r: { kind: string }) => r.kind);
   const lapse = (id: string) => cl.query(`UPDATE clinical.crisis_tickets SET lease_until = now() - interval '1 second' WHERE id = $1`, [id]);
 
   it('a claim is a lease: claiming sets lease_until; a sweep before it lapses changes nothing', async () => {
@@ -55,7 +54,7 @@ describe.skipIf(!HAVE_DB)('claim leases (ST5, Tier 1)', () => {
     expect(r.claimed_by).toBeNull();
     expect(r.timeout_at.getTime()).toBeLessThanOrEqual(Date.now() + 1000);
     expect((await kinds(id)).slice(-2)).toEqual(['lease_lapsed', 'fallback']);
-    const ev = (await au.query(`SELECT event_type FROM audit.log WHERE meta->>'ticketId' = $1 ORDER BY id`, [id])).rows.map((e) => e.event_type);
+    const ev = (await au.query(`SELECT event_type FROM audit.log WHERE meta->>'ticketId' = $1 ORDER BY id`, [id])).rows.map((e: { event_type: string }) => e.event_type);
     expect(ev).toContain('ticket.lease_lapsed');
     expect(ev).toContain('ticket.returned');
     // any on-call expert may claim it again, exactly as an unclaimed ticket

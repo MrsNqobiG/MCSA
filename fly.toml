@@ -11,6 +11,9 @@ primary_region = "jnb"
   PORT = "8080"
   HOST = "0.0.0.0"
   AUDIT_QUEUE_PATH = "/data/audit-queue.jsonl"
+  # ST3: the prototype runs on CLINICIAN-UNSIGNED rules, so it is a DEMO — remove this line (production then
+  # enforces) only once a clinician has signed every file with tools/sign-clinical.mjs.
+  CLINICAL_RULES_MODE = "demo"
   # ORIGIN must match the public URL exactly or SvelteKit rejects every form post (CSRF).
   # Set it with `fly secrets set ORIGIN=https://<app>.fly.dev` (or your domain) — see docs/DEPLOY.md.
 

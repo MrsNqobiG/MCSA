@@ -71,6 +71,7 @@ fly ssh console -C "node tools/seed-demo.mjs"
 - The seven crisis numbers stay **unverified** until a person dials them (§12.4).
 - The store separation is enforced by the database roles the release command creates; `scripts/audit/store-isolation.mjs` can be pointed at the live database with the same `PG_URL_*` values to prove it there.
 - Everything the honesty report lists as unsigned, unreviewed or not built stays so.
+- **The clinical rules are unsigned, so this is a demo deployment.** `fly.toml` sets `CLINICAL_RULES_MODE = "demo"`. Without that line a production start refuses (staff-trust addendum ST3) until a clinician has signed every rule set — `node tools/sign-clinical.mjs --check` shows each file's state.
 
 ## Rollback
 

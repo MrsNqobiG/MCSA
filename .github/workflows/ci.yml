@@ -36,6 +36,7 @@ jobs:
     env:
       CI: 'true'
       AGE_POLICY: 18_PLUS
+      CLINICAL_RULES_MODE: demo # ST3: the clinical rules are CLINICIAN-UNSIGNED; a production start would (rightly) refuse
       SESSION_SECRET: ci-session-secret-32-chars-minimum-x
       CLINICAL_FIELD_KEY: 6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a
       PG_URL_OWNER: postgres://mcsa_owner:ci-owner-pass@localhost:5432/mcsa

@@ -23,6 +23,8 @@
     "composer_lexicon_match": 2
   },
   "tier1TimeoutSeconds": 120,
+  "claimLeaseSeconds": 600,
+  "claimLeaseNote": "ST5 (staff-trust addendum v1): a claimed Tier-1 ticket must show a progress event (first contact made, or \"still with him\") within this many seconds, or it returns to the queue and the backup roster is alerted exactly as for an unclaimed ticket. 600 is a BUILD PLACEHOLDER, CLINICIAN-UNSIGNED — a clinician sets it together with tier1TimeoutSeconds.",
   "backupRosterOnTimeout": true,
   "checkinEscalates": [
     "heavy"

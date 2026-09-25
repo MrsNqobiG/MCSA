@@ -65,14 +65,23 @@ export async function raiseTicket(opts: {
   return { ticketId, tier, broadcast: isTier1 };
 }
 
-/** First-to-claim: atomic — exactly one expert wins the UPDATE. */
+/** ST5: the claim lease length (CLINICIAN-UNSIGNED placeholder in config/triage.v0.json). */
+export const claimLeaseSeconds = (): number => (triageCfg as { claimLeaseSeconds?: number }).claimLeaseSeconds ?? 600;
+
+/** ST5: what the expert whose claim lapsed is told — the addendum's words. Never "failed" or "missed": a fallback is the system working. */
+export const RETURNED_LINE = "Returned to the queue so he isn't left waiting.";
+export type ProgressKind = 'contact' | 'still_with_him';
+const PROGRESS_KINDS: readonly string[] = ['contact', 'still_with_him'];
+
+/** First-to-claim: atomic — exactly one expert wins the UPDATE. ST5: a Tier-1 claim is a LEASE (lease_until). */
 export async function claimTicket(ticketId: string, expertId: string): Promise<boolean> {
   const clinical = getPool('clinical');
   const { rowCount } = await clinical.query(
     `UPDATE clinical.crisis_tickets
-       SET status = 'claimed', claimed_by = $2, claimed_at = now()
+       SET status = 'claimed', claimed_by = $2, claimed_at = now(),
+           lease_until = CASE WHEN severity_tier = 1 THEN now() + make_interval(secs => $3) ELSE NULL END
      WHERE id = $1 AND status IN ('open','broadcast','fallback')`,
-    [ticketId, expertId]
+    [ticketId, expertId, claimLeaseSeconds()]
   );
   const won = (rowCount ?? 0) > 0;
   if (won) {
@@ -83,6 +92,48 @@ export async function claimTicket(ticketId: string, expertId: string): Promise<b
     await auditEvent(expertId, 'ticket.claimed', { ticketId });
   }
   return won;
+}
+
+/**
+ * ST5: the expert holding a claim records progress — first contact made, or "still with him".
+ * One statement renews the lease and writes the event, and only while the claim is still his: if the
+ * sweep returned the ticket first (it holds the row lock), this finds no claimed row and says so.
+ */
+export async function recordProgress(ticketId: string, expertId: string, kind: ProgressKind)
+  : Promise<{ ok: true } | { ok: false; reason: 'bad_kind' | 'returned' | 'not_yours' }> {
+  if (!PROGRESS_KINDS.includes(kind)) return { ok: false, reason: 'bad_kind' };
+  const clinical = getPool('clinical');
+  const { rows } = await clinical.query(
+    `WITH renewed AS (
+       UPDATE clinical.crisis_tickets SET lease_until = now() + make_interval(secs => $4)
+        WHERE id = $1 AND status = 'claimed' AND claimed_by = $2
+        RETURNING id
+     ), ev AS (
+       INSERT INTO clinical.ticket_events (ticket_id, kind, meta) SELECT id, 'progress', $3 FROM renewed RETURNING 1
+     )
+     SELECT id FROM renewed`,
+    [ticketId, expertId, JSON.stringify({ kind }), claimLeaseSeconds()]
+  );
+  if (rows.length) {
+    await auditEvent(expertId, 'ticket.progress', { ticketId });
+    return { ok: true };
+  }
+  const lapsed = await clinical.query(
+    `SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'lease_lapsed' AND meta->>'expertId' = $2 LIMIT 1`,
+    [ticketId, expertId]
+  );
+  return { ok: false, reason: (lapsed.rowCount ?? 0) > 0 ? 'returned' : 'not_yours' };
+}
+
+/** ST5: the claims of HIS that returned to the queue in the last day — ticket ids and times only. */
+export async function returnedFor(expertId: string): Promise<{ ticketId: string; at: string }[]> {
+  const { rows } = await getPool('clinical').query(
+    `SELECT ticket_id, at FROM clinical.ticket_events
+      WHERE kind = 'lease_lapsed' AND meta->>'expertId' = $1 AND at > now() - interval '24 hours'
+      ORDER BY at DESC LIMIT 20`,
+    [expertId]
+  );
+  return rows.map((r) => ({ ticketId: r.ticket_id as string, at: (r.at as Date).toISOString() }));
 }
 
 /**
@@ -112,5 +163,38 @@ export async function sweepTimeouts(): Promise<number> {
   );
   for (const r of rows) await auditEvent('system', 'ticket.timeout_fallback', { ticketId: r.id });
   if (rows.length) log.warn('tier1_timeouts_swept', { count: rows.length });
-  return rows.length;
+
+  // ST5: lapsed claim leases. A claimed Tier-1 ticket with no progress within the lease RETURNS: to
+  // everything downstream it is an unclaimed ticket past its timeout (status fallback, claim cleared,
+  // timeout_at = now) — so the backup roster is alerted, tier1_unclaimed and fallback_fired see it, and
+  // any expert may claim it again. FOR UPDATE SKIP LOCKED: a progress write holding the row wins; the
+  // sweep takes it next round only if the lease is still lapsed. The COALESCE covers claims made
+  // before leases existed.
+  const { rows: returned } = await clinical.query(
+    `WITH due AS (
+       SELECT id, claimed_by FROM clinical.crisis_tickets
+        WHERE status = 'claimed' AND severity_tier = 1
+          AND COALESCE(lease_until, claimed_at + make_interval(secs => $1)) < now()
+        FOR UPDATE SKIP LOCKED
+     ), back AS (
+       UPDATE clinical.crisis_tickets t
+          SET status = 'fallback', claimed_by = NULL, claimed_at = NULL, lease_until = NULL, timeout_at = now()
+         FROM due WHERE t.id = due.id
+       RETURNING t.id, due.claimed_by
+     ), ev AS (
+       INSERT INTO clinical.ticket_events (ticket_id, kind, meta)
+       SELECT b.id, v.kind, CASE WHEN v.kind = 'lease_lapsed' THEN jsonb_build_object('expertId', b.claimed_by) ELSE '{}'::jsonb END
+         FROM back b CROSS JOIN (VALUES (1, 'lease_lapsed'), (2, 'fallback')) AS v(o, kind)
+        ORDER BY b.id, v.o
+       RETURNING 1
+     )
+     SELECT id FROM back`,
+    [claimLeaseSeconds()]
+  );
+  for (const r of returned) {
+    await auditEvent('system', 'ticket.lease_lapsed', { ticketId: r.id });
+    await auditEvent('system', 'ticket.returned', { ticketId: r.id });
+  }
+  if (returned.length) log.warn('tier1_claims_returned', { count: returned.length });
+  return rows.length + returned.length;
 }

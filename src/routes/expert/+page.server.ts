@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
-import { claimTicket, sweepTimeouts } from '$lib/server/triage';
+import { claimTicket, sweepTimeouts, recordProgress, returnedFor, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
 import { expertBookings, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
@@ -29,10 +29,31 @@ export const load: PageServerLoad = async ({ locals }) => {
   // M3.6/M3.7: his session requests and his on-call switch (plain forms; work without JS)
   const bookings = (await expertBookings(me.accountId)).map((b) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
   const onCall = await onCallState(me.accountId);
-  return { tickets: rows.map((r) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })), bookings, onCall };
+  // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
+  const mine = (await getPool('clinical').query(
+    `SELECT id, created_at, severity_tier, lease_until FROM clinical.crisis_tickets
+      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId])).rows;
+  const returned = await returnedFor(me.accountId);
+  return {
+    tickets: rows.map((r) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
+    mine: mine.map((r) => ({ id: r.id as string, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
+    returned, returnedLine: RETURNED_LINE, bookings, onCall
+  };
 };
 
 export const actions: Actions = {
+  // ST5: first contact made / still with him — renews the claim lease while the claim is still his
+  progress: async ({ locals, request }) => {
+    const me = requireStaff(locals, ['expert'], 'verified expert role');
+    const form = await request.formData();
+    const ticketId = String(form.get('ticketId') ?? '');
+    const kind = String(form.get('kind') ?? '') as ProgressKind;
+    if (!/^[0-9a-f-]{36}$/i.test(ticketId)) return fail(400, { message: 'Bad request.' });
+    const res = await recordProgress(ticketId, me.accountId, kind);
+    if (res.ok) return { progress: kind };
+    if (res.reason === 'returned') return fail(409, { message: RETURNED_LINE });
+    return fail(400, { message: res.reason === 'bad_kind' ? 'Bad request.' : 'That ticket is not claimed by you.' });
+  },
   oncall: async ({ locals, request }) => {
     const me = requireStaff(locals, ['expert'], 'verified expert role');
     const form = await request.formData();

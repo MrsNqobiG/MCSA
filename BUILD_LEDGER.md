@@ -582,3 +582,21 @@ A with-ceiling miss fails the CI step. Baselines are reset between the two runs;
 **DEFECT (test):** the skipped test is RS3's "a signed-out session cannot be replayed". Its sign-up (and its sign-out) sent no `Origin`, so the app's CSRF check refused them. The test then skipped with "NO DATABASE — this leg DID NOT RUN" on every run: a skip that looked like an environment gap and hid an unrun security check. The cross-site half of the same test ran and passed. **Fixed:** both writes carry the app's own origin. The test skips only when `/api/health` says there is no accounts store; otherwise sign-up and sign-out must return 200 and the replay must return 401.
 **GUARD:** `tests/e2e/adversarial-api.spec.ts` (the replay leg asserts instead of skipping).
 **CI:** green in CI run 35817808073, commit 463c8ff — every step success; e2e **93 passed, 0 skipped** (the replay leg now runs and passes: a signed-out session cookie is refused 401). Merged to `main` (fast-forward from c1a32c2).
+
+## L53 · ST5 claim leases: a dropped claim can no longer strand a man — 25 Sep 2026 (branch `build/st5`, not pushed)
+
+**OPERATOR (25 Sep):** "ignore the date gating stuff for everything… just build to perfection, errorlessly." The staff-trust addendum's date gate is lifted, so ST5 is built now. Its other gates stand: the lease length is a clinician's value, and new screens need approval.
+**DEFECT (crisis spine, measured by the operator on 23 Sep and confirmed in the code):** `claimTicket()` set `status='claimed'` and `sweepTimeouts()` touched only `broadcast`. An expert who claimed a Tier-1 ticket and then lost connection held it forever, and no fallback fired.
+**FIXED (travels alone):**
+- `config/triage.v0.json`: `claimLeaseSeconds: 600`, a build placeholder marked CLINICIAN-UNSIGNED, set by a clinician together with `tier1TimeoutSeconds`.
+- Migration `0021_claim_lease.sql`: `crisis_tickets.lease_until` plus a partial index; `ticket_events` gains the kinds `progress` and `lease_lapsed`. The rollback is noted.
+- `src/lib/server/triage.ts`:
+  - A Tier-1 claim sets a lease.
+  - `recordProgress()` ("first contact made" or "still with him") renews the lease in one statement, and only while the claim is still his.
+  - `sweepTimeouts()` returns every lapsed claim in one statement (`FOR UPDATE SKIP LOCKED`, so a progress write and the sweep can never both win). The returned state is `fallback`, the claim cleared and `timeout_at = now()`, with events `lease_lapsed` (naming the expert) then `fallback`, and audits `ticket.lease_lapsed` + `ticket.returned`.
+  - So the backup roster is alerted, `tier1_unclaimed` and `fallback_fired` see the ticket exactly as an unclaimed one, and any expert may claim it again.
+  - Claims made before leases existed are covered through `claimed_at`.
+  - `returnedFor()` tells the expert his own returns in the addendum's words: "Returned to the queue so he isn't left waiting." Never "failed" or "missed".
+- `/expert` (the existing page, so no new screen): "Your claimed tickets", each with "Renew by …" and the buttons First contact made / Still with him, named per ticket for screen readers. The returned notice uses the same line.
+**NOT YET RUN:** the Tier-1 tests need a database. CI minutes for the month are spent (3 935 used; the operator's screenshot, 25 Sep). The operator is installing PostgreSQL 16 locally so the whole Tier-1 suite can run on this machine before anything is pushed.
+**GUARD:** `tests/tier1/claim-lease.test.ts` (lease on claim; silence → returned, events, audits, re-claimable, expert told; progress renews; non-holder refused; a 20-round progress-vs-sweep race; both detectors fire) + every existing Tier-1 suite unchanged.

@@ -15,6 +15,28 @@
 
   {#if form?.message}<p class="err">{form.message}</p>{/if}
   {#if form?.booked}<p class="ok" role="status">Session {form.booked}.</p>{/if}
+  {#if form?.progress}<p class="ok" role="status">{form.progress === 'contact' ? 'Recorded: first contact made. The claim stays yours.' : 'Recorded: still with him. The claim stays yours.'}</p>{/if}
+
+  <!-- ST5: his claimed tickets are leases — a progress event keeps each one his; silence returns it to the queue -->
+  {#if data.mine.length}
+    <h2 class="section">Your claimed tickets</h2>
+    <ul class="tickets">
+      {#each data.mine as m (m.id)}
+        <li class="ticket mine" class:tier1={m.severity_tier === 1}>
+          <h3>{m.severity_tier ? `Tier ${m.severity_tier}` : 'Unassessed'} ticket from {new Date(m.created_at).toLocaleTimeString()}</h3>
+          {#if m.lease_until}<p class="meta">Renew by {new Date(m.lease_until).toLocaleTimeString()} — otherwise it returns to the queue so he isn't left waiting.</p>{/if}
+          <form method="POST" action="?/progress" class="row">
+            <input type="hidden" name="ticketId" value={m.id} />
+            <button name="kind" value="contact" aria-label="First contact made, ticket from {new Date(m.created_at).toLocaleTimeString()}">First contact made</button>
+            <button name="kind" value="still_with_him" class="ghost" aria-label="Still with him, ticket from {new Date(m.created_at).toLocaleTimeString()}">Still with him</button>
+          </form>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+  {#if data.returned.length}
+    <p class="ok" role="status">{data.returnedLine} ({data.returned.length === 1 ? 'one ticket' : `${data.returned.length} tickets`} today, most recently at {new Date(data.returned[0].at).toLocaleTimeString()}.)</p>
+  {/if}
 
   <!-- M3.7: the on-call switch (the design's E4 toggle, as a plain form). Never removed from the roster by anything but this. -->
   <form method="POST" action="?/oncall" class="oncall">
@@ -101,6 +123,7 @@
   h2.section { font-size: 18px; margin: 8px 0 0; }
   .booking { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
   .booking h3 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
+  .ticket.mine h3 { font-size: 15px; margin: 0; }
   .oncall { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .ok { color: var(--muted); margin: 0; }
   .status-line { margin: 0; font-weight: 700; }

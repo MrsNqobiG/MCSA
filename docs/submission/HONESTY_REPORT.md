@@ -85,6 +85,11 @@ The build carries `Dockerfile`, `fly.toml` (region `jnb`, a mounted volume for t
 9. ~~Every icon-only control's accessible name is build-time English~~ — closed 23 Sep (A2: names come from the i18n table, five locales; the four non-English sets are ⟦UNREVIEWED⟧, so a voice-control user of isiZulu speaks an unreviewed word).
 10. The distress pre-sort, measured against 91 synthetic positives, caught 44 — and **0 of the misspelt, 0 of the SMS-style and 0 of the indirect ones**; 15 of 19 everyday negatives matched. The fixtures are clinician-unreviewed, so this is a measurement of the mechanism, not a clinical recall figure. A man who types "i dnt wnt 2 b here" is not pre-sorted; he is still one tap from the numbers and one tap from Report, and a human reads every room.
 11. No independent security review has taken place (RS4). The threat model (`docs/security/threat-model.md`) and the hostile-input spec (RS3) were written by the same session that wrote the code.
+12. **Found 30 Sep against the benchmark register (`docs/benchmarks/gap-report.md`), not yet fixed:**
+    - **G1:** the encrypted offline queue for consent and check-ins, approved at Gate 0 (`docs/gate0/05-device-storage-policy.md`), was never built. A consent or check-in write that fails is dropped silently, so a switch can show "on" while the server holds no record. Help is unaffected.
+    - **G2:** the axe sweep never checks tap-target size. axe's `target-size` rule is off by default and the sweep runs the defaults, so WCAG 2.2 SC 2.5.8 is unchecked; generated screens keep 44 px controls.
+    - **G3:** the manifest has no icons, so the app cannot be installed as a PWA.
+    - **G4:** the service worker's last-resort text types the Police number instead of importing it.
 
 ## 9. Algorithms (operator showcase addendum v2.3) — what each does, what it measurably achieved, what it touched
 

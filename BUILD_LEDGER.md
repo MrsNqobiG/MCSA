@@ -630,3 +630,23 @@ A with-ceiling miss fails the CI step. Baselines are reset between the two runs;
 **FIRST TRY (dev server): 2 of 6 passed.** The failures were timing, not code: the dev server compiles each module on first request, so the test's click on "I'm not safe right now" or "I'm a professional" landed before the page was interactive. The page snapshots show the screen unchanged after the click.
 **PRODUCTION BUILD:** `npm run build` succeeded here for the first time, with a 3 GB heap. On it, the way CI runs: the four changed-area specs passed **6/6** (staff walls, crisis ticket, expert onboarding with MFA, bookings through the claim view), then the **full suite passed 93/93 with 0 skipped**, in 3.9 minutes, on a fresh local database.
 **STATE OF `build/st5`:** Tier-1 + unit 114/114, all 16 audits including store-isolation, e2e 93/93 — all on this machine. It has **not** run in GitHub CI, because the September minutes are spent. It merges to `main` on the operator's word.
+
+## L57 · Benchmark register v1.1 filed; gap report against the code — 30 Sep 2026 (branch `build/st5`, docs only)
+
+**OPERATOR (30 Sep):** the state-of-the-art benchmark register v1.1 is the yardstick for later audit units and build instructions. Hold the merge of `build/st5` until GitHub CI can run on 1 Oct, and merge only at a fully green run. Meanwhile, file the register and write a gap report, with no app code changes.
+**FILED:**
+- `operator/BENCHMARKS_v1.1.md`: the register, verbatim, with a receipt header.
+- `docs/benchmarks/gap-report.md`: for each register section, what the build has (a `file:line`, or "none found" with the search), the gap, the owner, and any [LOCKED] conflict. Every cited line was opened before commit.
+**[LOCKED] CONFLICTS FLAGGED, NOT RESOLVED (§12.5):**
+- Liquid Glass and blur vs flat tonal depth;
+- a token-format change vs the interim token authority;
+- AI scribes vs the no-model rule.
+
+**OPEN GAPS (found by reading, not by a failing check; each closes only in its own fix loop with a `GUARD:` line under RT1):**
+- **G1:** the Gate 0 encrypted offline queue for consent and check-ins was never built. Failed writes are dropped (`src/lib/MockupApp.svelte:132-133`).
+- **G2:** axe's `target-size` rule is disabled by default in axe-core 4.13 and the sweep runs the defaults, so SC 2.5.8 is never checked.
+- **G3:** the manifest's `icons` array is empty, so the app is not installable.
+- **G4:** `src/service-worker.ts:76` types the Police number instead of importing it.
+
+**NOT CHANGED:** no app code, no config, and no test. Recorded in the honesty report §8 item 12.
+**AUDITS:** `node scripts/audit/run-all.mjs`: 15 PASS, including ratchet and secret-scan. store-isolation was SKIPPED (no database variables in this shell); it is unaffected by a docs-only change and ran green on 29 Sep (L55).

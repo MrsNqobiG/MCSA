@@ -623,3 +623,10 @@ A with-ceiling miss fails the CI step. Baselines are reset between the two runs;
 **FIXED:** the tamper test remembers the row, tampers it, asserts the break and the monitor's alert, then restores it and asserts the chain verifies again. The evidence-pack test makes and restores its own break and has no skip path. The burst test uses a random day in 2001–2009 per run.
 **VERIFIED:** 114/114 twice on fresh databases, and **three times in a row on the same reused database**. The runs that failed before now pass.
 **GUARD:** `tests/tier1/crisis-spine.test.ts` (restores and re-verifies), `tests/tier1/incidents.test.ts` (own break, no skip), `tests/tier1/monitor.test.ts` (per-run window), and the rerun-on-a-used-database step in the local runner.
+
+## L56 · The whole browser suite passes locally on the production build: 93/93 — 29 Sep 2026 (branch `build/st5`)
+
+**OPERATOR (29 Sep):** "yes, download chromium and run the browser tests." Playwright's Chromium headless shell v1243 (114.6 MiB, from Playwright's own download server) was installed into the local Playwright cache.
+**FIRST TRY (dev server): 2 of 6 passed.** The failures were timing, not code: the dev server compiles each module on first request, so the test's click on "I'm not safe right now" or "I'm a professional" landed before the page was interactive. The page snapshots show the screen unchanged after the click.
+**PRODUCTION BUILD:** `npm run build` succeeded here for the first time, with a 3 GB heap. On it, the way CI runs: the four changed-area specs passed **6/6** (staff walls, crisis ticket, expert onboarding with MFA, bookings through the claim view), then the **full suite passed 93/93 with 0 skipped**, in 3.9 minutes, on a fresh local database.
+**STATE OF `build/st5`:** Tier-1 + unit 114/114, all 16 audits including store-isolation, e2e 93/93 — all on this machine. It has **not** run in GitHub CI, because the September minutes are spent. It merges to `main` on the operator's word.

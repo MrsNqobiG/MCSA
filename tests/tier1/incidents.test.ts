@@ -42,20 +42,36 @@ describe.skipIf(!HAVE_DB)('incidents and evidence packs (Tier 1)', () => {
     expect(status.incidentsOpen).toBeGreaterThanOrEqual(1);
   });
 
-  it('a chain break opens an evidence pack with the broken row id and a running clock (only if the chain is broken in this database)', async () => {
-    const broken = (await mon.query('SELECT monitor.audit_chain_broken_at() AS id')).rows[0].id;
-    if (broken === null) { console.log('chain intact in this run — evidence-pack assertion not exercised (the tamper test lives in crisis-spine)'); return; }
+  // L55: this test makes its OWN break and restores it. Before, it relied on the break the crisis-spine
+  // tamper test left behind and silently returned when the chain was intact — so it could pass without
+  // ever checking an evidence pack.
+  it('a chain break opens an evidence pack with the broken row id and a running clock', async () => {
+    const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+    await owner.connect();
+    const target = (await owner.query('SELECT id, actor FROM audit.log ORDER BY id DESC LIMIT 1')).rows[0];
+    expect(target, 'the audit log has at least one row by now').toBeTruthy();
     await mon.query(`DELETE FROM monitor.evidence_packs WHERE trigger = 'audit_chain_broken'`);
-    await monitor.monitorTick(new Date());
-    await monitor.monitorTick(new Date(Date.now() + 30_000));
-    const { rows } = await mon.query(`SELECT * FROM monitor.evidence_packs WHERE trigger = 'audit_chain_broken' AND status = 'open'`);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].affected_record_ids).toEqual([{ auditLogId: Number(broken) }]);
-    expect(rows[0].containment_actions).toEqual([]);
-    expect(JSON.stringify(rows[0])).not.toMatch(/actor|meta|reason|handle/);
-    const status = await monitor.monitorStatus();
-    expect(status.evidencePacksOpen).toBeGreaterThanOrEqual(1);
-    expect(status.oldestOpenPackSeconds).toBeGreaterThanOrEqual(0);
+    await owner.query('ALTER TABLE audit.log DISABLE TRIGGER audit_no_update');
+    try {
+      await owner.query(`UPDATE audit.log SET actor = 'tampered-by-incidents-test' WHERE id = $1`, [target.id]);
+      const broken = (await mon.query('SELECT monitor.audit_chain_broken_at() AS id')).rows[0].id;
+      expect(broken).not.toBeNull();
+      await monitor.monitorTick(new Date());
+      await monitor.monitorTick(new Date(Date.now() + 30_000));
+      const { rows } = await mon.query(`SELECT * FROM monitor.evidence_packs WHERE trigger = 'audit_chain_broken' AND status = 'open'`);
+      expect(rows).toHaveLength(1); // one pack, even after a second tick
+      expect(rows[0].affected_record_ids).toEqual([{ auditLogId: Number(broken) }]);
+      expect(rows[0].containment_actions).toEqual([]);
+      expect(JSON.stringify(rows[0])).not.toMatch(/actor|meta|reason|handle|tampered/);
+      const status = await monitor.monitorStatus();
+      expect(status.evidencePacksOpen).toBeGreaterThanOrEqual(1);
+      expect(status.oldestOpenPackSeconds).toBeGreaterThanOrEqual(0);
+    } finally {
+      await owner.query('UPDATE audit.log SET actor = $2 WHERE id = $1', [target.id, target.actor]);
+      await owner.query('ALTER TABLE audit.log ENABLE TRIGGER audit_no_update');
+      await owner.end();
+    }
+    expect((await mon.query('SELECT monitor.audit_chain_broken_at() AS id')).rows[0].id).toBeNull(); // restored: intact again
   });
 
   it('an incident cannot be closed without a guard; a pack cannot be assessed without a person and a decision (database CHECKs)', async () => {

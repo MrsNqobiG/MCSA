@@ -41,7 +41,10 @@ describe.skipIf(!HAVE_DB)('monitor (Tier 1)', () => {
 
   it('decryption burst: quiet history, then 40 in an hour → one alert, carrying counts and no identifier', async () => {
     await mon.query(`DELETE FROM monitor.baselines WHERE detector = 'decrypt_volume'`);
-    const base = Date.parse('2001-03-01T08:00:00Z'); // a synthetic past nobody else writes into
+    // L55: a synthetic past no other run writes into. The audit log is append-only, so a FIXED date filled up
+    // with the previous run's rows and the "quiet history" was no longer quiet on a rerun. A random day in
+    // 2001–2009 per run (the detector counts by time window) keeps every run's window its own.
+    const base = Date.parse('2001-03-01T08:00:00Z') + (randomBytes(2).readUInt16BE(0) % 3000) * 86400e3;
     const actor = 'synthetic-' + randomBytes(4).toString('hex');
     for (let h = 0; h < 14; h++) {
       await au.query(`INSERT INTO audit.log (at, actor, event_type, meta) VALUES ($1, $2, 'clinical.decrypt', $3)`, [new Date(base + h * 3600e3 + 60e3), actor, JSON.stringify({ reason: 'synthetic ' + h })]);

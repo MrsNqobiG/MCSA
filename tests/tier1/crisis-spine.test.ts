@@ -95,9 +95,12 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('crisis spine (Tier 1)', () => {
     await expect(audit.query(`UPDATE audit.log SET actor = 'tampered' WHERE id = (SELECT max(id) FROM audit.log)`)).rejects.toThrow();
 
     // …and even a privileged bypass (owner disabling the trigger) is DETECTED.
+    // L55: remember the row so the test can restore it — the break is asserted here, and leaving the chain
+    // broken made every later chain check depend on test-file order
+    const target = (await owner.query('SELECT id, actor FROM audit.log ORDER BY id DESC LIMIT 1')).rows[0];
     await owner.query('ALTER TABLE audit.log DISABLE TRIGGER audit_no_update');
     try {
-      await owner.query(`UPDATE audit.log SET actor = 'tampered' WHERE id = (SELECT max(id) FROM audit.log)`);
+      await owner.query(`UPDATE audit.log SET actor = 'tampered' WHERE id = $1`, [target.id]);
       const broken = await audit.query('SELECT audit.verify_chain() AS broken');
       expect(broken.rows[0].broken).not.toBeNull();
 
@@ -113,8 +116,9 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('crisis spine (Tier 1)', () => {
           await mon.end();
         }
       }
-      // restore so later runs start from an intact chain? No — tampering is permanent
-      // evidence by design; tests use a disposable database.
+      // restore the original value: the chain must verify again — proving the break was that row and only that row
+      await owner.query('UPDATE audit.log SET actor = $2 WHERE id = $1', [target.id, target.actor]);
+      expect((await audit.query('SELECT audit.verify_chain() AS broken')).rows[0].broken).toBeNull();
     } finally {
       await owner.query('ALTER TABLE audit.log ENABLE TRIGGER audit_no_update');
     }

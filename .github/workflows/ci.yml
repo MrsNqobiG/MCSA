@@ -4,11 +4,12 @@ on:
     branches: [main, "build/**"]
   pull_request:
 
-# contents: write is used ONLY by the final step, which publishes this run's logs to
-# the `ci-results` branch so the build agent can read results via `git fetch`
-# (no gh CLI / browser session on the operator's machine).
+# L64: read-only by default (OpenSSF Scorecard "token permissions"). contents: write is granted on
+# the one job below, used ONLY by its final step, which publishes this run's logs to the
+# `ci-results` branch so the build agent can read results via `git fetch` (no gh CLI / browser
+# session on the operator's machine). scripts/audit/ci-pins.mjs fails if write moves back up here.
 permissions:
-  contents: write
+  contents: read
 
 # L46: a newer push on the same branch cancels the older run — twelve stuck runs burned Actions minutes on 23 Sep
 concurrency:
@@ -22,6 +23,8 @@ defaults:
 jobs:
   build-audit-test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # the ci-results publish step only (see the top of this file)
     timeout-minutes: 45 # L46: a normal run takes ~10 min; nothing may run for GitHub's 6-hour default
     services:
       postgres:
@@ -49,14 +52,21 @@ jobs:
       SEED_MOD_PASSPHRASE: ci-mod-${{ github.run_id }}-synthetic
       SEED_MFA_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP # synthetic base32 TEST secret for the demo staff (M3.4); e2e computes codes from it
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # L64: pinned to the commit the v4 tag pointed at on 30 Sep 2026 (both v4 = v4.4.0), so a moved
+      # tag cannot change what runs. Update deliberately: new SHA + the version in the comment.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, cache: npm }
       - run: mkdir -p "$RUNNER_TEMP/ci-out"
 
       - id: install
         continue-on-error: true
         run: npm ci 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
+      - id: depaudit
+        continue-on-error: true
+        # L64: the dependencies that ship (runtime only). Fails at moderate or worse; lows are logged
+        # and read by a person (the known one, cookie <0.7.0 via SvelteKit, is dev-side and recorded).
+        run: npm audit --omit=dev --audit-level=moderate 2>&1 | tee "$RUNNER_TEMP/ci-out/01b-npm-audit.log"
       - id: migrate
         continue-on-error: true
         run: npm run migrate 2>&1 | tee "$RUNNER_TEMP/ci-out/02-migrate.log"
@@ -125,6 +135,7 @@ jobs:
             echo "commit: ${{ github.sha }}"
             echo "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             echo "install:   ${{ steps.install.outcome }}"
+            echo "depaudit:  ${{ steps.depaudit.outcome }}"
             echo "migrate:   ${{ steps.migrate.outcome }}"
             echo "provision: ${{ steps.provision.outcome }}"
             echo "seed:      ${{ steps.seed.outcome }}"
@@ -148,6 +159,6 @@ jobs:
       - name: gate
         if: always()
         run: |
-          for o in "${{ steps.install.outcome }}" "${{ steps.migrate.outcome }}" "${{ steps.provision.outcome }}" "${{ steps.seed.outcome }}" "${{ steps.fault.outcome }}" "${{ steps.image.outcome }}" "${{ steps.build.outcome }}" "${{ steps.audits.outcome }}" "${{ steps.tier1.outcome }}" "${{ steps.e2e.outcome }}" "${{ steps.load.outcome }}" "${{ steps.gameday.outcome }}"; do
+          for o in "${{ steps.install.outcome }}" "${{ steps.depaudit.outcome }}" "${{ steps.migrate.outcome }}" "${{ steps.provision.outcome }}" "${{ steps.seed.outcome }}" "${{ steps.fault.outcome }}" "${{ steps.image.outcome }}" "${{ steps.build.outcome }}" "${{ steps.audits.outcome }}" "${{ steps.tier1.outcome }}" "${{ steps.e2e.outcome }}" "${{ steps.load.outcome }}" "${{ steps.gameday.outcome }}"; do
             [ "$o" = "success" ] || { echo "a step did not succeed: $o"; exit 1; }
           done

@@ -670,3 +670,36 @@ RED run: 8 passed, and the guard failed as expected.
 **TYPE CHECK:** `svelte-check` reports 0 errors in `triage.ts`. The repo declares no `@types/node` or `@types/pg`, so every test and tool file carries the same environment-level errors before and after this change. That gap is recorded here and not fixed in this loop.
 **NOT BUILT (proposal, STOP):** F-008. A distress review has no outcome today. The proposal is `docs/proposals/distress-review-outcomes.md`.
 GUARD: `tests/tier1/crisis-spine.test.ts`
+
+## L59 · G4: the service worker's last-resort text is built from the crisis list, not typed — 30 Sep 2026 (branch `build/st5`)
+
+**SOURCE:** gap report G4 (`docs/benchmarks/gap-report.md`).
+**DEFECT:** `src/service-worker.ts` returned a 503 plain-text line with the Police number typed in, when there was no cached card and no network. This breaks CLAUDE.md §2: crisis numbers are imported, never retyped. A correction to `crisis-lines.json` or its overrides would never have reached this line.
+**TEST FIRST:** `tests/unit/sw-fallback.test.ts`. RED: the module didn't exist. It asserts:
+- the text lists every `tel:` line from `src/lib/generated/crisis-lines.ts`, by its current label and number;
+- it lists no web or WhatsApp link, since those need data;
+- a guard: `src/service-worker.ts` contains no phone-like digit run.
+
+The guard was run against the old source: it hits `10111`.
+**BUILD:** `src/lib/offline-fallback.ts` (pure) builds the text from the generated list. That is the same list as the card, with the label overrides and the operator-approved GBV row, which carries the card's own words "Not yet checked by phone." The worker imports it. The response is now `text/plain; charset=utf-8`.
+**What a man sees:** before, one number. Now, seven phone lines. It is plain text, so the numbers are not tappable, same as before. Copy is `⟦COPY-UNREVIEWED⟧`.
+**CHECKS:**
+- unit 33/33;
+- the production build succeeds, and the built `service-worker.js` contains the imported lines;
+- audits pass (store-isolation ran green in L58's full run and is untouched here).
+
+GUARD: `tests/unit/sw-fallback.test.ts`
+
+## L60 · G2: the accessibility sweep now checks tap-target size (WCAG 2.2 SC 2.5.8); one target fixed — 30 Sep 2026 (branch `build/st5`)
+
+**SOURCE:** gap report G2.
+**DEFECT:** axe-core 4.13 ships its `target-size` rule disabled. `tests/e2e/a11y.spec.ts` ran axe with its defaults, so SC 2.5.8 (24×24 CSS px, or enough spacing) never ran on any of the 53 targets. The honesty report's "axe on every screen" was true, but it did not cover this criterion.
+**TEST:** the sweep enables `target-size` on top of every default rule.
+**FIRST RUN** (production build, local Postgres) — **FINDING (a11y):** 51 targets clean, 2 not: `home` and the `checkin overlay`, which sits over the home feed. Both were the same node: the post header's author-name button (`p.openMember`). It is bare 15 px text with padding 0, so a short name is under 24 px tall.
+**FIX:** a TARGET SEAM in `tools/convert-mockup.mjs` gives that button `min-height:24px;min-width:24px`. Its text, colour and position are unchanged. The seam fails the conversion if the button is ever not found. Regenerated: one line changed in `Phone.svelte`.
+**RE-RUN:**
+- `a11y.spec.ts` passes: all 53 targets clean, no new `a11y-known` entries;
+- `text-spacing.spec.ts` passes.
+
+**STILL NOT CHECKED BY MACHINE:** the CLAUDE.md §9 floor of 48 dp is stricter than SC 2.5.8's 24 px. Inputs and send buttons (44 px) and toggles (48×28) in the generated screens meet 2.5.8 but not 48 dp. That is a design change for the operator, not a defect under the WCAG check.
+GUARD: `tests/e2e/a11y.spec.ts`

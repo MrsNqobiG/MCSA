@@ -189,7 +189,7 @@
         <div style="display:flex;align-items:center;gap:12px">
           <div style="width:44px;height:44px;border-radius:50%;padding:2.5px;background:{p.mood};flex-shrink:0"><img src={p.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
           <div style="flex:1;min-width:0">
-            <div style="display:flex;align-items:center;gap:6px"><button data-action="p.openMember" onclick={p.openMember} style="border:0;background:transparent;padding:0;font-size:15px;font-weight:600;color:#2B1D14;cursor:pointer">{p.name}</button>
+            <div style="display:flex;align-items:center;gap:6px"><button data-action="p.openMember" onclick={p.openMember} style="min-height:24px;min-width:24px;border:0;background:transparent;padding:0;font-size:15px;font-weight:600;color:#2B1D14;cursor:pointer">{p.name}</button>
               {#if p.expert}<span style="font-size:10px;font-weight:700;letter-spacing:.06em;border:1.5px solid #2B1D14;border-radius:6px;padding:1px 6px;text-transform:uppercase">Verified</span>{/if}
             </div>
             <div style="font-size:13px;color:#6C513E"><button data-action="p.openRoom" onclick={p.openRoom} style="border:0;background:transparent;padding:0;color:#6C513E;font-size:13px;font-weight:600;cursor:pointer">{p.room}</button> · {p.time}</div>

@@ -18,7 +18,10 @@ async function sweep(page: Page, targets: Target[], rows: string[], unexpected: 
     await page.goto(url);
     await page.waitForTimeout(150);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-    const axe = await new AxeBuilder({ page }).analyze();
+    // G2 (gap report, 30 Sep): axe-core ships its WCAG 2.2 SC 2.5.8 rule (`target-size`, 24×24 CSS px
+    // or enough spacing) turned OFF; with the defaults it never ran. It is switched on here, on top of
+    // every default rule.
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
     const ids = axe.violations.map((v) => `${v.id}(${v.nodes.length})`);
     rows.push(`${name.padEnd(36)} ${overflow ? 'OVERFLOW' : 'fits   '} ${ids.join(' ') || '—'}`);
     if (overflow && !known.some((k) => k.target === name && k.rule === 'overflow-320')) unexpected.push(`${name}: horizontal overflow at 320 px`);

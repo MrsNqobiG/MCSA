@@ -270,6 +270,25 @@ for (const inp of INPUTS) {
   if (rows === 0) fail('no language pill rows found');
 }
 
+// TARGET SEAM (G2, 30 Sep) — WCAG 2.2 SC 2.5.8: a tap target is at least 24×24 CSS px or has room
+// around it. The design's author-name button in a post header is bare text (padding 0, 15 px), so a
+// short name like "Jo" is a target about 20 px tall. axe's target-size rule found it on the home feed
+// once the sweep switched that rule on. The button gets a 24 px minimum box; its text, colour and
+// position are unchanged (it is already centred in a flex row).
+{
+  const needle = 'sc-camel-on-click="{{ p.openMember }}" style="';
+  let from = 0, n = 0;
+  for (;;) {
+    const at = markup.indexOf(needle, from);
+    if (at < 0) break;
+    const ins = at + needle.length;
+    markup = markup.slice(0, ins) + 'min-height:24px;min-width:24px;' + markup.slice(ins);
+    from = ins;
+    n++;
+  }
+  if (n === 0) fail('target seam: the post author-name button (p.openMember) was not found');
+}
+
 // LAYOUT SEAM — the landing is drawn for an 874 px-tall phone and cannot scroll, so on a short
 // phone (640 px is common on entry-level Androids) the language pills and the "no account
 // needed" line fall below the fold and are unreachable. The landing may scroll. Found 22 Sep.

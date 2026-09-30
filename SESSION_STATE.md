@@ -8,6 +8,13 @@
   - **F-001 fixed** (L58): the crisis-spine test now covers the real pre-sort; local Tier-1 117/117 and 16/16 audits.
   - **F-008 proposed**, not built: `docs/proposals/distress-review-outcomes.md`, a STOP.
   - **Operator decision:** the AI units (P8a, P15, M10, G12, C8) are design-only until a written §12.5 addendum amends the no-model rule.
+- **30 Sep (late):**
+  - L63: CSP default added.
+  - L64: CI pins, read-only permissions, dependency audit.
+  - L65: restore drill (PASS on 4,130 rows) and backup runbook; operator must fill in the host facts.
+  - L66: G1 consent breach fixed before any push.
+  - L67: early-press ticket fixed.
+  - Clean local run: e2e 99/99, Tier-1 127/127, 17/17 audits.
 - **30 Sep (evening):**
   - G4, G2 and G1 closed (L59–L61).
   - **L62:** a database restart would have crashed the server; fixed, with a Tier-1 test.
@@ -110,4 +117,4 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 
 ## Ledger position
 
-`BUILD_LEDGER.md` through **L62** (L53–L62 on `build/st5`, not yet pushed). L52 and earlier: every CI placeholder is filled.
+`BUILD_LEDGER.md` through **L67** (L53–L67 on `build/st5`, not yet pushed). L52 and earlier: every CI placeholder is filled.

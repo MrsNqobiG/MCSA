@@ -76,6 +76,11 @@
   const QUEUED_LINE = 'Saved on this phone, not sent yet — no connection. It goes through next time you open the app with signal.';
   const NOT_SAVED_LINE = 'Not sent — no connection, and this phone would not let us save it. Try again when you have signal.';
   let queuedNotice = $state('');
+  // L67: has the start-up /api/me answered (or failed)? Until then signedIn is "not yet known", not "no".
+  let sessionKnown = false;
+  /** @type {(() => void)[]} */
+  const sessionWaiters = [];
+  function markSessionKnown() { if (sessionKnown) return; sessionKnown = true; for (const fn of sessionWaiters.splice(0)) { try { fn(); } catch { /* one waiter never blocks another */ } } }
 
   /** POST with the same 12 s timeout; on no signal, a timeout or a server error, queue it */
   async function saveOrQueue(path, body) {
@@ -121,6 +126,9 @@
 
   const logic = wire(new Component({ startScreen, startOverlay, boardMode: true, dmUnlocked, rallyTiming }), {
     signedIn: () => signedIn,
+    // L67: run fn once the start-up session check (/api/me) has answered — at once if it already has.
+    // If the check fails (no signal), fn still runs: he counts as signed out, numbers only.
+    whenSessionKnown: (fn) => { if (sessionKnown) fn(); else sessionWaiters.push(fn); },
     requestJoin: (payload, resume) => { error = ''; join = { payload, resume }; },
     // M3: the professional path. Profile → server (registration encrypted there); documents through a
     // real file picker (never a gesture, never a camera); status back into the design's E3 wall.
@@ -287,19 +295,23 @@
   onMount(() => {
     // A22: verified experts are public information (handle, profession, languages) — loaded for everyone
     api('/api/experts').then((r) => { if (r?.ok) logic.setState({ x_experts: r.experts ?? [] }); }).catch(() => {});
-    api('/api/me').then(async (me) => {
+    const applyMe = (me) => logic.setState({
+      x_myRooms: me.rooms ?? [],
+      consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
+      checkedIn: Boolean(me.checkedInToday)
+    });
+    api('/api/me').then((me) => {
       signedIn = Boolean(me?.signedIn);
-      if (!signedIn) return;
-      // G1: what waited on this phone goes first, so the switches below show the server's truth
-      // AFTER his offline changes landed (not before, which would flip them back)
-      if ((await flushQueue()).sent) me = (await api('/api/me').catch(() => null)) ?? me;
-      window.addEventListener('online', () => { flushQueue(); }); // the browser's own event; no polling
+      if (!signedIn) { markSessionKnown(); return; }
       myHandle = me.handle ?? '';
-      logic.setState({
-        x_myRooms: me.rooms ?? [],
-        consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
-        checkedIn: Boolean(me.checkedInToday)
-      });
+      // L66: his switches are restored AT ONCE — the A7 "I'm not safe" button reads the Crisis-features
+      // switch to decide whether to raise a ticket, and nothing may delay that (a G1 flush placed
+      // before this line left a window where a fresh open read the switch as off). The queue flushes
+      // afterwards; if it delivered anything, the switches are refreshed from the server again.
+      applyMe(me);
+      markSessionKnown(); // after his real switches are in place (L66 + L67)
+      flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
+      window.addEventListener('online', () => { flushQueue(); }); // the browser's own event; no polling
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
       loadDms(); // M5.4
       // M5.1/M5.2: his notifications (server-composed lines) and how far he got in Learn
@@ -307,7 +319,7 @@
       api('/api/learn/progress').then((r) => { if (r?.ok && r.progress && Object.keys(r.progress).length) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
-    }).catch(() => {});
+    }).catch(() => { markSessionKnown(); }); // no answer (no signal): signed out for the ticket decision, numbers only
   });
 
   const REASONS = {

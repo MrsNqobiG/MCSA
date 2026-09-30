@@ -143,6 +143,7 @@ function bubbleStyles(logic) {
  *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => void,
  *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
  *           raiseTicket: (hint: string) => void,
+ *           whenSessionKnown: (fn: () => void) => void,
  *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
  *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
  *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
@@ -448,9 +449,14 @@ export function wire(logic, host) {
       // A7 "I'm not safe right now" (operator, 23 Sep): the numbers show at once, exactly as the design
       // routes them; a signed-in man whose Crisis-features switch (consents[1]) is on ALSO raises a
       // Tier-1 ticket to the on-call experts, fire-and-forget. Signed out or unconsented: numbers only.
+      // L67: the numbers never wait; the TICKET decision waits for the one start-up question it needs
+      // ("is he signed in, and what are his real switches?"), then reads the switches as they are then.
       v.crisisNotSafe = () => {
         v.goHelp();
-        if (host.signedIn() && Array.isArray(s.consents) && s.consents[1]) host.raiseTicket('not_safe');
+        host.whenSessionKnown(() => {
+          const c = logic.state.consents;
+          if (host.signedIn() && Array.isArray(c) && c[1]) host.raiseTicket('not_safe');
+        });
       };
       v.downloadData = host.downloadData;
       v.deleteData = host.requestDelete;

@@ -96,6 +96,15 @@ The build carries `Dockerfile`, `fly.toml` (region `jnb`, a mounted volume for t
       - G2 (L60): the tap-target rule is on, and all 53 targets pass.
       - G1 (L61): the offline queue for consent and check-ins is built as Gate 0 promised. It is encrypted on the phone, sent on the next open or when signal returns, and wiped on log-out. He is told it was not sent.
       - **L62 (new, found by the build):** a database restart or failover would have **crashed the whole server**, because an idle connection ending was an unhandled error. Every pool now handles it, counts it and reconnects. The help card never depended on the server, but the Tier-1 sweep and broadcast did.
+    - **Also 30 Sep, verified locally only:**
+      - L63: the page security policy has a default.
+      - L64: CI actions are pinned to exact commits, read-only by default, with a runtime dependency audit. The workflow's YAML syntax is proven only by the 1 Oct run.
+      - L65: a restore drill proves a database dump restores whole: all tables, the audit chain, the store walls. It does **not** test the production host's backups, which are unknown until the operator fills in `docs/runbooks/backup-restore.md`. The field-encryption key is in no backup.
+    - **Two crisis-button defects, found and fixed before any push:**
+      - L66: **a consent breach I introduced with G1.** For a moment after opening the app, a man who had switched Crisis features off could raise a ticket about himself.
+      - L67 (older): pressing "I'm not safe" before the app's sign-in check answered sent the numbers but silently no ticket. The ticket decision now waits for that check; the numbers never do.
+
+      Both are pinned by tests that fail on the old code.
     - **G3 held for the operator:** the installed app's name and icon are a shared-phone safety decision (audit plan U26), not a placeholder to pick. The manifest still has no icons, so the app is not installable.
     - **Open for a clinician (L61):** should a check-in that waited offline for hours still escalate? Today it routes as usual and carries its age.
     - **F-008 (from the moderator spec; open):** a distress review has no outcome. The only action is "Mark reviewed", and the page's claim that the moderator "offers help" is untrue: no such action exists. The fix is proposed (`docs/proposals/distress-review-outcomes.md`), not built.

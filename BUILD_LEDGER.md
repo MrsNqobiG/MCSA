@@ -770,3 +770,90 @@ GUARD: `tests/tier1/db-pool-drop.test.ts`
 - 0 `db_connection_dropped` and 0 unhandled errors in the server log.
 
 Not yet run in GitHub CI; that happens on 1 Oct.
+
+## L63 · The page CSP now has a default-src and names every resource type — 30 Sep 2026 (branch `build/st5`)
+
+**SOURCE:** gap report §7.
+**FINDING:** `svelte.config.js` set `script-src 'self'`, `object-src`, `base-uri` and `frame-ancestors`, but no `default-src`. Every other resource type was unrestricted: images, connections, fonts, workers, manifest and form targets.
+**TEST FIRST:** `tests/e2e/csp.spec.ts` visits all 46 non-staff targets. It asserts:
+- the header carries `default-src 'self'` and `script-src 'self'`, and never `'unsafe-inline'` for scripts;
+- no screen fires a `securitypolicyviolation` event.
+
+RED: the header had no default.
+**BUILD:** `default-src 'self'`, plus `'self'` for img, font, connect, worker, manifest and form-action. `style-src 'self' 'unsafe-inline'`, because the design is about 600 inline `style` attributes from the converted mock-up. CLAUDE.md §4 forbids unsafe-inline for **scripts**; scripts keep `'self'` and SvelteKit's nonce. No third-party host is allowed anywhere.
+**MUTATION:** `style-src 'self'` without unsafe-inline makes the spec fail on the first screen (`style-src-attr inline`). So the listener really catches violations.
+**NOT COVERED:** the staff pages signed in (the a11y sweep visits those), and `/help` and `/api/verify/credentials/[id]`, which set their own headers.
+GUARD: `tests/e2e/csp.spec.ts`
+
+## L64 · CI supply chain: actions pinned to commits, read-only by default, runtime dependency audit — 30 Sep 2026 (branch `build/st5`)
+
+**SOURCE:** gap report §6/§7; benchmark register (OpenSSF Scorecard pinned-dependencies and token-permissions; OWASP Top 10:2025 A03); audit plan U15 (how trustworthy the CI evidence is).
+**FINDING:**
+- `actions/checkout@v4` and `actions/setup-node@v4` were movable tags;
+- `permissions: contents: write` was set for the whole workflow;
+- no dependency audit ran in CI (the Dockerfile skips it with `--no-audit`).
+**TEST FIRST:** `scripts/audit/ci-pins.mjs`, added to `run-all`. It fails on:
+- any `uses:` not pinned to a 40-character SHA;
+- write at workflow level;
+- a missing `npm audit --omit=dev` step.
+
+RED: 4 failures.
+**BUILD:**
+- Both actions pinned to the commits their `v4` tags pointed at on 30 Sep (`git ls-remote`: both `v4` = `v4.4.0`), so what runs does not change.
+- The workflow default is `contents: read`; `contents: write` sits on the one job, for its results-publishing step.
+- New `depaudit` step: `npm audit --omit=dev --audit-level=moderate`, logged and in SUMMARY and the gate. Runtime dependencies: 0 advisories today. The known low (`cookie` via SvelteKit) is dev-side.
+**VERIFIED HOW:** the audit passes, and the edited regions were read with whitespace shown. **No YAML parser is installed here**, so syntax is proven only when CI runs on 1 Oct.
+GUARD: `scripts/audit/ci-pins.mjs`
+
+## L65 · Backup/restore: a drill that proves a restore is whole, and a runbook — 30 Sep 2026 (branch `build/st5`)
+
+**SOURCE:** gap report §9 (no backup, point-in-time recovery or restore test anywhere). Data-Lifecycle: "a backup that has never been restored is a hope, not a control".
+**BUILD:** `tools/restore-drill.mjs`: `pg_dump -Fc`, then `pg_restore` into a separate `<db>_restore_drill`. It proves:
+- every table in the 6 schemas has an equal row count and md5 content fingerprint;
+- `audit.verify_chain()` returns NULL;
+- the clinical credential is still refused the operational store;
+- the audit log's 3 protective triggers are present and enabled, and a real UPDATE is refused when the log has rows.
+
+It then drops the copy and the dump. It only reads the source.
+
+`docs/runbooks/backup-restore.md` covers:
+- the drill;
+- **the field-encryption key is not in any backup**: back it up separately, and note rotation is not built;
+- a host table the operator fills from the host's own documentation (all `⟦NEEDS-SOURCE⟧`, since nothing is claimed about the provider);
+- deletion vs old backups, a lawyer item.
+**FIRST RUN FOUND TWO FLAWS IN MY OWN TOOL:**
+1. The report's "every table" line matched the word "missing" inside a different failure.
+2. On a freshly reset database the audit log was empty, so the UPDATE check proved nothing. An UPDATE of zero rows fires no row trigger.
+
+Both fixed: separate table-failure tracking, and a trigger check plus a real UPDATE only when rows exist.
+**RESULT** on a full database (right after a Tier-1 run): 34 tables and 4,130 rows compared, 1,386 of them audit rows. Every check is **PASS**. Dump 283 KB in 1.5 s, restore 0.6 s (this laptop). Report: `docs/demo/restore-drill.md`.
+**NOT PROVEN:** that the production host backs up, keeps backups, or restores at real size. See the runbook.
+
+## L66 · A consent breach introduced by G1, caught before any push: a man with Crisis features OFF could raise a ticket in the start-up window — 30 Sep 2026 (branch `build/st5`)
+
+**FOUND:** investigating an e2e failure in the L63–L65 run. The failing test was L67's race, below. Reading the start-up code for it showed this one.
+**DEFECT (mine, L61 / commit 4c7c3f2, never pushed):** G1 put `await flushQueue()` between `signedIn = true` and restoring his real switches from the server. The design's default switches have Crisis features **on** (`src/lib/mockup/logic.js:60`). So for as long as the phone's storage took, the app believed he was signed in **and** consenting. A man who had switched Crisis features **off**, pressing "I'm not safe right now" in that window, raised a Tier-1 ticket about himself. That is processing without his consent.
+
+`main` (before G1) set both together and had no such window.
+**TEST FIRST:** `tests/e2e/crisis-ticket.spec.ts`, "consent OFF + slow phone storage". IndexedDB is made to answer after 3 s; a consent-OFF man presses in that window; there must be no request. On the committed code it **fails**: received 200, a ticket was raised.
+**FIX:** `src/lib/MockupApp.svelte` restores his switches immediately after the session check. The queue flushes afterwards, and if it delivered anything, the switches are fetched again. The test passes.
+GUARD: `tests/e2e/crisis-ticket.spec.ts`
+
+## L67 · "I'm not safe" pressed before the sign-in check answered sent no ticket: the ticket decision now waits for it, the numbers never do — 30 Sep 2026 (branch `build/st5`)
+
+**FOUND:** the e2e run after L63–L65: "signed in with Crisis features on: numbers at once AND a Tier-1 ticket" received no request (null).
+**My first diagnosis was wrong.** I blamed G1's flush ordering, and the test I wrote to prove it passed on the old code. The design's default switches are already on, so switch timing could not have stopped this ticket. The real cause: `signedIn` is false until `/api/me` answers.
+**DEFECT (pre-existing, before G1):** the A7 handler (`src/lib/mockup-runtime/wire.js`) read `signedIn` at the moment of the press. A man who opened the app and pressed within the first moment got the numbers, correctly, and silently no ticket. Whether the test saw it depended on timing.
+**TEST FIRST:** "pressed before the sign-in check answers". `/api/me` is held back 1.5 s so the press always lands in the window. The numbers must be visible at once and the ticket must still go. On the committed code it **fails**: received null.
+**FIX:**
+- The host gains `whenSessionKnown(fn)`: it runs `fn` once the start-up `/api/me` has answered, at once if already answered, and also when the check fails (no signal → treated as signed out, numbers only).
+- A7 calls `goHelp()` first, then decides the ticket inside `whenSessionKnown`, reading his switches **as they are then** (`logic.state`, not the stale render snapshot).
+- The numbers never wait. The ticket may wait up to the check's 12 s timeout.
+**RESULT:** crisis-ticket.spec 5 tests × 3 repeats = 15/15 on the fix; on the committed code, both new tests fail.
+GUARD: `tests/e2e/crisis-ticket.spec.ts`
+**CLEAN LOCAL RUN for L63–L67** (fresh PostgreSQL 16.15, production build, runs strictly one after another):
+- e2e **99/99**: the 96 before, plus the CSP spec and 2 new crisis-ticket tests;
+- Tier-1 + unit **127/127**;
+- all **17 audits PASS**, including the new `ci-pins` and store-isolation.
+
+Not yet run in GitHub CI.

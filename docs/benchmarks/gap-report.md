@@ -20,6 +20,12 @@
 > - **G1 fixed:** ledger L61, `src/lib/offline-queue.js`.
 > - **G2 fixed:** L60; all 53 targets pass the tap-target check.
 > - **G4 fixed:** L59.
+> - **Also done 30 Sep:**
+>   - §7 CSP default (L63).
+>   - §6 action pinning, read-only token and runtime dependency audit in CI (L64).
+>   - §9 restore drill and runbook (L65).
+>
+>   SBOM and passkeys still need a new dependency (a §12.3 stop).
 > - **G3 held for the operator:** the installed app's name and icon are a shared-phone safety question (audit plan U26: what a partner or anyone else sees on the home screen). They are not a placeholder the build should choose. The manifest still has no icons.
 
 | # | What | Evidence | Why it matters | Owner |

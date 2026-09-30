@@ -857,3 +857,18 @@ GUARD: `tests/e2e/crisis-ticket.spec.ts`
 - all **17 audits PASS**, including the new `ci-pins` and store-isolation.
 
 Not yet run in GitHub CI.
+
+## L68 · Test effectiveness (audit plan U31): 20 deliberate faults in safety-critical code, 20 caught — 30 Sep 2026 (branch `build/st5`)
+
+**BUILD:** `tools/mutation-check.mjs`, hand-rolled; no mutation-testing dependency (§12.3). It injects ONE plausible bug at a time into the crisis path, authorisation, consent, deletion and encryption:
+- `triage.ts`: T1–T7;
+- `authz.ts`: A1–A3;
+- `identity.ts`, `checkin.ts`, `posts.ts`, `lexicon.js`: C1–C5;
+- `rights.ts`: R1–R3;
+- `crypto.ts`, `checkin.ts`: E1–E2.
+
+For each, it runs 10 Tier-1 files against the local database and restores the file.
+
+Safety: it refuses to run on uncommitted target files, restores on exit or interrupt, and requires a green baseline.
+**RESULT:** baseline green; **20 of 20 killed**; `git status` clean afterwards. Report: `docs/demo/mutation-report.md`.
+**LIMITS:** it proves these 20 faults are caught, not that the tests are complete. Browser-level guards are not mutated here: CSRF, headers, and the A7 consent read (pinned by `tests/e2e/crisis-ticket.spec.ts`). Nor are database-level guards: the audit chain and store isolation, which have their own tests and audits.

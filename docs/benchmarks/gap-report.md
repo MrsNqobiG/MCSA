@@ -16,6 +16,12 @@
 
 ## Found while checking: four gaps no record mentions (read these first)
 
+> **Status, 30 Sep (later):**
+> - **G1 fixed:** ledger L61, `src/lib/offline-queue.js`.
+> - **G2 fixed:** L60; all 53 targets pass the tap-target check.
+> - **G4 fixed:** L59.
+> - **G3 held for the operator:** the installed app's name and icon are a shared-phone safety question (audit plan U26: what a partner or anyone else sees on the home screen). They are not a placeholder the build should choose. The manifest still has no icons.
+
 | # | What | Evidence | Why it matters | Owner |
 |---|---|---|---|---|
 | **G1** | **The encrypted offline queue promised at Gate 0 was never built.** The approved device-storage policy says consent and check-ins go into an AES-GCM queue in IndexedDB and "sync when connectivity returns". In the code, consent and check-in writes are sent once; if that fails they are dropped, and he is not told | Promise: `docs/gate0/05-device-storage-policy.md:11-12,28`. Code: `src/lib/MockupApp.svelte:132-133` (`api(...).catch(() => {})`). No `indexedDB` anywhere in `src`; no `online` listener | Consent is our burden of proof (POPIA s11). Today a switch can show "on" on his phone while the server holds no record. Help is not affected: the numbers never depend on consent or on the network | code (first item below) |
@@ -128,7 +134,7 @@ The build has no AI or ML component (CLAUDE.md §2: no model on the crisis path;
 1. **G1: the offline queue for consent and check-ins**, as the Gate 0 policy approved it: encrypted IndexedDB, a non-extractable key, flushed when the app next opens online (no Background Sync), and a visible "saved on this phone, not sent yet" state. Test first. It's already-approved design, so no new screen. The copy needs a look.
 2. **G4: import the Police number** in the service worker from `crisis-lines.json` at build time, plus an audit line that fails on any number literal in `src/service-worker.ts`.
 3. **G2: turn on axe `target-size` and the `wcag22aa` tags.** Then fix or list each hit (44 px inputs, 48×28 toggles in generated screens).
-4. **G3: manifest icons.** Placeholder brown-on-white icons generated from the tokens until the operator supplies art.
+4. **G3: manifest icons.** ~~Placeholder brown-on-white icons generated from the tokens~~ Held (30 Sep): the icon and installed name are a U26 shared-phone safety decision for the operator — for example, whether a discreet name and icon should be the default.
 5. **"Not sent: no connection"** on the help screen when the Tier-1 ticket can't reach the server. Crisis copy, so it needs approval first.
 6. **`navigator.storage.persist()`** on first sign-in; a storage and data-saver screen (a new screen: propose first).
 7. **Supply chain:**

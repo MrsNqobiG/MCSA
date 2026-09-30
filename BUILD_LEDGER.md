@@ -703,3 +703,70 @@ GUARD: `tests/unit/sw-fallback.test.ts`
 
 **STILL NOT CHECKED BY MACHINE:** the CLAUDE.md §9 floor of 48 dp is stricter than SC 2.5.8's 24 px. Inputs and send buttons (44 px) and toggles (48×28) in the generated screens meet 2.5.8 but not 48 dp. That is a design change for the operator, not a defect under the WCAG check.
 GUARD: `tests/e2e/a11y.spec.ts`
+
+## L61 · G1: the encrypted offline queue the Gate 0 storage policy promised — consent changes and check-ins are kept, never dropped — 30 Sep 2026 (branch `build/st5`)
+
+**SOURCE:** gap report G1. The promise is `docs/gate0/05-device-storage-policy.md:11-12,28`, approved at Gate 0.
+**DEFECT:** the approved policy said consent changes and check-ins are queued, encrypted, on the phone and "sync when connectivity returns". In the code they were sent once, and a failure was dropped silently (`src/lib/MockupApp.svelte`, `.catch(() => {})`). So a switch could show "on" while the server held no record.
+**BUILD:**
+- `src/lib/offline-queue.js`:
+  - an IndexedDB queue;
+  - each item is AES-GCM encrypted with a fresh IV, using a non-extractable WebCrypto key stored beside it;
+  - only `/api/consent` and `/api/checkin` can be queued (`QUEUEABLE`). The crisis path is never queued.
+- **Flush:** runs on app open when signed in, and on the browser's own `online` event. There is no polling and no reliance on Background Sync.
+  - Items are sent oldest first, and each is deleted once the server has answered it, whether accepted or definitively refused.
+  - A network failure, a 5xx or a 401 stops the flush and keeps the remaining items in order.
+  - Unreadable items are dropped, never resent.
+- `MockupApp.svelte`:
+  - consent and check-in writes go through `saveOrQueue` (12 s timeout, the same as every call). No signal, a timeout or a 5xx queues the write and shows a panel: "Saved on this phone, not sent yet — no connection…". If the browser refuses storage, the panel says "Not sent" instead.
+  - On open, the flush runs **before** the switches are restored, so the switches show the server's state after his offline changes arrived, not before.
+  - Log-out and account deletion also delete the queue database and its key.
+- **Server:**
+  - `/api/checkin` accepts an optional `queuedSeconds`, validated as an integer between 0 and 1 year. The bound is an input-sanity limit, not a clinical value.
+  - A queued check-in is stored with `source = 'offline_queue'` and `derived_from = 'queued on device Ns'`, using the provenance columns that already existed.
+  - An escalating mood is routed **exactly** like a live one, and its ticket's `created` event carries `queuedSeconds`, in the clinical store only, never the audit log. A human therefore never mistakes an hours-old check-in for a live one.
+  - Consent is checked on arrival: withdrawn since → refused, nothing stored, no ticket.
+
+**OPEN (clinician):** should a check-in that waited offline for hours still reach the human queue, or be marked or held differently? The build routes it as today and shows its age; it does not decide.
+**OPEN (copy):** the two panel lines are `⟦COPY-UNREVIEWED⟧`.
+**LIMITS, stated plainly:**
+- The encryption keeps the values unreadable in the browser's files, backups and the storage view. It does **not** protect against someone using the unlocked phone: any script on this origin can use the key.
+- Consent and check-in times are the server's arrival time. The phone's clock is not trusted; only how long the item waited is recorded, and only for check-ins.
+
+**TESTS:**
+- Server — `tests/tier1/offline-queue.test.ts`, 5 tests. They were written after the server change, not before, so each was proved by mutation: making the server ignore `queuedSeconds` fails 2 of them.
+- Phone — `tests/e2e/offline-queue.spec.ts`, 3 tests:
+  - consent offline → the panel shows, the queue holds ciphertext only (no purpose words readable), the server does not have it yet, and the next open with signal delivers it;
+  - check-in offline → not sent while offline; the browser's `online` event delivers it with no reload;
+  - log-out wipes the queue database.
+
+  Mutation check: the app telling him "saved" without queueing fails all 3.
+
+GUARD: `tests/e2e/offline-queue.spec.ts`
+GUARD: `tests/tier1/offline-queue.test.ts`
+
+## L62 · A dropped database connection crashed the whole server: every pool now handles it — 30 Sep 2026 (branch `build/st5`)
+
+**FOUND:** in a local e2e log on 30 Sep. Two local runs had overlapped on one database; that was my process error, recorded below. One run's reset ended the other server's idle connections, and PostgreSQL said "terminating connection due to administrator command". The next log lines were `Unhandled 'error' event` and then the Node process exited.
+**DEFECT:** `src/lib/server/db.ts` created one `pg.Pool` per store and never listened for its `error` event. node-postgres emits that event when the server ends an **idle** pooled connection, which is exactly what a database restart, failover or `pg_terminate_backend` does. Unheard, Node treats it as fatal.
+
+The effect in production: any Postgres restart while the app was idle would take down every page except the cached help card, **and the Tier-1 sweep and broadcast**. It never showed up in CI because no CI step restarts the database under a running server. Game day's "database unreachable" drill starts the server pointed at a dead address (`tools/gameday.mjs:64`), so it never has an open connection to lose.
+**TEST FIRST:** `tests/tier1/db-pool-drop.test.ts`. The owner terminates the operational pool's idle backend, the way a restart would. RED reproduced the crash: "error: terminating connection due to administrator command". The test checks that:
+- every configured store pool has an `error` listener;
+- the drop is counted;
+- the next query succeeds on a new connection;
+- the monitor's `background_failures` detector carries the count.
+**BUILD:**
+- `db.ts`: each pool logs `db_connection_dropped` with the store name and error code only (never a query, parameter or row), and counts it as a new fail-open counter in `metrics.ts`. The pool already discards the dead client and reconnects on the next query.
+- `background_failures` in `monitor-core.js` and `config/monitor.v0.json` includes the count, so a person reviews it. This is investigative and decides nothing.
+- The existing unit test's expected summary gains the new field.
+**PROCESS DEFECT (mine):** I started a second local run while one was still running in the background. Both reset the same local database, and one run lost a test to the other's reset. Nothing reached the repo. The runs are now strictly one after another: one background command, and nothing touches the database until it reports. The local runner scripts are scratchpad tools, not part of the repo.
+GUARD: `tests/tier1/db-pool-drop.test.ts`
+**AUDIT CAUGHT ONE STEP:** the first clean run failed `monitor-boundary`. The new alert key `dbConnectionsDropped` wasn't on the whitelist of keys the monitor may put in an alert. That whitelist is what keeps anything identifying out. The key is a count, so it was added (`scripts/audit/monitor-boundary.mjs`). The guard worked as designed.
+**CLEAN LOCAL RUN for L59–L62** (fresh PostgreSQL 16.15, production build, runs strictly one after another):
+- e2e **96/96**: the 93 before, plus the 3 offline-queue tests;
+- Tier-1 + unit **127/127** in 32 files;
+- all **16 audits PASS**, including store-isolation;
+- 0 `db_connection_dropped` and 0 unhandled errors in the server log.
+
+Not yet run in GitHub CI; that happens on 1 Oct.

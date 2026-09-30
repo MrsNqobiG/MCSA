@@ -91,6 +91,13 @@ The build carries `Dockerfile`, `fly.toml` (region `jnb`, a mounted volume for t
     - **G3:** the manifest has no icons, so the app cannot be installed as a PWA.
     - **G4:** the service worker's last-resort text types the Police number instead of importing it.
     - **F-001 (from the operator's audit plan v3; found and fixed 30 Sep, L58):** the Tier-1 crisis-spine test checked a second, unused pre-sort function, not the one posts go through. It now drives the real one end to end into the distress queue, and a guard fails on any second copy. A mutation check showed the new tests fail when the real pre-sort breaks.
+    - **Closed later on 30 Sep, all verified locally, not yet in GitHub CI:**
+      - G4 (L59): the fallback text is imported from the crisis list.
+      - G2 (L60): the tap-target rule is on, and all 53 targets pass.
+      - G1 (L61): the offline queue for consent and check-ins is built as Gate 0 promised. It is encrypted on the phone, sent on the next open or when signal returns, and wiped on log-out. He is told it was not sent.
+      - **L62 (new, found by the build):** a database restart or failover would have **crashed the whole server**, because an idle connection ending was an unhandled error. Every pool now handles it, counts it and reconnects. The help card never depended on the server, but the Tier-1 sweep and broadcast did.
+    - **G3 held for the operator:** the installed app's name and icon are a shared-phone safety decision (audit plan U26), not a placeholder to pick. The manifest still has no icons, so the app is not installable.
+    - **Open for a clinician (L61):** should a check-in that waited offline for hours still escalate? Today it routes as usual and carries its age.
     - **F-008 (from the moderator spec; open):** a distress review has no outcome. The only action is "Mark reviewed", and the page's claim that the moderator "offers help" is untrue: no such action exists. The fix is proposed (`docs/proposals/distress-review-outcomes.md`), not built.
 
 ## 9. Algorithms (operator showcase addendum v2.3) — what each does, what it measurably achieved, what it touched

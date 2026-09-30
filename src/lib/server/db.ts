@@ -1,5 +1,7 @@
 import pg from 'pg';
 import { env } from './env';
+import { log } from './log';
+import { recordFailOpen } from './metrics';
 
 /**
  * One connection pool per store, each with its own credential (Gate 0.1).
@@ -32,6 +34,14 @@ export function getPool(store: Store): pg.Pool {
       `the crisis help path does not depend on this and keeps working`);
   }
   const pool = new pg.Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 4000, query_timeout: 8000 });
+  // L62: PostgreSQL ending an IDLE connection (restart, failover, pg_terminate_backend) makes the
+  // pool emit 'error'. Unheard, Node treats it as fatal and the whole server exits. The pool
+  // already discards that client and opens a new one on the next query — so: log the store and
+  // the code (never a query, parameter or row), count it for the monitor, and carry on.
+  pool.on('error', (err: Error & { code?: string }) => {
+    log.error('db_connection_dropped', { store, code: err.code ?? 'unknown' });
+    recordFailOpen('db_connection_dropped');
+  });
   pools.set(store, pool);
   return pool;
 }

@@ -30,7 +30,7 @@
     "load_shedding": { "class": "investigative", "severity": "review", "method": "threshold rule", "threshold": 1,
       "reads": "in-process load-shedding counters (src/lib/server/metrics.ts): decorative and feed/reactions tiers — counts and the measured event-loop lag, never a path" },
     "background_failures": { "class": "investigative", "severity": "review", "method": "threshold rule", "threshold": 1,
-      "reads": "in-process fail-open counters (src/lib/server/metrics.ts): sweep, deletion purge, audit-queue drain, room bootstrap — counts only" },
+      "reads": "in-process fail-open counters (src/lib/server/metrics.ts): sweep, deletion purge, audit-queue drain, room bootstrap, dropped database connections (L62) — counts only" },
     "justification_clustering": { "class": "investigative", "severity": "review", "method": "distinct-reason ratio per window", "windowSeconds": 3600, "minEvents": 8, "maxDistinctRatio": 0.25,
       "reads": "monitor.audit_events(reason_hash, has_reason, at) — a HASH of the typed reason, never the reason" },
     "off_hours_privileged": { "class": "investigative", "severity": "review", "method": "config-hours rule", "windowSeconds": 3600, "quietHoursSAST": [23, 5], "minEvents": 3,

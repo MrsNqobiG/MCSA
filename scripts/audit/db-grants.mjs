@@ -64,14 +64,22 @@ const attrs = await q(`SELECT rolname, rolsuper, rolcreaterole, rolcreatedb, rol
 for (const a of attrs) for (const [k, n] of [['rolsuper', 'SUPERUSER'], ['rolcreaterole', 'CREATEROLE'], ['rolcreatedb', 'CREATEDB'], ['rolbypassrls', 'BYPASSRLS']]) if (a[k]) flags.push(`role attribute: ${a.rolname} has ${n}`);
 await c.end();
 
-/** Flags a person has read against the migrations and judged INTENDED — each with its reason. Anything else fails. */
+/**
+ * Flags a person has read against the migrations and judged INTENDED — each the EXACT flag text, with its
+ * reason. Anything else fails. L69b (security review, 30 Sep): exact equality, never a pattern — the first
+ * version used patterns (SELECT(.*), any definer function in a schema) that would have silently accepted the
+ * monitor reading content or identity columns, a full-table audit-log read, or a new definer function open
+ * to everyone. Adding or widening a grant now means editing this list, in review, with a reason.
+ */
+const MON = roles.find((r) => r.schema === 'monitor')?.user ?? '(no monitor login configured)';
 const EXPECTED = [
-  [/^cross-store: \S+ \(monitor\) has SELECT\(.*\) on clinical\.(crisis_tickets|ticket_events)$/, 'Block M5 (0011_monitor.sql): the monitor reads ticket status/timing columns only — no content, no identity; monitor-boundary + store-isolation prove the rest is refused'],
-  [/^cross-store: \S+ \(monitor\) has (SELECT|SELECT\(.*\)) on (operational\.on_call|audit\.log)$/, 'Block M5: roster counts and audit timing for detectors; column grants exclude identity and meta (see matrix)'],
-  [/^cross-store: \S+ \(monitor\) has SELECT\(at,event,props\) on analytics\.events$/, 'Block M5 (0011_monitor.sql:42): the net-health detector counts service-worker beacons by device class (monitor-core.js:106); the only writer is the content-free beacon (api/telemetry/net), de-identified at capture'],
-  [/^security definer: (audit|monitor)\./, 'Metadata-only views/functions owned by the owner so the monitor can read a count or a chain verdict without reading rows (0011_monitor.sql); listed with who can execute them']
+  [`cross-store: ${MON} (monitor) has SELECT(created_at,severity_tier,status,claimed_at,timeout_at) on clinical.crisis_tickets`, 'Block M5 (0011_monitor.sql): ticket status and timing columns only — never content_enc, raised_by or claimed_by'],
+  [`cross-store: ${MON} (monitor) has SELECT(ticket_id,at,kind) on clinical.ticket_events`, 'Block M5 (0011_monitor.sql): event kind and time for the fallback detector — never meta'],
+  [`cross-store: ${MON} (monitor) has SELECT(is_backup,active) on operational.on_call`, 'Block M5: roster counts for roster_empty — never who is on call'],
+  [`cross-store: ${MON} (monitor) has SELECT(at,event,props) on analytics.events`, 'Block M5 (0011_monitor.sql:42): the net-health detector counts service-worker beacons by device class (monitor-core.js:106); the only writer is the content-free beacon (api/telemetry/net), de-identified at capture'],
+  [`security definer: monitor.audit_chain_broken_at() runs as ${decodeURIComponent(new URL(OWNER).username)}; executable by ${MON}`, 'Block M5 (0011_monitor.sql): gives the monitor the chain verdict (the first broken id) without reading audit rows; executable by the monitor login ONLY']
 ];
-const judged = flags.map((f) => ({ f, why: EXPECTED.find(([re]) => re.test(f))?.[1] ?? null }));
+const judged = flags.map((f) => ({ f, why: EXPECTED.find(([exact]) => exact === f)?.[1] ?? null }));
 const unexpected = judged.filter((j) => !j.why);
 
 const byUser = roles.map(({ user, schema }) => {

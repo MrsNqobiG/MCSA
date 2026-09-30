@@ -7,13 +7,13 @@
 - cross-store: mcsa_mon (monitor) has SELECT(at,event,props) on analytics.events  
   *Expected:* Block M5 (0011_monitor.sql:42): the net-health detector counts service-worker beacons by device class (monitor-core.js:106); the only writer is the content-free beacon (api/telemetry/net), de-identified at capture
 - cross-store: mcsa_mon (monitor) has SELECT(created_at,severity_tier,status,claimed_at,timeout_at) on clinical.crisis_tickets  
-  *Expected:* Block M5 (0011_monitor.sql): the monitor reads ticket status/timing columns only — no content, no identity; monitor-boundary + store-isolation prove the rest is refused
+  *Expected:* Block M5 (0011_monitor.sql): ticket status and timing columns only — never content_enc, raised_by or claimed_by
 - cross-store: mcsa_mon (monitor) has SELECT(ticket_id,at,kind) on clinical.ticket_events  
-  *Expected:* Block M5 (0011_monitor.sql): the monitor reads ticket status/timing columns only — no content, no identity; monitor-boundary + store-isolation prove the rest is refused
+  *Expected:* Block M5 (0011_monitor.sql): event kind and time for the fallback detector — never meta
 - cross-store: mcsa_mon (monitor) has SELECT(is_backup,active) on operational.on_call  
-  *Expected:* Block M5: roster counts and audit timing for detectors; column grants exclude identity and meta (see matrix)
+  *Expected:* Block M5: roster counts for roster_empty — never who is on call
 - security definer: monitor.audit_chain_broken_at() runs as mcsa_owner; executable by mcsa_mon  
-  *Expected:* Metadata-only views/functions owned by the owner so the monitor can read a count or a chain verdict without reading rows (0011_monitor.sql); listed with who can execute them
+  *Expected:* Block M5 (0011_monitor.sql): gives the monitor the chain verdict (the first broken id) without reading audit rows; executable by the monitor login ONLY
 
 ## Matrix
 

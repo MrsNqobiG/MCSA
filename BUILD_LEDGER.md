@@ -890,3 +890,19 @@ Safety: it refuses to run on uncommitted target files, restores on exit or inter
 **MUTATION:** `GRANT SELECT ON clinical.checkins TO mcsa_op_role` → FAIL ("cross-store: mcsa_op … on clinical.checkins"). Revoked → PASS.
 **LIMIT:** this is the database half. The application half (which route requires which role) remains `scripts/audit/staff-authz.mjs` and `tests/tier1/staff-authz.test.ts`, plus the A1–A3 mutants in L68.
 GUARD: `scripts/audit/db-grants.mjs`
+
+## L69b · db-grants' expected list was too loose; now exact — 30 Sep 2026 (branch `build/st5`)
+
+**FOUND BY:** the automatic security review of commit 3b70bdd. It reported three "allowlist-semantic-escape" findings in `scripts/audit/db-grants.mjs`.
+**DEFECT (mine):** L69's expected list used patterns that were broader than what they excused:
+- `SELECT\(.*\)` on the ticket tables would have accepted the monitor reading `content_enc`, `raised_by` or `claimed_by`;
+- `(SELECT|SELECT\(.*\)) on … audit\.log` would have accepted a full-table read of the audit log, including actors and meta;
+- `security definer: (audit|monitor)\.` would have accepted any new definer function, even one executable by PUBLIC.
+
+A guard with a hole that shape is worse than none, because it reports green.
+**FIX:** every expected entry is now the **exact** flag text, compared for equality, never a pattern. The entries name the exact columns, the one function and its one permitted caller (the monitor login, read from the environment). The audit-log alternative was removed, because no such grant exists.
+**PROOF** (local database, each grant reverted after):
+- `GRANT SELECT (content_enc) ON clinical.crisis_tickets TO mcsa_mon_role` → **FAIL** (the old patterns passed it);
+- `GRANT EXECUTE ON FUNCTION monitor.audit_chain_broken_at() TO PUBLIC` → **FAIL** (the old patterns passed it);
+- restored → PASS: 5 flags, 0 unexpected.
+GUARD: `scripts/audit/db-grants.mjs`

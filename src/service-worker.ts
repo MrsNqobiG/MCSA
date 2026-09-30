@@ -1,6 +1,8 @@
 /// <reference types="@sveltejs/kit" />
 /// <reference lib="webworker" />
 import { build, files, version } from '$service-worker';
+import { crisisLines } from '$lib/generated/crisis-lines';
+import { offlineFallbackText } from '$lib/offline-fallback';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -73,9 +75,9 @@ self.addEventListener('fetch', (event) => {
         }
         const fresh = await refresh;
         if (fresh) return fresh;
-        return new Response('Offline and the help card is not cached yet. Dial 10111 in an emergency.', {
+        return new Response(offlineFallbackText(crisisLines), {
           status: 503,
-          headers: { 'content-type': 'text/plain' }
+          headers: { 'content-type': 'text/plain; charset=utf-8' }
         });
       })()
     );

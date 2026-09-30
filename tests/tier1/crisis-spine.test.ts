@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import monitorCfg from '../../config/monitor.v0.json';
 // @ts-expect-error plain JS core
 import { runDetectors } from '../../src/lib/server/monitor-core.js';
@@ -10,7 +14,7 @@ import { runDetectors } from '../../src/lib/server/monitor-core.js';
  * against a REAL database. Skips loudly when the DB is not configured — a skip
  * is not a pass and the milestone does not close on it.
  */
-const HAVE_DB = Boolean(process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.PG_URL_OWNER);
+const HAVE_DB = Boolean(process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.PG_URL_OWNER && process.env.PG_URL_OPERATIONAL);
 const HAVE_KEY = /^[0-9a-f]{64}$/i.test(process.env.CLINICAL_FIELD_KEY ?? '');
 
 if (!HAVE_DB || !HAVE_KEY) {
@@ -18,16 +22,30 @@ if (!HAVE_DB || !HAVE_KEY) {
   console.error('TIER-1 SKIPPED: database/key not configured. M1 is NOT closable until these run green.');
 }
 
+const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src');
+const LEXICON_JS = path.join(SRC, 'lib', 'lexicon.js').replace(/\\/g, '/');
+
 describe.skipIf(!HAVE_DB || !HAVE_KEY)('crisis spine (Tier 1)', () => {
   let triage: typeof import('../../src/lib/server/triage');
   let crypto: typeof import('../../src/lib/server/crypto');
+  let posts: typeof import('../../src/lib/server/posts');
+  let identity: typeof import('../../src/lib/server/identity');
   let clinical: pg.Pool;
   let audit: pg.Pool;
   let owner: pg.Client;
 
+  const signUpWith = async (consents: boolean[]) => {
+    const res = await identity.signUp({ handle: 'C_' + randomBytes(5).toString('hex'), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents });
+    if (!res.ok) throw new Error('signup failed');
+    return res.accountId;
+  };
+
   beforeAll(async () => {
     triage = await import('../../src/lib/server/triage');
     crypto = await import('../../src/lib/server/crypto');
+    posts = await import('../../src/lib/server/posts');
+    identity = await import('../../src/lib/server/identity');
+    await posts.ensureRooms();
     clinical = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
     audit = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT });
     owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
@@ -39,11 +57,51 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('crisis spine (Tier 1)', () => {
     };
   });
 
-  it('lexicon pre-sorts distress text without blocking anything', () => {
-    const hit = triage.presort("I'm just tired of everything, can't do this");
-    expect(hit.match).toBe(true);
-    expect(hit.matched.length).toBeGreaterThan(0);
-    expect(triage.presort('braai on saturday, majita').match).toBe(false);
+  // L58 (F-001, operator audit plan v3): this test used to call triage.presort — a second, older matcher
+  // that no post ever went through. It now drives the ONE pre-sort the posting path uses (lexicon.js via
+  // posts.presort), end to end into the human distress queue, and a static guard keeps a second copy out.
+  it('the posting pre-sort (lexicon.js) flags distress text and ignores ordinary talk', () => {
+    expect(posts.presort("I'm just tired of everything, can't do this").categories).toContain('distress');
+    expect(posts.presort('braai on saturday, majita').categories).toEqual([]);
+  });
+
+  it('a distress post with crisis-features consent → published, ONE distress review item, help offered', async () => {
+    const acct = await signUpWith([true, true, false, false]);
+    const res = await posts.createPost({ accountId: acct, roomId: 'father', body: "I'm just tired of everything, can't do this" });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.offeredHelp).toBe(true);
+    const items = (await clinical.query('SELECT queue, categories, status FROM clinical.review_items WHERE post_ref = $1', [res.postId])).rows;
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ queue: 'distress', status: 'open' });
+    expect(items[0].categories).toContain('distress');
+  });
+
+  it('the same post WITHOUT crisis-features consent → published, no review item (the consent gate, posts.ts)', async () => {
+    // pins today's behaviour; whether it is intended is an open clinician + lawyer question (moderator spec, F-008 note)
+    const acct = await signUpWith([true, false, false, false]);
+    const res = await posts.createPost({ accountId: acct, roomId: 'father', body: "I'm just tired of everything, can't do this" });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.offeredHelp).toBe(false);
+    expect((await clinical.query('SELECT 1 FROM clinical.review_items WHERE post_ref = $1', [res.postId])).rows).toHaveLength(0);
+  });
+
+  it('GUARD: exactly one pre-sort — no file in src other than lexicon.js matches against the lexicon categories', () => {
+    expect('presort' in triage).toBe(false);
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (/\.(ts|js|svelte)$/.test(e.name) && p.replace(/\\/g, '/') !== LEXICON_JS) {
+          const src = fs.readFileSync(p, 'utf8');
+          if (/categories\.(distress|gbv_\w+)\b|categories\[['"](distress|gbv_)/.test(src)) offenders.push(p);
+        }
+      }
+    };
+    walk(SRC);
+    expect(offenders).toEqual([]);
   });
 
   it('field encryption round-trips and never stores plaintext', async () => {

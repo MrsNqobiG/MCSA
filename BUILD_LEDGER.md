@@ -650,3 +650,23 @@ A with-ceiling miss fails the CI step. Baselines are reset between the two runs;
 
 **NOT CHANGED:** no app code, no config, and no test. Recorded in the honesty report §8 item 12.
 **AUDITS:** `node scripts/audit/run-all.mjs`: 15 PASS, including ratchet and secret-scan. store-isolation was SKIPPED (no database variables in this shell); it is unaffected by a docs-only change and ran green on 29 Sep (L55).
+
+## L58 · F-001: the Tier-1 crisis-spine test now tests the pre-sort posts actually use; the dead second matcher is removed — 30 Sep 2026 (branch `build/st5`)
+
+**SOURCE:** operator audit plan v3, finding F-001 (`operator/AUDIT_PLAN_v3.md`). It was re-checked in code before any change.
+**DEFECT:** `tests/tier1/crisis-spine.test.ts` checked pre-sorting through `triage.presort`, a second, older matcher in `src/lib/server/triage.ts` that only read the English distress list. No post, tool or route ever called it. Every real path uses `presortWith` in `src/lib/lexicon.js`: posts via `posts.ts`, the composer card via `wire.js`, and the red-team tool. So the Tier-1 suite protected dead code, and a break in the real pre-sort would not have failed the crisis-spine test. The GBV suite already drove `posts.presort` for the GBV categories, but nothing drove the **distress** category through it.
+**TEST FIRST (RED):** the pre-sort test was rewritten, and three tests were added in the same file:
+- the real `posts.presort` flags distress text and ignores ordinary talk;
+- **end to end**: a man with crisis-features consent posts distress text → the post is published, exactly one open `distress` review item exists, and help is offered;
+- the same post without that consent → published, with no review item. This pins today's consent gate at `posts.ts:118`; whether that gate is intended is an open clinician and lawyer question, noted in the moderator spec;
+- a static guard: `triage` exports no `presort`, and no file in `src` other than `lexicon.js` matches against the lexicon's categories.
+
+RED run: 8 passed, and the guard failed as expected.
+**BUILD:** removed `presort` and its lexicon import from `src/lib/server/triage.ts`. Its header comment now points to `lexicon.js`. GREEN: 9/9.
+**MUTATION CHECK (the plan's U31 idea, by hand):**
+1. `presortWith` made to return nothing → **2 tests failed**: the pre-sort test and the end-to-end test. The file was restored with `git checkout` and compared byte for byte.
+2. A throwaway `src/lib/zz-mutant.ts` reading `c.categories.distress.en` → **the guard failed**. The file was then deleted.
+**FULL LOCAL RUN** (fresh PostgreSQL 16.15, synthetic CI credentials): Tier-1 + unit **117/117** in 29 files (was 114), and all **16 audits PASS**, including store-isolation.
+**TYPE CHECK:** `svelte-check` reports 0 errors in `triage.ts`. The repo declares no `@types/node` or `@types/pg`, so every test and tool file carries the same environment-level errors before and after this change. That gap is recorded here and not fixed in this loop.
+**NOT BUILT (proposal, STOP):** F-008. A distress review has no outcome today. The proposal is `docs/proposals/distress-review-outcomes.md`.
+GUARD: `tests/tier1/crisis-spine.test.ts`

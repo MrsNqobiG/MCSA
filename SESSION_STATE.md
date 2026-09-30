@@ -3,6 +3,11 @@
 ## What works (with evidence)
 
 - **30 Sep:** the benchmark register v1.1 is filed (`operator/BENCHMARKS_v1.1.md`), and the gap report is written (`docs/benchmarks/gap-report.md`). It found four gaps no record mentioned (G1–G4, honesty report §8 item 12); none is fixed yet. **Operator decision:** push `build/st5` once after the Actions minutes reset on 1 Oct, and merge to `main` only if every job is green.
+- **30 Sep (later):**
+  - The operator's audit plan v3 and the moderator, grootman and professional spec skeletons are filed in `operator/` (`AUDIT_PLAN_v3.md`, `SPEC_*_v1.md`).
+  - **F-001 fixed** (L58): the crisis-spine test now covers the real pre-sort; local Tier-1 117/117 and 16/16 audits.
+  - **F-008 proposed**, not built: `docs/proposals/distress-review-outcomes.md`, a STOP.
+  - **Operator decision:** the AI units (P8a, P15, M10, G12, C8) are design-only until a written §12.5 addendum amends the no-model rule.
 - **BRANCH `build/st5` (25 Sep, local only — not pushed):** ST5 claim leases (L53), ST3 signed-rules gate (L54), typed; unit 30/30, all audits pass, dev server starts in demo mode. **Verified locally on 29 Sep** (PostgreSQL 16.15 installed by the operator; synthetic CI credentials): Tier-1 + unit 114/114, 16/16 audits incl. store-isolation, e2e 93/93 on the production build (L55–L56). Not run in GitHub CI — September minutes spent (3 935). Local runners: scratchpad `local-tier1.sh` and `local-e2e.sh` (PROD=1 for the production build). Proposal waiting: `docs/proposals/staff-trust-screens.md` (STOP, addendum rule 5). Merge to `main` on the operator's word.
 
 - **BRANCH `build/25sep` (23 Sep, L38–L42):** AD2 priority load-shedding (fixed order, measured trigger, help path never shed); **M3 experts REAL** — pending-expert authorisation defect fixed (L39), E1→E2→E3 with real uploads and human verification on `/verify` (L40), MFA on privileged roles with `otplib` (L41), A22–A24 bookings + E4 on-call (L42); notifications A26 + learn progress (L43); the majita rally A12 (L44); DMs A19–A21 with the MDR safety design (L45); staff-trust docs SC0/SC1/ST7 (STOPs). **CI has published no result since the run for `5bed8ca` (03:11 SAST) despite seven pushes — see "Waiting on the operator".**
@@ -99,4 +104,4 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 
 ## Ledger position
 
-`BUILD_LEDGER.md` through **L57** (L53–L57 on `build/st5`, not yet pushed). L52 and earlier: every CI placeholder is filled.
+`BUILD_LEDGER.md` through **L58** (L53–L58 on `build/st5`, not yet pushed). L52 and earlier: every CI placeholder is filled.

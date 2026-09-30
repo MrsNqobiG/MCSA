@@ -1,4 +1,3 @@
-import lexiconCfg from '../../../config/lexicon.v1.json';
 import triageCfg from '../../../config/triage.v0.json';
 import { getPool } from './db';
 import { encryptField } from './crypto';
@@ -10,13 +9,11 @@ import { log } from './log';
  * it never blocks a post and never makes the safety decision; every ticket lands in
  * front of humans (on-call experts / the queue). All thresholds come from
  * config/*.v0.json, which is ⟦CLINICIAN-UNSIGNED⟧ and says so.
+ *
+ * The pre-sort itself lives in ONE place, src/lib/lexicon.js (used by posts.ts, the composer card and
+ * the red-team tool). L58: an older second matcher here, which no post ever went through, was removed;
+ * tests/tier1/crisis-spine.test.ts now fails if a second copy appears anywhere in src.
  */
-
-export function presort(text: string): { match: boolean; matched: string[] } {
-  const lower = text.toLowerCase();
-  const matched = lexiconCfg.categories.distress.en.filter((p) => lower.includes(p.toLowerCase()));
-  return { match: matched.length > 0, matched };
-}
 
 export type TicketSource = 'composer' | 'checkin' | 'help' | 'dm' | 'manual';
 

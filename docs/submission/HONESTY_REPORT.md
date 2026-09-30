@@ -90,6 +90,8 @@ The build carries `Dockerfile`, `fly.toml` (region `jnb`, a mounted volume for t
     - **G2:** the axe sweep never checks tap-target size. axe's `target-size` rule is off by default and the sweep runs the defaults, so WCAG 2.2 SC 2.5.8 is unchecked; generated screens keep 44 px controls.
     - **G3:** the manifest has no icons, so the app cannot be installed as a PWA.
     - **G4:** the service worker's last-resort text types the Police number instead of importing it.
+    - **F-001 (from the operator's audit plan v3; found and fixed 30 Sep, L58):** the Tier-1 crisis-spine test checked a second, unused pre-sort function, not the one posts go through. It now drives the real one end to end into the distress queue, and a guard fails on any second copy. A mutation check showed the new tests fail when the real pre-sort breaks.
+    - **F-008 (from the moderator spec; open):** a distress review has no outcome. The only action is "Mark reviewed", and the page's claim that the moderator "offers help" is untrue: no such action exists. The fix is proposed (`docs/proposals/distress-review-outcomes.md`), not built.
 
 ## 9. Algorithms (operator showcase addendum v2.3) — what each does, what it measurably achieved, what it touched
 

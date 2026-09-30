@@ -9,6 +9,7 @@
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed } from './mockup-runtime/wire.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
+  import { enqueue, flush, wipe as wipeQueue } from './offline-queue.js';
 
   let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered' } = $props();
 
@@ -67,6 +68,55 @@
     } finally {
       clearTimeout(t);
     }
+  }
+
+  // G1 (gap report, 30 Sep; approved device-storage policy, Gate 0.5): consent changes and
+  // check-ins that cannot reach the server are kept on the phone, encrypted, not dropped. The
+  // lines are ⟦COPY-UNREVIEWED⟧. Never used for the crisis path (offline-queue.js QUEUEABLE).
+  const QUEUED_LINE = 'Saved on this phone, not sent yet — no connection. It goes through next time you open the app with signal.';
+  const NOT_SAVED_LINE = 'Not sent — no connection, and this phone would not let us save it. Try again when you have signal.';
+  let queuedNotice = $state('');
+
+  /** POST with the same 12 s timeout; on no signal, a timeout or a server error, queue it */
+  async function saveOrQueue(path, body) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
+      if (res.status >= 500) throw new Error('server');
+      return await res.json().catch(() => null);
+    } catch {
+      try { await enqueue(path, body); queuedNotice = QUEUED_LINE; } catch { queuedNotice = NOT_SAVED_LINE; }
+      return null;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  /** @returns {Promise<'sent' | 'retry'>} answered (accepted or definitively refused) vs try later */
+  async function sendQueued(path, body) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
+      return res.status >= 500 || res.status === 401 ? 'retry' : 'sent';
+    } catch {
+      return 'retry';
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  let flushing = false;
+  async function flushQueue() {
+    if (!signedIn || flushing) return { sent: 0, left: 0 };
+    flushing = true;
+    try {
+      const r = await flush(sendQueued);
+      if (r.sent && !r.left && queuedNotice === QUEUED_LINE) queuedNotice = '';
+      return r;
+    } catch { return { sent: 0, left: 0 }; }
+    finally { flushing = false; }
   }
 
   const logic = wire(new Component({ startScreen, startOverlay, boardMode: true, dmUnlocked, rallyTiming }), {
@@ -129,8 +179,9 @@
     // the post appears in the feed at once (the mock-up's own behaviour); saving is best-effort
     // and never blocks or delays what he sees
     savePost: (post) => { api('/api/posts', post).catch(() => {}); },
-    saveConsent: (purpose, granted) => { api('/api/consent', { purpose, granted }).catch(() => {}); },
-    saveCheckin: (moodId) => { api('/api/checkin', { moodId }).catch(() => {}); },
+    // G1: no signal → kept on this phone, encrypted, and sent when the app next opens online
+    saveConsent: (purpose, granted) => { saveOrQueue('/api/consent', { purpose, granted }); },
+    saveCheckin: (moodId) => { saveOrQueue('/api/checkin', { moodId }); },
     downloadData: () => {
       if (!signedIn) { del = 'signin'; return; }
       window.location.href = '/api/me/export'; // Content-Disposition: attachment — the page stays put
@@ -164,6 +215,7 @@
   // the crisis card + app shell (they hold no personal data); account deletion wipes the lot.
   async function wipeDevice({ keepCrisisCard }) {
     try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage may be blocked */ }
+    await wipeQueue(); // G1: unsent consent changes and check-ins, and their key, go too
     if (keepCrisisCard || !('caches' in window)) return;
     for (const k of await caches.keys()) await caches.delete(k);
     for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
@@ -235,9 +287,13 @@
   onMount(() => {
     // A22: verified experts are public information (handle, profession, languages) — loaded for everyone
     api('/api/experts').then((r) => { if (r?.ok) logic.setState({ x_experts: r.experts ?? [] }); }).catch(() => {});
-    api('/api/me').then((me) => {
+    api('/api/me').then(async (me) => {
       signedIn = Boolean(me?.signedIn);
       if (!signedIn) return;
+      // G1: what waited on this phone goes first, so the switches below show the server's truth
+      // AFTER his offline changes landed (not before, which would flip them back)
+      if ((await flushQueue()).sent) me = (await api('/api/me').catch(() => null)) ?? me;
+      window.addEventListener('online', () => { flushQueue(); }); // the browser's own event; no polling
       myHandle = me.handle ?? '';
       logic.setState({
         x_myRooms: me.rooms ?? [],
@@ -323,6 +379,14 @@
   {/if}
 
   <Phone {v} />
+
+  {#if queuedNotice}
+    <!-- G1: he always knows whether what he just chose reached us -->
+    <div class="panel" data-host-screen="queued">
+      <div class="head" role="status"><h1>No connection</h1><p>{queuedNotice}</p></div>
+      <div class="foot"><button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button></div>
+    </div>
+  {/if}
 
   {#if bookNotice}
     <!-- M3.6: the design ends A24 without a confirmation; this is the one line he gets -->

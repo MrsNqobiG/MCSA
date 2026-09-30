@@ -1,0 +1,110 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/**
+ * G1 (gap report, 30 Sep; the approved device-storage policy, Gate 0.5) — the phone half of the
+ * offline queue, driven through the mock-up's own controls:
+ *  - a consent switch or a check-in with no signal is KEPT, encrypted, and he is told it was not
+ *    sent (never shown as sent);
+ *  - the next app open with signal sends it, and the server then holds it;
+ *  - what sits on the phone is ciphertext (the purpose / mood never readable in storage);
+ *  - log-out wipes the queue and its key.
+ * The server half is tests/tier1/offline-queue.test.ts. Needs a database: skips loudly elsewhere.
+ */
+const call = (page: Page, path: string, body?: unknown) =>
+  page.evaluate(async ([p, b]) => {
+    const res = await fetch(p as string, b === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+    return { status: res.status, json: await res.json().catch(() => null) };
+  }, [path, body] as const);
+
+async function join(page: Page) {
+  const health = await (await page.request.get('/api/health')).json();
+  test.skip(!health.accounts, 'NO DATABASE — this test DID NOT RUN');
+  await page.goto('/');
+  const handle = 'oq_' + Math.random().toString(36).slice(2, 10);
+  const su = await call(page, '/api/auth/signup', { handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
+  expect(su.status).toBe(200);
+}
+
+/** the server's view, asked from outside the (possibly offline) browser, with his session cookie */
+const server = async (page: Page, path: string) => (await page.request.get(path)).json();
+
+async function open(page: Page, query: string) {
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/' + query)]);
+  await page.waitForTimeout(300);
+}
+
+/** what the queue holds, read without creating the database if it is absent */
+const queue = (page: Page) =>
+  page.evaluate(async () => {
+    const dbs = (await indexedDB.databases?.()) ?? [];
+    if (!dbs.some((d) => d.name === 'mcsa-queue')) return { exists: false, n: 0, bytes: '' };
+    return await new Promise<{ exists: boolean; n: number; bytes: string }>((resolve) => {
+      const r = indexedDB.open('mcsa-queue');
+      r.onsuccess = () => {
+        const db = r.result;
+        if (!db.objectStoreNames.contains('items')) { db.close(); resolve({ exists: true, n: 0, bytes: '' }); return; }
+        const g = db.transaction('items').objectStore('items').getAll();
+        g.onsuccess = () => {
+          const items = g.result as { ct: Uint8Array }[];
+          resolve({ exists: true, n: items.length, bytes: items.map((i) => Array.from(i.ct, (c) => String.fromCharCode(c)).join('')).join('|') });
+          db.close();
+        };
+      };
+    });
+  });
+
+test('consent switch with no signal: kept encrypted on the phone, he is told, and it lands on the next open', async ({ page, context }) => {
+  await join(page);
+  await open(page, '?screen=privacy');
+  const switches = page.locator('[data-action="c.toggle"]');
+  await expect(switches).toHaveCount(4);
+
+  await context.setOffline(true);
+  await switches.nth(2).click(); // Research: off → on, with no connection
+  const panel = page.locator('[data-host-screen="queued"]');
+  await expect(panel).toContainText('Saved on this phone, not sent yet');
+  const q = await queue(page);
+  expect(q.n).toBe(1);
+  expect(q.bytes).not.toMatch(/research|consent|purpose|granted/); // ciphertext only
+
+  expect((await server(page, '/api/consent')).consents.research).toBe(false); // not sent — and not pretended
+  await context.setOffline(false);
+  await open(page, '?screen=privacy'); // the next open with signal (the online event may beat it; either path sends it)
+  await expect.poll(async () => (await call(page, '/api/consent')).json.consents.research).toBe(true);
+  expect((await queue(page)).n).toBe(0);
+  await expect(page.locator('[data-host-screen="queued"]')).toHaveCount(0);
+});
+
+test('check-in with no signal: kept, never shown as sent, and sent when signal returns (the online event, no reload)', async ({ page, context }) => {
+  await join(page);
+  await open(page, '?screen=home&overlay=checkin');
+  await expect(page.locator('[data-screen-label="A9 Daily check-in"]')).toBeVisible();
+  await context.setOffline(true);
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // "Okay"
+  await expect(page.locator('[data-host-screen="queued"]')).toContainText('not sent yet');
+  const q = await queue(page);
+  expect(q.n).toBe(1);
+  expect(q.bytes).not.toMatch(/okay|moodId|checkin/);
+
+  expect((await server(page, '/api/me')).checkedInToday).toBe(false); // not sent — and not pretended
+  await context.setOffline(false); // no reload: the browser's own 'online' event sends it
+  await expect.poll(async () => (await call(page, '/api/me')).json.checkedInToday).toBe(true);
+  expect((await queue(page)).n).toBe(0);
+});
+
+test('log-out wipes the queue and its key (approved storage policy)', async ({ page }) => {
+  await join(page);
+  await open(page, '?screen=settings');
+  // the consent endpoint alone is unreachable: the write is queued, and every later flush retries
+  await page.route('**/api/consent', (route) => (route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.continue()));
+  await open(page, '?screen=privacy');
+  await page.locator('[data-action="c.toggle"]').nth(2).click();
+  await expect(page.locator('[data-host-screen="queued"]')).toBeVisible();
+  expect((await queue(page)).n).toBe(1);
+
+  await open(page, '?screen=settings'); // the flush on open retries, fails, keeps it
+  expect((await queue(page)).n).toBe(1);
+  await page.locator('[data-action="logOut"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  expect((await queue(page)).exists).toBe(false);
+});

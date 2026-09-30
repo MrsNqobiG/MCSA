@@ -31,6 +31,8 @@ export async function raiseTicket(opts: {
   source: TicketSource;
   hint?: string;
   text?: string;
+  /** extra routing facts for the human, kept in the clinical store's event (never the audit log) — e.g. G1's queuedSeconds */
+  meta?: { queuedSeconds?: number };
 }): Promise<{ ticketId: string; tier: number | null; broadcast: boolean }> {
   const clinical = getPool('clinical');
   const tier = defaultTier(opts.source, opts.hint);
@@ -47,7 +49,7 @@ export async function raiseTicket(opts: {
 
   await clinical.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'created', $2)`, [
     ticketId,
-    JSON.stringify({ source: opts.source, tier })
+    JSON.stringify({ source: opts.source, tier, ...(opts.meta ?? {}) })
   ]);
   // ids only: source + tier would let a reader of the audit log infer health state (e.g. a
   // 'checkin' ticket implies a heavy mood). The routing detail stays in the clinical store.

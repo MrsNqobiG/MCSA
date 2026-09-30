@@ -872,3 +872,21 @@ For each, it runs 10 Tier-1 files against the local database and restores the fi
 Safety: it refuses to run on uncommitted target files, restores on exit or interrupt, and requires a green baseline.
 **RESULT:** baseline green; **20 of 20 killed**; `git status` clean afterwards. Report: `docs/demo/mutation-report.md`.
 **LIMITS:** it proves these 20 faults are caught, not that the tests are complete. Browser-level guards are not mutated here: CSRF, headers, and the A7 consent read (pinned by `tests/e2e/crisis-ticket.spec.ts`). Nor are database-level guards: the audit chain and store isolation, which have their own tests and audits.
+
+## L69 · U4 database half: the live role × privilege matrix, now a standing audit — 30 Sep 2026 (branch `build/st5`)
+
+**SOURCE:** audit plan v3 U4. Permissions are read "from the live Postgres catalogue … including the monitor's column-level grants".
+**BUILD:** `scripts/audit/db-grants.mjs`, registered in `run-all` as the 18th audit. It needs `PG_URL_OWNER`; without it, it reports SKIP, never PASS.
+- It reads only, from the catalogue: effective privileges (inherited included) for all six store login roles, on every table and view in the six schemas, plus column grants.
+- It flags cross-store access, any write-type privilege on `audit.log`, TRUNCATE/REFERENCES/TRIGGER, PUBLIC grants, SECURITY DEFINER functions and who may run them, and dangerous role attributes.
+- Every flag must match an **expected** entry that carries its reason, or the audit fails.
+- It writes `docs/audit/U4-db-grants.md`.
+**RESULT:** 39 role×relation rows, 5 flags, all judged intended:
+- the monitor's column-only reads on `clinical.crisis_tickets`, `clinical.ticket_events`, `operational.on_call` and `analytics.events` (each cited to `0011_monitor.sql` and its detector);
+- `monitor.audit_chain_broken_at()` as a security-definer function, executable only by the monitor role.
+
+`mcsa_au` holds only SELECT and INSERT on `audit.log`. No app role has superuser, createrole, createdb or bypassrls. Nothing is granted to PUBLIC.
+**FIRST RUN:** 1 flag was not on my first expected list: the monitor's `SELECT(at,event,props)` on `analytics.events`. Read against the migration, it is intended (`0011_monitor.sql:42`, used at `monitor-core.js:106`), and it was added with that reason. The audit made me look rather than assume.
+**MUTATION:** `GRANT SELECT ON clinical.checkins TO mcsa_op_role` → FAIL ("cross-store: mcsa_op … on clinical.checkins"). Revoked → PASS.
+**LIMIT:** this is the database half. The application half (which route requires which role) remains `scripts/audit/staff-authz.mjs` and `tests/tier1/staff-authz.test.ts`, plus the A1–A3 mutants in L68.
+GUARD: `scripts/audit/db-grants.mjs`

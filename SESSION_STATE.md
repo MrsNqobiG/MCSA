@@ -8,7 +8,7 @@
   - Hard checks pass on Lighthouse 3G; `harsh` is skipped until sourced values exist.
   - The service worker's own requests are NOT throttled.
   - First report in the ledger and the CI output.
-  - F-009 (the crisis ticket has no retry) is open for the operator.
+  - F-009 (the crisis ticket has no retry) is open for the operator; brief written 1 Oct (`docs/proposals/crisis-ticket-retry.md`, a STOP).
 
 - **30 Sep:** the benchmark register v1.1 is filed (`operator/BENCHMARKS_v1.1.md`), and the gap report is written (`docs/benchmarks/gap-report.md`). It found four gaps no record mentioned (G1–G4, honesty report §8 item 12); none is fixed yet. **Operator decision:** push `build/st5` once after the Actions minutes reset on 1 Oct, and merge to `main` only if every job is green.
 - **30 Sep (later):**
@@ -107,13 +107,22 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 3. Avatar art at ~96 px WebP (landing now downloads ~1 MB of avatar PNGs on first visit) (~3–5 KB each) — the supplied PNGs total ~500 KB, too heavy for the landing on prepaid data; no image tooling in the approved deps.
 4. The three missing docs (§1a).
 
-## Next build work (operator order, 23 Sep: safety + evidence first, then screens)
+## Next build work (as of 1 Oct 2026; everything below waits on the operator unless marked)
 
-1. Read the CI run for `dbd8d7b`; fill the two ⟦…⟧ placeholders in L36/L37 and §9b from its logs; **merge `build/25sep` → `main` at that green checkpoint** (last merge 25 Sep 20:00 SAST).
-2. ~~Experts E1–E5 (M3)~~ — done 23 Sep (L39–L42) except the SC1 notice step (STOP), load ordering (ST7 STOP), E4 rally/sessions/stats and E5 (design demo).
-3. ~~M5 screens~~ — done 23 Sep (L43–L45): notifications, learn, rally, DMs with the MDR safety design; A25 is a proposal (docs/proposals/bigbro-mentorship.md, §12.6 STOP).
-4. Accessibility remainder: A5 image inventory, C2/C3, D2 field-keyed errors, D3 JS-required report, E8, G3, G4, G6, B1 settings inventory → approval.
-5. AD2 proposal; the external heartbeat check as an ops note; HO/E7 notes.
+1. **F-009 brief written, a STOP:** `docs/proposals/crisis-ticket-retry.md` (Option A, in-memory retry plus server idempotency, recommended; Option B, on-device queue, needs the operator and a clinician). It is built only after approval, test first.
+2. **AI eval:** `node tools/ai-eval.mjs --approved-spend` with the operator's own key. Before that, a moderator reviews the 44 expected answers.
+3. **Lawyer items in `config/ai-governance.v0.json`:** live AI stays refused until they are filled.
+4. **Other proposals awaiting approval:**
+   - F-008 (`distress-review-outcomes.md`);
+   - the staff-trust screens;
+   - bigbro (§12.6);
+   - G3 app name and icon (U26).
+5. **Operator facts:**
+   - backup host facts in `docs/runbooks/backup-restore.md`;
+   - the harsh network profile values;
+   - copy reviews (the queued line and the AI wording);
+   - a clinician confirming the late-check-in decision.
+6. **Accessibility remainder, from 23 Sep, each needing approval:** A5 image inventory, C2/C3, D2 field-keyed errors, D3 JS-required report, E8, G6, B1 settings inventory.
 
 ## Tooling notes for the next session
 

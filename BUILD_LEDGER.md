@@ -1102,3 +1102,16 @@ GUARD: `tests/unit/ai-gate.test.ts`
 - **L72–L73** `c2f8a3c`: run 36805895757 (SBOM CycloneDX 1.5, 36 components).
 - **L74** passkeys `2140a35`: run 36807803027 (e2e 107 passed, 4 skipped).
 - **L75** moderator AI `90ca044`: run 36810052283 (e2e 108 passed, 4 skipped; all 19 audits PASS, including `ai-boundary`; `db-grants` 42 rows, 5 flags, 0 unexpected).
+
+## L76 · F-009 brief: the "I'm not safe" ticket on a bad link — a proposal, nothing built — 1 Oct 2026 (branch `build/st5`)
+
+**WHY:** the ledger records (L71) that the F-009 fix touches the crisis path and "needs its own brief, written test first". This loop is that brief: `docs/proposals/crisis-ticket-retry.md`, a STOP for approval.
+- **Option A, recommended:** retry in memory only while the app is open (6 bounded attempts, consent re-read at each, stops on sign-out or wipe), plus server idempotency (`client_ref uuid UNIQUE`, `ON CONFLICT`) so retries never double-broadcast.
+- **Option B:** add the ticket to the encrypted on-device queue. It reverses the approved Gate 0.5 policy, so it needs the operator and a clinician.
+- **The brief lists:**
+  - the seven tests to write first;
+  - the clinician items (the status lines, and the late-ticket tier);
+  - what stays unsolved under A.
+
+**Code:** none. **Audits:** the ratchet and handover-drift are unaffected, since no new command is cited.
+**Also:** `SESSION_STATE.md`'s next-work list, stale since 23 Sep, is replaced with the current one, and the honesty report's F-009 line points to the brief.

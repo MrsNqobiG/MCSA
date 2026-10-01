@@ -959,3 +959,10 @@ Also recorded: CDP `packetLoss` is WebRTC-only, so web-traffic loss can't be emu
 **F-009 (open, for the operator; not fixed here):** the "I'm not safe" ticket is fire-and-forget with no retry or queue, so on a bad link it can be lost silently. The numbers still show, and nothing promises contact. Here, on 3G with no loss, it arrived. Under real loss it is untested, since it needs netem. Its fix touches the crisis path, so it needs its own brief, written test first.
 GUARD: `tests/e2e/slow-network.spec.ts`
 **LOCAL RUN:** e2e **104 passed, 4 skipped** (the 99 existing, plus 5 new; the 4 skips are the unsourced `harsh` profile). Tier-1 + unit 127/127. All 18 audits PASS, including `ci-pins` after the workflow edit.
+**CI RESULT (1 Oct):** run 36803667284 on `45d4804`: **every step success**. e2e 104 passed, 4 skipped (harsh). **Merged:** `main` fast-forwarded `cf0768a → 45d4804`.
+**CI's network report (Linux runner), lighthouse-3g:** it agrees with the laptop.
+- The service worker is **not throttled**: 3,003 ms direct against 20 ms worker-served.
+- `/help` cold: visible 215 ms, 2,019 B.
+- `/` first visit: visible 400 ms; settled **5,437 ms / 897,251 B**.
+- Home signed in: settled 1,054 ms, 4,445 B.
+- Numbers 4 ms after "I'm not safe"; the ticket arrived within 12 s.

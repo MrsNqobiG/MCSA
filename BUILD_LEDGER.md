@@ -966,3 +966,25 @@ GUARD: `tests/e2e/slow-network.spec.ts`
 - `/` first visit: visible 400 ms; settled **5,437 ms / 897,251 B**.
 - Home signed in: settled 1,054 ms, 4,445 B.
 - Numbers 4 ms after "I'm not safe"; the ticket arrived within 12 s.
+
+## L72 · Operator decisions, 1 Oct: late offline check-ins still escalate; AI allowed off the crisis path behind a legal gate; dependencies approved — 1 Oct 2026 (branch `build/st5`)
+
+**OPERATOR (1 Oct), quoted:**
+- "offline check-in that waited for hours should still ecalate";
+- "approve dependency addition";
+- "add AI without compromising irreproachable ethics and legality and accuracy standards".
+**RECORDED:** `operator/OPERATOR_AI_v1.md`. It holds the operator's words, the choices made on 1 Oct (the moderator assistant first, Claude behind a legal gate, staff-only passkeys) and the rules that stay binding: CLAUDE.md §2's crisis-path lock, Decision Record line 507, AI never on the distress queue, POPIA s71, legality before data, measured accuracy, labelled output.
+**LATE CHECK-INS:** the code already routes a late one as usual, with its age (L61), so there is no code change. The open item closes as an operator decision; the honesty report recommends a clinician's confirmation.
+**DEPENDENCIES** (approved with the 1 Oct plan, each pinned and audited when added):
+- `@simplewebauthn/server` and `@simplewebauthn/browser`, for staff passkeys;
+- `@anthropic-ai/sdk`, for the moderator assistant.
+
+The SBOM needs no dependency: npm's own `npm sbom`.
+**NOT YET CHANGED:** the honesty report's "no model reads user content" and the demo script's "there is no AI" are still true today. They change in the same commit that adds the AI, so the records never claim ahead of the code.
+
+## L73 · SBOM on every CI build — 1 Oct 2026 (branch `build/st5`)
+
+**SOURCE:** gap report §6 and the benchmark register (SBOM on every build).
+**BUILD:** a new CI step `sbom`, `npm sbom --sbom-format cyclonedx --omit dev`. It needs no extra tool. It is published as `sbom.cdx.json` with the run's results and is in SUMMARY and the gate. `scripts/audit/ci-pins.mjs` now also fails if the step disappears.
+**CHECKED LOCALLY:** CycloneDX **1.5** (what npm emits; the register names 1.7 as the newest), 36 runtime components.
+**LIMIT:** it lists what ships. It does not sign or attest anything; SLSA provenance is not built.

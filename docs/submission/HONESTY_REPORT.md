@@ -112,7 +112,7 @@ The build carries `Dockerfile`, `fly.toml` (region `jnb`, a mounted volume for t
       - Packet loss and a "harsh" profile are untested until sourced values exist.
     - **F-009 (open):** the "I'm not safe" ticket is sent once, with no retry. On a lossy link it can be lost silently; the numbers still show. The fix needs its own crisis-path brief.
     - **G3 held for the operator:** the installed app's name and icon are a shared-phone safety decision (audit plan U26), not a placeholder to pick. The manifest still has no icons, so the app is not installable.
-    - **Open for a clinician (L61):** should a check-in that waited offline for hours still escalate? Today it routes as usual and carries its age.
+    - **Decided by the operator, 1 Oct (L72):** a check-in that waited offline for hours **still escalates**, routed as usual and carrying its age to the human. A clinician's confirmation is still recommended.
     - **F-008 (from the moderator spec; open):** a distress review has no outcome. The only action is "Mark reviewed", and the page's claim that the moderator "offers help" is untrue: no such action exists. The fix is proposed (`docs/proposals/distress-review-outcomes.md`), not built.
 
 ## 9. Algorithms (operator showcase addendum v2.3) — what each does, what it measurably achieved, what it touched

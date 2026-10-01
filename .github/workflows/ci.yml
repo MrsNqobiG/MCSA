@@ -67,6 +67,11 @@ jobs:
         # L64: the dependencies that ship (runtime only). Fails at moderate or worse; lows are logged
         # and read by a person (the known one, cookie <0.7.0 via SvelteKit, is dev-side and recorded).
         run: npm audit --omit=dev --audit-level=moderate 2>&1 | tee "$RUNNER_TEMP/ci-out/01b-npm-audit.log"
+      - id: sbom
+        continue-on-error: true
+        # L73: a software bill of materials for what ships (runtime dependencies), every build — npm's own
+        # command (no extra tool). CycloneDX 1.5 is what npm emits; published with the run's results.
+        run: npm sbom --sbom-format cyclonedx --omit dev > "$RUNNER_TEMP/ci-out/sbom.cdx.json"
       - id: migrate
         continue-on-error: true
         run: npm run migrate 2>&1 | tee "$RUNNER_TEMP/ci-out/02-migrate.log"
@@ -138,6 +143,7 @@ jobs:
             echo "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             echo "install:   ${{ steps.install.outcome }}"
             echo "depaudit:  ${{ steps.depaudit.outcome }}"
+            echo "sbom:      ${{ steps.sbom.outcome }}"
             echo "migrate:   ${{ steps.migrate.outcome }}"
             echo "provision: ${{ steps.provision.outcome }}"
             echo "seed:      ${{ steps.seed.outcome }}"
@@ -161,6 +167,6 @@ jobs:
       - name: gate
         if: always()
         run: |
-          for o in "${{ steps.install.outcome }}" "${{ steps.depaudit.outcome }}" "${{ steps.migrate.outcome }}" "${{ steps.provision.outcome }}" "${{ steps.seed.outcome }}" "${{ steps.fault.outcome }}" "${{ steps.image.outcome }}" "${{ steps.build.outcome }}" "${{ steps.audits.outcome }}" "${{ steps.tier1.outcome }}" "${{ steps.e2e.outcome }}" "${{ steps.load.outcome }}" "${{ steps.gameday.outcome }}"; do
+          for o in "${{ steps.install.outcome }}" "${{ steps.depaudit.outcome }}" "${{ steps.sbom.outcome }}" "${{ steps.migrate.outcome }}" "${{ steps.provision.outcome }}" "${{ steps.seed.outcome }}" "${{ steps.fault.outcome }}" "${{ steps.image.outcome }}" "${{ steps.build.outcome }}" "${{ steps.audits.outcome }}" "${{ steps.tier1.outcome }}" "${{ steps.e2e.outcome }}" "${{ steps.load.outcome }}" "${{ steps.gameday.outcome }}"; do
             [ "$o" = "success" ] || { echo "a step did not succeed: $o"; exit 1; }
           done

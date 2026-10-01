@@ -120,4 +120,4 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 
 ## Ledger position
 
-`BUILD_LEDGER.md` through **L70** (L53–L70, merged to `main` on 1 Oct; formerly on `build/st5`, not yet pushed). L52 and earlier: every CI placeholder is filled.
+`BUILD_LEDGER.md` through **L70** (L53–L70 built on `build/st5`, merged to `main` on 1 Oct at `cf0768a`). L52 and earlier: every CI placeholder is filled.

@@ -289,6 +289,25 @@ for (const inp of INPUTS) {
   if (n === 0) fail('target seam: the post author-name button (p.openMember) was not found');
 }
 
+// TARGET SEAM (L70, 1 Oct) — the post's reaction row is one flex line: the emoji buttons (30×30),
+// "Sticker" and, on some posts, a nowrap "request a rally" button. At 320 px with wider font metrics
+// (CI's Linux Chromium) the line overflows and flex SHRINKS the emoji buttons below 24 px (SC 2.5.8;
+// found by CI run 36798815196, not reproducible on Windows). The row may now wrap, and an emoji button
+// may never shrink — at normal width nothing moves; on a narrow screen the labels take a second line.
+{
+  const needle = '<sc-for list="{{ emojis }}"';
+  const at = markup.indexOf(needle);
+  if (at < 0 || markup.indexOf(needle, at + 1) >= 0) fail('emoji row seam: expected exactly one emoji row');
+  const open = markup.lastIndexOf('<div style="', at);
+  if (open < 0 || /<\/div>/.test(markup.slice(open, at))) fail('emoji row seam: parent <div style> not found');
+  const btn = '<button style="width:30px;height:30px;';
+  const b = markup.indexOf(btn, at);
+  if (b < 0 || b - at > 200) fail('emoji row seam: emoji button not found right inside the row');
+  markup = markup.slice(0, b) + '<button style="flex-shrink:0;width:30px;height:30px;' + markup.slice(b + btn.length);
+  const ins = open + '<div style="'.length;
+  markup = markup.slice(0, ins) + 'flex-wrap:wrap;row-gap:6px;' + markup.slice(ins);
+}
+
 // LAYOUT SEAM — the landing is drawn for an 874 px-tall phone and cannot scroll, so on a short
 // phone (640 px is common on entry-level Androids) the language pills and the "no account
 // needed" line fall below the fold and are unreachable. The landing may scroll. Found 22 Sep.

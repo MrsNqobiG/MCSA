@@ -906,3 +906,18 @@ A guard with a hole that shape is worse than none, because it reports green.
 - `GRANT EXECUTE ON FUNCTION monitor.audit_chain_broken_at() TO PUBLIC` → **FAIL** (the old patterns passed it);
 - restored → PASS: 5 flags, 0 unexpected.
 GUARD: `scripts/audit/db-grants.mjs`
+
+## L70 · CI found what this laptop could not: the post reaction row squeezed its emoji buttons below 24 px — 1 Oct 2026 (branch `build/st5`)
+
+**FOUND BY:** GitHub CI run 36798815196, the first run of `build/st5` (41ec11f). Every step was green except e2e: 98 passed, 1 failed. **DEFECT:** `tests/e2e/a11y.spec.ts` found `target-size` (SC 2.5.8) failures on 3 nodes on `home` and the `checkin overlay`: `div:nth-child(3) > div:nth-child(4) > button[style-hover="background:#F0E8DE"]:nth-child(5)`. Those are the 30×30 emoji buttons in a post's reaction row.
+**NOT REPRODUCIBLE HERE.** Four attempts all stayed green on Windows Chromium:
+1. CI's exact seeds;
+2. wider text (WCAG letter and word spacing);
+3. 300 px and 280 px viewports;
+4. the full suite with 2 workers, as CI's default parallelism runs it.
+
+**FINDING (process):** my local runner seeded less than CI (no `seed-gbv-demo.mjs`). It now matches. That was not the cause here, but it was a real gap between local and CI.
+**CAUSE (reasoned, not observed):** a 30×30 button can only measure under 24 px if the browser shrinks it. In this row (`display:flex`, no wrap, buttons that may shrink, then "Sticker" and a nowrap "request a rally" button), flex shrinking on overflow is the one way that happens. CI's Linux font metrics and feed contents make the row overflow there; they never did here.
+**FIX:** a TARGET seam in `tools/convert-mockup.mjs`, failing the conversion unless exactly one emoji row is found. The row may wrap (`flex-wrap:wrap;row-gap:6px`) and each emoji button is `flex-shrink:0`, so it keeps its 30×30 box at any width, font or content. Regenerated: exactly 2 lines changed in `Phone.svelte`.
+**LOCAL:** e2e 99/99, Tier-1 + unit 127/127, all 18 audits PASS. **Only CI can show the fix works on Linux.** The next run is the proof, and its result is recorded below when it lands.
+GUARD: `tests/e2e/a11y.spec.ts`

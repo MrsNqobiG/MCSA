@@ -220,9 +220,9 @@
             <span style="font-size:13px;color:#6C513E;font-variant-numeric:tabular-nums">{p.solN}</span>
           </button><button data-action="p.report" onclick={p.report} style="height:32px;padding:0 10px;border-radius:8px;border:1px solid #DCC9B2;background:#fff;color:#6C513E;font-size:12px;font-weight:600;cursor:pointer;margin-left:auto;height:48px;min-height:48px">Report</button>
         </div>
-        <div style="display:flex;align-items:center;gap:4px;margin-top:10px">
+        <div style="flex-wrap:wrap;row-gap:6px;display:flex;align-items:center;gap:4px;margin-top:10px">
           {#each v.emojis as e}
-            <button style="width:30px;height:30px;border:0;border-radius:8px;background:transparent;font-size:16px;cursor:pointer;padding:0;opacity:.85" style-hover="background:#F0E8DE">{e}</button>
+            <button style="flex-shrink:0;width:30px;height:30px;border:0;border-radius:8px;background:transparent;font-size:16px;cursor:pointer;padding:0;opacity:.85" style-hover="background:#F0E8DE">{e}</button>
           {/each}
           <button data-action="p.sticker" onclick={p.sticker} style="margin-left:auto;height:30px;padding:0 10px;border-radius:8px;border:1px solid #DCC9B2;background:#fff;color:#6C513E;font-size:12px;font-weight:600;cursor:pointer">Sticker</button>
           {#if p.canRequest}<button data-action="p.requestRally" onclick={p.requestRally} style="height:30px;padding:0 10px;border-radius:8px;border:1px solid {p.reqBorder};background:{p.reqBg};color:{p.reqFg};font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">{p.reqLabel}</button>{/if}

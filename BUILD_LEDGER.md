@@ -923,3 +923,39 @@ GUARD: `scripts/audit/db-grants.mjs`
 GUARD: `tests/e2e/a11y.spec.ts`
 **CI RESULT (1 Oct):** run 36801515541 on `cf0768a`: **every step success**. e2e 99/99, with `home` and the `checkin overlay` clean, so the fix works on Linux. Tier-1, all 18 audits, load and game day all passed.
 **MERGED:** `main` fast-forwarded `e26f6ed → cf0768a` (the exact tested SHA) and pushed; tag `checkpoint-2026-10-01`. As the operator decided on 30 Sep: one push, merge only at a fully green run. It took two runs: the first found L70.
+
+## L71 · Slow- and bad-network tests (operator brief, 1 Oct): numbers first on 3G, through a dropped link; the first network report — 1 Oct 2026 (branch `build/st5`)
+
+**SOURCE:** the operator's brief "slow- and bad-network tests (low-data reality)", 1 Oct. Scope: one config file, one test file and one report; no production code, no new dependency.
+**FACTS RE-CHECKED against HEAD (the brief was written against 0b0dd837).** Accurate, with **two mismatches, reported**:
+1. `Network.emulateNetworkConditions` is **deprecated** in the installed protocol (Playwright 1.63, `protocol.d.ts:12677`). The test uses its named replacements, `Network.emulateNetworkConditionsByRule` and `Network.overrideNetworkState`, with the old call as a recorded fallback. The report shows the new pair ran.
+2. The F-009 line numbers moved: `wire.js:458`, now inside `whenSessionKnown` since L67; `MockupApp.svelte:203`; the 12 s abort at `:62`. The behaviour is unchanged: the ticket is still fire-and-forget.
+
+Also recorded: CDP `packetLoss` is WebRTC-only, so web-traffic loss can't be emulated in-browser (see `tools/netem.md`).
+**BUILT:**
+- `config/network-profiles.v0.json`, verbatim from the brief: `lighthouse-3g` sourced; `harsh` all `null` → NEEDS-SOURCE.
+- `tests/e2e/slow-network.spec.ts`, Chromium, serial, one CDP session per page so no other test is throttled. It reads numbers from `docs/extracted/crisis-lines.json` and never reuses `EXPECTED_TELS`. A profile with any null skips with "harsh profile NOT RUN — needs sourced values".
+- A CI line copying `test-results/network-report.json` into the published results, guarded.
+- `tools/netem.md`: documentation only, with the places it is unreliable (IPv6 filters, WSL2 kernel modules, loopback ≠ a mobile link, check the `dropped` counter).
+
+**SERVICE-WORKER ANSWER (measured, not assumed): NOT throttled.** Under a 3,000 ms probe, a request the page makes directly took **3,010 ms**; a navigation the worker serves network-first took **33 ms**. So the worker's own fetches (navigations it serves, its precache) run at full speed in these tests. Those timings are **optimistic** against a real slow link, as the report's caveats and the spec header say.
+**HARD CHECKS** (lighthouse-3g), all pass:
+- a cold `/help` shows all 6 lines as their links;
+- "I'm not safe right now" shows the numbers **7–15 ms** after the tap;
+- with the link dropped mid-request, the numbers stay, and no on-screen text claims help was sent. This is checked against English phrases only; the 4 other languages are **unchecked**.
+
+**FIRST REPORT** (this laptop, lighthouse-3g; no budgets, the operator sets them):
+
+| Page | Visible | Bytes to visible | Fully loaded and quiet | Bytes to fully loaded |
+|---|---|---|---|---|
+| `/help` cold | 311 ms | 2,019 B | 708 ms | 2,019 B |
+| `/` first visit | 375 ms | 6,689 B | **5,469 ms** | **896,563 B** |
+| `/?screen=home` signed in (shell from the worker) | 172 ms | 0 B | 1,057 ms | 2,535 B |
+
+- After "I'm not safe": the numbers took 7 ms, and the **Tier-1 ticket arrived within 12 s: yes**.
+- **Worth the operator's eye:** a first visit fetches about **0.9 MB** over the page's own requests, and takes 5.5 s on 3G before the app is usable. The service worker's precache comes on top and is not counted. The help card is 2 KB.
+
+**FLAKE GUARD:** the new spec × 5 = **25/25 passed** (20 harsh skips).
+**F-009 (open, for the operator; not fixed here):** the "I'm not safe" ticket is fire-and-forget with no retry or queue, so on a bad link it can be lost silently. The numbers still show, and nothing promises contact. Here, on 3G with no loss, it arrived. Under real loss it is untested, since it needs netem. Its fix touches the crisis path, so it needs its own brief, written test first.
+GUARD: `tests/e2e/slow-network.spec.ts`
+**LOCAL RUN:** e2e **104 passed, 4 skipped** (the 99 existing, plus 5 new; the 4 skips are the unsourced `harsh` profile). Tier-1 + unit 127/127. All 18 audits PASS, including `ci-pins` after the workflow edit.

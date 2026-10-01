@@ -3,7 +3,11 @@
 ## What works (with evidence)
 
 - **1 Oct 2026 — MERGED.** `main` = `cf0768a` (tag `checkpoint-2026-10-01`) = `build/st5` L53–L70. GitHub CI run 36801515541: every step green (install, depaudit, migrate, provision, seed, fault, image, build, 18 audits, Tier-1, e2e 99/99, load, game day). The first run (36798815196) failed one a11y check that only Linux fonts trigger; fixed in L70.
-- **Next (operator brief, 1 Oct):** the slow- and bad-network tests (Part B of the approved plan), in their own commits and CI run.
+- **1 Oct (L71): slow-network tests built.**
+  - Hard checks pass on Lighthouse 3G; `harsh` is skipped until sourced values exist.
+  - The service worker's own requests are NOT throttled.
+  - First report in the ledger and the CI output.
+  - F-009 (the crisis ticket has no retry) is open for the operator.
 
 - **30 Sep:** the benchmark register v1.1 is filed (`operator/BENCHMARKS_v1.1.md`), and the gap report is written (`docs/benchmarks/gap-report.md`). It found four gaps no record mentioned (G1–G4, honesty report §8 item 12); none is fixed yet. **Operator decision:** push `build/st5` once after the Actions minutes reset on 1 Oct, and merge to `main` only if every job is green.
 - **30 Sep (later):**
@@ -120,4 +124,4 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 
 ## Ledger position
 
-`BUILD_LEDGER.md` through **L70** (L53–L70 built on `build/st5`, merged to `main` on 1 Oct at `cf0768a`). L52 and earlier: every CI placeholder is filled.
+`BUILD_LEDGER.md` through **L71** (L53–L70 built on `build/st5`, merged to `main` on 1 Oct at `cf0768a`). L52 and earlier: every CI placeholder is filled.

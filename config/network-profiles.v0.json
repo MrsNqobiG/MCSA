@@ -1,0 +1,18 @@
+{
+  "version": "v0",
+  "note": "Network profiles for tests/e2e/slow-network.spec.ts (operator brief, 1 Oct 2026). A profile with any null value is NOT RUN — its tests skip with a visible message; values are never invented.",
+  "profiles": {
+    "lighthouse-3g": {
+      "latencyMs": 150,
+      "downloadBytesPerSec": 200000,
+      "uploadBytesPerSec": 93750,
+      "source": "Lighthouse docs/throttling.md (commit 265d956): 'Latency: 150ms, Throughput: 1.6Mbps down / 750 Kbps up. Packet loss: none.' 1.6 Mbps = 200,000 B/s; 750 kbps = 93,750 B/s"
+    },
+    "harsh": {
+      "latencyMs": null,
+      "downloadBytesPerSec": null,
+      "uploadBytesPerSec": null,
+      "status": "NEEDS-SOURCE: measured values from the M3 pilot phones, or a cited source, supplied by the operator"
+    }
+  }
+}

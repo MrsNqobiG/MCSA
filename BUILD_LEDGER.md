@@ -921,3 +921,5 @@ GUARD: `scripts/audit/db-grants.mjs`
 **FIX:** a TARGET seam in `tools/convert-mockup.mjs`, failing the conversion unless exactly one emoji row is found. The row may wrap (`flex-wrap:wrap;row-gap:6px`) and each emoji button is `flex-shrink:0`, so it keeps its 30×30 box at any width, font or content. Regenerated: exactly 2 lines changed in `Phone.svelte`.
 **LOCAL:** e2e 99/99, Tier-1 + unit 127/127, all 18 audits PASS. **Only CI can show the fix works on Linux.** The next run is the proof, and its result is recorded below when it lands.
 GUARD: `tests/e2e/a11y.spec.ts`
+**CI RESULT (1 Oct):** run 36801515541 on `cf0768a`: **every step success**. e2e 99/99, with `home` and the `checkin overlay` clean, so the fix works on Linux. Tier-1, all 18 audits, load and game day all passed.
+**MERGED:** `main` fast-forwarded `e26f6ed → cf0768a` (the exact tested SHA) and pushed; tag `checkpoint-2026-10-01`. As the operator decided on 30 Sep: one push, merge only at a fully green run. It took two runs: the first found L70.

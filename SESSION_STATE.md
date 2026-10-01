@@ -2,6 +2,9 @@
 
 ## What works (with evidence)
 
+- **1 Oct 2026 — MERGED.** `main` = `cf0768a` (tag `checkpoint-2026-10-01`) = `build/st5` L53–L70. GitHub CI run 36801515541: every step green (install, depaudit, migrate, provision, seed, fault, image, build, 18 audits, Tier-1, e2e 99/99, load, game day). The first run (36798815196) failed one a11y check that only Linux fonts trigger; fixed in L70.
+- **Next (operator brief, 1 Oct):** the slow- and bad-network tests (Part B of the approved plan), in their own commits and CI run.
+
 - **30 Sep:** the benchmark register v1.1 is filed (`operator/BENCHMARKS_v1.1.md`), and the gap report is written (`docs/benchmarks/gap-report.md`). It found four gaps no record mentioned (G1–G4, honesty report §8 item 12); none is fixed yet. **Operator decision:** push `build/st5` once after the Actions minutes reset on 1 Oct, and merge to `main` only if every job is green.
 - **30 Sep (later):**
   - The operator's audit plan v3 and the moderator, grootman and professional spec skeletons are filed in `operator/` (`AUDIT_PLAN_v3.md`, `SPEC_*_v1.md`).
@@ -21,7 +24,7 @@
   - Clean local run: e2e 96/96, Tier-1 + unit 127/127, 16/16 audits.
   - G3 (app icon and name) held for an operator decision (U26 shared-phone safety).
   - Open clinician item: late offline check-ins.
-- **BRANCH `build/st5` (25 Sep, local only — not pushed):** ST5 claim leases (L53), ST3 signed-rules gate (L54), typed; unit 30/30, all audits pass, dev server starts in demo mode. **Verified locally on 29 Sep** (PostgreSQL 16.15 installed by the operator; synthetic CI credentials): Tier-1 + unit 114/114, 16/16 audits incl. store-isolation, e2e 93/93 on the production build (L55–L56). Not run in GitHub CI — September minutes spent (3 935). Local runners: scratchpad `local-tier1.sh` and `local-e2e.sh` (PROD=1 for the production build). Proposal waiting: `docs/proposals/staff-trust-screens.md` (STOP, addendum rule 5). Merge to `main` on the operator's word.
+- **BRANCH `build/st5` (25 Sep; merged 1 Oct, see above):** ST5 claim leases (L53), ST3 signed-rules gate (L54), typed; unit 30/30, all audits pass, dev server starts in demo mode. **Verified locally on 29 Sep** (PostgreSQL 16.15 installed by the operator; synthetic CI credentials): Tier-1 + unit 114/114, 16/16 audits incl. store-isolation, e2e 93/93 on the production build (L55–L56). Not run in GitHub CI — September minutes spent (3 935). Local runners: scratchpad `local-tier1.sh` and `local-e2e.sh` (PROD=1 for the production build). Proposal waiting: `docs/proposals/staff-trust-screens.md` (STOP, addendum rule 5). Merge to `main` on the operator's word.
 
 - **BRANCH `build/25sep` (23 Sep, L38–L42):** AD2 priority load-shedding (fixed order, measured trigger, help path never shed); **M3 experts REAL** — pending-expert authorisation defect fixed (L39), E1→E2→E3 with real uploads and human verification on `/verify` (L40), MFA on privileged roles with `otplib` (L41), A22–A24 bookings + E4 on-call (L42); notifications A26 + learn progress (L43); the majita rally A12 (L44); DMs A19–A21 with the MDR safety design (L45); staff-trust docs SC0/SC1/ST7 (STOPs). **CI has published no result since the run for `5bed8ca` (03:11 SAST) despite seven pushes — see "Waiting on the operator".**
 - **BRANCH `build/25sep` (23 Sep, L36–L37):** deploy prepared (not deployed — the operator creates the Fly `jnb` app, Postgres and secrets per `docs/DEPLOY.md`); RS1/RS2 red team measured (44 of 91 synthetic positives caught; 0 of misspelt/SMS/indirect); LF3 chain cost measured (22 ms @ 10k, 210 ms @ 100k rows); LD load generator + GD game days run on every CI build; AD5/AD6 incidents and evidence packs; RS3 hostile-input spec; D4/TM1/HO1/DV1; accessibility A2–A4, C1, H3/H4/H5/H7, D1/D5, G2; A7 "not safe" raises a consented Tier-1 ticket; LF2 heartbeat + `background_failures`. **Latest CI on the branch: green in CI run 35816810151, commit c1a32c2 (every step success: Tier-1 + unit 101/101 in 26 files; e2e 92 passed, 1 skipped — the RS3 replay leg, see L52; load; game day 5 of 5).** **`main` = 463c8ff (CI run 35817808073, every step green, e2e 93/93; ledger L52); the previous checkpoint c1a32c2 is tagged `checkpoint-2026-09-23`.** Later branch commits merge at the next green run; the last merge is due by 25 Sep 20:00 SAST.
@@ -117,4 +120,4 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 
 ## Ledger position
 
-`BUILD_LEDGER.md` through **L67** (L53–L67 on `build/st5`, not yet pushed). L52 and earlier: every CI placeholder is filled.
+`BUILD_LEDGER.md` through **L70** (L53–L70, merged to `main` on 1 Oct; formerly on `build/st5`, not yet pushed). L52 and earlier: every CI placeholder is filled.

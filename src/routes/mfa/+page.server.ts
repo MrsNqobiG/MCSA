@@ -1,7 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { isPendingExpert } from '$lib/server/authz';
-import { completeSignIn, openPending } from '$lib/server/mfa';
+import { completeSignIn, hasTotp, openPending } from '$lib/server/mfa';
+import { hasPasskey } from '$lib/server/passkeys';
 import { limited, overLimit, setSessionCookie } from '$lib/server/http';
 import { storeConfigured } from '$lib/server/db';
 
@@ -17,7 +18,9 @@ export const load: PageServerLoad = async ({ cookies, locals }) => {
   if (locals.session) throw redirect(303, isPendingExpert(locals.session) ? '/?screen=pro3' : '/');
   const p = openPending<Pending>(cookies.get('mcsa_mfa'));
   if (!p) throw redirect(303, '/signin');
-  return { handle: p.handle };
+  // L74: offer what he enrolled — a passkey, the 6-digit code, or both (the code works without JavaScript)
+  const [passkey, code] = await Promise.all([hasPasskey(p.accountId), hasTotp(p.accountId)]);
+  return { handle: p.handle, passkey, code };
 };
 
 export const actions: Actions = {

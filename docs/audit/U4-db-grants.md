@@ -17,7 +17,7 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 23 relations
+### `mcsa_op` (store: operational) — 25 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
@@ -44,6 +44,8 @@
 | `operational.rooms` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.sessions` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.verification_decisions` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.webauthn_challenges` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.webauthn_credentials` | table | SELECT, INSERT, UPDATE, DELETE |
 
 ### `mcsa_cl` (store: clinical) — 4 relations
 

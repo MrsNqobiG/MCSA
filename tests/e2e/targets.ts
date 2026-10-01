@@ -31,7 +31,8 @@ export const TARGETS: Target[] = [
 export const STAFF_TARGETS: Target[] = [
   { name: '/expert (claim view, signed in)', url: '/expert', group: 'staff' },
   { name: '/review (asks why, signed in)', url: '/review', group: 'staff' },
-  { name: '/review (queue, signed in)', url: '/review?why=accessibility%20audit', group: 'staff' }
+  { name: '/review (queue, signed in)', url: '/review?why=accessibility%20audit', group: 'staff' },
+  { name: '/mfa/enrol (enrolled; add a passkey)', url: '/mfa/enrol', group: 'staff' } // L74
 ];
 
 /** The enforcement queue (M6) and the verification queue (M3) — visited signed in as the seeded demo moderator (SEED_MOD_PASSPHRASE, CI only). */
@@ -82,7 +83,7 @@ export async function signInAsDemoModerator(page: Page): Promise<boolean> {
 /** Signs up a fresh synthetic expert and has the seeded demo moderator VERIFY it through /verify
  *  (M3.0: a pending expert reaches no staff page), then signs the expert in again (verification
  *  rotates its sessions). Returns false without a database or SEED_MOD_PASSPHRASE. */
-export async function signInAsSyntheticExpert(page: Page): Promise<string | false> {
+export async function signInAsSyntheticExpert(page: Page, opts: { enrolCode?: boolean } = {}): Promise<string | false> {
   const health = await (await page.request.get('/api/health')).json();
   const pass = process.env.SEED_MOD_PASSPHRASE;
   if (!health.accounts || !pass) return false;
@@ -123,6 +124,7 @@ export async function signInAsSyntheticExpert(page: Page): Promise<string | fals
   await page.waitForLoadState('load').catch(() => {});
   // a freshly verified expert has no second factor: the claim view sends him to enrol first (M3.4)
   await page.goto('/expert');
+  if (opts.enrolCode === false) return page.url().includes('/mfa/enrol') ? handle : false; // L74: stop at enrolment (a passkey-only test)
   await enrolMfaIfAsked(page);
   return (await (await page.request.get('/api/me')).json()).signedIn === true ? handle : false;
 }

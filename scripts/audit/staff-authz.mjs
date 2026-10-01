@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
-const STAFF_PREFIXES = ['src/routes/expert', 'src/routes/review', 'src/routes/moderate', 'src/routes/verify', 'src/routes/api/expert', 'src/routes/api/verify', 'src/routes/mfa', 'src/routes/signin/next'];
+const STAFF_PREFIXES = ['src/routes/expert', 'src/routes/review', 'src/routes/moderate', 'src/routes/verify', 'src/routes/api/expert', 'src/routes/api/verify', 'src/routes/mfa', 'src/routes/signin/next', 'src/routes/api/passkeys/register'];
 function* walk(p) { if (!fs.existsSync(p)) return; const st = fs.statSync(p); if (st.isDirectory()) { for (const e of fs.readdirSync(p)) yield* walk(path.join(p, e)); } else yield p; }
 const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\'"`])\/\/[^\n]*/g, '$1');
 const fails = [];

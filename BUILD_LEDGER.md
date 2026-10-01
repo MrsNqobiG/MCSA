@@ -988,3 +988,47 @@ The SBOM needs no dependency: npm's own `npm sbom`.
 **BUILD:** a new CI step `sbom`, `npm sbom --sbom-format cyclonedx --omit dev`. It needs no extra tool. It is published as `sbom.cdx.json` with the run's results and is in SUMMARY and the gate. `scripts/audit/ci-pins.mjs` now also fails if the step disappears.
 **CHECKED LOCALLY:** CycloneDX **1.5** (what npm emits; the register names 1.7 as the newest), 36 runtime components.
 **LIMIT:** it lists what ships. It does not sign or attest anything; SLSA provenance is not built.
+
+## L74 · Passkeys for staff, beside the 6-digit code — 1 Oct 2026 (branch `build/st5`)
+
+**OPERATOR (1 Oct):** dependencies approved; passkeys for staff only. Members wait for the shared-phone review (U26): a passkey synced to a Google or Apple account could link a member to that account.
+**DEPENDENCIES:** `@simplewebauthn/server` 14.0.3 and `@simplewebauthn/browser` 14.0.0, pinned exactly. `npm audit --omit=dev`: 0. Key-person risk: one maintainer.
+**BUILD:**
+- Migration `0022_webauthn.sql` (operational store, rollback noted): credentials (public key only, counter, transports) and single-use challenges that expire after 5 minutes.
+- `src/lib/server/passkeys.ts`. Every cryptographic check is the library's. The module adds:
+  - a challenge consumed with `DELETE … RETURNING`;
+  - a credential that answers only for its own account;
+  - an atomic, forward-only counter;
+  - **user verification required**;
+  - sessions rotated on enrol;
+  - an audit log with event names only.
+- Four endpoints: enrolment under `src/routes/api/passkeys/register/` (staff, now covered by `staff-authz`, 15 files) and sign-in under `src/routes/api/passkeys/signin/` (before a session exists, like `/signin`). Sign-in reuses the pending-sign-in token and the code's failure budget (L51).
+- A passkey **or** a code now satisfies the second factor everywhere: the `auth.ts` session and sign-in queries, and `mfa.ts hasMfa`. `hasTotp` is new.
+- `/mfa` offers a passkey first and keeps the code, which also works without JavaScript. `/mfa/enrol` offers a passkey or an authenticator app. Copy is `⟦COPY-UNREVIEWED⟧`.
+- `src/lib/passkey-client.ts`: every request has a 12 s timeout.
+
+**TESTS:**
+- `tests/tier1/passkeys.test.ts`, 7 tests:
+  - single-use and expiring challenges;
+  - a passkey answers only for its owner;
+  - no passkey means no options;
+  - a passkey alone is a second factor (hasMfa, the session, no passphrase-only sign-in);
+  - registration options exclude existing passkeys and require user verification;
+  - the audit log holds no challenge or credential id.
+- `tests/e2e/passkeys.spec.ts`, 3 tests with Chromium's **virtual authenticator**, so every ceremony is real:
+  - add a passkey, then sign in with it, with the code still offered, and **an old signed answer replayed against a new challenge is refused**;
+  - a passkey alone, with no code form offered;
+  - a member is refused (403).
+- The a11y sweep now includes `/mfa/enrol` signed in: clean.
+
+**FOUND BY THE TESTS, before commit — DEFECT (mine):** my edit to `auth.ts` put a comment after the SQL string and swallowed the comma. `query(sql, [handle])` became `query(sql[handle])`, so passphrase sign-in would have broken for everyone. The Tier-1 test "a passkey alone counts…" failed with "Client was passed a null or undefined query". Fixed.
+**MUTATION:** challenges not consumed (SELECT instead of DELETE) → the single-use test fails. Restored.
+**LOCAL RUN:** e2e **107 passed, 4 skipped** (harsh). All 18 audits PASS. Tier-1 + unit **134/134** on a re-run; the first run had one timeout, see L74b.
+GUARD: `tests/tier1/passkeys.test.ts`
+GUARD: `tests/e2e/passkeys.spec.ts`
+
+## L74b · A Tier-1 timeout on slow hardware is not a code finding: the database suites get a 20 s limit — 1 Oct 2026
+
+**FINDING:** in L74's full local run, `tests/tier1/notifications-learn.test.ts` ("a reaction leaves ONE Rooms line…") hit Vitest's **5 s default at 5,032 ms**. Re-run alone 3 times and the full suite once, it passed well under the limit every time. Files already run one at a time, so this was a slow moment on this laptop, not contention between suites. The suites sign accounts up with argon2id, which is deliberately slow.
+**FIX:** `testTimeout: 20_000` in `vite.config.ts`, with the reason. A genuinely hung test still fails; a slow machine no longer raises a false alarm that could block a merge.
+GUARD: `vite.config.ts`

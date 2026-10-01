@@ -17,7 +17,7 @@ const STAFF = ['expert', 'moderator', 'admin'] as const;
 export const load: PageServerLoad = async ({ locals, cookies }) => {
   if (!locals.session) throw redirect(303, '/signin');
   if (!isStaff(locals.session, STAFF) || !mfaRequiredFor(locals.session)) throw error(403, 'privileged role required');
-  if (await hasMfa(locals.session.accountId)) return { enrolled: true, uri: '', secret: '' };
+  if (await hasMfa(locals.session.accountId)) return { enrolled: true, uri: '', secret: '' }; // a code or a passkey (L74)
   const existing = openPending<Enrol>(cookies.get('mcsa_mfa_enrol'));
   const secret = existing && existing.accountId === locals.session.accountId ? existing.secret : beginEnrolment(locals.session.handle).secret;
   if (!existing || existing.accountId !== locals.session.accountId) {

@@ -17,7 +17,7 @@ export type SessionInfo = NonNullable<App.Locals['session']>;
 export async function authenticate(handle: string, passphrase: string): Promise<{ accountId: string; handle: string; mfaEnrolled: boolean } | null> {
   const op = getPool('operational');
   const { rows } = await op.query(
-    'SELECT id, handle, pass_hash, role, mfa_totp_enc IS NOT NULL AS mfa FROM operational.accounts WHERE lower(handle) = lower($1)',
+    `SELECT a.id, a.handle, a.pass_hash, a.role, (a.mfa_totp_enc IS NOT NULL OR EXISTS (SELECT 1 FROM operational.webauthn_credentials w WHERE w.account_id = a.id)) AS mfa FROM operational.accounts a WHERE lower(a.handle) = lower($1)`, // L74: a code OR a passkey
     [handle]
   );
   if (!rows.length) {
@@ -56,7 +56,7 @@ export async function getSession(sessionId: string | undefined): Promise<Session
   if (!sessionId || !storeConfigured('operational')) return null;
   const op = getPool('operational');
   const { rows } = await op.query(
-    `SELECT s.id, a.id AS account_id, a.handle, a.role, a.expert_status, a.mfa_totp_enc IS NOT NULL AS mfa
+    `SELECT s.id, a.id AS account_id, a.handle, a.role, a.expert_status, (a.mfa_totp_enc IS NOT NULL OR EXISTS (SELECT 1 FROM operational.webauthn_credentials w WHERE w.account_id = a.id)) AS mfa
        FROM operational.sessions s JOIN operational.accounts a ON a.id = s.account_id
       WHERE s.id = $1 AND s.expires_at > now()`,
     [sessionId]

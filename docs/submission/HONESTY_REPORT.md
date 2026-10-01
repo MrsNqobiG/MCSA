@@ -111,6 +111,7 @@ The build carries `Dockerfile`, `fly.toml` (region `jnb`, a mounted volume for t
       - A first visit fetches about 0.9 MB, and the app takes 5.5 s on 3G before it is usable. The help card is 2 KB.
       - Packet loss and a "harsh" profile are untested until sourced values exist.
     - **F-009 (open):** the "I'm not safe" ticket is sent once, with no retry. On a lossy link it can be lost silently; the numbers still show. The fix needs its own crisis-path brief.
+    - **Staff passkeys (L74, 1 Oct).** Staff can sign in with a passkey (fingerprint, face or screen lock) instead of, or as well as, the 6-digit code. It is proven with real WebAuthn ceremonies from a virtual authenticator, including replay refusal. **Not tested on a real phone.** Members don't have passkeys: that waits for the shared-phone review.
     - **G3 held for the operator:** the installed app's name and icon are a shared-phone safety decision (audit plan U26), not a placeholder to pick. The manifest still has no icons, so the app is not installable.
     - **Decided by the operator, 1 Oct (L72):** a check-in that waited offline for hours **still escalates**, routed as usual and carrying its age to the human. A clinician's confirmation is still recommended.
     - **F-008 (from the moderator spec; open):** a distress review has no outcome. The only action is "Mark reviewed", and the page's claim that the moderator "offers help" is untrue: no such action exists. The fix is proposed (`docs/proposals/distress-review-outcomes.md`), not built.

@@ -39,8 +39,15 @@ export function openPending<T extends { exp?: number }>(token: string | undefine
   } catch { return null; }
 }
 
-export async function hasMfa(accountId: string): Promise<boolean> {
+/** Does he carry a second factor — a 6-digit code (TOTP) or a passkey (L74)? */
+export async function hasTotp(accountId: string): Promise<boolean> {
   const { rows } = await getPool('operational').query(`SELECT mfa_totp_enc IS NOT NULL AS on FROM operational.accounts WHERE id = $1`, [accountId]);
+  return rows[0]?.on === true;
+}
+
+export async function hasMfa(accountId: string): Promise<boolean> {
+  // L74: a second factor is a code OR a passkey
+  const { rows } = await getPool('operational').query(`SELECT (a.mfa_totp_enc IS NOT NULL OR EXISTS (SELECT 1 FROM operational.webauthn_credentials w WHERE w.account_id = a.id)) AS on FROM operational.accounts a WHERE a.id = $1`, [accountId]);
   return rows[0]?.on === true;
 }
 

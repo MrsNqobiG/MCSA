@@ -1,6 +1,15 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import { enrolPasskey } from '$lib/passkey-client';
   let { data, form } = $props();
+  let status = $state('');
+  let busy = $state(false);
+  async function addPasskey() {
+    busy = true; status = '';
+    const r = await enrolPasskey();
+    if (r.ok) { window.location.href = r.next; return; }
+    status = r.message; busy = false;
+  }
 </script>
 
 <svelte:head><title>Set up your second factor</title></svelte:head>
@@ -10,9 +19,16 @@
 <main class="native">
   <h1>Set up your second factor</h1>
   {#if data.enrolled}
-    <p class="sub">Your account already has an authenticator app. <a href="/signin/next">Continue</a>.</p>
+    <p class="sub">Your account already has a second factor. <a href="/signin/next">Continue</a>.</p>
+    <button type="button" class="secondary" data-passkey-enrol onclick={addPasskey} disabled={busy}>{busy ? 'Waiting for your passkey…' : 'Add a passkey'}</button>
+    <p class="status" role="status" aria-live="polite">{status}</p>
   {:else}
-    <p class="sub">Your role can see things a man trusted us with, so signing in needs your passphrase and a code from an authenticator app on your phone. This is required for the role; it protects him and it protects you.</p>
+    <p class="sub">Your role can see things a man trusted us with, so signing in needs your passphrase and a second step. This is required for the role; it protects him and it protects you.</p>
+    <h2>Use a passkey</h2>
+    <p class="sub">Your phone or computer confirms it is you with your fingerprint, face or screen lock. Nothing to type, nothing to read aloud.</p>
+    <button type="button" class="primary" data-passkey-enrol onclick={addPasskey} disabled={busy}>{busy ? 'Waiting for your passkey…' : 'Set up a passkey'}</button>
+    <p class="status" role="status" aria-live="polite">{status}</p>
+    <h2>Or use an authenticator app</h2>
     <ol class="steps">
       <li>Open an authenticator app (any app that supports time-based codes).</li>
       <li>Add an account by entering this key by hand: <span class="key" data-mfa-secret>{data.secret}</span></li>
@@ -42,4 +58,7 @@
   input { min-height: 48px; border: 1px solid var(--wash); border-radius: 12px; padding: 0 12px; font-size: 20px; letter-spacing: 0.2em; background: var(--white); color: var(--ink); }
   button { min-height: 52px; border-radius: 14px; border: none; background: var(--ink); color: var(--white); font-weight: 700; font-size: 16px; }
   a { color: var(--ink); }
+  h2 { font-size: 16px; margin: 8px 0 0; }
+  .status { margin: 0; min-height: 1.2em; font-size: 14px; color: var(--ink); }
+  .secondary { min-height: 52px; border-radius: 14px; border: 1px solid var(--ink); background: var(--white); color: var(--ink); font-weight: 700; font-size: 16px; }
 </style>

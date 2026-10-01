@@ -1097,3 +1097,8 @@ GUARD: `scripts/audit/ai-boundary.mjs`
 GUARD: `tests/tier1/ai-moderation.test.ts`
 GUARD: `tests/unit/ai-gate.test.ts`
 **LOCAL RUN:** e2e **108 passed, 4 skipped** (harsh). Tier-1 + unit **149/149** in 35 files. All **19 audits PASS**, including the new `ai-boundary`; `crisis-override` was confirmed separately, because the local runner had cut its line from the summary display.
+
+**CI RESULTS, 1 Oct (every step success; each fast-forwarded to `main` at its exact tested SHA):**
+- **L72–L73** `c2f8a3c`: run 36805895757 (SBOM CycloneDX 1.5, 36 components).
+- **L74** passkeys `2140a35`: run 36807803027 (e2e 107 passed, 4 skipped).
+- **L75** moderator AI `90ca044`: run 36810052283 (e2e 108 passed, 4 skipped; all 19 audits PASS, including `ai-boundary`; `db-grants` 42 rows, 5 flags, 0 unexpected).

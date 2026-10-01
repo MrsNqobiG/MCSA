@@ -3,7 +3,7 @@
 ## What works (with evidence)
 
 - **1 Oct 2026 — MERGED.** `main` = `cf0768a` (tag `checkpoint-2026-10-01`) = `build/st5` L53–L70. GitHub CI run 36801515541: every step green (install, depaudit, migrate, provision, seed, fault, image, build, 18 audits, Tier-1, e2e 99/99, load, game day). The first run (36798815196) failed one a11y check that only Linux fonts trigger; fixed in L70.
-- **1 Oct (L72–L74):** operator decisions recorded; SBOM in CI (merged, `c2f8a3c`); staff passkeys built (L74; e2e 107 passed, 4 skipped; Tier-1 134/134); then the moderator AI behind the legal gate (L75: built; synthetic only; accuracy run awaits the operator).
+- **1 Oct (L72–L74):** operator decisions recorded; SBOM in CI (merged, `c2f8a3c`); staff passkeys built (L74; e2e 107 passed, 4 skipped; Tier-1 134/134); then the moderator AI behind the legal gate (L75: built; synthetic only; accuracy run awaits the operator). **All merged: `main` = `90ca044`, every CI run green.**
 - **1 Oct (L71): slow-network tests built — merged to `main` at `45d4804` (CI run 36803667284 all green).**
   - Hard checks pass on Lighthouse 3G; `harsh` is skipped until sourced values exist.
   - The service worker's own requests are NOT throttled.

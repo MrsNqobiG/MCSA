@@ -4,6 +4,14 @@
   // men filed. Distress disclosures are on /review and cannot appear here.
   let { data, form } = $props();
   const what = (k: string) => (k === 'post' ? 'a post' : k === 'member' ? 'a member profile' : 'a private message thread');
+  // L75: plain words for why the assistant was not used (⟦COPY-UNREVIEWED⟧)
+  const SKIP: Record<string, string> = {
+    not_a_post: 'AI is only used on reported posts.',
+    post_gone: 'The post is no longer available.',
+    synthetic_only: 'AI is in test mode: it only looks at demo content until legal sign-off.',
+    possible_distress: 'AI not used: the post may be about distress. A person reviews this one.'
+  };
+  const DECISION: Record<string, string> = { removed: 'remove the post', kept: 'keep the post' };
 </script>
 
 <svelte:head><title>Reports queue</title></svelte:head>
@@ -68,6 +76,28 @@
           <p class="body muted">Target: {item.ref}</p>
         {/if}
         {#if item.reason}<p class="reason">Reporter wrote: {item.reason}</p>{/if}
+        {#if data.ai && item.kind === 'post'}
+          {@const s = data.suggestions[item.id]}
+          <!-- L75: advice from an AI model, labelled as such; the decision below is the moderator's -->
+          <section class="ai" aria-label="AI suggestion">
+            {#if !s}
+              <!-- keeps his logged reason in the address, so the queue comes back after the request -->
+              <form method="POST" action={`?why=${encodeURIComponent(data.why)}&/suggest`}>
+                <input type="hidden" name="id" value={item.id} />
+                <button class="ghost" data-ai-suggest>Ask for an AI suggestion</button>
+              </form>
+            {:else if s.status === 'suggested'}
+              <p class="ai-label"><strong>AI suggestion — check it. You decide.</strong></p>
+              <p>It reads this as: <strong>{s.category}</strong>. It would {s.suggestedDecision ? DECISION[s.suggestedDecision] : 'not suggest either way'}.</p>
+              <p>Its reason: {s.reason}</p>
+              {#if s.draftNote}<p>Draft note (edit it or write your own): <q>{s.draftNote}</q></p>{/if}
+            {:else if s.status === 'skipped'}
+              <p class="ai-label">{SKIP[s.skipReason ?? ''] ?? 'AI not used.'}</p>
+            {:else}
+              <p class="ai-label">No AI suggestion: the service did not answer. Decide as usual.</p>
+            {/if}
+          </section>
+        {/if}
         <form method="POST" action="?/decide" class="decide">
           <input type="hidden" name="id" value={item.id} />
           <label for="note-{item.id}">Your note (logged with your decision)</label>
@@ -101,4 +131,7 @@
   .body { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
   .err { color: var(--ink); background: var(--wash); border-radius: 10px; padding: 10px 12px; margin: 0; }
   .ok { color: var(--muted); margin: 0; }
+  .ai { border: 1px solid var(--wash); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .ai p { margin: 0; font-size: 14px; }
+  .ai-label { color: var(--ink); }
 </style>

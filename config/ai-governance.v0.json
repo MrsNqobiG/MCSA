@@ -1,0 +1,20 @@
+{
+  "version": "v0",
+  "note": "L75 — the legal gate for AI that touches real people's content (operator/OPERATOR_AI_v1.md). AI_MODE=live REFUSES TO START unless this file carries a complete, intact signature (same canonical-hash attestation as the clinical rules, src/lib/clinical-signature.js) AND every legal reference below is filled. Until then: AI_MODE=off (default) or synthetic (only seeded, synthetic is_demo content is ever sent). The crisis path is never in scope (CLAUDE.md §2).",
+  "scope": {
+    "features": ["moderator assistant (M10): suggestions on reported POSTS in the enforcement queue, requested by a moderator, decided by a moderator"],
+    "neverInScope": ["the crisis/help path", "triage and tickets", "the distress queue", "check-ins or anything clinical", "mentor conversations (Decision Record line 507)", "direct messages", "member reports"],
+    "dataSent": "the reported post's text only — no handle, account id, room, reporter or report reason",
+    "provider": "Anthropic Claude API (processing outside South Africa)",
+    "model": "claude-opus-5-5"
+  },
+  "legal": {
+    "s72Basis": null,
+    "operatorAgreementRef": null,
+    "piaRef": null,
+    "privacyNoticeRef": null,
+    "dataRetentionAtProvider": null,
+    "status": "LEGAL-UNSIGNED — each value is a lawyer's answer, recorded with its document reference; none is invented by the build"
+  },
+  "signature": null
+}

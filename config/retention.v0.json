@@ -11,6 +11,8 @@
     "note": "Durations for clinical / crisis / DM / recording data are deliberately absent. Do not invent them.",
     "clinical": null,
     "crisis": null,
-    "dm": null
+    "dm": null,
+    "aiSuggestions": null,
+    "aiSuggestionsNote": "L75: operational.ai_suggestions (a model's short suggestion on a reported post; no post text, handle or reporter). Deleted with its report. Its own duration is a lawyer item; not invented."
   }
 }

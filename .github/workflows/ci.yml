@@ -40,6 +40,8 @@ jobs:
       CI: 'true'
       AGE_POLICY: 18_PLUS
       CLINICAL_RULES_MODE: demo # ST3: the clinical rules are CLINICIAN-UNSIGNED; a production start would (rightly) refuse
+      AI_MODE: synthetic # L75: the moderator assistant on synthetic (is_demo) posts only — no real content without the legal sign-off
+      AI_PROVIDER: fake  # L75: a deterministic test stand-in, NOT a model: no key, no cost, no network in CI
       SESSION_SECRET: ci-session-secret-32-chars-minimum-x
       CLINICAL_FIELD_KEY: 6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a
       PG_URL_OWNER: postgres://mcsa_owner:ci-owner-pass@localhost:5432/mcsa

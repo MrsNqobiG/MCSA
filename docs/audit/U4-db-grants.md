@@ -17,11 +17,12 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 25 relations
+### `mcsa_op` (store: operational) — 26 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
 | `operational.accounts` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.ai_suggestions` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.bookings` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.consent_records` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.consent_wordings` | table | SELECT, INSERT, UPDATE, DELETE |

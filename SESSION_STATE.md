@@ -3,7 +3,7 @@
 ## What works (with evidence)
 
 - **1 Oct 2026 — MERGED.** `main` = `cf0768a` (tag `checkpoint-2026-10-01`) = `build/st5` L53–L70. GitHub CI run 36801515541: every step green (install, depaudit, migrate, provision, seed, fault, image, build, 18 audits, Tier-1, e2e 99/99, load, game day). The first run (36798815196) failed one a11y check that only Linux fonts trigger; fixed in L70.
-- **1 Oct (L72–L74):** operator decisions recorded; SBOM in CI (merged, `c2f8a3c`); staff passkeys built (L74; e2e 107 passed, 4 skipped; Tier-1 134/134); then the moderator AI behind the legal gate (L75).
+- **1 Oct (L72–L74):** operator decisions recorded; SBOM in CI (merged, `c2f8a3c`); staff passkeys built (L74; e2e 107 passed, 4 skipped; Tier-1 134/134); then the moderator AI behind the legal gate (L75: built; synthetic only; accuracy run awaits the operator).
 - **1 Oct (L71): slow-network tests built — merged to `main` at `45d4804` (CI run 36803667284 all green).**
   - Hard checks pass on Lighthouse 3G; `harsh` is skipped until sourced values exist.
   - The service worker's own requests are NOT throttled.
@@ -125,4 +125,4 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 
 ## Ledger position
 
-`BUILD_LEDGER.md` through **L74** (L53–L70 built on `build/st5`, merged to `main` on 1 Oct at `cf0768a`). L52 and earlier: every CI placeholder is filled.
+`BUILD_LEDGER.md` through **L75** (L53–L70 built on `build/st5`, merged to `main` on 1 Oct at `cf0768a`). L52 and earlier: every CI placeholder is filled.

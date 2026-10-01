@@ -118,7 +118,11 @@ The build carries `Dockerfile`, `fly.toml` (region `jnb`, a mounted volume for t
 
 ## 9. Algorithms (operator showcase addendum v2.3) — what each does, what it measurably achieved, what it touched
 
-**No model reads user content, and no model output affects any decision about a person.** None of the three blocks is machine learning; the addendum's boundary is enforced by the database and the build, not by a promise.
+**None of these three blocks is machine learning, and no model output decides anything about a person.** The addendum's boundary is enforced by the database and the build, not by a promise. *Since 1 Oct (L75, operator decision):* one AI feature exists, outside these blocks. It is a **moderator assistant** that suggests (never decides) on a reported post when a moderator asks.
+- It is off by default and runs on synthetic demo posts only until a lawyer's sign-off is recorded.
+- It never touches the crisis path, the distress queue or anything clinical. The `ai-boundary` audit and Tier-1 tests enforce this.
+- It sends only the post's text.
+- Its accuracy has **not yet been measured** on the real model: `tools/ai-eval.mjs` waits for the operator's approval of the spend.
 
 | Block | What it is | Measured result (every figure reproducible from the repo; synthetic where it says so) | Data it touched |
 |---|---|---|---|

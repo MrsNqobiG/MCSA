@@ -45,7 +45,7 @@ test('a verified expert adds a passkey, then signs in with it; an old sign-in an
   await passphraseStep(page, handle as string);
   await expect(page.locator('[data-passkey-signin]')).toBeVisible();
   await expect(page.locator('input[name="code"]')).toBeVisible(); // the fallback stays
-  let captured: string | null = null;
+  let captured = null as string | null; // set in the request listener below
   page.on('request', (r) => { if (r.url().endsWith('/api/passkeys/signin/verify')) captured = r.postData(); });
   await page.locator('[data-passkey-signin]').click();
   await page.waitForURL(/\/signin\/next|\/expert|\/\?screen=/);

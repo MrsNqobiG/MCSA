@@ -1032,3 +1032,68 @@ GUARD: `tests/e2e/passkeys.spec.ts`
 **FINDING:** in L74's full local run, `tests/tier1/notifications-learn.test.ts` ("a reaction leaves ONE Rooms line…") hit Vitest's **5 s default at 5,032 ms**. Re-run alone 3 times and the full suite once, it passed well under the limit every time. Files already run one at a time, so this was a slow moment on this laptop, not contention between suites. The suites sign accounts up with argon2id, which is deliberately slow.
 **FIX:** `testTimeout: 20_000` in `vite.config.ts`, with the reason. A genuinely hung test still fails; a slow machine no longer raises a false alarm that could block a merge.
 GUARD: `vite.config.ts`
+
+## L75 · The first AI: a moderator assistant on reported posts, behind a legal gate, never near the crisis path — 1 Oct 2026 (branch `build/st5`)
+
+**OPERATOR (1 Oct):** "add AI without compromising irreproachable ethics and legality and accuracy standards". First feature: the moderator assistant (spec M10). Claude, behind a legal gate. Recorded in `operator/OPERATOR_AI_v1.md`.
+**WHAT IT IS:** on `/moderate`, a reported **post** gets an "Ask for an AI suggestion" button. A moderator presses it, and **only then** is anything sent. The answer is labelled "AI suggestion — check it. You decide." It gives a category, "it would remove / keep / not suggest either way", a one-line reason and an optional draft note. The moderator's decision form is unchanged: the AI decides nothing (POPIA s71). Afterwards `followed` records whether the decision matched.
+**THE GATE:** `AI_MODE` is `off` (the default everywhere: `.env.example`, `fly.toml`), `synthetic` or `live`.
+- `synthetic` sends **only** posts flagged `is_demo`. It is used in CI and locally, with the deterministic **test provider**, which is NOT a model, needs no key, costs nothing and makes no network call.
+- `live` **refuses to start** unless `config/ai-governance.v0.json` carries a complete, intact lawyer's attestation (the same canonical-hash format as the clinical rules) **and** all five legal references: the s72 basis, the s21 operator agreement, the PIA, the privacy-notice update and the provider's data retention.
+- `live` also refuses the test provider.
+- The privacy-centre line is required by the gate, rather than written by the build now, because no member's content can be processed until then.
+
+**WHAT IS SENT:** the reported post's text only. Not the handle, any id, the room (support rooms imply health), the reporter, or the reporter's own words. Narrower than the plan, which had the report reason: that is the reporter's free text.
+**NEVER** (each enforced):
+1. Posts the keyword pre-sort flags for distress or GBV are never sent, in any mode. The same `lexicon.js` the posts use runs first. The lexicon misses some distress (F-007), so the prompt also says a post about personal struggle is never a reason to remove.
+2. Member and DM reports are never sent.
+3. `scripts/audit/ai-boundary.mjs`, the 19th audit:
+   - any AI client imported outside `src/lib/server/ai/` fails the build;
+   - any importer of that folder other than `/moderate` fails it;
+   - the folder may not touch triage, check-ins, crypto, rights, identity, DMs, mentor code or any clinical table or pool;
+   - it must keep the pre-sort.
+4. Fail-open: no key, an error, a refusal, a timeout (20 s) or an over-long answer all give "No AI suggestion. Decide as usual."
+5. No content in logs or the audit log: `moderate.ai_suggested` carries ids and a status only, and errors log their class only.
+6. Suggestions live in `operational.ai_suggestions` (migration 0023, rollback noted). They hold no post text, handle or reporter. A CHECK keeps skipped and unavailable rows empty. Retention is a LEGAL-UNSIGNED row in `config/retention.v0.json`.
+
+**THE CALL:** `src/lib/server/ai/prompt.js`, one module shared by the app and the evaluation, so the prompt cannot drift. It uses `client.beta.messages.parse` with a Zod output format, `claude-opus-5-5`, `effort: low`, `max_tokens` 4000, the **server-side refusal fallback** (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`, enabled by default per the Claude API reference), and checks `stop_reason` before reading. The post is wrapped as untrusted data, and the system prompt forbids following instructions inside it.
+**DEPENDENCY:** `@anthropic-ai/sdk` 0.131.0, pinned (approved 1 Oct). `npm audit --omit=dev`: 0.
+**TESTS:**
+- `tests/unit/ai-gate.test.ts`, 6 tests, written alongside the gate, not before:
+  - the shipped file is unsigned and live refuses;
+  - off and synthetic start;
+  - a full sign-off starts;
+  - an edit after signing voids it;
+  - a missing legal reference refuses;
+  - live with the test provider refuses.
+- `tests/tier1/ai-moderation.test.ts`, 9 tests, real database, with a SPY provider that records exactly what would be sent:
+  - off sends nothing;
+  - synthetic never sends a real post;
+  - distress and GBV posts are never sent;
+  - member and DM reports are never sent;
+  - **exactly the post text is sent**;
+  - nothing is decided or hidden by the AI;
+  - `followed` is recorded;
+  - fail-open;
+  - an ids-only audit.
+- `tests/e2e/ai-assist.spec.ts`: a moderator asks on a synthetic post and sees the labelled answer with his decision still his; a real post shows "only looks at demo content"; he decides as usual.
+
+**MUTATIONS:**
+- remove the distress screen-out → 2 Tier-1 tests fail;
+- `ai-boundary` with the help route importing the SDK → FAIL;
+- `ai-boundary` with the AI folder calling `getPool('clinical')` → FAIL.
+
+All restored.
+**FOUND BY THE E2E BEFORE COMMIT:** the suggest form posted to `?/suggest` and dropped the moderator's logged `?why=` reason, so the queue disappeared after asking. The form now keeps it. A side effect: each request logs the queue view again with the same reason.
+**ACCURACY: NOT MEASURED YET.**
+- `tests/fixtures/ai-moderation-eval.json` holds 44 SYNTHETIC posts: spam, scams, harassment, hate, threats, sexual content, 18 should-keep posts (kasi banter, swearing, struggle, opinions), borderline cases and 4 prompt-injection attempts.
+- None is screened out by the pre-sort.
+- The expected answers are ⟦UNREVIEWED⟧.
+- `tools/ai-eval.mjs` reports exact and acceptable agreement, **false removals** (the most harmful error) and missed rule breaks.
+- It **refuses without `--approved-spend`**. It makes 44 paid calls and waits for the operator's approval and own key.
+
+**OPEN:** the lawyer items in the governance file; the eval run; a moderator's review of the expected answers; other SA languages (none in the set: the build writes no translations).
+GUARD: `scripts/audit/ai-boundary.mjs`
+GUARD: `tests/tier1/ai-moderation.test.ts`
+GUARD: `tests/unit/ai-gate.test.ts`
+**LOCAL RUN:** e2e **108 passed, 4 skipped** (harsh). Tier-1 + unit **149/149** in 35 files. All **19 audits PASS**, including the new `ai-boundary`; `crisis-override` was confirmed separately, because the local runner had cut its line from the summary display.

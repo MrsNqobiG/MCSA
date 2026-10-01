@@ -14,6 +14,7 @@ primary_region = "jnb"
   # ST3: the prototype runs on CLINICIAN-UNSIGNED rules, so it is a DEMO — remove this line (production then
   # enforces) only once a clinician has signed every file with tools/sign-clinical.mjs.
   CLINICAL_RULES_MODE = "demo"
+  AI_MODE = "off" # L75: switch to "synthetic" (demo content only) after setting ANTHROPIC_API_KEY as a secret; "live" needs the legal sign-off
   # ORIGIN must match the public URL exactly or SvelteKit rejects every form post (CSRF).
   # Set it with `fly secrets set ORIGIN=https://<app>.fly.dev` (or your domain) — see docs/DEPLOY.md.
 

@@ -1,6 +1,8 @@
 import { env as raw } from '$env/dynamic/private';
 import { z } from 'zod';
 import { checkClinicalRules, CLINICAL_FILES } from '../clinical-signature.js';
+import { checkAiGate } from '../ai-governance.js';
+import aiGovernance from '../../../config/ai-governance.v0.json';
 import lexicon from '../../../config/lexicon.v1.json';
 import triage from '../../../config/triage.v0.json';
 import gbv from '../../../config/gbv.v0.json';
@@ -26,7 +28,12 @@ const EnvSchema = z.object({
     .optional(),
   // ST3: 'enforce' refuses to start on unsigned or tampered clinical rules; 'demo' starts and says so.
   // Unset: production enforces, development and tests are demo.
-  CLINICAL_RULES_MODE: z.enum(['enforce', 'demo']).optional()
+  CLINICAL_RULES_MODE: z.enum(['enforce', 'demo']).optional(),
+  // L75 (operator/OPERATOR_AI_v1.md): AI off by default; 'synthetic' sends only seeded is_demo content;
+  // 'live' refuses to start without the lawyer's recorded sign-off (config/ai-governance.v0.json).
+  AI_MODE: z.enum(['off', 'synthetic', 'live']).optional(),
+  AI_PROVIDER: z.enum(['anthropic', 'fake']).optional(), // 'fake' = deterministic, for tests only; never with live
+  ANTHROPIC_API_KEY: z.string().min(1).optional() // server-only secret; never PUBLIC_, never logged
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -48,12 +55,20 @@ export function env(): Env {
   const mode = parsed.data.CLINICAL_RULES_MODE ?? (process.env.NODE_ENV === 'production' ? 'enforce' : 'demo');
   const sets = [lexicon, triage, gbv].map((ruleSet, i) => ({ file: CLINICAL_FILES[i], ruleSet }));
   rules = checkClinicalRules(mode, sets); // throws REFUSING TO START in enforce mode unless every set is signed and intact
+  ai = checkAiGate(parsed.data.AI_MODE ?? 'off', aiGovernance, parsed.data.AI_PROVIDER ?? 'anthropic'); // L75: throws in live without the sign-off
   cached = parsed.data;
   return cached;
 }
 
 /** ST3: the clinical-rules state for the staff banner and the (proposed) Clinical rules page. Metadata only. */
 let rules: { mode: 'enforce' | 'demo'; unsigned: boolean; report: { file: string; version: string | null; state: string; signedBy?: string; signedAt?: string }[] } | null = null;
+/** L75: the AI mode, provider and sign-off state. No key material. */
+let ai: { mode: 'off' | 'synthetic' | 'live'; provider: 'anthropic' | 'fake'; signoff: { state: string; reason?: string } } | null = null;
+export function aiSettings() {
+  env();
+  return ai!;
+}
+
 export function clinicalRules() {
   env();
   return rules!;

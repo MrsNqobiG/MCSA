@@ -4,6 +4,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { openReports, decideReport, MODERATORS } from '$lib/server/reports';
 import { openRallyRequests, decideRally, wordsInReview, reviewWord } from '$lib/server/rally';
 import { auditEvent } from '$lib/server/audit';
+import { aiAssistOn, latestSuggestions, recordDecision, requestSuggestion } from '$lib/server/ai/moderation-assist';
 
 /**
  * The ENFORCEMENT queue (M6): reports men filed, in the operational store. Separate from the
@@ -14,11 +15,14 @@ import { auditEvent } from '$lib/server/audit';
 export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');
   const why = (url.searchParams.get('why') ?? '').trim();
-  if (!why) return { needsWhy: true, items: [] as Awaited<ReturnType<typeof openReports>>, rallies: [] as Awaited<ReturnType<typeof openRallyRequests>>, words: [] as Awaited<ReturnType<typeof wordsInReview>> };
+  if (!why) return { needsWhy: true, why: '', ai: false, suggestions: {} as Awaited<ReturnType<typeof latestSuggestions>>, items: [] as Awaited<ReturnType<typeof openReports>>, rallies: [] as Awaited<ReturnType<typeof openRallyRequests>>, words: [] as Awaited<ReturnType<typeof wordsInReview>> };
   await auditEvent(me.accountId, 'moderate.queue_viewed', { reason: why.slice(0, 200) });
   // M5.3: rally requests and peers' words in review sit beside the reports — a person decides each
   const [items, rallies, words] = await Promise.all([openReports(), openRallyRequests(), wordsInReview()]);
-  return { needsWhy: false, items, rallies: rallies.map((r) => ({ ...r, createdAt: new Date(r.createdAt).toISOString() })), words: words.map((w) => ({ ...w, createdAt: new Date(w.createdAt).toISOString() })) };
+  // L75: the AI assistant's suggestions, if any were asked for (a moderator presses the button; nothing runs by itself)
+  const ai = aiAssistOn();
+  const suggestions = ai ? await latestSuggestions(items.map((i) => i.id)) : {};
+  return { needsWhy: false, why, ai, suggestions, items, rallies: rallies.map((r) => ({ ...r, createdAt: new Date(r.createdAt).toISOString() })), words: words.map((w) => ({ ...w, createdAt: new Date(w.createdAt).toISOString() })) };
 };
 
 export const actions: Actions = {
@@ -39,6 +43,14 @@ export const actions: Actions = {
     if (!res.ok) return fail(400, { message: 'That word was already shown.' });
     return { word: 'shown' };
   },
+  // L75: a moderator asks for a suggestion on one reported post. It is advice, labelled as AI; the decision stays his.
+  suggest: async ({ locals, request }) => {
+    const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');
+    const id = String((await request.formData()).get('id') ?? '');
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return fail(400, { message: 'Unknown report.' });
+    const res = await requestSuggestion(id, me.accountId);
+    return { suggested: res ? res.status : 'off' };
+  },
   decide: async ({ locals, request }) => {
     const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');
     const form = await request.formData();
@@ -48,6 +60,7 @@ export const actions: Actions = {
     if (decision !== 'kept' && decision !== 'removed') return fail(400, { message: 'Keep or remove — nothing else exists here.' });
     const res = await decideReport({ accountId: me.accountId, role: me.role }, id, decision, note);
     if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'bad_request' ? 'A decision needs a note (up to 300 characters).' : 'That report is no longer open.' });
+    await recordDecision(id, decision).catch(() => {}); // L75: did it match the AI suggestion? never blocks the decision
     return { decided: decision };
   }
 };

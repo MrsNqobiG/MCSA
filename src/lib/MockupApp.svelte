@@ -190,9 +190,31 @@
     // G1: no signal → kept on this phone, encrypted, and sent when the app next opens online
     saveConsent: (purpose, granted) => { saveOrQueue('/api/consent', { purpose, granted }); },
     saveCheckin: (moodId) => { saveOrQueue('/api/checkin', { moodId }); },
-    downloadData: () => {
+    downloadData: async () => {
       if (!signedIn) { del = 'signin'; return; }
-      window.location.href = '/api/me/export'; // Content-Disposition: attachment — the page stays put
+      // L77: fetch the file, then save it from memory. Probed 2 Oct on Chromium and WebKit: this downloads in both.
+      // Navigating to the URL (Content-Disposition alone) did not download in Linux WebKit (CI run 36980020815),
+      // and a link with the download attribute did nothing in WebKit. Same explicit timeout as every call (§4).
+      notice = '';
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 12000);
+      try {
+        const res = await fetch('/api/me/export', { signal: ctrl.signal });
+        if (!res.ok) { notice = res.status === 429 ? 'You asked a few times already. Try again in an hour.' : 'That did not work. Try again.'; return; }
+        const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'mcsa-my-data.json';
+        const url = URL.createObjectURL(await res.blob());
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000); // his data leaves memory once saved
+      } catch {
+        notice = 'Could not reach us. Try again — the help page still works.';
+      } finally {
+        clearTimeout(t);
+      }
     },
     requestDelete: () => { del = signedIn ? 'confirm' : 'signin'; },
     needSignIn: () => { del = 'signin'; },

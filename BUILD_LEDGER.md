@@ -1284,3 +1284,29 @@ GUARD: `tests/tier1/crisis-ticket-model.test.ts`
 - Also seen, dev-only and never shipped: `qs` (moderate) via Stryker's dashboard reporter (`typed-rest-client`). It passes the high bar; recorded with L82.
 
 GUARD: `scripts/audit/ci-pins.mjs`
+
+## L79b · What the first five-browser CI run found (run 36980020815) — 2 Oct 2026
+
+**THE RUN:**
+- Main job: every step succeeded. Chromium 117/117.
+- Pixel 7: 104/104.
+- Firefox: 2 failed. WebKit: 1 failed. iPhone 15: 1 failed.
+- Linux WebKit completed the **full offline load** from the service worker (so the L77 cache-level fallback was not needed there).
+
+**DEFECTS:**
+1. **Text clipped under WCAG 1.4.12 with a wide font (Firefox on Linux; real).**
+   - On room, rally, DM and session (and the overlays drawn over them), the round **Send** button was pushed 24 px off a 320 px screen under the text-spacing override.
+   - The text box beside it (`flex:1`) kept its built-in minimum width (about 20 characters).
+   - Reproduced locally by forcing Verdana, as wide as Linux's DejaVu Sans.
+   - **Fixed** by the MESSAGE BAR SEAM in `tools/convert-mockup.mjs` (`min-width:0` on the design's four message boxes; the generator fails unless it finds exactly 4).
+   - The remaining two (notifications header, E4 header) were already listed in `config/a11y-known.v0.json`.
+2. **"Download your data" did not download in WebKit (POPIA s23; real).**
+   - Navigating to the export URL and relying on `Content-Disposition` alone downloaded on Windows WebKit, not on Linux WebKit.
+   - A link with the `download` attribute did nothing in WebKit.
+   - **Fixed:** the app fetches the file (12 s timeout, plain messages on failure or the hourly limit) and saves it from memory under the server's dated name. The object URL is revoked after 10 s.
+   - Probed on Chromium and WebKit: this is the only approach that downloads in both. Verified on WebKit, Firefox and Chromium.
+3. **The axe sweep on Firefox/Linux timed out at 10 minutes** (one test for 49 pages). It is now **one test per public page** (46) plus one signed-in staff test. A slow engine is timed per page, and a failure names its page.
+
+GUARD: `tests/e2e/text-spacing.spec.ts`
+GUARD: `tests/e2e/privacy-checkin.spec.ts`
+GUARD: `tests/e2e/a11y.spec.ts`

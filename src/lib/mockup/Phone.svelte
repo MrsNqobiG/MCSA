@@ -380,7 +380,7 @@
   </div>
   {/if}
   <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid #F0E8DE">
-    <input value={v.roomText} oninput={v.onRoomText} placeholder="Say something, mfethu" style="flex:1;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff">
+    <input value={v.roomText} oninput={v.onRoomText} placeholder="Say something, mfethu" style="flex:1;min-width:0;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff">
     <button data-action="sendRoomMsg" onclick={v.sendRoomMsg} style="width:44px;height:44px;border-radius:50%;border:0;background:#2B1D14;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0" aria-label={v.a11y.send}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
   </div>
 </div>
@@ -439,7 +439,7 @@
     </div>
   </div>
   <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid #F0E8DE">
-    <input value={v.comment} oninput={v.onComment} placeholder="Say something to him, bra" style="flex:1;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff">
+    <input value={v.comment} oninput={v.onComment} placeholder="Say something to him, bra" style="flex:1;min-width:0;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff">
     <button data-action="sendComment" onclick={v.sendComment} style="width:44px;height:44px;border-radius:50%;border:0;background:#2B1D14;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0" aria-label={v.a11y.send}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
   </div>
 </div>
@@ -560,7 +560,7 @@
     {/if}
   </div>
   <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid #F0E8DE">
-    <input value={v.dmText} oninput={v.onDmText} placeholder="Message" style="flex:1;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff">
+    <input value={v.dmText} oninput={v.onDmText} placeholder="Message" style="flex:1;min-width:0;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff">
     <button data-action="sendDm" onclick={v.sendDm} style="width:44px;height:44px;border-radius:50%;border:0;background:#2B1D14;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0" aria-label={v.a11y.send}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
   </div>
 </div>
@@ -758,7 +758,7 @@
     <div style="padding:12px 14px;border-radius:14px;border:1.5px dashed #C4A484;font-size:13px;color:#6C513E;line-height:1.45">Supervision: flag this thread if you need a second opinion. Your supervisor sees only what you flag.</div>
   </div>
   <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid #F0E8DE">
-    <input placeholder="Write to Zakes" style="flex:1;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff">
+    <input placeholder="Write to Zakes" style="flex:1;min-width:0;height:44px;border-radius:22px;border:1.5px solid #DCC9B2;padding:0 16px;font-size:15px;outline:none;color:#2B1D14;background:#fff">
     <button style="width:44px;height:44px;border-radius:50%;border:0;background:#2B1D14;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0" aria-label={v.a11y.send}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
   </div>
 </div>

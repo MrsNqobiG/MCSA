@@ -321,6 +321,18 @@ for (const inp of INPUTS) {
   markup = markup.replace(card, 'style="flex-shrink:0;$1border-radius:18px;background:#F0E8DE;overflow:hidden"');
 }
 
+// LAYOUT SEAM (L77, 2 Oct) — the four message bars (room, rally, DM, session) put a `flex:1` text box beside the
+// round Send button. A text box keeps its built-in minimum width (about 20 characters) unless told otherwise,
+// so under the WCAG 1.4.12 text-spacing override with a wide font (Linux Firefox's DejaVu Sans; reproduced
+// locally with Verdana) the box would not shrink and pushed Send 24 px off a 320 px screen (CI run 36980020815).
+// min-width:0 lets the box give way; Send always stays on screen. At normal spacing nothing moves.
+{
+  const bar = /<input ([^>]*?)style="flex:1;height:44px;border-radius:22px;/g;
+  const n = (markup.match(bar) ?? []).length;
+  if (n !== 4) fail(`message bar seam: expected the design's 4 message bars, found ${n}`);
+  markup = markup.replace(bar, '<input $1style="flex:1;min-width:0;height:44px;border-radius:22px;');
+}
+
 // LAYOUT SEAM — the landing is drawn for an 874 px-tall phone and cannot scroll, so on a short
 // phone (640 px is common on entry-level Androids) the language pills and the "no account
 // needed" line fall below the fold and are unreachable. The landing may scroll. Found 22 Sep.

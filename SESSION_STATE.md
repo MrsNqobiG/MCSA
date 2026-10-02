@@ -107,22 +107,33 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 3. Avatar art at ~96 px WebP (landing now downloads ~1 MB of avatar PNGs on first visit) (~3–5 KB each) — the supplied PNGs total ~500 KB, too heavy for the landing on prepaid data; no image tooling in the approved deps.
 4. The three missing docs (§1a).
 
-## Next build work (as of 1 Oct 2026; everything below waits on the operator unless marked)
+## Next build work (as of 2 Oct 2026)
 
-1. **F-009 brief written, a STOP:** `docs/proposals/crisis-ticket-retry.md` (Option A, in-memory retry plus server idempotency, recommended; Option B, on-device queue, needs the operator and a clinician). It is built only after approval, test first.
-2. **AI eval:** `node tools/ai-eval.mjs --approved-spend` with the operator's own key. Before that, a moderator reviews the 44 expected answers.
-3. **Lawyer items in `config/ai-governance.v0.json`:** live AI stays refused until they are filled.
-4. **Other proposals awaiting approval:**
-   - F-008 (`distress-review-outcomes.md`);
-   - the staff-trust screens;
-   - bigbro (§12.6);
-   - G3 app name and icon (U26).
-5. **Operator facts:**
-   - backup host facts in `docs/runbooks/backup-restore.md`;
-   - the harsh network profile values;
-   - copy reviews (the queued line and the AI wording);
-   - a clinician confirming the late-check-in decision.
-6. **Accessibility remainder, from 23 Sep, each needing approval:** A5 image inventory, C2/C3, D2 field-keyed errors, D3 JS-required report, E8, G6, B1 settings inventory.
+**Where it stands.**
+- **`build/st5` @ `8c95a56`** (pushed). CI run 36984205762 had every step green on all five browsers: Chromium 163, Firefox / WebKit / Pixel 7 / iPhone 15 150 each, 0 skipped.
+- **Not merged:** pushes to `main` are blocked for the build agent.
+- **`e3942a1`** (L82–L83, Alloy in CI) was pushed but had not published a CI result after about 90 minutes. Suspected cause: **GitHub Actions minutes**. The repository is private, and the five-browser matrix uses about 100 runner-minutes per push. The operator should check the Actions page.
+- **Local commits not pushed:** `dc1735b` L84 (ASVS map), `f928864` L85 (Stryker), `3af6aea` L86 (Scorecard and provenance), `6d6ef0a` L87 (interaction latency).
+
+**Waiting on the operator:**
+1. Merge: fast-forward `main` to the last green SHA (`8c95a56`, or later once green).
+2. Actions minutes:
+   - check the usage;
+   - decide whether the four extra browser jobs run on every push or only nightly / before a merge.
+3. ASVS open items (ledger L84, `docs/standards/asvs-5.0-map.md`):
+   - the recovery-vs-MFA decision (H5);
+   - the idle-timeout length;
+   - flood resistance for the ticket API;
+   - `ADDRESS_HEADER` for Fly;
+   - re-authentication for security changes.
+4. Signed provenance (SLSA L2): GitHub Enterprise, or public Sigstore (a privacy decision).
+5. The F-009 brief (`docs/proposals/crisis-ticket-retry.md`); the AI eval spend; the lawyer items; the earlier items below.
+
+**Build next (no decision needed):**
+- run the Alloy model in CI (first run pending);
+- measure the six unmeasured mutation modules (weekly workflow);
+- kill the surviving mutants in passkeys (41%) and MFA (62%) with Tier-1 tests;
+- LINDDUN / STRIDE, OWASP LLM Top 10 2025 and the NIST AI 600-1 maps for the AI assistant (plan U7 remainder).
 
 ## Tooling notes for the next session
 

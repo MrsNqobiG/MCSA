@@ -1330,3 +1330,50 @@ GUARD: `tests/e2e/a11y.spec.ts`
 **DEFECT (reporting):** the summary claimed "full offline load" whenever the WebKit report was absent. **Fixed:** it now prints UNKNOWN unless the report shows which proof ran.
 
 GUARD: `scripts/audit/ci-pins.mjs`
+
+## L82 · STPA hazard analysis of the crisis path (MIT, Leveson), every hazard traced to a guard — 2 Oct 2026
+
+**WHAT:** `docs/safety/stpa-crisis-path.md`, marked ⟦CLINICIAN-UNSIGNED⟧. It is the build's engineering analysis of its own code; it is not a clinical safety case.
+- **Losses:** a man does not reach a human or the numbers in time; his identity or health data reaches someone without the right.
+- **5 hazards** and the control structure:
+  - controllers: app, server, sweep, experts, lexicon pre-sort, monitor;
+  - the AI assistant, listed only to state it has no control action here.
+- **20 unsafe control actions**, of four types: not provided, provided unsafely, too early or late, stopped too soon or held too long. Each names its guard file.
+- **18 are guarded** by existing tests or audits.
+- **2 are OPEN with a named decision:**
+  - UCA-4: the ticket is sent once with no retry (F-009, `docs/proposals/crisis-ticket-retry.md`);
+  - UCA-20: nothing closes a ticket (lifecycle `knownGap`).
+- **§5 lists the loss scenarios the guards do not cover:**
+  - no one on call;
+  - real packet loss and real phones;
+  - a model of the code is not the code;
+  - clinical adequacy.
+
+**THE GATE:** `scripts/audit/stpa-trace.mjs` (the 20th audit in `run-all`) fails unless every row names an existing GUARD file or an OPEN item pointing at an existing proposal. Mutation-checked: one guard removed → FAIL. It checks that files exist, not what they catch.
+
+GUARD: `scripts/audit/stpa-trace.mjs`
+
+## L83 · The crisis ticket as a formal model (Alloy 6, MIT), checked in CI — 2 Oct 2026
+
+**WHAT:**
+- `tools/gen-alloy.mjs` generates `docs/safety/models/crisis-ticket-gen.als` from `config/crisis-ticket-lifecycle.v0.json`, the same table the L80 model test drives the real code with. The formal model, the code test and the STPA analysis therefore cannot drift apart. `--check` fails if the `.als` file is stale.
+- **Six safety checks**, each `expect 0`, so a counterexample fails:
+  - `tier1NeverParked`;
+  - `claimedIffClaimer`;
+  - `noTakeover`;
+  - `sweepReachesTier1` (no Tier-1 dead end outside the sweep's reach);
+  - `tier1EventuallyHandled` (liveness, **under an explicitly assumed** weak fairness of the sweep);
+  - `noUnraise`.
+- **Two sanity runs**, each `expect 1`, so the model is not vacuous: claim → lapse → reclaim by another expert; timeout → fallback.
+- **Scopes** are up to 3 tickets, 2 experts and 12 steps: bounded, not a proof for unbounded sizes.
+
+**CI:**
+- `actions/setup-java` v6.0.1 (pinned `de7274f`, Temurin 21).
+- The Alloy 6.2.0 jar comes from Maven Central and is checked against a **pinned SHA-256**: `6037cbee…db9d`. Its SHA-1 matched Maven's published `.sha1` on 1–2 Oct.
+- `tools/alloy-check.mjs` reads the CLI's per-command result lines and fails on any check that is SAT, any run that is UNSAT, or any output it does not recognise, which it prints raw.
+- `ci-pins` requires the step and the pin. The step is a new gate outcome (27 in total).
+
+**NOT YET RUN:** this laptop has no Java (approved for CI only), so the model's first execution is the next CI run. A syntax or semantic error will show there first.
+
+GUARD: `tools/alloy-check.mjs`
+GUARD: `tools/gen-alloy.mjs`

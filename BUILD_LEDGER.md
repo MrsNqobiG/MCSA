@@ -1115,3 +1115,100 @@ GUARD: `tests/unit/ai-gate.test.ts`
 
 **Code:** none. **Audits:** the ratchet and handover-drift are unaffected, since no new command is cited.
 **Also:** `SESSION_STATE.md`'s next-work list, stale since 23 Sep, is replaced with the current one, and the honesty report's F-009 line points to the brief.
+
+## L77 · Every browser test on five browsers, over HTTPS, with no silent skips — 1 Oct 2026 (branch `build/st5`)
+
+**OPERATOR (1 Oct):** "i need all tests to pass... including chromium etc". Five targets were chosen: Chromium, Firefox and WebKit on desktop, plus an Android phone (Pixel 7 on Chromium) and an iPhone (iPhone 15 on WebKit). Plan in `~/.claude/plans/…crystalline-raccoon.md`, approved.
+
+**WHAT CHANGED**
+- **`playwright.config.ts`: five projects.**
+  - Each project runs on its OWN server and database (one per CI job from L79; locally, one after another with a re-seed). The app's limiters (60 sign-ups per IP per hour; 6 failed codes in 5 minutes) are real and are **never loosened for tests**.
+  - Specs a project does not run are listed with the reason, never skipped:
+    - the three request-only specs (no browser) run once, in Chromium;
+    - `slow-network.spec.ts` uses Chromium's DevTools throttling, which no other engine has.
+- **Every engine runs the new `tests/e2e/slow-response.spec.ts`:**
+  - every API call hangs: a cold `/help` still shows every line;
+  - every request is 2 s slow: "I'm not safe" shows the numbers within 3 s;
+  - every API call returns 500: numbers shown, and no claim that help was sent;
+  - the ticket request hangs: the numbers stay.
+- **HTTPS for every test (`tools/dev-cert.mjs`, `vite.config.ts`, `tests/e2e/base.ts`).**
+  - WebKit drops the `Secure` session cookie on plain `http://localhost`, so every signed-in WebKit test failed. The cookie stays `Secure`.
+  - The tests now run over HTTPS with a throwaway self-signed certificate made by `openssl` (30 days, git-ignored `.certs/`), as production does.
+  - A certificate error blocks the service worker in Chromium and Firefox even with `ignoreHTTPSErrors` (measured with a probe). So the **test browsers only** get `--ignore-certificate-errors` (Chromium) and `dom.serviceWorkers.testing.enabled` (Firefox). The app, its cookies and its headers are unchanged.
+- **Passkeys on every engine.**
+  - `passkeys.spec.ts` moved from Chromium's DevTools WebAuthn domain to Playwright 1.63's own virtual authenticator, `browserContext.credentials`.
+  - On WebKit that tool exposes `PublicKeyCredential` as a plain object, not a constructor. So the test wraps it, only where it is an object, and the real ceremony and server checks run. Recorded as a tool gap. Real Safari has the constructor.
+- **The skip gate, `scripts/audit/e2e-skips.mjs`.**
+  - It reads Playwright's JSON report and **fails on any skipped, failed or flaky test** unless it is listed with a reason in `config/e2e-skips.v0.json`. That list is **empty**.
+  - CI runs it after the browser tests, and `ci-pins` fails if it is removed.
+
+**DEFECTS FOUND BY THE CROSS-BROWSER RUN**
+- **A wrong message.** `src/lib/passkey-client.ts` checked only that `PublicKeyCredential` existed. A browser where it is not a constructor got past that check, and the library then refused, so the man saw "cancelled or timed out" instead of "This browser cannot use passkeys". **Fixed:** it now uses the library's own `browserSupportsWebAuthn()`. A new test removes `PublicKeyCredential` and expects the plain sentence.
+- **A Safari layout bug: a consent switch half-covered.**
+  - The design's eight rounded cards (`overflow:hidden`) sit in scrolling flex columns. Such an item has no automatic minimum height, so it may shrink to fit the column. WebKit shrinks it; Chromium does not.
+  - On the privacy centre, the "Download your data" button covered three-quarters of the fourth consent switch. axe `target-size` caught it on WebKit and the iPhone profile.
+  - The same cause made a WebKit tap land on the covering button (the log-out queue test).
+  - **Fixed** by a generator rule in `tools/convert-mockup.mjs`, the CARD LAYOUT SEAM: a card never shrinks, and the column scrolls. It fails generation unless it finds exactly 8 cards.
+- **A Safari keyboard bug: help not reachable by Tab.** Safari leaves links out of the Tab order by default. Its first Tab skipped the "I need help now" link at the top of every screen and landed on a button. On the native pages (sign-in, recover, directory, staff), the help link could not be reached by keyboard at all. **Fixed:** `tabindex="0"` on both help links (`src/lib/MockupApp.svelte`, `src/lib/HelpLink.svelte`). They stay plain links that work without JavaScript, and the first Tab now reaches help in every engine.
+- **Test races hidden by Chromium's speed** (`tests/e2e/targets.ts`):
+  - After submitting a form, the helpers waited on `waitForLoadState('load')`, which resolves at once on the page already loaded. On WebKit they moved on before the sign-in landed, and staff tests turned into **silent skips**.
+  - `framenavigated` was tried, but SvelteKit's hydration fires a same-document navigation, so it raced too.
+  - Now `submitForm()` waits for the next page's own `load` event (new documents only).
+- **The demo moderator could be locked out by the tests themselves.**
+  - The code helper re-typed a 6-digit code the server had already accepted. The server refuses it and **counts the refusal** toward the lockout.
+  - Now it waits for a fresh 30-second step instead (`freshCode`).
+  - The verification wait was unbounded (`waitFor()` with no timeout), so a hang used up the whole test. It is now 30 s.
+- **Tests that picked "the first post"** (`reactions-membership`, `reports`) now find their own post by its text. Any other test's newer post could have been chosen.
+- **Overflow checks** compared against `window.innerWidth`, which grows when a phone browser zooms out. They now compare against `document.documentElement.clientWidth` (a11y, directory, text-spacing).
+
+**TOOL LIMITS FOUND (Playwright 1.63's WebKit on Windows; probed, not assumed), and what the tests do about them**
+- **Requests under a service worker bypass routing.** A page controlled by a service worker sends its requests past `page.route`/`context.route`: 0 of 1 POSTs were seen.
+  - The tests that fake the server by routing (`slow-response.spec.ts`; the log-out queue test) turn the worker off for themselves, in every engine.
+  - The worker's own offline behaviour is tested separately.
+- **No navigation while the network is blocked.** No navigation completes while the tool blocks the network (`setOffline` or routed aborts, page- or tool-initiated), even one the worker would answer: the old page just stays. Chromium and Firefox load the card from the worker's cache.
+  - The offline-card test now marks the old page, so an unchanged screen can't pass for a load.
+  - On WebKit only, if the navigation stalls, it proves one level down and says so in an annotation: the worker controls `/help`, and its cache holds every line from `crisis-lines.json`.
+  - Whether CI's Linux WebKit behaves differently is read from the CI annotation.
+- **`ECONNRESET` on Firefox.** It came from the test's own out-of-band request reusing a kept-alive socket; that check now opens a fresh connection.
+- **Firefox's axe sweep is slower.** It now has a 10-minute bound (was 5), still a bound.
+
+- **WebKit hides worker-controlled requests.** A worker-controlled page's requests are hidden from Playwright, so tests waiting on a response were intermittent depending on when the worker took control (rally failed 2 of 4 runs). The worker is now **off by default on the two WebKit projects** and on for exactly the tests about the worker (crisis-path's offline card; privacy-checkin's card-survives-log-out).
+- **`reuseExistingServer` contaminated a run.** It attached a run to the previous project's still-closing server: 52 iPhone failures, all 429s and a missing room. It is now `false`: a busy port fails loudly.
+
+**LOCAL RUN, 1–2 Oct.** PROD build, local PostgreSQL 16, one project at a time, fresh database and server each:
+
+| Project | Result |
+|---|---|
+| Chromium | **117/117** |
+| Firefox | **104/104** |
+| WebKit | **104/104** (one load-timeout under a busy machine; the spec re-run 44/44) |
+| Pixel 7 | **104/104** |
+| iPhone 15 | **104/104** |
+
+`e2e-skips`: PASS on each, with 0 skips. Tier-1 + unit 150/150; all 19 audits PASS.
+**OPEN:**
+- The CI matrix (L79): until then CI runs Chromium only.
+- Real phones, TalkBack and VoiceOver are still human tasks.
+- "Mobile" here is emulation (viewport, touch, user agent) on desktop engines, not a phone.
+
+GUARD: `scripts/audit/e2e-skips.mjs`
+GUARD: `tests/e2e/passkeys.spec.ts`
+GUARD: `tests/e2e/slow-response.spec.ts`
+GUARD: `scripts/audit/ci-pins.mjs`
+GUARD: `tests/e2e/a11y.spec.ts`
+GUARD: `tests/e2e/help-first.spec.ts`
+GUARD: `tests/e2e/scan-steps.spec.ts`
+GUARD: `tools/convert-mockup.mjs`
+
+## L78 · The "harsh" network profile, from a published preset — 1 Oct 2026
+
+**OPERATOR (1 Oct):** use a published, cited preset.
+
+**Values:** `config/network-profiles.v0.json` `harsh` = WebPageTest's `[2G]` profile, copied verbatim from `www/settings/connectivity.ini.sample` (catchpoint/WebPageTest, last changed in commit `7e0d3b5`, fetched 1 Oct):
+- label "2G (280 Kbps/256 Kbps 800ms RTT)";
+- 800 ms latency;
+- 35,000 B/s down, 32,000 B/s up (bits ÷ 8).
+
+**Tests:** the four `harsh` tests that were skipped in every CI run since L71 now run.
+
+**Not South African field data.** It is a lab preset chosen to be harsher than Lighthouse 3G; measured values from SA phones replace it when the operator supplies them. Packet loss is 0, as in the source; CDP cannot emulate it.

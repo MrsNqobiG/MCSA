@@ -1,20 +1,70 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
+import { ensureDevCert, CERT_DIR } from './tools/dev-cert.mjs';
+import { BASE } from './tests/e2e/base';
+
+// L77: every test runs over HTTPS (tools/dev-cert.mjs) — WebKit drops the Secure session cookie on plain
+// http://localhost, and production is HTTPS-only anyway. The certificate is self-signed and test-only.
+ensureDevCert();
+
+/**
+ * L77 (operator, 1 Oct: "all tests to pass... including chromium etc"): five browser projects.
+ * Each project runs on its OWN server and database — in CI a separate matrix job each, locally one
+ * after another with a re-seed — because the server's limiters (sign-ups per IP, failed MFA codes) are
+ * real and are never loosened for tests. Run one project per invocation: `--project=<name>`.
+ *
+ * Specs a project does NOT run, and why (never a skip — scripts/audit/e2e-skips.mjs fails on skips):
+ *  - BROWSERLESS: these specs use only the `request` fixture; repeating them per engine proves nothing,
+ *    so they run once, in `chromium`.
+ *  - CHROMIUM_ONLY: CDP network throttling exists only in Chromium. Every engine runs
+ *    slow-response.spec.ts instead (route delays and a hung server).
+ */
+const BROWSERLESS = ['**/adversarial-api.spec.ts', '**/health.spec.ts', '**/no-limit-on-help.spec.ts'];
+const CHROMIUM_ONLY = ['**/slow-network.spec.ts'];
+const notChromium = [...BROWSERLESS, ...CHROMIUM_ONLY];
+
+// L77: the TEST browsers accept the throwaway certificate fully, so the service worker registers over HTTPS
+// as it does in production (a certificate error blocks service-worker registration in Chromium and Firefox
+// even with ignoreHTTPSErrors; measured with a probe, 1 Oct). Test-browser settings only — the app, its
+// cookies and its headers are unchanged. WebKit needs neither.
+const chromiumTls = { launchOptions: { args: ['--ignore-certificate-errors'] } };
+const firefoxTls = { launchOptions: { firefoxUserPrefs: { 'dom.serviceWorkers.testing.enabled': true } } };
+
+// L77: on WebKit, Playwright cannot see or route the requests of a page a service worker controls (probed:
+// 0 of 1 requests seen), and whether the worker has taken control yet depends on timing — so any WebKit test
+// that waits on a response became intermittent (the rally test failed on 2 of 4 runs). The worker is OFF by
+// default on the two WebKit projects and ON for exactly the tests ABOUT the worker (crisis-path's offline
+// card, privacy-checkin's card-survives-log-out), which opt back in with test.use({ serviceWorkers: 'allow' }).
+const webkitNoWorker = { serviceWorkers: 'block' as const };
 
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 120_000, // L50: a staff sign-in may wait up to 31 s for the next TOTP step (the server refuses a replayed code)
   retries: 0,
+  reporter: [['list'], ['json', { outputFile: 'test-results/e2e-report.json' }]],
   use: {
-    baseURL: 'http://localhost:4173'
+    baseURL: BASE,
+    ignoreHTTPSErrors: true // the throwaway self-signed test certificate (tools/dev-cert.mjs)
   },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], ...chromiumTls } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'], ...firefoxTls }, testIgnore: notChromium },
+    { name: 'webkit', use: { ...devices['Desktop Safari'], ...webkitNoWorker }, testIgnore: notChromium },
+    { name: 'mobile-chrome', use: { ...devices['Pixel 7'], ...chromiumTls }, testIgnore: notChromium },
+    { name: 'mobile-safari', use: { ...devices['iPhone 15'], ...webkitNoWorker }, testIgnore: notChromium }
+  ],
   webServer: {
     // CI runs against the production build (so the service-worker/offline leg really
     // runs); locally the dev server is lighter on a memory-starved machine.
     command: process.env.CI
       ? 'npm run preview -- --port 4173 --strictPort'
       : 'npm run dev -- --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: true,
+    url: BASE,
+    ignoreHTTPSErrors: true,
+    env: { E2E_TLS_DIR: CERT_DIR }, // vite.config.ts serves HTTPS only when this is set
+    // L77: never attach to a server that is already running — a test run must own a fresh server for its fresh
+    // database (the limiters are in-memory). A still-closing server from the previous project once contaminated a
+    // whole run (429s, a missing room); now a busy port fails the run loudly instead.
+    reuseExistingServer: false,
     timeout: 120_000
   }
 });

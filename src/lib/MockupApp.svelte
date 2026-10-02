@@ -372,7 +372,10 @@
        every screen — one Tab, one switch activation, from anywhere. Invisible until it has focus
        (never display:none), then shown in the status-bar zone. A thumb user never sees it; the
        design's own Help tab and the HELP badge stay the visible routes. -->
-  <a class="help-first" href="/help" data-sveltekit-reload>I need help now</a>
+  <!-- L77: tabindex="0" because Safari (WebKit) leaves LINKS out of the Tab order by default — its first Tab
+       skipped this link and landed on a button (found by the cross-browser run). An explicit tabindex puts it
+       first in every engine; it stays a plain link, so it works with JavaScript off. -->
+  <a class="help-first" href="/help" data-sveltekit-reload tabindex="0">I need help now</a>
   {#if v.showJoinPill && !del}
     <!-- operator, 22 Sep: "add leave and join buttons for rooms". Leave is the design's own A18
          button; this is the join half, on the room itself, in the HELP badge idiom. -->

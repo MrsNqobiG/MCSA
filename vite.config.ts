@@ -1,8 +1,18 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+import fs from 'node:fs';
+
+// L77: the browser tests run over HTTPS (WebKit drops Secure cookies on http://localhost). Set only by
+// playwright.config.ts for the test server; the deployed app terminates TLS at the host, not here.
+const tlsDir = process.env.E2E_TLS_DIR;
+const https = tlsDir
+  ? { key: fs.readFileSync(`${tlsDir}/localhost.key`), cert: fs.readFileSync(`${tlsDir}/localhost.crt`) }
+  : undefined;
 
 export default defineConfig({
   plugins: [sveltekit()],
+  server: { https },
+  preview: { https },
   build: {
     // this machine runs near its RAM ceiling; gzip-size reporting is what the
     // bundle-budget audit does anyway (scripts/audit/bundle-budget.mjs)

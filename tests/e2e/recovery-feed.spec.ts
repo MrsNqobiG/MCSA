@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Browser } from '@playwright/test';
+import { BASE } from './base';
 
 /**
  * Recovery screen + the real feed/rooms, through the UI, against the real backend.
@@ -26,7 +27,7 @@ async function open(page: Page, query: string) {
 }
 
 async function newMan(browser: Browser, prefix: string) {
-  const ctx = await browser.newContext({ baseURL: 'http://localhost:4173' });
+  const ctx = await browser.newContext({ baseURL: BASE, ignoreHTTPSErrors: true });
   const page = await ctx.newPage();
   const who = await join(page, prefix);
   return { ctx, page, ...who };
@@ -59,6 +60,7 @@ test('recovery: a saved code gets him back in, changes the passphrase, burns the
 
   // a fresh set, shown once
   await page.getByRole('button', { name: /five new codes/i }).click();
+  await expect(page.locator('.codes li')).toHaveCount(5); // L77: wait for them — WebKit draws later than Chromium
   const fresh = await page.locator('.codes li').allInnerTexts();
   expect(fresh).toHaveLength(5);
   expect(fresh.some((c) => me.codes.includes(c))).toBe(false);

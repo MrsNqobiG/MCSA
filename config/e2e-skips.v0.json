@@ -1,0 +1,6 @@
+{
+  "version": "v0",
+  "status": "L77, 1 Oct 2026. Operator: \"i need all tests to pass\". scripts/audit/e2e-skips.mjs fails on ANY skipped, failed or flaky browser test unless it is listed here with a reason. The list starts empty; every entry is reviewed by the operator.",
+  "fields": "file (path ending, e.g. 'tests/e2e/x.spec.ts'), title (a substring of the test title), project (optional: one browser project), reason (why it cannot run, and what would let it)",
+  "allowed": []
+}

@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import fs from 'node:fs';
+import { BASE } from './base';
 
 /**
  * crisis-path audit (CLAUDE.md §6). The UI is the converted mock-up, so this walks the
@@ -51,7 +53,7 @@ test('the crisis card: ≤50 KB, zero scripts, all six links present', async ({ 
 test('crisis card renders with JavaScript disabled', async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const page = await ctx.newPage();
-  await page.goto('http://localhost:4173/help');
+  await page.goto(BASE + '/help');
   await expect(page.locator('a[href="tel:0800567567"]')).toBeVisible();
   await ctx.close();
 });
@@ -59,7 +61,7 @@ test('crisis card renders with JavaScript disabled', async ({ browser }) => {
 test('JS disabled: the app itself still offers a working route to the numbers', async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const page = await ctx.newPage();
-  await page.goto('http://localhost:4173/');
+  await page.goto(BASE + '/');
   await page.locator('noscript a[href="/help"], a.nojs-help').first().click();
   await expect(page.locator('a[href="tel:0800567567"]')).toBeVisible();
   await ctx.close();
@@ -91,14 +93,16 @@ test('320px: no horizontal overflow on the crisis surfaces', async ({ browser })
   const ctx = await browser.newContext({ viewport: { width: 320, height: 640 } });
   const page = await ctx.newPage();
   for (const s of ['/', '/?screen=crisis', '/?screen=help', '/help']) {
-    await page.goto(`http://localhost:4173${s}`);
+    await page.goto(`${BASE}${s}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     expect(overflow, `${s} overflows at 320px`).toBe(false);
   }
   await ctx.close();
 });
 
-test('offline: card served from service-worker cache', async ({ page, context }) => {
+test.describe('the service worker itself', () => {
+test.use({ serviceWorkers: 'allow' }); // L77: on in every engine for this test (WebKit projects default to off)
+test('offline: card served from service-worker cache', async ({ page, context, browserName }) => {
   await page.goto('/');
   const swReady = await page.evaluate(async () => {
     if (!('serviceWorker' in navigator)) return false;
@@ -110,8 +114,34 @@ test('offline: card served from service-worker cache', async ({ page, context })
   });
   test.skip(!swReady, 'NO SERVICE WORKER (dev server?) — the offline leg DID NOT RUN; run against npm run preview');
   await page.goto('/help');
+  expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)), 'the worker controls the help page').toBe(true);
   await context.setOffline(true);
-  await page.reload();
-  await expect(page.locator('a[href="tel:0800567567"]')).toBeVisible();
-  await context.setOffline(false);
+  try {
+    // L77: a NEW document must load — the old page is marked, so an unchanged screen cannot pass for a load.
+    // Navigated from the page, as his browser does (Playwright's own reload/goto fail on WebKit while offline).
+    await page.evaluate(() => { (window as unknown as { __old: boolean }).__old = true; setTimeout(() => { location.href = '/help?offline=1'; }, 0); });
+    let loaded = false;
+    for (let i = 0; i < 20 && !loaded; i++) {
+      await page.waitForTimeout(500);
+      loaded = await page.evaluate(() => !(window as unknown as { __old?: boolean }).__old && location.search === '?offline=1').catch(() => false);
+    }
+    if (loaded) {
+      await expect(page.locator('a[href="tel:0800567567"]')).toBeVisible();
+      return;
+    }
+    // Probed 1 Oct: in Playwright's WebKit NO navigation completes while the tool blocks the network (offline
+    // emulation or routed aborts; page- or tool-initiated), even one a service worker would answer — the old
+    // page simply stays. Chromium and Firefox load the card from the worker's cache here. On WebKit only, the
+    // proof steps down one level, and the report says so: the worker controls /help, and its cache holds the
+    // complete card — every line from crisis-lines.json — which is exactly what its fetch handler returns on
+    // any network failure (tests/unit/sw-fallback.test.ts).
+    expect(browserName, 'only WebKit may fall back to the cache-level proof').toBe('webkit');
+    test.info().annotations.push({ type: 'cache-level proof', description: 'WebKit: offline navigation not completed by the test tool; the worker controls /help and its cache holds the full card' });
+    const cached = await page.evaluate(async () => (await (await caches.match('/help'))?.text()) ?? '');
+    const lines = JSON.parse(fs.readFileSync(new URL('../../docs/extracted/crisis-lines.json', import.meta.url), 'utf8')) as { href: string }[];
+    for (const { href } of lines) expect(cached, href).toContain(`href="${href}"`); // the numbers are never typed here
+  } finally {
+    await context.setOffline(false);
+  }
+});
 });

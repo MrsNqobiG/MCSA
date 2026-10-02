@@ -9,10 +9,11 @@
       "source": "Lighthouse docs/throttling.md (commit 265d956): 'Latency: 150ms, Throughput: 1.6Mbps down / 750 Kbps up. Packet loss: none.' 1.6 Mbps = 200,000 B/s; 750 kbps = 93,750 B/s"
     },
     "harsh": {
-      "latencyMs": null,
-      "downloadBytesPerSec": null,
-      "uploadBytesPerSec": null,
-      "status": "NEEDS-SOURCE: measured values from the M3 pilot phones, or a cited source, supplied by the operator"
+      "latencyMs": 800,
+      "downloadBytesPerSec": 35000,
+      "uploadBytesPerSec": 32000,
+      "source": "WebPageTest connectivity profile [2G], www/settings/connectivity.ini.sample (catchpoint/WebPageTest, last changed in commit 7e0d3b58cbae9ee102a919a775c57a86941e2392, fetched 1 Oct 2026): label=\"2G (280 Kbps/256 Kbps 800ms RTT)\", bwIn=280000, bwOut=256000, latency=800, plr=0. Bits per second / 8: 280,000 b/s = 35,000 B/s; 256,000 b/s = 32,000 B/s. Operator decision 1 Oct 2026: a published, cited preset.",
+      "caveat": "NOT South African field data. A published lab preset chosen to be harsher than lighthouse-3g; replace with measured values from SA phones (M3 pilot) when the operator supplies them. Packet loss 0, as in the source (CDP cannot emulate page packet loss; tools/netem.md)."
     }
   }
 }

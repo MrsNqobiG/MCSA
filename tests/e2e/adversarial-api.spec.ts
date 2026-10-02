@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
+import { BASE } from './base';
 
 /**
  * RS3 (resilience addendum v1.1) — hostile and malformed payloads at every endpoint's boundary,
@@ -45,7 +46,7 @@ test('hostile strings and wrong types at every endpoint: 4xx, nothing echoed, se
       sent++;
       const label = `${ep.path} ← ${typeof h === 'string' ? JSON.stringify(h.slice(0, 24)) : JSON.stringify(h)?.slice(0, 30)}`;
       try {
-        const r = await request.post(ep.path, { data: ep.body(h), timeout: 15_000, headers: { origin: 'http://localhost:4173' } });
+        const r = await request.post(ep.path, { data: ep.body(h), timeout: 15_000, headers: { origin: BASE } });
         const text = await r.text();
         if (!okStatus(r.status())) problems.push(`${label}: status ${r.status()}`);
         if (typeof h === 'string' && h.length >= 8 && h.length < 1000 && text.includes(h)) problems.push(`${label}: payload echoed in the response`);
@@ -57,7 +58,7 @@ test('hostile strings and wrong types at every endpoint: 4xx, nothing echoed, se
     // raw non-JSON and empty bodies too
     for (const raw of ['', 'not json', '[', '{"a":' + '{"a":'.repeat(500)]) {
       sent++;
-      const r = await request.post(ep.path, { data: raw, headers: { 'content-type': 'application/json', origin: 'http://localhost:4173' }, timeout: 15_000 });
+      const r = await request.post(ep.path, { data: raw, headers: { 'content-type': 'application/json', origin: BASE }, timeout: 15_000 });
       if (!okStatus(r.status())) problems.push(`${ep.path} ← raw ${JSON.stringify(raw.slice(0, 12))}: status ${r.status()}`);
     }
     if (!(await healthy(request))) problems.push(`${ep.path}: server unhealthy afterwards`);
@@ -86,7 +87,7 @@ test('cross-site POST is refused and a signed-out session cannot be replayed', a
   expect(session).toBeTruthy();
   expect(session!.httpOnly).toBe(true);
   expect((await page.request.post('/api/auth/signout', { data: {}, headers: { origin } })).status()).toBe(200);
-  const replay = await request.post('/api/consent', { data: { purpose: 'app_experience', granted: true }, headers: { cookie: `${session!.name}=${session!.value}`, origin: 'http://localhost:4173' } });
+  const replay = await request.post('/api/consent', { data: { purpose: 'app_experience', granted: true }, headers: { cookie: `${session!.name}=${session!.value}`, origin: BASE } });
   expect(replay.status()).toBe(401);
   await ctx.close();
 });

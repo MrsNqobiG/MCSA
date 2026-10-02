@@ -109,7 +109,10 @@ jobs:
         continue-on-error: true
         run: |
           npx playwright install --with-deps chromium > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
-          npx playwright test --reporter=list 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
+          # L77: one browser project per job (each needs its own server and database — the limiters are real);
+          # the JSON report feeds the skip gate: any skipped, failed or flaky test fails this step
+          npx playwright test --project=chromium 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
+          node scripts/audit/e2e-skips.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07b-e2e-skips.log"
           # L71: the slow-network measurements (tests/e2e/slow-network.spec.ts) — published, never a failure if absent
           cp test-results/network-report.json "$RUNNER_TEMP/ci-out/network-report.json" 2>/dev/null || true
       - id: load

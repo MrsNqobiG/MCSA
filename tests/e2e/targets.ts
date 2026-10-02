@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { generate } from 'otplib';
 
 /**
@@ -42,16 +42,43 @@ export const MODERATOR_TARGETS: Target[] = [
   { name: '/verify (asks why, signed in)', url: '/verify', group: 'staff' },
   { name: '/verify (queue, signed in)', url: '/verify?why=accessibility%20audit', group: 'staff' }
 ];
+/**
+ * L77: submit a plain (non-enhanced) form and wait for the NEW page it leads to. Two earlier waits raced:
+ * `waitForLoadState('load')` resolves at once on the page that is already loaded (WebKit moved on before
+ * the POST landed), and 'framenavigated' also fires for SvelteKit's same-document history update during
+ * hydration (seen on /signin and /mfa), so it could resolve before the form had even been sent. The page's
+ * 'load' event fires only for a new document — the POST's response page, or wherever it redirects.
+ */
+export async function submitForm(page: Page, button: Locator): Promise<void> {
+  const loaded = page.waitForEvent('load', { timeout: 30_000 });
+  await button.click();
+  await loaded;
+}
+
+/**
+ * L77: the 30-second step each TOTP secret last spent, in this worker. The server refuses a code from a step
+ * it already accepted (replay protection) and COUNTS the refusal toward the account's lockout (6 in 5 min) —
+ * so typing a known-spent code is not a harmless retry: in a run that signs the demo moderator in many times
+ * it locked him out and turned staff tests into skips. Wait for a fresh step instead of spending a failure.
+ */
+const spentStep = new Map<string, number>();
+async function freshCode(page: Page, secret: string): Promise<string> {
+  const last = spentStep.get(secret) ?? -1;
+  const now = Math.floor(Date.now() / 30_000);
+  if (now <= last) await page.waitForTimeout((last + 1) * 30_000 - Date.now() + 1_000);
+  spentStep.set(secret, Math.floor(Date.now() / 30_000));
+  return generate({ secret });
+}
+
 /** M3.4: if sign-in stopped at /mfa, type the current code for `secret` (the seeded demo staff use SEED_MFA_SECRET). */
 export async function completeMfaIfAsked(page: Page, secret: string | undefined): Promise<void> {
   if (!page.url().includes('/mfa') || !secret) return;
-  // the server refuses a code from a step it already accepted (replay protection) — so a second staff
-  // sign-in within the same 30 s waits for the next code and tries again
-  for (let attempt = 0; attempt < 3 && /\/mfa(\?|$)/.test(new URL(page.url()).pathname + new URL(page.url()).search); attempt++) {
-    if (attempt > 0) await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 1_000);
-    await page.locator('input[name="code"]').fill(await generate({ secret }));
-    await page.locator('form button').first().click();
-    await page.waitForLoadState('load').catch(() => {});
+  // a code from another worker or an earlier run can still collide with a step the server saw — so one
+  // further try with the next step remains, but no longer as the normal path
+  for (let attempt = 0; attempt < 2 && /\/mfa(\?|$)/.test(new URL(page.url()).pathname + new URL(page.url()).search); attempt++) {
+    if (attempt > 0) spentStep.set(secret, Math.floor(Date.now() / 30_000));
+    await page.locator('input[name="code"]').fill(await freshCode(page, secret));
+    await submitForm(page, page.locator('form button').first());
   }
 }
 
@@ -59,9 +86,8 @@ export async function completeMfaIfAsked(page: Page, secret: string | undefined)
 export async function enrolMfaIfAsked(page: Page): Promise<string | undefined> {
   if (!page.url().includes('/mfa/enrol')) return undefined;
   const secret = ((await page.locator('[data-mfa-secret]').textContent()) ?? '').replace(/\s+/g, '');
-  await page.locator('input[name="code"]').fill(await generate({ secret }));
-  await page.locator('form button').first().click();
-  await page.waitForLoadState('load').catch(() => {});
+  await page.locator('input[name="code"]').fill(await freshCode(page, secret));
+  await submitForm(page, page.locator('form button').first());
   return secret;
 }
 
@@ -73,8 +99,7 @@ export async function signInAsDemoModerator(page: Page): Promise<boolean> {
   await page.goto('/signin');
   await page.locator('input[name="handle"]').fill('Mod_demo');
   await page.locator('input[name="passphrase"]').fill(pass);
-  await page.locator('form button').first().click();
-  await page.waitForLoadState('load').catch(() => {});
+  await submitForm(page, page.locator('form button').first());
   await completeMfaIfAsked(page, process.env.SEED_MFA_SECRET);
   await enrolMfaIfAsked(page);
   return (await (await page.request.get('/api/me')).json()).signedIn === true;
@@ -111,17 +136,17 @@ export async function signInAsSyntheticExpert(page: Page, opts: { enrolCode?: bo
     if (!(await signInAsDemoModerator(mod))) return false;
     await mod.goto('/verify?why=accessibility%20audit%20setup');
     const item = mod.locator('li.item', { hasText: handle });
-    await item.locator('input[name="note"]').fill('a11y audit setup (synthetic)');
-    await item.getByRole('button', { name: /^Verify / }).click();
-    await mod.getByRole('status').waitFor();
+    // L77: every wait here is bounded, so a hang names its step instead of eating the whole test timeout
+    await item.locator('input[name="note"]').fill('a11y audit setup (synthetic)', { timeout: 30_000 });
+    await submitForm(mod, item.getByRole('button', { name: /^Verify / }));
+    await mod.getByRole('status').waitFor({ timeout: 30_000 });
   } finally {
     await modCtx.close();
   }
   await page.goto('/signin');
   await page.locator('input[name="handle"]').fill(handle);
   await page.locator('input[name="passphrase"]').fill('correct horse battery');
-  await page.locator('form button').first().click();
-  await page.waitForLoadState('load').catch(() => {});
+  await submitForm(page, page.locator('form button').first());
   // a freshly verified expert has no second factor: the claim view sends him to enrol first (M3.4)
   await page.goto('/expert');
   if (opts.enrolCode === false) return page.url().includes('/mfa/enrol') ? handle : false; // L74: stop at enrolment (a passkey-only test)

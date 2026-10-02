@@ -31,7 +31,7 @@ test('text spacing override clips nothing on any screen at 320 px', async ({ pag
         // the phone frame itself scrolls its screens; skip elements that are the scroll root
         if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) clipped.push(`${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''} "${(el.textContent ?? '').trim().slice(0, 30)}" (${el.scrollWidth}>${el.clientWidth}px wide)`);
       }
-      return { overflow: document.documentElement.scrollWidth > window.innerWidth, clipped: clipped.slice(0, 5), n: clipped.length };
+      return { overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth, clipped: clipped.slice(0, 5), n: clipped.length };
     });
     rows.push(`${name.padEnd(36)} ${r.overflow ? 'OVERFLOW' : 'fits   '} ${r.n ? `${r.n} clipped: ${r.clipped.join('; ')}` : '—'}`);
     const listed = known.some((k) => k.target === name && k.rule === 'text-spacing');

@@ -17,7 +17,7 @@ async function sweep(page: Page, targets: Target[], rows: string[], unexpected: 
   for (const { name, url } of targets) {
     await page.goto(url);
     await page.waitForTimeout(150);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     // G2 (gap report, 30 Sep): axe-core ships its WCAG 2.2 SC 2.5.8 rule (`target-size`, 24×24 CSS px
     // or enough spacing) turned OFF; with the defaults it never ran. It is switched on here, on top of
     // every default rule.
@@ -30,7 +30,9 @@ async function sweep(page: Page, targets: Target[], rows: string[], unexpected: 
 }
 
 test('axe + 320 px overflow on every screen, page and staff page', async ({ page }) => {
-  test.setTimeout(300_000);
+  // L77: axe on 49 targets takes longer on Firefox than on Chromium (31-minute local run); 10 minutes stays
+  // a bound — a hung page still fails — without failing an engine for being slower
+  test.setTimeout(600_000);
   await page.setViewportSize({ width: 320, height: 640 });
   const rows: string[] = [], staffRows: string[] = [], unexpected: string[] = [];
   await sweep(page, TARGETS, rows, unexpected);

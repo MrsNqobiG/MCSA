@@ -26,7 +26,9 @@ async function join(page: Page) {
 }
 
 /** the server's view, asked from outside the (possibly offline) browser, with his session cookie */
-const server = async (page: Page, path: string) => (await page.request.get(path)).json();
+// L77: a fresh connection each time — reusing a kept-alive socket the server had just closed gave ECONNRESET
+// on Firefox (the test's own out-of-band request, not the browser's)
+const server = async (page: Page, path: string) => (await page.request.get(path, { headers: { connection: 'close' } })).json();
 
 async function open(page: Page, query: string) {
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/' + query)]);
@@ -92,6 +94,10 @@ test('check-in with no signal: kept, never shown as sent, and sent when signal r
   expect((await queue(page)).n).toBe(0);
 });
 
+test.describe('with the consent endpoint faked by request routing', () => {
+// L77: see slow-response.spec.ts — on WebKit a service-worker-controlled page bypasses Playwright's routing,
+// so the worker is off for this test; the queue under test lives in the page, not the worker.
+test.use({ serviceWorkers: 'block' });
 test('log-out wipes the queue and its key (approved storage policy)', async ({ page }) => {
   await join(page);
   await open(page, '?screen=settings');
@@ -107,4 +113,5 @@ test('log-out wipes the queue and its key (approved storage policy)', async ({ p
   await page.locator('[data-action="logOut"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect((await queue(page)).exists).toBe(false);
+});
 });

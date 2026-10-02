@@ -5,7 +5,8 @@
  * trustworthy as the workflow that produces it (audit plan v3, U15). Fails if any workflow:
  *   1. uses an action by a movable tag or branch instead of a full 40-character commit SHA;
  *   2. grants anything but read at the WORKFLOW level (write belongs on the one job that needs it);
- *   3. drops the runtime dependency audit step, or the SBOM step (L73).
+ *   3. drops the runtime dependency audit step, or the SBOM step (L73);
+ *   4. drops the e2e skip gate (L77: scripts/audit/e2e-skips.mjs after the browser tests).
  * Static: it checks the YAML text, so it catches what it greps for.
  */
 import fs from 'node:fs';
@@ -30,7 +31,8 @@ for (const f of files) {
   else if (/:\s*write\b/.test(top[1]) || /write-all/.test(top[0])) fails.push(`${f}: workflow-level permissions grant write; grant it on the one job that needs it`);
   if (f === 'ci.yml' && !/npm audit --omit=dev/.test(text)) fails.push(`${f}: the runtime dependency audit step (npm audit --omit=dev) is missing`);
   if (f === 'ci.yml' && !/npm sbom --sbom-format cyclonedx/.test(text)) fails.push(`${f}: the SBOM step (npm sbom --sbom-format cyclonedx) is missing (L73)`);
+  if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
 }
 
 if (fails.length) { console.error('FAIL ci-pins\n  ' + fails.join('\n  ')); process.exit(1); }
-console.log(`PASS ci-pins — ${files.length} workflow file(s): every action pinned to a commit, read-only by default, dependency audit and SBOM present`);
+console.log(`PASS ci-pins — ${files.length} workflow file(s): every action pinned to a commit, read-only by default, dependency audit, SBOM and the e2e skip gate present`);

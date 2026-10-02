@@ -98,7 +98,7 @@
     <div style="font-size:28px;font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Your data. Your call.</div>
     <div style="font-size:16px;color:#6C513E;margin-top:4px">You said yes to the basics. These four are extra, and each one is yours to switch.</div>
   </div>
-  <div style="display:flex;flex-direction:column;border-radius:18px;background:#F0E8DE;overflow:hidden">
+  <div style="flex-shrink:0;display:flex;flex-direction:column;border-radius:18px;background:#F0E8DE;overflow:hidden">
     {#each v.consents as c}
       <button data-action="c.toggle" onclick={c.toggle} style="display:flex;align-items:center;gap:14px;padding:16px 18px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14">
         <div style="width:34px;height:34px;border-radius:10px;border:1.5px solid #80634A;display:flex;align-items:center;justify-content:center;font-size:14px;color:#6C513E;font-weight:700">{c.glyph}</div>
@@ -488,7 +488,7 @@
         <button data-action="r.open" onclick={r.open} style="display:flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 16px;border-radius:20px;border:0;background:#F0E8DE;color:#2B1D14;font-size:13px;font-weight:600;cursor:pointer">{r.name}<div style="display:flex">{#each r.avs as a}<img src={a} alt="" style="width:20px;height:20px;border-radius:50%;border:2px solid #F0E8DE;margin-left:-6px">{/each}</div></button>
       {/each}
     </div>
-    <div style="margin-top:28px;border-radius:18px;background:#F0E8DE;overflow:hidden">
+    <div style="flex-shrink:0;margin-top:28px;border-radius:18px;background:#F0E8DE;overflow:hidden">
       <button data-action="goBigBro" onclick={v.goBigBro} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14">
         <img src="/avatars/a9.png" alt="" style="width:44px;height:44px;border-radius:50%">
         <div style="flex:1"><div style="font-size:15px;font-weight:600">My grootman</div><div style="font-size:13px;color:#6C513E">James · next call Thursday</div></div><span style="color:#80634A">›</span>
@@ -818,18 +818,18 @@
 <div data-screen-label="S1 Settings" style="position:absolute;inset:0;display:flex;flex-direction:column">
   <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="font-size:22px;font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Settings</div></div>
   <div style="flex:1;overflow:auto;padding:10px 20px 40px;display:flex;flex-direction:column;gap:18px" tabindex="0">
-    <div style="border-radius:18px;background:#F0E8DE;overflow:hidden">
+    <div style="flex-shrink:0;border-radius:18px;background:#F0E8DE;overflow:hidden">
       <button style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Account</div><div style="font-size:13px;color:#6C513E">Handle, avatar, grootman</div></div><span style="color:#80634A">›</span></button>
       <button data-action="goPrivacy" onclick={v.goPrivacy} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Privacy &amp; data</div><div style="font-size:13px;color:#6C513E">Your data. Your call.</div></div><span style="color:#80634A">›</span></button>
       <button style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Notifications</div><div style="font-size:13px;color:#6C513E">Once a day, batched</div></div><span style="color:#80634A">›</span></button>
       <button data-action="goHelp" onclick={v.goHelp} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Help &amp; safety</div><div style="font-size:13px;color:#6C513E">Crisis numbers, guidelines</div></div><span style="color:#80634A">›</span></button>
     </div>
-    <div style="border-radius:18px;background:#F0E8DE;overflow:hidden">
+    <div style="flex-shrink:0;border-radius:18px;background:#F0E8DE;overflow:hidden">
       <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid #DCC9B2"><div style="flex:1"><div style="font-size:15px;font-weight:600">Language</div><div style="font-size:13px;color:#6C513E">Help page always shows all three</div></div>
         <div style="flex-wrap:wrap;row-gap:4px;display:flex;gap:2px">{#each v.langs as l}<button data-action="l.pick" onclick={l.pick} style="height:28px;padding:0 8px;border-radius:6px;border:1px solid {l.border};background:{l.bg};color:{l.fg};font-size:11px;font-weight:700;cursor:pointer">{l.short}</button>{/each}</div></div>
       <div style="display:flex;align-items:center;gap:14px;padding:14px 16px"><div style="flex:1"><div style="font-size:15px;font-weight:600">Appearance</div><div style="font-size:13px;color:#6C513E">Light only for now</div></div><span style="font-size:13px;color:#80634A">Light</span></div>
     </div>
-    <div style="border-radius:18px;background:#F0E8DE;overflow:hidden">
+    <div style="flex-shrink:0;border-radius:18px;background:#F0E8DE;overflow:hidden">
       <div style="display:flex;align-items:center;gap:14px;padding:14px 16px"><div style="flex:1"><div style="font-size:15px;font-weight:600">About</div><div style="font-size:13px;color:#6C513E">Version 1.0.0 · Men's Conference SA</div></div></div>
     </div>
     <button data-action="logOut" onclick={v.logOut} style="border:0;background:transparent;color:#80634A;font-size:15px;font-weight:600;cursor:pointer;padding:6px">Log out</button>
@@ -842,7 +842,7 @@
 <div data-screen-label="S2 Privacy centre" style="position:absolute;inset:0;display:flex;flex-direction:column">
   <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Your data. Your call.</div><div style="font-size:13px;color:#6C513E">Same four switches as day one.</div></div></div>
   <div style="flex:1;overflow:auto;padding:10px 20px 40px;display:flex;flex-direction:column;gap:18px" tabindex="0">
-    <div style="display:flex;flex-direction:column;border-radius:18px;background:#F0E8DE;overflow:hidden">
+    <div style="flex-shrink:0;display:flex;flex-direction:column;border-radius:18px;background:#F0E8DE;overflow:hidden">
       {#each v.consents as c}
         <button data-action="c.toggle" onclick={c.toggle} style="display:flex;align-items:center;gap:14px;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14">
           <div style="flex:1"><div style="font-size:15px;font-weight:600">{c.title}</div><div style="font-size:13px;color:#6C513E">{c.sub}</div></div>
@@ -850,7 +850,7 @@
         </button>
       {/each}
     </div>
-    <div style="border-radius:18px;background:#F0E8DE;overflow:hidden">
+    <div style="flex-shrink:0;border-radius:18px;background:#F0E8DE;overflow:hidden">
       <button data-action="downloadData" onclick={v.downloadData} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Download your data</div><div style="font-size:13px;color:#6C513E">A copy of everything, in plain files</div></div><span style="color:#80634A">›</span></button>
       <button style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Blocked</div><div style="font-size:13px;color:#6C513E">Majita you never want to hear from</div></div><span style="color:#80634A">›</span></button>
       <button data-action="deleteData" onclick={v.deleteData} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:#2B1D14"><div style="flex:1"><div style="font-size:15px;font-weight:600">Delete your data</div><div style="font-size:13px;color:#6C513E">Gone in 30 days. Help page still works after.</div></div><span style="color:#80634A">›</span></button>
@@ -929,7 +929,7 @@
 <div data-screen-label="A18 Room settings" style="position:absolute;inset:0;display:flex;flex-direction:column">
   <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:#2B1D14;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">{v.room.name}</div><div style="font-size:13px;color:#6C513E">Room settings</div></div></div>
   <div style="flex:1;overflow:auto;padding:10px 20px 40px;display:flex;flex-direction:column;gap:18px" tabindex="0">
-    <div style="border-radius:18px;background:#F0E8DE;overflow:hidden">
+    <div style="flex-shrink:0;border-radius:18px;background:#F0E8DE;overflow:hidden">
       {#each v.roomSettings as rs}
         <button data-action="rs.toggle" onclick={rs.toggle} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #DCC9B2;background:transparent;text-align:left;cursor:pointer;color:#2B1D14">
           <div style="flex:1"><div style="font-size:15px;font-weight:600">{rs.title}</div><div style="font-size:13px;color:#6C513E">{rs.sub}</div></div>

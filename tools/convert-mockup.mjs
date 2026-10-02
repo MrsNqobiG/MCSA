@@ -308,6 +308,19 @@ for (const inp of INPUTS) {
   markup = markup.slice(0, ins) + 'flex-wrap:wrap;row-gap:6px;' + markup.slice(ins);
 }
 
+// LAYOUT SEAM (L77, 1 Oct) — the design's rounded cards (`border-radius:18px;background:#F0E8DE;overflow:hidden`,
+// eight of them: consents, privacy, settings, profile, room settings) sit in scrolling flex columns. A flex
+// item with overflow:hidden has no automatic minimum height, so it may SHRINK to fit the column — WebKit
+// does, Chromium does not — clipping the card and letting the next block overlap it: on the privacy centre
+// the "Download your data" button covered the fourth consent switch (found by axe target-size in the
+// WebKit run). A card never shrinks; the column scrolls instead. Nothing moves where it already fit.
+{
+  const card = /style="([^"]*?)border-radius:18px;background:#F0E8DE;overflow:hidden"/g;
+  const n = (markup.match(card) ?? []).length;
+  if (n !== 8) fail(`card layout seam: expected the design's 8 rounded cards, found ${n}`);
+  markup = markup.replace(card, 'style="flex-shrink:0;$1border-radius:18px;background:#F0E8DE;overflow:hidden"');
+}
+
 // LAYOUT SEAM — the landing is drawn for an 874 px-tall phone and cannot scroll, so on a short
 // phone (640 px is common on entry-level Androids) the language pills and the "no account
 // needed" line fall below the fold and are unreachable. The landing may scroll. Found 22 Sep.

@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Browser } from '@playwright/test';
+import { BASE } from './base';
 
 /**
  * Respect / Solidarity saved for real, and explicit join / leave — through the design's
@@ -11,7 +12,7 @@ const call = (page: Page, path: string, body?: unknown) =>
   }, [path, body] as const);
 
 async function newMan(browser: Browser, prefix: string) {
-  const ctx = await browser.newContext({ baseURL: 'http://localhost:4173' });
+  const ctx = await browser.newContext({ baseURL: BASE, ignoreHTTPSErrors: true });
   const page = await ctx.newPage();
   const health = await (await page.request.get('/api/health')).json();
   test.skip(!health.accounts, 'NO DATABASE — this test DID NOT RUN');
@@ -33,17 +34,20 @@ const mine = async (page: Page, postId: string) =>
 test('Respect is saved: one man gives it, the author sees the count, it survives a reload, and it can be taken back', async ({ browser }) => {
   const a = await newMan(browser, 'xa');
   const b = await newMan(browser, 'xb');
-  const postId = (await call(a.page, '/api/posts', { roomId: 'father', body: 'Three weeks sober ' + Math.random().toString(36).slice(2, 8) })).json.postId as string;
+  const body = 'Three weeks sober ' + Math.random().toString(36).slice(2, 8);
+  const postId = (await call(a.page, '/api/posts', { roomId: 'father', body })).json.postId as string;
+  // L77: HIS post's button, found by its text — not "the first post", which any other test's post can be
+  const respectOn = (page: Page) => page.locator('[data-action="p.open"]', { hasText: body }).locator('xpath=..').locator('[data-action="p.respect"]');
 
-  await openHome(b.page); // A's post is the newest → first in B's feed
+  await openHome(b.page);
   let saved = b.page.waitForResponse((r) => r.url().endsWith(`/api/posts/${postId}/react`));
-  await b.page.locator('[data-action="p.respect"]').first().click();
+  await respectOn(b.page).click();
   expect((await saved).status()).toBe(200);
   expect(await mine(b.page, postId)).toMatchObject({ respectN: 1, myRespect: true });
   expect(await mine(a.page, postId)).toMatchObject({ respectN: 1, myRespect: false }); // the author sees it; it isn't his
 
   await openHome(b.page); // reload: the design shows 1, not 2 (his own +1 isn't double-counted)
-  const first = b.page.locator('[data-action="p.respect"]').first();
+  const first = respectOn(b.page);
   await expect(first).toContainText('1');
   await expect(first).not.toContainText('2');
 

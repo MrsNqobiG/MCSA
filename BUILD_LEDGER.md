@@ -1468,3 +1468,21 @@ GUARD: `tools/mutation-run.mjs`
   - Sigstore keyless signing would write this private repository's name and commits to a public transparency log. That is the operator's decision, not the build's.
 
 **GATE:** 28 outcomes (`scorecard: success` added). `ci-pins` already covers the new action's pin.
+
+## L87 · Crisis-path interaction latency, measured like INP — 2 Oct 2026
+
+**WHAT:** `tests/e2e/interaction-latency.spec.ts` (Chromium only: CPU throttling is a DevTools-protocol feature).
+- At a **4× CPU slowdown**, a lab stand-in for an entry-level phone and not a real device, it taps:
+  - "I'm not safe right now" (A7 → the numbers);
+  - Help from the home screen.
+- It reads the browser's own **Event Timing** entries (input → next paint), as Core Web Vitals' INP does.
+- **Budget: 200 ms**, web.dev's published "good" INP threshold (web.dev/articles/inp), not a chosen number.
+- The figures go to `test-results/interaction-latency.json` and into the CI summary.
+
+**MEASURED (local, production build):** not-safe → numbers **160 ms**; home → help **152 ms**. Both are inside the budget, with about 40 ms of margin; CI hardware may differ, and the summary shows it.
+
+**MUTATION CHECK:** at a 20× slowdown the not-safe test **fails**, so the check is live. Help stayed under 200 ms even at 20×, a very light screen. Restored to 4×.
+
+**NOT CLAIMED:** a field INP. Real phones, real networks and real users' interactions are not measured; this is one lab number per interaction.
+
+GUARD: `tests/e2e/interaction-latency.spec.ts`

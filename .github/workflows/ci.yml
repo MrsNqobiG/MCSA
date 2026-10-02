@@ -135,6 +135,7 @@ jobs:
           cp test-results/e2e-report.json "$RUNNER_TEMP/ci-out/e2e-report.json" 2>/dev/null || true
           # L71: the slow-network measurements (tests/e2e/slow-network.spec.ts) — published, never a failure if absent
           cp test-results/network-report.json "$RUNNER_TEMP/ci-out/network-report.json" 2>/dev/null || true
+          cp test-results/interaction-latency.json "$RUNNER_TEMP/ci-out/interaction-latency.json" 2>/dev/null || true # L87
       - id: load
         continue-on-error: true
         timeout-minutes: 12
@@ -290,6 +291,8 @@ jobs:
             grep -h "^PASS e2e-skips\|^FAIL e2e-skips" ci-*/07b-e2e-skips.log 2>/dev/null || true
             # L86: the Scorecard result, aggregate and per check (score -1 = could not be evaluated with a read-only token)
             if [ -f ci-scorecard/scorecard.json ]; then node -e 'const s=require(process.argv[1]); console.log("  OpenSSF Scorecard " + s.score + "/10 — " + s.checks.map((c) => c.name + " " + c.score).join(", "))' "$PWD/ci-scorecard/scorecard.json"; fi
+            # L87: crisis-path interaction latency (Event Timing, 4x CPU slowdown, budget 200 ms = web.dev "good" INP)
+            if [ -f ci-main/interaction-latency.json ]; then node -e 'const r=require(process.argv[1]); console.log("  interaction latency (" + r.cpuSlowdown + "x CPU, budget " + r.budgetMs + " ms): " + r.rows.map((x) => x.interaction + " " + x.worstEventMs + " ms").join("; "))' "$PWD/ci-main/interaction-latency.json"; fi
             # L77: on WebKit the offline-card test may step down to a cache-level proof (a Playwright limit); say which happened
             for p in webkit mobile-safari; do
               if [ ! -f "ci-$p/e2e-report.json" ]; then echo "  $p offline card: UNKNOWN (no test report published)"; elif grep -q "cache-level proof" "ci-$p/e2e-report.json"; then echo "  $p offline card: cache-level proof (Playwright WebKit did not complete the offline navigation)"; elif grep -q "offline: card served from service-worker cache" "ci-$p/e2e-report.json"; then echo "  $p offline card: full offline load from the service worker"; else echo "  $p offline card: UNKNOWN (test not found in the report)"; fi

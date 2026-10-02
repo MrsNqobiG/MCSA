@@ -19,7 +19,7 @@ ensureDevCert();
  *    slow-response.spec.ts instead (route delays and a hung server).
  */
 const BROWSERLESS = ['**/adversarial-api.spec.ts', '**/health.spec.ts', '**/no-limit-on-help.spec.ts'];
-const CHROMIUM_ONLY = ['**/slow-network.spec.ts'];
+const CHROMIUM_ONLY = ['**/slow-network.spec.ts', '**/interaction-latency.spec.ts']; // CDP throttling (network, CPU)
 const notChromium = [...BROWSERLESS, ...CHROMIUM_ONLY];
 
 // L77: the TEST browsers accept the throwaway certificate fully, so the service worker registers over HTTPS

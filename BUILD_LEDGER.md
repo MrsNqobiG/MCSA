@@ -1377,3 +1377,40 @@ GUARD: `scripts/audit/stpa-trace.mjs`
 
 GUARD: `tools/alloy-check.mjs`
 GUARD: `tools/gen-alloy.mjs`
+
+## L84 · OWASP ASVS 5.0.0, requirement by requirement — 2 Oct 2026
+
+**WHAT:** `docs/standards/asvs-5.0-map.md` covers 272 rows:
+- all 253 Level 1 + Level 2 requirements;
+- the 19 Level 3 requirements in V6 Authentication, V7 Sessions and V8 Authorization (the operator's "L3 on auth and the crisis path").
+
+**Source:** IDs and levels come from the official files (`github.com/OWASP/ASVS`, commit `cdc8a0f`, `5.0/en`, fetched 2 Oct). Counts are computed by script, and every cited path was checked to exist.
+
+**It is a self-assessment, not an audit**, and says so: MET means only "evidence in the repo shows it".
+
+| Scope | MET | PARTIAL | GAP | N/A | ORG |
+|---|---|---|---|---|---|
+| L1 (70) | 43 | 11 | 3 | 11 | 2 |
+| L2 (183) | 43 | 45 | 21 | 70 | 4 |
+| L3 subset (19) | 6 | 3 | 8 | 2 | 0 |
+
+V10 (OAuth/OIDC) and V17 (WebRTC) are N/A, shown by search.
+
+**Spot-checked by hand before filing:** three claims, all confirmed:
+- `SESSION_SECRET` is validated but never used;
+- recovery creates a full session for an account with a second factor (`identity.ts:155`);
+- sessions have no idle timeout (`auth.ts`, `expires_at` only).
+
+**OPEN (ASVS) — operator decisions, not built:** each is ranked in the map's "Gaps worth fixing first".
+1. **Recovery code vs second factor** (6.3.4, 6.4.3): recovery opens a full staff session without the second factor. **Kept as is by operator decision H5**; the map re-raises it.
+2. **Session-only changes to account security** (7.5.1): a session alone can regenerate recovery codes or add a passkey, so a stolen session becomes a permanent takeover. Proposal: re-enter the passphrase, or use the second factor, for these.
+3. **The ticket API is open by design** (2.4.1; CLAUDE.md §2 fail-open). Flood resistance must never throttle the numbers. Any design is the operator's.
+4. **Rate limits are in-process and see one address behind the proxy** (6.3.1, 15.3.4): `ADDRESS_HEADER` is unset for Fly, and sign-in has no per-IP limit.
+5. **No idle timeout** (7.3.1): its length is a policy value for the operator, never chosen by the build.
+6. **No revocation for a lost TOTP device or passkey** (6.5.6).
+7. **Not logged** (16.3.2, 16.3.3): refused staff access, cross-site refusals and rate-limit hits.
+8. **One key for every purpose** (11.1.1, 11.2.2, 9.2.2): no key id and no rotation; the sealed sign-in tokens carry no purpose binding.
+9. **No `Cache-Control: no-store`** on authenticated responses (14.3.2), including the decrypted ticket view.
+10. **Security headers** missing on static files, `/help`, API and refusal responses; CSP `base-uri 'self'` rather than `'none'` (3.4.x).
+
+The map also lists ten smaller findings not yet in this ledger, e.g. production caps uploads at 1 MB while the code says 5 MB.

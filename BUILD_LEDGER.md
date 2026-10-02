@@ -1414,3 +1414,34 @@ V10 (OAuth/OIDC) and V17 (WebRTC) are N/A, shown by search.
 10. **Security headers** missing on static files, `/help`, API and refusal responses; CSP `base-uri 'self'` rather than `'none'` (3.4.x).
 
 The map also lists ten smaller findings not yet in this ledger, e.g. production caps uploads at 1 MB while the code says 5 MB.
+
+## L85 · Mutation testing with StrykerJS: measured scores, a ratchet, a weekly run — 2 Oct 2026
+
+**OPERATOR (1 Oct):** StrykerJS approved (dev-only). Pinned `@stryker-mutator/core` and `@stryker-mutator/vitest-runner` 10.0.0: Apache-2.0, three maintainers.
+
+**A TOOL DEFECT, worked around and recorded:** Stryker 10's Vitest runner ran **0 tests per mutant** with this project's Vitest 5, so every mutant "survived", even `return {}`. Probed with `perTest`, `all` and `off` coverage and with `related: false`: same result. Its runner-independent **command** runner works.
+- `tools/mutation-run.mjs` runs Stryker one module at a time.
+- Each module runs only the test files that exercise it, directly or through another module (e.g. the lexicon through posts).
+- A module with too few tests listed shows up as survivors, never as a false pass.
+
+**MEASURED** (local, 2 Oct), with survivors listed per line in `docs/demo/stryker-report.md`:
+
+| Module | Score | Killed |
+|---|---|---|
+| lexicon | **84%** | 21/25 |
+| authz | **83.9%** | 47/56 |
+| ai-governance | **78%** | 39/50 |
+| clinical-signature | **75%** | 72/96 |
+| mfa | **61.5%** | 83/135 |
+| passkeys | **40.9%** | 52/127 |
+
+- **Passkeys and MFA are the weakest.** Their real ceremonies are tested end to end in the browser (L74, L77), which mutation testing at this layer does not run; the Tier-1 suites test the bookkeeping. The survivors list exactly which checks have no database-level test.
+- Six modules (triage, checkin, crypto, auth, identity, moderation-assist) are **not measured yet**: hours each on this laptop. The weekly workflow measures them.
+
+**THE RATCHET:** `config/mutation-baseline.v0.json` records the six measured scores, and a run below its baseline fails. The six unmeasured modules have `null`: a baseline is set from a measurement, never chosen.
+
+**CI:** `.github/workflows/mutation.yml` runs weekly (Mondays 04:17 SAST) and on demand. It is a matrix over the 12 modules, each job with its own PostgreSQL, uploading its JSON report. It is pinned and read-only (`ci-pins` covers it), and kept off the per-push run because a full pass is hours of Actions minutes.
+
+**KEPT:** `tools/mutation-check.mjs`. Its 20 hand-made mutants include e2e and audit-level mutants that Stryker at this layer cannot make; both stay.
+
+GUARD: `tools/mutation-run.mjs`

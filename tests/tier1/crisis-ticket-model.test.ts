@@ -1,0 +1,169 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import fc from 'fast-check';
+import pg from 'pg';
+import lifecycle from '../../config/crisis-ticket-lifecycle.v0.json';
+
+/**
+ * L80 — MODEL-BASED testing of the crisis ticket (fast-check). Instead of a handful of hand-picked
+ * scenarios, fast-check generates random SEQUENCES of what can happen to tickets — raise, claim, two
+ * experts claiming at once, progress by the right or wrong expert, the Tier-1 timeout, a lapsed lease —
+ * runs each against the REAL code and the real database, and after every step compares every ticket with
+ * the table in config/crisis-ticket-lifecycle.v0.json and checks the safety properties listed there. When
+ * a sequence breaks a property, fast-check shrinks it to the shortest sequence that still does and prints
+ * its seed, so it can be replayed exactly.
+ *
+ * Time is not waited for: the "timeout" and "lapse" commands move the ticket's own deadline into the past
+ * and run the sweep, exactly as the claim-lease suite does. Right after a raise or a claim, the test pushes
+ * the real deadlines a day out, so nothing expires by the clock in the middle of a sequence. The seed is
+ * fixed (FC_SEED overrides) so CI is reproducible.
+ */
+const HAVE_DB = Boolean(process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT);
+if (!HAVE_DB) console.error('TIER-1 crisis-ticket model SKIPPED: database not configured.');
+
+type Status = (typeof lifecycle.states)[number];
+type Ticket = { id: string; tier: number | null; status: Status; claimedBy: string | null };
+type Model = { tickets: Ticket[] };
+const EXPERTS = ['00000000-0000-4000-8000-00000000f701', '00000000-0000-4000-8000-00000000f702', '00000000-0000-4000-8000-00000000f703'];
+const SEED = Number(process.env.FC_SEED ?? 20261001);
+
+/** The ONE transition table: the model's expected next state comes from config, never from the code under test. */
+function expected(action: string, t: Ticket | null, tier: number | null): Status | null {
+  const rows = lifecycle.transitions.filter((r) => r.action === action);
+  const row = rows.find((r) => (t ? r.from.includes(t.status) : r.from.length === 0) && (action !== 'raise' || (r.when === 'tier = 1') === (tier === 1)));
+  return row ? (row.to as Status) : null;
+}
+
+describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against the real code (L80, Tier 1)', () => {
+  let triage: typeof import('../../src/lib/server/triage');
+  let cl: pg.Pool;
+  beforeAll(async () => {
+    triage = await import('../../src/lib/server/triage');
+    cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
+    return async () => { await cl.end(); };
+  });
+
+  const farDeadlines = (id: string) =>
+    cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = CASE WHEN timeout_at IS NULL THEN NULL ELSE now() + interval '1 day' END,
+                                                 lease_until = CASE WHEN lease_until IS NULL THEN NULL ELSE now() + interval '1 day' END WHERE id = $1`, [id]);
+
+  async function checkAll(m: Model) {
+    if (!m.tickets.length) return;
+    const { rows } = await cl.query(`SELECT id, status, claimed_by, severity_tier FROM clinical.crisis_tickets WHERE id = ANY($1::uuid[])`, [m.tickets.map((t) => t.id)]);
+    const byId = new Map(rows.map((r: { id: string }) => [r.id, r]));
+    for (const t of m.tickets) {
+      const r = byId.get(t.id) as { status: string; claimed_by: string | null; severity_tier: number | null };
+      expect(r, `ticket ${t.id} must still exist`).toBeTruthy();
+      expect(r.status, `status of a tier-${t.tier} ticket`).toBe(t.status);
+      expect(r.claimed_by).toBe(t.claimedBy);
+      expect(r.severity_tier, 'tierFixed').toBe(t.tier);
+      if (t.tier === 1) expect(['broadcast', 'claimed', 'fallback'], 'tier1NeverParked').toContain(r.status);
+      expect(r.status === 'claimed', 'claimedIffClaimer').toBe(r.claimed_by !== null);
+    }
+  }
+
+  class Raise implements fc.AsyncCommand<Model, Model> {
+    constructor(readonly tier1: boolean) {}
+    check = () => true;
+    async run(m: Model) {
+      const res = this.tier1
+        ? await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' })
+        : await triage.raiseTicket({ raisedBy: null, source: 'checkin', hint: 'heavy' });
+      await farDeadlines(res.ticketId);
+      const to = expected('raise', null, res.tier)!;
+      m.tickets.push({ id: res.ticketId, tier: res.tier, status: to, claimedBy: null });
+      expect(res.broadcast, 'a Tier-1 ticket is broadcast at once').toBe(res.tier === 1);
+      await checkAll(m);
+    }
+    toString = () => `raise(${this.tier1 ? 'tier1' : 'tier2'})`;
+  }
+
+  class Claim implements fc.AsyncCommand<Model, Model> {
+    constructor(readonly i: number, readonly e: number) {}
+    check = (m: Readonly<Model>) => m.tickets.length > 0;
+    async run(m: Model) {
+      const t = m.tickets[this.i % m.tickets.length];
+      const to = expected('claim', t, t.tier);
+      const won = await triage.claimTicket(t.id, EXPERTS[this.e]);
+      expect(won, `claim from ${t.status}`).toBe(to !== null);
+      if (won) { t.status = to!; t.claimedBy = EXPERTS[this.e]; await farDeadlines(t.id); }
+      await checkAll(m);
+    }
+    toString = () => `claim(#${this.i}, expert${this.e})`;
+  }
+
+  class ClaimRace implements fc.AsyncCommand<Model, Model> {
+    constructor(readonly i: number) {}
+    check = (m: Readonly<Model>) => m.tickets.length > 0;
+    async run(m: Model) {
+      const t = m.tickets[this.i % m.tickets.length];
+      const to = expected('claim', t, t.tier);
+      const wins = await Promise.all([triage.claimTicket(t.id, EXPERTS[0]), triage.claimTicket(t.id, EXPERTS[1])]);
+      expect(wins.filter(Boolean).length, 'oneClaimer').toBe(to !== null ? 1 : 0);
+      if (to !== null) { t.status = to; t.claimedBy = wins[0] ? EXPERTS[0] : EXPERTS[1]; await farDeadlines(t.id); }
+      await checkAll(m);
+    }
+    toString = () => `claimRace(#${this.i})`;
+  }
+
+  class Progress implements fc.AsyncCommand<Model, Model> {
+    constructor(readonly i: number, readonly e: number) {}
+    check = (m: Readonly<Model>) => m.tickets.length > 0;
+    async run(m: Model) {
+      const t = m.tickets[this.i % m.tickets.length];
+      const mine = t.status === 'claimed' && t.claimedBy === EXPERTS[this.e];
+      const res = await triage.recordProgress(t.id, EXPERTS[this.e], 'still_with_him');
+      expect(res.ok, 'onlyClaimerProgresses').toBe(mine && expected('progress', t, t.tier) !== null);
+      if (res.ok) await farDeadlines(t.id);
+      await checkAll(m);
+    }
+    toString = () => `progress(#${this.i}, expert${this.e})`;
+  }
+
+  class Timeout implements fc.AsyncCommand<Model, Model> {
+    constructor(readonly i: number) {}
+    check = (m: Readonly<Model>) => m.tickets.length > 0;
+    async run(m: Model) {
+      const t = m.tickets[this.i % m.tickets.length];
+      await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = now() - interval '1 second' WHERE id = $1 AND timeout_at IS NOT NULL`, [t.id]);
+      await triage.sweepTimeouts();
+      const to = t.tier === 1 ? expected('timeout', t, t.tier) : null;
+      if (to) { t.status = to; t.claimedBy = null; }
+      await checkAll(m);
+    }
+    toString = () => `timeout(#${this.i})`;
+  }
+
+  class Lapse implements fc.AsyncCommand<Model, Model> {
+    constructor(readonly i: number) {}
+    check = (m: Readonly<Model>) => m.tickets.length > 0;
+    async run(m: Model) {
+      const t = m.tickets[this.i % m.tickets.length];
+      await cl.query(`UPDATE clinical.crisis_tickets SET lease_until = now() - interval '1 second' WHERE id = $1 AND lease_until IS NOT NULL`, [t.id]);
+      await triage.sweepTimeouts();
+      const to = t.tier === 1 ? expected('leaseLapse', t, t.tier) : null;
+      if (to) { t.status = to; t.claimedBy = null; }
+      await checkAll(m);
+    }
+    toString = () => `lapse(#${this.i})`;
+  }
+
+  it('every random sequence keeps the code equal to the table, and every safety property holds', async () => {
+    const idx = fc.nat({ max: 7 });
+    const expert = fc.nat({ max: EXPERTS.length - 1 });
+    const commands = fc.commands(
+      [
+        fc.boolean().map((b) => new Raise(b)),
+        fc.tuple(idx, expert).map(([i, e]) => new Claim(i, e)),
+        idx.map((i) => new ClaimRace(i)),
+        fc.tuple(idx, expert).map(([i, e]) => new Progress(i, e)),
+        idx.map((i) => new Timeout(i)),
+        idx.map((i) => new Lapse(i))
+      ],
+      { maxCommands: 14 }
+    );
+    await fc.assert(
+      fc.asyncProperty(commands, (cmds) => fc.asyncModelRun(() => ({ model: { tickets: [] }, real: { tickets: [] } }), cmds)),
+      { numRuns: Number(process.env.FC_RUNS ?? 30), seed: SEED, verbose: 1 }
+    );
+  }, 180_000);
+});

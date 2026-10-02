@@ -1240,3 +1240,34 @@ Mutation-checked: dropping `mobile-safari` from the matrix → FAIL; write on `e
 **COST:** about 5× the e2e minutes per push. The legs run side by side, so wall-clock time is about the same.
 
 GUARD: `scripts/audit/ci-pins.mjs`
+
+## L80 · Model-based testing of the crisis ticket (fast-check), against ONE state table — 2 Oct 2026
+
+**OPERATOR (1 Oct):** fast-check approved (dev-only; §12.3). Pinned `fast-check` 4.10.2: MIT, one maintainer (ndubien), its only dependency `pure-rand`. `npm audit --omit=dev`: 0.
+
+**THE TABLE:** `config/crisis-ticket-lifecycle.v0.json` writes down, once, the crisis ticket's states and transitions as `src/lib/server/triage.ts` implements them:
+- raise → broadcast (Tier 1) or open;
+- claim from open, broadcast or fallback;
+- progress only by the claimer;
+- timeout broadcast → fallback;
+- lapsed lease claimed → fallback.
+
+It lists the six properties to check. The test, the Alloy model (L83) and the STPA analysis (L82) all read this table.
+
+**THE TEST, `tests/tier1/crisis-ticket-model.test.ts`:**
+- fast-check generates random **sequences** of commands, up to 14 long and 30 sequences per run: raise (Tier 1 or 2), claim, two experts claiming **at the same moment**, progress by the right or the wrong expert, timeout, lapsed lease.
+- It runs each sequence against the real code and real PostgreSQL. After **every** step it compares every ticket with the table and checks:
+  - the tier never changes;
+  - a Tier-1 ticket is never parked in 'open' or closed;
+  - "claimed" exactly when there is a claimer;
+  - exactly one winner when two claim at once;
+  - only the claimer renews.
+- Deadlines are moved, not waited for, as in the claim-lease suite. The seed is fixed (`FC_SEED` overrides) so CI is reproducible.
+
+**MUTATION CHECK:** `claimTicket` was allowed to take an already-claimed ticket. The test failed, and fast-check **shrank** the failure to a two-step counterexample: `raise(tier2), claimRace(#0)` gives "oneClaimer: expected 2 to be 1". Restored.
+
+**FOUND, not fixed (no code path):** nothing ever **closes** a ticket. `'closed'` is in the schema (`0004_clinical_crisis.sql`) but nothing sets it. What "resolved" means is a clinical decision. Recorded in the table (`knownGap`) and in the STPA analysis as UCA-20, OPEN.
+
+**LOCAL:** Tier-1 + unit 150/150, including this test.
+
+GUARD: `tests/tier1/crisis-ticket-model.test.ts`

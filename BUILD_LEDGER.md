@@ -1291,7 +1291,7 @@ GUARD: `scripts/audit/ci-pins.mjs`
 - Main job: every step succeeded. Chromium 117/117.
 - Pixel 7: 104/104.
 - Firefox: 2 failed. WebKit: 1 failed. iPhone 15: 1 failed.
-- Linux WebKit completed the **full offline load** from the service worker (so the L77 cache-level fallback was not needed there).
+- ~~Linux WebKit completed the full offline load.~~ **Corrected after run 36984205762:** the summary line could not tell a missing report from a full load, so that run proves nothing either way. Run 36984205762 used the cache-level proof on both WebKit projects. The summary now says UNKNOWN when there is no report.
 
 **DEFECTS:**
 1. **Text clipped under WCAG 1.4.12 with a wide font (Firefox on Linux; real).**
@@ -1310,3 +1310,23 @@ GUARD: `scripts/audit/ci-pins.mjs`
 GUARD: `tests/e2e/text-spacing.spec.ts`
 GUARD: `tests/e2e/privacy-checkin.spec.ts`
 GUARD: `tests/e2e/a11y.spec.ts`
+
+**CI, L79–L81 + L79b:** `8c95a56`, run 36984205762. **Every step of every job succeeded.**
+
+| Project | Passed | Skipped |
+|---|---|---|
+| chromium | 163 | 0 |
+| firefox | 150 | 0 |
+| webkit | 150 | 0 |
+| mobile-chrome | 150 | 0 |
+| mobile-safari | 150 | 0 |
+
+- `e2e-skips` PASS on all five; nothing flaky.
+- Offline card on both WebKit projects: the cache-level proof (L77).
+- Main job: Tier-1, 19 audits, load and game day all succeeded.
+
+**This is the first run in which every browser test passes on all five engines.** Not merged: the operator merges (the build agent's push to `main` is blocked).
+
+**DEFECT (reporting):** the summary claimed "full offline load" whenever the WebKit report was absent. **Fixed:** it now prints UNKNOWN unless the report shows which proof ran.
+
+GUARD: `scripts/audit/ci-pins.mjs`

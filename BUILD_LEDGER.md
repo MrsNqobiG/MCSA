@@ -1445,3 +1445,26 @@ The map also lists ten smaller findings not yet in this ledger, e.g. production 
 **KEPT:** `tools/mutation-check.mjs`. Its 20 hand-made mutants include e2e and audit-level mutants that Stryker at this layer cannot make; both stay.
 
 GUARD: `tools/mutation-run.mjs`
+
+## L86 · Supply chain: OpenSSF Scorecard on every push; a SLSA v1 provenance record for every build — 2 Oct 2026
+
+**OPERATOR (1 Oct):** Scorecard and build attestations approved.
+
+**THE REPOSITORY IS PRIVATE** (the anonymous API answers 404). That decides what can honestly be done:
+- **Scorecard:** a new `scorecard` job runs `ossf/scorecard-action` v2.4.4 (pinned `2d11466`), read-only (`contents`/`actions: read`, `persist-credentials: false`).
+  - It is **not published** to scorecard.dev (public repositories only) and **not uploaded as SARIF** (code scanning on a private repository needs GitHub Advanced Security).
+  - Its JSON goes to `ci-results` through the report job, which prints the aggregate score and every check's score.
+  - A check scored −1 could not be evaluated with a read-only token (e.g. branch protection needs admin), and is shown, not hidden.
+  - The score is **reported, not gated**: no threshold is invented.
+- **Provenance:** `tools/provenance.mjs` writes an **in-toto Statement v1 with a SLSA v1 provenance predicate** after every CI build. It records:
+  - the server bundle (one digest over the sorted per-file SHA-256 lines);
+  - the SBOM;
+  - the lockfile's hash;
+  - the commit, workflow and run.
+
+  It is **UNSIGNED**, so this is **SLSA Build Level 1**, and the file says so.
+- **Not done: Level 2, signed attestations.**
+  - GitHub artifact attestations on a private repository need GitHub Enterprise Cloud.
+  - Sigstore keyless signing would write this private repository's name and commits to a public transparency log. That is the operator's decision, not the build's.
+
+**GATE:** 28 outcomes (`scorecard: success` added). `ci-pins` already covers the new action's pin.

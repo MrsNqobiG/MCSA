@@ -6,7 +6,9 @@
  *   1. uses an action by a movable tag or branch instead of a full 40-character commit SHA;
  *   2. grants anything but read at the WORKFLOW level (write belongs on the one job that needs it);
  *   3. drops the runtime dependency audit step, or the SBOM step (L73);
- *   4. drops the e2e skip gate (L77: scripts/audit/e2e-skips.mjs after the browser tests).
+ *   4. drops the e2e skip gate (L77: scripts/audit/e2e-skips.mjs after the browser tests);
+ *   5. (L79) grants write to any job but `report`, or drops a browser from the e2e matrix — every one of the five
+ *      projects in playwright.config.ts must run in CI.
  * Static: it checks the YAML text, so it catches what it greps for.
  */
 import fs from 'node:fs';
@@ -31,6 +33,20 @@ for (const f of files) {
   else if (/:\s*write\b/.test(top[1]) || /write-all/.test(top[0])) fails.push(`${f}: workflow-level permissions grant write; grant it on the one job that needs it`);
   if (f === 'ci.yml' && !/npm audit --omit=dev/.test(text)) fails.push(`${f}: the runtime dependency audit step (npm audit --omit=dev) is missing`);
   if (f === 'ci.yml' && !/npm sbom --sbom-format cyclonedx/.test(text)) fails.push(`${f}: the SBOM step (npm sbom --sbom-format cyclonedx) is missing (L73)`);
+  if (f === 'ci.yml') {
+    // each job's own block: from "  <name>:" at two spaces to the next job (the jobs section only)
+    const jobsText = text.slice(text.indexOf('\njobs:\n'));
+    const blocks = jobsText.split(/\n(?=  [a-z0-9-]+:\s*\n)/).slice(1);
+    for (const b of blocks) {
+      const name = b.match(/^  ([a-z0-9-]+):/)?.[1];
+      if (name && name !== 'report' && /\n {4,6}[a-z-]+:\s*write\b/.test(b)) fails.push(`${f}: job "${name}" has write permission; only "report" may (L79)`);
+    }
+    const cfg = fs.readFileSync(path.join(ROOT, 'playwright.config.ts'), 'utf8');
+    const projects = [...cfg.matchAll(/name: '([a-z-]+)', use:/g)].map((m) => m[1]);
+    const matrix = (text.match(/project: \[([^\]]*)\]/) ?? [null, ''])[1].split(',').map((s) => s.trim()).filter(Boolean);
+    for (const p of projects) if (p !== 'chromium' && !matrix.includes(p)) fails.push(`${f}: browser project "${p}" is not in the e2e matrix (L79)`);
+    if (!text.includes('--project=chromium')) fails.push(`${f}: the main job no longer runs the chromium project (L79)`);
+  }
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
 }
 

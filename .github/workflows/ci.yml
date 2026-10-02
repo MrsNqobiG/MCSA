@@ -4,10 +4,10 @@ on:
     branches: [main, "build/**"]
   pull_request:
 
-# L64: read-only by default (OpenSSF Scorecard "token permissions"). contents: write is granted on
-# the one job below, used ONLY by its final step, which publishes this run's logs to the
-# `ci-results` branch so the build agent can read results via `git fetch` (no gh CLI / browser
-# session on the operator's machine). scripts/audit/ci-pins.mjs fails if write moves back up here.
+# L64: read-only by default (OpenSSF Scorecard "token permissions"). contents: write is granted on ONE
+# job, `report` (L79), used only by its publish step, which puts this run's logs on the `ci-results`
+# branch so the build agent can read results via `git fetch` (no gh CLI / browser session on the
+# operator's machine). scripts/audit/ci-pins.mjs fails if write appears anywhere else.
 permissions:
   contents: read
 
@@ -16,6 +16,25 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# L79: shared by every job (synthetic values only)
+env:
+  CI: 'true'
+  AGE_POLICY: 18_PLUS
+  CLINICAL_RULES_MODE: demo # ST3: the clinical rules are CLINICIAN-UNSIGNED; a production start would (rightly) refuse
+  AI_MODE: synthetic # L75: the moderator assistant on synthetic (is_demo) posts only — no real content without the legal sign-off
+  AI_PROVIDER: fake  # L75: a deterministic test stand-in, NOT a model: no key, no cost, no network in CI
+  SESSION_SECRET: ci-session-secret-32-chars-minimum-x
+  CLINICAL_FIELD_KEY: 6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a
+  PG_URL_OWNER: postgres://mcsa_owner:ci-owner-pass@localhost:5432/mcsa
+  PG_URL_OPERATIONAL: postgres://mcsa_op:ci-op-pass@localhost:5432/mcsa
+  PG_URL_CLINICAL: postgres://mcsa_cl:ci-cl-pass@localhost:5432/mcsa
+  PG_URL_ANALYTICS: postgres://mcsa_an:ci-an-pass@localhost:5432/mcsa
+  PG_URL_AUDIT: postgres://mcsa_au:ci-au-pass@localhost:5432/mcsa
+  PG_URL_CHANNEL: postgres://mcsa_ch:ci-ch-pass@localhost:5432/mcsa
+  PG_URL_MONITOR: postgres://mcsa_mon:ci-mon-pass@localhost:5432/mcsa
+  SEED_MOD_PASSPHRASE: ci-mod-${{ github.run_id }}-synthetic
+  SEED_MFA_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP # synthetic base32 TEST secret for the demo staff (M3.4); e2e computes codes from it
+
 defaults:
   run:
     shell: bash # => bash -eo pipefail, so `cmd | tee log` still fails when cmd fails
@@ -23,8 +42,6 @@ defaults:
 jobs:
   build-audit-test:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # the ci-results publish step only (see the top of this file)
     timeout-minutes: 45 # L46: a normal run takes ~10 min; nothing may run for GitHub's 6-hour default
     services:
       postgres:
@@ -36,23 +53,6 @@ jobs:
         ports: ['5432:5432']
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      CI: 'true'
-      AGE_POLICY: 18_PLUS
-      CLINICAL_RULES_MODE: demo # ST3: the clinical rules are CLINICIAN-UNSIGNED; a production start would (rightly) refuse
-      AI_MODE: synthetic # L75: the moderator assistant on synthetic (is_demo) posts only — no real content without the legal sign-off
-      AI_PROVIDER: fake  # L75: a deterministic test stand-in, NOT a model: no key, no cost, no network in CI
-      SESSION_SECRET: ci-session-secret-32-chars-minimum-x
-      CLINICAL_FIELD_KEY: 6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a
-      PG_URL_OWNER: postgres://mcsa_owner:ci-owner-pass@localhost:5432/mcsa
-      PG_URL_OPERATIONAL: postgres://mcsa_op:ci-op-pass@localhost:5432/mcsa
-      PG_URL_CLINICAL: postgres://mcsa_cl:ci-cl-pass@localhost:5432/mcsa
-      PG_URL_ANALYTICS: postgres://mcsa_an:ci-an-pass@localhost:5432/mcsa
-      PG_URL_AUDIT: postgres://mcsa_au:ci-au-pass@localhost:5432/mcsa
-      PG_URL_CHANNEL: postgres://mcsa_ch:ci-ch-pass@localhost:5432/mcsa
-      PG_URL_MONITOR: postgres://mcsa_mon:ci-mon-pass@localhost:5432/mcsa
-      SEED_MOD_PASSPHRASE: ci-mod-${{ github.run_id }}-synthetic
-      SEED_MFA_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP # synthetic base32 TEST secret for the demo staff (M3.4); e2e computes codes from it
     steps:
       # L64: pinned to the commit the v4 tag pointed at on 30 Sep 2026 (both v4 = v4.4.0), so a moved
       # tag cannot change what runs. Update deliberately: new SHA + the version in the comment.
@@ -113,6 +113,7 @@ jobs:
           # the JSON report feeds the skip gate: any skipped, failed or flaky test fails this step
           npx playwright test --project=chromium 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
           node scripts/audit/e2e-skips.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07b-e2e-skips.log"
+          cp test-results/e2e-report.json "$RUNNER_TEMP/ci-out/e2e-report.json" 2>/dev/null || true
           # L71: the slow-network measurements (tests/e2e/slow-network.spec.ts) — published, never a failure if absent
           cp test-results/network-report.json "$RUNNER_TEMP/ci-out/network-report.json" 2>/dev/null || true
       - id: load
@@ -137,15 +138,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ci-out/e2e-context"
           find test-results -name 'error-context.md' 2>/dev/null | while read -r f; do cp "$f" "$RUNNER_TEMP/ci-out/e2e-context/$(basename "$(dirname "$f")").md"; done || true
 
-      - name: publish results to ci-results branch
-        if: always() && github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: record this job's outcomes
+        if: always()
         run: |
-          cd "$RUNNER_TEMP/ci-out"
           {
-            echo "commit: ${{ github.sha }}"
-            echo "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             echo "install:   ${{ steps.install.outcome }}"
             echo "depaudit:  ${{ steps.depaudit.outcome }}"
             echo "sbom:      ${{ steps.sbom.outcome }}"
@@ -160,18 +156,110 @@ jobs:
             echo "e2e:       ${{ steps.e2e.outcome }}"
             echo "load:      ${{ steps.load.outcome }}"
             echo "gameday:   ${{ steps.gameday.outcome }}"
+          } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with: { name: ci-main, path: '${{ runner.temp }}/ci-out', retention-days: 14 }
+
+  # L79 (operator, 1 Oct: every test on every browser): one job per browser project, each with its OWN
+  # database and server — the app's limiters (sign-ups per IP, failed MFA codes) are real and are never
+  # loosened for tests, so projects cannot share one. Same synthetic setup as the main job.
+  e2e-browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [firefox, webkit, mobile-chrome, mobile-safari]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mcsa_owner
+          POSTGRES_PASSWORD: ci-owner-pass
+          POSTGRES_DB: mcsa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22, cache: npm }
+      - run: mkdir -p "$RUNNER_TEMP/ci-out"
+      - id: install
+        continue-on-error: true
+        run: npm ci 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
+      - id: setup
+        continue-on-error: true
+        run: (npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs && npm run build) 2>&1 | tee "$RUNNER_TEMP/ci-out/02-setup.log"
+      - id: e2e
+        continue-on-error: true
+        run: |
+          case "${{ matrix.project }}" in firefox) engine=firefox ;; webkit|mobile-safari) engine=webkit ;; *) engine=chromium ;; esac
+          npx playwright install --with-deps "$engine" > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
+          npx playwright test --project=${{ matrix.project }} 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
+          node scripts/audit/e2e-skips.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07b-e2e-skips.log"
+          cp test-results/e2e-report.json "$RUNNER_TEMP/ci-out/e2e-report.json" 2>/dev/null || true
+      - name: collect e2e failure context
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci-out/e2e-context"
+          find test-results -name 'error-context.md' 2>/dev/null | while read -r f; do cp "$f" "$RUNNER_TEMP/ci-out/e2e-context/$(basename "$(dirname "$f")").md"; done || true
+          {
+            echo "install:   ${{ steps.install.outcome }}"
+            echo "setup:     ${{ steps.setup.outcome }}"
+            echo "e2e:       ${{ steps.e2e.outcome }}"
+          } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with: { name: 'ci-${{ matrix.project }}', path: '${{ runner.temp }}/ci-out', retention-days: 14 }
+
+  # L79: one place gathers every job's outcomes, publishes them to the ci-results branch and gates.
+  # The ONLY job with write access (scripts/audit/ci-pins.mjs enforces it).
+  report:
+    runs-on: ubuntu-latest
+    needs: [build-audit-test, e2e-browsers]
+    if: always()
+    permissions:
+      contents: write # the ci-results publish step only (see the top of this file)
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with: { path: '${{ runner.temp }}/ci-out' }
+      - name: summarise
+        run: |
+          cd "$RUNNER_TEMP/ci-out"
+          {
+            echo "commit: ${{ github.sha }}"
+            echo "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            if [ -f ci-main/OUTCOMES.txt ]; then cat ci-main/OUTCOMES.txt; else echo "main:      missing"; fi
+            for p in firefox webkit mobile-chrome mobile-safari; do
+              if [ -f "ci-$p/OUTCOMES.txt" ]; then sed "s/^/$p | /" "ci-$p/OUTCOMES.txt"; else echo "$p | job:       missing"; fi
+            done
+            grep -h "passed\|skipped\|failed\|flaky" ci-*/07-e2e-playwright.log 2>/dev/null | grep -E "^ +[0-9]+ (passed|skipped|failed|flaky)" | sed 's/^ */  /' || true
+            grep -h "^PASS e2e-skips\|^FAIL e2e-skips" ci-*/07b-e2e-skips.log 2>/dev/null || true
+            # L77: on WebKit the offline-card test may step down to a cache-level proof (a Playwright limit); say which happened
+            for p in webkit mobile-safari; do
+              if grep -q "cache-level proof" "ci-$p/e2e-report.json" 2>/dev/null; then echo "  $p offline card: cache-level proof (Playwright WebKit did not complete the offline navigation)"; else echo "  $p offline card: full offline load from the service worker"; fi
+            done
           } > SUMMARY.txt
-          for f in *.log; do tail -c 60000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"; done
+          cat SUMMARY.txt
+      - name: publish results to ci-results branch
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/ci-out"
+          find . -name '*.log' | while read -r f; do tail -c 60000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"; done
           git init -q -b ci-results
           git config user.name "mcsa-ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A
           git commit -q -m "ci results for ${{ github.sha }}"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ci-results
-
       - name: gate
-        if: always()
         run: |
-          for o in "${{ steps.install.outcome }}" "${{ steps.depaudit.outcome }}" "${{ steps.sbom.outcome }}" "${{ steps.migrate.outcome }}" "${{ steps.provision.outcome }}" "${{ steps.seed.outcome }}" "${{ steps.fault.outcome }}" "${{ steps.image.outcome }}" "${{ steps.build.outcome }}" "${{ steps.audits.outcome }}" "${{ steps.tier1.outcome }}" "${{ steps.e2e.outcome }}" "${{ steps.load.outcome }}" "${{ steps.gameday.outcome }}"; do
-            [ "$o" = "success" ] || { echo "a step did not succeed: $o"; exit 1; }
-          done
+          cd "$RUNNER_TEMP/ci-out"
+          bad=$(sed -n '3,$p' SUMMARY.txt | grep -E ":[[:space:]]+(failure|cancelled|skipped|missing)$" || true)
+          [ -z "$bad" ] || { echo "not every step succeeded:"; echo "$bad"; exit 1; }
+          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge 26 ] || { echo "fewer step outcomes than expected"; exit 1; }

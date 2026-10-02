@@ -1212,3 +1212,31 @@ GUARD: `tools/convert-mockup.mjs`
 **Tests:** the four `harsh` tests that were skipped in every CI run since L71 now run.
 
 **Not South African field data.** It is a lab preset chosen to be harsher than Lighthouse 3G; measured values from SA phones replace it when the operator supplies them. Packet loss is 0, as in the source; CDP cannot emulate it.
+
+**CI, L77–L78:** `0b8801a`, run 36978445549. Every step succeeded. e2e: chromium 117/117, including the four `harsh` tests that had been skipped since L71; `e2e-skips` PASS. Not merged: pushing to `main` from the build agent is blocked by the app's permission classifier, so the operator merges.
+
+## L79 · CI runs every browser: one job per project, its own database and server — 2 Oct 2026 (branch `build/st5`)
+
+**WHAT:**
+- `.github/workflows/ci.yml` is now three jobs:
+  1. **`build-audit-test`** (unchanged steps; e2e = the `chromium` project);
+  2. **`e2e-browsers`**, a matrix over `firefox`, `webkit`, `mobile-chrome` and `mobile-safari`, each with its own PostgreSQL service, seed, production build and server. The app's in-memory limiters are never shared or loosened. `fail-fast: false`, 30 min per leg.
+  3. **`report`** (`needs` both, `if: always()`): downloads every job's results, writes one `SUMMARY.txt` with a line per browser step, publishes `ci-results` and gates on **26 step outcomes, all success**.
+- The env block moved to the workflow level, so every job has the same synthetic values.
+- `contents: write` now sits on `report` only.
+- Each job publishes its Playwright JSON report. The summary says, for WebKit and the iPhone profile, whether the offline-card test got a full offline load or stepped down to the cache-level proof (L77's tool limit), so CI's Linux WebKit answers that question.
+
+**PINNED (by commit SHA, ci-pins):**
+- `actions/upload-artifact` v7.0.1 `043fb46`
+- `actions/download-artifact` v8.0.1 `3e5f45b`
+
+**`scripts/audit/ci-pins.mjs`** now also fails if:
+- any job but `report` gets write permission;
+- any project in `playwright.config.ts` is missing from the matrix;
+- the main job stops running `chromium`.
+
+Mutation-checked: dropping `mobile-safari` from the matrix → FAIL; write on `e2e-browsers` → FAIL.
+
+**COST:** about 5× the e2e minutes per push. The legs run side by side, so wall-clock time is about the same.
+
+GUARD: `scripts/audit/ci-pins.mjs`

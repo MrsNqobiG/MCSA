@@ -47,6 +47,7 @@ for (const f of files) {
     for (const p of projects) if (p !== 'chromium' && !matrix.includes(p)) fails.push(`${f}: browser project "${p}" is not in the e2e matrix (L79)`);
     if (!text.includes('--project=chromium')) fails.push(`${f}: the main job no longer runs the chromium project (L79)`);
   }
+  if (f === 'ci.yml' && !text.includes('npm audit --audit-level=high')) fails.push(`${f}: the whole-tree audit (npm audit --audit-level=high) is missing (L81: shipped framework code is listed as dev)`);
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
 }
 

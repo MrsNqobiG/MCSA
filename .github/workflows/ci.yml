@@ -68,7 +68,11 @@ jobs:
         continue-on-error: true
         # L64: the dependencies that ship (runtime only). Fails at moderate or worse; lows are logged
         # and read by a person (the known one, cookie <0.7.0 via SvelteKit, is dev-side and recorded).
-        run: npm audit --omit=dev --audit-level=moderate 2>&1 | tee "$RUNNER_TEMP/ci-out/01b-npm-audit.log"
+        # L81: ALSO the whole tree at high or worse — SvelteKit and Svelte are listed as dev dependencies here, yet
+        # their runtime code (e.g. devalue) is bundled into the server; --omit=dev alone missed a HIGH in devalue.
+        run: |
+          npm audit --omit=dev --audit-level=moderate 2>&1 | tee "$RUNNER_TEMP/ci-out/01b-npm-audit.log"
+          npm audit --audit-level=high 2>&1 | tee "$RUNNER_TEMP/ci-out/01c-npm-audit-all.log"
       - id: sbom
         continue-on-error: true
         # L73: a software bill of materials for what ships (runtime dependencies), every build — npm's own

@@ -1271,3 +1271,16 @@ It lists the six properties to check. The test, the Alloy model (L83) and the ST
 **LOCAL:** Tier-1 + unit 150/150, including this test.
 
 GUARD: `tests/tier1/crisis-ticket-model.test.ts`
+
+## L81 · A HIGH advisory in shipped code that the CI audit could not see: devalue ≤ 5.9.2 — 2 Oct 2026
+
+**DEFECT (supply chain, found while installing Stryker):** `npm audit` on the whole tree reported **devalue ≤ 5.9.2, severity HIGH** (GHSA-4q55-j62x-fr9h, "Malformed null-prototype object keys bypass `__proto__` rejection"). It is a dependency of `@sveltejs/kit` and `svelte`, and it **ships**: it is bundled into `build/server` (SvelteKit's data serialisation).
+- **Why CI was green:** CI audited `--omit=dev`. This project lists SvelteKit and Svelte as **dev** dependencies, because the adapter bundles them, so their runtime code was outside the audit. The L64 dependency audit had a blind spot exactly where the framework lives.
+- **Fixed:** `npm update devalue` gives 5.9.4, within SvelteKit's own range (lockfile only, no `package.json` change). The whole-tree audit at high is now clean. What remains is the known LOW `cookie <0.7.0` via SvelteKit (recorded since L64), whose fix needs SvelteKit 3.
+- **Verified:** rebuilt; Tier-1 + unit 150/150; on Chromium, the onboarding, recovery, privacy, expert-onboarding and AI-assist specs pass 13/13 (they serialise server data to the page).
+- **The guard:**
+  - the CI `depaudit` step now also runs `npm audit --audit-level=high` on the whole tree;
+  - `ci-pins` fails if that step is removed.
+- Also seen, dev-only and never shipped: `qs` (moderate) via Stryker's dashboard reporter (`typed-rest-client`). It passes the high bar; recorded with L82.
+
+GUARD: `scripts/audit/ci-pins.mjs`

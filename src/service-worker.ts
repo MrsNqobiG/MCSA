@@ -14,6 +14,10 @@ declare const self: ServiceWorkerGlobalScope;
 const SHELL = `mcsa-shell-${version}`;
 const HELP = 'mcsa-help-v1'; // stable across releases; refreshed in the background
 const HELP_URL = '/help';
+// 17 Oct (operator: "the app should be fully operational offline"): the app page itself is kept too, so a
+// cold open with no signal opens the APP. It holds no personal data — the page is the same for everyone
+// (+page.server.ts reads only ?screen= and the rally config); his data arrives later through /api/*.
+const APP_URL = '/';
 
 // Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
 /** Content-free net-health beacon (Block M): event name + coarse device class. Never awaited. */
@@ -38,6 +42,8 @@ self.addEventListener('install', (event) => {
       }
       const shell = await caches.open(SHELL);
       await shell.addAll(shellAssets);
+      // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on
+      try { await shell.add(APP_URL); } catch { /* kept on the next successful open instead */ }
       await self.skipWaiting();
     })()
   );
@@ -112,10 +118,22 @@ self.addEventListener('fetch', (event) => {
           const t = setTimeout(() => ctrl.abort(), 6000); // explicit timeout, always
           const res = await fetch(event.request, { signal: ctrl.signal });
           clearTimeout(t);
+          // the app page (any ?screen=) is kept under its own address for the next open with no signal;
+          // never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
+          if (url.pathname === APP_URL && res.ok && !res.redirected && res.type === 'basic') {
+            const copy = res.clone();
+            event.waitUntil(caches.open(SHELL).then((c) => c.put(event.request, copy)).catch(() => {}));
+          }
           return res;
         } catch {
+          // no signal: this exact page if it was kept → the app page (opens on its first screen) → the crisis card
           const cached = await caches.match(event.request);
-          return cached ?? (await caches.match(HELP_URL)) ?? Response.error();
+          if (cached) return cached;
+          if (url.pathname === APP_URL) {
+            const app = await caches.match(APP_URL, { cacheName: SHELL });
+            if (app) return app;
+          }
+          return (await caches.match(HELP_URL)) ?? Response.error();
         }
       })()
     );

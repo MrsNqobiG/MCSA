@@ -1,0 +1,120 @@
+import { test, expect, type Page, type BrowserContext } from '@playwright/test';
+
+/**
+ * Offline cold open (operator, 17 Oct 2026: "the app should be fully operational offline").
+ * He opened MCSA once with signal; later, with NO signal, he opens it again from scratch.
+ * Every member screen must open as the APP (not only the crisis card), from the service worker's
+ * cache — and /help must still answer first, unchanged (CLAUDE.md §2: the help path needs no data).
+ *
+ * "From scratch" = every earlier page closed, a NEW document loaded while the network is off.
+ * The old page is marked so an unchanged screen can never pass for a load (same proof as crisis-path).
+ */
+const MEMBER_SCREENS = [
+  'landing', 'role', 'popia', 'consent', 'avatar', 'home', 'composer', 'crisis', 'help', 'room', 'rooms',
+  'rally', 'map', 'profile', 'member', 'search', 'saved', 'roomSettings', 'dms', 'dm', 'experts',
+  'expertProfile', 'book', 'bigbro', 'notifs', 'learn', 'lesson', 'settings', 'privacy'
+];
+
+test.use({ serviceWorkers: 'allow' });
+
+async function installWorker(context: BrowserContext): Promise<Page> {
+  const page = await context.newPage();
+  await page.goto('/');
+  const ready = await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) return false;
+    try {
+      await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, 8000))]);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  test.skip(!ready, 'NO SERVICE WORKER (dev server?) — the offline leg DID NOT RUN; run against npm run preview');
+  // the first visit is not yet controlled; a second load is, exactly as on his phone
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  return page;
+}
+
+/**
+ * Really offline. Measured 17 Oct: in Chromium, context.setOffline() alone did NOT stop the service
+ * worker's own fetches — a cold open "passed" for 28 of 29 screens because the worker still reached the
+ * server. Aborting every request at the context (which in Chromium includes the worker's) closes that gap.
+ */
+async function goOffline(context: BrowserContext) {
+  await context.setOffline(true);
+  await context.route('**/*', (r) => r.abort('internetdisconnected'));
+}
+
+/** Navigate as his browser does (from the page), then wait for a NEW document. */
+async function offlineOpen(page: Page, url: string): Promise<boolean> {
+  await page.evaluate((u) => {
+    (window as unknown as { __old: boolean }).__old = true;
+    setTimeout(() => { location.href = u; }, 0);
+  }, url);
+  for (let i = 0; i < 30; i++) {
+    await page.waitForTimeout(300);
+    const fresh = await page
+      .evaluate(() => !(window as unknown as { __old?: boolean }).__old && document.readyState !== 'loading')
+      .catch(() => false);
+    if (fresh) return true;
+  }
+  return false;
+}
+
+test('cold open with no signal: every member screen opens as the app, from the cache', async ({ context, browserName }) => {
+  const page = await installWorker(context);
+  await goOffline(context);
+  const failures: string[] = [];
+  for (const screen of MEMBER_SCREENS) {
+    const loaded = await offlineOpen(page, `/?screen=${screen}`);
+    if (!loaded) {
+      // WebKit under Playwright completes no navigation while the network is blocked (probed 1 Oct, crisis-path)
+      expect(browserName, 'only WebKit may fail to complete an offline navigation in the test tool').toBe('webkit');
+      test.info().annotations.push({ type: 'not proven on WebKit', description: 'offline navigation not completed by the test tool' });
+      return;
+    }
+    const isApp = await page.locator('[data-screen-label]').first().isVisible().catch(() => false);
+    if (!isApp) failures.push(screen);
+  }
+  expect(failures, `screens that did NOT open as the app offline (showed the card or an error)`).toEqual([]);
+});
+
+test('cold open with no signal: /help still answers first, with the numbers', async ({ context, browserName }) => {
+  const page = await installWorker(context);
+  await goOffline(context);
+  const loaded = await offlineOpen(page, '/help?cold=1');
+  if (!loaded) {
+    expect(browserName).toBe('webkit');
+    return;
+  }
+  await expect(page.locator('a[href="tel:0800567567"]')).toBeVisible();
+});
+
+test('cold open with no signal: a page he opened with signal reopens on the SAME screen', async ({ context, browserName }) => {
+  const page = await installWorker(context);
+  const VISITED = ['home', 'privacy', 'rooms'];
+  const online: Record<string, string | null> = {};
+  for (const s of VISITED) {
+    await page.goto(`/?screen=${s}`);
+    online[s] = await page.locator('[data-screen-label]').first().getAttribute('data-screen-label');
+  }
+  await goOffline(context);
+  for (const s of VISITED) {
+    const loaded = await offlineOpen(page, `/?screen=${s}`);
+    if (!loaded) { expect(browserName).toBe('webkit'); return; }
+    const offline = await page.locator('[data-screen-label]').first().getAttribute('data-screen-label').catch(() => null);
+    expect(offline, `screen "${s}" reopened offline`).toBe(online[s]);
+  }
+});
+
+test('cold open with no signal: from the app, the numbers are still one tap away', async ({ context, browserName }) => {
+  const page = await installWorker(context);
+  await goOffline(context);
+  const loaded = await offlineOpen(page, '/?screen=home');
+  if (!loaded) { expect(browserName).toBe('webkit'); return; }
+  await expect(page.locator('[data-screen-label]').first()).toBeVisible();
+  const help = page.locator('[data-action="goHelp"], [data-action="goCrisis"]').first();
+  await help.click();
+  await expect(page.locator('a[href="tel:0800567567"]').first()).toBeVisible();
+});

@@ -1486,3 +1486,45 @@ GUARD: `tools/mutation-run.mjs`
 **NOT CLAIMED:** a field INP. Real phones, real networks and real users' interactions are not measured; this is one lab number per interaction.
 
 GUARD: `tests/e2e/interaction-latency.spec.ts`
+
+## L88 · The app opens offline from scratch (cold open) — 17 Oct 2026
+
+**OPERATOR (17 Oct):** "the app should be fully operational offline". Decisions given the same day, in answer to three questions: keep recent posts and messages on the phone (encrypted); queue a crisis ticket offline (F-009); test on the operator's own phone (a demo deployment, §12.2). The first two change the Gate 0.5 device-storage policy and are recorded here as the operator's approval. Neither is built in this loop.
+
+**FOUND (RED first):** `tests/e2e/offline-cold-open.spec.ts`. With no signal, a cold open showed the crisis card on **29 of 29** member screens. The service worker never kept the app page: `/` is server-rendered and is not in `build`/`files`, and the navigate handler did not cache responses.
+
+**FOUND (test tool):** in Chromium, `context.setOffline(true)` did **not** stop the service worker's own fetches. The first version of the new spec "passed" 28 of 29 screens because the worker still reached the server. The spec now also aborts every request at the context. Existing offline specs have not yet been re-checked under true offline (next loop).
+
+**WHAT:** `src/service-worker.ts`.
+- `/` is added at install, best effort, after the card is cached, so a failure never fails the install the card depends on.
+- Every successful `/` navigation (any `?screen=`) is kept under its own address, but never a redirect, an error or a 503 load-shed page (`res.ok`, `!redirected`, `type === 'basic'`).
+- Offline order: this exact page → the app page → the crisis card.
+- `/help` is untouched. Every other route (sign-in, staff) stays online-only.
+- Policy: the app HTML is the "App shell (HTML/CSS/JS…)" row of `docs/gate0/05-device-storage-policy.md`, already approved.
+
+**CHECKED (reconstruction):**
+- **No personal data in the kept page.** `/` fetched anonymously and with a fresh member session is byte-identical once the CSP nonce is stripped (12,243 bytes each), and the handle is absent.
+- **New spec, 4/4 pass:**
+  - all 29 screens open as the app;
+  - visited deep links reopen on the same screen;
+  - `/help` still opens with the numbers;
+  - from the offline app, the numbers are one tap away.
+- **Mutation check:** with the old worker, 3 of the 4 fail (the `/help` test passes either way, as it should).
+- **Regression:**
+  - Chromium e2e 169/169;
+  - Tier-1 + unit 150/150;
+  - audits 31/31;
+  - `sw-fallback` 3/3: the worker still holds no number-like digits.
+
+**ENVIRONMENT:** run in a cloud copy rebuilt from this repo's `.git` (HEAD `01677ab`), on Postgres 16 with CI's synthetic env. Playwright 1.63 is running on a pre-installed Chromium headless shell older than the 1243 build it expects. Not run: Firefox, WebKit, the mobile projects, or GitHub CI.
+
+**NOT YET (next loops):**
+- He is still treated as signed out offline (`/api/me` fails), so check-ins and switches ask him to sign in. Needs an offline session snapshot (storage-policy change, now approved).
+- Posts are not queued.
+- Last-seen data is not kept.
+- F-009 is not built.
+- No installable icon.
+
+**NOTED, not fixed:** online, a signed-in man opening `/` also lands on A0 Landing (no auto-advance to Home). This is a separate UX question for the operator.
+
+GUARD: `tests/e2e/offline-cold-open.spec.ts`

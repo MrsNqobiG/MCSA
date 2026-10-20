@@ -174,5 +174,5 @@ The audit of the uploaded files showed this doc left out decisions made in earli
 - **Screen list of record:** the Claude Doc "MCSA Screen & Journey Inventory v2" (20 Oct; 11 journeys, 523 entries). Screen Inventory v1 stays for history; where they differ, v2 and this file win.
 
 ## Added 20 Oct: operator answers
-- **Goal picks keep "healthier body" and "closer to my faith/values"** (operator, 20 Oct). They are self-improvement goals. The 4 Oct "no health or religion options" rule now applies to screening questions only, not to goal picks.
+- **Goal picks keep "healthier body" and "closer to my faith/values"** (operator, 20 Oct). They are self-improvement goals. The 4 Oct "no health or religion options" rule now applies to screening questions only, not to goal picks. These picks can reveal health or religious information (POPIA special personal information), so they need explicit, separate consent like other special information (lawyer to confirm).
 - **"Ask an expert": he picks the pro** from the directory, and that pro answers (operator, 20 Oct).

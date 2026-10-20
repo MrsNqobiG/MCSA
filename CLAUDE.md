@@ -1,5 +1,8 @@
 # MCSA — Master Build Prompt for Claude Code
 
+> **READ FIRST (19 Oct 2026):** `operator/OPERATOR_DECISIONS_2026-10-19.md` holds the operator's latest decisions. Where this file or any other doc disagrees with it, that file wins. The LOCKED rules below are unchanged.
+
+
 **Place this file at the repo root as `CLAUDE.md`. It is the constitution for this build.**
 Version 2 · 16 September 2026 · Deadline: working prototype by **tomorrow evening (17 Sept)**, competition submission 23 Sept, portal closes 25 Sept 23:59 SAST.
 *(v2 = v1 with factual corrections from the 16 Sep audit of the actual `/docs` and mock-up — document formats, screen counts, missing-document register, extraction outputs, AGE_POLICY decision. No [LOCKED] item changed. Diff rationale in `BUILD_LEDGER.md` L4.)*

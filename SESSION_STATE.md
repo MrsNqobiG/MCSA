@@ -1,5 +1,8 @@
 # SESSION_STATE — updated 23 Sep 2026 (extra days to the portal close: the operator lifted the freeze — work on `build/25sep`, merge to `main` only at a green CI checkpoint, last merge by 25 Sep 20:00 SAST, then re-freeze)
 
+> **READ FIRST (19 Oct 2026):** `operator/OPERATOR_DECISIONS_2026-10-19.md` holds the operator's latest decisions. Where this file or any other doc disagrees with it, that file wins. The LOCKED rules below are unchanged.
+
+
 ## What works (with evidence)
 
 - **1 Oct 2026 — MERGED.** `main` = `cf0768a` (tag `checkpoint-2026-10-01`) = `build/st5` L53–L70. GitHub CI run 36801515541: every step green (install, depaudit, migrate, provision, seed, fault, image, build, 18 audits, Tier-1, e2e 99/99, load, game day). The first run (36798815196) failed one a11y check that only Linux fonts trigger; fixed in L70.

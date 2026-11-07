@@ -2006,3 +2006,29 @@ GUARD: `tests/tier1/shared-limits.test.ts`
 - **Measured timings:** alert-to-claim time (EMT-H1) needs a real rota.
 
 GUARD: `tests/tier1/alert-outbox.test.ts`
+
+## L102 · DEFECT (from the L100 security review): sign-in codes shared a lane with enrolment; the limiter could be used to flood itself — 7 Nov 2026
+
+**FOUND:** an automated review of the L100 commit. Three valid points, each with a RED test (3 of 14 failing first):
+1. `mfa:` (sign-in codes) shared the "account" lane with enrolment keys. Any signed-in session, including a self-made member account, can reach the enrolment routes, so outsiders could fill the lane sign-in codes depend on.
+2. A key already over its limit still sent a query to the store on every attempt, which made the limiter a free tool for flooding the store.
+3. One principal could have many queries in flight for the same key and fill a lane alone.
+
+**WHAT:** `src/lib/server/ratelimit.ts`.
+- Five lanes:
+  - ordinary;
+  - help-flood;
+  - **sign-in codes**;
+  - enrolment;
+  - unauthenticated critical (recover, sign-up).
+- A key already over its limit on this process is refused **without** a query.
+- One query per key in flight; a second concurrent call uses the local count.
+
+**CHECKED:**
+- `shared-limits` 14/14, `mfa-limit` 1/1.
+- **Mutations:**
+  - single-flight removed → its test fails;
+  - short-circuit removed → its test fails. The first version of that test ran against a stalled store, where single-flight hid the short-circuit; it now runs against the real store, so only the short-circuit can stop the queries.
+- **Regression:** Tier-1 + unit 203/203; audits all PASS; Chromium e2e 179/179.
+
+GUARD: `tests/tier1/shared-limits.test.ts`

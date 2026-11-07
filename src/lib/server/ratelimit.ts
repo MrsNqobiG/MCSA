@@ -25,6 +25,10 @@ import { recordFailOpen } from './metrics';
  *   - 'account' lane: sign-in codes and enrolment (mfa:, mfa-enrol:, passkey-enrol:) — reachable only after a correct
  *     passphrase, so outsiders cannot fill it;
  *   - 'unauth' lane: recovery and sign-up (recover:, signup:) — open to anyone, so flooding it touches only itself.
+ * L102 (from the L100 review): sign-in codes (mfa:) get a lane of their own — enrolment keys are reachable by any
+ * signed-in session, so they must not share it; one key never has more than one query in flight (a single principal
+ * cannot fill a lane); and a key already over its limit on this process is refused without asking the store (the
+ * limiter is never a free flood tool).
  * A busy or stalled lane is NEVER a blanket refusal (L99 tried that; an outsider flooding recovery could then lock every
  * on-call expert out of signing in — a denial of service on the people the crisis path needs). Critical keys fall
  * back to this process's own count at HALF their limit instead.
@@ -34,11 +38,16 @@ export const LIMIT_BUDGET_MS = 300;
 /** queued queries allowed per limiter pool before counts go local without queueing */
 export const MAX_WAITING = 4;
 const CRITICAL = ['mfa:', 'mfa-enrol:', 'recover:', 'passkey-enrol:', 'signup:'];
-type Lane = 'auth' | 'flood' | 'account' | 'unauth';
-const pools: Record<Lane, pg.Pool | null> = { auth: null, flood: null, account: null, unauth: null };
-const ACCOUNT_BOUND = ['mfa:', 'mfa-enrol:', 'passkey-enrol:'];
+type Lane = 'auth' | 'flood' | 'signin' | 'account' | 'unauth';
+const pools: Record<Lane, pg.Pool | null> = { auth: null, flood: null, signin: null, account: null, unauth: null };
+const ACCOUNT_BOUND = ['mfa-enrol:', 'passkey-enrol:'];
 const isCritical = (key: string) => CRITICAL.some((p) => key.startsWith(p));
-const laneFor = (key: string): Lane => (ACCOUNT_BOUND.some((p) => key.startsWith(p)) ? 'account' : isCritical(key) ? 'unauth' : 'auth');
+const laneFor = (key: string): Lane =>
+  key.startsWith('mfa:') ? 'signin' : ACCOUNT_BOUND.some((p) => key.startsWith(p)) ? 'account' : isCritical(key) ? 'unauth' : 'auth';
+const inflight = new Set<string>();
+let queriesIssued = 0;
+/** For tests: how many shared-store queries this process has issued. */
+export const _queriesIssued = () => queriesIssued;
 
 function limiterPool(lane: Lane): pg.Pool | null {
   const existing = pools[lane];
@@ -55,7 +64,7 @@ function limiterPool(lane: Lane): pg.Pool | null {
 /** For tests: the two lanes' pools and their queue depth. Numbers only. */
 export function _poolStats() {
   const s = (p: pg.Pool | null) => (p ? { total: p.totalCount, idle: p.idleCount, waiting: p.waitingCount } : null);
-  return { auth: s(pools.auth), flood: s(pools.flood), account: s(pools.account), unauth: s(pools.unauth), authPool: pools.auth, floodPool: pools.flood, accountPool: pools.account, unauthCriticalPool: pools.unauth };
+  return { auth: s(pools.auth), flood: s(pools.flood), signin: s(pools.signin), account: s(pools.account), unauth: s(pools.unauth), authPool: pools.auth, floodPool: pools.flood, signinPool: pools.signin, accountPool: pools.account, unauthCriticalPool: pools.unauth };
 }
 
 const keyHash = (key: string): Buffer => createHmac('sha256', env().SESSION_SECRET).update('mcsa-rate:' + key).digest();
@@ -79,18 +88,25 @@ function withinBudget<T>(p: Promise<T>, budgetMs: number): Promise<T | undefined
 
 const BUSY = Symbol('busy');
 /** Ask the shared store, unless its pool is already backed up (then: BUSY at once, nothing queued). undefined = no answer. */
-function shared<T>(lane: Lane, run: (p: pg.Pool) => Promise<T>, budgetMs: number): Promise<T | undefined | typeof BUSY> {
+function shared<T>(lane: Lane, key: string, run: (p: pg.Pool) => Promise<T>, budgetMs: number): Promise<T | undefined | typeof BUSY> {
   const p = limiterPool(lane);
   if (!p) return Promise.resolve(undefined);
   if (p.waitingCount >= MAX_WAITING) return Promise.resolve(BUSY);
-  return withinBudget(run(p), budgetMs);
+  const flight = lane + '|' + key;
+  if (inflight.has(flight)) return Promise.resolve(BUSY); // L102: one query per key at a time
+  inflight.add(flight);
+  queriesIssued++;
+  const q = run(p);
+  q.then(() => inflight.delete(flight), () => inflight.delete(flight));
+  return withinBudget(q, budgetMs);
 }
 
 /** Count one more for `key` in the window; returns the count and whether the shared store answered. */
-async function countDetailed(key: string, windowMs: number, budgetMs: number, lane: Lane): Promise<{ n: number; shared: boolean; busy: boolean }> {
+async function countDetailed(key: string, windowMs: number, budgetMs: number, lane: Lane, overAbove?: number): Promise<{ n: number; shared: boolean; busy: boolean }> {
   const local1 = localCount(key, windowMs, true); // always kept, so a fall-back mid-window still has history
   if (!limiterPool(lane)) return { n: local1, shared: false, busy: false };
-  const n = await shared(lane, (p) => p.query(
+  if (overAbove !== undefined && local1 > overAbove) return { n: local1, shared: false, busy: false }; // L102: already over here
+  const n = await shared(lane, key, (p) => p.query(
     `INSERT INTO operational.rate_buckets (key_hash, n, reset_at) VALUES ($1, 1, now() + make_interval(secs => $2))
      ON CONFLICT (key_hash) DO UPDATE SET
        n = CASE WHEN operational.rate_buckets.reset_at < now() THEN 1 ELSE operational.rate_buckets.n + 1 END,
@@ -121,7 +137,7 @@ export async function purgeRateBuckets(): Promise<number> {
 
 /** Count this attempt; true when it is over `max` in the window. For auth and write endpoints — never the crisis path. */
 export async function limited(key: string, max: number, windowMs: number): Promise<boolean> {
-  const c = await countDetailed(key, windowMs, LIMIT_BUDGET_MS, laneFor(key));
+  const c = await countDetailed(key, windowMs, LIMIT_BUDGET_MS, laneFor(key), max * multiplier());
   return c.n > effectiveMax(key, max, c.shared);
 }
 
@@ -135,7 +151,7 @@ export async function overLimit(key: string, max: number): Promise<boolean> {
   const l = localCount(key, 0, false);
   const lane = laneFor(key);
   if (!limiterPool(lane)) return l >= max * multiplier();
-  const n = await shared(lane, (p) => p.query(`SELECT n FROM operational.rate_buckets WHERE key_hash = $1 AND reset_at >= now()`, [keyHash(key)]).then((r) => (r.rows[0]?.n as number | undefined) ?? 0), LIMIT_BUDGET_MS);
+  const n = await shared(lane, key, (p) => p.query(`SELECT n FROM operational.rate_buckets WHERE key_hash = $1 AND reset_at >= now()`, [keyHash(key)]).then((r) => (r.rows[0]?.n as number | undefined) ?? 0), LIMIT_BUDGET_MS);
   if (n === BUSY) return l >= effectiveMax(key, max, false); // this process's own count (critical keys at half)
   return Math.max(n ?? 0, l) >= effectiveMax(key, max, n !== undefined);
 }

@@ -188,17 +188,19 @@ describe('limiter hardening (L98, from the L95 security review)', () => {
 describe('critical limits under attack (L100, from the L99 security review)', () => {
   beforeAll(() => { vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
 
-  it('three separate lanes: ordinary, unauthenticated-critical (recovery, sign-up), and account-bound (sign-in codes)', async () => {
+  it('separate lanes: ordinary, unauthenticated-critical (recovery, sign-up), sign-in codes, and enrolment', async () => {
     vi.resetModules();
     const m = await import('../../src/lib/server/ratelimit');
     await m.limited('post:' + randomBytes(3).toString('hex'), 5, 60_000);
     await m.limited('recover:' + randomBytes(3).toString('hex'), 3, 60_000);
     await m.limited('mfa:' + randomBytes(3).toString('hex'), 6, 60_000);
+    await m.limited('passkey-enrol:' + randomBytes(3).toString('hex'), 10, 60_000);
     const s = m._poolStats();
     expect(s.authPool).toBeTruthy();
     expect(s.unauthCriticalPool).toBeTruthy();
+    expect(s.signinPool).toBeTruthy(); // L102: sign-in codes apart from enrolment
     expect(s.accountPool).toBeTruthy();
-    expect(new Set([s.authPool, s.unauthCriticalPool, s.accountPool, s.floodPool].filter(Boolean)).size).toBe(3);
+    expect(new Set([s.authPool, s.unauthCriticalPool, s.signinPool, s.accountPool].filter(Boolean)).size).toBe(4);
   });
 
   it('a flood of recovery attempts cannot lock anyone out of the sign-in code step (no blanket fail-closed)', async () => {
@@ -219,5 +221,48 @@ describe('critical limits under attack (L100, from the L99 security review)', ()
       process.env.PG_URL_OPERATIONAL = real;
       stall.close();
     }
+  });
+});
+
+describe('limiter round 3 (L102, from the L100 security review)', () => {
+  beforeAll(() => { vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
+  const withStall = async (fn: (m: typeof import('../../src/lib/server/ratelimit')) => Promise<void>) => {
+    const stall = net.createServer(() => {});
+    await new Promise<void>((r) => stall.listen(0, '127.0.0.1', () => r()));
+    const real = process.env.PG_URL_OPERATIONAL;
+    process.env.PG_URL_OPERATIONAL = `postgres://x:y@127.0.0.1:${(stall.address() as net.AddressInfo).port}/stall`;
+    try { vi.resetModules(); await fn(await import('../../src/lib/server/ratelimit')); }
+    finally { process.env.PG_URL_OPERATIONAL = real; stall.close(); }
+  };
+
+  it('sign-in codes have a lane of their own, apart from enrolment (which any signed-in session can reach)', async () => {
+    vi.resetModules();
+    const m = await import('../../src/lib/server/ratelimit');
+    await m.limited('mfa:' + randomBytes(3).toString('hex'), 6, 60_000);
+    await m.limited('passkey-enrol:' + randomBytes(3).toString('hex'), 10, 60_000);
+    const s = m._poolStats();
+    expect(s.signinPool).toBeTruthy();
+    expect(s.accountPool).toBeTruthy();
+    expect(s.signinPool).not.toBe(s.accountPool);
+  });
+
+  it('once a key is over its limit on this process, further attempts are refused without asking the store at all', async () => {
+    // the real store, each count finishing before the next: so only the short-circuit can stop the queries
+    vi.resetModules();
+    const m = await import('../../src/lib/server/ratelimit');
+    const key = 'post:' + randomBytes(3).toString('hex');
+    for (let i = 0; i < 3; i++) await m.limited(key, 2, 60_000);
+    const before = m._queriesIssued();
+    for (let i = 0; i < 20; i++) expect(await m.limited(key, 2, 60_000)).toBe(true);
+    expect(m._queriesIssued()).toBe(before); // no query issued: the limiter is not a free flood tool
+  });
+
+  it('one key never has more than one query in flight: a single principal cannot fill a lane', async () => {
+    await withStall(async (m) => {
+      const key = 'mfa:' + randomBytes(3).toString('hex');
+      const before = m._queriesIssued();
+      await Promise.all(Array.from({ length: 20 }, () => m.overLimit(key, 6)));
+      expect(m._queriesIssued() - before).toBe(1);
+    });
   });
 });

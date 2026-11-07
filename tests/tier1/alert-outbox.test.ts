@@ -133,6 +133,19 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     for (const p of roster.primaries) expect(outbox._fakeSent().some((s) => s.recipient === p && s.ticketIds.includes(fresh))).toBe(true);
   });
 
+  it('no cap: with more than 5000 alerts waiting, one tick covers every one of them (L110)', async () => {
+    const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    // 5200 waiting alerts for synthetic recipients (no accounts needed: the outbox stores pseudonymous uuids)
+    await owner.query(
+      `INSERT INTO clinical.alert_outbox (ticket_id, recipient, step, created_at)
+       SELECT $1, gen_random_uuid(), 'push', now() - make_interval(secs => g) FROM generate_series(1, 5200) g`, [ticketId]);
+    outbox._resetFakeSent();
+    await outbox.outboxTick(new Date());
+    const left = (await cl.query(`SELECT count(*)::int n FROM clinical.alert_outbox WHERE ticket_id = $1 AND status = 'pending'`, [ticketId])).rows[0].n;
+    expect(left).toBe(0); // the oldest are not left behind
+    expect(outbox._fakeSent().filter((s) => s.ticketIds.includes(ticketId)).length).toBeGreaterThanOrEqual(5200);
+  });
+
   it('the immediate tick on a new request is debounced: a burst starts at most one (L103)', async () => {
     const before = outbox._ticksStarted();
     for (let i = 0; i < 50; i++) outbox.requestTick();

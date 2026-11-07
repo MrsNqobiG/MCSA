@@ -28,7 +28,6 @@ import { runOnce } from './run-once';
  * operational store at each tick; escalation recipients are a placeholder role until people are named.
  */
 type Step = 'push' | 'sms' | 'escalate' | 'backup';
-type Alert = { id: number; ticketId: string; recipient: string; step: Step };
 // L108: each waiting episode is an alert round — the raise is round 0, every lease return starts the next; a round's
 // clock (sms / escalate timing) and the look-back window start when the round began, not when the ticket was raised
 type Channel = 'push' | 'sms';
@@ -105,21 +104,27 @@ export async function outboxTick(now: Date = new Date()): Promise<{ planned: num
     const cancelled = (await cl.query(
       `UPDATE clinical.alert_outbox o SET status = 'cancelled' FROM clinical.crisis_tickets t
         WHERE o.ticket_id = t.id AND o.status = 'pending' AND t.status NOT IN ('broadcast', 'fallback')`)).rowCount ?? 0;
-    // newest first, so a bounded batch always holds the newest requests; coalesced below, one message per person
-    const due = (await cl.query(
-      `SELECT id, ticket_id AS "ticketId", recipient, step FROM clinical.alert_outbox WHERE status = 'pending'
-        ORDER BY created_at DESC, id DESC LIMIT 5000 FOR UPDATE SKIP LOCKED`)).rows as Alert[];
-    const groups = new Map<string, { recipient: string; channel: Channel; ids: number[]; tickets: Set<string> }>();
-    for (const a of due) {
-      const k = a.recipient + '|' + channelOf(a.step);
-      const g = groups.get(k) ?? { recipient: a.recipient, channel: channelOf(a.step), ids: [], tickets: new Set<string>() };
-      g.ids.push(a.id); g.tickets.add(a.ticketId); groups.set(k, g);
-    }
+    // L110 (from the review): EVERY waiting alert is grouped per person and channel IN SQL — no batch cap, so a flood
+    // can never leave anyone's alerts out of their one message. Only tickets still waiting for a person are delivered
+    // (a claim that lands mid-tick is not alerted). Rows up to maxId are what this message covers; the whole tick runs
+    // under the run-once lock (L96), so no other tick touches them meanwhile.
+    const groups = (await cl.query(
+      `SELECT o.recipient, CASE WHEN o.step = 'sms' THEN 'sms' ELSE 'push' END AS channel,
+              count(DISTINCT o.ticket_id)::int AS n, max(o.id) AS "maxId",
+              (array_agg(DISTINCT o.ticket_id))[1:1000] AS tickets
+         FROM clinical.alert_outbox o JOIN clinical.crisis_tickets t ON t.id = o.ticket_id
+        WHERE o.status = 'pending' AND t.status IN ('broadcast', 'fallback')
+        GROUP BY 1, 2`)).rows as { recipient: string; channel: Channel; n: number; maxId: string; tickets: string[] }[];
     let sent = 0;
-    for (const g of groups.values()) {
-      const ok = await send({ recipient: g.recipient, channel: g.channel, ticketIds: [...g.tickets], text: textFor(g.tickets.size) }).catch(() => false);
-      await cl.query(`UPDATE clinical.alert_outbox SET attempts = attempts + 1${ok ? `, status = 'sent', sent_at = now()` : ''} WHERE id = ANY($1::bigint[])`, [g.ids]);
-      if (ok) sent += g.ids.length;
+    for (const g of groups) {
+      const ok = await send({ recipient: g.recipient, channel: g.channel, ticketIds: g.tickets, text: textFor(g.n) }).catch(() => false);
+      const r = await cl.query(
+        `UPDATE clinical.alert_outbox o SET attempts = attempts + 1${ok ? `, status = 'sent', sent_at = now()` : ''}
+           FROM clinical.crisis_tickets t
+          WHERE t.id = o.ticket_id AND o.status = 'pending' AND t.status IN ('broadcast', 'fallback')
+            AND o.recipient = $1 AND (CASE WHEN o.step = 'sms' THEN 'sms' ELSE 'push' END) = $2 AND o.id <= $3`,
+        [g.recipient, g.channel, g.maxId]);
+      if (ok) sent += r.rowCount ?? 0;
     }
     return { planned, cancelled, sent };
   });

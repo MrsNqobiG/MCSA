@@ -2213,3 +2213,24 @@ GUARD: `tests/tier1/alert-outbox.test.ts`
 **OPEN (its own loop, when measurement is stable):** whether to batch or defer the focus move after a screen change, without breaking "the first Tab lands on help" (`tests/e2e/help-first.spec.ts`) or the screen announcement. It must be measured on CI or a real low-end phone, not on this laptop.
 
 GUARD: `tests/e2e/interaction-latency.spec.ts` (it is what detects this; unchanged)
+
+## L110 · DEFECT (from the independent review of the outbox): under a flood, a tick's message could leave waiting alerts out — 7–8 Nov 2026
+
+**FOUND:**
+- The independent review and the L103 commit review both flagged it.
+- Delivery read at most 5,000 waiting alerts (newest first) and coalesced them in memory, so in a large enough flood the oldest waiting alerts were in nobody's message that tick.
+- **RED:** 5,200 waiting alerts; after one tick, some were still pending.
+
+**WHAT:** `src/lib/server/alert-outbox.ts`.
+- Every waiting alert is grouped per person and channel **in SQL**: count of distinct tickets, highest id covered. There's no batch cap.
+- Each person's one message covers all of their alerts up to that id, and they are marked sent together.
+- Delivery also re-checks that the ticket is still waiting for a person. That guards a claim landing between the tick's cancel step and its delivery step. **Not covered by a test:** in a single tick the cancel step runs first, so the case cannot be observed; it is defence in depth.
+
+**CHECKED:**
+- `alert-outbox` 15/15 (the new test: 5,200 waiting → none left after one tick, each one in a message), `monitor` 4/4.
+- Tier-1 + unit 224/224; audits all PASS.
+- Chromium e2e 177/179. The two failures:
+  - `crisis-ticket` "Crisis features OFF": `net::ERR_NETWORK_IO_SUSPENDED` on page load. **The laptop entered and left Modern Standby during the run** (Windows Kernel-Power event, 01:02). The crisis-ticket, crisis-retry and no-limit-on-help specs then re-ran 22/22 over two repeats.
+  - `interaction-latency`, 248 ms: the L109 finding (memory pressure on this laptop).
+
+GUARD: `tests/tier1/alert-outbox.test.ts`

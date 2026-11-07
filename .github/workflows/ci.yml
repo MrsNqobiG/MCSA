@@ -34,6 +34,7 @@ env:
   PG_URL_MONITOR: postgres://mcsa_mon:ci-mon-pass@localhost:5432/mcsa
   SEED_MOD_PASSPHRASE: ci-mod-${{ github.run_id }}-synthetic
   SEED_MFA_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP # synthetic base32 TEST secret for the demo staff (M3.4); e2e computes codes from it
+  ALERT_SENDER: fake # L101: the Tier-1 alert outbox delivers through the fake sender in CI (real Web Push/SMS senders are a §12.3 stop)
   RATE_LIMIT_MULTIPLIER: '10' # L95: limits are shared across processes; one CI job's e2e + load + gameday count together. Test-only: production refuses it
 
 defaults:

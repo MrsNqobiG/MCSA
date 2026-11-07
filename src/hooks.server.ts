@@ -7,6 +7,7 @@ import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
 import { purgeDueDeletions } from './lib/server/rights';
 import { purgeRateBuckets } from './lib/server/ratelimit';
+import { outboxTick } from './lib/server/alert-outbox';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
 import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from './lib/server/metrics';
 import { drainAuditQueue } from './lib/server/audit-queue';
@@ -35,6 +36,12 @@ function initOnce() {
     setInterval(() => {
       sweepTimeouts().catch(() => { log.error('sweep_failed', {}); recordFailOpen('sweep_failed'); });
     }, 30_000).unref();
+  }
+  // L101: the Tier-1 alert outbox (push → sms → escalation); run once at a time across servers
+  if (storeConfigured('clinical') && storeConfigured('operational')) {
+    setInterval(() => {
+      outboxTick().catch(() => { log.error('alert_outbox_failed', {}); recordFailOpen('sweep_failed'); });
+    }, 10_000).unref();
   }
   // AD1: buffered audit events are replayed in order whenever the audit store answers again
   if (storeConfigured('audit')) {

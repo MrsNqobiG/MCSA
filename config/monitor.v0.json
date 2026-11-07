@@ -3,41 +3,158 @@
   "note": "Detector inventory and tuning (operator showcase addendum v2.3, M1 — approved with the plan of 22 Sep). NONE of these detectors is machine learning: they are threshold rules and statistical process control (EWMA / Shewhart-style control charts). Two classes, tuned in OPPOSITE directions. net-health: a miss is a man not reached, so tune for RECALL; false positives are counted and handled by routing, NEVER by raising a threshold until the noise stops — any change here is recorded in BUILD_LEDGER.md with its measured effect on both rates. investigative: each alert spends human time, so tune for PRECISION against a stated false-positive budget. AD4 (resilience addendum v1.1, 23 Sep 2026): every adaptive (EWMA/Shewhart) detector also carries an ABSOLUTE CEILING — hardCeiling / hardCeilingPerActor / hardCeilingSeconds / hardCeilingRate — that learning cannot move. Initial values were set by the build on 23 Sep and are changeable only by a human editing this file; the monitor never writes config.",
   "tickSeconds": 30,
   "detectors": {
-    "tier1_unclaimed": { "class": "net-health", "severity": "page", "method": "threshold rule", "graceSeconds": 0,
-      "reads": "clinical.crisis_tickets(status, severity_tier, timeout_at)" },
-    "fallback_fired": { "class": "net-health", "severity": "page", "method": "event-count rule", "windowSeconds": 300,
-      "reads": "clinical.ticket_events(kind, at)" },
-    "audit_write_failures": { "class": "net-health", "severity": "page", "method": "threshold rule", "threshold": 1,
-      "reads": "in-process fail-open counters (src/lib/server/metrics.ts) — counts of audit entries lost, never the entries" },
-    "audit_queue_stalled": { "class": "net-health", "severity": "page", "method": "threshold rule", "maxAgeSeconds": 300,
-      "reads": "in-process audit-queue counts and gauge (src/lib/server/metrics.ts, audit-queue.ts) — depth, age, lost; never an event" },
-    "roster_empty": { "class": "net-health", "severity": "page", "method": "threshold rule", "minActive": 1,
-      "reads": "operational.on_call(active, is_backup)" },
-    "help_path_client_failure": { "class": "net-health", "severity": "page", "method": "count > 0 in window", "windowSeconds": 900,
-      "events": ["sw_install_failed", "help_fetch_failed"], "reads": "analytics.events(event, props, at) — content-free beacons: event name + coarse device class" },
-    "app_shed": { "class": "net-health", "severity": "page", "method": "threshold rule", "threshold": 1,
-      "reads": "in-process load-shedding counters (src/lib/server/metrics.ts) — the 'everything else' tier shed at least one request this window: men could not open the app (the help card and ticket API are never shed)" },
-    "audit_chain_broken": { "class": "net-health", "severity": "page", "method": "hash-chain verification",
-      "reads": "monitor.audit_chain_broken_at() — returns only the first broken entry id or NULL" },
-
-    "claim_latency_drift": { "class": "investigative", "severity": "review", "method": "EWMA control chart + absolute ceiling", "lambda": 0.2, "sigma": 3, "minSamples": 12, "windowSeconds": 3600, "hardCeilingSeconds": 90,
-      "reads": "clinical.ticket_events(ticket_id, kind, at)" },
-    "ticket_api_errors": { "class": "investigative", "severity": "review", "method": "Shewhart-style chart on an error rate + absolute ceiling", "sigma": 3, "minSamples": 12, "minRequests": 20, "floorRate": 0.05, "hardCeilingRate": 0.25,
-      "reads": "in-process status-code counters for POST /api/crisis/tickets (src/lib/server/metrics.ts)" },
-    "decrypt_volume": { "class": "investigative", "severity": "review", "method": "EWMA control chart with an absolute floor + absolute ceiling", "lambda": 0.2, "sigma": 3, "minSamples": 12, "windowSeconds": 3600, "floor": 10, "hardCeiling": 30, "hardCeilingPerActor": 20,
+    "tier1_unclaimed": {
+      "class": "net-health",
+      "severity": "page",
+      "method": "threshold rule",
+      "graceSeconds": 0,
+      "reads": "clinical.crisis_tickets(status, severity_tier, timeout_at)"
+    },
+    "fallback_fired": {
+      "class": "net-health",
+      "severity": "page",
+      "method": "event-count rule",
+      "windowSeconds": 300,
+      "reads": "clinical.ticket_events(kind, at)"
+    },
+    "audit_write_failures": {
+      "class": "net-health",
+      "severity": "page",
+      "method": "threshold rule",
+      "threshold": 1,
+      "reads": "in-process fail-open counters (src/lib/server/metrics.ts) — counts of audit entries lost, never the entries"
+    },
+    "audit_queue_stalled": {
+      "class": "net-health",
+      "severity": "page",
+      "method": "threshold rule",
+      "maxAgeSeconds": 300,
+      "reads": "in-process audit-queue counts and gauge (src/lib/server/metrics.ts, audit-queue.ts) — depth, age, lost; never an event"
+    },
+    "roster_empty": {
+      "class": "net-health",
+      "severity": "page",
+      "method": "threshold rule",
+      "minActive": 1,
+      "reads": "operational.on_call(active, is_backup)"
+    },
+    "help_path_client_failure": {
+      "class": "net-health",
+      "severity": "page",
+      "method": "count > 0 in window",
+      "windowSeconds": 900,
+      "events": [
+        "sw_install_failed",
+        "help_fetch_failed"
+      ],
+      "reads": "analytics.events(event, props, at) — content-free beacons: event name + coarse device class"
+    },
+    "app_shed": {
+      "class": "net-health",
+      "severity": "page",
+      "method": "threshold rule",
+      "threshold": 1,
+      "reads": "in-process load-shedding counters (src/lib/server/metrics.ts) — the 'everything else' tier shed at least one request this window: men could not open the app (the help card and ticket API are never shed)"
+    },
+    "audit_chain_broken": {
+      "class": "net-health",
+      "severity": "page",
+      "method": "hash-chain verification",
+      "reads": "monitor.audit_chain_broken_at() — returns only the first broken entry id or NULL"
+    },
+    "claim_latency_drift": {
+      "class": "investigative",
+      "severity": "review",
+      "method": "EWMA control chart + absolute ceiling",
+      "lambda": 0.2,
+      "sigma": 3,
+      "minSamples": 12,
+      "windowSeconds": 3600,
+      "hardCeilingSeconds": 90,
+      "reads": "clinical.ticket_events(ticket_id, kind, at)"
+    },
+    "ticket_api_errors": {
+      "class": "investigative",
+      "severity": "review",
+      "method": "Shewhart-style chart on an error rate + absolute ceiling",
+      "sigma": 3,
+      "minSamples": 12,
+      "minRequests": 20,
+      "floorRate": 0.05,
+      "hardCeilingRate": 0.25,
+      "reads": "in-process status-code counters for POST /api/crisis/tickets (src/lib/server/metrics.ts)"
+    },
+    "decrypt_volume": {
+      "class": "investigative",
+      "severity": "review",
+      "method": "EWMA control chart with an absolute floor + absolute ceiling",
+      "lambda": 0.2,
+      "sigma": 3,
+      "minSamples": 12,
+      "windowSeconds": 3600,
+      "floor": 10,
+      "hardCeiling": 30,
+      "hardCeilingPerActor": 20,
       "reads": "monitor.audit_events(event_type, at)",
-      "limit": "The addendum asks for volume PER ROLE. The audit row carries an actor, not a role, and adding the role means editing /expert, which this block may not touch. So volume is measured overall and per actor-hash, and that limit is reported." },
-    "load_shedding": { "class": "investigative", "severity": "review", "method": "threshold rule", "threshold": 1,
-      "reads": "in-process load-shedding counters (src/lib/server/metrics.ts): decorative and feed/reactions tiers — counts and the measured event-loop lag, never a path" },
-    "background_failures": { "class": "investigative", "severity": "review", "method": "threshold rule", "threshold": 1,
-      "reads": "in-process fail-open counters (src/lib/server/metrics.ts): sweep, deletion purge, audit-queue drain, room bootstrap, dropped database connections (L62) — counts only" },
-    "justification_clustering": { "class": "investigative", "severity": "review", "method": "distinct-reason ratio per window", "windowSeconds": 3600, "minEvents": 8, "maxDistinctRatio": 0.25,
-      "reads": "monitor.audit_events(reason_hash, has_reason, at) — a HASH of the typed reason, never the reason" },
-    "off_hours_privileged": { "class": "investigative", "severity": "review", "method": "config-hours rule", "windowSeconds": 3600, "quietHoursSAST": [23, 5], "minEvents": 3,
-      "privilegedEvents": ["clinical.decrypt", "review.queue_viewed", "subject.access_export"],
-      "reads": "monitor.audit_events(event_type, at)" },
-    "directory_decay": { "class": "investigative", "severity": "review", "method": "source content hash changed since extraction",
-      "reads": "docs/extracted/directory cache hashes (Block X) — evaluated by tools/extract-directory.mjs, not by the running server" }
+      "limit": "The addendum asks for volume PER ROLE. The audit row carries an actor, not a role, and adding the role means editing /expert, which this block may not touch. So volume is measured overall and per actor-hash, and that limit is reported."
+    },
+    "load_shedding": {
+      "class": "investigative",
+      "severity": "review",
+      "method": "threshold rule",
+      "threshold": 1,
+      "reads": "in-process load-shedding counters (src/lib/server/metrics.ts): decorative and feed/reactions tiers — counts and the measured event-loop lag, never a path"
+    },
+    "background_failures": {
+      "class": "investigative",
+      "severity": "review",
+      "method": "threshold rule",
+      "threshold": 1,
+      "reads": "in-process fail-open counters (src/lib/server/metrics.ts): sweep, deletion purge, audit-queue drain, room bootstrap, dropped database connections (L62) — counts only"
+    },
+    "justification_clustering": {
+      "class": "investigative",
+      "severity": "review",
+      "method": "distinct-reason ratio per window",
+      "windowSeconds": 3600,
+      "minEvents": 8,
+      "maxDistinctRatio": 0.25,
+      "reads": "monitor.audit_events(reason_hash, has_reason, at) — a HASH of the typed reason, never the reason"
+    },
+    "off_hours_privileged": {
+      "class": "investigative",
+      "severity": "review",
+      "method": "config-hours rule",
+      "windowSeconds": 3600,
+      "quietHoursSAST": [
+        23,
+        5
+      ],
+      "minEvents": 3,
+      "privilegedEvents": [
+        "clinical.decrypt",
+        "review.queue_viewed",
+        "subject.access_export"
+      ],
+      "reads": "monitor.audit_events(event_type, at)"
+    },
+    "directory_decay": {
+      "class": "investigative",
+      "severity": "review",
+      "method": "source content hash changed since extraction",
+      "reads": "docs/extracted/directory cache hashes (Block X) — evaluated by tools/extract-directory.mjs, not by the running server"
+    },
+    "alerts_undelivered": {
+      "class": "net-health",
+      "severity": "page",
+      "method": "threshold rule",
+      "graceSeconds": 30,
+      "reads": "clinical.alert_outbox(status, created_at)",
+      "note": "L101: a Tier-1 alert not delivered within 30 s (a proposal). Pages until a real sender is approved (§12.3)."
+    }
   },
-  "falsePositiveBudget": { "investigative": "at most 1 spurious alert per detector over the clean synthetic baseline run", "net-health": "not budgeted: counted and reported" }
+  "falsePositiveBudget": {
+    "investigative": "at most 1 spurious alert per detector over the clean synthetic baseline run",
+    "net-health": "not budgeted: counted and reported"
+  }
 }

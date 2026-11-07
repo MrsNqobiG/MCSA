@@ -1954,3 +1954,55 @@ Also: `mfa-limit` 1/1; `recovery-feed`, `passkeys`, `identity-consent` pass.
 Stricter options (a pending-failure marker, or waiting on the shared write for account keys) are listed for Phase 2's staff-account work, not built.
 
 GUARD: `tests/tier1/shared-limits.test.ts`
+
+## L101 · The Tier-1 alert outbox: a person is alerted for every "I'm not safe" — 7 Nov 2026 (Amendment 02 Phase 1 item 4)
+
+**WHY:**
+- Pre-mortem A5, ranked #1: "'I'm not safe' made a ticket, but no person was alerted".
+- Master Plan §2.2 #7: "today a Tier-1 'broadcast' is only a dashboard state".
+- Canonical 31 Oct (C-69): push first, SMS if still unclaimed, then escalation to the clinical lead and the operator; no automated voice call.
+- Operator 7 Nov: build the outbox with a fake sender; the real sender is a §12.3 stop.
+
+**FOUND (RED first):** `tests/tier1/alert-outbox.test.ts`, written before the module (it could not import).
+
+**WHAT:**
+- `db/migrations/0027_alert_outbox.sql`:
+  - `clinical.alert_outbox`: ticket, recipient (pseudonymous uuid, no FK), step (`push`/`sms`/`escalate`/`backup`), state;
+  - the unique key (ticket, recipient, step) **is** the "exactly one alert per expert per step" guarantee;
+  - no content anywhere: the text is a fixed neutral line, never stored;
+  - the monitor may read status and age only (a reviewed, expected cross-store grant in `db-grants`).
+- `src/lib/server/alert-outbox.ts`, `outboxTick()`, run once across servers (L96):
+  - **plan:** for each Tier-1 ticket waiting for a person: push to every active primary on call at once; SMS after `smsAfterSeconds`; escalate after `escalateAfterSeconds`; backup roster on fallback;
+  - **cancel:** waiting alerts for a claimed ticket;
+  - **deliver:** each once, row-locked.
+- `config/alerting.v0.json`: 60 s and 120 s, PROPOSALS from EMT-H1 ("escalated by 2 min"). The escalation role is a placeholder (admins) until the clinical lead and operator are named (OPEN). The alert text is fixed and content-free (COPY-UNREVIEWED).
+- **Sender:** `ALERT_SENDER=fake` (CI, e2e, local runner) or `none`, the production default. With `none`, alerts wait as pending and **the monitor pages**: the new `alerts_undelivered` detector (net-health, 30 s grace). That is the honest state until Web Push/SMS senders are approved.
+- **Triggers:**
+  - every 10 s from the server's housekeeping;
+  - at once (never awaited) when a Tier-1 request is raised, so his phone's answer never waits on an alert.
+- STPA UCA-24 (no person alerted / alerted twice / alerted after a claim) added → GUARD.
+
+**CHECKED:** `alert-outbox` 9/9:
+- every active primary once, by push; not the inactive member or the backup;
+- three ticks at once → one per expert, delivered once;
+- a pure delivery race (alerts already waiting, three deliveries at once) → never doubled;
+- not Tier 1 → nothing;
+- unclaimed → SMS once, escalation without duplicates;
+- claimed → nothing more;
+- fallback → backup once;
+- the text names no man, ticket or reason;
+- sender `none` → pending and counted, the detector fires with a count only, and once a sender exists they are delivered.
+
+**Mutations:**
+- planning claimed tickets → the claim test fails;
+- removing the run-once lock and the delivery row lock → the delivery race fails. That needed the fake sender to model network latency (`ALERT_FAKE_DELAY_MS`); without it the race could not occur and the mutation survived twice, which is how the test gap was found.
+
+**Regression:** Tier-1 + unit 200/200 (45 files); audits all PASS; Chromium e2e 179/179.
+
+**NOT BUILT, stated:**
+- **Real Web Push and SMS senders** (§12.3).
+- **Delivery semantics:** at-least-once across a crash between sending and the commit.
+- **Escalation recipients:** these wait on named people.
+- **Measured timings:** alert-to-claim time (EMT-H1) needs a real rota.
+
+GUARD: `tests/tier1/alert-outbox.test.ts`

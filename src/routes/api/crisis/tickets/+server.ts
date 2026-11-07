@@ -6,6 +6,7 @@ import { storeConfigured } from '$lib/server/db';
 import { hasConsent } from '$lib/server/identity';
 import { queuedByMismatch, NOT_YOURS } from '$lib/server/queued-by';
 import { floodMark } from '$lib/server/flood';
+import { outboxTick } from '$lib/server/alert-outbox';
 
 /**
  * Raise a crisis ticket. DELIBERATELY NO RATE LIMITER on this route — the crisis
@@ -74,6 +75,9 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       clientRef: parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined,
       meta: { ...(parsed.data.attemptedSeconds ? { attemptedSeconds: parsed.data.attemptedSeconds } : {}), ...(floodGroup ? { floodGroup } : {}) }
     });
+    // L101: a Tier-1 request alerts the on-call experts NOW (the 10 s tick is the safety net). Never awaited: the
+    // answer to his phone never waits on an alert.
+    if (res.broadcast) void outboxTick().catch(() => {});
     return json({ ok: true, ticketId: res.ticketId, tier: res.tier, helpUrl: '/help' });
   } catch {
     return json({ ok: false, helpUrl: '/help', reason: 'error' }, { status: 500 });

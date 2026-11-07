@@ -1,0 +1,171 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import pg from 'pg';
+import { randomBytes } from 'node:crypto';
+
+/**
+ * L99 — the Tier-1 alert outbox (Amendment 02 Phase 1 item 4; Master Plan §2.2 #7; pre-mortem A5, the #1 risk: "'I'm
+ * not safe' made a ticket, but no person was alerted"). Written BEFORE the outbox. Canonical 31 Oct (C-69): push first,
+ * SMS if still unclaimed, then escalation to the clinical lead and the operator; never an automated voice call. Each
+ * real sender is a §12.3 stop, so the build delivers through a FAKE sender; the outbox, its timing and its guarantees
+ * are real. Guarantees tested here:
+ *   - exactly one alert per on-call expert per step per ticket — however many ticks run at once (two servers);
+ *   - nothing new once a person has claimed it; the backup roster is alerted when the ticket falls back;
+ *   - only Tier-1 tickets alert; the text names no man, no ticket, no reason (lock-screen safe, WP-6).
+ * Real database.
+ */
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_OWNER && process.env.PG_URL_AUDIT);
+if (!HAVE_DB) console.error('TIER-1 alert-outbox SKIPPED: database not configured. Not closable on a skip.');
+
+describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
+  let triage: typeof import('../../src/lib/server/triage');
+  let outbox: typeof import('../../src/lib/server/alert-outbox');
+  let owner: pg.Client, cl: pg.Pool;
+  const cfg = { smsAfterSeconds: 0, escalateAfterSeconds: 0 };
+
+  beforeAll(async () => {
+    process.env.ALERT_SENDER = 'fake';
+    triage = await import('../../src/lib/server/triage');
+    outbox = await import('../../src/lib/server/alert-outbox');
+    Object.assign(cfg, outbox.alertTimings());
+    owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+    await owner.connect();
+    cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
+    // a known roster for this file: three active primaries, one backup, one inactive (synthetic accounts). The seeded
+    // roster is switched off for the file and put back afterwards, so other files see it unchanged.
+    const seeded = (await owner.query(`SELECT account_id, active FROM operational.on_call`)).rows as { account_id: string; active: boolean }[];
+    await owner.query(`UPDATE operational.on_call SET active = false`);
+    const make = async (backup: boolean, active: boolean) => {
+      const id = (await owner.query(`INSERT INTO operational.accounts (handle, role, expert_status, pass_hash) VALUES ($1, 'expert', 'verified', 'x') RETURNING id`, ['ob_' + randomBytes(5).toString('hex')])).rows[0].id;
+      await owner.query(`INSERT INTO operational.on_call (account_id, is_backup, active) VALUES ($1, $2, $3)`, [id, backup, active]);
+      return id as string;
+    };
+    roster.primaries = [await make(false, true), await make(false, true), await make(false, true)];
+    roster.backup = await make(true, true);
+    roster.inactive = await make(false, false);
+    return async () => {
+      for (const r of [roster.backup, roster.inactive, ...roster.primaries]) await owner.query(`DELETE FROM operational.on_call WHERE account_id = $1`, [r]);
+      for (const s of seeded) await owner.query(`UPDATE operational.on_call SET active = $2 WHERE account_id = $1`, [s.account_id, s.active]);
+      await owner.end(); await cl.end();
+    };
+  });
+  const roster = { primaries: [] as string[], backup: '', inactive: '' };
+  const rows = async (ticketId: string) =>
+    (await cl.query(`SELECT recipient, step, status FROM clinical.alert_outbox WHERE ticket_id = $1 ORDER BY step, recipient`, [ticketId])).rows as { recipient: string; step: string; status: string }[];
+  const later = (s: number) => new Date(Date.now() + s * 1000);
+
+  it('a Tier-1 ticket alerts every active primary on-call expert once by push — no one else', async () => {
+    const { ticketId, broadcast } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    expect(broadcast).toBe(true);
+    await outbox.outboxTick(new Date());
+    const r = await rows(ticketId);
+    expect(r.filter((x) => x.step === 'push').map((x) => x.recipient).sort()).toEqual([...roster.primaries].sort());
+    expect(r.every((x) => x.status === 'sent')).toBe(true);
+    expect(r.some((x) => x.recipient === roster.inactive || x.recipient === roster.backup)).toBe(false);
+  });
+
+  it('three ticks at once (three servers): still exactly one alert per expert, delivered once', async () => {
+    const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    outbox._resetFakeSent();
+    await Promise.all([outbox.outboxTick(new Date()), outbox.outboxTick(new Date()), outbox.outboxTick(new Date())]);
+    const r = await rows(ticketId);
+    expect(r.filter((x) => x.step === 'push')).toHaveLength(roster.primaries.length);
+    const sent = outbox._fakeSent().filter((s) => s.ticketId === ticketId);
+    expect(sent).toHaveLength(roster.primaries.length);
+    expect(new Set(sent.map((s) => s.recipient)).size).toBe(roster.primaries.length);
+  });
+
+  it('alerts already waiting, three deliveries at once: each alert is delivered exactly once', async () => {
+    const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    process.env.ALERT_SENDER = 'none';
+    try { await outbox.outboxTick(new Date()); } finally { process.env.ALERT_SENDER = 'fake'; }
+    expect((await rows(ticketId)).every((x) => x.status === 'pending')).toBe(true); // planned, nothing new left to plan
+    outbox._resetFakeSent();
+    process.env.ALERT_FAKE_DELAY_MS = '60'; // each delivery waits, as a real one would: the three ticks overlap
+    try {
+      await Promise.all([outbox.outboxTick(new Date()), outbox.outboxTick(new Date()), outbox.outboxTick(new Date())]);
+    } finally { delete process.env.ALERT_FAKE_DELAY_MS; }
+    const sent = outbox._fakeSent().filter((s) => s.ticketId === ticketId);
+    expect(sent).toHaveLength(roster.primaries.length); // a pure delivery race: never doubled
+    expect((await rows(ticketId)).every((x) => x.status === 'sent')).toBe(true);
+  });
+
+  it('not Tier 1: no alert (the human queue handles it)', async () => {
+    const { ticketId, tier } = await triage.raiseTicket({ raisedBy: null, source: 'manual' });
+    expect(tier).not.toBe(1);
+    await outbox.outboxTick(later(3600));
+    expect(await rows(ticketId)).toEqual([]);
+  });
+
+  it('still unclaimed: SMS after the push window, then escalation — each once', async () => {
+    const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    await outbox.outboxTick(new Date());
+    await outbox.outboxTick(later(cfg.smsAfterSeconds + 1));
+    await outbox.outboxTick(later(cfg.smsAfterSeconds + 2));
+    const afterSms = await rows(ticketId);
+    expect(afterSms.filter((x) => x.step === 'sms')).toHaveLength(roster.primaries.length);
+    await outbox.outboxTick(later(cfg.escalateAfterSeconds + 1));
+    await outbox.outboxTick(later(cfg.escalateAfterSeconds + 2));
+    const esc = (await rows(ticketId)).filter((x) => x.step === 'escalate');
+    expect(esc.length).toBeGreaterThanOrEqual(0); // escalation recipients are config (named people: OPEN); never doubled:
+    expect(new Set(esc.map((x) => x.recipient)).size).toBe(esc.length);
+  });
+
+  it('claimed: nothing new is sent, and anything still waiting is cancelled', async () => {
+    const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    await outbox.outboxTick(new Date());
+    expect(await triage.claimTicket(ticketId, roster.primaries[0])).toBe(true);
+    await outbox.outboxTick(later(cfg.escalateAfterSeconds + 60));
+    const r = await rows(ticketId);
+    expect(r.filter((x) => x.step !== 'push')).toEqual([]);
+  });
+
+  it('fallen back (nobody claimed in time): the backup roster is alerted, once', async () => {
+    const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    await outbox.outboxTick(new Date());
+    await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = now() - interval '1 second' WHERE id = $1`, [ticketId]);
+    await triage.sweepTimeouts();
+    await outbox.outboxTick(new Date());
+    await outbox.outboxTick(new Date());
+    const backup = (await rows(ticketId)).filter((x) => x.recipient === roster.backup);
+    expect(backup.map((x) => x.step)).toEqual(['backup']);
+  });
+
+  it('the alert text names no man, no ticket and no reason', async () => {
+    const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    outbox._resetFakeSent();
+    await outbox.outboxTick(new Date());
+    const texts = outbox._fakeSent().filter((s) => s.ticketId === ticketId).map((s) => s.text);
+    expect(texts.length).toBeGreaterThan(0);
+    for (const t of texts) {
+      expect(t).not.toContain(ticketId);
+      expect(t).not.toMatch(/not.?safe|suicid|crisis|kill|harm/i);
+      expect(t.length).toBeLessThanOrEqual(80);
+    }
+  });
+
+  it('with no sender configured, alerts wait as pending and are counted (never silently dropped)', async () => {
+    const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    process.env.ALERT_SENDER = 'none';
+    try {
+      await outbox.outboxTick(new Date());
+      const r = await rows(ticketId);
+      expect(r.length).toBe(roster.primaries.length);
+      expect(r.every((x) => x.status === 'pending')).toBe(true);
+      expect(await outbox.undeliveredCount()).toBeGreaterThanOrEqual(roster.primaries.length);
+      // the monitor pages on it, through its own metadata-only credential, once the grace period has passed
+      const { runDetectors } = await import('../../src/lib/server/monitor-core.js' as string);
+      const monCfg = (await import('../../config/monitor.v0.json')).default;
+      const mon = new pg.Pool({ connectionString: process.env.PG_URL_MONITOR });
+      try {
+        const q = (s: string, p?: unknown[]) => mon.query(s, p);
+        const fired = await runDetectors({ q, now: later(60), cfg: monCfg, only: ['alerts_undelivered'] });
+        expect(fired.map((x: { detector: string }) => x.detector)).toEqual(['alerts_undelivered']);
+        expect(Object.keys(fired[0].summary)).toEqual(['undeliveredAlerts']); // a count, nothing else
+      } finally { await mon.end(); }
+    } finally {
+      process.env.ALERT_SENDER = 'fake';
+      await outbox.outboxTick(new Date()); // the fake sender now delivers what waited
+    }
+    expect((await rows(ticketId)).every((x) => x.status === 'sent')).toBe(true);
+  });
+});

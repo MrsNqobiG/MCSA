@@ -102,9 +102,11 @@
       "what": "Tier-1 alert outbox (push → SMS → escalation; senders are §12.3 asks); NEVER_SHED /expert + GET /api/me; gameday \"database stalls\"",
       "source": "AMENDMENT_02 §5 Phase 1",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "in-progress",
+      "evidence": [
+        "tests/tier1/alert-outbox.test.ts"
+      ],
+      "note": "L101: outbox built (fake sender; real senders = §12.3). Still to do: NEVER_SHED /expert + GET /api/me; gameday database stalls"
     },
     {
       "id": "A2-P1-05",

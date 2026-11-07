@@ -54,6 +54,13 @@ const DETECTORS = {
           AND timeout_at + make_interval(secs => $2) < $1`, [now, c.graceSeconds]);
     return rows[0].n > 0 ? { unclaimedPastTimeout: rows[0].n } : null;
   },
+  // L101: a Tier-1 alert still undelivered after the grace period means no person may have been told (pre-mortem A5).
+  // Counts only. Fires while no sender is approved (ALERT_SENDER=none) — that is the honest state, and it pages.
+  async alerts_undelivered({ q, now, c }) {
+    const { rows } = await q(
+      `SELECT count(*)::int AS n FROM clinical.alert_outbox WHERE status = 'pending' AND created_at + make_interval(secs => $2) < $1`, [now, c.graceSeconds]);
+    return rows[0].n > 0 ? { undeliveredAlerts: rows[0].n } : null;
+  },
   async fallback_fired({ q, now, c }) {
     const { rows } = await q(
       `SELECT count(*)::int AS n FROM clinical.ticket_events WHERE kind = 'fallback' AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1`,

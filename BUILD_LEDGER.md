@@ -2113,3 +2113,38 @@ GUARD: `tests/tier1/shared-limits.test.ts`
 **NOTED (not hidden):** this is the second time that test has gone over budget late in a full 179-test run on this 8 GB laptop (L103: 248 ms with other tests running; L105: 240 ms with nothing else running). It passes alone every time. The budget is not loosened. CI's dedicated runner and a real phone are the measurements that count; investigating why a long run slows it is its own item.
 
 GUARD: `tests/tier1/shared-limits.test.ts`
+
+
+## L106 · DEFECT (from the L104 security review, then a review of my first fix): the limiter's memory cap could be beaten, it evicted open counters, and my first fix let a recovery flood lock out sign-in — 7 Nov 2026
+
+**FOUND:** an automated review of the L104 commit raised two points. Both are valid:
+1. **The cap could be beaten:** the cap exempted critical keys, but `recover:<handle>` keys can be made up freely (any handle), so memory still grew without bound.
+2. **Eviction reset counters:** to meet the cap, the sweep evicted ordinary counters whose window was still open. An attacker flooding fresh keys could reset someone's count during a store outage.
+
+**FOUND (3, a review of my first L106 draft, never committed):**
+- The draft had one cap for all keys and refused a new critical key at the cap when the store didn't answer.
+- So anyone filling the map with invented recovery handles, during a store outage, would have got **new sign-in-code keys refused**: on-call experts locked out. The L99 lesson again.
+
+**WHAT:** `src/lib/server/ratelimit.ts`.
+- **One capped map per key class** (sign-in codes, enrolment, recovery and sign-up, ordinary, help-flood). A recovery flood fills only the recovery map, and the sign-in-code map can only be filled by holders of a valid passphrase.
+- **No eviction:** sweeping removes only expired windows.
+- **A hard cap for every kind of key, per class.** At a class's cap a NEW key is not tracked locally and the shared store decides it. If the store doesn't answer, a new critical key (sign-in, recovery, enrolment, sign-up) is refused, the safe outcome; a new ordinary key goes through.
+- Existing counters are never touched. A read (`overLimit`) creates nothing and refuses nothing.
+
+**CHECKED:** `shared-limits` 26/26 + `mfa-limit` 1/1:
+- **the reviewer's scenario:** 500 invented recovery handles and 500 sign-up addresses with no store → a fresh sign-in-code attempt is not refused. RED on my first draft;
+- 1,000 fresh keys don't evict an open counter (its sixth attempt is still refused);
+- 1,000 invented recovery handles stay within the cap;
+- at a class's cap with no store, a new key of that class is refused if critical (recovery) and let through if ordinary;
+- at the cap with the store, a new critical key is decided by the shared count (allowed three times, refused the fourth).
+
+**Mutations:**
+- eviction restored → 1 fails;
+- cap removed → 2 fail;
+- untracked critical keys allowed → 1 fails.
+
+**Regression:** Tier-1 + unit 219/219; audits all PASS; Chromium e2e 179/179 on the production build (run alone).
+
+**RESIDUAL, stated:** within the recovery and sign-up class, an outsider who fills that class during a store outage gets new recovery and sign-up attempts refused until windows expire. That is a denial of recovery and sign-up only, while the store is down. It never touches sign-in, staff, or the help path, which has no limit. Refusing is the safe outcome for those two.
+
+GUARD: `tests/tier1/shared-limits.test.ts`

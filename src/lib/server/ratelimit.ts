@@ -33,7 +33,13 @@ import { recordFailOpen } from './metrics';
  * query is still in flight JOINS that query's answer (no second query) and is added to the shared bucket as one delta
  * when the query settles, so every counted attempt reaches the bucket. It is never refused just for being concurrent:
  * the first draft did that, and on a slow store an on-call expert's next sign-in step was refused after zero failures.
- * The per-process map sweeps its expired entries, so fresh keys cannot grow memory without bound.
+ * The per-process map sweeps its expired entries. L106 (from the L104 review): it also has a HARD cap that no kind of key
+ * can pass, and it never evicts a window that is still open (eviction let an attacker reset a counter by flooding fresh
+ * keys). The cap is PER KEY CLASS (sign-in codes, enrolment, recovery and sign-up, ordinary, help-flood), each its own
+ * map, so flooding one class cannot use up the room another needs: invented recovery handles fill only the recovery map,
+ * and the sign-in-code map can only be filled by holders of a valid passphrase. At a class's cap a NEW key is not
+ * tracked locally: the shared store decides it; if the store does not answer, a new critical key is refused and a new
+ * ordinary key goes through. Existing counters are never affected.
  * A busy or stalled lane is NEVER a blanket refusal (L99 tried that; an outsider flooding recovery could then lock every
  * on-call expert out of signing in — a denial of service on the people the crisis path needs). Critical keys fall
  * back to this process's own count at HALF their limit instead.
@@ -78,27 +84,33 @@ export function _poolStats() {
 const keyHash = (key: string): Buffer => createHmac('sha256', env().SESSION_SECRET).update('mcsa-rate:' + key).digest();
 
 /** The per-process count: the fall-back when the shared store does not answer within the budget. */
-const local = new Map<string, { n: number; reset: number }>();
-/** L104: expired windows are swept every SWEEP_EVERY new entries (and hourly); above LOCAL_CAP the oldest ordinary
- * entries go first. Never a refusal because of the cap. */
+type Window = { n: number; reset: number };
+/** L106: one map per key class, each with its own cap */
+const locals: Record<Lane, Map<string, Window>> = { auth: new Map(), flood: new Map(), signin: new Map(), account: new Map(), unauth: new Map() };
+const classOf = (key: string): Lane => (key.startsWith('help-flood:') ? 'flood' : laneFor(key));
+const mapFor = (key: string) => locals[classOf(key)];
+/** L104: expired windows are swept every SWEEP_EVERY new entries (and hourly). L106: a hard cap, never an eviction. */
 const SWEEP_EVERY = 1000;
-export const LOCAL_CAP = 100_000;
+let localCap = 100_000;
+/** For tests: a smaller cap. */
+export const _setLocalCap = (n: number) => { localCap = n; };
+const UNTRACKED = -1;
 let insertsSinceSweep = 0;
 export function sweepLocal(now = Date.now()): number {
   insertsSinceSweep = 0;
-  for (const [k, b] of local) if (now > b.reset) local.delete(k);
-  if (local.size > LOCAL_CAP) {
-    for (const k of local.keys()) { if (local.size <= LOCAL_CAP) break; if (!isCritical(k)) local.delete(k); }
-  }
-  return local.size;
+  let size = 0;
+  for (const m of Object.values(locals)) { for (const [k, b] of m) if (now > b.reset) m.delete(k); size += m.size; }
+  return size;
 }
 /** For tests: entries currently held in this process. */
-export const _localSize = () => local.size;
+export const _localSize = () => Object.values(locals).reduce((s, m) => s + m.size, 0);
 function localCount(key: string, windowMs: number, add: boolean): number {
   const now = Date.now();
+  const local = mapFor(key);
   const b = local.get(key);
   if (!b || now > b.reset) {
     if (!add) return 0;
+    if (!b && local.size >= localCap) { sweepLocal(now); if (local.size >= localCap) return UNTRACKED; } // L106: this class is full
     local.set(key, { n: 1, reset: now + windowMs });
     if (++insertsSinceSweep >= SWEEP_EVERY) sweepLocal(now);
     return 1;
@@ -155,10 +167,12 @@ async function shared(lane: Lane, key: string, run: (p: pg.Pool) => Promise<numb
 }
 
 /** Count one more for `key` in the window; returns the count and whether the shared store answered. */
-async function countDetailed(key: string, windowMs: number, budgetMs: number, lane: Lane, overAbove?: number): Promise<{ n: number; shared: boolean; queued: boolean }> {
-  const local1 = localCount(key, windowMs, true); // always kept, so a fall-back mid-window still has history
-  if (!limiterPool(lane)) return { n: local1, shared: false, queued: false };
-  if (overAbove !== undefined && local1 > overAbove) return { n: local1, shared: false, queued: false }; // L102: already over here
+async function countDetailed(key: string, windowMs: number, budgetMs: number, lane: Lane, overAbove?: number): Promise<{ n: number; shared: boolean; queued: boolean; untracked: boolean }> {
+  const raw = localCount(key, windowMs, true); // always kept, so a fall-back mid-window still has history
+  const untracked = raw === UNTRACKED; // L106: the map is full and this key is new
+  const local1 = untracked ? 1 : raw;
+  if (!limiterPool(lane)) return { n: local1, shared: false, queued: false, untracked };
+  if (overAbove !== undefined && local1 > overAbove) return { n: local1, shared: false, queued: false, untracked }; // L102: already over here
   const flight = lane + '|' + key;
   let mine = 0;
   if (inflight.has(flight)) {
@@ -170,15 +184,18 @@ async function countDetailed(key: string, windowMs: number, budgetMs: number, la
   const a = await shared(lane, key, (p) => p.query(UPSERT, [keyHash(key), windowMs / 1000, 1]).then((r) => r.rows[0].n as number), budgetMs);
   // queued: an increment for this attempt was sent, or will be as a delta — so a refund must reach the store too
   const queued = mine > 0 || a.kind !== 'busy';
-  if (a.kind === 'shared' || a.kind === 'joined') return { n: Math.max(a.n + mine, local1), shared: true, queued };
+  if (a.kind === 'shared' || a.kind === 'joined') return { n: Math.max(a.n + mine, local1), shared: true, queued, untracked };
   recordFailOpen('limiter_local_fallback');
-  return { n: local1, shared: false, queued };
+  return { n: local1, shared: false, queued, untracked };
 }
 
 /** Count one more for `key` and return the count. Lane 'flood' is the help path's own pool (L98). */
 export async function count(key: string, windowMs: number, budgetMs = LIMIT_BUDGET_MS, lane: Lane = 'auth'): Promise<number> {
   return (await countDetailed(key, windowMs, budgetMs, lane)).n;
 }
+
+/** L106: a new critical key the full map cannot track, with no shared answer either, is refused (never guessed open). */
+const refusedUntracked = (key: string, c: { untracked: boolean; shared: boolean }) => c.untracked && !c.shared && isCritical(key);
 
 /** L98: while this process counts alone, a security-critical limit is halved (stricter, never looser). */
 const effectiveMax = (key: string, max: number, isShared: boolean) =>
@@ -195,7 +212,7 @@ export async function purgeRateBuckets(): Promise<number> {
 /** Count this attempt; true when it is over `max` in the window. For auth and write endpoints — never the crisis path. */
 export async function limited(key: string, max: number, windowMs: number): Promise<boolean> {
   const c = await countDetailed(key, windowMs, LIMIT_BUDGET_MS, laneFor(key), max * multiplier());
-  return c.n > effectiveMax(key, max, c.shared);
+  return c.n > effectiveMax(key, max, c.shared) || refusedUntracked(key, c);
 }
 
 /**
@@ -207,7 +224,7 @@ export async function limited(key: string, max: number, windowMs: number): Promi
  */
 export async function guardedAttempt<T extends { ok: boolean }>(key: string, max: number, windowMs: number, attempt: () => Promise<T>): Promise<{ limited: true } | { limited: false; result: T }> {
   const c = await countDetailed(key, windowMs, LIMIT_BUDGET_MS, laneFor(key), max * multiplier());
-  if (c.n > effectiveMax(key, max, c.shared)) { refund(key, c.queued); return { limited: true }; }
+  if (c.n > effectiveMax(key, max, c.shared) || refusedUntracked(key, c)) { refund(key, c.queued); return { limited: true }; }
   let result: T;
   try { result = await attempt(); } catch (e) { refund(key, c.queued); throw e; } // an error is not a failed guess
   if (result.ok) refund(key, c.queued);
@@ -216,7 +233,7 @@ export async function guardedAttempt<T extends { ok: boolean }>(key: string, max
 
 /** Give back one counted attempt for `key` (L105): local at once; shared now, or after the key's in-flight query. */
 function refund(key: string, sharedToo: boolean): void {
-  const b = local.get(key);
+  const b = mapFor(key).get(key);
   if (b && b.n > 0) b.n--;
   if (!sharedToo) return; // the reservation never reached the shared store (short-circuit, or a backed-up pool)
   const lane = laneFor(key);

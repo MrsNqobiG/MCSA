@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import pg from 'pg';
 import net from 'node:net';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -371,5 +371,64 @@ describe('sign-in codes: reserve before verifying (L105, from the independent re
     expect(reached.n).toBe(6);
     expect((await m.guardedAttempt(key, 6, 5 * 60_000, slowWrong(reached))).limited).toBe(true); // the 7th
     expect(reached.n).toBe(6);
+  });
+});
+
+describe('the per-process map has a hard cap and never evicts an open window (L106, from the L104 security review)', () => {
+  const noStore = () => vi.doMock('$env/dynamic/private', () => ({ env: {} }));
+  afterAll(() => { vi.doUnmock('$env/dynamic/private'); });
+
+  it('a flood of fresh keys never evicts a counter whose window is still open', async () => {
+    vi.resetModules(); noStore();
+    const m = await import('../../src/lib/server/ratelimit');
+    m._setLocalCap(200);
+    const victim = 'post:' + randomBytes(4).toString('hex');
+    for (let i = 0; i < 5; i++) await m.limited(victim, 5, 60_000);
+    for (let i = 0; i < 1000; i++) await m.limited('beacon:' + i, 30, 60_000); // open windows, all fresh
+    expect(await m.limited(victim, 5, 60_000)).toBe(true); // its 6th: still counted, still limited
+  });
+
+  it('the cap holds for every kind of key, critical ones included', async () => {
+    vi.resetModules(); noStore();
+    const m = await import('../../src/lib/server/ratelimit');
+    m._setLocalCap(200);
+    for (let i = 0; i < 1000; i++) await m.limited('recover:h' + i, 3, 60 * 60_000); // handles anyone can invent
+    expect(m._localSize()).toBeLessThanOrEqual(200);
+  });
+
+  it('at a class cap with no shared store: a NEW key of THAT class is refused if critical, let through if ordinary', async () => {
+    vi.resetModules(); noStore();
+    const m = await import('../../src/lib/server/ratelimit');
+    m._setLocalCap(50);
+    for (let i = 0; i < 50; i++) await m.limited('recover:h' + i, 3, 60 * 60_000);
+    expect(await m.limited('recover:fresh', 3, 60 * 60_000)).toBe(true); // the recovery class is full: refused
+    for (let i = 0; i < 50; i++) await m.limited('beacon:' + i, 30, 60_000);
+    expect(await m.limited('post:fresh', 30, 60_000)).toBe(false); // the ordinary class is full: let through
+    expect(await m.overLimit('mfa:fresh', 6)).toBe(false); // a read creates nothing and refuses nothing
+  });
+
+  it('a flood of invented recovery handles cannot lock anyone out of sign-in codes (review, L106)', async () => {
+    vi.resetModules(); noStore();
+    const m = await import('../../src/lib/server/ratelimit');
+    m._setLocalCap(50);
+    for (let i = 0; i < 500; i++) await m.limited('recover:h' + i, 3, 60 * 60_000);
+    for (let i = 0; i < 500; i++) await m.limited('signup:203.0.113.' + (i % 250), 60, 60 * 60_000);
+    const fresh = 'mfa:' + randomBytes(4).toString('hex');
+    expect(await m.limited(fresh, 6, 5 * 60_000)).toBe(false);
+    const g = await m.guardedAttempt('mfa:' + randomBytes(4).toString('hex'), 6, 5 * 60_000, async () => ({ ok: true as const }));
+    expect(g.limited).toBe(false);
+  });
+
+  it('at the cap WITH the shared store: a new critical key is decided by the shared count, not refused', async () => {
+    vi.resetModules();
+    vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
+    const m = await import('../../src/lib/server/ratelimit');
+    m._setLocalCap(20);
+    for (let i = 0; i < 20; i++) await m.limited('recover:' + randomBytes(4).toString('hex'), 3, 60 * 60_000); // fill the class
+    const key = 'recover:' + randomBytes(4).toString('hex');
+    expect(await m.limited(key, 3, 60 * 60_000)).toBe(false);
+    expect(await m.limited(key, 3, 60 * 60_000)).toBe(false);
+    expect(await m.limited(key, 3, 60 * 60_000)).toBe(false);
+    expect(await m.limited(key, 3, 60 * 60_000)).toBe(true); // the shared count still limits it
   });
 });

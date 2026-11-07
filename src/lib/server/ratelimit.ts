@@ -5,35 +5,51 @@ import { log } from './log';
 import { recordFailOpen } from './metrics';
 
 /**
- * L94 — Step-up item 4: rate limits shared across every server process (ASVS L84: "rate limits run per process";
+ * L95 — Step-up item 4: rate limits shared across every server process (ASVS L84: "rate limits run per process";
  * behind several servers, each process's own Map allowed N× the limit).
  *   - One row per key in operational.rate_buckets, counted in ONE atomic statement (no read-then-write race).
  *   - The key is a keyed hash (HMAC-SHA-256, the server's SESSION_SECRET): a handle, account id or address is never
  *     stored.
- *   - Its own tiny pool, never the sign-in pool (plan guardrail G4: a burst of limit checks must not starve sessions).
- *   - A small time budget (300 ms for auth/write limits: enough for a cold connection; 50 ms when the help path marks a
- *     flood, which must never slow a help request). If the shared store is slow, stalled or down, this process's own
- *     count answers instead:
- *     degraded (per process, as before L94), never "no limit", never a hung request. The fall-back is counted for the
- *     monitor.
+ *   - A time budget: 300 ms for auth/write limits (enough for a cold connection); 50 ms when the help path marks a
+ *     flood, which must never slow a help request. If the shared store is slow, stalled or down, this process's own
+ *     count answers instead — degraded, never "no limit", never a hung request — and the fall-back is counted.
+ * L98 (from the L95 security review):
+ *   - the help path's flood counting has its OWN pool: a flood of help requests (which are never limited) cannot use
+ *     up the connections the auth limits need;
+ *   - no queue builds behind a stalled store: once MAX_WAITING queries wait for a pool's connections, further counts
+ *     answer locally at once (node-postgres cannot cancel a queued query, so none is added);
+ *   - security-critical limits (sign-in codes, recovery, enrolment, sign-up) count at HALF their limit while this
+ *     process is counting alone, so losing the shared store makes them stricter, not looser.
  * NEVER applied to the crisis path: help requests are only marked (flood.ts), never refused.
  */
-/** auth/write limits: covers a cold connection on a fresh process (a 50 ms budget fell back on every first call — L95 test) */
 export const LIMIT_BUDGET_MS = 300;
-let pool: pg.Pool | null = null;
-function limiterPool(): pg.Pool | null {
-  if (pool) return pool;
+/** queued queries allowed per limiter pool before counts go local without queueing */
+export const MAX_WAITING = 4;
+const CRITICAL = ['mfa:', 'mfa-enrol:', 'recover:', 'passkey-enrol:', 'signup:'];
+type Lane = 'auth' | 'flood';
+const pools: Record<Lane, pg.Pool | null> = { auth: null, flood: null };
+
+function limiterPool(lane: Lane): pg.Pool | null {
+  const existing = pools[lane];
+  if (existing) return existing;
   let url: string | undefined;
   try { url = env().PG_URL_OPERATIONAL; } catch { return null; } // no valid environment (a unit test): this process counts alone
   if (!url) return null;
-  pool = new pg.Pool({ connectionString: url, max: 2, connectionTimeoutMillis: 1000, query_timeout: 1000, idleTimeoutMillis: 30_000 });
-  pool.on('error', (err: Error & { code?: string }) => { log.error('limiter_connection_dropped', { code: err.code ?? 'unknown' }); });
-  return pool;
+  const p = new pg.Pool({ connectionString: url, max: 2, connectionTimeoutMillis: 1000, query_timeout: 1000, idleTimeoutMillis: 30_000 });
+  p.on('error', (err: Error & { code?: string }) => { log.error('limiter_connection_dropped', { code: err.code ?? 'unknown' }); });
+  pools[lane] = p;
+  return p;
+}
+
+/** For tests: the two lanes' pools and their queue depth. Numbers only. */
+export function _poolStats() {
+  const s = (p: pg.Pool | null) => (p ? { total: p.totalCount, idle: p.idleCount, waiting: p.waitingCount } : null);
+  return { auth: s(pools.auth), flood: s(pools.flood), authPool: pools.auth, floodPool: pools.flood };
 }
 
 const keyHash = (key: string): Buffer => createHmac('sha256', env().SESSION_SECRET).update('mcsa-rate:' + key).digest();
 
-/** The pre-L94 per-process count: the fall-back when the shared store does not answer within the budget. */
+/** The per-process count: the fall-back when the shared store does not answer within the budget. */
 const local = new Map<string, { n: number; reset: number }>();
 function localCount(key: string, windowMs: number, add: boolean): number {
   const now = Date.now();
@@ -50,25 +66,38 @@ function withinBudget<T>(p: Promise<T>, budgetMs: number): Promise<T | undefined
   });
 }
 
-/** Count one more for `key` in the window and return the count (shared if possible, else this process's). */
-export async function count(key: string, windowMs: number, budgetMs = LIMIT_BUDGET_MS): Promise<number> {
-  const local1 = localCount(key, windowMs, true); // always kept, so a fall-back mid-window still has history
-  const p = limiterPool();
-  if (!p) return local1;
-  const shared = await withinBudget(
-    p.query(
-      `INSERT INTO operational.rate_buckets (key_hash, n, reset_at) VALUES ($1, 1, now() + make_interval(secs => $2))
-       ON CONFLICT (key_hash) DO UPDATE SET
-         n = CASE WHEN operational.rate_buckets.reset_at < now() THEN 1 ELSE operational.rate_buckets.n + 1 END,
-         reset_at = CASE WHEN operational.rate_buckets.reset_at < now() THEN now() + make_interval(secs => $2) ELSE operational.rate_buckets.reset_at END
-       RETURNING n`,
-      [keyHash(key), windowMs / 1000]
-    ).then((r) => r.rows[0].n as number),
-    budgetMs
-  );
-  if (shared === undefined) { recordFailOpen('limiter_local_fallback'); return local1; }
-  return Math.max(shared, local1);
+/** Ask the shared store, unless its pool is already backed up (then: undefined at once, nothing queued). */
+function shared<T>(lane: Lane, run: (p: pg.Pool) => Promise<T>, budgetMs: number): Promise<T | undefined> {
+  const p = limiterPool(lane);
+  if (!p) return Promise.resolve(undefined);
+  if (p.waitingCount >= MAX_WAITING) return Promise.resolve(undefined);
+  return withinBudget(run(p), budgetMs);
 }
+
+/** Count one more for `key` in the window; returns the count and whether the shared store answered. */
+async function countDetailed(key: string, windowMs: number, budgetMs: number, lane: Lane): Promise<{ n: number; shared: boolean }> {
+  const local1 = localCount(key, windowMs, true); // always kept, so a fall-back mid-window still has history
+  if (!limiterPool(lane)) return { n: local1, shared: false };
+  const n = await shared(lane, (p) => p.query(
+    `INSERT INTO operational.rate_buckets (key_hash, n, reset_at) VALUES ($1, 1, now() + make_interval(secs => $2))
+     ON CONFLICT (key_hash) DO UPDATE SET
+       n = CASE WHEN operational.rate_buckets.reset_at < now() THEN 1 ELSE operational.rate_buckets.n + 1 END,
+       reset_at = CASE WHEN operational.rate_buckets.reset_at < now() THEN now() + make_interval(secs => $2) ELSE operational.rate_buckets.reset_at END
+     RETURNING n`,
+    [keyHash(key), windowMs / 1000]
+  ).then((r) => r.rows[0].n as number), budgetMs);
+  if (n === undefined) { recordFailOpen('limiter_local_fallback'); return { n: local1, shared: false }; }
+  return { n: Math.max(n, local1), shared: true };
+}
+
+/** Count one more for `key` and return the count. Lane 'flood' is the help path's own pool (L98). */
+export async function count(key: string, windowMs: number, budgetMs = LIMIT_BUDGET_MS, lane: Lane = 'auth'): Promise<number> {
+  return (await countDetailed(key, windowMs, budgetMs, lane)).n;
+}
+
+/** L98: while this process counts alone, a security-critical limit is halved (stricter, never looser). */
+const effectiveMax = (key: string, max: number, isShared: boolean) =>
+  (!isShared && CRITICAL.some((p) => key.startsWith(p)) ? Math.max(1, Math.floor(max / 2)) : max) * multiplier();
 
 /** L96: windows that ended over an hour ago are removed (run once at a time, from the hourly housekeeping). */
 export async function purgeRateBuckets(): Promise<number> {
@@ -79,7 +108,8 @@ export async function purgeRateBuckets(): Promise<number> {
 
 /** Count this attempt; true when it is over `max` in the window. For auth and write endpoints — never the crisis path. */
 export async function limited(key: string, max: number, windowMs: number): Promise<boolean> {
-  return (await count(key, windowMs)) > max * multiplier();
+  const c = await countDetailed(key, windowMs, LIMIT_BUDGET_MS, 'auth');
+  return c.n > effectiveMax(key, max, c.shared);
 }
 
 /** L95: the test-only scale on every auth/write limit (env RATE_LIMIT_MULTIPLIER; production refuses it). Default 1. */
@@ -90,11 +120,7 @@ function multiplier(): number {
 /** Read a bucket WITHOUT counting — for limits on failures, where only a failed attempt is counted (via `limited`). */
 export async function overLimit(key: string, max: number): Promise<boolean> {
   const l = localCount(key, 0, false);
-  const p = limiterPool();
-  if (!p) return l >= max;
-  const shared = await withinBudget(
-    p.query(`SELECT n FROM operational.rate_buckets WHERE key_hash = $1 AND reset_at >= now()`, [keyHash(key)]).then((r) => (r.rows[0]?.n as number | undefined) ?? 0),
-    LIMIT_BUDGET_MS
-  );
-  return Math.max(shared ?? 0, l) >= max * multiplier();
+  if (!limiterPool('auth')) return l >= max * multiplier();
+  const n = await shared('auth', (p) => p.query(`SELECT n FROM operational.rate_buckets WHERE key_hash = $1 AND reset_at >= now()`, [keyHash(key)]).then((r) => (r.rows[0]?.n as number | undefined) ?? 0), LIMIT_BUDGET_MS);
+  return Math.max(n ?? 0, l) >= effectiveMax(key, max, n !== undefined);
 }

@@ -21,7 +21,7 @@ const FLOOD_BUDGET_MS = 50;
 
 export async function floodMark(source: string): Promise<string | null> {
   try {
-    const n = await count('help-flood:' + source, cfg.windowSeconds * 1000, FLOOD_BUDGET_MS);
+    const n = await count('help-flood:' + source, cfg.windowSeconds * 1000, FLOOD_BUDGET_MS, 'flood'); // L98: its own pool
     if (n <= cfg.markAbovePerWindow) return null;
     const window = Math.floor(Date.now() / (cfg.windowSeconds * 1000));
     return createHmac('sha256', env().SESSION_SECRET).update(`mcsa-flood:${window}:${source}`).digest('hex').slice(0, 12);

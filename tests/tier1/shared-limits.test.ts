@@ -21,7 +21,7 @@ describe.skipIf(!HAVE_DB)('shared rate limits and flood protection (Tier 1)', ()
   let owner: pg.Client;
   beforeAll(async () => {
     // the real limits, whatever the test runner's scale: the SvelteKit env module is mocked (it is read once, at import)
-    vi.doMock('$env/dynamic/private', () => ({ env: { ...process.env, RATE_LIMIT_MULTIPLIER: '1' } }));
+    vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
     owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
     await owner.connect();
     return async () => { await owner.end(); };
@@ -63,6 +63,7 @@ describe.skipIf(!HAVE_DB)('shared rate limits and flood protection (Tier 1)', ()
       expect(Date.now() - t0).toBeLessThan(500); // the budget, with margin; never the 4 s connect timeout
       expect(await m.limited(key, 2, 60_000)).toBe(false);
       expect(await m.limited(key, 2, 60_000)).toBe(true); // still limited, by this process's own count
+      expect(m._poolStats().auth?.idle ?? 0).toBe(0); // proof the store really stalled: no connection was ever made
     } finally {
       process.env.PG_URL_OPERATIONAL = real;
       stall.close();
@@ -120,6 +121,66 @@ describe('the test-only limit scale (L95)', () => {
     } finally {
       vi.stubEnv('NODE_ENV', node ?? 'test');
       vi.doUnmock('$env/dynamic/private');
+    }
+  });
+});
+
+describe('limiter hardening (L98, from the L95 security review)', () => {
+  beforeAll(() => { vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
+
+  it('help-path flood counting has its own connections: it can never use up the auth limiter\'s', async () => {
+    vi.resetModules();
+    const m = await import('../../src/lib/server/ratelimit');
+    await m.count('help-flood:x', 60_000, 50, 'flood');
+    await m.limited('auth-x:' + randomBytes(4).toString('hex'), 5, 60_000);
+    const s = m._poolStats();
+    expect(s.auth).not.toBeNull();
+    expect(s.flood).not.toBeNull();
+    expect(s.authPool).not.toBe(s.floodPool); // two different pools
+  });
+
+  it('a stalled store never builds a queue: once its connections are busy, further counts answer locally at once', async () => {
+    const stall = net.createServer(() => {});
+    await new Promise<void>((r) => stall.listen(0, '127.0.0.1', () => r()));
+    const real = process.env.PG_URL_OPERATIONAL;
+    process.env.PG_URL_OPERATIONAL = `postgres://x:y@127.0.0.1:${(stall.address() as net.AddressInfo).port}/stall`;
+    try {
+      vi.resetModules();
+      const m = await import('../../src/lib/server/ratelimit');
+      const key = 'test-queue:' + randomBytes(4).toString('hex');
+      const t0 = Date.now();
+      // 40 at once (a burst): only the pool's connections plus MAX_WAITING may queue; the rest answer locally at once
+      const all = Promise.all(Array.from({ length: 40 }, () => m.count(key, 60_000)));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(m._poolStats().auth!.waiting).toBeLessThanOrEqual(m.MAX_WAITING); // bounded, never ~40 queued
+      await all;
+      expect(Date.now() - t0).toBeLessThan(1_000); // the whole burst within one budget, not 40 of them
+      expect(m._poolStats().auth!.idle).toBe(0); // it really stalled
+    } finally {
+      process.env.PG_URL_OPERATIONAL = real;
+      stall.close();
+    }
+  });
+
+  it('security-critical limits (MFA, recovery) are STRICTER, not looser, when the shared store does not answer', async () => {
+    const stall = net.createServer(() => {});
+    await new Promise<void>((r) => stall.listen(0, '127.0.0.1', () => r()));
+    const real = process.env.PG_URL_OPERATIONAL;
+    process.env.PG_URL_OPERATIONAL = `postgres://x:y@127.0.0.1:${(stall.address() as net.AddressInfo).port}/stall`;
+    try {
+      vi.resetModules();
+      const m = await import('../../src/lib/server/ratelimit');
+      const mfa = 'mfa:' + randomBytes(4).toString('hex');
+      const results: boolean[] = [];
+      for (let i = 0; i < 6; i++) results.push(await m.limited(mfa, 6, 60_000));
+      expect(results.indexOf(true)).toBe(3); // the 4th attempt is refused: half the limit while this process counts alone
+      const ordinary = 'post:' + randomBytes(4).toString('hex');
+      const r2: boolean[] = [];
+      for (let i = 0; i < 6; i++) r2.push(await m.limited(ordinary, 6, 60_000));
+      expect(r2.every((x) => x === false)).toBe(true); // an ordinary limit keeps its full local count
+    } finally {
+      process.env.PG_URL_OPERATIONAL = real;
+      stall.close();
     }
   });
 });

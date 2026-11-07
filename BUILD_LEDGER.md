@@ -1881,3 +1881,27 @@ GUARD: `tests/tier1/run-once.test.ts`
 
 GUARD: `tests/tier1/booking-times.test.ts`
 
+
+## L98 · DEFECT (from the L95 security review): the limiter could be starved or loosened under attack — 7 Nov 2026
+
+**FOUND:** an automated review of the L95 commit raised three points. All three were real, and each now has a RED test:
+1. **Starvation:** help-path flood counting (help requests are never limited) shared the auth limiter's two connections. A flood of help requests could use them up and push every auth limit into per-process mode.
+2. **Pile-up:** with the shared store stalled, each timed-out count left its query queued in the pool.
+3. **Loosening:** security-critical limits (sign-in codes, recovery) fell back to their full per-process count, so N servers allowed N×.
+
+**FOUND (test tool):**
+- The limiter tests mocked SvelteKit's env module with a snapshot taken once, so the "stalled store" tests had been talking to the real database and passed without a stall. The mock now reads live values, and the stall tests assert that no connection was ever made.
+- The queue test made its 40 counts one at a time and passed even with the cap removed (a mutation survived). It now fires them as one burst.
+
+**WHAT** (`src/lib/server/ratelimit.ts`, `flood.ts`):
+- two lanes, each with its own pool: auth/write and help-flood;
+- once `MAX_WAITING` (4) queries wait for a pool's connections, further counts answer locally at once (node-postgres can't cancel a queued query, so none is added);
+- while a process counts alone, keys starting `mfa:`, `mfa-enrol:`, `recover:`, `passkey-enrol:` or `signup:` are limited at half, so losing the shared store makes them stricter;
+- the help path is still never limited.
+
+**CHECKED:**
+- `shared-limits` 9/9: separate pools; a 40-count burst against a stalled store queues at most 4 and finishes within one budget; the critical-key halving under a stall (an ordinary key keeps its full count); and the L95 tests.
+- `mfa-limit` 1/1.
+- **Mutations:** halving removed → its test fails; queue cap removed → the burst test fails.
+
+GUARD: `tests/tier1/shared-limits.test.ts`

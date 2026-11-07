@@ -432,3 +432,58 @@ describe('the per-process map has a hard cap and never evicts an open window (L1
     expect(await m.limited(key, 3, 60 * 60_000)).toBe(true); // the shared count still limits it
   });
 });
+
+describe('refunds only undo what was applied, in the same window (L107, from the L105 security review)', () => {
+  let owner: pg.Client;
+  beforeAll(async () => {
+    vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
+    owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();
+    return async () => { await owner.end(); };
+  });
+  const bucket = async (key: string) => {
+    const { createHmac } = await import('node:crypto');
+    const h = createHmac('sha256', process.env.SESSION_SECRET!).update('mcsa-rate:' + key).digest();
+    return ((await owner.query(`SELECT n FROM operational.rate_buckets WHERE key_hash = $1 AND reset_at >= now()`, [h])).rows[0]?.n ?? 0) as number;
+  };
+
+  it('a success that finishes after its window ended never refunds into the next window', async () => {
+    vi.resetModules();
+    const m = await import('../../src/lib/server/ratelimit');
+    const key = 'mfa:' + randomBytes(4).toString('hex');
+    const W = 1500;
+    const slowSuccess = m.guardedAttempt(key, 6, W, async () => { await new Promise((r) => setTimeout(r, W + 700)); return { ok: true as const }; });
+    await new Promise((r) => setTimeout(r, W + 300)); // the first window has ended
+    await m.guardedAttempt(key, 6, W, async () => ({ ok: false as const })); // a wrong code opens the next window: 1
+    await slowSuccess; // its refund belongs to the old window
+    await new Promise((r) => setTimeout(r, 300));
+    expect(await bucket(key)).toBe(1);
+  });
+
+  it('a reservation that never reached the store is never refunded from it', async () => {
+    const stall = net.createServer(() => {});
+    await new Promise<void>((r) => stall.listen(0, '127.0.0.1', () => r()));
+    const real = process.env.PG_URL_OPERATIONAL;
+    process.env.PG_URL_OPERATIONAL = `postgres://x:y@127.0.0.1:${(stall.address() as net.AddressInfo).port}/stall`;
+    try {
+      vi.resetModules();
+      const m = await import('../../src/lib/server/ratelimit');
+      const key = 'mfa:' + randomBytes(4).toString('hex');
+      await m.guardedAttempt(key, 6, 60_000, async () => ({ ok: true as const }));
+      await new Promise((r) => setTimeout(r, 2500)); // past the pool's connect timeout: the increment failed
+      expect(m._refundsIssued()).toBe(0);
+    } finally {
+      process.env.PG_URL_OPERATIONAL = real;
+      stall.close();
+    }
+  });
+
+  it('a reservation the store applied IS refunded on success (an honest sign-in uses no budget)', async () => {
+    vi.resetModules();
+    const m = await import('../../src/lib/server/ratelimit');
+    const key = 'mfa:' + randomBytes(4).toString('hex');
+    await m.guardedAttempt(key, 6, 60_000, async () => ({ ok: false as const }));
+    await m.guardedAttempt(key, 6, 60_000, async () => ({ ok: true as const }));
+    await expect.poll(() => bucket(key), { timeout: 3000 }).toBe(1);
+    expect(m._refundsIssued()).toBe(1);
+  });
+});

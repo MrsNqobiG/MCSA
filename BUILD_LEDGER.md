@@ -2148,3 +2148,30 @@ GUARD: `tests/tier1/shared-limits.test.ts`
 **RESIDUAL, stated:** within the recovery and sign-up class, an outsider who fills that class during a store outage gets new recovery and sign-up attempts refused until windows expire. That is a denial of recovery and sign-up only, while the store is down. It never touches sign-in, staff, or the help path, which has no limit. Refusing is the safe outcome for those two.
 
 GUARD: `tests/tier1/shared-limits.test.ts`
+
+
+## L107 · DEFECT (from the L105 security review): refunds could undo increments that never landed, or land in the wrong window — 7 Nov 2026
+
+**FOUND:** an automated review of the L105 commit raised two valid points:
+1. **Unlanded refunds:** a refund reached the shared store even when its reservation's increment had timed out or failed. That undercounts, which is fail-open.
+2. **Wrong window:** a refund applied to whatever window was current, so a slow success that finished after its window ended lowered the **next** window's count.
+
+**FOUND (while building, by reading it before running):** the window identity first travelled as a JavaScript `Date`. PostgreSQL keeps `reset_at` to the microsecond and a `Date` drops it, so "refund into the same window" would never have matched and every honest sign-in would have silently kept its reservation. A mutation run confirms it: with the `Date`, the two refund tests fail.
+
+**WHAT:** `src/lib/server/ratelimit.ts`.
+- **Refund only what landed:** each reservation carries a promise of the window its increment landed in, as exact text from `RETURNING reset_at::text`, for its own UPSERT or for the delta it joined. A refund waits for it: nothing landed → no refund in the shared store.
+- **Same window only:** the refund applies only to that window (`reset_at = $2::timestamptz`, never below zero).
+- **Same rule locally:** the local count is decremented only if its window is still the one the attempt was counted in.
+- The key hash is computed only when a refund is actually sent. The first draft computed it eagerly and threw with no store configured, which the L106 tests caught.
+
+**CHECKED:**
+- `shared-limits` 29/29, `mfa-limit`, `mfa`:
+  - a success that ends after its window → the next window keeps its count;
+  - a reservation that never reached a stalled store → no refund sent;
+  - a confirmed reservation → refunded once.
+- **Mutations:** the window as a `Date` → 2 fail; refund without the landed check → 2 fail; refund into the current window → 1 fails.
+
+**REGRESSION (shared by L107 and L108, run alone):** Tier-1 + unit 223/223; audits all PASS; Chromium e2e 178/179. The one failure is `interaction-latency` again, this time the home → help tap (240 ms against 200). This is the third full run in a row with one latency test over budget. The cause is traced in L109 (the test harness, not these loops); neither loop changes client code.
+
+GUARD: `tests/tier1/shared-limits.test.ts`
+

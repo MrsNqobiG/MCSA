@@ -29,6 +29,11 @@ import { recordFailOpen } from './metrics';
  * signed-in session, so they must not share it; one key never has more than one query in flight (a single principal
  * cannot fill a lane); and a key already over its limit on this process is refused without asking the store (the
  * limiter is never a free flood tool).
+ * L104 (from the L102 review and an independent review of the first L104 draft): an attempt made while its key's
+ * query is still in flight JOINS that query's answer (no second query) and is added to the shared bucket as one delta
+ * when the query settles, so every counted attempt reaches the bucket. It is never refused just for being concurrent:
+ * the first draft did that, and on a slow store an on-call expert's next sign-in step was refused after zero failures.
+ * The per-process map sweeps its expired entries, so fresh keys cannot grow memory without bound.
  * A busy or stalled lane is NEVER a blanket refusal (L99 tried that; an outsider flooding recovery could then lock every
  * on-call expert out of signing in — a denial of service on the people the crisis path needs). Critical keys fall
  * back to this process's own count at HALF their limit instead.
@@ -44,7 +49,10 @@ const ACCOUNT_BOUND = ['mfa-enrol:', 'passkey-enrol:'];
 const isCritical = (key: string) => CRITICAL.some((p) => key.startsWith(p));
 const laneFor = (key: string): Lane =>
   key.startsWith('mfa:') ? 'signin' : ACCOUNT_BOUND.some((p) => key.startsWith(p)) ? 'account' : isCritical(key) ? 'unauth' : 'auth';
-const inflight = new Set<string>();
+/** L104: the query each key has in flight, so a concurrent attempt joins it instead of issuing another */
+const inflight = new Map<string, Promise<number>>();
+/** L104: attempts counted while their key's query was in flight, added to the bucket when it settles */
+const pendingDelta = new Map<string, { delta: number; hash: Buffer; windowSecs: number; lane: Lane }>();
 let queriesIssued = 0;
 /** For tests: how many shared-store queries this process has issued. */
 export const _queriesIssued = () => queriesIssued;
@@ -71,10 +79,30 @@ const keyHash = (key: string): Buffer => createHmac('sha256', env().SESSION_SECR
 
 /** The per-process count: the fall-back when the shared store does not answer within the budget. */
 const local = new Map<string, { n: number; reset: number }>();
+/** L104: expired windows are swept every SWEEP_EVERY new entries (and hourly); above LOCAL_CAP the oldest ordinary
+ * entries go first. Never a refusal because of the cap. */
+const SWEEP_EVERY = 1000;
+export const LOCAL_CAP = 100_000;
+let insertsSinceSweep = 0;
+export function sweepLocal(now = Date.now()): number {
+  insertsSinceSweep = 0;
+  for (const [k, b] of local) if (now > b.reset) local.delete(k);
+  if (local.size > LOCAL_CAP) {
+    for (const k of local.keys()) { if (local.size <= LOCAL_CAP) break; if (!isCritical(k)) local.delete(k); }
+  }
+  return local.size;
+}
+/** For tests: entries currently held in this process. */
+export const _localSize = () => local.size;
 function localCount(key: string, windowMs: number, add: boolean): number {
   const now = Date.now();
   const b = local.get(key);
-  if (!b || now > b.reset) { if (!add) return 0; local.set(key, { n: 1, reset: now + windowMs }); return 1; }
+  if (!b || now > b.reset) {
+    if (!add) return 0;
+    local.set(key, { n: 1, reset: now + windowMs });
+    if (++insertsSinceSweep >= SWEEP_EVERY) sweepLocal(now);
+    return 1;
+  }
   if (add) b.n++;
   return b.n;
 }
@@ -86,37 +114,59 @@ function withinBudget<T>(p: Promise<T>, budgetMs: number): Promise<T | undefined
   });
 }
 
-const BUSY = Symbol('busy');
-/** Ask the shared store, unless its pool is already backed up (then: BUSY at once, nothing queued). undefined = no answer. */
-function shared<T>(lane: Lane, key: string, run: (p: pg.Pool) => Promise<T>, budgetMs: number): Promise<T | undefined | typeof BUSY> {
+type Answer = { kind: 'shared' | 'joined'; n: number } | { kind: 'busy' | 'none' };
+const UPSERT = `INSERT INTO operational.rate_buckets (key_hash, n, reset_at) VALUES ($1, $3, now() + make_interval(secs => $2))
+     ON CONFLICT (key_hash) DO UPDATE SET
+       n = CASE WHEN operational.rate_buckets.reset_at < now() THEN $3 ELSE operational.rate_buckets.n + $3 END,
+       reset_at = CASE WHEN operational.rate_buckets.reset_at < now() THEN now() + make_interval(secs => $2) ELSE operational.rate_buckets.reset_at END
+     RETURNING n`;
+function flushPending(flight: string) {
+  const d = pendingDelta.get(flight);
+  if (!d) return;
+  pendingDelta.delete(flight);
+  const p = limiterPool(d.lane);
+  if (p) p.query(UPSERT, [d.hash, d.windowSecs, d.delta]).catch(() => { /* counted locally already; the monitor sees fall-backs */ });
+}
+/**
+ * Ask the shared store. A key with a query already in flight JOINS it (no second query — L102/L104). A pool already
+ * backed up answers 'busy' at once, nothing queued. 'none' = no answer within the budget.
+ */
+async function shared(lane: Lane, key: string, run: (p: pg.Pool) => Promise<number>, budgetMs: number): Promise<Answer> {
   const p = limiterPool(lane);
-  if (!p) return Promise.resolve(undefined);
-  if (p.waitingCount >= MAX_WAITING) return Promise.resolve(BUSY);
+  if (!p) return { kind: 'none' };
   const flight = lane + '|' + key;
-  if (inflight.has(flight)) return Promise.resolve(BUSY); // L102: one query per key at a time
-  inflight.add(flight);
+  const existing = inflight.get(flight);
+  if (existing) {
+    const n = await withinBudget(existing, budgetMs);
+    return n === undefined ? { kind: 'none' } : { kind: 'joined', n };
+  }
+  if (p.waitingCount >= MAX_WAITING) return { kind: 'busy' };
   queriesIssued++;
   const q = run(p);
-  q.then(() => inflight.delete(flight), () => inflight.delete(flight));
-  return withinBudget(q, budgetMs);
+  inflight.set(flight, q);
+  const done = () => { if (inflight.get(flight) === q) inflight.delete(flight); flushPending(flight); };
+  q.then(done, done);
+  const n = await withinBudget(q, budgetMs);
+  return n === undefined ? { kind: 'none' } : { kind: 'shared', n };
 }
 
 /** Count one more for `key` in the window; returns the count and whether the shared store answered. */
-async function countDetailed(key: string, windowMs: number, budgetMs: number, lane: Lane, overAbove?: number): Promise<{ n: number; shared: boolean; busy: boolean }> {
+async function countDetailed(key: string, windowMs: number, budgetMs: number, lane: Lane, overAbove?: number): Promise<{ n: number; shared: boolean }> {
   const local1 = localCount(key, windowMs, true); // always kept, so a fall-back mid-window still has history
-  if (!limiterPool(lane)) return { n: local1, shared: false, busy: false };
-  if (overAbove !== undefined && local1 > overAbove) return { n: local1, shared: false, busy: false }; // L102: already over here
-  const n = await shared(lane, key, (p) => p.query(
-    `INSERT INTO operational.rate_buckets (key_hash, n, reset_at) VALUES ($1, 1, now() + make_interval(secs => $2))
-     ON CONFLICT (key_hash) DO UPDATE SET
-       n = CASE WHEN operational.rate_buckets.reset_at < now() THEN 1 ELSE operational.rate_buckets.n + 1 END,
-       reset_at = CASE WHEN operational.rate_buckets.reset_at < now() THEN now() + make_interval(secs => $2) ELSE operational.rate_buckets.reset_at END
-     RETURNING n`,
-    [keyHash(key), windowMs / 1000]
-  ).then((r) => r.rows[0].n as number), budgetMs);
-  if (n === BUSY) { recordFailOpen('limiter_local_fallback'); return { n: local1, shared: false, busy: true }; }
-  if (n === undefined) { recordFailOpen('limiter_local_fallback'); return { n: local1, shared: false, busy: false }; }
-  return { n: Math.max(n, local1), shared: true, busy: false };
+  if (!limiterPool(lane)) return { n: local1, shared: false };
+  if (overAbove !== undefined && local1 > overAbove) return { n: local1, shared: false }; // L102: already over here
+  const flight = lane + '|' + key;
+  let mine = 0;
+  if (inflight.has(flight)) {
+    // L104: this attempt joins the in-flight query and reaches the shared bucket as a delta when that query settles
+    const d = pendingDelta.get(flight) ?? { delta: 0, hash: keyHash(key), windowSecs: windowMs / 1000, lane };
+    d.delta++; pendingDelta.set(flight, d);
+    mine = d.delta; // the in-flight answer plus the attempts queued behind it, this one included
+  }
+  const a = await shared(lane, key, (p) => p.query(UPSERT, [keyHash(key), windowMs / 1000, 1]).then((r) => r.rows[0].n as number), budgetMs);
+  if (a.kind === 'shared' || a.kind === 'joined') return { n: Math.max(a.n + mine, local1), shared: true };
+  recordFailOpen('limiter_local_fallback');
+  return { n: local1, shared: false };
 }
 
 /** Count one more for `key` and return the count. Lane 'flood' is the help path's own pool (L98). */
@@ -130,6 +180,7 @@ const effectiveMax = (key: string, max: number, isShared: boolean) =>
 
 /** L96: windows that ended over an hour ago are removed (run once at a time, from the hourly housekeeping). */
 export async function purgeRateBuckets(): Promise<number> {
+  sweepLocal(); // this process's own map (every process runs this; only the table purge is run-once)
   const { runOnce } = await import('./run-once');
   const run = await runOnce('operational', 'rate-bucket-purge', async (q) => (await q.query(`DELETE FROM operational.rate_buckets WHERE reset_at < now() - interval '1 hour'`)).rowCount ?? 0);
   return run.ran ? run.result : 0;
@@ -151,7 +202,7 @@ export async function overLimit(key: string, max: number): Promise<boolean> {
   const l = localCount(key, 0, false);
   const lane = laneFor(key);
   if (!limiterPool(lane)) return l >= max * multiplier();
-  const n = await shared(lane, key, (p) => p.query(`SELECT n FROM operational.rate_buckets WHERE key_hash = $1 AND reset_at >= now()`, [keyHash(key)]).then((r) => (r.rows[0]?.n as number | undefined) ?? 0), LIMIT_BUDGET_MS);
-  if (n === BUSY) return l >= effectiveMax(key, max, false); // this process's own count (critical keys at half)
-  return Math.max(n ?? 0, l) >= effectiveMax(key, max, n !== undefined);
+  const a = await shared(lane, key, (p) => p.query(`SELECT n FROM operational.rate_buckets WHERE key_hash = $1 AND reset_at >= now()`, [keyHash(key)]).then((r) => (r.rows[0]?.n as number | undefined) ?? 0), LIMIT_BUDGET_MS);
+  if (a.kind === 'shared' || a.kind === 'joined') return Math.max(a.n, l) >= effectiveMax(key, max, true);
+  return l >= effectiveMax(key, max, false); // this process's own count (critical keys at half)
 }

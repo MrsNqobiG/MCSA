@@ -266,3 +266,65 @@ describe('limiter round 3 (L102, from the L100 security review)', () => {
     });
   });
 });
+
+describe('every counted attempt reaches the shared bucket (L104, from the L102 security review)', () => {
+  let owner: pg.Client;
+  beforeAll(async () => { owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect(); return async () => { await owner.end(); }; });
+  beforeAll(() => { vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
+  const bucket = async (key: string) => {
+    const { createHmac } = await import('node:crypto');
+    const h = createHmac('sha256', process.env.SESSION_SECRET!).update('mcsa-rate:' + key).digest();
+    return ((await owner.query(`SELECT n FROM operational.rate_buckets WHERE key_hash = $1`, [h])).rows[0]?.n ?? 0) as number;
+  };
+
+  it('ten attempts at once on one ordinary key: all ten are counted in the shared bucket', async () => {
+    vi.resetModules();
+    const m = await import('../../src/lib/server/ratelimit');
+    const key = 'post:' + randomBytes(4).toString('hex');
+    await Promise.all(Array.from({ length: 10 }, () => m.limited(key, 100, 60_000)));
+    await expect.poll(() => bucket(key), { timeout: 3000 }).toBe(10);
+  });
+
+  it('a critical key under its limit is never refused just for being concurrent — and every attempt is counted', async () => {
+    vi.resetModules();
+    const m = await import('../../src/lib/server/ratelimit');
+    const key = 'mfa:' + randomBytes(4).toString('hex');
+    const rs = await Promise.all(Array.from({ length: 8 }, () => m.limited(key, 20, 60_000)));
+    expect(rs.every((x) => x === false)).toBe(true);
+    await expect.poll(() => bucket(key), { timeout: 3000 }).toBe(8);
+    expect(m._queriesIssued()).toBeLessThan(8 + 2); // joined, not one query per attempt (the deltas add at most one each flush)
+  });
+
+  it('a slow store: an expert\'s next sign-in step is not refused because his previous query is still in flight (review, L104)', async () => {
+    const stall = net.createServer(() => {});
+    await new Promise<void>((r) => stall.listen(0, '127.0.0.1', () => r()));
+    const real = process.env.PG_URL_OPERATIONAL;
+    process.env.PG_URL_OPERATIONAL = `postgres://x:y@127.0.0.1:${(stall.address() as net.AddressInfo).port}/stall`;
+    try {
+      vi.resetModules();
+      const m = await import('../../src/lib/server/ratelimit');
+      const key = 'mfa:' + randomBytes(4).toString('hex');
+      expect(await m.overLimit(key, 6)).toBe(false); // passkey options: its read stays in flight
+      expect(await m.overLimit(key, 6)).toBe(false); // passkey verify, a moment later: still allowed
+      expect(await m.limited(key, 6, 60_000)).toBe(false); // one wrong code
+      expect(await m.overLimit(key, 6)).toBe(false); // the next code form: one failure, not "too many"
+    } finally {
+      process.env.PG_URL_OPERATIONAL = real;
+      stall.close();
+    }
+  });
+
+  it('the per-process map does not grow without bound: expired windows are swept', async () => {
+    vi.resetModules();
+    vi.doMock('$env/dynamic/private', () => ({ env: {} })); // no store: this process counts alone
+    try {
+      const m = await import('../../src/lib/server/ratelimit');
+      for (let i = 0; i < 5000; i++) await m.limited('beacon:' + i, 30, 1); // 1 ms windows, fresh keys
+      await new Promise((r) => setTimeout(r, 5));
+      expect(m.sweepLocal()).toBeLessThan(50);
+      expect(m._localSize()).toBeLessThan(50);
+    } finally {
+      vi.doUnmock('$env/dynamic/private');
+    }
+  });
+});

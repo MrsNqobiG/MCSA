@@ -2054,3 +2054,35 @@ GUARD: `tests/tier1/shared-limits.test.ts`
 **RESIDUAL, stated:** network sends still run inside the locked delivery transaction. With a real sender's latency, ticks get longer; other servers skip, never double. Moving sends out of the transaction (claim, commit, send, mark) is for when a real sender exists (§12.3).
 
 GUARD: `tests/tier1/alert-outbox.test.ts`
+
+
+## L104 · DEFECT (from the L102 security review, then an independent review of my first fix): concurrent attempts went uncounted; my first fix refused honest sign-ins — 7 Nov 2026
+
+**FOUND (1, automated review of L102):**
+- With "one query per key in flight" (L102), a concurrent attempt was counted only in this process's memory.
+- Concurrent attempts spread over several servers never reached the shared count. RED: 10 concurrent attempts left the bucket below 10.
+
+**FOUND (2, independent review of my first L104 draft, never committed):**
+- The draft also refused any concurrent attempt on a critical key. A query stays "in flight" until it settles, up to about 2 s, even after its 300 ms budget has answered the caller.
+- **On a slow store, an on-call expert's next sign-in step was refused after zero failures** ("Too many codes tried"). The passkey options → verify pair hits it without any human timing coincidence.
+- This was the L99 fail-closed mistake again, per key.
+- The same review found the per-process map never removed expired entries, so fresh keys from unauthenticated traffic grew memory without bound.
+
+**WHAT:** `src/lib/server/ratelimit.ts`.
+- **Join, don't refuse:** an attempt made while its key's query is in flight **joins** that query's answer (no second query). It is added to the shared bucket as one delta when the query settles, so every counted attempt reaches the bucket. The decision uses the joined answer plus the attempts queued behind it; with no answer in time, this process's own count at half (L98). Concurrency alone never refuses.
+- **Sweep:** the per-process map sweeps expired windows every 1,000 new entries and hourly (`sweepLocal`). Above 100,000 entries the oldest ordinary entries go first; never a refusal because of the cap.
+
+**CHECKED:**
+- `shared-limits` 18/18 + `mfa-limit` 1/1:
+  - 10 concurrent attempts → bucket 10;
+  - 8 concurrent on a sign-in-code key under its limit → none refused, bucket 8, queries joined;
+  - **the reviewer's scenario:** with a stalled store, `overLimit` → `overLimit` → one failure → `overLimit` are all allowed;
+  - 5,000 fresh 1 ms keys sweep to under 50;
+  - the L98 test is back to its exact meaning (refused at the 4th attempt: half of 6).
+- **RED:** the same file on my first draft fails 4.
+- **Mutation:** deferred delta dropped → the two counting tests fail.
+- **Regression:** Tier-1 + unit 211/211; audits all PASS; Chromium e2e 179/179 on the production build (run alone).
+
+**NOT FIXED HERE (confirmed by the same review, its own loop next):** sign-in codes are checked before verification but counted after, so a fast burst of guesses gets more than 6 tries per window. The fix is to reserve before verifying and refund on success.
+
+GUARD: `tests/tier1/shared-limits.test.ts`

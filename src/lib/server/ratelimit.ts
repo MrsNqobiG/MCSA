@@ -20,20 +20,25 @@ import { recordFailOpen } from './metrics';
  *     answer locally at once (node-postgres cannot cancel a queued query, so none is added);
  *   - security-critical limits (sign-in codes, recovery, enrolment, sign-up) count at HALF their limit while this
  *     process is counting alone, so losing the shared store makes them stricter, not looser.
- * L99 (from the L98 security review): security-critical keys get their OWN lane, so a flood on ordinary limited
- * endpoints (sign-up, beacons) cannot push them off the shared store; and if that critical lane is itself saturated —
- * an attacker-induced backlog — critical limits FAIL CLOSED (the attempt is refused; he tries again shortly). On a
- * plain timeout or outage they count at half, as L98.
+ * L99/L100 (from the L98 and L99 security reviews): security-critical keys never share a lane with ordinary traffic,
+ * and the two kinds of critical key never share one with each other:
+ *   - 'account' lane: sign-in codes and enrolment (mfa:, mfa-enrol:, passkey-enrol:) — reachable only after a correct
+ *     passphrase, so outsiders cannot fill it;
+ *   - 'unauth' lane: recovery and sign-up (recover:, signup:) — open to anyone, so flooding it touches only itself.
+ * A busy or stalled lane is NEVER a blanket refusal (L99 tried that; an outsider flooding recovery could then lock every
+ * on-call expert out of signing in — a denial of service on the people the crisis path needs). Critical keys fall
+ * back to this process's own count at HALF their limit instead.
  * NEVER applied to the crisis path: help requests are only marked (flood.ts), never refused.
  */
 export const LIMIT_BUDGET_MS = 300;
 /** queued queries allowed per limiter pool before counts go local without queueing */
 export const MAX_WAITING = 4;
 const CRITICAL = ['mfa:', 'mfa-enrol:', 'recover:', 'passkey-enrol:', 'signup:'];
-type Lane = 'auth' | 'flood' | 'critical';
-const pools: Record<Lane, pg.Pool | null> = { auth: null, flood: null, critical: null };
+type Lane = 'auth' | 'flood' | 'account' | 'unauth';
+const pools: Record<Lane, pg.Pool | null> = { auth: null, flood: null, account: null, unauth: null };
+const ACCOUNT_BOUND = ['mfa:', 'mfa-enrol:', 'passkey-enrol:'];
 const isCritical = (key: string) => CRITICAL.some((p) => key.startsWith(p));
-const laneFor = (key: string): Lane => (isCritical(key) ? 'critical' : 'auth');
+const laneFor = (key: string): Lane => (ACCOUNT_BOUND.some((p) => key.startsWith(p)) ? 'account' : isCritical(key) ? 'unauth' : 'auth');
 
 function limiterPool(lane: Lane): pg.Pool | null {
   const existing = pools[lane];
@@ -50,7 +55,7 @@ function limiterPool(lane: Lane): pg.Pool | null {
 /** For tests: the two lanes' pools and their queue depth. Numbers only. */
 export function _poolStats() {
   const s = (p: pg.Pool | null) => (p ? { total: p.totalCount, idle: p.idleCount, waiting: p.waitingCount } : null);
-  return { auth: s(pools.auth), flood: s(pools.flood), critical: s(pools.critical), authPool: pools.auth, floodPool: pools.flood, criticalPool: pools.critical };
+  return { auth: s(pools.auth), flood: s(pools.flood), account: s(pools.account), unauth: s(pools.unauth), authPool: pools.auth, floodPool: pools.flood, accountPool: pools.account, unauthCriticalPool: pools.unauth };
 }
 
 const keyHash = (key: string): Buffer => createHmac('sha256', env().SESSION_SECRET).update('mcsa-rate:' + key).digest();
@@ -117,7 +122,6 @@ export async function purgeRateBuckets(): Promise<number> {
 /** Count this attempt; true when it is over `max` in the window. For auth and write endpoints — never the crisis path. */
 export async function limited(key: string, max: number, windowMs: number): Promise<boolean> {
   const c = await countDetailed(key, windowMs, LIMIT_BUDGET_MS, laneFor(key));
-  if (c.busy && isCritical(key)) return true; // L99: a saturated critical lane fails closed
   return c.n > effectiveMax(key, max, c.shared);
 }
 
@@ -132,9 +136,6 @@ export async function overLimit(key: string, max: number): Promise<boolean> {
   const lane = laneFor(key);
   if (!limiterPool(lane)) return l >= max * multiplier();
   const n = await shared(lane, (p) => p.query(`SELECT n FROM operational.rate_buckets WHERE key_hash = $1 AND reset_at >= now()`, [keyHash(key)]).then((r) => (r.rows[0]?.n as number | undefined) ?? 0), LIMIT_BUDGET_MS);
-  if (n === BUSY) {
-    if (isCritical(key)) return true; // L99: a saturated critical lane fails closed
-    return l >= effectiveMax(key, max, false); // ordinary keys: this process's own count
-  }
+  if (n === BUSY) return l >= effectiveMax(key, max, false); // this process's own count (critical keys at half)
   return Math.max(n ?? 0, l) >= effectiveMax(key, max, n !== undefined);
 }

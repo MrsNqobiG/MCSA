@@ -1925,3 +1925,32 @@ GUARD: `tests/tier1/shared-limits.test.ts`
 **NOTED (pre-existing test flake, not caused here):** `tests/tier1/mfa.test.ts` "replayed codes are refused" fails about 1 run in 3 locally. If a 30 s TOTP step ends between enrolment and generating the "same" code, that code belongs to a new step and is accepted. Its own loop will fix the test's timing; the product's replay rule is unchanged.
 
 GUARD: `tests/tier1/shared-limits.test.ts`
+
+## L100 · DEFECT (from the L99 security review): L99's fail-closed let an outsider lock staff out of signing in — 7 Nov 2026
+
+**FOUND:** an automated review of the L99 commit (rated HIGH). L99 put every critical key on one lane and refused all of them when that lane was saturated.
+- `recover:` and `signup:` are open to anyone, so a flood on them saturated the lane, and every `mfa:` check was then refused.
+- On-call experts couldn't complete sign-in: a denial of service on the people the crisis path depends on. My L99 fix was wrong.
+
+**WHAT:** `src/lib/server/ratelimit.ts`.
+- Four lanes, each with its own pool:
+  - ordinary limits;
+  - the help-path flood mark (L98);
+  - `unauth` (recover, sign-up: open to anyone);
+  - `account` (`mfa:`, `mfa-enrol:`, `passkey-enrol:`: reachable only after a correct passphrase, so outsiders can't fill it).
+- No blanket refusal anywhere. A busy or stalled lane falls back to this process's own count, at half for critical keys (L98).
+
+**CHECKED:** `shared-limits` 12/12:
+- three separate pools for ordinary, unauth and account keys;
+- with a 30-request recovery flood against a stalled store, an honest expert's first code is not refused by `limited` or `overLimit`;
+- every earlier limiter test still passes.
+
+Also: `mfa-limit` 1/1; `recovery-feed`, `passkeys`, `identity-consent` pass.
+
+**RESIDUAL (stated, from the same review):** while a lane is busy or the store is stalled, a failed-code count reaches only this process's memory, not the shared store. Bounded by:
+- the half limit per process;
+- the account lane being reachable only with a valid passphrase.
+
+Stricter options (a pending-failure marker, or waiting on the shared write for account keys) are listed for Phase 2's staff-account work, not built.
+
+GUARD: `tests/tier1/shared-limits.test.ts`

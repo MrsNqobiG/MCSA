@@ -185,20 +185,23 @@ describe('limiter hardening (L98, from the L95 security review)', () => {
   });
 });
 
-describe('critical limits under attack (L99, from the L98 security review)', () => {
+describe('critical limits under attack (L100, from the L99 security review)', () => {
   beforeAll(() => { vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
 
-  it('a flood on ordinary limited endpoints (sign-up, beacons) cannot touch the lane critical limits use', async () => {
+  it('three separate lanes: ordinary, unauthenticated-critical (recovery, sign-up), and account-bound (sign-in codes)', async () => {
     vi.resetModules();
     const m = await import('../../src/lib/server/ratelimit');
     await m.limited('post:' + randomBytes(3).toString('hex'), 5, 60_000);
+    await m.limited('recover:' + randomBytes(3).toString('hex'), 3, 60_000);
     await m.limited('mfa:' + randomBytes(3).toString('hex'), 6, 60_000);
     const s = m._poolStats();
-    expect(s.criticalPool).toBeTruthy();
-    expect(s.criticalPool).not.toBe(s.authPool);
+    expect(s.authPool).toBeTruthy();
+    expect(s.unauthCriticalPool).toBeTruthy();
+    expect(s.accountPool).toBeTruthy();
+    expect(new Set([s.authPool, s.unauthCriticalPool, s.accountPool, s.floodPool].filter(Boolean)).size).toBe(3);
   });
 
-  it('when the critical lane itself is saturated (an attacker-induced backlog), critical limits FAIL CLOSED', async () => {
+  it('a flood of recovery attempts cannot lock anyone out of the sign-in code step (no blanket fail-closed)', async () => {
     const stall = net.createServer(() => {});
     await new Promise<void>((r) => stall.listen(0, '127.0.0.1', () => r()));
     const real = process.env.PG_URL_OPERATIONAL;
@@ -206,11 +209,11 @@ describe('critical limits under attack (L99, from the L98 security review)', () 
     try {
       vi.resetModules();
       const m = await import('../../src/lib/server/ratelimit');
-      // a burst of recovery attempts on many handles fills the critical lane
       const burst = Promise.all(Array.from({ length: 30 }, (_, i) => m.limited('recover:flood' + i, 3, 60_000)));
       await new Promise((r) => setTimeout(r, 20));
-      expect(await m.limited('mfa:' + randomBytes(3).toString('hex'), 6, 60_000)).toBe(true); // refused: the lane is saturated
-      expect(await m.overLimit('mfa:' + randomBytes(3).toString('hex'), 6)).toBe(true);
+      // an honest expert entering his first code is NOT refused because someone else is flooding recovery
+      expect(await m.limited('mfa:' + randomBytes(3).toString('hex'), 6, 60_000)).toBe(false);
+      expect(await m.overLimit('mfa:' + randomBytes(3).toString('hex'), 6)).toBe(false);
       await burst;
     } finally {
       process.env.PG_URL_OPERATIONAL = real;

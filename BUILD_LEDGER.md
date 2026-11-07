@@ -1905,3 +1905,23 @@ GUARD: `tests/tier1/booking-times.test.ts`
 - **Mutations:** halving removed → its test fails; queue cap removed → the burst test fails.
 
 GUARD: `tests/tier1/shared-limits.test.ts`
+
+## L99 · DEFECT (from the L98 security review): an ordinary-traffic flood could still loosen sign-in and recovery limits — 7 Nov 2026
+
+**FOUND:**
+- An automated review of the L98 commit flagged it: critical keys (`mfa:`, `recover:`, …) shared the auth lane with unauthenticated limited endpoints (sign-up, beacons).
+- A flood on those filled the lane, and critical limits fell back to per-process counting. Halving per process is still looser than one shared count once three or more servers run.
+
+**WHAT:** `src/lib/server/ratelimit.ts`.
+- **Own lane:** critical keys use their own pool, which ordinary traffic can't fill.
+- **Fail closed when saturated:** if that critical lane is itself saturated (an attacker-induced backlog), critical limits refuse the attempt; he tries again shortly. On a plain timeout or outage they count at half, as in L98.
+- `overLimit` follows the same rules. An ordinary key on a busy lane uses its local count; the first draft wrongly answered "not limited" there, and that was fixed before commit.
+
+**CHECKED:**
+- `shared-limits` 11/11: the critical pool is distinct from the auth pool, and a saturated critical lane refuses both `limited` and `overLimit`.
+- Mutation: fail-closed removed → its test fails.
+- Tier-1 + unit 191/191; Chromium e2e 179/179 on the production build.
+
+**NOTED (pre-existing test flake, not caused here):** `tests/tier1/mfa.test.ts` "replayed codes are refused" fails about 1 run in 3 locally. If a 30 s TOTP step ends between enrolment and generating the "same" code, that code belongs to a new step and is accepted. Its own loop will fix the test's timing; the product's replay rule is unchanged.
+
+GUARD: `tests/tier1/shared-limits.test.ts`

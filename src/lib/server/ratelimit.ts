@@ -20,14 +20,20 @@ import { recordFailOpen } from './metrics';
  *     answer locally at once (node-postgres cannot cancel a queued query, so none is added);
  *   - security-critical limits (sign-in codes, recovery, enrolment, sign-up) count at HALF their limit while this
  *     process is counting alone, so losing the shared store makes them stricter, not looser.
+ * L99 (from the L98 security review): security-critical keys get their OWN lane, so a flood on ordinary limited
+ * endpoints (sign-up, beacons) cannot push them off the shared store; and if that critical lane is itself saturated —
+ * an attacker-induced backlog — critical limits FAIL CLOSED (the attempt is refused; he tries again shortly). On a
+ * plain timeout or outage they count at half, as L98.
  * NEVER applied to the crisis path: help requests are only marked (flood.ts), never refused.
  */
 export const LIMIT_BUDGET_MS = 300;
 /** queued queries allowed per limiter pool before counts go local without queueing */
 export const MAX_WAITING = 4;
 const CRITICAL = ['mfa:', 'mfa-enrol:', 'recover:', 'passkey-enrol:', 'signup:'];
-type Lane = 'auth' | 'flood';
-const pools: Record<Lane, pg.Pool | null> = { auth: null, flood: null };
+type Lane = 'auth' | 'flood' | 'critical';
+const pools: Record<Lane, pg.Pool | null> = { auth: null, flood: null, critical: null };
+const isCritical = (key: string) => CRITICAL.some((p) => key.startsWith(p));
+const laneFor = (key: string): Lane => (isCritical(key) ? 'critical' : 'auth');
 
 function limiterPool(lane: Lane): pg.Pool | null {
   const existing = pools[lane];
@@ -44,7 +50,7 @@ function limiterPool(lane: Lane): pg.Pool | null {
 /** For tests: the two lanes' pools and their queue depth. Numbers only. */
 export function _poolStats() {
   const s = (p: pg.Pool | null) => (p ? { total: p.totalCount, idle: p.idleCount, waiting: p.waitingCount } : null);
-  return { auth: s(pools.auth), flood: s(pools.flood), authPool: pools.auth, floodPool: pools.flood };
+  return { auth: s(pools.auth), flood: s(pools.flood), critical: s(pools.critical), authPool: pools.auth, floodPool: pools.flood, criticalPool: pools.critical };
 }
 
 const keyHash = (key: string): Buffer => createHmac('sha256', env().SESSION_SECRET).update('mcsa-rate:' + key).digest();
@@ -66,18 +72,19 @@ function withinBudget<T>(p: Promise<T>, budgetMs: number): Promise<T | undefined
   });
 }
 
-/** Ask the shared store, unless its pool is already backed up (then: undefined at once, nothing queued). */
-function shared<T>(lane: Lane, run: (p: pg.Pool) => Promise<T>, budgetMs: number): Promise<T | undefined> {
+const BUSY = Symbol('busy');
+/** Ask the shared store, unless its pool is already backed up (then: BUSY at once, nothing queued). undefined = no answer. */
+function shared<T>(lane: Lane, run: (p: pg.Pool) => Promise<T>, budgetMs: number): Promise<T | undefined | typeof BUSY> {
   const p = limiterPool(lane);
   if (!p) return Promise.resolve(undefined);
-  if (p.waitingCount >= MAX_WAITING) return Promise.resolve(undefined);
+  if (p.waitingCount >= MAX_WAITING) return Promise.resolve(BUSY);
   return withinBudget(run(p), budgetMs);
 }
 
 /** Count one more for `key` in the window; returns the count and whether the shared store answered. */
-async function countDetailed(key: string, windowMs: number, budgetMs: number, lane: Lane): Promise<{ n: number; shared: boolean }> {
+async function countDetailed(key: string, windowMs: number, budgetMs: number, lane: Lane): Promise<{ n: number; shared: boolean; busy: boolean }> {
   const local1 = localCount(key, windowMs, true); // always kept, so a fall-back mid-window still has history
-  if (!limiterPool(lane)) return { n: local1, shared: false };
+  if (!limiterPool(lane)) return { n: local1, shared: false, busy: false };
   const n = await shared(lane, (p) => p.query(
     `INSERT INTO operational.rate_buckets (key_hash, n, reset_at) VALUES ($1, 1, now() + make_interval(secs => $2))
      ON CONFLICT (key_hash) DO UPDATE SET
@@ -86,8 +93,9 @@ async function countDetailed(key: string, windowMs: number, budgetMs: number, la
      RETURNING n`,
     [keyHash(key), windowMs / 1000]
   ).then((r) => r.rows[0].n as number), budgetMs);
-  if (n === undefined) { recordFailOpen('limiter_local_fallback'); return { n: local1, shared: false }; }
-  return { n: Math.max(n, local1), shared: true };
+  if (n === BUSY) { recordFailOpen('limiter_local_fallback'); return { n: local1, shared: false, busy: true }; }
+  if (n === undefined) { recordFailOpen('limiter_local_fallback'); return { n: local1, shared: false, busy: false }; }
+  return { n: Math.max(n, local1), shared: true, busy: false };
 }
 
 /** Count one more for `key` and return the count. Lane 'flood' is the help path's own pool (L98). */
@@ -97,7 +105,7 @@ export async function count(key: string, windowMs: number, budgetMs = LIMIT_BUDG
 
 /** L98: while this process counts alone, a security-critical limit is halved (stricter, never looser). */
 const effectiveMax = (key: string, max: number, isShared: boolean) =>
-  (!isShared && CRITICAL.some((p) => key.startsWith(p)) ? Math.max(1, Math.floor(max / 2)) : max) * multiplier();
+  (!isShared && isCritical(key) ? Math.max(1, Math.floor(max / 2)) : max) * multiplier();
 
 /** L96: windows that ended over an hour ago are removed (run once at a time, from the hourly housekeeping). */
 export async function purgeRateBuckets(): Promise<number> {
@@ -108,7 +116,8 @@ export async function purgeRateBuckets(): Promise<number> {
 
 /** Count this attempt; true when it is over `max` in the window. For auth and write endpoints — never the crisis path. */
 export async function limited(key: string, max: number, windowMs: number): Promise<boolean> {
-  const c = await countDetailed(key, windowMs, LIMIT_BUDGET_MS, 'auth');
+  const c = await countDetailed(key, windowMs, LIMIT_BUDGET_MS, laneFor(key));
+  if (c.busy && isCritical(key)) return true; // L99: a saturated critical lane fails closed
   return c.n > effectiveMax(key, max, c.shared);
 }
 
@@ -120,7 +129,12 @@ function multiplier(): number {
 /** Read a bucket WITHOUT counting — for limits on failures, where only a failed attempt is counted (via `limited`). */
 export async function overLimit(key: string, max: number): Promise<boolean> {
   const l = localCount(key, 0, false);
-  if (!limiterPool('auth')) return l >= max * multiplier();
-  const n = await shared('auth', (p) => p.query(`SELECT n FROM operational.rate_buckets WHERE key_hash = $1 AND reset_at >= now()`, [keyHash(key)]).then((r) => (r.rows[0]?.n as number | undefined) ?? 0), LIMIT_BUDGET_MS);
+  const lane = laneFor(key);
+  if (!limiterPool(lane)) return l >= max * multiplier();
+  const n = await shared(lane, (p) => p.query(`SELECT n FROM operational.rate_buckets WHERE key_hash = $1 AND reset_at >= now()`, [keyHash(key)]).then((r) => (r.rows[0]?.n as number | undefined) ?? 0), LIMIT_BUDGET_MS);
+  if (n === BUSY) {
+    if (isCritical(key)) return true; // L99: a saturated critical lane fails closed
+    return l >= effectiveMax(key, max, false); // ordinary keys: this process's own count
+  }
   return Math.max(n ?? 0, l) >= effectiveMax(key, max, n !== undefined);
 }

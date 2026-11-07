@@ -184,3 +184,37 @@ describe('limiter hardening (L98, from the L95 security review)', () => {
     }
   });
 });
+
+describe('critical limits under attack (L99, from the L98 security review)', () => {
+  beforeAll(() => { vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
+
+  it('a flood on ordinary limited endpoints (sign-up, beacons) cannot touch the lane critical limits use', async () => {
+    vi.resetModules();
+    const m = await import('../../src/lib/server/ratelimit');
+    await m.limited('post:' + randomBytes(3).toString('hex'), 5, 60_000);
+    await m.limited('mfa:' + randomBytes(3).toString('hex'), 6, 60_000);
+    const s = m._poolStats();
+    expect(s.criticalPool).toBeTruthy();
+    expect(s.criticalPool).not.toBe(s.authPool);
+  });
+
+  it('when the critical lane itself is saturated (an attacker-induced backlog), critical limits FAIL CLOSED', async () => {
+    const stall = net.createServer(() => {});
+    await new Promise<void>((r) => stall.listen(0, '127.0.0.1', () => r()));
+    const real = process.env.PG_URL_OPERATIONAL;
+    process.env.PG_URL_OPERATIONAL = `postgres://x:y@127.0.0.1:${(stall.address() as net.AddressInfo).port}/stall`;
+    try {
+      vi.resetModules();
+      const m = await import('../../src/lib/server/ratelimit');
+      // a burst of recovery attempts on many handles fills the critical lane
+      const burst = Promise.all(Array.from({ length: 30 }, (_, i) => m.limited('recover:flood' + i, 3, 60_000)));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(await m.limited('mfa:' + randomBytes(3).toString('hex'), 6, 60_000)).toBe(true); // refused: the lane is saturated
+      expect(await m.overLimit('mfa:' + randomBytes(3).toString('hex'), 6)).toBe(true);
+      await burst;
+    } finally {
+      process.env.PG_URL_OPERATIONAL = real;
+      stall.close();
+    }
+  });
+});

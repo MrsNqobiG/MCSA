@@ -183,9 +183,11 @@
       "what": "Queued writes bound to the account; offline logout finishes on signal; staff claim double-submit guard",
       "source": "AMENDMENT_02 §5 Phase 1",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "in-progress",
+      "evidence": [
+        "tests/e2e/offline-queue.spec.ts"
+      ],
+      "note": "L94: queued writes bound to the account (phone + server). Still to do: offline logout finishes on signal (PM B4); staff claim double-submit (E-133)"
     },
     {
       "id": "A2-P1-15",
@@ -2399,9 +2401,12 @@
       "what": "F3 account-bound queue items",
       "source": "SR",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "done",
+      "evidence": [
+        "tests/e2e/offline-queue.spec.ts",
+        "tests/unit/queued-by.test.ts"
+      ],
+      "note": "L94"
     },
     {
       "id": "E-126",

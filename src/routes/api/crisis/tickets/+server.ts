@@ -4,6 +4,7 @@ import type { RequestHandler } from './$types';
 import { raiseTicket } from '$lib/server/triage';
 import { storeConfigured } from '$lib/server/db';
 import { hasConsent } from '$lib/server/identity';
+import { queuedByMismatch, NOT_YOURS } from '$lib/server/queued-by';
 
 /**
  * Raise a crisis ticket. DELIBERATELY NO RATE LIMITER on this route — the crisis
@@ -22,7 +23,9 @@ const Body = z.object({
   // Consent is read again here, at every attempt: withdrawn since the tap → a definite refusal, and the phone stops.
   consented: z.boolean().optional(),
   // L93: seconds since he tapped (a retried or queued request), so the human knows how late it is. A sanity bound only.
-  attemptedSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional()
+  attemptedSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional(),
+  // L94: set on a request that waited in the phone's queue — whose it was. Another man's session never sends it.
+  queuedBy: z.string().max(64).optional()
 });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -39,6 +42,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   }
   if (!storeConfigured('clinical')) {
     return json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
+  }
+  if (parsed.data.queuedBy !== undefined && queuedByMismatch(parsed.data.queuedBy, locals.session?.handle)) {
+    // his request, kept on his phone, must not become someone else's ticket; the numbers were on his screen
+    return json(NOT_YOURS, { status: 409 });
   }
   try {
     // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27;

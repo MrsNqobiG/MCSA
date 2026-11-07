@@ -14,6 +14,9 @@
  *  - never the help card or the numbers: those need nothing from this queue. Only the paths in QUEUEABLE may be queued.
  *  - never reliant on Background Sync (Safari and Firefox lack it): it flushes on app open and
  *    on the browser's own `online` event, no polling.
+ *  - never sent under another man's name (L94; pre-mortem B3): each item records who made it (his handle, inside the
+ *    encryption), and the flush drops — never sends — anything that is not the signed-in man's. If someone else signs
+ *    in on this phone before signal returns, what the first man left unsent is deleted, not delivered as the second.
  *  - not protection from someone holding the unlocked phone: any script on this origin can use
  *    the key. It keeps the values unreadable in the browser's files, backups and dev tools'
  *    storage view. That is the whole claim.
@@ -65,16 +68,20 @@ async function key(db) {
   return k;
 }
 
+/** who an item belongs to: his handle, case-folded (handles are unique without regard to case) */
+const ownerOf = (handle) => String(handle ?? '').trim().toLowerCase();
+
 /**
- * Keep one write on the phone, encrypted. Refuses any path not in QUEUEABLE.
- * @param {string} path @param {unknown} body
+ * Keep one write on the phone, encrypted. Refuses any path not in QUEUEABLE, and any write with no owner.
+ * @param {string} path @param {unknown} body @param {string} owner the signed-in man's handle
  */
-export async function enqueue(path, body) {
+export async function enqueue(path, body, owner) {
   if (!QUEUEABLE.includes(path)) throw new Error('not queueable: ' + path);
+  if (!ownerOf(owner)) throw new Error('not queueable without an owner');
   const db = await open();
   try {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const plain = new TextEncoder().encode(JSON.stringify({ path, body, queuedAt: Date.now() }));
+    const plain = new TextEncoder().encode(JSON.stringify({ path, body, owner: ownerOf(owner), queuedAt: Date.now() }));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(db), plain));
     await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).add({ iv, ct }));
   } finally {
@@ -94,10 +101,14 @@ export async function pending() {
  * Send what is waiting, in orderForFlush order (L92: crisis, consent, check-in; oldest first within each). `send(path, body)` returns 'sent' (the server answered —
  * accepted or definitively refused, e.g. consent withdrawn since) or 'retry' (no signal, timeout,
  * server error, signed out). The first 'retry' stops the flush and keeps the rest, in order.
+ * L94: only items made by `owner` (the signed-in man) are sent; anyone else's are deleted unsent.
  * @param {(path: string, body: any) => Promise<'sent' | 'retry'>} send
+ * @param {string} owner
  * @returns {Promise<{ sent: number, left: number }>}
  */
-export async function flush(send) {
+export async function flush(send, owner) {
+  const me = ownerOf(owner);
+  if (!me) return { sent: 0, left: await pending() }; // nobody signed in: send nothing, keep everything
   let db;
   try { db = await open(); } catch { return { sent: 0, left: 0 }; }
   let sent = 0;
@@ -113,16 +124,19 @@ export async function flush(send) {
       try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: it.iv }, k, it.ct))); }
       catch { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); continue; } // unreadable: never resend garbage
       if (!QUEUEABLE.includes(msg.path)) { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); continue; }
+      // not his (or made before items had owners): never sent under the signed-in man's name
+      if (msg.owner !== me) { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); continue; }
       readable.push({ id: it.id, path: msg.path, msg });
     }
     for (const { id, msg } of orderForFlush(readable)) {
       const it = { id };
       const queuedSeconds = Math.max(0, Math.round((Date.now() - Number(msg.queuedAt || Date.now())) / 1000));
       // check-ins say how long they waited (G1); a help request says how long since he tapped (L93), without its raw time
-      let body = msg.body;
-      if (msg.path === '/api/checkin') body = { ...msg.body, queuedSeconds };
+      // L94: every queued write says whose it was; the server refuses one that is not the session's (409)
+      let body = { ...msg.body, queuedBy: msg.owner };
+      if (msg.path === '/api/checkin') body = { ...body, queuedSeconds };
       else if (msg.path === '/api/crisis/tickets') {
-        const { tappedAt, ...rest } = msg.body ?? {};
+        const { tappedAt, ...rest } = body;
         body = { ...rest, attemptedSeconds: Math.max(0, Math.round((Date.now() - Number(tappedAt || msg.queuedAt || Date.now())) / 1000)) };
       }
       if ((await send(msg.path, body)) === 'retry') break;

@@ -1734,3 +1734,33 @@ The sign-out test passes either way: the old code never retried, so it had nothi
 
 GUARD: `tests/e2e/crisis-retry.spec.ts`
 GUARD: `tests/tier1/f009-late-ticket.test.ts`
+
+## L94 · DEFECT (found in L93's own review): a queued write could land under another man's name — 7 Nov 2026
+
+**FOUND:**
+- An automated review of the L93 commit flagged it, and a RED test proved it on the L93 code.
+- The scenario: man A, offline, queues a check-in (or, after L93, an "I'm not safe" request). Before signal returns, without A logging out, man B's session replaces A's on the same browser (A's session lapsed, or he handed the phone over).
+- When signal returned, the flush sent A's item with B's cookie, and the server stored it on **B's** account (200). For a help request, that means a crisis ticket attributed to the wrong man.
+- **Pre-dates L93 for check-ins and consent.** L93 widened it to help requests.
+- Pre-mortem B3 and Amendment 02 Phase 1 item 14 name this exact item. It was not built.
+
+**WHAT, two layers:**
+1. **Phone** (`src/lib/offline-queue.js`, `MockupApp.svelte`):
+   - each queued item records who made it (his handle, inside the encryption); `enqueue` refuses an item with no owner;
+   - the flush only sends the signed-in man's items, deletes anyone else's unsent, and drops items made before owners existed;
+   - nobody signed in → nothing is sent.
+2. **Server** (`src/lib/server/queued-by.ts`; `/api/checkin`, `/api/consent`, `/api/crisis/tickets`):
+   - every queued write carries `queuedBy`;
+   - if it isn't the session's handle, the write is refused (409) and nothing is stored, so the phone drops it.
+   - Needed because the phone's idea of who is signed in can be stale. The RED test is exactly that case.
+   - A live write (no `queuedBy`) is unaffected.
+
+**CHECKED:**
+- RED on the L93 code: B's flush stored A's check-in (409 expected, 200 received).
+- GREEN 21/21: `offline-queue` (incl. the new test), `crisis-retry`, `privacy-checkin`, `crisis-ticket`, `no-limit-on-help` (still 120 accepted, so the help path is unlimited).
+- `tests/unit/queued-by.test.ts` 3/3.
+
+**COST, stated:** a help request A left unsent on a phone that B then signs in on is **deleted, not sent**. A's in-app attempts ran when he tapped, and the numbers were on his screen. Sending it as B's would be worse.
+
+GUARD: `tests/e2e/offline-queue.spec.ts`
+GUARD: `tests/unit/queued-by.test.ts`

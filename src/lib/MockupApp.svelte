@@ -93,7 +93,7 @@
       if (res.status >= 500) throw new Error('server');
       return await res.json().catch(() => null);
     } catch {
-      try { await enqueue(path, body); queuedNotice = QUEUED_LINE; } catch { queuedNotice = NOT_SAVED_LINE; }
+      try { await enqueue(path, body, myHandle); queuedNotice = QUEUED_LINE; } catch { queuedNotice = NOT_SAVED_LINE; }
       return null;
     } finally {
       clearTimeout(t);
@@ -118,7 +118,7 @@
   }
 
   const helpRequester = createHelpRequester({
-    enqueue,
+    enqueue: (path, body) => enqueue(path, body, myHandle), // L94: kept as HIS request
     removeQueued: removeWhere,
     setState: (st) => logic.setState({ x_ticket: st })
   });
@@ -128,7 +128,7 @@
     if (!signedIn || flushing) return { sent: 0, left: 0 };
     flushing = true;
     try {
-      const r = await flush(sendQueued);
+      const r = await flush(sendQueued, myHandle); // L94: only his own items
       if (r.sent && !r.left && queuedNotice === QUEUED_LINE) queuedNotice = '';
       return r;
     } catch { return { sent: 0, left: 0 }; }

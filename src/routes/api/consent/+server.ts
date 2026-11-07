@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { recordConsent, currentConsents } from '$lib/server/identity';
 import { SWITCH_PURPOSES } from '$lib/server/consent-wording';
+import { queuedByMismatch, NOT_YOURS } from '$lib/server/queued-by';
 
 export const GET: RequestHandler = async ({ locals }) => {
   if (!locals.session) return json({ ok: false }, { status: 401 });
@@ -11,12 +12,13 @@ export const GET: RequestHandler = async ({ locals }) => {
 
 // Grant or WITHDRAW (s11(2)(b)) a purpose. special_info_feelings may be withdrawn here too;
 // the three A2 acknowledgements can be withdrawn but only re-granted on the A2 screen.
-const Body = z.object({ purpose: z.enum([...SWITCH_PURPOSES, 'special_info_feelings']), granted: z.boolean() });
+const Body = z.object({ purpose: z.enum([...SWITCH_PURPOSES, 'special_info_feelings']), granted: z.boolean(), queuedBy: z.string().max(64).optional() });
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   if (!locals.session) return json({ ok: false }, { status: 401 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false }, { status: 400 });
+  if (queuedByMismatch(parsed.data.queuedBy, locals.session.handle)) return json(NOT_YOURS, { status: 409 }); // L94
   await recordConsent(locals.session.accountId, parsed.data.purpose, parsed.data.granted);
   return json({ ok: true, consents: await currentConsents(locals.session.accountId) });
 };

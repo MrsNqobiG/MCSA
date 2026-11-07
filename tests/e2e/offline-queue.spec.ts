@@ -116,6 +116,28 @@ test('queued in the order check-in, consent: sent in the order consent, check-in
 });
 });
 
+test.describe('queued writes belong to the man who made them (L94; pre-mortem B3, Amendment 02 Phase 1 item 14)', () => {
+test.use({ serviceWorkers: 'block' });
+test('another man signs in on the same phone before signal returns: nothing queued by the first is sent under his name', async ({ page, context }) => {
+  await join(page); // man A
+  await open(page, '?screen=privacy&overlay=checkin');
+  await context.setOffline(true);
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // A's check-in, kept on the phone
+  await expect(page.locator('[data-host-screen="queued"]')).toContainText('not sent yet');
+  expect((await queue(page)).n).toBe(1);
+  // still offline, and without A logging out, man B signs up on this browser: his session cookie replaces A's,
+  // while the open page still believes A is signed in (the stale-page case the server check exists for)
+  const su = await page.request.post('/api/auth/signup', { data: { handle: 'oqb_' + Math.random().toString(36).slice(2, 10), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }, headers: { origin: new URL(page.url()).origin } });
+  expect(su.status()).toBe(200);
+  const answers: number[] = [];
+  page.on('response', (r) => { if (new URL(r.url()).pathname === '/api/checkin' && r.request().method() === 'POST') answers.push(r.status()); });
+  await context.setOffline(false); // the online event flushes, with B's cookie
+  await expect.poll(async () => (await queue(page)).n).toBe(0); // A's item is gone from the phone…
+  for (const s of answers) expect(s, 'any send of it was refused, never stored').toBe(409);
+  expect((await server(page, '/api/me')).checkedInToday).toBe(false); // …and nothing landed on B's account
+});
+});
+
 test.describe('with the consent endpoint faked by request routing', () => {
 // L77: see slow-response.spec.ts — on WebKit a service-worker-controlled page bypasses Playwright's routing,
 // so the worker is off for this test; the queue under test lives in the page, not the worker.

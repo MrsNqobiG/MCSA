@@ -5,7 +5,7 @@ Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
 | Phase | todo | in-progress | done | parked | never/rule |
 |---|---|---|---|---|---|
 | Phase 0 | 4 | 0 | 0 | 0 | 0 |
-| Phase 1 | 35 | 2 | 3 | 0 | 0 |
+| Phase 1 | 33 | 3 | 4 | 0 | 0 |
 | Phase 2 | 17 | 0 | 0 | 0 | 0 |
 | Phase 3 | 35 | 0 | 0 | 0 | 0 |
 | Phase 4 | 18 | 0 | 0 | 0 | 0 |
@@ -50,7 +50,7 @@ Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
 | A2-P1-11 | todo | Ask-first notice and care thread; gameday "claimed, then silent" and "database restart" | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-12 | todo | Honest copy (MP #12–#15, "Supervised weekly", softened consent line) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-13 | todo | WhatsApp tick model for send status (no "Seen by a counsellor") | AMENDMENT_02 §5 Phase 1 |  |
-| A2-P1-14 | todo | Queued writes bound to the account; offline logout finishes on signal; staff claim double-submit guard | AMENDMENT_02 §5 Phase 1 |  |
+| A2-P1-14 | in-progress | Queued writes bound to the account; offline logout finishes on signal; staff claim double-submit guard | AMENDMENT_02 §5 Phase 1 | `tests/e2e/offline-queue.spec.ts`; L94: queued writes bound to the account (phone + server). Still to do: offline logout finishes on signal (PM B4); staff claim double-submit (E-133) |
 | A2-P1-15 | todo | Lock-screen notification matrix: nothing reveals a pending crisis | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-16 | todo | Help outside the app: hand-off/GBV routing checks; wrong-number procedure; "This number didn't work"; no-app fallback (proposal) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-17 | todo | STPA rows (UCA-21) and the misspelling-proof matcher (English first) | AMENDMENT_02 §5 Phase 1 |  |
@@ -69,7 +69,7 @@ Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
 | S-329 | todo | M8 escalation: on-call pro, safety team, outside services, admin for staff misconduct, GBV routing | MCSA_Moderator_Experience_Spec_v1.md (Mod M8) |  |
 | S-578 | todo | Safari 7-day script-storage eviction: help must also exist as a phone-number fallback that needs no app (e.g. a saved contact) | MCSA_SOTA_Benchmark_Register_v1.md (SOTA §10 Risk 2) |  |
 | S-602 | todo | U8 notification matrix incl. lock-screen exposure | MCSA_Ecosystem_Audit_Plan_v1.md (Eco U8) |  |
-| E-124 | todo | F3 account-bound queue items | SR |  |
+| E-124 | done | F3 account-bound queue items | SR | `tests/e2e/offline-queue.spec.ts`; `tests/unit/queued-by.test.ts`; L94 |
 | E-133 | todo | F15 staff double-submit | SR |  |
 | E-295 | todo | "Number didn't work" button; daily check | FW |  |
 

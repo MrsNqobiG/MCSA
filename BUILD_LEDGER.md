@@ -1639,3 +1639,34 @@ GUARD: `tests/e2e/help-guard.spec.ts`
 **NOT YET:** F-009 (the phone's retry of the help request, reusing the ref) is Step-up item 3.
 
 GUARD: `tests/tier1/dg1-idempotency.test.ts`
+
+## L92 · Queue order: crisis, then consent, then check-in — 7 Nov 2026 (Step-up item 2)
+
+**WHY:**
+- Operator 29 Oct, the second Step-up item (canonical Finding C8).
+- Canonical 7 Nov: "the queue order (crisis → consent → check-in) … unchanged".
+- Pre-mortem A10.
+- A check-in is refused without the consent he gave offline, so sending the check-in first loses it.
+
+**FOUND (RED first):**
+- `tests/unit/queue-order.test.ts`, 5/5 fail: there was no order; the flush was plain FIFO (oldest first, whatever the kind).
+- **Browser test, mutation-checked:** with the old `offline-queue.js`, a check-in queued before a consent change was sent first (`["/api/checkin", …]`).
+
+**WHAT:** `src/lib/offline-queue.js`.
+- `PRIORITY`: crisis 0, consent 1, check-in 2.
+- `orderForFlush()` sorts by kind, then oldest first, and returns a new array.
+- The flush decrypts everything waiting first, then sends in that order. It still stops at the first "retry", so what is left stays in order.
+- The crisis rank exists before the crisis path is queueable: F-009 (next loop) joins a queue whose order is already fixed and tested.
+
+**CHECKED:**
+- the unit test, 5/5;
+- `tests/e2e/offline-queue.spec.ts` 4/4 on Chromium (production build), including the new flush-order test: queued as check-in then consent, sent as consent then check-in;
+- the mutation (old FIFO file) fails that test on the order assertion;
+- `privacy-checkin` 5/5;
+- audits 22/22;
+- unit 47/47.
+
+**TEST FIX DURING THE LOOP:** the first version of the browser test timed out, because the "No connection" notice covers the screen until he dismisses it. The test now taps "Sharp" first, as he would.
+
+GUARD: `tests/unit/queue-order.test.ts`
+GUARD: `tests/e2e/offline-queue.spec.ts`

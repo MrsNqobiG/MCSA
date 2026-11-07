@@ -41,9 +41,10 @@
       "what": "Step-up 2: queue order crisis → consent → check-in",
       "source": "AMENDMENT_02 §5 Phase 1",
       "phase": "Phase 1",
-      "status": "in-progress",
+      "status": "done",
       "evidence": [
-        "tests/unit/queue-order.test.ts"
+        "tests/unit/queue-order.test.ts",
+        "tests/e2e/offline-queue.spec.ts"
       ],
       "note": "L92"
     },

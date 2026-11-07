@@ -94,6 +94,28 @@ test('check-in with no signal: kept, never shown as sent, and sent when signal r
   expect((await queue(page)).n).toBe(0);
 });
 
+test.describe('flush order (L92, Step-up item 2: crisis → consent → check-in)', () => {
+// the request log is the page's own; the worker is off so every engine reports the page's requests the same way
+test.use({ serviceWorkers: 'block' });
+test('queued in the order check-in, consent: sent in the order consent, check-in', async ({ page, context }) => {
+  await join(page);
+  await open(page, '?screen=privacy&overlay=checkin'); // both controls on one screen: the check-in over the privacy centre
+  await expect(page.locator('[data-screen-label="A9 Daily check-in"]')).toBeVisible();
+  await context.setOffline(true);
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // first: a check-in ("Okay")
+  await expect(page.locator('[data-host-screen="queued"]')).toContainText('not sent yet');
+  await page.locator('[data-host-screen="queued"] button').click(); // he dismisses the notice ("Sharp"), as he would
+  await page.locator('[data-action="c.toggle"]').nth(2).click(); // then: a consent change (Research: on)
+  await expect.poll(async () => (await queue(page)).n).toBe(2);
+  const sent: string[] = [];
+  page.on('request', (r) => { const p = new URL(r.url()).pathname; if (r.method() === 'POST' && (p === '/api/consent' || p === '/api/checkin')) sent.push(p); });
+  await context.setOffline(false); // the browser's online event flushes the queue
+  await expect.poll(() => sent.length).toBeGreaterThanOrEqual(2);
+  expect(sent.slice(0, 2)).toEqual(['/api/consent', '/api/checkin']);
+  await expect.poll(async () => (await queue(page)).n).toBe(0);
+});
+});
+
 test.describe('with the consent endpoint faked by request routing', () => {
 // L77: see slow-response.spec.ts — on WebKit a service-worker-controlled page bypasses Playwright's routing,
 // so the worker is off for this test; the queue under test lives in the page, not the worker.

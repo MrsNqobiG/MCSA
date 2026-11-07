@@ -20,6 +20,23 @@ const ITEMS = 'items';
 const KEYS = 'keys';
 export const QUEUEABLE = Object.freeze(['/api/consent', '/api/checkin']);
 
+/**
+ * L92 — Step-up item 2 (operator 29 Oct; canonical 7 Nov "the queue order (crisis → consent → check-in)"): when
+ * signal returns, a help request goes first, then consent changes (a check-in is refused without the consent he gave
+ * offline), then check-ins; within one kind, oldest first. The crisis rank is here before the crisis path is
+ * queueable (F-009, the next Step-up item), so that the order is fixed before that path can join the queue.
+ */
+export const PRIORITY = Object.freeze({ '/api/crisis/tickets': 0, '/api/consent': 1, '/api/checkin': 2 });
+const rank = (path) => (Object.prototype.hasOwnProperty.call(PRIORITY, path) ? PRIORITY[path] : Number.MAX_SAFE_INTEGER);
+
+/**
+ * The flush order: by kind (PRIORITY), then oldest first. Returns a new array.
+ * @template {{ id: number, path: string }} T @param {T[]} items @returns {T[]}
+ */
+export function orderForFlush(items) {
+  return [...items].sort((a, b) => rank(a.path) - rank(b.path) || a.id - b.id);
+}
+
 /** @returns {Promise<IDBDatabase>} */
 function open() {
   return new Promise((resolve, reject) => {
@@ -71,7 +88,7 @@ export async function pending() {
 }
 
 /**
- * Send what is waiting, oldest first. `send(path, body)` returns 'sent' (the server answered —
+ * Send what is waiting, in orderForFlush order (L92: crisis, consent, check-in; oldest first within each). `send(path, body)` returns 'sent' (the server answered —
  * accepted or definitively refused, e.g. consent withdrawn since) or 'retry' (no signal, timeout,
  * server error, signed out). The first 'retry' stops the flush and keeps the rest, in order.
  * @param {(path: string, body: any) => Promise<'sent' | 'retry'>} send
@@ -85,11 +102,18 @@ export async function flush(send) {
     const k = await key(db);
     /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
     const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    // decrypt everything first, so the order is decided on what each item IS (its path), not when it was queued
+    /** @type {{ id: number, path: string, msg: any }[]} */
+    const readable = [];
     for (const it of items) {
       let msg;
       try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: it.iv }, k, it.ct))); }
       catch { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); continue; } // unreadable: never resend garbage
       if (!QUEUEABLE.includes(msg.path)) { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); continue; }
+      readable.push({ id: it.id, path: msg.path, msg });
+    }
+    for (const { id, msg } of orderForFlush(readable)) {
+      const it = { id };
       const queuedSeconds = Math.max(0, Math.round((Date.now() - Number(msg.queuedAt || Date.now())) / 1000));
       const body = msg.path === '/api/checkin' ? { ...msg.body, queuedSeconds } : msg.body;
       if ((await send(msg.path, body)) === 'retry') break;

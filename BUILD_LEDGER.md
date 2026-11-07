@@ -2086,3 +2086,30 @@ GUARD: `tests/tier1/alert-outbox.test.ts`
 **NOT FIXED HERE (confirmed by the same review, its own loop next):** sign-in codes are checked before verification but counted after, so a fast burst of guesses gets more than 6 tries per window. The fix is to reserve before verifying and refund on success.
 
 GUARD: `tests/tier1/shared-limits.test.ts`
+
+## L105 · DEFECT (from the independent review): sign-in codes were checked before verification but counted after — a burst got more than six guesses — 7 Nov 2026
+
+**FOUND:**
+- An independent review (two agents: one finder, one refuter, both confirming) found that `/mfa` and `/api/passkeys/signin/verify` read the failure count (`overLimit`) before checking the code, and counted the failure (`limited`) only after the check.
+- Requests spaced just past the read's latency each saw a stale count. A burst of guesses all passed the check before the sixth failure was visible, so each 5-minute window allowed N guesses instead of 6.
+- **RED:** 20 concurrent wrong codes. With the old check-then-count logic (applied as a mutation of the new function), more than 6 reached verification; with the store stalled, more than 3.
+
+**WHAT:**
+- `src/lib/server/ratelimit.ts` `guardedAttempt()`:
+  - the try is **reserved** first, counted atomically and shared when the store answers;
+  - over the limit → refused without running the check;
+  - a success refunds its reservation, so an honest sign-in still never uses the budget;
+  - a refused attempt and an error are refunded too, so only checked failures count.
+- A refund reaches the shared store only if the reservation did, and never takes a count below zero. If a refund can't reach the store, an honest man loses one try in that window, never the reverse.
+- Both routes use it. The read-only `overLimit` stays on the passkey options step, which checks nothing.
+
+**CHECKED:**
+- `shared-limits` 21/21: a 20-code burst lets at most 6 through to verification; with the store stalled, at most 3 (half, counting alone); ten honest successes and then six wrong codes are all checked, and the seventh is refused.
+- `mfa`, `passkeys`, `mfa-limit` pass.
+- **Mutation:** the old check-then-count logic → both burst tests fail.
+- Tier-1 + unit 214/214; audits all PASS.
+- Chromium e2e 178/179. The one failure was `interaction-latency` ("I'm not safe" tap to numbers): 240 ms against 200 at 4× CPU slowdown. L105 changes no client code. Re-run alone: 10/10 over five repeats, worst 64 ms.
+
+**NOTED (not hidden):** this is the second time that test has gone over budget late in a full 179-test run on this 8 GB laptop (L103: 248 ms with other tests running; L105: 240 ms with nothing else running). It passes alone every time. The budget is not loosened. CI's dedicated runner and a real phone are the measurements that count; investigating why a long run slows it is its own item.
+
+GUARD: `tests/tier1/shared-limits.test.ts`

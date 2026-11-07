@@ -120,12 +120,16 @@ const UPSERT = `INSERT INTO operational.rate_buckets (key_hash, n, reset_at) VAL
        n = CASE WHEN operational.rate_buckets.reset_at < now() THEN $3 ELSE operational.rate_buckets.n + $3 END,
        reset_at = CASE WHEN operational.rate_buckets.reset_at < now() THEN now() + make_interval(secs => $2) ELSE operational.rate_buckets.reset_at END
      RETURNING n`;
+/** L105: a refund lowers the count, never below zero, and never opens a new window */
+const REFUND = `UPDATE operational.rate_buckets SET n = greatest(n - $2, 0) WHERE key_hash = $1 AND reset_at >= now()`;
 function flushPending(flight: string) {
   const d = pendingDelta.get(flight);
   if (!d) return;
   pendingDelta.delete(flight);
   const p = limiterPool(d.lane);
-  if (p) p.query(UPSERT, [d.hash, d.windowSecs, d.delta]).catch(() => { /* counted locally already; the monitor sees fall-backs */ });
+  if (!p || d.delta === 0) return;
+  const q = d.delta > 0 ? p.query(UPSERT, [d.hash, d.windowSecs, d.delta]) : p.query(REFUND, [d.hash, -d.delta]);
+  q.catch(() => { /* counted locally already; the monitor sees fall-backs */ });
 }
 /**
  * Ask the shared store. A key with a query already in flight JOINS it (no second query — L102/L104). A pool already
@@ -151,22 +155,24 @@ async function shared(lane: Lane, key: string, run: (p: pg.Pool) => Promise<numb
 }
 
 /** Count one more for `key` in the window; returns the count and whether the shared store answered. */
-async function countDetailed(key: string, windowMs: number, budgetMs: number, lane: Lane, overAbove?: number): Promise<{ n: number; shared: boolean }> {
+async function countDetailed(key: string, windowMs: number, budgetMs: number, lane: Lane, overAbove?: number): Promise<{ n: number; shared: boolean; queued: boolean }> {
   const local1 = localCount(key, windowMs, true); // always kept, so a fall-back mid-window still has history
-  if (!limiterPool(lane)) return { n: local1, shared: false };
-  if (overAbove !== undefined && local1 > overAbove) return { n: local1, shared: false }; // L102: already over here
+  if (!limiterPool(lane)) return { n: local1, shared: false, queued: false };
+  if (overAbove !== undefined && local1 > overAbove) return { n: local1, shared: false, queued: false }; // L102: already over here
   const flight = lane + '|' + key;
   let mine = 0;
   if (inflight.has(flight)) {
     // L104: this attempt joins the in-flight query and reaches the shared bucket as a delta when that query settles
     const d = pendingDelta.get(flight) ?? { delta: 0, hash: keyHash(key), windowSecs: windowMs / 1000, lane };
-    d.delta++; pendingDelta.set(flight, d);
+    d.delta++; d.windowSecs ||= windowMs / 1000; pendingDelta.set(flight, d);
     mine = d.delta; // the in-flight answer plus the attempts queued behind it, this one included
   }
   const a = await shared(lane, key, (p) => p.query(UPSERT, [keyHash(key), windowMs / 1000, 1]).then((r) => r.rows[0].n as number), budgetMs);
-  if (a.kind === 'shared' || a.kind === 'joined') return { n: Math.max(a.n + mine, local1), shared: true };
+  // queued: an increment for this attempt was sent, or will be as a delta — so a refund must reach the store too
+  const queued = mine > 0 || a.kind !== 'busy';
+  if (a.kind === 'shared' || a.kind === 'joined') return { n: Math.max(a.n + mine, local1), shared: true, queued };
   recordFailOpen('limiter_local_fallback');
-  return { n: local1, shared: false };
+  return { n: local1, shared: false, queued };
 }
 
 /** Count one more for `key` and return the count. Lane 'flood' is the help path's own pool (L98). */
@@ -190,6 +196,35 @@ export async function purgeRateBuckets(): Promise<number> {
 export async function limited(key: string, max: number, windowMs: number): Promise<boolean> {
   const c = await countDetailed(key, windowMs, LIMIT_BUDGET_MS, laneFor(key), max * multiplier());
   return c.n > effectiveMax(key, max, c.shared);
+}
+
+/**
+ * L105 (from the independent review): a failure-only limit checked BEFORE verification but counted AFTER it let a fast
+ * burst of guesses all pass the check before the 6th failure was visible. Now the attempt is RESERVED first (counted
+ * atomically, shared when the store answers); over the limit → refused without running the check; a success refunds
+ * its reservation, so an honest sign-in still never uses the budget. A refused attempt is refunded too: only checked
+ * failures count. If a refund cannot reach the store, an honest man loses one try in that window — never the reverse.
+ */
+export async function guardedAttempt<T extends { ok: boolean }>(key: string, max: number, windowMs: number, attempt: () => Promise<T>): Promise<{ limited: true } | { limited: false; result: T }> {
+  const c = await countDetailed(key, windowMs, LIMIT_BUDGET_MS, laneFor(key), max * multiplier());
+  if (c.n > effectiveMax(key, max, c.shared)) { refund(key, c.queued); return { limited: true }; }
+  let result: T;
+  try { result = await attempt(); } catch (e) { refund(key, c.queued); throw e; } // an error is not a failed guess
+  if (result.ok) refund(key, c.queued);
+  return { limited: false, result };
+}
+
+/** Give back one counted attempt for `key` (L105): local at once; shared now, or after the key's in-flight query. */
+function refund(key: string, sharedToo: boolean): void {
+  const b = local.get(key);
+  if (b && b.n > 0) b.n--;
+  if (!sharedToo) return; // the reservation never reached the shared store (short-circuit, or a backed-up pool)
+  const lane = laneFor(key);
+  if (!limiterPool(lane)) return;
+  const flight = lane + '|' + key;
+  const d = pendingDelta.get(flight) ?? { delta: 0, hash: keyHash(key), windowSecs: 0, lane };
+  d.delta--; pendingDelta.set(flight, d);
+  if (!inflight.has(flight)) flushPending(flight);
 }
 
 /** L95: the test-only scale on every auth/write limit (env RATE_LIMIT_MULTIPLIER; production refuses it). Default 1. */

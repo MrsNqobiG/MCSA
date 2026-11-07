@@ -328,3 +328,48 @@ describe('every counted attempt reaches the shared bucket (L104, from the L102 s
     }
   });
 });
+
+describe('sign-in codes: reserve before verifying (L105, from the independent review)', () => {
+  beforeAll(() => { vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
+  const slowWrong = (counter: { n: number }) => async () => { counter.n++; await new Promise((r) => setTimeout(r, 60)); return { ok: false as const }; };
+
+  it('a burst of 20 wrong codes at once: at most 6 ever reach verification', async () => {
+    vi.resetModules();
+    const m = await import('../../src/lib/server/ratelimit');
+    const key = 'mfa:' + randomBytes(4).toString('hex');
+    const reached = { n: 0 };
+    const out = await Promise.all(Array.from({ length: 20 }, () => m.guardedAttempt(key, 6, 5 * 60_000, slowWrong(reached))));
+    expect(reached.n).toBeLessThanOrEqual(6);
+    expect(out.filter((o) => o.limited).length).toBeGreaterThanOrEqual(14);
+  });
+
+  it('the same burst with the shared store stalled: still at most 6 (half, while this process counts alone: 3)', async () => {
+    const stall = net.createServer(() => {});
+    await new Promise<void>((r) => stall.listen(0, '127.0.0.1', () => r()));
+    const real = process.env.PG_URL_OPERATIONAL;
+    process.env.PG_URL_OPERATIONAL = `postgres://x:y@127.0.0.1:${(stall.address() as net.AddressInfo).port}/stall`;
+    try {
+      vi.resetModules();
+      const m = await import('../../src/lib/server/ratelimit');
+      const key = 'mfa:' + randomBytes(4).toString('hex');
+      const reached = { n: 0 };
+      await Promise.all(Array.from({ length: 20 }, () => m.guardedAttempt(key, 6, 5 * 60_000, slowWrong(reached))));
+      expect(reached.n).toBeLessThanOrEqual(3);
+    } finally {
+      process.env.PG_URL_OPERATIONAL = real;
+      stall.close();
+    }
+  });
+
+  it('honest sign-ins never use the budget: ten successes, then six wrong codes still all get checked', async () => {
+    vi.resetModules();
+    const m = await import('../../src/lib/server/ratelimit');
+    const key = 'mfa:' + randomBytes(4).toString('hex');
+    for (let i = 0; i < 10; i++) expect((await m.guardedAttempt(key, 6, 5 * 60_000, async () => ({ ok: true as const }))).limited).toBe(false);
+    const reached = { n: 0 };
+    for (let i = 0; i < 6; i++) await m.guardedAttempt(key, 6, 5 * 60_000, slowWrong(reached));
+    expect(reached.n).toBe(6);
+    expect((await m.guardedAttempt(key, 6, 5 * 60_000, slowWrong(reached))).limited).toBe(true); // the 7th
+    expect(reached.n).toBe(6);
+  });
+});

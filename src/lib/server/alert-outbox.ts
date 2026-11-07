@@ -29,6 +29,8 @@ import { runOnce } from './run-once';
  */
 type Step = 'push' | 'sms' | 'escalate' | 'backup';
 type Alert = { id: number; ticketId: string; recipient: string; step: Step };
+// L108: each waiting episode is an alert round — the raise is round 0, every lease return starts the next; a round's
+// clock (sms / escalate timing) and the look-back window start when the round began, not when the ticket was raised
 type Channel = 'push' | 'sms';
 export type Delivery = { recipient: string; channel: Channel; ticketIds: string[]; text: string };
 const channelOf = (s: Step): Channel => (s === 'sms' ? 'sms' : 'push');
@@ -80,22 +82,25 @@ export async function outboxTick(now: Date = new Date()): Promise<{ planned: num
 
   const run = await runOnce('clinical', 'alert-outbox', async (cl) => {
     const tickets = (await cl.query(
-      `SELECT id, status, extract(epoch FROM ($1::timestamptz - created_at))::int AS age FROM clinical.crisis_tickets
-        WHERE severity_tier = 1 AND status IN ('broadcast', 'fallback') AND created_at > $1::timestamptz - make_interval(hours => $2)`,
-      [now, cfg.lookbackHours])).rows as { id: string; status: string; age: number }[];
+      `SELECT id, status, alert_round AS round,
+              extract(epoch FROM ($1::timestamptz - COALESCE(round_started_at, created_at)))::int AS age
+         FROM clinical.crisis_tickets
+        WHERE severity_tier = 1 AND status IN ('broadcast', 'fallback')
+          AND COALESCE(round_started_at, created_at) > $1::timestamptz - make_interval(hours => $2)`,
+      [now, cfg.lookbackHours])).rows as { id: string; status: string; round: number; age: number }[];
     let planned = 0;
-    const add = async (ticketId: string, recipients: string[], step: Step) => {
+    const add = async (ticketId: string, round: number, recipients: string[], step: Step) => {
       if (!recipients.length) return;
       const r = await cl.query(
-        `INSERT INTO clinical.alert_outbox (ticket_id, recipient, step) SELECT $1, unnest($2::uuid[]), $3 ON CONFLICT DO NOTHING`,
-        [ticketId, recipients, step]);
+        `INSERT INTO clinical.alert_outbox (ticket_id, round, recipient, step) SELECT $1, $2, unnest($3::uuid[]), $4 ON CONFLICT DO NOTHING`,
+        [ticketId, round, recipients, step]);
       planned += r.rowCount ?? 0;
     };
     for (const t of tickets) {
-      await add(t.id, primaries, 'push');
-      if (t.age >= cfg.smsAfterSeconds) await add(t.id, primaries, 'sms');
-      if (t.age >= cfg.escalateAfterSeconds) await add(t.id, escalation, 'escalate');
-      if (t.status === 'fallback') await add(t.id, backups, 'backup');
+      await add(t.id, t.round, primaries, 'push');
+      if (t.age >= cfg.smsAfterSeconds) await add(t.id, t.round, primaries, 'sms');
+      if (t.age >= cfg.escalateAfterSeconds) await add(t.id, t.round, escalation, 'escalate');
+      if (t.status === 'fallback') await add(t.id, t.round, backups, 'backup');
     }
     const cancelled = (await cl.query(
       `UPDATE clinical.alert_outbox o SET status = 'cancelled' FROM clinical.crisis_tickets t

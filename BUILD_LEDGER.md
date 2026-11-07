@@ -2175,3 +2175,22 @@ GUARD: `tests/tier1/shared-limits.test.ts`
 
 GUARD: `tests/tier1/shared-limits.test.ts`
 
+
+## L108 · DEFECT (from the independent review of the outbox): a ticket returned by a lapsed claim alerted nobody — 7 Nov 2026
+
+**FOUND:** the independent review rated this HIGH, confirmed by its refuter.
+- When an expert claims a Tier-1 ticket and records no contact, the claim lease lapses and the sweep returns the ticket (status fallback, ST5). It is waiting for a person again.
+- But the outbox's unique key (ticket, recipient, step) was already used up by the first round's alerts. So the returned ticket alerted **nobody**, not the primaries and not the backup, and the SMS/escalation clock was measured from the original raise.
+- **RED:** with the new schema but the old code, the test fails: no round-1 push, no backup.
+
+**WHAT:**
+- `db/migrations/0028_alert_rounds.sql`: `crisis_tickets.alert_round`, `round_started_at`; `alert_outbox.round`; the unique key is now (ticket, round, recipient, step). The rollback is in the file.
+- `triage.ts`: the lease-return sweep starts the next round.
+- `alert-outbox.ts`: plans against the ticket's current round. Its SMS/escalation clock **and** the look-back window start when the round began, so a ticket returned after 24 h is no longer outside the window (the review's low finding #8).
+
+**CHECKED:**
+- `alert-outbox` 14/14, including the new test: a lapsed claim on a 26-hour-old ticket → round 1 pushes to every primary and the backup, sends no SMS straight away (the clock starts at the return), and sends SMS after the window.
+- Neighbours 34/34: claim-lease, crisis-spine, the ticket model, run-once, sweep-backlog.
+- **Mutation:** the round clock measured from the raise → the new test fails.
+
+GUARD: `tests/tier1/alert-outbox.test.ts`

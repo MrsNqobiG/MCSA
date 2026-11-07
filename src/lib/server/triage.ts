@@ -219,7 +219,8 @@ async function sweepOnce(clinical: pg.PoolClient): Promise<{ rows: { id: string 
         FOR UPDATE SKIP LOCKED
      ), back AS (
        UPDATE clinical.crisis_tickets t
-          SET status = 'fallback', claimed_by = NULL, claimed_at = NULL, lease_until = NULL, timeout_at = now()
+          SET status = 'fallback', claimed_by = NULL, claimed_at = NULL, lease_until = NULL, timeout_at = now(),
+              alert_round = t.alert_round + 1, round_started_at = now() -- L108: a new alert round begins
          FROM due WHERE t.id = due.id
        RETURNING t.id, due.claimed_by
      ), ev AS (

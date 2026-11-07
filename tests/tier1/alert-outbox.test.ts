@@ -181,6 +181,26 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     expect(backup.map((x) => x.step)).toEqual(['backup']);
   });
 
+  it('a claim that lapses with no contact returns the ticket: a NEW round alerts the primaries again, and the backup (L108)', async () => {
+    const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    await outbox.outboxTick(new Date()); // round 0: push to every primary
+    expect(await triage.claimTicket(ticketId, roster.primaries[0])).toBe(true);
+    // the expert never records contact: his lease lapses, and the sweep returns the ticket
+    await cl.query(`UPDATE clinical.crisis_tickets SET lease_until = now() - interval '1 second', claimed_at = now() - interval '1 hour', created_at = now() - interval '26 hours' WHERE id = $1`, [ticketId]);
+    await triage.sweepTimeouts();
+    expect((await cl.query(`SELECT status FROM clinical.crisis_tickets WHERE id = $1`, [ticketId])).rows[0].status).toBe('fallback');
+    outbox._resetFakeSent();
+    await outbox.outboxTick(new Date());
+    const r = (await cl.query(`SELECT recipient, step, round, status FROM clinical.alert_outbox WHERE ticket_id = $1 AND round = 1`, [ticketId])).rows;
+    expect(r.filter((x) => x.step === 'push').map((x) => x.recipient).sort()).toEqual([...roster.primaries].sort());
+    expect(r.filter((x) => x.step === 'backup').map((x) => x.recipient)).toEqual([roster.backup]);
+    expect(r.some((x) => x.step === 'sms')).toBe(false); // the new round's clock starts at the return, not at the 26 h old raise
+    expect(outbox._fakeSent().some((s) => s.ticketIds.includes(ticketId))).toBe(true);
+    await outbox.outboxTick(later(cfg.smsAfterSeconds + 1));
+    const sms = (await cl.query(`SELECT recipient FROM clinical.alert_outbox WHERE ticket_id = $1 AND round = 1 AND step = 'sms'`, [ticketId])).rows;
+    expect(sms).toHaveLength(roster.primaries.length);
+  });
+
   it('the alert text names no man, no ticket and no reason', async () => {
     const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
     outbox._resetFakeSent();

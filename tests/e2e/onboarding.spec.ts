@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { NUMBERS } from './lines';
 
 /**
  * Onboarding, end to end through the converted mock-up's own controls, against the real
@@ -45,7 +46,7 @@ test('a man can join: consent is recorded as chosen, codes shown once, avatar sa
 
   // asking for help mid-way must NOT discard the codes
   await page.locator('.help-badge').click();
-  await expect(page.locator('a[href="tel:0800567567"]').first()).toBeVisible();
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
   await page.locator('[data-action="back"]').first().click();
   await expect(codes).toHaveCount(5);
 

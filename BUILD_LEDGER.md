@@ -1569,3 +1569,36 @@ GUARD: `tests/e2e/offline-cold-open.spec.ts`
 
 **OPEN:** the operator's Phase 0 decisions (Amendment 02 §4); the GitHub budget stop before the first push.
 
+## L90 · Guards before the restyle, and no typed numbers in tests — 7 Nov 2026
+
+**WHY:**
+- Amendment 02 Phase 1 item 1 and START 2b: guard the help card before any restyle.
+- Pre-mortem C10 and Trust S-151: a stale card must never stay on a phone.
+- CLAUDE.md §2: "you never type a helpline number".
+
+**FOUND:**
+- The new `scripts/audit/no-typed-numbers.mjs` failed on first run: 22 typed phone numbers in 9 test files (the specs had copied the card's numbers as literals). The generated files and the extractor's drift guard are the only allowed exceptions, each listed with a reason.
+- The audit also showed that CLAUDE.md §2 itself carries one number's digits. The 31 Oct decision (A1-32) removes them; that change is in the Phase 0 diff, waiting.
+
+**WHAT:**
+- `tests/e2e/lines.ts`: reads the lines from `docs/extracted/crisis-lines.json` and the label override, so specs import `NUMBERS`, `TELS`, `TEXT_LINE` and `RELABELLED_LINE` instead of typing them.
+- Patched to read from it: `crisis-path`, `crisis-label`, `crisis-ticket`, `help-first`, `scan-steps`, `offline-cold-open`, `onboarding`. `sw-fallback`'s comment no longer spells a number.
+- `tests/e2e/help-guard.spec.ts`:
+  - a stale card planted in the worker's help cache is replaced on the next visit with signal;
+  - the card stays plain (no script, stylesheet link, web font, image or outside address other than the text line);
+  - JS off, every tel: line is a link.
+- `config/crisis-card.pin.json` + `tests/unit/crisis-card-pin.test.ts`: the card's exact bytes are pinned (sha256 `6f8db4ce…a58b12`), and the static copy must stay byte-identical. A token or palette change can no longer alter the card unseen (plan G10).
+- `no-typed-numbers` is the 22nd audit in `run-all.mjs`.
+
+**CHECKED:**
+- `no-typed-numbers` FAIL (22) → PASS (290 files, 3 reviewed exceptions);
+- `help-guard` 3/3 on the old code (they are guards, so they should pass);
+- the pin test 3/3;
+- Chromium e2e 172/172 after the refactor.
+
+**NOT TESTED HERE:** the "checked on" wording. Every proposed wording was refuted (Master Plan #13); it is its own unit.
+
+GUARD: `scripts/audit/no-typed-numbers.mjs`
+GUARD: `tests/unit/crisis-card-pin.test.ts`
+GUARD: `tests/e2e/help-guard.spec.ts`
+

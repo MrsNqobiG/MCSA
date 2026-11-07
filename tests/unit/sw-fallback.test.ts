@@ -31,7 +31,7 @@ describe('service-worker last-resort text (G4)', () => {
 
   it('GUARD: the service worker source contains no phone-number-like digits', () => {
     const src = fs.readFileSync(path.join(ROOT, 'src', 'service-worker.ts'), 'utf8');
-    // a run of 5+ digits, or digit groups separated by spaces like "0800 567 567"
+    // a run of 5+ digits, or digit groups separated by spaces like a spaced landline number
     expect(src).not.toMatch(/\b\d{5,}\b|\b\d{3,4}(?: \d{3}){2}\b/);
   });
 });

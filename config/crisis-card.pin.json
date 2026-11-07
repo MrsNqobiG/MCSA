@@ -1,0 +1,7 @@
+{
+  "_note": "L90 (pre-mortem A2, plan guardrail G10): the crisis card's exact bytes are pinned, so no token, palette, font or copy change can alter the card without a deliberate, reviewed step. If tests/unit/crisis-card-pin.test.ts fails, the card changed: review the diff of src/lib/generated/crisis-card.html, and only then update sha256 here with a ledger entry naming the reason. Any change to the card is its own reviewed unit (Master Plan §5).",
+  "file": "src/lib/generated/crisis-card.html",
+  "sha256": "6f8db4cefafbb9f02652bb28efc82bd09b037a4eeca8094e0623f30715a58b12",
+  "pinnedIn": "L90",
+  "reason": "baseline at b467b27 (7 Nov 2026), before any v2 change"
+}

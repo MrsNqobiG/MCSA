@@ -1,4 +1,5 @@
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
+import { NUMBERS } from './lines';
 
 /**
  * Offline cold open (operator, 17 Oct 2026: "the app should be fully operational offline").
@@ -88,7 +89,7 @@ test('cold open with no signal: /help still answers first, with the numbers', as
     expect(browserName).toBe('webkit');
     return;
   }
-  await expect(page.locator('a[href="tel:0800567567"]')).toBeVisible();
+  await expect(page.locator(NUMBERS)).toBeVisible();
 });
 
 test('cold open with no signal: a page he opened with signal reopens on the SAME screen', async ({ context, browserName }) => {
@@ -116,5 +117,5 @@ test('cold open with no signal: from the app, the numbers are still one tap away
   await expect(page.locator('[data-screen-label]').first()).toBeVisible();
   const help = page.locator('[data-action="goHelp"], [data-action="goCrisis"]').first();
   await help.click();
-  await expect(page.locator('a[href="tel:0800567567"]').first()).toBeVisible();
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
 });

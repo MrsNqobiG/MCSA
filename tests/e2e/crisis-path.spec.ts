@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { BASE } from './base';
+import { TELS, TEXT_LINE, NUMBERS } from './lines';
 
 /**
  * crisis-path audit (CLAUDE.md §6). The UI is the converted mock-up, so this walks the
@@ -8,7 +9,7 @@ import { BASE } from './base';
  * of the mock-up's screens, the numbers must be on screen within 3 taps. Plus the card
  * guarantees: ≤50 KB, zero <script>, JS-off, offline from the service-worker cache.
  */
-const EXPECTED_TELS = ['tel:0800567567', 'tel:0800456789', 'tel:0861322322', 'tel:10111', 'tel:10177'];
+const EXPECTED_TELS = TELS; // read from docs/extracted/crisis-lines.json, never typed (L90)
 
 const MOCKUP_SCREENS = [
   'landing', 'role', 'popia', 'consent', 'avatar', 'home', 'composer', 'crisis', 'help', 'room', 'rooms',
@@ -18,7 +19,7 @@ const MOCKUP_SCREENS = [
 ];
 const NATIVE_PAGES = ['/signin', '/expert'];
 
-const numbersVisible = (page: Page) => page.locator('a[href="tel:0800567567"]').first().isVisible();
+const numbersVisible = (page: Page) => page.locator(NUMBERS).first().isVisible();
 
 /** One tap toward help using only controls the design provides. Returns what was tapped. */
 async function tapTowardHelp(page: Page): Promise<string | null> {
@@ -47,14 +48,14 @@ test('the crisis card: ≤50 KB, zero scripts, all six links present', async ({ 
   expect((await res!.body()).byteLength).toBeLessThanOrEqual(50 * 1024);
   expect(await page.locator('script').count()).toBe(0);
   for (const tel of EXPECTED_TELS) await expect(page.locator(`a[href="${tel}"]`)).toBeVisible();
-  await expect(page.locator('a[href="https://wa.me/27768822775"]')).toBeVisible();
+  await expect(page.locator(`a[href="${TEXT_LINE}"]`)).toBeVisible();
 });
 
 test('crisis card renders with JavaScript disabled', async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const page = await ctx.newPage();
   await page.goto(BASE + '/help');
-  await expect(page.locator('a[href="tel:0800567567"]')).toBeVisible();
+  await expect(page.locator(NUMBERS)).toBeVisible();
   await ctx.close();
 });
 
@@ -63,7 +64,7 @@ test('JS disabled: the app itself still offers a working route to the numbers', 
   const page = await ctx.newPage();
   await page.goto(BASE + '/');
   await page.locator('noscript a[href="/help"], a.nojs-help').first().click();
-  await expect(page.locator('a[href="tel:0800567567"]')).toBeVisible();
+  await expect(page.locator(NUMBERS)).toBeVisible();
   await ctx.close();
 });
 
@@ -85,7 +86,7 @@ for (const url of NATIVE_PAGES) {
   test(`numbers within 3 taps from native page ${url}`, async ({ page }) => {
     await page.goto(url);
     await page.locator('a[href="/help"]').first().click();
-    await expect(page.locator('a[href="tel:0800567567"]')).toBeVisible();
+    await expect(page.locator(NUMBERS)).toBeVisible();
   });
 }
 
@@ -126,7 +127,7 @@ test('offline: card served from service-worker cache', async ({ page, context, b
       loaded = await page.evaluate(() => !(window as unknown as { __old?: boolean }).__old && location.search === '?offline=1').catch(() => false);
     }
     if (loaded) {
-      await expect(page.locator('a[href="tel:0800567567"]')).toBeVisible();
+      await expect(page.locator(NUMBERS)).toBeVisible();
       return;
     }
     // Probed 1 Oct: in Playwright's WebKit NO navigation completes while the tool blocks the network (offline

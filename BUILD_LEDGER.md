@@ -2032,3 +2032,25 @@ GUARD: `tests/tier1/alert-outbox.test.ts`
 - **Regression:** Tier-1 + unit 203/203; audits all PASS; Chromium e2e 179/179.
 
 GUARD: `tests/tier1/shared-limits.test.ts`
+
+## L103 · DEFECT (from the L101 security review): a help-request flood could flood the experts' phones, and the roster trusted the on-call table alone — 7 Nov 2026
+
+**FOUND:** an automated review of the L101 commit; each point with a RED test (7 of 13 failing first).
+1. **Unchecked roster:** the roster read `operational.on_call` alone. An on-call row for a pending expert, a member, or an account being deleted would have been alerted. The claim path checks "verified expert"; the outbox did not.
+2. **Amplification:** help requests are accepted from anyone and never refused, so N anonymous requests meant N alerts per expert per step. Delivery was oldest-first with a limit of 500, so an old backlog could starve a new request.
+3. **No debounce:** every request started a fresh tick.
+
+**WHAT:** `src/lib/server/alert-outbox.ts`.
+- The roster joins accounts: verified expert, not being deleted.
+- Delivery is **coalesced**: at most one message per person per channel per tick, covering every alert waiting for them ("12 people are waiting for a person"). The new `alertTextMany` in `config/alerting.v0.json` is COPY-UNREVIEWED. Newest first within a bounded batch.
+- `requestTick()` starts at most one immediate tick per 2 s; the help route uses it.
+
+**CHECKED:**
+- `alert-outbox` 13/13: the roster excludes the pending, member and deleting accounts; 12 requests make one message per expert covering all 12; after a 30-alert backlog, the new request is in every expert's message that tick; 50 tick requests start at most one; plus the L101 tests (adapted to coalesced deliveries).
+- **Mutations:** the roster check removed → its test fails; coalescing removed → the flood test fails.
+- Tier-1 + unit 207/207.
+- Chromium e2e 178/179 in the regression. The one failure was `interaction-latency` (the "I'm not safe" tap at 248 ms against 200). **Cause: I ran database tests at the same time** on this 8 GB laptop. The project memory already says never to run two suites at once. Re-run alone: 72 ms and 56 ms, 6/6 over three repeats. The product is unchanged.
+
+**RESIDUAL, stated:** network sends still run inside the locked delivery transaction. With a real sender's latency, ticks get longer; other servers skip, never double. Moving sends out of the transaction (claim, commit, send, mark) is for when a real sender exists (§12.3).
+
+GUARD: `tests/tier1/alert-outbox.test.ts`

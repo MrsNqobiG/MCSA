@@ -7,5 +7,6 @@
   "escalationRoleStatus": "OPEN: the clinical lead and the operator are not named in the system yet (Amendment 02 Phase 0, decision 8). Until they are, escalation goes to active admin accounts.",
   "lookbackHours": 24,
   "alertText": "MCSA: someone is waiting for a person. Open the expert view.",
-  "alertTextStatus": "COPY-UNREVIEWED — fixed and content-free: no name, no ticket, no reason, safe on a lock screen (WP-6)."
+  "alertTextStatus": "COPY-UNREVIEWED — fixed and content-free: no name, no ticket, no reason, safe on a lock screen (WP-6).",
+  "alertTextMany": "MCSA: {n} people are waiting for a person. Open the expert view."
 }

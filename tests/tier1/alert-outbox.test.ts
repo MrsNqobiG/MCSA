@@ -69,7 +69,7 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     await Promise.all([outbox.outboxTick(new Date()), outbox.outboxTick(new Date()), outbox.outboxTick(new Date())]);
     const r = await rows(ticketId);
     expect(r.filter((x) => x.step === 'push')).toHaveLength(roster.primaries.length);
-    const sent = outbox._fakeSent().filter((s) => s.ticketId === ticketId);
+    const sent = outbox._fakeSent().filter((s) => s.ticketIds.includes(ticketId));
     expect(sent).toHaveLength(roster.primaries.length);
     expect(new Set(sent.map((s) => s.recipient)).size).toBe(roster.primaries.length);
   });
@@ -84,9 +84,60 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     try {
       await Promise.all([outbox.outboxTick(new Date()), outbox.outboxTick(new Date()), outbox.outboxTick(new Date())]);
     } finally { delete process.env.ALERT_FAKE_DELAY_MS; }
-    const sent = outbox._fakeSent().filter((s) => s.ticketId === ticketId);
+    const sent = outbox._fakeSent().filter((s) => s.ticketIds.includes(ticketId));
     expect(sent).toHaveLength(roster.primaries.length); // a pure delivery race: never doubled
     expect((await rows(ticketId)).every((x) => x.status === 'sent')).toBe(true);
+  });
+
+
+  it('only verified, active experts are alerted — not a pending expert, a member, or an account being deleted (L103)', async () => {
+    const mk = async (role: string, status: string, deleting: boolean) => {
+      const id = (await owner.query(`INSERT INTO operational.accounts (handle, role, expert_status, pass_hash, deletion_requested_at) VALUES ($1, $2, $3, 'x', $4) RETURNING id`, ['obx_' + randomBytes(5).toString('hex'), role, status, deleting ? new Date() : null])).rows[0].id as string;
+      await owner.query(`INSERT INTO operational.on_call (account_id, is_backup, active) VALUES ($1, false, true)`, [id]);
+      return id;
+    };
+    const bad = [await mk('expert', 'pending', false), await mk('member', 'none', false), await mk('expert', 'verified', true)];
+    try {
+      const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+      await outbox.outboxTick(new Date());
+      const recipients = (await rows(ticketId)).map((x) => x.recipient);
+      for (const b of bad) expect(recipients).not.toContain(b);
+      expect(recipients.sort()).toEqual([...roster.primaries].sort());
+    } finally {
+      for (const b of bad) await owner.query(`DELETE FROM operational.on_call WHERE account_id = $1`, [b]);
+    }
+  });
+
+  it('a flood of help requests is ONE message per expert per tick, saying how many — never one per request (L103)', async () => {
+    outbox._resetFakeSent();
+    const ids: string[] = [];
+    for (let i = 0; i < 12; i++) ids.push((await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' })).ticketId);
+    await outbox.outboxTick(new Date());
+    const sent = outbox._fakeSent();
+    for (const p of roster.primaries) {
+      const mine = sent.filter((s) => s.recipient === p);
+      expect(mine).toHaveLength(1); // one message, not twelve
+      for (const id of ids) expect(mine[0].ticketIds).toContain(id); // …covering every request
+      expect(mine[0].text).toMatch(/12 people/);
+    }
+    for (const id of ids) expect((await rows(id)).filter((x) => x.step === 'push').every((x) => x.status === 'sent')).toBe(true);
+  });
+
+  it('an old backlog never starves a new request: the newest is in the same tick message (L103)', async () => {
+    process.env.ALERT_SENDER = 'none';
+    try { for (let i = 0; i < 30; i++) await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' }); await outbox.outboxTick(new Date()); }
+    finally { process.env.ALERT_SENDER = 'fake'; }
+    const fresh = (await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' })).ticketId;
+    outbox._resetFakeSent();
+    await outbox.outboxTick(new Date());
+    for (const p of roster.primaries) expect(outbox._fakeSent().some((s) => s.recipient === p && s.ticketIds.includes(fresh))).toBe(true);
+  });
+
+  it('the immediate tick on a new request is debounced: a burst starts at most one (L103)', async () => {
+    const before = outbox._ticksStarted();
+    for (let i = 0; i < 50; i++) outbox.requestTick();
+    await new Promise((r) => setTimeout(r, 300));
+    expect(outbox._ticksStarted() - before).toBeLessThanOrEqual(1);
   });
 
   it('not Tier 1: no alert (the human queue handles it)', async () => {
@@ -134,7 +185,7 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
     outbox._resetFakeSent();
     await outbox.outboxTick(new Date());
-    const texts = outbox._fakeSent().filter((s) => s.ticketId === ticketId).map((s) => s.text);
+    const texts = outbox._fakeSent().filter((s) => s.ticketIds.includes(ticketId)).map((s) => s.text);
     expect(texts.length).toBeGreaterThan(0);
     for (const t of texts) {
       expect(t).not.toContain(ticketId);

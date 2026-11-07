@@ -1,0 +1,6 @@
+{
+  "_note": "L97 — how the server turns the booking screen's weekday + time into a real moment (src/lib/server/bookings.ts nextSlot). South Africa keeps one offset all year (UTC+2, no daylight saving). leadMinutes is a build PROPOSAL: a slot closer than this rolls to the next week, so a session never starts before he could get there. Expert availability (which slots a pro actually offers) is not modelled yet (Pro spec P23).",
+  "status": "proposal (leadMinutes)",
+  "utcOffsetMinutes": 120,
+  "leadMinutes": 60
+}

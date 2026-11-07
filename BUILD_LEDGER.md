@@ -1844,3 +1844,40 @@ GUARD: `tests/unit/queued-by.test.ts`
 
 GUARD: `tests/tier1/shared-limits.test.ts`
 GUARD: `tests/tier1/run-once.test.ts`
+
+
+## L97 · Booking times: the server chooses the real moment, and one moment can't be booked twice — 7 Nov 2026 (Step-up item 6)
+
+**WHY:**
+- Operator 29 Oct, the last of the six Step-up items (canonical Finding C8).
+- Pre-mortem B11: "booking times were wrong (time zones, double booking)" → "server time is the authority; a double-booking guard; tests".
+- Before this, a booking was free text ("Thu 18", "10:00"): no real moment and no clash check.
+
+**FOUND (RED first):** `tests/tier1/booking-times.test.ts`, 6 of 7 fail. The one that passed ("a declined booking frees its moment") is true even without a guard.
+
+**WHAT:**
+- `db/migrations/0026_booking_times.sql`: `starts_at timestamptz`, plus partial unique indexes so one expert, and one member, have one active booking per moment. Older rows have NULL and take part in no clash check. The rollback is in the file.
+- `src/lib/server/bookings.ts` `nextSlot()`:
+  - the screen's weekday and time become the next such moment in South African time (UTC+2, no daylight saving; `config/bookings.v0.json`), at least `leadMinutes` ahead (60, a PROPOSAL). The design's sample date number ("18") is ignored;
+  - the phone's clock is never asked;
+  - unreadable input → `bad_slot`, never a guess.
+- `requestBooking` stores `starts_at` and maps the unique violation to `slot_taken`, even for two requests that arrive at once. `myBookings` and `expertBookings` return `startsAt`.
+
+**CHECKED:**
+- `booking-times` 7/7:
+  - the moment computed for fixed "now" values: the same day ahead, already past (next week), inside the lead time (next week), unreadable;
+  - stored as computed;
+  - expert clash, including two at once;
+  - member clash;
+  - declined or cancelled frees the moment;
+  - `bad_slot`.
+- Full regression: Tier-1 + unit 189/189, audits all PASS, Chromium e2e 179/179 on the production build.
+- `bookings` 3/3. **Changed test:** "at most three open requests" used one moment three times, which is now (correctly) a clash; it uses three different times.
+
+**NOT IN THIS LOOP:**
+- The design still shows its sample dates (Mon 15 – Fri 19); showing the real date is a screen change (Phase 5/6).
+- Expert availability (which slots a pro offers, P23), session length and overlap (discrete slots only).
+- F2-24 and F2-25 (the booking screen's "First pro available" and the two optional questions): Phase 6 screens.
+
+GUARD: `tests/tier1/booking-times.test.ts`
+

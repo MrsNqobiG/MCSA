@@ -90,9 +90,12 @@
       "what": "Step-up 6: booking times",
       "source": "AMENDMENT_02 §5 Phase 1",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "done",
+      "evidence": [
+        "tests/tier1/booking-times.test.ts",
+        "db/migrations/0026_booking_times.sql"
+      ],
+      "note": "L97 (leadMinutes = proposal; real dates on screen = Phase 5/6)"
     },
     {
       "id": "A2-P1-04",

@@ -5,7 +5,7 @@ Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
 | Phase | todo | in-progress | done | parked | never/rule |
 |---|---|---|---|---|---|
 | Phase 0 | 4 | 0 | 0 | 0 | 0 |
-| Phase 1 | 31 | 3 | 6 | 0 | 0 |
+| Phase 1 | 30 | 3 | 7 | 0 | 0 |
 | Phase 2 | 17 | 0 | 0 | 0 | 0 |
 | Phase 3 | 35 | 0 | 0 | 0 | 0 |
 | Phase 4 | 18 | 0 | 0 | 0 | 0 |
@@ -39,7 +39,7 @@ Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
 | A2-P1-03c | done | Step-up 3: F-009 A+B offline crisis ticket | AMENDMENT_02 §5 Phase 1 | `tests/e2e/crisis-retry.spec.ts`; `tests/tier1/f009-late-ticket.test.ts`; `src/lib/help-request.js`; L93 (schedule = proposal; status lines + max age = clinician) |
 | A2-P1-03d | done | Step-up 4: shared rate limits and flood protection (never refuse a crisis ticket) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/shared-limits.test.ts`; `tests/e2e/no-limit-on-help.spec.ts`; L95 (flood threshold = proposal) |
 | A2-P1-03e | done | Step-up 5: run-once jobs (advisory xact locks) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/run-once.test.ts`; `src/lib/server/run-once.ts`; L96 |
-| A2-P1-03f | todo | Step-up 6: booking times | AMENDMENT_02 §5 Phase 1 |  |
+| A2-P1-03f | done | Step-up 6: booking times | AMENDMENT_02 §5 Phase 1 | `tests/tier1/booking-times.test.ts`; `db/migrations/0026_booking_times.sql`; L97 (leadMinutes = proposal; real dates on screen = Phase 5/6) |
 | A2-P1-04 | todo | Tier-1 alert outbox (push → SMS → escalation; senders are §12.3 asks); NEVER_SHED /expert + GET /api/me; gameday "database stalls" | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-05 | todo | Help card right after the heaviest-face tap (C31) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-06 | todo | DG2: one tab sends at a time (S-184) | AMENDMENT_02 §5 Phase 1 |  |

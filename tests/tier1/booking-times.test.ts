@@ -1,0 +1,101 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import pg from 'pg';
+import { randomBytes } from 'node:crypto';
+
+/**
+ * L97 — Step-up item 6, booking times (operator 29 Oct, canonical Finding C8; pre-mortem B11: "booking times were wrong
+ * (time zones, double booking)" → "server time is the authority; a double-booking guard; tests"). Written BEFORE the
+ * change. Today a booking is free text ("Thu 18", "10:00"): no real moment, no clash check.
+ *   - the SERVER turns the design's weekday + time into a real moment (South African time, UTC+2, no daylight saving),
+ *     the next one at least the lead time ahead — the phone's clock is never asked;
+ *   - one expert, one moment: a second active request for the same expert and moment is refused ("slot_taken"), even
+ *     when two arrive at once; the same for one member with two experts;
+ *   - a declined or cancelled booking frees its moment.
+ * Real database.
+ */
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_OWNER && process.env.PG_URL_AUDIT);
+if (!HAVE_DB) console.error('TIER-1 booking-times SKIPPED: database not configured.');
+const ALL = [true, true, true] as [boolean, boolean, boolean];
+
+describe.skipIf(!HAVE_DB)('booking times (Tier 1)', () => {
+  let id: typeof import('../../src/lib/server/identity');
+  let auth: typeof import('../../src/lib/server/auth');
+  let bk: typeof import('../../src/lib/server/bookings');
+  let owner: pg.Client;
+  beforeAll(async () => {
+    id = await import('../../src/lib/server/identity');
+    auth = await import('../../src/lib/server/auth');
+    bk = await import('../../src/lib/server/bookings');
+    owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+    await owner.connect();
+    return async () => { await owner.end(); };
+  });
+  async function account(role: 'member' | 'expert') {
+    const h = (role === 'expert' ? 'btx_' : 'btm_') + randomBytes(4).toString('hex');
+    const res = await id.signUp({ handle: h, passphrase: 'correct horse battery', role, acks: ALL, consents: [true, true, false, false] });
+    const s = (await auth.getSession((res as { sessionId: string }).sessionId))!;
+    if (role === 'expert') await owner.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [s.accountId]);
+    return { handle: h, accountId: s.accountId };
+  }
+  const startsAt = async (bookingId: string) => (await owner.query(`SELECT starts_at FROM operational.bookings WHERE id = $1`, [bookingId])).rows[0].starts_at as Date;
+
+  it('the server picks the real moment: the next such weekday and time in South African time', () => {
+    // Wednesday 4 Nov 2026, 09:00 SAST (07:00 UTC)
+    const now = new Date('2026-11-04T07:00:00Z');
+    expect(bk.nextSlot('Thu 18', '10:00', now)?.toISOString()).toBe('2026-11-05T08:00:00.000Z'); // tomorrow 10:00 SAST
+    expect(bk.nextSlot('Wed 17', '10:00', now)?.toISOString()).toBe('2026-11-04T08:00:00.000Z'); // today, an hour ahead
+    expect(bk.nextSlot('Wed 17', '08:00', now)?.toISOString()).toBe('2026-11-11T06:00:00.000Z'); // already past today → next week
+    expect(bk.nextSlot('Mon 15', '18:00', now)?.toISOString()).toBe('2026-11-09T16:00:00.000Z');
+    expect(bk.nextSlot('Someday', '10:00', now)).toBeNull();
+    expect(bk.nextSlot('Thu 18', '25:00', now)).toBeNull();
+    expect(bk.nextSlot('Thu 18', '10:30x', now)).toBeNull();
+  });
+
+  it('a slot inside the lead time rolls to the next week (never a session that starts before he can get there)', () => {
+    const now = new Date('2026-11-04T07:45:00Z'); // 09:45 SAST, 15 minutes before a 10:00 slot
+    expect(bk.nextSlot('Wed 17', '10:00', now)?.toISOString()).toBe('2026-11-11T08:00:00.000Z');
+  });
+
+  it('a booking stores the real moment the server chose', async () => {
+    const m = await account('member'), ex = await account('expert');
+    const now = new Date();
+    const r = await bk.requestBooking(m.accountId, ex.handle, { mode: 'Call', day: 'Thu 18', time: '10:00' });
+    expect(r.ok).toBe(true);
+    const at = await startsAt((r as { id: string }).id);
+    expect(at.getTime()).toBe(bk.nextSlot('Thu 18', '10:00', now)!.getTime());
+  });
+
+  it('one expert, one moment: a second member is told the slot is taken — even when both ask at once', async () => {
+    const a = await account('member'), b = await account('member'), c = await account('member'), ex = await account('expert');
+    const slot = { mode: 'Call' as const, day: 'Fri 19', time: '14:00' };
+    expect((await bk.requestBooking(a.accountId, ex.handle, slot)).ok).toBe(true);
+    expect(await bk.requestBooking(b.accountId, ex.handle, slot)).toEqual({ ok: false, reason: 'slot_taken' });
+    const ex2 = await account('expert');
+    const both = await Promise.all([bk.requestBooking(b.accountId, ex2.handle, slot), bk.requestBooking(c.accountId, ex2.handle, slot)]);
+    expect(both.filter((r) => r.ok)).toHaveLength(1);
+    expect(both.filter((r) => !r.ok && (r as { reason: string }).reason === 'slot_taken')).toHaveLength(1);
+  });
+
+  it('one member cannot hold two sessions at the same moment', async () => {
+    const m = await account('member'), ex1 = await account('expert'), ex2 = await account('expert');
+    const slot = { mode: 'Video' as const, day: 'Tue 16', time: '08:00' };
+    expect((await bk.requestBooking(m.accountId, ex1.handle, slot)).ok).toBe(true);
+    expect(await bk.requestBooking(m.accountId, ex2.handle, slot)).toEqual({ ok: false, reason: 'slot_taken' });
+  });
+
+  it('a declined or cancelled booking frees its moment', async () => {
+    const a = await account('member'), b = await account('member'), ex = await account('expert');
+    const slot = { mode: 'Call' as const, day: 'Mon 15', time: '18:00' };
+    const r = await bk.requestBooking(a.accountId, ex.handle, slot);
+    expect(await bk.decideBooking(ex.accountId, (r as { id: string }).id, 'declined')).toEqual({ ok: true });
+    const r2 = await bk.requestBooking(b.accountId, ex.handle, slot);
+    expect(r2.ok).toBe(true);
+    expect(await bk.cancelBooking(b.accountId, (r2 as { id: string }).id)).toEqual({ ok: true });
+    expect((await bk.requestBooking(a.accountId, ex.handle, slot)).ok).toBe(true);
+  });
+
+  it('a day or time the server cannot read is refused, never guessed', async () => {
+    const m = await account('member'), ex = await account('expert');
+    expect(await bk.requestBooking(m.accountId, ex.handle, { mode: 'Call', day: 'Someday', time: '10:00' })).toEqual({ ok: false, reason: 'bad_slot' });
+  });
+});

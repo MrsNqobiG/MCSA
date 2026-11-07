@@ -14,8 +14,12 @@ import { hasConsent } from '$lib/server/identity';
 const Body = z.object({
   source: z.enum(['composer', 'checkin', 'help', 'dm', 'manual']),
   hint: z.enum(['not_safe', 'other_danger', 'heavy']).optional(),
-  text: z.string().max(5000).optional()
+  text: z.string().max(5000).optional(),
+  // L91 DG1: a one-time uuid from the phone — the same request re-sent is one ticket. A bad or missing ref is never
+  // a refusal: it is simply not used (the help path accepts every request).
+  clientRef: z.string().max(64).optional()
 });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   let parsed;
@@ -39,7 +43,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       raisedBy: identified ? locals.session!.accountId : null,
       source: parsed.data.source,
       hint: parsed.data.hint,
-      text: parsed.data.text
+      text: parsed.data.text,
+      clientRef: parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined
     });
     return json({ ok: true, ticketId: res.ticketId, tier: res.tier, helpUrl: '/help' });
   } catch {

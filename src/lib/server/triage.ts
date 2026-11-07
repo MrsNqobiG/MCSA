@@ -3,6 +3,7 @@ import { getPool } from './db';
 import { encryptField } from './crypto';
 import { auditEvent } from './audit';
 import { log } from './log';
+import type pg from 'pg';
 
 /**
  * The crisis spine (M1). Human-gated by construction: the lexicon PRE-SORTS ONLY —
@@ -26,42 +27,68 @@ export function defaultTier(source: TicketSource, hint?: string): number | null 
   return null; // unassessed → human queue decides
 }
 
-export async function raiseTicket(opts: {
+export type RaiseOpts = {
   raisedBy: string | null;
   source: TicketSource;
   hint?: string;
   text?: string;
   /** extra routing facts for the human, kept in the clinical store's event (never the audit log) — e.g. G1's queuedSeconds */
   meta?: { queuedSeconds?: number };
-}): Promise<{ ticketId: string; tier: number | null; broadcast: boolean }> {
-  const clinical = getPool('clinical');
+  /** L91 DG1: a one-time uuid from the phone; the same ref sent twice is one ticket (absent: never de-duplicated) */
+  clientRef?: string;
+};
+export type Raised = { ticketId: string; tier: number | null; broadcast: boolean; created: boolean };
+type Q = Pick<pg.PoolClient, 'query'>;
+
+/**
+ * L91: the clinical half of raising a ticket, on the caller's connection so it can share a transaction (a check-in and
+ * the ticket it raises commit together, or not at all). With a clientRef, a repeat is a no-op that returns the first
+ * ticket (created: false). The audit writes go to another store, so they run AFTER the caller commits: auditRaised().
+ */
+export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   const tier = defaultTier(opts.source, opts.hint);
   const contentEnc = opts.text ? encryptField(opts.text) : null;
   const isTier1 = tier === 1;
   const timeoutAt = isTier1 ? new Date(Date.now() + triageCfg.tier1TimeoutSeconds * 1000) : null;
+  const ref = opts.clientRef ?? null;
 
-  const { rows } = await clinical.query(
-    `INSERT INTO clinical.crisis_tickets (raised_by, source, severity_tier, content_enc, status, timeout_at)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [opts.raisedBy, opts.source, tier, contentEnc, isTier1 ? 'broadcast' : 'open', timeoutAt]
+  const { rows } = await q.query(
+    `INSERT INTO clinical.crisis_tickets (raised_by, source, severity_tier, content_enc, status, timeout_at, client_ref)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
+    [opts.raisedBy, opts.source, tier, contentEnc, isTier1 ? 'broadcast' : 'open', timeoutAt, ref]
   );
+  if (!rows.length) {
+    // the same request again (a retry, a lost reply, a second tab): answer with the ticket that already exists
+    const first = await q.query(`SELECT id, severity_tier FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref]);
+    return { ticketId: first.rows[0].id, tier: first.rows[0].severity_tier, broadcast: first.rows[0].severity_tier === 1, created: false };
+  }
   const ticketId: string = rows[0].id;
-
-  await clinical.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'created', $2)`, [
+  await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'created', $2)`, [
     ticketId,
     JSON.stringify({ source: opts.source, tier, ...(opts.meta ?? {}) })
   ]);
+  // Tier-1 broadcast: top-priority, all on-call experts, first-to-claim (NODE A7).
+  if (isTier1) await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'broadcast')`, [ticketId]);
+  return { ticketId, tier, broadcast: isTier1, created: true };
+}
+
+/** The audit half, once the clinical write has committed. A repeat writes nothing: one ticket, one audit trail. */
+export async function auditRaised(raisedBy: string | null, r: Raised): Promise<void> {
+  if (!r.created) return;
   // ids only: source + tier would let a reader of the audit log infer health state (e.g. a
   // 'checkin' ticket implies a heavy mood). The routing detail stays in the clinical store.
-  await auditEvent(opts.raisedBy ?? 'anonymous', 'ticket.created', { ticketId });
-
-  if (isTier1) {
-    // Tier-1 broadcast: top-priority, all on-call experts, first-to-claim (NODE A7).
-    await clinical.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'broadcast')`, [ticketId]);
-    await auditEvent('system', 'ticket.broadcast', { ticketId });
-    log.info('tier1_broadcast', { ticketId });
+  await auditEvent(raisedBy ?? 'anonymous', 'ticket.created', { ticketId: r.ticketId });
+  if (r.broadcast) {
+    await auditEvent('system', 'ticket.broadcast', { ticketId: r.ticketId });
+    log.info('tier1_broadcast', { ticketId: r.ticketId });
   }
-  return { ticketId, tier, broadcast: isTier1 };
+}
+
+export async function raiseTicket(opts: RaiseOpts): Promise<{ ticketId: string; tier: number | null; broadcast: boolean }> {
+  const r = await insertTicket(getPool('clinical'), opts);
+  await auditRaised(opts.raisedBy, r);
+  return { ticketId: r.ticketId, tier: r.tier, broadcast: r.broadcast };
 }
 
 /** ST5: the claim lease length (CLINICIAN-UNSIGNED placeholder in config/triage.v0.json). */

@@ -1602,3 +1602,40 @@ GUARD: `scripts/audit/no-typed-numbers.mjs`
 GUARD: `tests/unit/crisis-card-pin.test.ts`
 GUARD: `tests/e2e/help-guard.spec.ts`
 
+## L91 · DG1: a re-sent check-in or help request lands once — 7 Nov 2026 (Step-up item 1)
+
+**WHY:**
+- Operator 29 Oct, the first of the six Step-up items; Master Plan §2.2 #1; EMT-T6 "0 duplicate crisis tickets"; pre-mortem A8.
+- A flaky line, a lost reply or a second tab sends the same write twice.
+
+**FOUND (RED first):** `tests/tier1/dg1-idempotency.test.ts`, 5 of 6 fail on the old code:
+- a re-sent check-in gave two check-ins and two tickets;
+- three racing tickets gave three;
+- the "no ref → every request still raises its own ticket" case passed, as it should.
+
+**FOUND (by design review, guardrail G2):** `checkin.ts` saved the check-in, then raised its ticket separately. With de-duplication added naively, a failure between the two would have made the retry look like a duplicate, and the escalation would have been lost for good.
+
+**WHAT:**
+- `db/migrations/0024_client_ref.sql`: a nullable `client_ref` uuid on `clinical.checkins` and `clinical.crisis_tickets`, with partial unique indexes. The rollback is written in the file.
+- `src/lib/server/triage.ts`: `insertTicket(q, opts)` is the clinical half, on the caller's connection. It uses `ON CONFLICT (client_ref) … DO NOTHING`; a repeat returns the first ticket with `created: false`. `auditRaised()` writes the audit half only for a new ticket. `raiseTicket()` keeps its signature.
+- `src/lib/server/checkin.ts`: the check-in and its ticket are one clinical transaction. A repeat writes nothing and is answered ok. The audit entries are written after commit.
+- Routes:
+  - `/api/checkin` accepts `clientRef` (uuid).
+  - `/api/crisis/tickets` accepts it too, but a bad or missing ref is never a refusal; it is simply not used. The route still has no limiter (fail-open).
+- `src/lib/client-ref.js` + `MockupApp.svelte`: each check-in and help request carries a random ref. The queued copy keeps it.
+
+**CHECKED:**
+- DG1 6/6:
+  - re-send → one check-in, one ticket;
+  - two racing tabs → one;
+  - a fault injected in the database between the check-in and its ticket → nothing is left behind, and the retry raises exactly one;
+  - a ticket re-sent → the same id, one broadcast event, one `ticket.created` audit entry;
+  - three racing → one;
+  - no ref → never de-duplicated.
+- **Mutation:** with the transaction removed (`BEGIN` → `SELECT 1`), the fault test fails (1 of 6). Restored.
+- **Test fix during the loop:** the first fault trigger disarmed itself inside the transaction that rolled back, so it never disarmed. It now uses a sequence, because `nextval()` survives a rollback.
+- **Regression:** Tier-1 + unit 158/164 (the 6 failures were the next loop's RED queue-order tests and this test before its fix); then DG1 6/6 alone. Audits 22/22. Chromium e2e 172/172 on the production build.
+
+**NOT YET:** F-009 (the phone's retry of the help request, reusing the ref) is Step-up item 3.
+
+GUARD: `tests/tier1/dg1-idempotency.test.ts`

@@ -10,6 +10,7 @@
   import { wire, applyFeed } from './mockup-runtime/wire.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { enqueue, flush, wipe as wipeQueue } from './offline-queue.js';
+  import { newClientRef } from './client-ref.js';
 
   let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered' } = $props();
 
@@ -189,7 +190,8 @@
     savePost: (post) => { api('/api/posts', post).catch(() => {}); },
     // G1: no signal → kept on this phone, encrypted, and sent when the app next opens online
     saveConsent: (purpose, granted) => { saveOrQueue('/api/consent', { purpose, granted }); },
-    saveCheckin: (moodId) => { saveOrQueue('/api/checkin', { moodId }); },
+    // L91 DG1: one ref per check-in; the queued copy keeps it, so a lost reply + retry lands once
+    saveCheckin: (moodId) => { saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }); },
     downloadData: async () => {
       if (!signedIn) { del = 'signin'; return; }
       // L77: fetch the file, then save it from memory. Probed 2 Oct on Chromium and WebKit: this downloads in both.
@@ -222,7 +224,8 @@
     report: (target) => { if (!signedIn) { del = 'signin'; return; } notice = ''; repDone = ''; repDemo = false; rep = target; },
     reportDemo: () => { repDemo = true; repDone = ''; },
     // A7: a Tier-1 ticket alongside the numbers (never instead of them); best-effort, timed out, silent on failure
-    raiseTicket: (hint) => { api('/api/crisis/tickets', { source: 'help', hint }).catch(() => {}); },
+    // L91 DG1: the ref makes this request safe to re-send (F-009's retry, next loop, reuses it)
+    raiseTicket: (hint) => { api('/api/crisis/tickets', { source: 'help', hint, clientRef: newClientRef() }).catch(() => {}); },
     openRoom: (roomId) => { loadRoom(roomId); },
     react: (postId, kind, on) => { api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).catch(() => {}); },
     setMembership: async (roomId, member) => {

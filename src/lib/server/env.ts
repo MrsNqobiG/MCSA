@@ -33,7 +33,11 @@ const EnvSchema = z.object({
   // 'live' refuses to start without the lawyer's recorded sign-off (config/ai-governance.v0.json).
   AI_MODE: z.enum(['off', 'synthetic', 'live']).optional(),
   AI_PROVIDER: z.enum(['anthropic', 'fake']).optional(), // 'fake' = deterministic, for tests only; never with live
-  ANTHROPIC_API_KEY: z.string().min(1).optional() // server-only secret; never PUBLIC_, never logged
+  ANTHROPIC_API_KEY: z.string().min(1).optional(), // server-only secret; never PUBLIC_, never logged
+  // L95: test environments only. The limits are SHARED across processes now, so one hour of e2e + load + gameday
+  // against one database counts together; a test server may scale every auth/write limit up. Production refuses it.
+  // Never applies to the help path, which has no limit at all.
+  RATE_LIMIT_MULTIPLIER: z.coerce.number().int().min(1).max(100).optional()
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -50,6 +54,9 @@ export function env(): Env {
         ? `REFUSING TO START: AGE_POLICY is not set (18_PLUS | INCLUDE_16_17). Gate 0.6 recorded 18_PLUS. Also: ${detail}`
         : `REFUSING TO START: invalid environment — ${detail}`
     );
+  }
+  if ((parsed.data.RATE_LIMIT_MULTIPLIER ?? 1) > 1 && process.env.NODE_ENV === 'production' && raw.CI !== 'true') {
+    throw new Error('REFUSING TO START: RATE_LIMIT_MULTIPLIER is a test setting; a production server keeps the real limits');
   }
   // ST3 (staff-trust addendum v1): the same refuse-to-start pattern as AGE_POLICY, for clinical rules
   const mode = parsed.data.CLINICAL_RULES_MODE ?? (process.env.NODE_ENV === 'production' ? 'enforce' : 'demo');

@@ -66,18 +66,24 @@
       "what": "Step-up 4: shared rate limits and flood protection (never refuse a crisis ticket)",
       "source": "AMENDMENT_02 §5 Phase 1",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "done",
+      "evidence": [
+        "tests/tier1/shared-limits.test.ts",
+        "tests/e2e/no-limit-on-help.spec.ts"
+      ],
+      "note": "L95 (flood threshold = proposal)"
     },
     {
       "id": "A2-P1-03e",
       "what": "Step-up 5: run-once jobs (advisory xact locks)",
       "source": "AMENDMENT_02 §5 Phase 1",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "done",
+      "evidence": [
+        "tests/tier1/run-once.test.ts",
+        "src/lib/server/run-once.ts"
+      ],
+      "note": "L96"
     },
     {
       "id": "A2-P1-03f",

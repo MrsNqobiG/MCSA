@@ -1,3 +1,5 @@
+import type pg from 'pg';
+import { runOnce } from './run-once';
 import retention from '../../../config/retention.v0.json';
 import { getPool } from './db';
 import { decryptField } from './crypto';
@@ -85,7 +87,18 @@ export async function cancelDeletion(accountId: string): Promise<void> {
  * against a now-meaningless uuid. Deletion is irreversible — hence the gate.
  */
 export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purged: string[]; held: string[] }> {
-  const op = getPool('operational');
+  // L96: one purge at a time across every process. The lock is held by the OPERATIONAL transaction while the clinical
+  // rows are removed on their own pool (two stores, two credentials); audit entries follow the commit, once each.
+  const run = await runOnce('operational', 'deletion-purge', (op) => purgeOnce(op, now));
+  if (!run.ran) return { purged: [], held: [] };
+  const { purged, held } = run.result;
+  for (const id of held) await auditEvent('system', 'subject.deletion_held', { accountRef: id, reason: 'open_crisis_ticket' });
+  for (const id of purged) await auditEvent('system', 'subject.deleted', { accountRef: id });
+  if (purged.length || held.length) log.info('deletion_sweep', { count: purged.length });
+  return { purged, held };
+}
+
+async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string[]; held: string[] }> {
   const cl = getPool('clinical');
   const cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
   const due = (await op.query(
@@ -96,7 +109,6 @@ export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purge
       const live = await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1 AND status <> 'closed' LIMIT 1`, [id]);
       if (live.rowCount) {
         held.push(id);
-        await auditEvent('system', 'subject.deletion_held', { accountRef: id, reason: 'open_crisis_ticket' });
         continue;
       }
     }
@@ -104,9 +116,7 @@ export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purge
     await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
     await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
     await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
-    await auditEvent('system', 'subject.deleted', { accountRef: id });
     purged.push(id);
   }
-  if (purged.length || held.length) log.info('deletion_sweep', { count: purged.length });
   return { purged, held };
 }

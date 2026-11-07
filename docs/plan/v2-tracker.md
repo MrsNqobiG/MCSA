@@ -5,7 +5,7 @@ Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
 | Phase | todo | in-progress | done | parked | never/rule |
 |---|---|---|---|---|---|
 | Phase 0 | 4 | 0 | 0 | 0 | 0 |
-| Phase 1 | 33 | 3 | 4 | 0 | 0 |
+| Phase 1 | 31 | 3 | 6 | 0 | 0 |
 | Phase 2 | 17 | 0 | 0 | 0 | 0 |
 | Phase 3 | 35 | 0 | 0 | 0 | 0 |
 | Phase 4 | 18 | 0 | 0 | 0 | 0 |
@@ -37,8 +37,8 @@ Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
 | A2-P1-03a | done | Step-up 1: DG1 duplicate guard (client_ref) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/dg1-idempotency.test.ts`; `db/migrations/0024_client_ref.sql`; L91 |
 | A2-P1-03b | done | Step-up 2: queue order crisis → consent → check-in | AMENDMENT_02 §5 Phase 1 | `tests/unit/queue-order.test.ts`; `tests/e2e/offline-queue.spec.ts`; L92 |
 | A2-P1-03c | done | Step-up 3: F-009 A+B offline crisis ticket | AMENDMENT_02 §5 Phase 1 | `tests/e2e/crisis-retry.spec.ts`; `tests/tier1/f009-late-ticket.test.ts`; `src/lib/help-request.js`; L93 (schedule = proposal; status lines + max age = clinician) |
-| A2-P1-03d | todo | Step-up 4: shared rate limits and flood protection (never refuse a crisis ticket) | AMENDMENT_02 §5 Phase 1 |  |
-| A2-P1-03e | todo | Step-up 5: run-once jobs (advisory xact locks) | AMENDMENT_02 §5 Phase 1 |  |
+| A2-P1-03d | done | Step-up 4: shared rate limits and flood protection (never refuse a crisis ticket) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/shared-limits.test.ts`; `tests/e2e/no-limit-on-help.spec.ts`; L95 (flood threshold = proposal) |
+| A2-P1-03e | done | Step-up 5: run-once jobs (advisory xact locks) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/run-once.test.ts`; `src/lib/server/run-once.ts`; L96 |
 | A2-P1-03f | todo | Step-up 6: booking times | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-04 | todo | Tier-1 alert outbox (push → SMS → escalation; senders are §12.3 asks); NEVER_SHED /expert + GET /api/me; gameday "database stalls" | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-05 | todo | Help card right after the heaviest-face tap (C31) | AMENDMENT_02 §5 Phase 1 |  |

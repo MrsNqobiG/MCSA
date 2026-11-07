@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { createPost } from '$lib/server/posts';
-import { limited } from '$lib/server/http';
+import { limited } from '$lib/server/ratelimit';
 
 const Body = z.object({ roomId: z.string().min(1).max(32), body: z.string().min(1).max(5000), parentId: z.string().uuid().optional(), rally: z.boolean().optional() });
 
@@ -13,7 +13,7 @@ const Body = z.object({ roomId: z.string().min(1).max(32), body: z.string().min(
  */
 export const POST: RequestHandler = async ({ request, locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
-  if (limited(`post:${locals.session.accountId}`, 30, 10 * 60 * 1000)) {
+  if (await limited(`post:${locals.session.accountId}`, 30, 10 * 60 * 1000)) {
     return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
   }
   const parsed = Body.safeParse(await request.json().catch(() => null));

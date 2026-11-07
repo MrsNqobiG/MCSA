@@ -4,6 +4,7 @@ import { encryptField } from './crypto';
 import { auditEvent } from './audit';
 import { log } from './log';
 import type pg from 'pg';
+import { runOnce } from './run-once';
 
 /**
  * The crisis spine (M1). Human-gated by construction: the lexicon PRE-SORTS ONLY —
@@ -33,7 +34,8 @@ export type RaiseOpts = {
   hint?: string;
   text?: string;
   /** extra routing facts for the human, kept in the clinical store's event (never the audit log) — e.g. G1's queuedSeconds */
-  meta?: { queuedSeconds?: number; attemptedSeconds?: number };
+  /** L95 floodGroup: a burst from one source, labelled for the humans (src/lib/server/flood.ts); it never changes routing */
+  meta?: { queuedSeconds?: number; attemptedSeconds?: number; floodGroup?: string };
   /** L91 DG1: a one-time uuid from the phone; the same ref sent twice is one ticket (absent: never de-duplicated) */
   clientRef?: string;
 };
@@ -168,7 +170,22 @@ export async function returnedFor(expertId: string): Promise<{ ticketId: string;
  * by the interval in hooks (no client polling — data-cost respect).
  */
 export async function sweepTimeouts(): Promise<number> {
-  const clinical = getPool('clinical');
+  // L96: one sweep at a time across every process (pg_try_advisory_xact_lock); a second copy skips this tick
+  const run = await runOnce('clinical', 'tier1-sweep', (clinical) => sweepOnce(clinical));
+  if (!run.ran) return 0;
+  const { rows, returned } = run.result;
+  // audit entries go to another store, so they follow the committed sweep — one per ticket, never doubled
+  for (const r of rows) await auditEvent('system', 'ticket.timeout_fallback', { ticketId: r.id });
+  if (rows.length) log.warn('tier1_timeouts_swept', { count: rows.length });
+  for (const r of returned) {
+    await auditEvent('system', 'ticket.lease_lapsed', { ticketId: r.id });
+    await auditEvent('system', 'ticket.returned', { ticketId: r.id });
+  }
+  if (returned.length) log.warn('tier1_claims_returned', { count: returned.length });
+  return rows.length + returned.length;
+}
+
+async function sweepOnce(clinical: pg.PoolClient): Promise<{ rows: { id: string }[]; returned: { id: string }[] }> {
   // L47: the status flip and BOTH events for every swept ticket are one statement. Before, each ticket's
   // events and audit entry were written one at a time, so after a burst a new ticket's fallback event
   // (which the fallback_fired detector reads) waited behind the whole backlog. Audit entries follow,
@@ -187,8 +204,6 @@ export async function sweepTimeouts(): Promise<number> {
      )
      SELECT id FROM swept`
   );
-  for (const r of rows) await auditEvent('system', 'ticket.timeout_fallback', { ticketId: r.id });
-  if (rows.length) log.warn('tier1_timeouts_swept', { count: rows.length });
 
   // ST5: lapsed claim leases. A claimed Tier-1 ticket with no progress within the lease RETURNS: to
   // everything downstream it is an unclaimed ticket past its timeout (status fallback, claim cleared,
@@ -217,10 +232,5 @@ export async function sweepTimeouts(): Promise<number> {
      SELECT id FROM back`,
     [claimLeaseSeconds()]
   );
-  for (const r of returned) {
-    await auditEvent('system', 'ticket.lease_lapsed', { ticketId: r.id });
-    await auditEvent('system', 'ticket.returned', { ticketId: r.id });
-  }
-  if (returned.length) log.warn('tier1_claims_returned', { count: returned.length });
-  return rows.length + returned.length;
+  return { rows, returned };
 }

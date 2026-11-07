@@ -1764,3 +1764,83 @@ GUARD: `tests/tier1/f009-late-ticket.test.ts`
 
 GUARD: `tests/e2e/offline-queue.spec.ts`
 GUARD: `tests/unit/queued-by.test.ts`
+
+
+## L95 · Shared rate limits, and flood protection that never refuses a help request — 7 Nov 2026 (Step-up item 4)
+
+**WHY:**
+- Operator 29 Oct, the fourth Step-up item (canonical Finding C8).
+- ASVS (L84): "rate limits run per process".
+- Pre-mortem A12: "fake-distress floods buried real requests".
+- Plan guardrail G4.
+- Before this, every limiter was an in-memory Map (`http.ts`). N servers allowed N× each limit, and a restart reset it.
+
+**FOUND (RED first):** `tests/tier1/shared-limits.test.ts`, 5 of 5 fail (no shared limiter, no flood marker).
+
+**FOUND (while building, each with a test):**
+- **A 50 ms budget is shorter than a cold database connection,** so every new process fell back to counting alone. The cross-process test caught it. Auth/write limits now get 300 ms; the help path's flood mark keeps 50 ms.
+- **Shared counts outlive a server restart.** One CI job's e2e, load and gameday now count together against one database. The e2e suite signs up more than 60 men from one address in an hour (the signup limit), and after this loop's extra tests `staff-authz` got a 429 (177/178).
+  - Product limits stay unchanged.
+  - Test servers set `RATE_LIMIT_MULTIPLIER=10` (`playwright.config.ts`, `ci.yml`).
+  - **`env.ts` refuses to start with it above 1 in production outside CI.** Tested.
+  - The limit tests mock the env module to the real limits.
+
+**WHAT:**
+- `db/migrations/0025_rate_buckets.sql`: `operational.rate_buckets` holds a keyed hash, a count and a window end. The rollback is in the file.
+- `src/lib/server/ratelimit.ts`:
+  - one atomic upsert per count;
+  - keys hashed with HMAC-SHA-256 under the server's secret;
+  - its own two-connection pool (never the sign-in pool);
+  - on a slow or stalled store, this process's own count answers within the budget (never "no limit", never a hung request), counted as `limiter_local_fallback` for the monitor's `background_failures`.
+- All 23 call sites now `await` it; `http.ts` keeps only the cookie helper.
+- `src/lib/server/flood.ts` + `config/flood.v0.json` (a PROPOSAL: more than 10 per 10 minutes from one source):
+  - help requests are **never** limited;
+  - a burst is **marked** with a short keyed hash of source + window (not the address, and different in every window), in the ticket's clinical event only;
+  - the mark is counted alongside the consent lookup, within 50 ms, and fails open;
+  - it never changes the tier or the broadcast. That matters because, until `ADDRESS_HEADER` is set behind a proxy (Phase 2), every client may share one address.
+- STPA UCA-22 (an unauthenticated flood) added → GUARD.
+
+**CHECKED:**
+- `shared-limits` 6/6:
+  - a limit holds across two separate module instances (two "processes");
+  - keys are stored hashed;
+  - a stalled store answers in under 500 ms and still limits in-process;
+  - a 40-request flood is accepted in full and marked as ONE group, not the address, and a marked Tier-1 still broadcasts;
+  - marking fails open under a stall;
+  - the production refusal of the multiplier.
+- **Mutation:** with the shared count switched off, 2 of 5 fail.
+- `mfa-limit` 1/1; `no-limit-on-help` still accepts 120 rapid tickets with no 429.
+
+## L96 · Run-once background jobs — 7 Nov 2026 (Step-up item 5)
+
+**WHY:** operator 29 Oct, the fifth Step-up item; Master Plan §2.2 #5; pre-mortem A13 ("a background job ran twice"). Every process runs the same sweeps on a timer, and a slow sweep can overlap its own next tick.
+
+**FOUND (RED first):** `tests/tier1/run-once.test.ts` fails (no `run-once` module).
+
+**WHAT:**
+- `src/lib/server/run-once.ts`: a job runs inside ONE transaction that first takes `pg_try_advisory_xact_lock` on its name. A second copy skips at once and never waits. The lock is released at COMMIT/ROLLBACK, never held as a session lock on a pooled connection.
+- Applied to:
+  - the Tier-1 timeout and claim-lease sweep (`triage.ts`);
+  - the s24 deletion purge (`rights.ts`): two stores, so the lock lives on the operational transaction and the clinical rows go on their own pool;
+  - the monitor tick (`monitor.ts`): its incident and evidence writes are check-then-insert;
+  - a new hourly purge of ended rate-limit windows.
+- Audit entries follow the commit, once each.
+- Not applied: the audit-queue drain, a per-process file by design (S-010, Phase 8).
+- STPA UCA-23 (a job runs twice) added → GUARD.
+
+**CHECKED:**
+- `run-once` 4/4:
+  - a held lock makes a same-name copy skip in under 2 s, without running, while a different job runs;
+  - two deletion purges at once → the account is deleted once, with ONE `subject.deleted` audit entry;
+  - three timeout sweeps at once → one timeout event, one fallback event, one audit entry;
+  - a sweep holding its lock does not delay raising a help ticket.
+- **Mutation, stated honestly:** with the lock ignored, only the direct lock test fails (1 of 4). The concurrent purge and sweep tests still pass without it: the sweep is already safe through row locks, and in the purge test the second copy happened to start after the first had committed. So the lock itself is proven by the direct test only; a purge that reliably overlaps (slowed on purpose) is a follow-up test.
+- **The audits caught two new alert keys missing from the monitor's count-only whitelist** (`monitor-boundary` FAIL), plus the matching unit test. Both fixed.
+- Neighbouring suites 40/40: claim-lease, crisis-spine, rights-checkin, monitor, sweep-backlog, the ticket model, incidents.
+
+**REGRESSION:** Tier-1 + unit 179 (after the whitelist fix), audits 22/22, Chromium e2e 179/179 on the production build.
+
+**BUILD NOTE:** L95 and L96 touch the same files (`triage.ts`, `ratelimit.ts`, `hooks.server.ts`), so they are committed together, with two entries.
+
+GUARD: `tests/tier1/shared-limits.test.ts`
+GUARD: `tests/tier1/run-once.test.ts`

@@ -5,6 +5,7 @@ import { raiseTicket } from '$lib/server/triage';
 import { storeConfigured } from '$lib/server/db';
 import { hasConsent } from '$lib/server/identity';
 import { queuedByMismatch, NOT_YOURS } from '$lib/server/queued-by';
+import { floodMark } from '$lib/server/flood';
 
 /**
  * Raise a crisis ticket. DELIBERATELY NO RATE LIMITER on this route — the crisis
@@ -29,7 +30,7 @@ const Body = z.object({
 });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const POST: RequestHandler = async ({ request, locals }) => {
+export const POST: RequestHandler = async ({ request, locals, getClientAddress }) => {
   let parsed;
   try {
     parsed = Body.safeParse(await request.json());
@@ -53,7 +54,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     // L93: a FAILED consent lookup is not a "no" — for his own request it is "try again" (503), so an outage never
     // silently stops the phone's retries. Without the consented flag the old fail-open behaviour stands (anonymous).
     let lookupFailed = false;
-    const identified = locals.session ? await hasConsent(locals.session.accountId, 'crisis_features').catch(() => { lookupFailed = true; return false; }) : false;
+    // L95: the flood mark is counted alongside the consent lookup (never after it), within the limiter's small budget;
+    // it only labels a burst for the humans and can never refuse, delay or re-route this request
+    const address = (() => { try { return getClientAddress(); } catch { return 'unknown'; } })();
+    const [identified, floodGroup] = await Promise.all([
+      locals.session ? hasConsent(locals.session.accountId, 'crisis_features').catch(() => { lookupFailed = true; return false; }) : Promise.resolve(false),
+      floodMark(address)
+    ]);
     if (parsed.data.consented && lookupFailed) return json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
     if (parsed.data.consented && !identified) {
       // never a refusal of HELP: the numbers are already on his screen; this is the consent rule for HIS ticket
@@ -65,7 +72,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       hint: parsed.data.hint,
       text: parsed.data.text,
       clientRef: parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined,
-      ...(parsed.data.attemptedSeconds ? { meta: { attemptedSeconds: parsed.data.attemptedSeconds } } : {})
+      meta: { ...(parsed.data.attemptedSeconds ? { attemptedSeconds: parsed.data.attemptedSeconds } : {}), ...(floodGroup ? { floodGroup } : {}) }
     });
     return json({ ok: true, ticketId: res.ticketId, tier: res.tier, helpUrl: '/help' });
   } catch {

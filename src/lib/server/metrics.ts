@@ -7,8 +7,8 @@
 let ticketEndpoint = { requests: 0, errors: 0 };
 
 /** The places the code deliberately swallows an error so a man's path continues (LF2 inventory). */
-export type FailOpen = 'audit_write_failed' | 'audit_store_unavailable' | 'sweep_failed' | 'deletion_sweep_failed' | 'monitor_tick_failed' | 'ensure_rooms_failed' | 'audit_drain_failed' | 'db_connection_dropped';
-const FAIL_OPEN: FailOpen[] = ['audit_write_failed', 'audit_store_unavailable', 'sweep_failed', 'deletion_sweep_failed', 'monitor_tick_failed', 'ensure_rooms_failed', 'audit_drain_failed', 'db_connection_dropped'];
+export type FailOpen = 'audit_write_failed' | 'audit_store_unavailable' | 'sweep_failed' | 'deletion_sweep_failed' | 'monitor_tick_failed' | 'ensure_rooms_failed' | 'audit_drain_failed' | 'db_connection_dropped' | 'limiter_local_fallback' | 'rate_bucket_purge_failed';
+const FAIL_OPEN: FailOpen[] = ['audit_write_failed', 'audit_store_unavailable', 'sweep_failed', 'deletion_sweep_failed', 'monitor_tick_failed', 'ensure_rooms_failed', 'audit_drain_failed', 'db_connection_dropped', 'limiter_local_fallback', 'rate_bucket_purge_failed'];
 const fresh = () => Object.fromEntries(FAIL_OPEN.map((k) => [k, 0])) as Record<FailOpen, number>;
 let failOpen = fresh();
 

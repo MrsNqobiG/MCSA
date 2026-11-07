@@ -3,7 +3,8 @@ import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { signUp } from '$lib/server/identity';
 import { storeConfigured } from '$lib/server/db';
-import { setSessionCookie, limited } from '$lib/server/http';
+import { setSessionCookie } from '$lib/server/http';
+import { limited } from '$lib/server/ratelimit';
 
 const Body = z.object({
   handle: z.string().min(3).max(24),
@@ -19,7 +20,7 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
   if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });
   // Per-IP, and deliberately generous: on SA mobile networks (carrier-grade NAT) thousands of
   // men share one address, so a tight per-IP cap would lock out a whole township at once.
-  if (limited(`signup:${getClientAddress()}`, 60, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
+  if (await limited(`signup:${getClientAddress()}`, 60, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
   const res = await signUp(parsed.data);
   if (!res.ok) return json(res, { status: res.reason === 'handle_taken' ? 409 : 400 });
   setSessionCookie(cookies, res.sessionId);

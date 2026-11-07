@@ -60,7 +60,10 @@ export default defineConfig({
       : 'npm run dev -- --port 4173 --strictPort',
     url: BASE,
     ignoreHTTPSErrors: true,
-    env: { E2E_TLS_DIR: CERT_DIR }, // vite.config.ts serves HTTPS only when this is set
+    // vite.config.ts serves HTTPS only when E2E_TLS_DIR is set. L95: the limits are shared across processes now, so
+    // the whole suite's sign-ups from one address count together; the test server scales the auth/write limits
+    // (production refuses this setting — src/lib/server/env.ts). The help path has no limit to scale.
+    env: { E2E_TLS_DIR: CERT_DIR, RATE_LIMIT_MULTIPLIER: '10' },
     // L77: never attach to a server that is already running — a test run must own a fresh server for its fresh
     // database (the limiters are in-memory). A still-closing server from the previous project once contaminated a
     // whole run (429s, a missing room); now a busy port fails the run loudly instead.

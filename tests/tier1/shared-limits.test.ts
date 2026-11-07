@@ -1,0 +1,125 @@
+import { describe, it, expect, beforeAll, vi } from 'vitest';
+import pg from 'pg';
+import net from 'node:net';
+import { randomBytes, randomUUID } from 'node:crypto';
+
+/**
+ * L94 — Step-up item 4, shared rate limits with flood protection (operator 29 Oct, canonical Finding C8; ASVS L84
+ * "rate limits run per process"; pre-mortem A12; plan guardrail G4). Written BEFORE the change.
+ *   1. a limit holds ACROSS server processes (today each process has its own Map, so N servers allow N× the limit);
+ *   2. if the shared store is slow or down, the limiter falls back to this process's own count within a small budget —
+ *      it never hangs a request and never becomes "no limit at all";
+ *   3. the keys are stored hashed (a handle or an address never sits in the table);
+ *   4. help requests are NEVER limited: a flood of them is accepted in full, only marked for the humans as a group,
+ *      and a marked Tier-1 request is still broadcast.
+ * Real database.
+ */
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_OWNER);
+if (!HAVE_DB) console.error('TIER-1 shared-limits SKIPPED: database not configured. Not closable on a skip.');
+
+describe.skipIf(!HAVE_DB)('shared rate limits and flood protection (Tier 1)', () => {
+  let owner: pg.Client;
+  beforeAll(async () => {
+    // the real limits, whatever the test runner's scale: the SvelteKit env module is mocked (it is read once, at import)
+    vi.doMock('$env/dynamic/private', () => ({ env: { ...process.env, RATE_LIMIT_MULTIPLIER: '1' } }));
+    owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+    await owner.connect();
+    return async () => { await owner.end(); };
+  });
+
+  it('a limit holds across two server processes (two separate module instances)', async () => {
+    const key = 'test-shared:' + randomBytes(6).toString('hex');
+    vi.resetModules();
+    const a = await import('../../src/lib/server/ratelimit');
+    for (let i = 0; i < 3; i++) expect(await a.limited(key, 3, 60_000)).toBe(false);
+    vi.resetModules(); // a second process: a fresh, empty in-memory map
+    const b = await import('../../src/lib/server/ratelimit');
+    expect(await b.limited(key, 3, 60_000)).toBe(true); // the 4th in the window, counted by the first process
+  });
+
+  it('the stored key is a keyed hash, never the key itself', async () => {
+    const handle = 'plainhandle_' + randomBytes(4).toString('hex');
+    vi.resetModules();
+    const m = await import('../../src/lib/server/ratelimit');
+    await m.limited('recover:' + handle, 3, 60_000);
+    const rows = (await owner.query(`SELECT encode(key_hash, 'escape') AS k FROM operational.rate_buckets`)).rows;
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) expect(String(r.k)).not.toContain(handle);
+  });
+
+  it('a stalled shared store: the limiter answers within its budget and still limits in-process', async () => {
+    // a server that accepts the connection and never answers — the database "stall" (gameday scenario)
+    const stall = net.createServer(() => { /* never answers */ });
+    await new Promise<void>((r) => stall.listen(0, '127.0.0.1', () => r()));
+    const port = (stall.address() as net.AddressInfo).port;
+    const real = process.env.PG_URL_OPERATIONAL;
+    process.env.PG_URL_OPERATIONAL = `postgres://x:y@127.0.0.1:${port}/stall`;
+    try {
+      vi.resetModules();
+      const m = await import('../../src/lib/server/ratelimit');
+      const key = 'test-stall:' + randomBytes(6).toString('hex');
+      const t0 = Date.now();
+      expect(await m.limited(key, 2, 60_000)).toBe(false);
+      expect(Date.now() - t0).toBeLessThan(500); // the budget, with margin; never the 4 s connect timeout
+      expect(await m.limited(key, 2, 60_000)).toBe(false);
+      expect(await m.limited(key, 2, 60_000)).toBe(true); // still limited, by this process's own count
+    } finally {
+      process.env.PG_URL_OPERATIONAL = real;
+      stall.close();
+    }
+  });
+
+  it('help requests: a flood is accepted in full and marked as a group; a marked Tier-1 request still broadcasts', async () => {
+    vi.resetModules();
+    const flood = await import('../../src/lib/server/flood');
+    const triage = await import('../../src/lib/server/triage');
+    const address = '203.0.113.' + (1 + Math.floor(Math.random() * 200)); // TEST-NET-3: never a real address
+    const marks: (string | null)[] = [];
+    for (let i = 0; i < 40; i++) marks.push(await flood.floodMark(address));
+    expect(marks.slice(0, 5).every((m) => m === null)).toBe(true); // ordinary use carries no mark
+    const marked = marks.filter(Boolean);
+    expect(marked.length).toBeGreaterThan(0); // a burst is noticed…
+    expect(new Set(marked).size).toBe(1); // …as ONE group for the humans
+    expect(String(marked[0])).not.toContain(address); // the group id is not the address
+    const r = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe', clientRef: randomUUID(), meta: { floodGroup: marked[0]! } });
+    expect(r.broadcast).toBe(r.tier === 1); // the mark never takes a ticket out of the broadcast
+    const cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
+    try {
+      const ev = (await cl.query(`SELECT meta FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'created'`, [r.ticketId])).rows[0];
+      expect(ev.meta.floodGroup).toBe(marked[0]);
+    } finally { await cl.end(); }
+  });
+
+  it('flood marking fails open: with the shared store stalled it returns at once, unmarked', async () => {
+    const stall = net.createServer(() => {});
+    await new Promise<void>((r) => stall.listen(0, '127.0.0.1', () => r()));
+    const real = process.env.PG_URL_OPERATIONAL;
+    process.env.PG_URL_OPERATIONAL = `postgres://x:y@127.0.0.1:${(stall.address() as net.AddressInfo).port}/stall`;
+    try {
+      vi.resetModules();
+      const flood = await import('../../src/lib/server/flood');
+      const t0 = Date.now();
+      await flood.floodMark('203.0.113.250');
+      expect(Date.now() - t0).toBeLessThan(500);
+    } finally {
+      process.env.PG_URL_OPERATIONAL = real;
+      stall.close();
+    }
+  });
+});
+
+describe('the test-only limit scale (L95)', () => {
+  it('production refuses to start with RATE_LIMIT_MULTIPLIER above 1 (outside CI)', async () => {
+    vi.resetModules();
+    vi.doMock('$env/dynamic/private', () => ({ env: { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'x'.repeat(40), RATE_LIMIT_MULTIPLIER: '10', CLINICAL_RULES_MODE: 'demo' } }));
+    const node = process.env.NODE_ENV;
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      const { env } = await import('../../src/lib/server/env');
+      expect(() => env()).toThrow(/REFUSING TO START: RATE_LIMIT_MULTIPLIER/);
+    } finally {
+      vi.stubEnv('NODE_ENV', node ?? 'test');
+      vi.doUnmock('$env/dynamic/private');
+    }
+  });
+});

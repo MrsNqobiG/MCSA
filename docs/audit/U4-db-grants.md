@@ -17,7 +17,7 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 26 relations
+### `mcsa_op` (store: operational) — 27 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
@@ -38,6 +38,7 @@
 | `operational.posts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.profiles` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rally_requests` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.rate_buckets` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.reactions` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.recovery_codes` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.reports` | table | SELECT, INSERT, UPDATE, DELETE |

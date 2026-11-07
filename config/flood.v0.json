@@ -1,0 +1,6 @@
+{
+  "_note": "L95 — flood marking on the help path (src/lib/server/flood.ts). A help request is NEVER refused or limited; above this many requests from one source in one window, each further request carries a group mark so the humans see one burst instead of many separate emergencies. Values are a build PROPOSAL (Amendment 02 Phase 0, decision 4), not sourced; the moderation lead and clinician review how grouped requests are shown.",
+  "status": "proposal",
+  "windowSeconds": 600,
+  "markAbovePerWindow": 10
+}

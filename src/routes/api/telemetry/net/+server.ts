@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { getPool, storeConfigured } from '$lib/server/db';
-import { limited } from '$lib/server/http';
+import { limited } from '$lib/server/ratelimit';
 
 /**
  * Content-free net-health beacon (Block M). The service worker reports that the help card
@@ -21,7 +21,7 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false }, { status: 400 });
   if (!storeConfigured('analytics')) return json({ ok: false }, { status: 503 });
-  if (limited(`beacon:${getClientAddress()}`, 30, 10 * 60 * 1000)) return json({ ok: true, dropped: true }); // the address is used for the limiter only, never stored
+  if (await limited(`beacon:${getClientAddress()}`, 30, 10 * 60 * 1000)) return json({ ok: true, dropped: true }); // the address is used for the limiter only, never stored
   await getPool('analytics').query(`INSERT INTO analytics.events (event, props, source) VALUES ($1, $2, 'sw-beacon')`, [
     parsed.data.event,
     JSON.stringify({ deviceClass: parsed.data.deviceClass })

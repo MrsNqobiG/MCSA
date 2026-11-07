@@ -6,6 +6,7 @@ import { sweepTimeouts } from './lib/server/triage';
 import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
 import { purgeDueDeletions } from './lib/server/rights';
+import { purgeRateBuckets } from './lib/server/ratelimit';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
 import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from './lib/server/metrics';
 import { drainAuditQueue } from './lib/server/audit-queue';
@@ -47,6 +48,8 @@ function initOnce() {
   if (storeConfigured('operational') && storeConfigured('clinical')) {
     setInterval(() => {
       purgeDueDeletions().catch(() => { log.error('deletion_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); });
+      // L96: ended rate-limit windows go too (run once at a time, like every sweep here)
+      purgeRateBuckets().catch(() => { log.error('rate_bucket_purge_failed', {}); recordFailOpen('rate_bucket_purge_failed'); });
     }, 60 * 60 * 1000).unref();
   }
   // Block M: the monitor runs BESIDE the sweeper, observe-and-alert only, on its own

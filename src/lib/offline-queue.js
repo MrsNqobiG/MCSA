@@ -6,9 +6,12 @@
  * the moment the server has answered it. G1 (gap report, 30 Sep): before this, a failed write
  * was dropped silently.
  *
+ * L93 (F-009 B; operator approved 17 Oct, ledger L88 — this changes the Gate 0.5 storage policy as recorded there):
+ * his "I'm not safe" request to the on-call team is queued too, encrypted like the rest, and sent FIRST (L92 order).
+ * It is still never shown as sent until the server says so (benchmark register §10; canonical 7 Nov).
+ *
  * What it is NOT:
- *  - never the crisis path. Only the two paths in QUEUEABLE may be queued; a help request is
- *    never queued and never shown as sent (benchmark register §10).
+ *  - never the help card or the numbers: those need nothing from this queue. Only the paths in QUEUEABLE may be queued.
  *  - never reliant on Background Sync (Safari and Firefox lack it): it flushes on app open and
  *    on the browser's own `online` event, no polling.
  *  - not protection from someone holding the unlocked phone: any script on this origin can use
@@ -18,7 +21,7 @@
 const DB = 'mcsa-queue';
 const ITEMS = 'items';
 const KEYS = 'keys';
-export const QUEUEABLE = Object.freeze(['/api/consent', '/api/checkin']);
+export const QUEUEABLE = Object.freeze(['/api/crisis/tickets', '/api/consent', '/api/checkin']);
 
 /**
  * L92 — Step-up item 2 (operator 29 Oct; canonical 7 Nov "the queue order (crisis → consent → check-in)"): when
@@ -115,12 +118,39 @@ export async function flush(send) {
     for (const { id, msg } of orderForFlush(readable)) {
       const it = { id };
       const queuedSeconds = Math.max(0, Math.round((Date.now() - Number(msg.queuedAt || Date.now())) / 1000));
-      const body = msg.path === '/api/checkin' ? { ...msg.body, queuedSeconds } : msg.body;
+      // check-ins say how long they waited (G1); a help request says how long since he tapped (L93), without its raw time
+      let body = msg.body;
+      if (msg.path === '/api/checkin') body = { ...msg.body, queuedSeconds };
+      else if (msg.path === '/api/crisis/tickets') {
+        const { tappedAt, ...rest } = msg.body ?? {};
+        body = { ...rest, attemptedSeconds: Math.max(0, Math.round((Date.now() - Number(tappedAt || msg.queuedAt || Date.now())) / 1000)) };
+      }
       if ((await send(msg.path, body)) === 'retry') break;
       await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id));
       sent++;
     }
     return { sent, left: await done(db.transaction(ITEMS).objectStore(ITEMS).count()) };
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * L93: drop the kept copies that match (e.g. the help request the in-app attempts already delivered, by its ref).
+ * @param {(path: string, body: any) => boolean} pred
+ */
+export async function removeWhere(pred) {
+  let db;
+  try { db = await open(); } catch { return; }
+  try {
+    const k = await key(db);
+    /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
+    const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    for (const it of items) {
+      let msg;
+      try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: it.iv }, k, it.ct))); } catch { continue; }
+      if (pred(msg.path, msg.body)) await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id));
+    }
   } finally {
     db.close();
   }

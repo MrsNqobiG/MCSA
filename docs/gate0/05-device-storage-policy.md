@@ -10,6 +10,7 @@ Exactly what may persist on the phone, and what logout/deletion wipes (CLAUDE.md
 | App shell (HTML/CSS/JS, fonts, avatar art) | SW precache | No | Data-cost respect; returning man re-downloads almost nothing (NODE A1) |
 | Consent state awaiting sync | Encrypted queue in IndexedDB (AES-GCM via WebCrypto, **non-extractable key** stored in IndexedDB) | Yes | Consent must record reliably even offline [DL t3.2] |
 | Queued daily check-ins awaiting sync | Same encrypted queue; **purged on successful sync** | Yes | The only clinical data ever on-device, transiently [CLAUDE.md §3.5] |
+| **His "I'm not safe" request awaiting sync** (added L93, 7 Nov 2026, by the operator's 17 Oct decision recorded in ledger L88: "queue a crisis ticket offline (F-009)") | Same encrypted queue; sent **first** when signal returns (L92 order); **purged once the server answers**, or on log-out | Yes | A request made with no signal must not be lost (pre-mortem A9). It holds a random reference, the request kind and the tap time — no words. Never shown as sent until the server confirms. |
 | Language choice, reduced-motion pref | localStorage | No | Non-personal conveniences |
 | Session | httpOnly cookie only | n/a | Never in JS-readable storage |
 

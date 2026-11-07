@@ -217,6 +217,21 @@ const H1_BY_SCREEN = {
   markup = markup.slice(0, end) + `<div style="display:flex;flex-direction:{{ m.dir }}">${pill('m.report')}</div>` + markup.slice(end);
 }
 
+// TICKET-STATUS SEAM (L93, F-009; canonical 7 Nov tick model) — one plain line UNDER the numbers on A8, never in place
+// of them: whether his "I'm not safe" request reached the on-call team ("Sent to the on-call team" only after the
+// server confirms). The style is borrowed from A8's own note under the numbers — nothing typed by hand.
+{
+  const a8 = markup.indexOf('data-screen-label="A8 Help"');
+  const loop = markup.indexOf('<sc-for list="{{ lines }}"', a8);
+  const end = markup.indexOf('</sc-for>', loop);
+  const note = markup.indexOf('<div style="', end);
+  const style = markup.slice(note, note + 300).match(/^<div style="([^"]*)"/)?.[1];
+  const nextScreen = markup.indexOf('data-screen-label=', a8 + 1);
+  if (a8 < 0 || loop < 0 || end < 0 || !style || (nextScreen > 0 && loop > nextScreen)) fail('ticket-status seam: the A8 lines loop or its note was not found inside A8');
+  const at = end + '</sc-for>'.length;
+  markup = markup.slice(0, at) + `<sc-if value="{{ ticketLine }}"><div data-host="ticket-status" role="status" style="${style};font-weight:600;padding-bottom:14px">{{ ticketLine }}</div></sc-if>` + markup.slice(at);
+}
+
 // BOOK SEAM (M3.6) — A24's confirm button has no handler in the design. Matched by its unique
 // background binding; the click goes to wire.js (`confirmBooking`), which asks the server for the
 // session and leaves the design's own label/colour logic untouched.

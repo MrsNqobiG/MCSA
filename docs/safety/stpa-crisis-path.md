@@ -56,7 +56,8 @@ UCA types:
 | UCA-1 | App | Show the numbers | N: the server is down, the phone is offline, or JavaScript is off | H1 | GUARD: tests/e2e/crisis-path.spec.ts, tests/unit/sw-fallback.test.ts, tests/e2e/slow-response.spec.ts |
 | UCA-2 | App | Show the numbers | T: they wait for the network, the session check or the ticket | H1 | GUARD: tests/e2e/crisis-ticket.spec.ts, tests/e2e/slow-response.spec.ts, tests/e2e/slow-network.spec.ts |
 | UCA-3 | Server | Serve help or accept a ticket | N: a rate limiter, consent gate or error stands in the way | H1 | GUARD: tests/e2e/no-limit-on-help.spec.ts, scripts/audit/crisis-override.mjs |
-| UCA-4 | App | Raise the ticket | N: the request is lost on a bad link (sent once, no retry) | H2 | OPEN: F-009, docs/proposals/crisis-ticket-retry.md |
+| UCA-4 | App | Raise the ticket | N: the request is lost on a bad link (sent once, no retry) | H2 | GUARD: tests/e2e/crisis-retry.spec.ts, tests/tier1/f009-late-ticket.test.ts (L93: bounded retries + kept encrypted on the phone, one ref) |
+| UCA-21 | App | Raise the ticket | P: a retried or re-sent request makes a second ticket and a second broadcast | H2 | GUARD: tests/tier1/dg1-idempotency.test.ts (L91: one ref, one ticket; the check-in and its ticket in one transaction) |
 | UCA-5 | Server | Broadcast a Tier-1 ticket | N: it is raised but not broadcast | H2 | GUARD: tests/tier1/crisis-spine.test.ts, tests/tier1/crisis-ticket-model.test.ts |
 | UCA-6 | Sweep | Fall back after the timeout | N/T: the sweep doesn't run, or runs late behind a backlog | H2 | GUARD: tests/tier1/crisis-spine.test.ts, tests/tier1/sweep-backlog.test.ts, tests/tier1/crisis-ticket-model.test.ts, tests/tier1/monitor.test.ts |
 | UCA-7 | Expert | Claim | P: two experts both believe they hold it | H2 | GUARD: tests/tier1/crisis-spine.test.ts, tests/tier1/crisis-ticket-model.test.ts |

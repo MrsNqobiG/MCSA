@@ -1670,3 +1670,67 @@ GUARD: `tests/tier1/dg1-idempotency.test.ts`
 
 GUARD: `tests/unit/queue-order.test.ts`
 GUARD: `tests/e2e/offline-queue.spec.ts`
+
+## L93 · F-009: "I'm not safe" survives a bad link (in-app retries, and kept encrypted on the phone) — 7 Nov 2026 (Step-up item 3)
+
+**WHY:**
+- Operator 17 Oct: "queue a crisis ticket offline (F-009)", A+B approved (ledger L88).
+- Brief: `docs/proposals/crisis-ticket-retry.md`.
+- Pre-mortem A9; EMT-T5/T6.
+- Before this, the request was one fire-and-forget attempt (`MockupApp.svelte`, L71/F-009). On a lossy link, no person heard of it and nothing on his screen said so.
+
+**FOUND (RED first, mutation-checked):** `tests/e2e/crisis-retry.spec.ts`. With the old one-shot call, 4 of its 5 tests fail:
+- no retry;
+- no status line;
+- nothing kept offline;
+- no stop on refusal.
+
+The sign-out test passes either way: the old code never retried, so it had nothing to stop.
+
+**WHAT:**
+- `src/lib/help-request.js`: the numbers are already on screen when it runs.
+  - **A:** a fixed, bounded schedule from `config/crisis-retry.v0.json` (0, 5, 15, 45, 120 and 300 s ± 20%, a 12 s timeout each; a PROPOSAL for the operator). The `online` event brings the next attempt forward. One clientRef for every attempt.
+  - **B:** before the first network attempt, a copy is put in the encrypted on-phone queue (ref, kind and tap time, no words).
+  - It stops on the server's yes, on a definite refusal (400 or 403), on sign-out or wipe (`cancel()`), or when the page closes.
+- `src/lib/offline-queue.js`:
+  - `/api/crisis/tickets` is queueable, sent first (L92);
+  - the kept copy sends `attemptedSeconds`, not its raw tap time;
+  - `removeWhere()` drops the kept copy once the in-app attempt landed.
+- The header rule ("never the crisis path") is changed under the 17 Oct approval, and so is `docs/gate0/05-device-storage-policy.md` (one row added, the reason stated).
+- `/api/crisis/tickets`:
+  - `consented: true` (his own request) re-reads Crisis-features consent at every attempt: withdrawn → 403 and the phone stops; signed out → 401 (retry).
+  - **A FAILED consent lookup is 503, not a refusal**, so an outage never silently stops the retries (found while building).
+  - `attemptedSeconds` goes to the ticket's clinical event, never the audit log.
+  - Without the flag, the old fail-open path (anonymous) is unchanged, and there is still no limiter on the route.
+- **A8:** one line under the numbers, never in place of them (converter seam in `tools/convert-mockup.mjs`, style borrowed from A8's own note; `Phone.svelte` regenerated). "Sent to the on-call team" shows only after the server confirms (canonical 7 Nov). The sending, kept and not-saved lines are in `config/copy-overrides.v0.json`, COPY-UNREVIEWED and CLINICIAN-UNSIGNED.
+- **STPA** (`docs/safety/stpa-crisis-path.md`):
+  - UCA-4 OPEN → GUARD;
+  - new UCA-21 (a retry makes a second ticket and broadcast) → GUARD by the L91 test. The Master Plan's missing duplicate-ticket row is now there.
+
+**CHECKED:**
+- **Retry spec 5/5, then 20/20 over four repeats:**
+  - two lost attempts, the third lands, one ref, "sent" only after the 200;
+  - every attempt fails → bounded (≤10), the numbers stay, the plain line, never "sent";
+  - no signal at all → ciphertext on the phone, sent first on signal, then "sent";
+  - consent withdrawn mid-retry → 403 → no more attempts;
+  - signed out → no more attempts and the queue gone.
+- `tests/tier1/f009-late-ticket.test.ts` 2/2: a late request gets the same tier and broadcast as a live one, carries its delay in the clinical event, and the delay is not in the audit log.
+- Tier-1 + unit 166/166. Audits 22/22 (`stpa-trace`: 21 rows, 20 guarded).
+- Chromium e2e 177/178 at first. The one failure was this spec's own flake, below.
+
+**FOUND (test tool, diagnosed by an event log):**
+- A single 10 s fake-clock jump carried a real in-flight attempt past its own 12 s timeout. The phone aborted it (`ERR_ABORTED`), which is the right behaviour, and the test missed the answer.
+- The spec now moves the clock in 1 s steps with real pauses. With that change it passed 20 of 20 repeats.
+
+**OPEN:**
+- **Operator:** the retry schedule (a proposal).
+- **Clinician:**
+  - the three status lines;
+  - whether a "sent" line is safe to show at all ("Sent to the on-call team" is the canonical 7 Nov wording);
+  - `lateTicketMaxAgeSeconds` (null = no cut-off; reachability never lowers the tier).
+- **Not solved:**
+  - with the app closed, the kept copy waits for the next open (no Background Sync on Safari);
+  - real packet loss is untested (CDP can't drop packets).
+
+GUARD: `tests/e2e/crisis-retry.spec.ts`
+GUARD: `tests/tier1/f009-late-ticket.test.ts`

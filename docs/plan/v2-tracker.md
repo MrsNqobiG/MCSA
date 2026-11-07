@@ -5,7 +5,7 @@ Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
 | Phase | todo | in-progress | done | parked | never/rule |
 |---|---|---|---|---|---|
 | Phase 0 | 4 | 0 | 0 | 0 | 0 |
-| Phase 1 | 36 | 2 | 2 | 0 | 0 |
+| Phase 1 | 35 | 2 | 3 | 0 | 0 |
 | Phase 2 | 17 | 0 | 0 | 0 | 0 |
 | Phase 3 | 35 | 0 | 0 | 0 | 0 |
 | Phase 4 | 18 | 0 | 0 | 0 | 0 |
@@ -36,7 +36,7 @@ Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
 | A2-P1-02 | todo | MCS2 encryption format (WP-3 / DSD D1), built alone just before the first unit that writes a new encrypted field | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-03a | done | Step-up 1: DG1 duplicate guard (client_ref) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/dg1-idempotency.test.ts`; `db/migrations/0024_client_ref.sql`; L91 |
 | A2-P1-03b | done | Step-up 2: queue order crisis → consent → check-in | AMENDMENT_02 §5 Phase 1 | `tests/unit/queue-order.test.ts`; `tests/e2e/offline-queue.spec.ts`; L92 |
-| A2-P1-03c | todo | Step-up 3: F-009 A+B offline crisis ticket | AMENDMENT_02 §5 Phase 1 |  |
+| A2-P1-03c | done | Step-up 3: F-009 A+B offline crisis ticket | AMENDMENT_02 §5 Phase 1 | `tests/e2e/crisis-retry.spec.ts`; `tests/tier1/f009-late-ticket.test.ts`; `src/lib/help-request.js`; L93 (schedule = proposal; status lines + max age = clinician) |
 | A2-P1-03d | todo | Step-up 4: shared rate limits and flood protection (never refuse a crisis ticket) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-03e | todo | Step-up 5: run-once jobs (advisory xact locks) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-03f | todo | Step-up 6: booking times | AMENDMENT_02 §5 Phase 1 |  |

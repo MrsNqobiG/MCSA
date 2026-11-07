@@ -17,7 +17,12 @@ const Body = z.object({
   text: z.string().max(5000).optional(),
   // L91 DG1: a one-time uuid from the phone — the same request re-sent is one ticket. A bad or missing ref is never
   // a refusal: it is simply not used (the help path accepts every request).
-  clientRef: z.string().max(64).optional()
+  clientRef: z.string().max(64).optional(),
+  // L93 (F-009): the phone sends consented:true for HIS request (it only asks with his Crisis-features switch on).
+  // Consent is read again here, at every attempt: withdrawn since the tap → a definite refusal, and the phone stops.
+  consented: z.boolean().optional(),
+  // L93: seconds since he tapped (a retried or queued request), so the human knows how late it is. A sanity bound only.
+  attemptedSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional()
 });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -38,13 +43,22 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   try {
     // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27;
     // operator decision 23 Sep); without it the ticket is raised as the help path always could — anonymous
-    const identified = locals.session ? await hasConsent(locals.session.accountId, 'crisis_features').catch(() => false) : false;
+    // L93: a FAILED consent lookup is not a "no" — for his own request it is "try again" (503), so an outage never
+    // silently stops the phone's retries. Without the consented flag the old fail-open behaviour stands (anonymous).
+    let lookupFailed = false;
+    const identified = locals.session ? await hasConsent(locals.session.accountId, 'crisis_features').catch(() => { lookupFailed = true; return false; }) : false;
+    if (parsed.data.consented && lookupFailed) return json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
+    if (parsed.data.consented && !identified) {
+      // never a refusal of HELP: the numbers are already on his screen; this is the consent rule for HIS ticket
+      return json({ ok: false, helpUrl: '/help', reason: locals.session ? 'consent_required' : 'signed_out' }, { status: locals.session ? 403 : 401 });
+    }
     const res = await raiseTicket({
       raisedBy: identified ? locals.session!.accountId : null,
       source: parsed.data.source,
       hint: parsed.data.hint,
       text: parsed.data.text,
-      clientRef: parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined
+      clientRef: parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined,
+      ...(parsed.data.attemptedSeconds ? { meta: { attemptedSeconds: parsed.data.attemptedSeconds } } : {})
     });
     return json({ ok: true, ticketId: res.ticketId, tier: res.tier, helpUrl: '/help' });
   } catch {

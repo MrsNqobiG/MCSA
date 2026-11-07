@@ -33,7 +33,7 @@ export type RaiseOpts = {
   hint?: string;
   text?: string;
   /** extra routing facts for the human, kept in the clinical store's event (never the audit log) — e.g. G1's queuedSeconds */
-  meta?: { queuedSeconds?: number };
+  meta?: { queuedSeconds?: number; attemptedSeconds?: number };
   /** L91 DG1: a one-time uuid from the phone; the same ref sent twice is one ticket (absent: never de-duplicated) */
   clientRef?: string;
 };

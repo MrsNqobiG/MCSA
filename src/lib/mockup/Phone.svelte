@@ -329,7 +329,7 @@
           <div style="font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em">{h.number}</div>
         </div>
       </a>
-    {/each}
+    {/each}{#if v.ticketLine}<div data-host="ticket-status" role="status" style="border-top:1px solid #2B1D14;padding-top:14px;font-size:13px;line-height:1.5;font-weight:600;padding-bottom:14px">{v.ticketLine}</div>{/if}
     <div style="border-top:1px solid #2B1D14;padding-top:14px;font-size:13px;line-height:1.5">Numbers checked 4 September 2026. The ring beside each one empties as that check ages. This page works without an account, without data and without signal.</div>
     <button data-action="back" onclick={v.back} style="margin-top:22px;width:100%;height:50px;border:1.5px solid #2B1D14;border-radius:12px;background:#fff;color:#2B1D14;font-size:16px;font-weight:600;cursor:pointer">Back</button>
   </div>

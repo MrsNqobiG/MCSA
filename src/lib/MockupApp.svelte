@@ -9,7 +9,8 @@
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed } from './mockup-runtime/wire.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
-  import { enqueue, flush, wipe as wipeQueue } from './offline-queue.js';
+  import { enqueue, flush, removeWhere, wipe as wipeQueue } from './offline-queue.js';
+  import { createHelpRequester } from './help-request.js';
   import { newClientRef } from './client-ref.js';
 
   let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered' } = $props();
@@ -105,13 +106,22 @@
     const t = setTimeout(() => ctrl.abort(), 12000);
     try {
       const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
-      return res.status >= 500 || res.status === 401 ? 'retry' : 'sent';
+      const answered = !(res.status >= 500 || res.status === 401);
+      // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
+      if (answered && path === '/api/crisis/tickets') helpRequester.settledByQueue(body?.clientRef, res.ok);
+      return answered ? 'sent' : 'retry';
     } catch {
       return 'retry';
     } finally {
       clearTimeout(t);
     }
   }
+
+  const helpRequester = createHelpRequester({
+    enqueue,
+    removeQueued: removeWhere,
+    setState: (st) => logic.setState({ x_ticket: st })
+  });
 
   let flushing = false;
   async function flushQueue() {
@@ -224,8 +234,9 @@
     report: (target) => { if (!signedIn) { del = 'signin'; return; } notice = ''; repDone = ''; repDemo = false; rep = target; },
     reportDemo: () => { repDemo = true; repDone = ''; },
     // A7: a Tier-1 ticket alongside the numbers (never instead of them); best-effort, timed out, silent on failure
-    // L91 DG1: the ref makes this request safe to re-send (F-009's retry, next loop, reuses it)
-    raiseTicket: (hint) => { api('/api/crisis/tickets', { source: 'help', hint, clientRef: newClientRef() }).catch(() => {}); },
+    // L93 (F-009 A+B): the numbers are already on screen; the request is kept encrypted on the phone and retried on a
+    // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
+    raiseTicket: () => { helpRequester.start(); },
     openRoom: (roomId) => { loadRoom(roomId); },
     react: (postId, kind, on) => { api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).catch(() => {}); },
     setMembership: async (roomId, member) => {
@@ -247,6 +258,7 @@
   // Device storage policy (Gate 0.5, approved): log-out wipes everything user-linked but KEEPS
   // the crisis card + app shell (they hold no personal data); account deletion wipes the lot.
   async function wipeDevice({ keepCrisisCard }) {
+    helpRequester.cancel(); // L93: sign-out and deletion stop any help request still being retried
     try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage may be blocked */ }
     await wipeQueue(); // G1: unsent consent changes and check-ins, and their key, go too
     if (keepCrisisCard || !('caches' in window)) return;

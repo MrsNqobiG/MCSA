@@ -1,0 +1,9 @@
+{
+  "_note": "L93, F-009 A+B (operator approved A+B 17 Oct; brief docs/proposals/crisis-ticket-retry.md). The help request's in-app retry schedule (A) and its on-phone keep (B). Every value here is a PROPOSAL from the build, not a sourced or signed value: the operator owns the schedule, the clinician owns lateTicketMaxAgeSeconds. The retries run AFTER the numbers are on screen and never touch the help card.",
+  "status": "proposal — operator to confirm the schedule; clinician to set lateTicketMaxAgeSeconds",
+  "attemptsAtSeconds": [0, 5, 15, 45, 120, 300],
+  "jitterFraction": 0.2,
+  "attemptTimeoutMs": 12000,
+  "lateTicketMaxAgeSeconds": null,
+  "lateTicketMaxAgeStatus": "⟦CLINICIAN-UNSIGNED⟧ null = no cut-off: a late request is raised exactly like a live one and carries its delay to the human (as L61 does for late check-ins). Reachability never lowers the severity tier (CLAUDE.md §2); any cut-off is the clinician's severity ladder, not the build's."
+}

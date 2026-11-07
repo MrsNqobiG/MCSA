@@ -458,6 +458,11 @@ export function wire(logic, host) {
           if (host.signedIn() && Array.isArray(c) && c[1]) host.raiseTicket('not_safe');
         });
       };
+      // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
+      // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
+      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved' };
+      const key = TICKET_LINES[/** @type {keyof typeof TICKET_LINES} */ (s.x_ticket)];
+      v.ticketLine = key ? copyOverrides.additions[key].value : '';
       v.downloadData = host.downloadData;
       v.deleteData = host.requestDelete;
       v.logOut = host.logOut;

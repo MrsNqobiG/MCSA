@@ -2194,3 +2194,22 @@ GUARD: `tests/tier1/shared-limits.test.ts`
 - **Mutation:** the round clock measured from the raise → the new test fails.
 
 GUARD: `tests/tier1/alert-outbox.test.ts`
+
+## L109 · FINDING: why the tap-latency test fails late in long local runs (no code change) — 7 Nov 2026
+
+**THE SYMPTOM:** in three full local Chromium runs in a row (L103, L105, L107/L108), one of the two `interaction-latency` taps measured 240–248 ms against its 200 ms budget, at 4× CPU slowdown, late in the run (test #126–127 of 179). Run alone, it passed every time (56–80 ms).
+
+**WHAT WAS MEASURED:**
+1. **A probe from the separate latency session** (Event Timing breakdown + Long Animation Frames). The over-budget samples were almost all presentation delay (~130 of 136 ms); the tap's own event processing was ~1 ms.
+2. **My first explanation, "the test taps before start-up has finished", was tested and DISPROVED.** A version that waits for a quiet main thread before tapping measured 248–448 ms. A probe comparing a 500 ms wait, an idle wait and a 3 s wait found 264–688 ms in all three.
+3. **Where the time goes:** the help-screen click handler's frame (`DIV.onclick`) runs 215–549 ms at 4× slowdown, of which 101–358 ms is forced synchronous style and layout. The likely trigger is `shell.focus()` in the screen-change effect (`src/lib/MockupApp.svelte`, the accessibility focus move, C1/E1). It forces the new screen's style and layout synchronously. That cost would mostly be paid before the next paint anyway, so removing it would move it rather than remove it. Unproven.
+4. **The machine:** at measurement time this laptop had **839 MB free of 7.8 GB**, with 1.4 GB in Windows memory compression. The same tap measured 56–80 ms earlier in the day.
+
+**CONCLUSION:**
+- On this laptop, the test's result is dominated by memory pressure acting on CPU-bound style and layout, and it gets worse late in long runs. Local results from it are not a valid measurement of the product.
+- **The budget is not loosened and the test is not changed.** My harness change was reverted, because the evidence disproved its premise.
+- CI's dedicated runner and a real phone are the measurements that count.
+
+**OPEN (its own loop, when measurement is stable):** whether to batch or defer the focus move after a screen change, without breaking "the first Tab lands on help" (`tests/e2e/help-first.spec.ts`) or the screen announcement. It must be measured on CI or a real low-end phone, not on this laptop.
+
+GUARD: `tests/e2e/interaction-latency.spec.ts` (it is what detects this; unchanged)

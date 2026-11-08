@@ -2410,3 +2410,18 @@ GUARD: `tests/e2e/demo-rehearsal.spec.ts`
 **Regression:** see L116 (shared).
 
 GUARD: `tests/e2e/onboarding.spec.ts`
+
+## L118 · The app can be installed with an icon: a neutral one — 8 Nov 2026 (Phase 4, U9)
+
+**FOUND (RED first):** `tests/unit/icons.test.ts` failed: the manifest had `"icons": []`.
+
+**WHAT:**
+- `tools/gen-icons.mjs` draws the icons pixel by pixel and encodes the PNGs with Node's own zlib, so no dependency is added. Output is deterministic. Colours come from `tools/palette.mjs` (INK ground, TINT ring), never typed.
+- **Neutral, per the operator's 24 Oct choice:** an abstract ring, nothing that says "men's mental health" on a home screen.
+- `static/icons/`: 192 px, 512 px, a maskable 512 px with the motif inside the 80% safe zone, and an SVG. `static/manifest.webmanifest` names all four.
+
+**CHECKED:** `icons` 2/2: the manifest names the sizes; each file is a real PNG of the size it claims and is byte-identical to a fresh generator run. Looked at by eye. Not checked: whether an installed app can change its icon later (Master Plan §2.6 notes this as unknown).
+
+**Regression:** see L116 (shared).
+
+GUARD: `tests/unit/icons.test.ts`

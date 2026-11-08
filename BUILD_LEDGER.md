@@ -3186,3 +3186,12 @@ GUARD: `tests/unit/demo-link.test.ts` (the gate); none yet for the help page's h
 **LIMIT:** nothing has been run with these copies yet. Claude Code may need a restart to list new skills.
 FINDING: the verifier step had never run, though these skills were approved on 31 Oct; it found added duties in six of nine.
 GUARD: none possible — whether a third-party skill's text adds a duty needs a reader; `.claude/skills/*/SOURCE.md` records what was read and from which commit.
+
+## L153 · `differential-review` and `sharp-edges` copied with the flagged parts removed — 8 Nov 2026
+
+**OPERATOR (8 Nov):** "Yes, copy adapted."
+**COPIED:** Trail of Bits, trailofbits/skills `e4dd0bb5b1`, CC-BY-SA-4.0, credited, with the licence beside each. **Removed:** the mandatory report file, Write access, the agent delegation and the agent section, the other-skill integrations, and `gh` use. Not copied: plugin manifests, `agents/`, assets, commands.
+**PER-CHANGE REVIEW NOW:** `ponytail-review` on every diff; these two as well on crisis, consent, audit and store diffs, by one fresh agent. Still held: `ponytail`, `agentic-actions-auditor`, `security-audit`, `elephant-goldfish-model` (L152).
+**LIMIT:** these named files (`adversarial.md`, `patterns.md`, the references) were searched for scripts, network calls and agents, not read in full. None of the copies has been used yet. A search cannot judge meaning.
+**MUTATIONS:** 3 of 3 killed (a planted script, a planted agent call, Write access).
+GUARD: `tests/unit/skill-copies.test.ts`

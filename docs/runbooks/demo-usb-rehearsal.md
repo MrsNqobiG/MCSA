@@ -16,6 +16,7 @@ Nothing is deployed, so the phone reaches the laptop through USB with `adb rever
    npm run migrate && npm run provision:db
    node tools/seed-demo.mjs        # prints the passphrases for Mod_demo and the demo experts — note them
    node tools/seed-gbv-demo.mjs
+   node tools/demo-preflight.mjs  # must print PASS: no test expert on A22, no test account on the on-call roster
    npm run build && node --env-file=.env build/index.js
    ```
 2. **Connect the phone:** `adb reverse tcp:3000 tcp:3000`. On the phone, open Chrome at `http://localhost:3000`.

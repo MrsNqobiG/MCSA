@@ -2581,3 +2581,32 @@ GUARD: `FALSE_LINES` (`tests/e2e/demo-rehearsal.spec.ts`) for the per-record cla
 **LIMIT:** `bash -n` checks syntax only. A step that parses but greps the wrong thing still passes; only a real CI run on a push proves the workflow.
 
 GUARD: `scripts/audit/ci-pins.mjs` (the `bash -n` check on every `run:` block, mutation-tested against the broken 2 Oct file).
+
+## L125 · Demo preflight: refuse a database where test experts would show on A22; Node and pg type definitions installed (approved) — 8 Nov 2026
+
+**WHY:** worklist #5 (E-119). The e2e suite creates and verifies experts through the real screens. On a database that has been tested against, those experts are listed on A22 beside the seeded ones, and one of them can sit on the on-call roster. Example: `a11y_expert_…`, found on this machine's database.
+
+**WHAT:**
+- `tools/demo-preflight.mjs` (new, read-only) checks every account that is not deletion-requested.
+  - **It fails** on any verified expert, or any on-call account, not created by `seed-demo`, and when there is no seeded on-call expert.
+  - **It warns** about other non-seed accounts.
+  - The decision is the pure function `assessDemoDb`.
+- `docs/runbooks/demo-usb-rehearsal.md` step 1 runs it after seeding: it must print PASS.
+- **`@types/node` 24.19.2 and `@types/pg` 8.23.1** (dev, exact pins, each released more than two weeks ago).
+  - Approved in writing: `@types/node` in the 31 Oct confirmation of the 29 Sep approval, `@types/pg` in the 31 Oct approvals round 2 (decisions file lines 921 and 905).
+  - L121 listed `@types/node` as unapproved; that was wrong. The decisions file records the approval.
+  - One transitive package was added: `undici-types` 7.24.6 (MIT; Node's own HTTP client types).
+
+**CHECKED:**
+- RED first: `tests/unit/demo-preflight.test.ts` (5 tests) failed with no module, then passed.
+- On this machine's tested-against database, the preflight **FAILS**, naming the a11y test expert (verified and on call). After `reset_db` (migrate, provision, seed) it **PASSES** (5 accounts).
+- **Type ratchet: svelte-check errors 831 → 289** (src 281 → 226, tests 483 → 24, tools 64 → 37, other 3 → 1). The baseline is locked lower with `--write`.
+  - The ratchet first caught this loop's new tool adding 6 errors (all `process` and `pg` with no types); the packages removed them.
+  - **21 `@ts-expect-error` directives are now unused.** They are worklist #63 (`.d.ts` declarations); one was removed here.
+- `npm audit`: 0 high, 0 critical (14 low or moderate, unchanged).
+- Tier-1 + unit: 248/248.
+- Audits: **23 of 23 PASS** with the database environment loaded (0 SKIP). The type packages change no runtime code, so the browser suite was not re-run.
+
+**CORRECTION (L121, L122, L124):** those entries said "24 audits". `run-all` has **23**; I miscounted in L121 and repeated it. Also, in L122 and L124 I quoted the audit result from a run whose output filter hid SKIP lines. Their PASS results stand: `tier1.sh`, which those loops' regression ran, loads the database environment and prints the whole summary including SKIP. But a filter that hides SKIP is not evidence. From this loop on, `regress.sh` (scratchpad) prints PASS, FAIL and SKIP counts separately, and a SKIP is never green.
+
+GUARD: `tests/unit/demo-preflight.test.ts` and the runbook step (`tools/demo-preflight.mjs` must PASS); `scripts/audit/type-ratchet.mjs` (the lower baseline).

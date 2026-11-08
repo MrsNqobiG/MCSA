@@ -5,7 +5,7 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | Phase | todo | in-progress | done | parked | never/rule |
 |---|---|---|---|---|---|
 | Phase 0 | 4 | 0 | 0 | 0 | 0 |
-| Phase 1 | 23 | 5 | 14 | 0 | 0 |
+| Phase 1 | 22 | 6 | 14 | 0 | 0 |
 | Phase 2 | 17 | 0 | 0 | 0 | 0 |
 | Phase 3 | 33 | 2 | 0 | 0 | 0 |
 | Phase 4 | 24 | 4 | 6 | 0 | 0 |
@@ -69,7 +69,7 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | S-269 | todo | G13: moderator's "needs a care person" escalation route (Q48 "On-call professional (care or risk to others)") that marks the post "never to AI", hands him to a person without touching the distress store, triggers the ask-first notice; needed with or without AI | MCSA_AI_Helper_Proposals_v1.md (Helper §U5 design 1, §U7 G13) |  |
 | S-326 | todo | M5 distress queue next steps (fixes F-008): bring in a professional, reach out, suggest a grootman, refer out; never an enforcement action | MCSA_Moderator_Experience_Spec_v1.md (Mod M5) |  |
 | S-329 | todo | M8 escalation: on-call pro, safety team, outside services, admin for staff misconduct, GBV routing | MCSA_Moderator_Experience_Spec_v1.md (Mod M8) |  |
-| S-578 | todo | Safari 7-day script-storage eviction: help must also exist as a phone-number fallback that needs no app (e.g. a saved contact) | MCSA_SOTA_Benchmark_Register_v1.md (SOTA §10 Risk 2) |  |
+| S-578 | in-progress | Safari 7-day script-storage eviction: help must also exist as a phone-number fallback that needs no app (e.g. a saved contact) | MCSA_SOTA_Benchmark_Register_v1.md (SOTA §10 Risk 2) | `docs/proposals/no-app-fallback.md`; L151: proposal written, waiting on the operator; nothing built |
 | S-602 | done | U8 notification matrix incl. lock-screen exposure | MCSA_Ecosystem_Audit_Plan_v1.md (Eco U8) | `tests/unit/notification-lines.test.ts`; `tests/tier1/notification-privacy.test.ts`; `docs/security/lock-screen-matrix.md`; L143 |
 | E-124 | done | F3 account-bound queue items | SR | `tests/e2e/offline-queue.spec.ts`; `tests/unit/queued-by.test.ts`; L94 |
 | E-133 | done | F15 staff double-submit | SR | `tests/tier1/claim-repeat.test.ts`; `tests/e2e/claim-repeat.spec.ts`; L127 |

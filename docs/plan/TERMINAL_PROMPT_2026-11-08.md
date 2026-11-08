@@ -6,6 +6,8 @@ You are a new Claude Code session in `C:\Users\nqobi\Projects\MCSA-v2`, branch `
 
 **The order is: Step 0, Job 1, Job 2.** Step 0 comes first because Job 1 puts this app behind a public address, and the working tree holds an unverified fix to the expert's ticket screen plus the tools Job 1 uses.
 
+**UPDATE (operator, 8 Nov), this replaces step 5 of the loop below:** run the gate with no options on each unit: it is light (3 reviewers). At the end of **each phase, ask the operator** whether to run the review loop now (`review: true`: legal, clinical, security, accessibility, architecture, the check against decisions, plus the critic, over that phase's whole diff). Do not start it unasked. **One final review loop at the end of the build is required**, covering anything not yet reviewed. Start no other agent runs unprompted: "please stop burning through my tokens". There are no extra machines.
+
 ---
 
 ## The standard (never traded for speed)

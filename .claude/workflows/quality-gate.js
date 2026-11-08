@@ -42,8 +42,12 @@ const LENSES = [
 // Operator, 8 Nov ("lighter"): three reviewers by default, and the skeptic re-checks serious findings only, to save
 // usage. args.full = true runs all nine plus the critic. The six other lenses do not run in the light gate: say so.
 const FULL = args?.full === true
-const ACTIVE = FULL ? LENSES : LENSES.filter(([k]) => ['crisis-safety', 'correctness', 'test-rigour'].includes(k))
-if (!FULL) log('LIGHT GATE: no fidelity, clinical, legal, security, experience or architecture review, and no critic.')
+// Operator, 8 Nov: those six reviews run as their own loop. args.review = true runs them plus the critic: offered after
+// each phase, and run at the end of the build. Pass the phase's whole diff, and name the phase in args.unit.
+const LIGHT = ['crisis-safety', 'correctness', 'test-rigour']
+const REVIEW = args?.review === true
+const ACTIVE = FULL ? LENSES : REVIEW ? LENSES.filter(([k]) => !LIGHT.includes(k)) : LENSES.filter(([k]) => LIGHT.includes(k))
+if (!FULL && !REVIEW) log('LIGHT GATE: no fidelity, clinical, legal, security, experience or architecture review, and no critic.')
 
 const FINDINGS = {
   type: 'object',
@@ -83,7 +87,7 @@ const reviewed = await pipeline(
   ACTIVE,
   ([key, brief]) => agent(`${RULES}\n\nYOUR SPECIALITY: ${brief}`, { label: `review:${key}`, phase: 'Review', schema: FINDINGS }),
   (r, [key]) => parallel(r.findings.map((f) => () =>
-    !FULL && f.severity === 'minor' ? Promise.resolve({ ...f, lens: key, verdict: { real: true, severity: 'minor', why: 'light gate: minor findings are not re-checked', better_fix: '' } }) : agent(`${RULES}\n\nYou are the skeptic. Another reviewer (${key}) claims the fault below. Open the code and try to show it is wrong: unreachable, already handled elsewhere, or misread. Default to real=false only if you can show why; if you cannot refute it, real=true. Correct the severity if it is overstated or understated, and check the fix would not break anything.\n\nCLAIM:\n${JSON.stringify(f)}`, { label: `refute:${f.id}`, phase: 'Refute', schema: VERDICT })
+    !FULL && !REVIEW && f.severity === 'minor' ? Promise.resolve({ ...f, lens: key, verdict: { real: true, severity: 'minor', why: 'light gate: minor findings are not re-checked', better_fix: '' } }) : agent(`${RULES}\n\nYou are the skeptic. Another reviewer (${key}) claims the fault below. Open the code and try to show it is wrong: unreachable, already handled elsewhere, or misread. Default to real=false only if you can show why; if you cannot refute it, real=true. Correct the severity if it is overstated or understated, and check the fix would not break anything.\n\nCLAIM:\n${JSON.stringify(f)}`, { label: `refute:${f.id}`, phase: 'Refute', schema: VERDICT })
       .then((v) => ({ ...f, lens: key, verdict: v ?? { real: true, severity: f.severity, why: 'NOT RE-CHECKED: the skeptic failed, so it stands', better_fix: '' } }))
   )).then((fs) => ({ lens: key, checked: r.checked, could_not_determine: r.could_not_determine, asks: r.asks, findings: fs.filter(Boolean) })),
 )
@@ -94,7 +98,7 @@ const lenses = reviewed.filter(Boolean)
 const allFindings = lenses.flatMap((l) => l.findings)
 
 phase('Critic')
-const critic = !FULL ? null : await agent(`${RULES}\n\nYou are the last reader. Nine specialists reviewed this unit and found the items below. Assume they all missed something. Look where they did not: interactions between two findings, a whole file nobody opened, a failure that crosses specialities, a promise in docs/submission that this change makes untrue, a fix that would cause a new fault. Report only new faults, checked yourself.\n\nALREADY FOUND:\n${JSON.stringify(allFindings.map((f) => ({ lens: f.lens, where: f.where, what: f.what })))}`, { label: 'critic', phase: 'Critic', schema: FINDINGS })
+const critic = !FULL && !REVIEW ? null : await agent(`${RULES}\n\nYou are the last reader. Specialists reviewed this unit and found the items below. Assume they all missed something. Look where they did not: interactions between two findings, a whole file nobody opened, a failure that crosses specialities, a promise in docs/submission that this change makes untrue, a fix that would cause a new fault. Report only new faults, checked yourself.\n\nALREADY FOUND:\n${JSON.stringify(allFindings.map((f) => ({ lens: f.lens, where: f.where, what: f.what })))}`, { label: 'critic', phase: 'Critic', schema: FINDINGS })
 
 phase('Verdict')
 const standing = allFindings.filter((f) => f.verdict.real).map((f) => ({ ...f, severity: f.verdict.severity, fix: f.verdict.better_fix || f.fix }))
@@ -106,8 +110,8 @@ log(`${all.length} standing findings (${blocking.length} blocking), ${allFinding
 
 return {
   unit,
-  mode: FULL ? 'full' : 'light (3 of 9 lenses, no critic)',
-  gate: missing.length || (FULL && !critic) ? 'NOT COMPLETE' : blocking.length ? 'BLOCK' : all.length ? 'FIX MINORS' : 'PASS',
+  mode: FULL ? 'full' : REVIEW ? 'review loop (the 6 lenses the light gate skips, plus the critic)' : 'light (3 of 9 lenses, no critic)',
+  gate: missing.length || ((FULL || REVIEW) && !critic) ? 'NOT COMPLETE' : blocking.length ? 'BLOCK' : all.length ? 'FIX MINORS' : 'PASS',
   lenses_that_did_not_run: missing,
   findings: all.map((f) => ({ lens: f.lens, severity: f.severity, where: f.where, what: f.what, failing_scenario: f.failing_scenario, rule_or_source: f.rule_or_source, fix: f.fix, proof: f.proof, skeptic: f.verdict.why })),
   refuted: allFindings.filter((f) => !f.verdict.real).map((f) => ({ lens: f.lens, what: f.what, why: f.verdict.why })),

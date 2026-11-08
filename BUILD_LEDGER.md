@@ -3093,3 +3093,68 @@ GUARD: `tools/gameday.mjs` scenarios 7 and 8.
 - `Projects/mcsaworld` (Phase 5's website source) is not in the cloud.
 
 GUARD: `.gitignore` (`handoff/ACCOUNTS.md`), with `scripts/audit/secret-scan.mjs` on every run.
+
+> **L141–L148 share one status: QUALITY GATE PENDING.** The operator asked for a gate (`.claude/workflows/quality-gate.js`) on every unit. It was stopped twice and has never completed, first at the operator's pause, then because the 5-hour usage limit stood at 82% used and the operator said to focus on the demo. These units are committed locally so nothing is lost. They are not pushed and not closed until the gate has run and its findings are fixed.
+
+## L141 · FINDING: the test helpers could destroy the demo database — 8 Nov 2026
+
+**FOUND:** `scripts/dev/env.sh` defaulted to `mcsa`, the name `.env.example` also uses, and `reset_db` drops what it is given, so any demo on that name would be wiped by the next test run. On 8 Nov `mcsa` failed the preflight with a leftover test expert on the on-call roster.
+**FIXED:** the helpers refuse any name without `test` (on load and again inside `reset_db`); the default is `mcsa_test`; `regress.sh` resets first, because the audits need the database to exist.
+**NEAR-MISS:** my first RED test called the real `reset_db` with the guard absent. It would have dropped `mcsa`. The tool's safety check refused to run it. The test now cannot reach a database with the guard missing.
+**MUTATIONS:** 3 of 3 killed.
+GUARD: `tests/unit/dev-db-guard.test.ts`
+
+## L142 · ST-NOW: the brief's premises checked; the line stays out because it is false — 8 Nov 2026
+
+**FOUND:** the brief said ST5 was lost with a cloud container and never run on real Postgres. `origin/build/st5` has no commits outside `build/v2-refresh`; ST5 is `91c2af5` (L53), merged 1 Oct. Its 5 tests ran on PostgreSQL 16 in L55 and again today. Adding the addendum's "does not yet expire" sentence would have put a false limitation in the pack, and `HONESTY_REPORT.md` §5 still carried it.
+**FIXED:** §0 now says the gap is closed and names what is still limited.
+GUARD: `tests/tier1/claim-lease.test.ts`
+
+## L143 · Worklist #29: nothing that could reach a lock screen says he asked for help or names a sensitive room — 8 Nov 2026
+
+**FOUND (known, confirmed against the real database):** Respect and reply lines named the room, including Better Man Journey.
+**BUILT:** `roomForLine`, `LOCK_SCREEN_LINE`, `config/notifications.v0.json`, `docs/security/lock-screen-matrix.md`; the rally line moved into `lines`. The WP-6 test passed before any change: a ticket by every source, a distress item and a heavy check-in leave no row.
+**DECISION (operator standing instruction, 8 Nov):** Mental Health and Faith are never named either, beyond the brief; their names state special personal information. One config line reverses it.
+**OPEN for the operator and the clinical lead:** the Tier-1 alert's wording against S-051 (in the matrix). Unchanged.
+**MUTATIONS:** 9 of 9 killed.
+GUARD: `tests/unit/notification-lines.test.ts`, `tests/tier1/notification-privacy.test.ts`
+
+## L144 · FINDING: the demo could not have started as written; its own database and one-command set-up — 8 Nov 2026
+
+**FOUND (demo-readiness check, each finding re-checked by a skeptic; 44 findings, 1 refuted):** the tools never loaded `.env`; `.env` had no database URLs; with no `ORIGIN`, every form and POST got a 403; no command made a fresh database; staff had no second factor; PowerShell 5.1 rejects `&&`.
+**BUILT:** `tools/demo-db.mjs`, `tools/demo-start.mjs`: Node, so the same in any shell; `.env.demo` is generated and git-ignored; own audit queue file; refuses any name without `demo`; a shell that sourced the test helpers cannot redirect it.
+**DEFECT caught by the rehearsal:** my first authenticator key was 20 characters and could not be decoded, so no staff member could have signed in. Now 32.
+**MUTATIONS:** 9 of 9 killed.
+GUARD: `tests/unit/demo-db.test.ts`
+
+## L145 · The spoken demo path, on the real start command, with the real server stopped — 8 Nov 2026
+
+**WHY:** the main suite runs vite preview over HTTPS on 4173. Nothing proved `node build/index.js` over plain http, or the order the presenter speaks.
+**BUILT:** `tests/demo/spoken-path.spec.ts`, `playwright.demo.config.ts`, `scripts/dev/demo-rehearse.sh`, on its own database.
+**MEASURED:** 8 of 8 sections, 4 full passes, phone-sized Chromium on this laptop. Kept help request after the server returns: about 6 seconds.
+**LIMIT:** not on a real phone, not over USB, not at a presenter's pace. Set-up failed once with no explanation before the diagnostics went in, and has not failed in the runs since: cause not found.
+GUARD: `tests/demo/spoken-path.spec.ts`
+
+## L146 · FINDING: lines the presenter would have said were false; documents corrected — 8 Nov 2026
+
+**FOUND:** HELP on Home has no "I'm not safe" button; airplane mode does not cut a USB-connected phone off from the server; "goes through a test sender" (no sender runs on the demo server); "on every build"; "one-tap" withdrawal of a consent that has no switch; seeded experts called "verified by a person"; ten false or unconfirmed on-screen lines missing from `HONESTY_REPORT.md` §0.
+**FIXED:** runbook rewritten; script, paths, deck, technical summary and §0 corrected. No app copy changed.
+**OPEN (no row yet):** HELP has no route to the on-call team, a parked crisis-path question for the operator; a refused mood tap still shows "Checked in"; no health-consent switch; consent wording ("your streak"; Crisis features under-describes).
+GUARD: `tests/demo/spoken-path.spec.ts`, `tests/unit/presenter-docs.test.ts`
+
+## L147 · DEFECT (crisis path): "Check for new tickets" did nothing with JavaScript on — 8 Nov 2026
+
+**FOUND by the rehearsal.** SvelteKit handled the GET form inside the page, and the address had not changed, so the list never reloaded. It is the on-call expert's only way to see a waiting man. Every earlier test reloaded by hand. Other GET forms always change the address, so they do not share it.
+**FIXED:** `data-sveltekit-reload` on that form. RED seen on the unfixed build; green, two taps in a row.
+GUARD: `tests/e2e/expert-refresh.spec.ts`
+
+## L148 · One password-protected link for the demo, on the laptop and the phone — 8 Nov 2026
+
+**OPERATOR (8 Nov):** "making sure we have a link that we can use on both"; "i mean on the laptop and both"; "set up a data base". `mcsa.space` is at Hostinger with a live site and email, so it is untouched. This narrows the 8 Nov "no hosting" answer for the demo: free resources, synthetic data.
+**BUILT:** `tools/demo-link.mjs`: quick tunnel → password gate → unchanged `build/index.js` on 127.0.0.1, on `mcsa_demo_cloud`. No app code changed. `mcsa_demo` remains the USB backup.
+**WHY A GATE:** the numbers are not checked by a person and a help request reaches only demo accounts, so an open link could mislead a real man.
+**LIMIT:** laptop must stay on; the address changes on restart; a quick tunnel has no uptime promise; `/help` needs the password while gated; traffic crosses Cloudflare (s72: for the lawyer before any real data).
+**MUTATIONS:** 5 of 5 killed.
+GUARD: `tests/unit/demo-link.test.ts`
+
+**Regression for L141–L147 (run with the demo databases being built part-way through, so not strictly alone):** audits 23 of 23 PASS, 0 SKIP; Tier-1 + unit 339/339; Chromium 205 of 206. The one failure is `interaction-latency`, the known load-sensitive test (L109). **Not a clean green.** Re-run with nothing else running: 10/10 over five repeats, last run 144 and 64 ms. The budget was not changed. L148's tool and test landed after this run and are covered by their own unit test and mutations; `ratchet`, `secret-scan`, `no-typed-numbers` and `plan-tracker` were re-run and pass. The next full regression must run alone.

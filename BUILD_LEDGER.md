@@ -2304,3 +2304,25 @@ GUARD: `tests/tier1/shared-limits.test.ts`
 - **Regression (shared with L113, run alone):** Tier-1 + unit 238/238; audits all PASS; Chromium e2e 179/179.
 
 GUARD: `tests/tier1/signin-step.test.ts`
+
+## L113 · DEFECT (found by L112's burst test): concurrent audit writes FORKED the hash chain, and an intact log read as tampered — 8 Nov 2026
+
+**FOUND:**
+- L112's test makes 20 failed sign-ins at once, each writing an audit event. The next Tier-1 run reported the audit chain broken at row 24 with no tampering, and three chain tests inherited it.
+- **The cause, in the trigger itself** (`0002_audit_chain.sql`): the row's id is assigned **before** the trigger takes its lock, and the trigger then linked each new row to the row with the **highest id**, not the last one chained.
+- Under concurrency that does not just reorder the chain, it **forks** it. Measured on a database built the old way: 200 concurrent rows, only 192 distinct predecessors.
+- So `verify_chain()`, and the monitor's `audit_chain_broken` detector that pages and opens an evidence pack, would report tampering under any real burst of activity.
+- **RED, made reliable:** a single 40-row burst caught it about half the time, so the test became 5 rounds × 50 concurrent writes on 20 connections. It fails 3 of 3 runs on the old schema (false breaks at rows 54, 59, 60).
+
+**WHAT:** `db/migrations/0029_audit_chain_seq.sql`.
+- **`chain_seq`:** assigned **inside** the lock (last + 1, unique). The trigger links to the row with the highest `chain_seq`, and `verify_chain()` walks `chain_seq` (a row with no position is reported).
+- **Existing rows:** back-filled by following the actual hash links. A forked history can't be made linear without re-hashing, which an audit log must never do, so rows on another branch stay unnumbered and are honestly reported. No production database exists, and every local and CI database is rebuilt with this migration first.
+- The rollback is in the file. The monitor's wrapper is `SECURITY DEFINER`, so it needs no grant change.
+
+**CHECKED:**
+- `audit-chain-concurrency` 2/2, green 3 of 3: the chain verifies after every concurrent round, and a real tamper after concurrent writes is still detected at exactly the tampered row, and clears when restored.
+- A database built the old way, forked, then migrated: verification still reports the fork (row 3), as it must.
+- Chain-related suites: crisis-spine, audit-queue, incidents, audit-failopen.
+- **Regression (shared with L112, run alone):** Tier-1 + unit 238/238; audits all PASS; Chromium e2e 179/179.
+
+GUARD: `tests/tier1/audit-chain-concurrency.test.ts`

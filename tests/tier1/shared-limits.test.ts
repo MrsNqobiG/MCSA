@@ -396,15 +396,44 @@ describe('the per-process map has a hard cap and never evicts an open window (L1
     expect(m._localSize()).toBeLessThanOrEqual(200);
   });
 
-  it('at a class cap with no shared store: a NEW key of THAT class is refused if critical, let through if ordinary', async () => {
+  it('at a class cap with no shared store: a NEW key is still COUNTED (L111) — never refused for being new, never unlimited', async () => {
     vi.resetModules(); noStore();
     const m = await import('../../src/lib/server/ratelimit');
     m._setLocalCap(50);
     for (let i = 0; i < 50; i++) await m.limited('recover:h' + i, 3, 60 * 60_000);
-    expect(await m.limited('recover:fresh', 3, 60 * 60_000)).toBe(true); // the recovery class is full: refused
-    for (let i = 0; i < 50; i++) await m.limited('beacon:' + i, 30, 60_000);
-    expect(await m.limited('post:fresh', 30, 60_000)).toBe(false); // the ordinary class is full: let through
-    expect(await m.overLimit('mfa:fresh', 6)).toBe(false); // a read creates nothing and refuses nothing
+    expect(await m.limited('recover:fresh', 3, 60 * 60_000)).toBe(false); // not refused for being new (L106 refused it)
+    expect(await m.limited('recover:fresh', 3, 60 * 60_000)).toBe(true); // counted: over half of 3 while counting alone
+    for (let i = 0; i < 50; i++) await m.limited('post:p' + i, 30, 60_000);
+    const r: boolean[] = [];
+    for (let i = 0; i < 31; i++) r.push(await m.limited('post:fresh', 30, 60_000));
+    expect(r.slice(0, 30).every((x) => x === false)).toBe(true);
+    expect(r[30]).toBe(true); // counted: the 31st is refused (L106 counted it as 1 forever)
+    expect(await m.overLimit('mfa:fresh', 6)).toBe(false);
+  });
+
+  it('beacons, recovery and sign-up each have their own map: filling one never touches another (L111)', async () => {
+    vi.resetModules(); noStore();
+    const m = await import('../../src/lib/server/ratelimit');
+    m._setLocalCap(20);
+    for (let i = 0; i < 100; i++) await m.limited('beacon:' + i, 30, 60_000);
+    for (let i = 0; i < 100; i++) await m.limited('recover:h' + i, 3, 60 * 60_000);
+    const sizes = m._classSizes();
+    expect(sizes.beacon).toBe(20);
+    expect(sizes.recover).toBe(20);
+    expect(sizes.auth).toBe(0);
+    expect(sizes.signup).toBe(0);
+  });
+
+  it('a full map sweeps at most once a second: a flood of misses is not a full scan each (L111)', async () => {
+    vi.resetModules(); noStore();
+    const m = await import('../../src/lib/server/ratelimit');
+    m._setLocalCap(1000);
+    for (let i = 0; i < 1000; i++) await m.limited('recover:h' + i, 3, 60 * 60_000);
+    const before = m._sweepsRun();
+    const t0 = Date.now();
+    for (let i = 0; i < 5000; i++) await m.limited('recover:x' + i, 3, 60 * 60_000);
+    const seconds = Math.ceil((Date.now() - t0) / 1000);
+    expect(m._sweepsRun() - before).toBeLessThanOrEqual(seconds + 1);
   });
 
   it('a flood of invented recovery handles cannot lock anyone out of sign-in codes (review, L106)', async () => {
@@ -485,5 +514,68 @@ describe('refunds only undo what was applied, in the same window (L107, from the
     await m.guardedAttempt(key, 6, 60_000, async () => ({ ok: true as const }));
     await expect.poll(() => bucket(key), { timeout: 3000 }).toBe(1);
     expect(m._refundsIssued()).toBe(1);
+  });
+});
+
+describe('the overflow sketch is a fall-back figure only (L111, from the pre-commit review)', () => {
+  const live = () => vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
+  afterAll(() => { vi.doUnmock('$env/dynamic/private'); });
+
+  it('store UP, recovery class full and its sketch inflated by an outsider: an honest first recovery is decided by the store', async () => {
+    vi.resetModules(); live();
+    const m = await import('../../src/lib/server/ratelimit');
+    m._setLocalCap(20); m._setSketchWidth(2);
+    const tag = randomBytes(3).toString('hex');
+    for (let i = 0; i < 20; i++) await m.limited(`recover:fill${tag}${i}`, 3, 60 * 60_000);
+    for (let i = 0; i < 30; i++) await m.limited(`recover:junk${tag}${i}`, 3, 60 * 60_000); // ~15 per sketch slot
+    const honest = 'recover:' + randomBytes(4).toString('hex');
+    expect(await m.limited(honest, 3, 60 * 60_000)).toBe(false); // first try: not refused
+    expect(await m.limited(honest, 3, 60 * 60_000)).toBe(false);
+    expect(await m.limited(honest, 3, 60 * 60_000)).toBe(false);
+    expect(await m.limited(honest, 3, 60 * 60_000)).toBe(true); // the shared count still limits him at 3
+  });
+
+  it('store UP, flood class full and its sketch inflated: a genuine help request from a new source is NOT marked as a flood', async () => {
+    vi.resetModules(); live();
+    const m = await import('../../src/lib/server/ratelimit');
+    const flood = await import('../../src/lib/server/flood');
+    m._setLocalCap(5); m._setSketchWidth(2);
+    const tag = (Math.floor(Math.random() * 200) + 1).toString();
+    for (let i = 0; i < 60; i++) await flood.floodMark(`2001:db8:${tag}::${i.toString(16)}`); // documentation range only
+    expect(await flood.floodMark(`2001:db8:${tag}::ffff`)).toBeNull();
+  });
+
+  it('counting alone: a key counted in the sketch keeps that count when it moves into the map (no fresh start)', async () => {
+    vi.resetModules();
+    vi.doMock('$env/dynamic/private', () => ({ env: {} }));
+    const m = await import('../../src/lib/server/ratelimit');
+    m._setLocalCap(5); m._setSketchWidth(64);
+    for (let i = 0; i < 5; i++) await m.limited('recover:short' + i, 3, 50); // fillers that expire at once
+    const v = 'recover:victim';
+    expect(await m.limited(v, 3, 60 * 60_000)).toBe(false); // counted in the sketch: 1 (half of 3 is 1)
+    expect(await m.limited(v, 3, 60 * 60_000)).toBe(true); // 2
+    await new Promise((r) => setTimeout(r, 1100)); // the fillers expire and the next full-map sweep may run
+    expect(await m.limited(v, 3, 60 * 60_000)).toBe(true); // moved into the map carrying its count: still refused
+  });
+});
+
+describe('re-queued deltas are bounded (L111, second pre-commit review)', () => {
+  it('a store that refuses connections: 50 invented keys, each with a concurrent joiner, keep at most the cap re-queued', async () => {
+    const refuse = net.createServer((s) => s.destroy()); // accepts and drops at once: every query fails fast
+    await new Promise<void>((r) => refuse.listen(0, '127.0.0.1', () => r()));
+    const real = process.env.PG_URL_OPERATIONAL;
+    process.env.PG_URL_OPERATIONAL = `postgres://x:y@127.0.0.1:${(refuse.address() as net.AddressInfo).port}/refuse`;
+    try {
+      vi.resetModules();
+      vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
+      const m = await import('../../src/lib/server/ratelimit');
+      m._setPendingCap(10);
+      for (let i = 0; i < 50; i++) await Promise.all([m.limited('recover:inv' + i, 3, 60 * 60_000), m.limited('recover:inv' + i, 3, 60 * 60_000)]);
+      await new Promise((r) => setTimeout(r, 2500)); // every query and every flush has failed by now
+      expect(m._pendingSize()).toBeLessThanOrEqual(10);
+    } finally {
+      process.env.PG_URL_OPERATIONAL = real;
+      refuse.close();
+    }
   });
 });

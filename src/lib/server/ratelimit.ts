@@ -1,5 +1,5 @@
 import pg from 'pg';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { env } from './env';
 import { log } from './log';
 import { recordFailOpen } from './metrics';
@@ -38,8 +38,14 @@ import { recordFailOpen } from './metrics';
  * keys). The cap is PER KEY CLASS (sign-in codes, enrolment, recovery and sign-up, ordinary, help-flood), each its own
  * map, so flooding one class cannot use up the room another needs: invented recovery handles fill only the recovery map,
  * and the sign-in-code map can only be filled by holders of a valid passphrase. At a class's cap a NEW key is not
- * tracked locally: the shared store decides it; if the store does not answer, a new critical key is refused and a new
- * ordinary key goes through. Existing counters are never affected.
+ * tracked in the map. L111 (from the L106 review): it is COUNTED instead in that class's small fixed-size sketch (two
+ * keyed-hash rows, the smaller count wins; a collision can only make a limit stricter, and the per-process key means
+ * nobody can aim collisions at a victim). So at the cap nothing is refused for being untracked and nothing slips through
+ * uncounted. The sketch, and the overflow count a key carries into the map when room frees up, are FALL-BACK figures:
+ * used only when the store gives no answer, never to override a live shared count (a pre-commit review found that an
+ * outsider could inflate the sketch and get honest first recovery attempts refused, and genuine help requests marked
+ * as a flood, with the store healthy). Recovery, sign-up and beacons each have their own map. A full map sweeps at most
+ * once a second (a flood of misses cannot turn every request into a full scan). Existing counters are never affected.
  * A busy or stalled lane is NEVER a blanket refusal (L99 tried that; an outsider flooding recovery could then lock every
  * on-call expert out of signing in — a denial of service on the people the crisis path needs). Critical keys fall
  * back to this process's own count at HALF their limit instead.
@@ -58,12 +64,21 @@ const laneFor = (key: string): Lane =>
 /** L104: the query each key has in flight, so a concurrent attempt joins it instead of issuing another */
 const inflight = new Map<string, Promise<number>>();
 /** L104: attempts counted while their key's query was in flight, added to the bucket when it settles */
-type Pending = { delta: number; hash: Buffer; windowSecs: number; lane: Lane; landed: Promise<string | null>; resolve: (d: string | null) => void };
+/** expires: set on a delta re-queued after a failed flush — after it, the window it was counted in has closed */
+type Pending = { delta: number; hash: Buffer; windowSecs: number; lane: Lane; landed: Promise<string | null>; resolve: (d: string | null) => void; expires?: number };
 const pendingDelta = new Map<string, Pending>();
-function newPending(key: string, windowSecs: number, lane: Lane): Pending {
+function pendingFor(hash: Buffer, windowSecs: number, lane: Lane): Pending {
   let resolve!: (d: string | null) => void;
   const landed = new Promise<string | null>((r) => { resolve = r; });
-  return { delta: 0, hash: keyHash(key), windowSecs, lane, landed, resolve };
+  return { delta: 0, hash, windowSecs, lane, landed, resolve };
+}
+const newPending = (key: string, windowSecs: number, lane: Lane) => pendingFor(keyHash(key), windowSecs, lane);
+/** L111: re-queued deltas are capped (beyond it the count is dropped — losable by design) and expire with their window */
+let pendingCap = 10_000;
+export const _setPendingCap = (n: number) => { pendingCap = n; };
+export const _pendingSize = () => pendingDelta.size;
+function sweepPending(now: number) {
+  for (const [k, d] of pendingDelta) if (d.expires !== undefined && now > d.expires && !inflight.has(k)) pendingDelta.delete(k);
 }
 let refundsIssued = 0;
 /** For tests: how many refunds this process has sent to the shared store. */
@@ -93,39 +108,92 @@ export function _poolStats() {
 const keyHash = (key: string): Buffer => createHmac('sha256', env().SESSION_SECRET).update('mcsa-rate:' + key).digest();
 
 /** The per-process count: the fall-back when the shared store does not answer within the budget. */
-type Window = { n: number; reset: number };
-/** L106: one map per key class, each with its own cap */
-const locals: Record<Lane, Map<string, Window>> = { auth: new Map(), flood: new Map(), signin: new Map(), account: new Map(), unauth: new Map() };
-const classOf = (key: string): Lane => (key.startsWith('help-flood:') ? 'flood' : laneFor(key));
+/** n: this process's own attempts in the window; prior: the overflow count it carried in (fall-back only, L111) */
+type Window = { n: number; reset: number; prior: number };
+/** own: exact attempts seen here (safe beside a live shared answer); fallback: what to decide on when counting alone */
+type LocalCount = { own: number; fallback: number; untracked: boolean };
+/** L106/L111: one map per key class, each with its own cap */
+type KeyClass = 'auth' | 'beacon' | 'flood' | 'signin' | 'account' | 'recover' | 'signup';
+const CLASSES: KeyClass[] = ['auth', 'beacon', 'flood', 'signin', 'account', 'recover', 'signup'];
+const locals = Object.fromEntries(CLASSES.map((c) => [c, new Map<string, Window>()])) as Record<KeyClass, Map<string, Window>>;
+const classOf = (key: string): KeyClass =>
+  key.startsWith('help-flood:') ? 'flood' : key.startsWith('beacon:') ? 'beacon' : key.startsWith('recover:') ? 'recover'
+  : key.startsWith('signup:') ? 'signup' : laneFor(key) === 'signin' ? 'signin' : laneFor(key) === 'account' ? 'account' : 'auth';
 const mapFor = (key: string) => locals[classOf(key)];
+
+/** L111: the overflow sketch — per class, two rows of SKETCH_WIDTH windowed counters, indexed by a keyed hash */
+let SKETCH_WIDTH = 4096;
+const sketchSeed = randomBytes(32);
+const newSketches = () => Object.fromEntries(CLASSES.map((c) => [c, [0, 1].map(() => ({ n: new Uint32Array(SKETCH_WIDTH), reset: new Float64Array(SKETCH_WIDTH) }))])) as Record<KeyClass, { n: Uint32Array; reset: Float64Array }[]>;
+let sketches = newSketches();
+/** For tests: a narrower sketch, so saturation can be reached quickly. */
+export const _setSketchWidth = (w: number) => { SKETCH_WIDTH = w; sketches = newSketches(); };
+function sketchSlots(key: string): number[] {
+  const h = createHmac('sha256', sketchSeed).update(key).digest();
+  return [h.readUInt32BE(0) % SKETCH_WIDTH, h.readUInt32BE(4) % SKETCH_WIDTH];
+}
+function sketchCount(key: string, windowMs: number, add: boolean, now: number): number {
+  const rows = sketches[classOf(key)];
+  const slots = sketchSlots(key);
+  let min = Infinity;
+  rows.forEach((row, r) => {
+    const i = slots[r];
+    if (now > row.reset[i]) { if (!add) { min = Math.min(min, 0); return; } row.n[i] = 0; row.reset[i] = now + windowMs; }
+    if (add && row.n[i] < 0xffffffff) row.n[i]++;
+    min = Math.min(min, row.n[i]);
+  });
+  return min;
+}
+const lastFullSweep: Partial<Record<KeyClass, number>> = {};
 /** L104: expired windows are swept every SWEEP_EVERY new entries (and hourly). L106: a hard cap, never an eviction. */
 const SWEEP_EVERY = 1000;
-let localCap = 100_000;
+let localCap = 100_000; // per class
 /** For tests: a smaller cap. */
 export const _setLocalCap = (n: number) => { localCap = n; };
-const UNTRACKED = -1;
 let insertsSinceSweep = 0;
 export function sweepLocal(now = Date.now()): number {
   insertsSinceSweep = 0;
   let size = 0;
-  for (const m of Object.values(locals)) { for (const [k, b] of m) if (now > b.reset) m.delete(k); size += m.size; }
+  for (const c of CLASSES) size += sweepClass(c, now);
+  sweepPending(now);
   return size;
+}
+function sweepClass(c: KeyClass, now: number): number {
+  sweepsRun++;
+  const m = locals[c];
+  for (const [k, b] of m) if (now > b.reset) m.delete(k);
+  return m.size;
 }
 /** For tests: entries currently held in this process. */
 export const _localSize = () => Object.values(locals).reduce((s, m) => s + m.size, 0);
-function localCount(key: string, windowMs: number, add: boolean): number {
+/** For tests: entries per class, and how many class sweeps have run. */
+export const _classSizes = () => Object.fromEntries(CLASSES.map((c) => [c, locals[c].size])) as Record<KeyClass, number>;
+let sweepsRun = 0;
+export const _sweepsRun = () => sweepsRun;
+function localCount(key: string, windowMs: number, add: boolean): LocalCount {
   const now = Date.now();
-  const local = mapFor(key);
+  const cls = classOf(key);
+  const local = locals[cls];
   const b = local.get(key);
-  if (!b || now > b.reset) {
-    if (!add) return 0;
-    if (!b && local.size >= localCap) { sweepLocal(now); if (local.size >= localCap) return UNTRACKED; } // L106: this class is full
-    local.set(key, { n: 1, reset: now + windowMs });
-    if (++insertsSinceSweep >= SWEEP_EVERY) sweepLocal(now);
-    return 1;
+  if (b && now <= b.reset) {
+    if (add) b.n++;
+    return { own: b.n, fallback: b.n + b.prior, untracked: false };
   }
-  if (add) b.n++;
-  return b.n;
+  if (!b && local.size >= localCap) {
+    // L111: full — sweep this class at most once a second, then count an overflow key in the class sketch
+    if (now - (lastFullSweep[cls] ?? 0) > 1000) { lastFullSweep[cls] = now; sweepClass(cls, now); }
+    if (local.size >= localCap) {
+      const s = sketchCount(key, windowMs, add, now);
+      // the help path's flood mark fails toward UNMARKED: a sketch collision must never label a genuine request
+      return { own: add ? 1 : 0, fallback: cls === 'flood' ? (add ? 1 : 0) : s, untracked: true };
+    }
+  }
+  if (!add) return { own: 0, fallback: b || cls === 'flood' ? 0 : sketchCount(key, windowMs, false, now), untracked: false };
+  // L111: a key that was counted in the sketch while the map was full carries that count in — for fall-back use only
+  const prior = cls === 'flood' ? 0 : sketchCount(key, windowMs, false, now);
+  local.set(key, { n: 1, reset: now + windowMs, prior });
+  if (++insertsSinceSweep >= SWEEP_EVERY) { insertsSinceSweep = 0; sweepClass(cls, now); }
+  return { own: 1, fallback: 1 + prior, untracked: false };
 }
 
 function withinBudget<T>(p: Promise<T>, budgetMs: number): Promise<T | undefined> {
@@ -149,7 +217,17 @@ function flushPending(flight: string) {
   pendingDelta.delete(flight);
   const p = limiterPool(d.lane);
   if (!p || d.delta <= 0) { d.resolve(null); return; }
-  p.query(UPSERT, [d.hash, d.windowSecs, d.delta]).then((r) => d.resolve(r.rows[0].reset_at as string), () => d.resolve(null));
+  p.query(UPSERT, [d.hash, d.windowSecs, d.delta]).then((r) => d.resolve(r.rows[0].reset_at as string), () => {
+    // L111: the attempts are not dropped — they go back in the queue for this key's next query (their refunds, if
+    // any, are given up: an honest man may lose a try, never the reverse)
+    d.resolve(null);
+    const existing = pendingDelta.get(flight);
+    if (!existing && pendingDelta.size >= pendingCap) { sweepPending(Date.now()); if (pendingDelta.size >= pendingCap) return; } // bounded
+    const again = existing ?? pendingFor(d.hash, d.windowSecs, d.lane); // a real landed promise for later joiners
+    again.delta += d.delta;
+    again.expires = Math.max(again.expires ?? 0, Date.now() + d.windowSecs * 1000);
+    pendingDelta.set(flight, again);
+  });
 }
 /**
  * Ask the shared store. A key with a query already in flight JOINS it (no second query — L102/L104). A pool already
@@ -178,16 +256,18 @@ async function shared(lane: Lane, key: string, run: (p: pg.Pool) => Promise<numb
 type Counted = { n: number; shared: boolean; untracked: boolean; landed: Promise<string | null>; localReset: number | undefined };
 const NOWHERE = Promise.resolve(null);
 async function countDetailed(key: string, windowMs: number, budgetMs: number, lane: Lane, overAbove?: number): Promise<Counted> {
-  const raw = localCount(key, windowMs, true); // always kept, so a fall-back mid-window still has history
-  const untracked = raw === UNTRACKED; // L106: the map is full and this key is new
-  const local1 = untracked ? 1 : raw;
+  const lc = localCount(key, windowMs, true); // always kept, so a fall-back mid-window still has history
+  const { untracked } = lc;
   const localReset = mapFor(key).get(key)?.reset; // L107: the local window this attempt was counted in
-  if (!limiterPool(lane)) return { n: local1, shared: false, untracked, landed: NOWHERE, localReset };
-  if (overAbove !== undefined && local1 > overAbove) return { n: local1, shared: false, untracked, landed: NOWHERE, localReset }; // L102: already over here
+  if (!limiterPool(lane)) return { n: lc.fallback, shared: false, untracked, landed: NOWHERE, localReset };
+  // L102: already over here on this process's OWN attempts (never on fall-back figures — L111)
+  if (overAbove !== undefined && lc.own > overAbove) return { n: lc.own, shared: false, untracked, landed: NOWHERE, localReset };
   const flight = lane + '|' + key;
   let mine = 0;
   let landed: Promise<string | null> = NOWHERE;
   const own: { row?: Promise<{ n: number; reset_at: string }> } = {}; // set when this attempt runs its own UPSERT
+  // L111: attempts already queued for this key (a re-queued failed flush) are not in the store's answer yet — count them
+  if (!inflight.has(flight)) mine = pendingDelta.get(flight)?.delta ?? 0;
   if (inflight.has(flight)) {
     // L104: this attempt joins the in-flight query and reaches the shared bucket as a delta when that query settles
     const d = pendingDelta.get(flight) ?? newPending(key, windowMs / 1000, lane);
@@ -202,18 +282,16 @@ async function countDetailed(key: string, windowMs: number, budgetMs: number, la
   }, budgetMs);
   // L107: the window this attempt's increment landed in — known only once the store confirms it (null if it never does)
   if (own.row) landed = own.row.then((x) => x.reset_at, () => null);
-  if (a.kind === 'shared' || a.kind === 'joined') return { n: Math.max(a.n + mine, local1), shared: true, untracked, landed, localReset };
+  // a live answer decides, together with this process's own exact attempts — never the fall-back figures (L111)
+  if (a.kind === 'shared' || a.kind === 'joined') return { n: Math.max(a.n + mine, lc.own), shared: true, untracked, landed, localReset };
   recordFailOpen('limiter_local_fallback');
-  return { n: local1, shared: false, untracked, landed, localReset };
+  return { n: lc.fallback, shared: false, untracked, landed, localReset };
 }
 
 /** Count one more for `key` and return the count. Lane 'flood' is the help path's own pool (L98). */
 export async function count(key: string, windowMs: number, budgetMs = LIMIT_BUDGET_MS, lane: Lane = 'auth'): Promise<number> {
   return (await countDetailed(key, windowMs, budgetMs, lane)).n;
 }
-
-/** L106: a new critical key the full map cannot track, with no shared answer either, is refused (never guessed open). */
-const refusedUntracked = (key: string, c: { untracked: boolean; shared: boolean }) => c.untracked && !c.shared && isCritical(key);
 
 /** L98: while this process counts alone, a security-critical limit is halved (stricter, never looser). */
 const effectiveMax = (key: string, max: number, isShared: boolean) =>
@@ -230,7 +308,7 @@ export async function purgeRateBuckets(): Promise<number> {
 /** Count this attempt; true when it is over `max` in the window. For auth and write endpoints — never the crisis path. */
 export async function limited(key: string, max: number, windowMs: number): Promise<boolean> {
   const c = await countDetailed(key, windowMs, LIMIT_BUDGET_MS, laneFor(key), max * multiplier());
-  return c.n > effectiveMax(key, max, c.shared) || refusedUntracked(key, c);
+  return c.n > effectiveMax(key, max, c.shared);
 }
 
 /**
@@ -242,7 +320,7 @@ export async function limited(key: string, max: number, windowMs: number): Promi
  */
 export async function guardedAttempt<T extends { ok: boolean }>(key: string, max: number, windowMs: number, attempt: () => Promise<T>): Promise<{ limited: true } | { limited: false; result: T }> {
   const c = await countDetailed(key, windowMs, LIMIT_BUDGET_MS, laneFor(key), max * multiplier());
-  if (c.n > effectiveMax(key, max, c.shared) || refusedUntracked(key, c)) { refund(key, c); return { limited: true }; }
+  if (c.n > effectiveMax(key, max, c.shared)) { refund(key, c); return { limited: true }; }
   let result: T;
   try { result = await attempt(); } catch (e) { refund(key, c); throw e; } // an error is not a failed guess
   if (result.ok) refund(key, c);
@@ -275,8 +353,8 @@ function multiplier(): number {
 export async function overLimit(key: string, max: number): Promise<boolean> {
   const l = localCount(key, 0, false);
   const lane = laneFor(key);
-  if (!limiterPool(lane)) return l >= max * multiplier();
+  if (!limiterPool(lane)) return l.fallback >= max * multiplier();
   const a = await shared(lane, key, (p) => p.query(`SELECT n FROM operational.rate_buckets WHERE key_hash = $1 AND reset_at >= now()`, [keyHash(key)]).then((r) => (r.rows[0]?.n as number | undefined) ?? 0), LIMIT_BUDGET_MS);
-  if (a.kind === 'shared' || a.kind === 'joined') return Math.max(a.n, l) >= effectiveMax(key, max, true);
-  return l >= effectiveMax(key, max, false); // this process's own count (critical keys at half)
+  if (a.kind === 'shared' || a.kind === 'joined') return Math.max(a.n, l.own) >= effectiveMax(key, max, true);
+  return l.fallback >= effectiveMax(key, max, false); // counting alone (critical keys at half)
 }

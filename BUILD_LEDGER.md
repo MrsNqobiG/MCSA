@@ -2234,3 +2234,41 @@ GUARD: `tests/e2e/interaction-latency.spec.ts` (it is what detects this; unchang
   - `interaction-latency`, 248 ms: the L109 finding (memory pressure on this laptop).
 
 GUARD: `tests/tier1/alert-outbox.test.ts`
+
+## L111 · DEFECT (from the L106 security review, then two pre-commit reviews of my fix): the limiter's cap refused or freed keys it couldn't hold — 8 Nov 2026
+
+**FOUND (1, automated review of the L106 commit):**
+- **Recovery denial:** a full recovery-and-sign-up map refused NEW keys while the store was down. That was a denial of recovery for everyone, which L106 had listed as an accepted residual.
+- **Bypass at the cap:** at the cap a new ordinary key counted as 1, so it was never limited.
+- **CPU cost:** a full map swept itself on every miss, an O(n) scan an outsider could trigger.
+
+**FOUND (2, an independent pre-commit review of my first draft, 3 lenses, each finding refuted or confirmed by a separate agent; 6 confirmed, 2 refuted):**
+- **Inflated counts overrode a healthy store:** the new overflow sketch's collision-inflated counts **overrode a healthy shared store**. An outsider who filled the recovery class could get honest **first** recovery attempts refused for an hour, and genuine help requests marked as a flood, with the store up.
+- **A moving key lost its count:** a key that moved from the sketch into the map lost its count.
+- **Failed flushes dropped attempts.**
+
+**FOUND (3, a second pre-commit review of the rework, 2 reviewers + verifiers):** the three fixes hold. But the re-queue I added was unbounded (an outsider could grow memory during an outage), gave later joiners no real "landed" promise, and a non-joining attempt ignored queued attempts. It also found four pre-existing defects outside this module (L112 onward).
+
+**WHAT:** `src/lib/server/ratelimit.ts`.
+- **Overflow sketch:** keys a full class map can't hold are COUNTED in a bounded per-class sketch (two rows; keyed hash with a per-process secret, so collisions can't be aimed; a collision only makes a limit stricter).
+- **The sketch is a fallback figure only:** `localCount` returns `{own, fallback}`. A live store answer decides together with this process's exact own attempts. The sketch, and the prior count a key carries into the map, decide only when the store gives no answer. The help path's flood mark never uses the sketch: an untracked source counts 1, failing toward "unmarked".
+- **Own maps:** beacons, recovery and sign-up each have their own map.
+- **Rate-limited sweeps:** a full map sweeps at most once a second.
+- **Bounded re-queue:** failed delta flushes are re-queued with a real promise, capped (`pendingCap`; beyond it the count is dropped, which is losable by design), and expire with their window. A non-joining attempt counts the attempts still queued for its key.
+
+**CHECKED:**
+- `shared-limits` 34/34 + `mfa-limit`, `mfa` (39 in all):
+  - new keys at a full map are counted, never refused for being new and never unlimited;
+  - class maps are separate;
+  - sweeps ≤ 1/s;
+  - with the store UP and the recovery class and sketch inflated, an honest first recovery is decided by the store (3 allowed, the 4th refused);
+  - with the store UP and the flood class and sketch inflated, a genuine help request is not marked;
+  - counting alone, a key moving into the map keeps its count;
+  - with a store refusing connections, 50 invented keys with joiners keep at most the cap re-queued.
+- **RED:** the pre-rework draft fails the 3 review tests; the first rework fails the bound test.
+- **Mutations:** overflow uncounted; sweep on every miss; fallback overriding a live answer; the flood class using the sketch; prior dropped. Each fails its test.
+- Tier-1 + unit 230/230; audits all PASS; Chromium e2e 179/179 on the production build (run alone).
+
+**PROCESS NOTE:** this module needed six post-commit review rounds (L98–L107). Running the independent review **before** committing (twice here) caught 9 confirmed defects before they reached a commit. From now on, security-sensitive modules get a pre-commit review.
+
+GUARD: `tests/tier1/shared-limits.test.ts`

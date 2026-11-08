@@ -2272,3 +2272,35 @@ GUARD: `tests/tier1/alert-outbox.test.ts`
 **PROCESS NOTE:** this module needed six post-commit review rounds (L98–L107). Running the independent review **before** committing (twice here) caught 9 confirmed defects before they reached a commit. From now on, security-sensitive modules get a pre-commit review.
 
 GUARD: `tests/tier1/shared-limits.test.ts`
+
+## L112 · DEFECT (from the independent review): anyone who knew a staff handle could lock that expert out of signing in — 8 Nov 2026
+
+**FOUND:**
+- An independent review rated this HIGH, confirmed by its refuter. `/signin` kept its own per-process limiter: a `Map` keyed only by handle, never swept.
+- Five wrong passphrases from **anyone** locked that handle for up to 15 minutes, including an on-call expert's during a crisis.
+- The same review found that JavaScript's `toLowerCase()` and PostgreSQL's `lower()` fold some Unicode handles differently, so look-alike handles opened fresh limiter buckets for one account.
+
+**OPERATOR DECISION (8 Nov 2026, asked in session; recorded verbatim in `operator/OPERATOR_ANSWERS_2026-11-08.md`):** "Delay staff, lock members".
+
+**WHAT:**
+- `src/lib/server/handle.ts` (new): `canonicalHandle()`. A handle outside `[A-Za-z0-9_]{3,24}` cannot exist and is refused before any limiter key or hash. Used by sign-in and both recovery routes.
+- `src/lib/server/auth.ts` `passphraseStep()`:
+  - **members, and unknown handles** (so existence never shows): five failures in 15 minutes lock the handle, on the shared limiter (its own key class), reserved before the check (`guardedAttempt`, so a burst can't get past five), refunded on success;
+  - **staff** (an account with a second factor): never locked out at this step. Recent failures add a delay (250 ms doubling, capped at 4 s), and the second factor (L105) stays the hard limit;
+  - accepted by the operator: the response pattern can show which handles are staff.
+- `src/routes/signin/+page.server.ts`: the old map is removed and the route uses `passphraseStep`.
+- `src/lib/server/ratelimit.ts`: `signin:` is a critical key with its own class; `peek()` reads a count without adding to it.
+
+**CHECKED:**
+- `signin-step` 6/6:
+  - a member is locked after 5 (even the right passphrase is refused);
+  - a 20-wrong burst lets at most 5 through to the check;
+  - honest sign-ins use no budget;
+  - staff with 12 wrong passphrases can still sign in, the second factor still required, the delay capped;
+  - an unknown handle behaves like a member;
+  - impossible handles (`İadmin`, `ﬀoo`, a space, length) make no limiter query and no hash.
+- **Mutations:** staff locked like members; check-then-count; no format check. Each fails its test.
+- **FOUND while running it:** the burst test exposed a pre-existing audit-chain defect (L113). The L112 regression had 3 Tier-1 failures from it, all fixed by L113.
+- **Regression (shared with L113, run alone):** Tier-1 + unit 238/238; audits all PASS; Chromium e2e 179/179.
+
+GUARD: `tests/tier1/signin-step.test.ts`

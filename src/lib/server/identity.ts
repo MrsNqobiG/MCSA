@@ -11,7 +11,8 @@ import { ACK_PURPOSES, SWITCH_PURPOSES, ALL_PURPOSES, wordings, type Purpose } f
  * No real name, no phone, no email required. Five one-time recovery codes, shown once,
  * stored only as argon2id hashes. Consent is append-only history.
  */
-const HANDLE_RE = /^[A-Za-z0-9_]{3,24}$/;
+import { HANDLE_RE } from './handle';
+export { canonicalHandle } from './handle';
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12;
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I/L lookalikes
 

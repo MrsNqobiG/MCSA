@@ -54,7 +54,7 @@ import { recordFailOpen } from './metrics';
 export const LIMIT_BUDGET_MS = 300;
 /** queued queries allowed per limiter pool before counts go local without queueing */
 export const MAX_WAITING = 4;
-const CRITICAL = ['mfa:', 'mfa-enrol:', 'recover:', 'passkey-enrol:', 'signup:'];
+const CRITICAL = ['mfa:', 'mfa-enrol:', 'recover:', 'passkey-enrol:', 'signup:', 'signin:']; // L112: + member passphrases
 type Lane = 'auth' | 'flood' | 'signin' | 'account' | 'unauth';
 const pools: Record<Lane, pg.Pool | null> = { auth: null, flood: null, signin: null, account: null, unauth: null };
 const ACCOUNT_BOUND = ['mfa-enrol:', 'passkey-enrol:'];
@@ -113,11 +113,12 @@ type Window = { n: number; reset: number; prior: number };
 /** own: exact attempts seen here (safe beside a live shared answer); fallback: what to decide on when counting alone */
 type LocalCount = { own: number; fallback: number; untracked: boolean };
 /** L106/L111: one map per key class, each with its own cap */
-type KeyClass = 'auth' | 'beacon' | 'flood' | 'signin' | 'account' | 'recover' | 'signup';
-const CLASSES: KeyClass[] = ['auth', 'beacon', 'flood', 'signin', 'account', 'recover', 'signup'];
+type KeyClass = 'auth' | 'beacon' | 'flood' | 'signin' | 'account' | 'recover' | 'signup' | 'passphrase';
+const CLASSES: KeyClass[] = ['auth', 'beacon', 'flood', 'signin', 'account', 'recover', 'signup', 'passphrase'];
 const locals = Object.fromEntries(CLASSES.map((c) => [c, new Map<string, Window>()])) as Record<KeyClass, Map<string, Window>>;
 const classOf = (key: string): KeyClass =>
   key.startsWith('help-flood:') ? 'flood' : key.startsWith('beacon:') ? 'beacon' : key.startsWith('recover:') ? 'recover'
+  : key.startsWith('signin:') || key.startsWith('signin-staff:') ? 'passphrase' // L112: its own map — invented handles fill only it
   : key.startsWith('signup:') ? 'signup' : laneFor(key) === 'signin' ? 'signin' : laneFor(key) === 'account' ? 'account' : 'auth';
 const mapFor = (key: string) => locals[classOf(key)];
 
@@ -347,6 +348,15 @@ function refund(key: string, c: Counted): void {
 /** L95: the test-only scale on every auth/write limit (env RATE_LIMIT_MULTIPLIER; production refuses it). Default 1. */
 function multiplier(): number {
   try { return env().RATE_LIMIT_MULTIPLIER ?? 1; } catch { return 1; }
+}
+
+/** L112: how many attempts are counted for `key` right now, without counting one (shared when it answers). */
+export async function peek(key: string): Promise<number> {
+  const l = localCount(key, 0, false);
+  const lane = laneFor(key);
+  if (!limiterPool(lane)) return l.fallback;
+  const a = await shared(lane, key, (p) => p.query(`SELECT n FROM operational.rate_buckets WHERE key_hash = $1 AND reset_at >= now()`, [keyHash(key)]).then((r) => (r.rows[0]?.n as number | undefined) ?? 0), LIMIT_BUDGET_MS);
+  return a.kind === 'shared' || a.kind === 'joined' ? Math.max(a.n, l.own) : l.fallback;
 }
 
 /** Read a bucket WITHOUT counting — for limits on failures, where only a failed attempt is counted (via `limited`). */

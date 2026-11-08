@@ -3,6 +3,7 @@
 import { build, files, version } from '$service-worker';
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackText } from '$lib/offline-fallback';
+import { palette } from '$lib/generated/tokens';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -20,6 +21,16 @@ const HELP_URL = '/help';
 const APP_URL = '/';
 
 // Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
+/**
+ * L126 (P4-X4; Q11: "simple placeholder art … when a picture isn't saved. No extra data"): a face that is not
+ * saved and cannot be fetched is answered with a plain circle in a palette tone, made here (no file, no data),
+ * instead of a broken image. Never cached, so the real face still arrives once there is signal.
+ */
+function avatarPlaceholder(): Response {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="${palette.WASH}" stroke="${palette.TINT}" stroke-width="2"/></svg>`;
+  return new Response(svg, { status: 200, headers: { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' } });
+}
+
 /** Content-free net-health beacon (Block M): event name + coarse device class. Never awaited. */
 function beacon(event: 'sw_install_failed' | 'help_fetch_failed') {
   const ua = self.navigator.userAgent;
@@ -96,9 +107,12 @@ self.addEventListener('fetch', (event) => {
       (async () => {
         const hit = await caches.match(event.request);
         if (hit) return hit;
-        const res = await fetch(event.request);
-        if (res.ok) (await caches.open(ART)).put(event.request, res.clone());
-        return res;
+        const res = await fetch(event.request).catch(() => null);
+        if (res?.ok) {
+          (await caches.open(ART)).put(event.request, res.clone());
+          return res;
+        }
+        return avatarPlaceholder();
       })()
     );
     return;

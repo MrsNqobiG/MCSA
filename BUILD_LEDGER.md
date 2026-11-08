@@ -2610,3 +2610,28 @@ GUARD: `scripts/audit/ci-pins.mjs` (the `bash -n` check on every `run:` block, m
 **CORRECTION (L121, L122, L124):** those entries said "24 audits". `run-all` has **23**; I miscounted in L121 and repeated it. Also, in L122 and L124 I quoted the audit result from a run whose output filter hid SKIP lines. Their PASS results stand: `tier1.sh`, which those loops' regression ran, loads the database environment and prints the whole summary including SKIP. But a filter that hides SKIP is not evidence. From this loop on, `regress.sh` (scratchpad) prints PASS, FAIL and SKIP counts separately, and a SKIP is never green.
 
 GUARD: `tests/unit/demo-preflight.test.ts` and the runbook step (`tools/demo-preflight.mjs` must PASS); `scripts/audit/type-ratchet.mjs` (the lower baseline).
+
+## L126 · A face that was never saved shows plain placeholder art offline, never a broken image — 8 Nov 2026
+
+**WHY:** worklist #6 (P4-X4; Showcase Readiness V5). On a first visit followed by no signal, Landing showed **24 broken-image avatars**. This is demo segment 1c (the airplane-mode cold open). The operator's Q11 answer: "simple placeholder art (coloured circles / initials) when a picture isn't saved. No extra data." (`MCSA_Showcase_Readiness_v1.md` line 261).
+
+**WHAT:**
+- `src/service-worker.ts`, avatar branch: when a face is neither cached nor fetchable (offline, or not ok), the worker answers with a plain circle.
+  - The circle is an SVG of about 200 bytes made in the worker: palette `WASH` fill and a `TINT` ring, imported from the tokens module (no typed hex).
+  - It needs no file and no data, and satisfies CSP `img-src 'self'`.
+  - It is sent `no-store` and **never cached**, so the real face still arrives once there is signal.
+- Initials were not used: every avatar `<img>` has `alt=""` and no handle, so the worker has no name to draw. Circles are the other half of the Q11 answer.
+
+**CHECKED:**
+- RED first: a new test in `tests/e2e/offline-cold-open.spec.ts` installs the worker, forgets every saved face, goes truly offline (requests aborted, not only `setOffline`), and opens Landing cold. Result: **24 broken images** (matching V5). After the fix: 0.
+- The same test asserts that no face was saved while offline. **Mutation:** making the worker cache the placeholder fails it (24 saved).
+- Full regression, run alone:
+  - audits 23 of 23 PASS (0 SKIP);
+  - Tier-1 + unit 248 passed;
+  - Chromium browser suite on the production build 192 passed. That includes all 5 offline cold-open tests and the crisis-path and help-card specs (the worker also serves the help card; that branch is unchanged).
+- The 3 Tier-1 failures and 1 browser failure in that run are L127's tests, written RED during the run. L127 records them.
+- **Process fix:** the scratchpad `tier1.sh` exits 0 even when a test fails (its last command is a grep). Earlier loops quoted the pass counts, not the exit code, so their claims stand. `regress.sh` now treats any `FAIL` line as not green.
+
+**LIMIT:** tested in Chromium only. WebKit completes no offline navigation under the test tool (known since 1 Oct), and a real phone is the operator's rehearsal.
+
+GUARD: `tests/e2e/offline-cold-open.spec.ts` ("a face that was never saved shows plain placeholder art"), mutation-tested.

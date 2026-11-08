@@ -119,3 +119,21 @@ test('cold open with no signal: from the app, the numbers are still one tap away
   await help.click();
   await expect(page.locator(NUMBERS).first()).toBeVisible();
 });
+
+// L126 (worklist #6, P4-X4; Q11 answer: "simple placeholder art … when a picture isn't saved. No extra data"). First
+// visit, then no signal: a face that was never saved showed as a broken image (24 of them on Landing, Showcase V5).
+test('cold open with no signal: a face that was never saved shows plain placeholder art, never a broken image', async ({ context, browserName }) => {
+  const page = await installWorker(context);
+  // forget every saved face, as on a phone whose first visit never fetched them
+  await page.evaluate(async () => { await caches.delete('mcsa-art-v1'); });
+  await goOffline(context);
+  const loaded = await offlineOpen(page, '/');
+  if (!loaded) { expect(browserName).toBe('webkit'); return; }
+  await expect(page.locator('[data-screen-label]').first()).toBeVisible();
+  const imgs = page.locator('img[src^="/avatars/"]');
+  expect(await imgs.count(), 'Landing shows faces').toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => [...document.images].filter((i) => i.getAttribute('src')?.startsWith('/avatars/') && !(i.complete && i.naturalWidth > 0)).length),
+    { message: 'avatar images that did not decode (broken)' }).toBe(0);
+  // the placeholder is never saved in place of a face: the real one still arrives once there is signal
+  expect(await page.evaluate(async () => (await (await caches.open('mcsa-art-v1')).keys()).length), 'faces saved while offline').toBe(0);
+});

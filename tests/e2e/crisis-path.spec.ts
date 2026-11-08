@@ -18,7 +18,9 @@ const MOCKUP_SCREENS = [
   'expertProfile', 'book', 'bigbro', 'notifs', 'learn', 'lesson', 'settings', 'privacy', 'pro1', 'pro2',
   'pro3', 'expert', 'session', 'health', 'mod', 'escalation'
 ];
-const NATIVE_PAGES = ['/signin', '/expert'];
+// L135 (N4): every native page, signed out (a staff page then shows its refusal or redirects — that page must carry help
+// too). Signed-in staff pages are covered for keyboard reachability by scan-steps.spec.ts.
+const NATIVE_PAGES = ['/signin', '/expert', '/directory', '/recover', '/review', '/moderate', '/verify', '/mfa', '/mfa/enrol'];
 
 const numbersVisible = (page: Page) => page.locator(NUMBERS).first().isVisible();
 

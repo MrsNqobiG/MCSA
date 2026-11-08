@@ -2959,3 +2959,16 @@ L122 had left these lines standing because a replacement must invent nothing.
 
 GUARD: `tests/e2e/honest-copy.spec.ts`, `tests/e2e/false-lines.ts` with `tests/unit/presenter-docs.test.ts`.
 
+
+## L135 · The ≤3-tap crisis test covers every native page, not only sign-in and the expert view — 8 Nov 2026
+
+**WHY:** worklist N4, from the L128 claim check. `crisis-path.spec.ts` walked the 37 design screens but only `/signin` and `/expert` of the native pages, while documents said "every screen".
+
+**WHAT:** `NATIVE_PAGES` now lists `/signin`, `/expert`, `/directory`, `/recover`, `/review`, `/moderate`, `/verify`, `/mfa` and `/mfa/enrol`, all signed out. A staff page then shows its refusal or redirects, and that page must carry the help route too. Signed-in staff pages remain covered for keyboard reachability by `scan-steps.spec.ts`.
+
+**CHECKED:**
+- 9/9 native pages reach the numbers.
+- **Mutation:** removing `<HelpLink />` from `/directory` fails its test.
+- Full regression (L134 and L135 together), run alone: audits 23 of 23 PASS (0 SKIP); Tier-1 + unit 277/277; Chromium browser suite on the production build 205/205
+
+GUARD: `tests/e2e/crisis-path.spec.ts` (every native page, mutation-tested).

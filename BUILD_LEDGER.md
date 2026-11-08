@@ -3022,3 +3022,51 @@ GUARD: `tests/unit/triage-properties.test.ts`, `tests/tier1/triage-properties.te
 **LIMIT:** shedding thresholds remain build-set values, never measured on production hardware (AD2 note in `config/load-shed.v0.json`).
 
 GUARD: `tests/unit/load-shed.test.ts` (both exemptions and their limits, mutation-tested).
+
+## L138 · Game day "the database stalls": help and the ticket API still answer, and health no longer waits on a stalled store — 8 Nov 2026
+
+**WHY:** worklist #26 (A2-P1-04c). The game day tested a database that refuses connections, but not one that **accepts and never answers**. A stall is the failure that makes servers hang rather than fail.
+
+**WHAT:**
+- `tools/gameday.mjs` scenario 6, run twice:
+  - a `node:net` socket that accepts and never answers;
+  - one that resets every connection at once.
+
+  It needs no new package. The pass condition is the man's path: `/help` 200 with the numbers, the ticket API answering with the help pointer (never a hang), the app page 200, and health 200 within 2.5 s.
+- **FOUND by the drill:** under a stall, `GET /api/health` waited on the monitor store for the pool's full timeout (4–8 s). Its own comment said it fails open; it did, but slowly. The drill's readiness check (2 s) therefore never saw the server come up. `src/routes/api/health/+server.ts` now gives the monitor read **1 s**, then answers with those figures null. Health reports the stores; it does not wait on them.
+- **Found and fixed in the tool itself:**
+  - the stalled sockets reset when the app server is killed, and with no error handler that crashed the drill;
+  - a scenario with a stalled store now waits for readiness on `/help` instead.
+- **Running it locally:** the game day refuses a database whose name lacks `fault`, `disposable` or `test`, so it ran on `mcsa_gameday_test`. A production server refuses to start with the test-only `RATE_LIMIT_MULTIPLIER` (L95); the first attempt failed exactly that way, so the variable is unset for the drill. The guard worked.
+
+**MEASURED (this machine, one run, synthetic):**
+- **Database stalls:** help 200 with numbers in 3 ms; ticket API 500 with the help pointer in 4,139 ms (the pool's 4 s connect timeout); app page 200; health 200 in 1,011 ms.
+- **Database resets every connection:** help in 2 ms; ticket API 500 with the help pointer in 13 ms; app page 200; health in 13 ms.
+- RED: before the health fix, the stall scenario could not start (health above 2 s); after it, it passes.
+- All 9 game-day scenarios held (`docs/demo/gameday-report.md` regenerated).
+
+**LIMIT:** with a stalled clinical store, a help request cannot be **kept** server-side (it answers 500 with the help pointer after about 4 s). The phone keeps it (L93) and the numbers are already on screen.
+
+GUARD: `tools/gameday.mjs` scenario 6 (health under 2.5 s and the help pointer asserted); `src/routes/api/health/+server.ts` (the 1 s budget).
+
+## L139 · Game day "claimed, then silent" and "connections dropped mid-claim" — 8 Nov 2026
+
+**WHY:** worklist #27 (A2-18). It exercises the existing claim lease and alert rounds (ST5, L108) on a running production build, before the care-thread work reuses them.
+
+**WHAT (`tools/gameday.mjs`):**
+- **Scenario 7, claimed then silent:** a Tier-1 ticket raised through the API, claimed (written as `claimTicket` does) by a seeded demo expert, with the lease already lapsed. The running server's sweep must return it within 80 s: a `lease_lapsed` event, status `fallback`, claim cleared, alert round + 1.
+- **Scenario 8, connections dropped mid-claim:** a live claim, then every app connection to the database is terminated (`pg_terminate_backend`, sparing the drill's own). **This machine cannot restart PostgreSQL itself** (a Windows service), so this simulates what the app sees in a restart: every pooled connection dies. Then:
+  - a new help request must land;
+  - `/help` must answer with the numbers;
+  - the claim must survive;
+  - once its lease lapses, the sweep must still return it.
+
+**MEASURED:**
+- Scenario 7: returned to the queue with a new alert round.
+- Scenario 8: 5 app connections terminated; the next request 200 in 92 ms; help with numbers; the claim survived; the sweep returned it after its lease lapsed.
+
+**LIMIT:** a real restart (the postmaster stopping, then recovering) was not run. The drill covers the app's side of it: dead pooled connections.
+
+GUARD: `tools/gameday.mjs` scenarios 7 and 8.
+
+**Regression for L138 and L139, run alone:** audits 23 of 23 PASS (0 SKIP); Tier-1 + unit 288/288; Chromium browser suite 202 passed, 3 failed. All three failures were the laptop going into standby during the run (`ERR_NETWORK_IO_SUSPENDED`; the run took 20.8 minutes instead of about 11), not the code: `a11y`, `ai-assist` and `offline-queue` re-run alone, 53/53. Keep-awake is now held for long runs.

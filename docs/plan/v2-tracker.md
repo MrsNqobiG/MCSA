@@ -5,7 +5,7 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | Phase | todo | in-progress | done | parked | never/rule |
 |---|---|---|---|---|---|
 | Phase 0 | 4 | 0 | 0 | 0 | 0 |
-| Phase 1 | 27 | 5 | 10 | 0 | 0 |
+| Phase 1 | 25 | 5 | 12 | 0 | 0 |
 | Phase 2 | 17 | 0 | 0 | 0 | 0 |
 | Phase 3 | 33 | 2 | 0 | 0 | 0 |
 | Phase 4 | 24 | 4 | 6 | 0 | 0 |
@@ -41,8 +41,8 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | A2-P1-03e | done | Step-up 5: run-once jobs (advisory xact locks) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/run-once.test.ts`; `src/lib/server/run-once.ts`; L96 |
 | A2-P1-03f | done | Step-up 6: booking times | AMENDMENT_02 §5 Phase 1 | `tests/tier1/booking-times.test.ts`; `db/migrations/0026_booking_times.sql`; L97 (leadMinutes = proposal; real dates on screen = Phase 5/6) |
 | A2-P1-04 | in-progress | Tier-1 alert outbox (push → SMS → escalation; senders are §12.3 asks) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/alert-outbox.test.ts`; `src/lib/server/alert-outbox.ts`; L101, L103, L108: outbox built with a fake sender (real push and SMS are §12.3 asks). L129: escalation now proven (exactly once, mutation-tested); the escalation role is a placeholder (config/alerting.v0.json OPEN), timings are proposals |
-| A2-P1-04b | todo | NEVER_SHED: the /expert prefix and GET /api/me (method-aware; /api/me/export still sheds) | AMENDMENT_02 §5 Phase 1 |  |
-| A2-P1-04c | todo | Game day "database stalls" (a socket that accepts and never answers; one that resets) | AMENDMENT_02 §5 Phase 1 |  |
+| A2-P1-04b | done | NEVER_SHED: the /expert prefix and GET /api/me (method-aware; /api/me/export still sheds) | AMENDMENT_02 §5 Phase 1 | `tests/unit/load-shed.test.ts`; `src/lib/server/load-shed.js`; L137 |
+| A2-P1-04c | done | Game day "database stalls" (a socket that accepts and never answers; one that resets) | AMENDMENT_02 §5 Phase 1 | `tools/gameday.mjs`; `docs/demo/gameday-report.md`; L138: stall and reset scenarios; health bounded to 1 s on the monitor store |
 | A2-P1-05 | todo | Help card right after the heaviest-face tap (C31) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-06 | todo | DG2: one tab sends at a time (S-184) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-07 | todo | WP-1 pseudonymisation of audit actors (before item 8) | AMENDMENT_02 §5 Phase 1 |  |

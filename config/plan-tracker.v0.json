@@ -114,18 +114,24 @@
       "what": "NEVER_SHED: the /expert prefix and GET /api/me (method-aware; /api/me/export still sheds)",
       "source": "AMENDMENT_02 §5 Phase 1",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "done",
+      "evidence": [
+        "tests/unit/load-shed.test.ts",
+        "src/lib/server/load-shed.js"
+      ],
+      "note": "L137"
     },
     {
       "id": "A2-P1-04c",
       "what": "Game day \"database stalls\" (a socket that accepts and never answers; one that resets)",
       "source": "AMENDMENT_02 §5 Phase 1",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "done",
+      "evidence": [
+        "tools/gameday.mjs",
+        "docs/demo/gameday-report.md"
+      ],
+      "note": "L138: stall and reset scenarios; health bounded to 1 s on the monitor store"
     },
     {
       "id": "A2-P1-05",

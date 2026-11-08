@@ -10,7 +10,14 @@ import { loadStatus } from '$lib/server/metrics';
  * long the oldest pack has waited for a person (counts and seconds; never what is in them).
  * Fail-open: if the monitor store cannot answer, health still answers.
  */
+const NO_MONITOR = { incidentsOpen: null, evidencePacksOpen: null, oldestOpenPackSeconds: null, lastTickAgeSeconds: null };
+/** L138: a store that STALLS (accepts, never answers) must not make health slow: the monitor figures get 1 s, then null. */
+const MONITOR_BUDGET_MS = 1000;
+
 export const GET: RequestHandler = async () => {
-  const monitor = await monitorStatus().catch(() => ({ incidentsOpen: null, evidencePacksOpen: null, oldestOpenPackSeconds: null, lastTickAgeSeconds: null }));
+  const monitor = await Promise.race([
+    monitorStatus().catch(() => NO_MONITOR),
+    new Promise<typeof NO_MONITOR>((r) => setTimeout(() => r(NO_MONITOR), MONITOR_BUDGET_MS).unref?.())
+  ]);
   return json({ ok: true, accounts: storeConfigured('operational'), clinical: storeConfigured('clinical'), monitor, load: loadStatus() });
 };

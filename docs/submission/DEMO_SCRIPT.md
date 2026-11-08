@@ -1,6 +1,6 @@
 # MCSA — demo script (about 6 minutes)
 
-> **v2, 8 Nov 2026, for the 10 Nov demo.** The order follows `DEMO_PATHS.md` (one path per role, plus help and failure handling). `tests/e2e/demo-rehearsal.spec.ts` rehearses, on synthetic data: the help path; one story across the roles (the member joins, posts, checks in and says he is not safe; another man reports the post; the expert claims the ticket; the moderator removes the post); and a cold open with no signal. Section 3 (download, withdraw consent) is covered by `tests/e2e/privacy-checkin.spec.ts`. Sections 4, 5 and 5d are not rehearsed end to end — show them only if asked. What changed since v1: section 1b (a signed-in man's "I'm not safe" now reaches the on-call team, and the expert claims it), section 1c (no signal at all), and the claims table at the end — every number said aloud is listed with where it was measured. Sections 2–6 are as in v1 except where L122 changed the words on screen (section 3, the check-in line).
+> **v2, 8 Nov 2026, for the 10 Nov demo.** The order follows `DEMO_PATHS.md` (one path per role, plus help and failure handling). `tests/demo/spoken-path.spec.ts` (L145) walks sections 1, 1b, 1c, 2, 3 and 5c on the real start command, with the real server stopped where the script says so, on a phone-sized desktop browser and synthetic data. It has never been run on the operator's phone or at a presenter's pace. Sections 4, 5 and 5d are not rehearsed end to end — show them only if asked. What changed since v1: section 1b (a signed-in man's "I'm not safe" now reaches the on-call team, and the expert claims it), section 1c (no signal at all), and the claims table at the end — every number said aloud is listed with where it was measured. Sections 2–6 are as in v1 except where L122 changed the words on screen (section 3, the check-in line).
 
 ## Running order — about 6 minutes (v2.1, 8 Nov)
 
@@ -19,50 +19,45 @@ The sections below add up to 11 min 15 s when all are shown. On the day, run thi
 
 **If asked** (not in the 6 minutes): 4 (two men, one feed), 5 (Better Man Journey), 5b (the showcase), 5d (experts, sessions, rally, messages).
 
-**3-minute version:** 1 (shortened to 45 s) → 1b (60 s) → 1c (30 s) → 6 (30 s) = 2 min 45 s.
+**3-minute version:** 1 (45 s: the Landing tap, `/help`, and step 4's honest lines; prove the server-off claim once, in 1c) → 1b (60 s) → 1c (30 s) → 6 (30 s) = 2 min 45 s. Do not cut step 4 of section 1.
 
-Shows only what is REAL. Anything on screen carrying the dashed **DEMO DATA** label is the design's seeded content — say so if asked; never present it as live.
+Shows only what is REAL. The dashed **DEMO DATA** label sits on the whole screen, including above real rows. Say once: *"The label is on the whole screen; the ticket and my post are real rows, on synthetic accounts."*
 
 ## Before you start
 
-You need the app running against a database (it is not deployed — see the honesty report §7). With one configured:
-
-```
-npm run migrate && npm run provision:db
-node tools/seed-demo.mjs        # prints a passphrase for Mod_demo, Dr_Mokoena_demo … — note them
-node tools/seed-gbv-demo.mjs    # one demo post that lands in the human review queue
-npm run build && node --env-file=.env build/index.js
-```
-
-Open it in a phone-sized window (402 × 874). Any screen can be opened directly with `/?screen=<id>` — e.g. `/?screen=privacy`, `/?screen=home&overlay=checkin`.
-
-Have a second browser profile (or a private window) ready: it plays "another man".
+Follow `docs/runbooks/demo-usb-rehearsal.md`, in full: it sets up the database, the server, the phone and who is signed in where. Any screen can be opened directly with `/?screen=<id>`.
 
 ## 1 · The help path — 60 seconds. *Open with this; it is the point.*
 
+Phone, Incognito.
+
 1. Landing → **I need help now**. One tap: the numbers.
-1b. Press **Tab** once, on any screen, then Enter. *"The help route is the first thing a switch or keyboard user reaches — one activation from anywhere. A thumb never sees it."*
+1b. *(On the laptop, or skip: the phone has no keyboard.)* Press **Tab** once, on any design screen, then Enter. *"The help route is the first thing a switch or keyboard user reaches, on every design screen. A thumb never sees it."*
 2. Open `/help` directly. Say: *"This page is 5.6 KB, has no JavaScript at all, and is cached the first time a man opens the app."*
 3. **Stop the server** (Ctrl-C). Reload `/help`. It still loads, every number tappable. *"No account, no data, no server."* Restart the server.
-4. Say the honest part: *"None of these seven numbers has been dialled by a person yet. That happens before any man sees this."* Point at the GBV row's empty ring and "Not yet checked by phone".
+4. Say the honest part: *"None of these seven numbers has been dialled by a person yet. That happens before any man sees this. The card says 'checked 4 September': that is the design's line, and we cannot evidence it."* Point at the GBV row's empty ring and "Not yet checked by phone". The rings look full; that is the same unevidenced date.
 
 ## 1b · When a signed-in man is not safe — 60 seconds. *New in v2.*
 
-1. As man A (signed in, Crisis features on): the app opens on **Home** now, not the landing page. Tap **HELP** → **I'm not safe right now**.
+Phone, normal Chrome: man A, signed in, Crisis features on. The expert window is open on the laptop.
+
+1. Open the bookmark, `/?screen=crisis`. *"This is the screen he reaches from 'Talk to someone' in the composer or a message. The HELP tab goes straight to the numbers, and from there nobody is told."* Tap **I'm not safe right now**.
 2. The numbers come first, at once. Then one plain line under them: **"Sent to the on-call team"** — it appears only after the server confirms. *"It never says a counsellor will call. It says what is true."*
-3. If signal drops **while he is in the app**, the line says it is **saved on this phone, not sent yet**, and it goes first when signal returns. Nothing about it is shown as sent before it is. *(Do not show this after a cold open with no signal at all: with no signal at start-up the app cannot confirm he is signed in, so it shows the numbers and keeps no request. Say that if asked; an offline session hint is later work.)*
-4. Switch to the expert window (verified by a person, signed in with an authenticator code, **On call**): the Tier-1 ticket is there → **Claim** → **First contact made**. *"First to claim wins. If he goes quiet, the claim lapses and the ticket goes back to everyone on call, and to the backup."*
-5. Say the honest part: *"Today the alert to the expert's phone goes through a test sender — the system runs, the ticket is there, but no phone buzzes until a real push and SMS provider is approved."*
+3. *(If asked.)* If the connection drops **while he is in the app**, the line says it is **saved on this phone, not sent yet**, and it goes first when the connection returns. Show it by stopping the server, not with airplane mode: USB is not a radio. Restart the server; it then arrives on the next retry (about 6 seconds in three rehearsal runs on a desktop; the retries widen the longer the outage, so allow up to a few minutes). *(With no signal at all at start-up, the app cannot confirm he is signed in, so it shows the numbers and keeps no request. Say that if asked; an offline session hint is later work.)*
+4. Switch to the expert window, **Dr_Mokoena_demo**: *"A demo account, marked verified by the seed; the real verification path is in 5d. He signed in with an authenticator code, and he is on call."* Tap **Check for new tickets**: the screen does not update by itself. The Tier-1 ticket is there → **Claim** → **First contact made**. *"First to claim wins. If he goes quiet, the claim lapses and the ticket goes back to everyone on call, and to the backup."* If you waited more than two minutes, the row says "fallback": *"the backup step started, which is the system working."*
+5. Say the honest part: *"No phone is alerted today. The ticket is here, and the alert waits as pending until a real push and SMS provider is approved."*
 
-## 1c · No signal at all — 30 seconds. *New in v2.*
+## 1c · The server is off — 30 seconds. *New in v2.*
 
-1. Put the laptop (or the phone) in airplane mode and open the app cold. It opens, from the phone's own cache, and the numbers are one tap away. *"No account, no data, no server — and now the whole app shell, not just the help card."*
+1. Phone, normal Chrome. **Stop the server** and say so: airplane mode would not prove it, because the phone reaches this laptop over USB. Swipe the tab away and open `localhost:3000` cold. It opens, from the phone's own cache, and the numbers are one tap away. *"No account, no data, no server — and now the whole app shell, not just the help card."* Restart the server.
 
 ## 2 · Joining, and consent that means something — 90 seconds
 
+Phone, Incognito.
+
 1. Landing → **Take me to majita** → *I'm here for the majita*.
 2. The POPIA notice: the button stays grey until all three boxes are ticked — 18 or older; read it; and the explicit yes to processing how he's feeling. Note **"Not now — just show me the help numbers"**: consent gates data, never help.
-3. *Your data, your call*: four switches. Turn **Research** on. Continue.
+3. *Your data, your call*: four switches. Turn **Research** on. Tap **Sharp. Let's set you up**. If a judge reads the switches: *"'your streak' is an old line, streaks are gone, and the Crisis switch does more than it says: it also lets his 'I'm not safe' tap reach the team under his name. Both are on our list, and a lawyer sets the final wording."*
 4. **Pick your handle** (the one screen the design didn't have): a handle and a passphrase — no name, no phone, no e-mail.
 5. **Five recovery codes**, shown once. Tap **HELP** mid-way, come back: the codes are still there. *"Asking for help never costs him anything."*
 6. Avatar → home.
@@ -70,13 +65,13 @@ Have a second browser profile (or a private window) ready: it plays "another man
 ## 3 · A check-in, and taking consent back — 60 seconds
 
 1. Home → the *Howzit today* card → tap a mood. It closes; the card now says *Checked in. See you tomorrow.* (the same words whatever mood he picked: since L122 the card never comments on his mood)
-2. **You** tab → Settings → **Privacy & data**. The four switches are his real choices, from the server.
+2. **You** tab → Settings → **Privacy & data**. The four switches are his real choices, from the server, and each one takes back with one tap.
 3. **Download your data** — a file arrives: his handle, his posts, every consent with the exact words he agreed to, his check-in, and the log of who has touched his data.
-4. Say (don't demo live unless you have the API tool open): *"If he withdraws the health consent, the very next check-in is refused by the server. A test proves that on every build."*
+4. Say: *"The server refuses a check-in once the health consent is withdrawn, and a test proves that; it last passed locally on 8 November. In the app there is no switch for that one consent yet: he can't yet take it back from this screen. That is on our list."*
 
 ## 4 · Two men, one feed — 60 seconds
 
-1. As man A: **+** → write something ordinary → pick **Fatherhood** → share. It appears at once.
+1. As man A: **+** → write something ordinary → pick **Fatherhood** → **Post & route**. It appears at once.
 2. In the second window, join as man B. His feed shows A's post under A's handle, above the design's DEMO DATA posts.
 3. B taps **Respect**. Reload: it says 1, and it's still his. *"Two named reactions, counted. No downvote exists — the database refuses any other kind. Nothing about what he taps decides what he sees: the feed is joined rooms first, then newest. That's the whole algorithm."*
 
@@ -85,8 +80,8 @@ Have a second browser profile (or a private window) ready: it plays "another man
 1. As A: **Rooms** → **Better Man Journey**. The thread you see is labelled DEMO DATA — synthetic, written to show peer support: believing him, staying with him, pointing to the Help tab. No advice.
 2. A taps **JOIN**, then writes in the message box.
 3. As B: that post is **not** on his home feed. He opens the room — still not there. He taps **JOIN** — now it is. *"What a man says in that room reaches only men who chose to be in it."* (Room settings → **Leave this room** puts the wall back up.)
-4. As A, in the composer, type *"I think he hits my sister and I don't know what to do"*. A plain card appears: *your post is going up either way; if things are hard at home you can talk to someone now.* No "flagged", no tier, no alarm — and the post is never blocked.
-5. Sign in as **Mod_demo** → `/review`. It asks **why** before it opens (that reason is logged). The post is there, with the words it matched. *"A word list sorted it; a person decides. This queue cannot hide or remove anything — there is no such button on it."* If an own-behaviour item is present, point at the **LEGAL-OPEN** banner: *"The law on reporting here isn't settled, so the reviewer is told to offer help only and escalate. We don't pretend to know."*
+4. As A, in the composer, type *"I think he hits my sister and I don't know what to do"*. A plain card appears: *your post is going up either way; if things are hard at home you can talk to someone now.* No "flagged", no tier, no alarm — and the post is never blocked. Tap **Post & route**, or it never reaches the queue.
+5. Sign in as **Mod_demo** → `/review`. It asks **why** before it opens (that reason is logged). The post is there, with the category it matched. *"A word list sorted it; a person decides. This queue cannot hide or remove anything — there is no such button on it."* The seed does not create an own-behaviour item. If one is present because a man posted one with Crisis features on, point at the **LEGAL-OPEN** banner: *"The law on reporting here isn't settled, so the reviewer is told to offer help only and escalate. We don't pretend to know."*
 
 ## 5b · The showcase — 60 seconds. *Only measured figures; say "synthetic" every time it applies.*
 
@@ -94,18 +89,18 @@ Open `docs/demo/monitoring-report.md`. *"We monitor our own infrastructure with 
 
 ## 5c · Report, and the two queues — 45 seconds
 
-On any post: tap **Report** — a button, not a long-press. *"He writes a line if he wants; he is told 'Room moderators see reports, not rooms' and nothing else."* Sign in as Mod_demo, open `/moderate` (it asks why, and logs it). *"Keep or Remove, with a note. This queue lives in a different store from the distress queue and cannot see it — the build fails if that ever changes."* Remove → the post is gone from the feed.
+Laptop, man B: on **man A's real post** (a design post answers "This is demo content"), tap **Report** — a button, not a long-press. *"He writes a line if he wants; he is told 'Room moderators see reports, not rooms', and he can say what's wrong if he wants to."* Laptop, Mod_demo: open `/moderate` (it asks why, and logs it). *"Keep or Remove, with a note. This queue lives in a different store from the distress queue and cannot see it — an audit script fails if that ever changes."* Remove → the post is gone from the feed.
 
-## 5d · Experts, a session, a rally, a message — 90 seconds. *Everything here is new on 23 Sep and has run only under CI.*
+## 5d · Experts, a session, a rally, a message — 90 seconds. *New on 23 Sep. Run only under automated tests: CI until 2 Oct, local Chromium since 7 Nov.*
 
-Role screen → **Expert** → the notice → E1 (profession, years, registration) → Continue → handle + passphrase → E2: attach three files through the phone's own picker (PDF/JPG/PNG; the server checks the bytes, not the name) → Submit → E3 wall. *"He can read the rooms and nothing else — the claim view is closed to him until a person verifies him."* Sign in as Mod_demo → `/verify` (asks why, logs it) → the file, the registration number the verifier phones the council about, the three documents → **Verify** with a note. *"His sessions were signed out; when he signs in again he sets up an authenticator app — MFA is required for the role — and then the claim view opens."*
+Role screen → **I'm a professional** → the notice → E1 (profession, years, registration) → Continue → handle + passphrase → E2: attach three files through the phone's own picker (PDF/JPG/PNG; the server checks the bytes, not the name) → Submit → E3 wall. *"He can read the rooms and nothing else — the claim view is closed to him until a person verifies him."* Sign in as Mod_demo → `/verify` (asks why, logs it) → the file, the registration number the verifier phones the council about, the three documents → **Verify** with a note. *"His sessions were signed out; when he signs in again he sets up an authenticator app — MFA is required for the role — and then the claim view opens."*
 A member: A22 lists him (handle, profession, languages — never a name or registration) → A23 → **Book a session** → A24 → Confirm. The expert confirms on the claim view and switches **On call**.
 Composer with **Ask for a rally on this** → Mod_demo, `/moderate`, **Open words** → the feed card says "Words open here" → A12: a brother writes a word → "In review" until the moderator shows it; an expert's word shows at once with a badge.
-Inbox: locked for a new man (A21); after two posts in a room it opens; he can message a man he talked with in a room, or an expert; **Block** sits beside **Report** on every thread. *"An expert never opens a thread — that decision is still open in the Decision Record. Nothing said in a thread reaches analytics, the audit log or the crisis layer; that is why Report and the help route are always in the thread."*
+Inbox: locked for a new man (A21); after two posts in a room it opens; he can message a man he talked with in a room, or an expert; **Block** sits beside **Report** on every thread. *"A man being able to open a thread with an expert contradicts a 19 October decision, and it is on our list to change. An expert never opens a thread — that decision is still open in the Decision Record. Nothing said in a thread reaches analytics, the audit log or the crisis layer; that is why Report and the help route are always in the thread."*
 
 ## 6 · Close — 30 seconds
 
-Show `docs/submission/HONESTY_REPORT.md`, section 1. *"Here is everything that is unsigned, unverified, faked for this demo or not built — starting with the fact that it isn't deployed and the numbers haven't been dialled. We would rather you hear it from us."*
+Show `docs/submission/HONESTY_REPORT.md`, **section 0, then section 1** (section 0 corrects the older sections). *"Here is everything that is unsigned, unverified, faked for this demo or not built — starting with the fact that it isn't deployed and the numbers haven't been dialled. We would rather you hear it from us."*
 
 ## If something breaks
 
@@ -116,7 +111,9 @@ The help card is independent of everything else — go back to section 1. Accoun
 - That records are protected by per-record keys. Say "designed to …" if it comes up: today every clinical field shares one server key (`src/lib/server/crypto.ts`, one `CLINICAL_FIELD_KEY`; per-record keys are later work).
 - Any accuracy figure from a small sample as a rate. With n tests and no failures, the honest statement is "no failures in n" (and, at best, "fewer than about 3 in n" by the rule of three) — never a percentage.
 
-- That an expert's phone is alerted. The alert outbox runs, and the expert view shows the ticket, but delivery goes through a test sender in the tests (`ALERT_SENDER=fake`); with no sender set, alerts wait as pending and are counted. No phone is alerted until a real push/SMS provider is approved (CLAUDE.md §12.3).
+- That an expert's phone is alerted. The alert outbox runs, and the expert view shows the ticket, but on the demo server no sender is set, so alerts wait as pending and are counted. The test sender (`ALERT_SENDER=fake`) runs only in the tests; do not set it for the demo, because it would mark alerts as sent when nobody was told. No phone is alerted until a real push/SMS provider is approved (CLAUDE.md §12.3).
+- That one tap takes back the health consent. One tap takes back the four switches; the health consent has no switch yet.
+- That a person checked the seeded experts. They are marked verified by the seed; A23's "a person checked this expert's registration with the council" is false for them, and no council has been called for anyone. If A23 is shown, say so.
 - That any timing in `test-results/demo-rehearsal.json` is how long the demo takes: those are a machine's timings.
 
 - That it is deployed, load-tested, penetration-tested or legally reviewed.

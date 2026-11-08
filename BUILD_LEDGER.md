@@ -2998,3 +2998,27 @@ GUARD: `tests/e2e/crisis-path.spec.ts` (every native page, mutation-tested).
 **NOTE (an interrupted session, not a code fault):** the first run of these checks showed 9 failures in `alert-outbox` and `booking-times`, all `57P01` (connections terminated by the server) and `Connection terminated unexpectedly`. A run from before the session was interrupted had been resetting the same database. By the time I looked, no test process was left. Run again alone: 286/286. No result from the overlapped run is quoted.
 
 GUARD: `tests/unit/triage-properties.test.ts`, `tests/tier1/triage-properties.test.ts` (mutation-tested).
+
+## L137 · The expert's claim view and the man's own session check are never shed under load — 8 Nov 2026
+
+**WHY:** worklist #25 (A2-P1-04b, Amendment 02 Phase 1). The load shedder (AD2) never sheds the man's help path, but two things on the crisis path were not exempt:
+- **`/expert`**: under strain an expert could be refused the very queue they need, to claim a Tier-1 request.
+- **`GET /api/me`**: the phone's "is he signed in?" check, which decides whether his "I'm not safe" raises a ticket at all (L67).
+
+**WHAT (`src/lib/server/load-shed.js`):**
+- `NEVER_SHED_PAGES = ['/expert']`: the page and everything under it, every method (claiming is a POST to `/expert`). It matches exactly the path or the path plus `/`, never a look-alike such as `/expertise` or `/api/experts`.
+- `NEVER_SHED_GET = ['/api/me']`: exact and GET only. `/api/me/export` and any write still shed.
+- The config validator also refuses any tier that names either path.
+
+**CHECKED:**
+- RED first: the new tests failed ("GET /expert at 60000 ms: expected 'everything_else' to be null"). Now 7/7, including the old never-shed cases.
+- **Mutations, each caught:**
+  - `/api/me` exempt for every method and its sub-paths;
+  - `/expert` matched loosely (so `/expertise` would be exempt).
+- Full regression, run alone:
+  - Tier-1 + unit 288/288; Chromium browser suite 205/205.
+  - Audits: at first 22 of 23, because **the type ratchet caught one new implicit `any`** (the new `method` parameter). Typed with JSDoc, comment only: svelte-check errors in src 225 → 224, baseline locked lower. Then 23 of 23 PASS.
+
+**LIMIT:** shedding thresholds remain build-set values, never measured on production hardware (AD2 note in `config/load-shed.v0.json`).
+
+GUARD: `tests/unit/load-shed.test.ts` (both exemptions and their limits, mutation-tested).

@@ -17,8 +17,21 @@ import { monitorEventLoopDelay } from 'node:perf_hooks';
 /** Paths (prefix match) that no tier may shed, under any load. Block AD boundary: never reduce access to help. */
 export const NEVER_SHED = Object.freeze(['/help', '/help-card.html', '/api/crisis/', '/api/health', '/api/telemetry/net', '/service-worker.js', '/manifest.webmanifest']);
 
-function neverShed(pathname) {
-  return NEVER_SHED.some((p) => pathname === p || pathname.startsWith(p) || (p.endsWith('/') ? false : pathname.startsWith(p + '/')));
+/**
+ * L137 (worklist #25, A2-P1-04b): a page and everything under it — exactly the path or the path + '/', never a look-alike
+ * ('/expert' is not '/expertise'). The expert's claim view: under strain an expert must still reach the queue and claim
+ * (claiming is a POST to /expert, so every method).
+ */
+export const NEVER_SHED_PAGES = Object.freeze(['/expert']);
+/** L137: exact paths exempt for GET only. GET /api/me is the phone's "is he signed in?" check, which decides whether his
+ * "I'm not safe" raises a ticket at all (L67). /api/me/export and any write still shed. */
+export const NEVER_SHED_GET = Object.freeze(['/api/me']);
+
+/** @param {string} pathname @param {string} [method] */
+function neverShed(pathname, method) {
+  if (NEVER_SHED.some((p) => pathname === p || pathname.startsWith(p) || (p.endsWith('/') ? false : pathname.startsWith(p + '/')))) return true;
+  if (NEVER_SHED_PAGES.some((p) => pathname === p || pathname.startsWith(p + '/'))) return true;
+  return (method || 'GET').toUpperCase() === 'GET' && NEVER_SHED_GET.includes(pathname);
 }
 
 /** Validates the config: fixed order, ascending thresholds, and no tier may reach a never-shed path. Throws otherwise. */
@@ -36,7 +49,7 @@ export function loadShedConfig(cfg) {
       if (typeof p !== 'string' || !p.startsWith('/')) throw new Error(`load-shed config: bad prefix "${p}"`);
       // a tier prefix that would match a never-shed path is refused — except the catch-all "/", which is
       // handled by the never-shed check at decision time and is what "everything else" means
-      if (p !== '/' && NEVER_SHED.some((n) => n.startsWith(p) || p.startsWith(n))) throw new Error(`load-shed config: tier "${t.name}" prefix "${p}" reaches the man's path (${NEVER_SHED.join(', ')}) — refused`);
+      if (p !== '/' && [...NEVER_SHED, ...NEVER_SHED_PAGES, ...NEVER_SHED_GET].some((n) => n.startsWith(p) || p.startsWith(n))) throw new Error(`load-shed config: tier "${t.name}" prefix "${p}" reaches the man's path (${NEVER_SHED.join(', ')}) — refused`);
     }
   }
   return cfg;
@@ -47,7 +60,7 @@ export function loadShedConfig(cfg) {
  * sheds, every lower tier sheds too (the order is the point). A never-shed path returns null at any lag.
  */
 export function decide(pathname, method, lagMs, cfg) {
-  if (neverShed(pathname)) return null;
+  if (neverShed(pathname, method)) return null;
   const m = (method || 'GET').toUpperCase();
   for (const t of cfg.tiers) {
     if (lagMs <= t.aboveLagMs) continue; // tiers are ascending, so nothing above this one sheds either

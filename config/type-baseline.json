@@ -1,7 +1,7 @@
 {
   "_note": "L121 — the type ratchet baseline (scripts/audit/type-ratchet.mjs). Each count may only go down; lower it in the loop that lowers the count (run the audit with --write).",
   "svelteCheck": {
-    "src": 225,
+    "src": 224,
     "tests": 24,
     "tools": 37,
     "other": 1

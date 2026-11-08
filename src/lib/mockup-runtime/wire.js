@@ -185,6 +185,17 @@ export function wire(logic, host) {
     const gbvHit = hit.categories.some((c) => c.startsWith('gbv_'));
     // E2/E3 (M3): the copy follows the operator's SC5 decision and the REAL verification status
     v.e2Retention = copyOverrides.overrides.e2Retention?.value ?? copyDefaults.e2Retention;
+    // L122 (honest copy): the notice's lead and footer, the moderator tag — the override wins, the design's words are the default
+    for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
+    // the 'Who we are' section named a company (NPC) that no record confirms
+    v.popiaSections = v.popiaSections.map((/** @type {{ title: string, body: string }} */ ps) => (ps.title === 'Who we are' ? { ...ps, body: copyOverrides.overrides.whoWeAre.value } : ps));
+    // the design's demo notification said the crisis numbers were re-checked; no person has checked them (§12.4)
+    v.notifs = v.notifs.filter((/** @type {{ text: string }} */ n) => !/re-checked\. All current/.test(n.text));
+    // no streaks (17 Oct): the design's 5/6-day bar was invented; nothing is counted
+    v.streakMarks = [];
+    v.streakLabel = copyOverrides.overrides.streakLabel.value;
+    // the check-in card said "Sharp" whatever mood he picked
+    if (s.checkedIn) v.checkinTitle = copyOverrides.overrides.checkedInTitle.value;
     {
       const x = s.x_expert; // { status, hasProfile, submittedAt, attached[] } from /api/expert/status, or undefined
       v.e3Status = !x ? copyDefaults.e3Status

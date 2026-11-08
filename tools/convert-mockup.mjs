@@ -67,8 +67,24 @@ const SEAMS = [
   // SC5 (operator, 23 Sep): E2 may no longer promise deletion — the override lives in config/copy-overrides.v0.json
   { bind: 'e2Retention', startsWith: 'Three documents. Reviewed by hand' },
   // E3: the wall's status line follows the REAL verification status (wire.js)
-  { bind: 'e3Status', startsWith: "We'll tell you within five days." }
+  { bind: 'e3Status', startsWith: "We'll tell you within five days." },
+  // L122 (honest copy; MP #12, MPr2-N, FR-supervised): lines that state what is not true or not decided. The design's
+  // words stay the default in copy-defaults.json; the override lives in config/copy-overrides.v0.json.
+  { bind: 'popiaLead', startsWith: 'Plain language, on purpose.' },
+  { bind: 'popiaFooter', startsWith: "Responsible party: Men's Conference SA NPC." },
+  { bind: 'moderatorTag', startsWith: 'Moderator · supervised weekly' }
 ];
+
+// DROP SEAMS (L122, D-27) — whole controls the LOCKED rules forbid. Matched by their own visible label; the enclosing
+// <button> is removed. Each must match exactly once.
+for (const label of ['Add a photo (optional)']) {
+  const at = markup.indexOf(label);
+  if (at < 0 || markup.indexOf(label, at + 1) >= 0) fail(`drop seam "${label}" must match exactly once`);
+  const open = markup.lastIndexOf('<button', at);
+  const close = markup.indexOf('</button>', at);
+  if (open < 0 || close < 0 || markup.slice(open, at).includes('</button>')) fail(`drop seam "${label}" is not inside one button`);
+  markup = markup.slice(0, open) + markup.slice(close + '</button>'.length);
+}
 const copyDefaults = {};
 for (const seam of SEAMS) {
   const at = markup.indexOf('>' + seam.startsWith);

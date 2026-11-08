@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 // @ts-expect-error generated JS module without types
 import { Component } from '../mockup/logic.js';
+import copyOverrides from '../../../config/copy-overrides.v0.json';
+import copyDefaults from '../mockup/copy-defaults.json';
 
 /**
  * The exact words a man agreed to, taken from the mock-up's own screens at runtime
@@ -26,7 +28,9 @@ export function wordings(): Map<Purpose, Wording> {
   if (v.popiaChecks.length !== ACK_PURPOSES.length || v.consents.length !== SWITCH_PURPOSES.length) {
     throw new Error('mock-up consent screens changed shape — re-map purposes before recording consent');
   }
-  v.popiaChecks.forEach((c: { label: string }, i: number) => add(ACK_PURPOSES[i], c.label));
+  // L122: 'notice_read' covers the notice's own lead and footer too (the effective words: override, else the design's)
+  const notice = ['popiaLead', 'popiaFooter'].map((k) => (copyOverrides.overrides as Record<string, { value: string }>)[k]?.value ?? (copyDefaults as Record<string, string>)[k]).join('\n');
+  v.popiaChecks.forEach((c: { label: string }, i: number) => add(ACK_PURPOSES[i], ACK_PURPOSES[i] === 'notice_read' ? `${c.label}\n${notice}` : c.label));
   v.consents.forEach((c: { title: string; sub: string }, i: number) => add(SWITCH_PURPOSES[i], `${c.title} — ${c.sub}`));
   cache = out;
   return out;

@@ -2,6 +2,30 @@
   "version": "v0",
   "note": "Operator decisions that change the mock-up's own words. The originals stay captured in src/lib/mockup/copy-defaults.json; an override here wins. An empty string removes the element.",
   "overrides": {
+    "popiaLead": {
+      "value": "Plain language, on purpose.",
+      "decision": "L122 (8 Nov 2026; Amendment 02 MPr2-N): the design's second sentence, \"Nothing you agree to here can be used against you\", is a promise nobody has checked (lawyer item). Removing it invents nothing. COPY-UNREVIEWED."
+    },
+    "popiaFooter": {
+      "value": "Responsible party: Men's Conference SA (company registration in progress). Information Officer: privacy@mcsa.org.za. You can complain to the Information Regulator (South Africa) at any time. Full notice at mcsa.org.za/privacy.",
+      "decision": "L122 (8 Nov 2026; MP #12, P4-X2): the design said \"Men's Conference SA NPC\" — no registered company name is recorded (registration was lodged 6/7 Oct, Amendment 02 §4), so none is invented; and \"all three languages\" — the app has five and no full notice exists in any yet. COPY-UNREVIEWED; the lawyer and the Information Officer review it."
+    },
+    "whoWeAre": {
+      "value": "Men\u2019s Conference SA runs this app (company registration in progress). We are the responsible party under the Protection of Personal Information Act, 2013.",
+      "decision": "L122 (8 Nov 2026): the same NPC correction as popiaFooter, in the notice's 'Who we are' section. COPY-UNREVIEWED."
+    },
+    "moderatorTag": {
+      "value": "Moderator",
+      "decision": "L122 (8 Nov 2026; FR-supervised): the design said \"Moderator · supervised weekly\" — no supervision cadence is decided. COPY-UNREVIEWED."
+    },
+    "streakLabel": {
+      "value": "No streaks here.",
+      "decision": "L122 (8 Nov 2026; EE-M5 demo part): the design's 5- and 6-day streak was invented and against the 17 Oct no-streaks decision. Nothing is counted; a real 'days you showed up' history is later work. COPY-UNREVIEWED."
+    },
+    "checkedInTitle": {
+      "value": "Checked in. See you tomorrow.",
+      "decision": "L122 (8 Nov 2026): the design said \"Sharp. See you tomorrow.\" after any mood, including the heaviest. COPY-UNREVIEWED."
+    },
     "e2Retention": {
       "value": "Three documents. Reviewed by hand, then kept for accountability — how long is pending sign-off.",
       "decision": "operator, 23 Sep 2026 (staff-trust addendum SC5): the design said \"Reviewed by hand within five days, then deleted\", which contradicted the documents' \"kept for accountability\" (CLAUDE.md blind spot #9). Chosen: change the copy; no deletion behaviour is built. COPY-UNREVIEWED until the lawyer reads it."

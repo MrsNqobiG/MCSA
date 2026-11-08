@@ -40,7 +40,7 @@ test('A9 check-in: a mood tap is saved, and the day is remembered after a reload
   await expect(page.locator('[data-screen-label="A9 Daily check-in"]')).toHaveCount(0); // closes exactly as designed
   expect((await call(page, '/api/me')).json.checkedInToday).toBe(true);
   await open(page, '?screen=home');
-  await expect(page.locator('[data-screen-label="A4 Home feed"]')).toContainText('Sharp. See you tomorrow.'); // the design's own checked-in title
+  await expect(page.locator('[data-screen-label="A4 Home feed"]')).toContainText('Checked in. See you tomorrow.'); // L122: the design said "Sharp" whatever mood he picked
 });
 
 test('A9 "Not today": skipping saves nothing — no penalty, no nag (NODE A10)', async ({ page }) => {

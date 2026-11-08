@@ -2501,3 +2501,30 @@ GUARD: `.github/workflows/ci.yml` (its dependency-audit step; `scripts/audit/ci-
 - No app code changed, so the browser suite was not re-run (L120's run, 183/183, covers the built app).
 
 GUARD: `scripts/audit/type-ratchet.mjs`
+
+## L122 · Honest copy: eight false or invented lines taken off the screens — 8 Nov 2026
+
+**WHY:** worklist items from the 8 Nov inventory. The design (mock-up) carries lines that no record supports. The demo is on 10 Nov, and a judge reads the screen, not the ledger.
+
+**WHAT (each line came from the design; the override wins, the design's words stay the default, all marked COPY-UNREVIEWED in `config/copy-overrides.v0.json`):**
+- "Men's Conference SA NPC" (notice footer and "Who we are"): no company record exists, so none is invented → "company registration in progress".
+- "Full notice, all three languages" → removed; the app has five languages and the notice is English only.
+- "Nothing you agree to here can be used against you" → removed (nobody has checked the promise).
+- "Moderator · supervised weekly" → "Moderator" (no cadence is decided).
+- "Add a photo (optional)" in the composer → the control is dropped (a DROP seam in `tools/convert-mockup.mjs`). The LOCKED media rule allows no photos.
+- The 5- and 6-day streak bar → no marks, "No streaks here." (17 Oct no-streaks decision).
+- "Sharp. See you tomorrow." after any mood → "Checked in. See you tomorrow."
+- The demo notification "Your crisis numbers were re-checked. All current." → filtered out: no person has checked them (§12.4).
+- New seams in `tools/convert-mockup.mjs`: `popiaLead`, `popiaFooter`, `moderatorTag`. They are filled in `src/lib/mockup-runtime/wire.js`.
+- `src/lib/server/consent-wording.ts`: the `notice_read` wording now includes the notice's lead and footer as shown. The wording version is a content hash, so the change gives a new version and old consents keep the wording they were given.
+
+**STILL ON SCREEN (not invented around; listed in `HONESTY_REPORT.md` §0):** "Numbers checked 4 September 2026"; "Gone in 30 days"; "12 months after your last visit"; "hosting is in South Africa"; open member→expert DMs (`dm.ts`).
+
+**CHECKED:**
+- RED first: `tests/e2e/honest-copy.spec.ts` (8 tests) and `tests/unit/consent-notice.test.ts` (2 tests) failed before the change and pass after.
+- `demo-rehearsal` `FALSE_LINES` now includes each removed line.
+- Full regression run alone: Tier-1 and unit 243/243; browser (Chromium, production build) 191/191.
+- **The type ratchet caught this loop:** the new `wire.js` lines added 4 svelte-check errors (281 → 285). The fix is JSDoc types only, which brings it back to 281. All 24 audits pass.
+- One test changed its expectation: `privacy-checkin` asserted the old "Sharp" title.
+
+GUARD: `tests/e2e/honest-copy.spec.ts`, `tests/unit/consent-notice.test.ts`, `FALSE_LINES` in `tests/e2e/demo-rehearsal.spec.ts`; `scripts/audit/type-ratchet.mjs` caught the type regression.

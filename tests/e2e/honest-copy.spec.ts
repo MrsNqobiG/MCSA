@@ -1,0 +1,45 @@
+import { test, expect } from '@playwright/test';
+
+/**
+ * L122 — honest copy on the screens a demo shows (Amendment 02 Phase 4; MP #12; D-27; D-29; EE-M5; the 8 Nov
+ * inventory's "false lines still on screen"). Written BEFORE the seams. Each line below states something that is not
+ * true or not decided, or breaks a LOCKED rule:
+ *   - "All current" — the crisis numbers were never re-checked by a person (§12.4);
+ *   - "NPC" — no registered company name is recorded; never invent one;
+ *   - "all three languages" — the app has five, and no full notice in any of them exists yet;
+ *   - "Nothing you agree to here can be used against you" — a promise no one has checked;
+ *   - "supervised weekly" — no supervision cadence is decided;
+ *   - "Add a photo" — the LOCKED media rule allows no photos;
+ *   - a 5/6-day streak — invented, and against the 17 Oct no-streaks decision;
+ *   - "Sharp. See you tomorrow." after ANY mood — it said "Sharp" even after "Heavy".
+ */
+const FALSE_ON_SCREEN: [string, RegExp[]][] = [
+  ['popia', [/\bNPC\b/, /three languages/i, /can be used against you/i]],
+  ['privacy', [/\bNPC\b/]],
+  ['notifs', [/All current/i]],
+  ['roomSettings', [/supervised weekly/i]],
+  ['composer', [/Add a photo/i]],
+  ['home', [/\b[56] days\b/]],
+];
+
+for (const [screen, lines] of FALSE_ON_SCREEN) {
+  test(`no false line on ${screen}`, async ({ page }) => {
+    await page.goto(`/?screen=${screen}`);
+    await expect(page.locator('[data-screen-label]').first()).toBeVisible();
+    const text = await page.locator('body').innerText();
+    for (const re of lines) expect(text, `${screen} still shows ${re}`).not.toMatch(re);
+  });
+}
+
+test('after a check-in the card does not call any mood "Sharp"', async ({ page }) => {
+  await page.goto('/?screen=home&overlay=checkin');
+  await page.locator('[data-action="m.pickAndClose"]').first().click(); // the heaviest face
+  await expect(page.locator('body')).not.toContainText('Sharp. See you tomorrow.');
+});
+
+test('the composer has no photo control at all', async ({ page }) => {
+  await page.goto('/?screen=composer');
+  await expect(page.locator('[data-screen-label]').first()).toBeVisible();
+  await expect(page.locator('input[type="file"]:not([data-host="credential-picker"])')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /photo/i })).toHaveCount(0);
+});

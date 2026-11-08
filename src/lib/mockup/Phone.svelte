@@ -65,7 +65,7 @@
   <div style="padding:64px 22px 10px">
     <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#80634A;font-weight:700">Informed consent · POPIA</div>
     <div style="font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:4px" role="heading" aria-level="1">Before you come in, read this.</div>
-    <div style="font-size:14px;color:#6C513E;margin-top:4px;line-height:1.45">Plain language, on purpose. Nothing you agree to here can be used against you.</div>
+    <div style="font-size:14px;color:#6C513E;margin-top:4px;line-height:1.45">{v.popiaLead}</div>
   </div>
   <div style="flex:1;overflow:auto;padding:4px 22px 16px;display:flex;flex-direction:column;gap:14px" tabindex="0">
     {#each v.popiaSections as ps}
@@ -74,7 +74,7 @@
         <div style="font-size:14px;color:#2B1D14;line-height:1.45;margin-top:4px;text-wrap:pretty">{ps.body}</div>
       </div>
     {/each}
-    <div style="font-size:12px;color:#80634A;line-height:1.45">Responsible party: Men's Conference SA NPC. Information Officer: privacy@mcsa.org.za. You can complain to the Information Regulator (South Africa) at any time. Full notice, all three languages, at mcsa.org.za/privacy.</div>
+    <div style="font-size:12px;color:#80634A;line-height:1.45">{v.popiaFooter}</div>
     <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px">
       {#each v.popiaChecks as pc}
         <button data-action="pc.toggle" onclick={pc.toggle} style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:14px;border:1.5px solid {pc.border};background:{pc.bg};text-align:left;cursor:pointer;color:#2B1D14">
@@ -291,7 +291,7 @@
       <div style="flex:1"><div style="font-size:15px;font-weight:600">Ask for a rally on this</div><div style="font-size:13px;color:#6C513E;margin-top:2px;line-height:1.4">A moderator opens words under your post. Experts and grootmen answer first; the rest is read before it lands.</div></div>
       <div style="width:48px;height:28px;border-radius:14px;background:{v.reqTrack};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{v.reqKnob};width:22px;height:22px;border-radius:50%;background:#fff"></div></div>
     </button>
-    <button style="display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:12px;border:1.5px dashed #C4A484;background:transparent;color:#6C513E;font-size:14px;font-weight:600;cursor:pointer;text-align:left"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 16l5-5 4 4 3-3 6 6"></path><circle cx="16" cy="9" r="1.5"></circle></svg>Add a photo (optional)</button>
+    
     <div style="font-size:13px;color:#80634A;line-height:1.45">The majita answer with Respect, Solidarity and stickers. Words open up if it's a hard one.</div>
   </div>
 </div>
@@ -939,7 +939,7 @@
     </div>
     <div style="border-radius:18px;background:#F0E8DE;padding:16px;display:flex;flex-direction:column;gap:8px">
       <div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#80634A">Held by</div>
-      <div style="display:flex;align-items:center;gap:12px"><img src="/avatars/a9.png" alt="" style="width:40px;height:40px;border-radius:50%"><div style="flex:1"><div style="font-size:15px;font-weight:600">James</div><div style="font-size:13px;color:#6C513E">Moderator · supervised weekly</div></div></div>
+      <div style="display:flex;align-items:center;gap:12px"><img src="/avatars/a9.png" alt="" style="width:40px;height:40px;border-radius:50%"><div style="flex:1"><div style="font-size:15px;font-weight:600">James</div><div style="font-size:13px;color:#6C513E">{v.moderatorTag}</div></div></div>
       <div style="font-size:13px;color:#6C513E;line-height:1.45">He reads reports, not the room. He can remove a message and tell you why.</div>
     </div>
     <button data-action="toggleRoomMembership" onclick={v.toggleRoomMembership} style="height:50px;border:1.5px solid #2B1D14;border-radius:14px;background:#fff;color:#2B1D14;font-size:15px;font-weight:600;cursor:pointer">{v.roomMembershipLabel}</button>

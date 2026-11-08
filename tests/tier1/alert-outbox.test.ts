@@ -42,13 +42,17 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     roster.primaries = [await make(false, true), await make(false, true), await make(false, true)];
     roster.backup = await make(true, true);
     roster.inactive = await make(false, false);
+    // L129: one synthetic account in the escalation role (config escalationRole; named people are OPEN), so the
+    // escalation step has someone to reach and its test can fail
+    roster.escalation = (await owner.query(`INSERT INTO operational.accounts (handle, role, pass_hash) VALUES ($1, $2, 'x') RETURNING id`, ['obesc_' + randomBytes(5).toString('hex'), outbox.escalationRole()])).rows[0].id;
     return async () => {
+      await owner.query(`DELETE FROM operational.accounts WHERE id = $1`, [roster.escalation]);
       for (const r of [roster.backup, roster.inactive, ...roster.primaries]) await owner.query(`DELETE FROM operational.on_call WHERE account_id = $1`, [r]);
       for (const s of seeded) await owner.query(`UPDATE operational.on_call SET active = $2 WHERE account_id = $1`, [s.account_id, s.active]);
       await owner.end(); await cl.end();
     };
   });
-  const roster = { primaries: [] as string[], backup: '', inactive: '' };
+  const roster = { primaries: [] as string[], backup: '', inactive: '', escalation: '' };
   const rows = async (ticketId: string) =>
     (await cl.query(`SELECT recipient, step, status FROM clinical.alert_outbox WHERE ticket_id = $1 ORDER BY step, recipient`, [ticketId])).rows as { recipient: string; step: string; status: string }[];
   const later = (s: number) => new Date(Date.now() + s * 1000);
@@ -167,11 +171,14 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     await outbox.outboxTick(later(cfg.smsAfterSeconds + 2));
     const afterSms = await rows(ticketId);
     expect(afterSms.filter((x) => x.step === 'sms')).toHaveLength(roster.primaries.length);
+    expect(afterSms.filter((x) => x.step === 'escalate'), 'no escalation before its window').toEqual([]);
     await outbox.outboxTick(later(cfg.escalateAfterSeconds + 1));
     await outbox.outboxTick(later(cfg.escalateAfterSeconds + 2));
     const esc = (await rows(ticketId)).filter((x) => x.step === 'escalate');
-    expect(esc.length).toBeGreaterThanOrEqual(0); // escalation recipients are config (named people: OPEN); never doubled:
-    expect(new Set(esc.map((x) => x.recipient)).size).toBe(esc.length);
+    // L129: this used to assert esc.length >= 0, which is always true — a missing escalation passed
+    expect(esc.filter((x) => x.recipient === roster.escalation), 'the escalation-role account is alerted exactly once').toHaveLength(1);
+    expect(new Set(esc.map((x) => x.recipient)).size, 'never doubled').toBe(esc.length);
+    for (const p of [...roster.primaries, roster.backup, roster.inactive]) expect(esc.map((x) => x.recipient)).not.toContain(p);
   });
 
   it('claimed: nothing new is sent, and anything still waiting is cancelled', async () => {

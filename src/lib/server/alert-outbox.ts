@@ -51,6 +51,8 @@ const fakeSent: Delivery[] = [];
 export const _fakeSent = () => [...fakeSent];
 export const _resetFakeSent = () => { fakeSent.length = 0; };
 export const alertTimings = () => ({ smsAfterSeconds: cfg.smsAfterSeconds, escalateAfterSeconds: cfg.escalateAfterSeconds });
+/** The role escalation goes to (config; the named clinical lead and operator are OPEN). Exposed for tests. */
+export const escalationRole = () => cfg.escalationRole as string;
 
 /** The sender seam: one message to one person on one channel. True when delivered. A real sender replaces this
  * behind a §12.3 approval. */

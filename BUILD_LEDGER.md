@@ -2703,7 +2703,7 @@ GUARD: `tests/tier1/claim-repeat.test.ts`, `tests/e2e/claim-repeat.spec.ts` (mut
   - A2-P1-12 and A2-P1-14 held as in progress.
 - **Found by that check and fixed here:**
   - `DEMO_SCRIPT.md` §3 told the presenter to say "Sharp. See you tomorrow.", a line L122 removed from the app. The header said "Sections 2–6 are unchanged and still true" (false after L122) and "every path is rehearsed end to end" (it is not: sections 4, 5 and 5d are not). Both corrected.
-  - **GUARD:** the removed lines now live in one list, `tests/e2e/false-lines.ts`. It is shared by `demo-rehearsal.spec.ts` (screens) and the new `tests/unit/presenter-docs.test.ts`, which fails if the script, demo paths, deck outline, technical summary or runbook quotes any of them. `HONESTY_REPORT.md` is excluded, because it quotes them as removed. The test was RED on the script, then green.
+  - **GUARD:** the removed lines now live in one list, `tests/e2e/false-lines.ts`. It is shared by `tests/e2e/demo-rehearsal.spec.ts` (screens) and the new `tests/unit/presenter-docs.test.ts`, which fails if the script, demo paths, deck outline, technical summary or runbook quotes any of them. `docs/submission/HONESTY_REPORT.md` is excluded, because it quotes them as removed. The test was RED on the script, then green.
   - S-538: the target "no man is left without help because a machine missed him" now stands in `HONESTY_REPORT.md` §0 and the technical summary, with the measured red-team counts: 44 of 91 expected positives caught, none of the 9 misspelt, 16 SMS-style or 17 indirect lines (`docs/demo/redteam-presort.md`).
 - `docs/submission/DECK_OUTLINE.md` and `docs/submission/TECHNICAL_SUMMARY.md` are new DRAFTS, for the operator to approve. Each was claim-checked against the repo in three rounds by separate Claude Code agents (not a human or external review):
   - round 1, 8 agents: dozens of overstatements;
@@ -2729,3 +2729,26 @@ GUARD: `tests/tier1/claim-repeat.test.ts`, `tests/e2e/claim-repeat.spec.ts` (mut
 **CHECKED:** `plan-tracker` PASS (378 rows: done 15, in progress 9). Unit tests 65/65. Type ratchet PASS (svelte-check errors 289 → 288, baseline locked lower). The rehearsal's switch to the shared list is a pure refactor (same patterns, the `Sharp.` dot now escaped); its browser run is in L129's regression.
 
 GUARD: `tests/unit/presenter-docs.test.ts` (with `tests/e2e/false-lines.ts`); `scripts/audit/plan-tracker.mjs`.
+
+## L129 · The alert-outbox escalation test can now fail — 8 Nov 2026
+
+**DEFECT (found by the L128 claim check; worklist N1):** in `tests/tier1/alert-outbox.test.ts`, the "still unclaimed: SMS, then escalation" test asserted `expect(esc.length).toBeGreaterThanOrEqual(0)`. That is always true. No account held the escalation role, so the escalation step had nobody to reach, and an outbox that never escalated would have passed. It did check that nobody was escalated twice. This is a Tier-1 crisis test, in place since L101.
+
+**WHAT:**
+- The test creates one synthetic account in the escalation role (from config: `escalationRole`, still a placeholder, because the named clinical lead and operator are OPEN) and deletes it afterwards.
+- It now asserts:
+  - no escalation before its window;
+  - the escalation-role account is alerted **exactly once**;
+  - nobody is escalated twice;
+  - no on-call expert, backup or inactive expert is in the escalation step.
+- `src/lib/server/alert-outbox.ts` exports `escalationRole()` (read-only, for the test). No behaviour change.
+
+**CHECKED:**
+- Outbox Tier-1 tests: 15/15. Escalation works; it is now proven.
+- **Mutations:**
+  - escalation reaching nobody: the new test fails ("alerted exactly once: got 0"); the old assertion would have passed;
+  - escalation firing at once: 6 tests fail, including "no escalation before its window".
+- Full regression: see L130 (run together).
+
+GUARD: `tests/tier1/alert-outbox.test.ts` (escalation asserted exactly once, mutation-tested).
+

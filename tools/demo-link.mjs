@@ -19,13 +19,16 @@ import path from 'node:path';
 
 const CLOUDFLARED = 'C:\\Program Files (x86)\\cloudflared\\cloudflared.exe';
 export const LOGS = path.join('scripts', 'dev');
+/** @param {string} s */
 const sha = (s) => createHash('sha256').update(String(s)).digest();
 /** With ADDRESS_HEADER set the app refuses a request without that header (500), so a direct local request must carry one. */
 export const LOCAL_ADDRESS_HEADER = { 'cf-connecting-ip': '127.0.0.1' };
+/** @type {import('node:child_process').ChildProcess[]} */
 const children = [];
 const stopAll = () => { for (const c of children) { try { c.kill(); } catch { /* already gone */ } } };
 
 /** True only for a well-formed Basic header carrying exactly this password (any username). Constant-time on the password. */
+/** @param {string | undefined} header @param {string} password @returns {boolean} */
 export function authorised(header, password) {
   if (typeof header !== 'string' || !password) return false;
   const m = header.match(/^Basic ([A-Za-z0-9+/=]+)$/);
@@ -37,6 +40,7 @@ export function authorised(header, password) {
 }
 
 /** The instance's env file with the settings a link needs. Every other line stays as it is. */
+/** @param {string} text @param {string} origin @param {number} port */
 export function linkEnv(text, origin, port) {
   const set = { ORIGIN: origin, PORT: String(port), HOST: '127.0.0.1', ADDRESS_HEADER: 'CF-Connecting-IP' };
   const lines = text.split(/\r?\n/).filter((l) => !/^(ORIGIN|PORT|HOST|ADDRESS_HEADER)=/.test(l) && l !== '');
@@ -44,14 +48,19 @@ export function linkEnv(text, origin, port) {
 }
 
 /** Failed passwords per address: 20 in 10 minutes, then refused until the window passes. */
+/** @param {number} [max] @param {number} [windowMs] @param {() => number} [now] */
 export function failLimiter(max = 20, windowMs = 600_000, now = Date.now) {
+  /** @type {Map<string, { n: number, at: number }>} */
   const seen = new Map();
   return {
+    /** @param {string} ip */
     blocked(ip) { const e = seen.get(ip); return Boolean(e && now() - e.at < windowMs && e.n >= max); },
+    /** @param {string} ip */
     fail(ip) { const e = seen.get(ip); if (!e || now() - e.at >= windowMs) seen.set(ip, { n: 1, at: now() }); else e.n++; }
   };
 }
 
+/** @param {number} gatePort @param {number} appPort @param {string} password */
 function gate(gatePort, appPort, password) {
   const limiter = failLimiter();
   const server = http.createServer((req, res) => {
@@ -77,8 +86,8 @@ function gate(gatePort, appPort, password) {
 }
 
 async function main() {
-  const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
-  const envFile = arg('--env'), port = Number(arg('--port')), gatePort = Number(arg('--gate')), name = arg('--name'), dir = arg('--dir', '.');
+  /** @param {string} n @param {string} [d] */ const arg = (n, d = undefined) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
+  const envFile = arg('--env'), port = Number(arg('--port')), gatePort = Number(arg('--gate')), name = arg('--name'), dir = arg('--dir', '.') ?? '.';
   if (!envFile || !port || !gatePort || !name) throw new Error('usage: --env <file> --port <n> --gate <n> --name <label> [--dir <app folder>]');
   const { cleanEnv, parseEnv, seedLogPath } = await import('./demo-db.mjs');
   const { ensureMen, waitForServer } = await import('./demo-start.mjs');
@@ -94,7 +103,7 @@ async function main() {
   children.push(tunnel);
   const url = await new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error('cloudflared gave no address in 60 s')), 60_000);
-    const look = (d) => { const m = String(d).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/); if (m) { clearTimeout(t); resolve(m[0]); } };
+    const look = (/** @type {Buffer} */ d) => { const m = String(d).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/); if (m) { clearTimeout(t); resolve(m[0]); } };
     tunnel.stdout.on('data', look); tunnel.stderr.on('data', look);
     tunnel.on('exit', (c) => reject(new Error(`cloudflared stopped (exit ${c})`)));
   });

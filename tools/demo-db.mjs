@@ -18,16 +18,19 @@ import path from 'node:path';
 import pg from 'pg';
 
 const STORES = [['OPERATIONAL', 'mcsa_op', 'op'], ['CLINICAL', 'mcsa_cl', 'cl'], ['ANALYTICS', 'mcsa_an', 'an'], ['AUDIT', 'mcsa_au', 'au'], ['CHANNEL', 'mcsa_ch', 'ch'], ['MONITOR', 'mcsa_mon', 'mon']];
+/** @param {string} user @param {string} secret @param {string} db */
 const url = (user, secret, db) => `postgres://${user}:ci-${secret}-pass@localhost:5432/${db}`;
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 /** The name goes into DROP DATABASE, which cannot take a parameter: the shape is checked here, and only "demo" names pass. */
+/** @param {string} name */
 export function assertDemoName(name) {
   if (!/^[a-z][a-z0-9_]*$/.test(name) || !name.includes('demo')) throw new Error(`REFUSED: "${name}" is not a demo database. This tool drops what it is given; use a name containing "demo".`);
   return name;
 }
 
 /** Everything the server and the tools need on the day. ORIGIN: without it the server takes itself for https and refuses every form as cross-site. */
+/** @param {string} db @param {(n: number) => Buffer} [rand] */
 export function demoEnvText(db, rand = randomBytes) {
   assertDemoName(db);
   const mfa = Array.from(rand(32), (b) => BASE32[b % 32]).join(''); // 32 characters = 160 bits, the size RFC 4226 recommends; other lengths can fail to decode
@@ -49,7 +52,9 @@ export function demoEnvText(db, rand = randomBytes) {
   ].join('\n');
 }
 
+/** @param {string} text @returns {Record<string, string>} */
 export function parseEnv(text) {
+  /** @type {Record<string, string>} */
   const out = {};
   for (const line of text.split(/\r?\n/)) {
     const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
@@ -63,6 +68,7 @@ export function parseEnv(text) {
  * --env-file never overrides what is already set, so a seed would land in the test database. Clear the file's keys and
  * every test-only setting first, so the file alone decides.
  */
+/** @param {Record<string, string>} fileVars @param {NodeJS.ProcessEnv} [from] */
 export function cleanEnv(fileVars, from = process.env) {
   const env = { ...from };
   for (const k of Object.keys(fileVars)) delete env[k];
@@ -71,13 +77,16 @@ export function cleanEnv(fileVars, from = process.env) {
   return env;
 }
 
+/** @param {string} db */
 export const seedLogPath = (db) => path.join('scripts', 'dev', `${db}-seed.log`);
 
+/** @param {string} name @param {string} fallback @returns {string} */
 function arg(name, fallback) {
   const i = process.argv.indexOf(name);
   return i >= 0 ? process.argv[i + 1] : fallback;
 }
 
+/** @param {string} envFile @param {NodeJS.ProcessEnv} env @param {string} script @param {(out: string) => void} [capture] */
 function run(envFile, env, script, capture) {
   const r = spawnSync(process.execPath, [`--env-file=${envFile}`, script], { env, encoding: 'utf8' });
   if (capture) capture(r.stdout ?? '');

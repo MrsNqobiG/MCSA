@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
-import { claimTicket, sweepTimeouts, recordProgress, returnedFor, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
+import { claimResult, sweepTimeouts, recordProgress, returnedFor, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
 import { expertBookings, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
@@ -74,8 +74,8 @@ export const actions: Actions = {
     const form = await request.formData();
     const ticketId = String(form.get('ticketId') ?? '');
     if (!ticketId) return fail(400, { message: 'missing ticketId' });
-    const won = await claimTicket(ticketId, me.accountId);
-    return { claimed: won, ticketId };
+    const result = await claimResult(ticketId, me.accountId);
+    return { claimed: result === 'won' || result === 'yours', already: result === 'yours', gone: result === 'gone' };
   },
   view: async ({ locals, request }) => {
     const me = requireStaff(locals, ['expert'], 'verified expert role');

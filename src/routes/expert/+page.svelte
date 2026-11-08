@@ -2,7 +2,37 @@
   import HelpLink from '$lib/HelpLink.svelte';
   // E4 Expert dashboard — M1 slice: Tier-1 claim view. Expert surfaces stay plain
   // (no kasi voice). Enhance-progressively: forms work without JS.
+  import { onMount } from 'svelte';
   let { data, form } = $props();
+  // L127 (E-133): on a slow line the Claim button says what it is doing and cannot be sent twice. Without JS the
+  // form still posts; the server treats his own repeat claim as his (claimResult), so this is comfort, not the guard.
+  // It can never stay stuck on a live ticket: it comes back after CLAIM_WAIT_MS (an aborted or lost POST), and when
+  // the page is restored from the back/forward cache. A re-tap is safe: the server answers "yours".
+  const CLAIM_WAIT_MS = 15_000;
+  function ready(b: HTMLButtonElement) {
+    b.disabled = false;
+    b.textContent = 'Claim';
+    b.removeAttribute('aria-busy');
+    if (b.dataset.label) b.setAttribute('aria-label', b.dataset.label);
+  }
+  function claiming(e: SubmitEvent) {
+    const b = (e.currentTarget as HTMLFormElement).querySelector('button');
+    if (!b) return;
+    if (b.disabled) { e.preventDefault(); return; }
+    b.dataset.label = b.getAttribute('aria-label') ?? '';
+    b.disabled = true;
+    b.textContent = 'Claiming…';
+    b.setAttribute('aria-label', 'Claiming…');
+    b.setAttribute('aria-busy', 'true');
+    setTimeout(() => ready(b), CLAIM_WAIT_MS);
+  }
+  onMount(() => {
+    const restore = (e: PageTransitionEvent) => {
+      if (e.persisted) document.querySelectorAll<HTMLButtonElement>('form[action="?/claim"] button').forEach(ready);
+    };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  });
 </script>
 
 <svelte:head><title>Expert dashboard</title></svelte:head>
@@ -44,7 +74,8 @@
     <span>{data.onCall ? (data.onCall.active ? 'On call' : 'Off') : 'Not on the roster yet'}{data.onCall?.isBackup ? ' (backup)' : ''}</span>
     <button class="ghost">{data.onCall?.active ? 'Go off call' : 'Go on call'}</button>
   </form>
-  {#if form?.claimed === false}<p class="err">Another expert claimed this ticket first.</p>{/if}
+  {#if form?.claimed === false}<p class="err">{form.gone ? 'That ticket is not waiting for a claim any more: it was closed, or it is back in the queue below.' : 'Another expert claimed this ticket first.'}</p>{/if}
+  {#if form?.claimed === true}<p class="ok" role="status">{form.already ? 'You already claimed this ticket. It is yours: record first contact to keep it.' : 'Claimed. The ticket is yours: record first contact to keep it.'}</p>{/if}
   {#if form?.content}
     <div class="content">
       <h2>Ticket content</h2>
@@ -93,7 +124,7 @@
         {#if t.timeout_at}<span>fallback at {new Date(t.timeout_at).toLocaleTimeString()}</span>{/if}
       </div>
       <div class="row">
-        <form method="POST" action="?/claim">
+        <form method="POST" action="?/claim" onsubmit={claiming}>
           <input type="hidden" name="ticketId" value={t.id} />
           <button aria-label="Claim ticket from {new Date(t.created_at).toLocaleTimeString()}">Claim</button>
         </form>

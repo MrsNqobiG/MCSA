@@ -2635,3 +2635,52 @@ GUARD: `tests/unit/demo-preflight.test.ts` and the runbook step (`tools/demo-pre
 **LIMIT:** tested in Chromium only. WebKit completes no offline navigation under the test tool (known since 1 Oct), and a real phone is the operator's rehearsal.
 
 GUARD: `tests/e2e/offline-cold-open.spec.ts` ("a face that was never saved shows plain placeholder art"), mutation-tested.
+
+## L127 · The expert's Claim tap: a repeat is his, the button waits with words and never sticks, and every answer is honest — 8 Nov 2026
+
+**WHY:** worklist #7 (E-133, F15). On the expert demo path, a double tap on Claim for a Tier-1 ticket showed "Another expert claimed this ticket first", and that was false: it was his. It is the claim path, so this loop ran alone and test-first.
+
+**WHAT:**
+- `src/lib/server/triage.ts` gains `claimResult(ticketId, expertId)`, which returns one of four answers:
+  - **won**: his tap claimed it;
+  - **yours**: he already holds it;
+  - **taken**: another expert holds it now;
+  - **gone**: nobody holds it, because it is back in the queue after a lapsed lease, closed, or there is no such ticket.
+
+  It runs `claimTicket`'s single conditional UPDATE, so only the winner writes the 'claimed' event and the audit entry. A malformed id is "gone", not a 500 as before. `claimTicket` itself is unchanged; the existing Tier-1 tests use it.
+- `src/routes/expert/+page.server.ts`: the claim action uses `claimResult`. Authorisation is unchanged (`requireStaff(['expert'])` first).
+- `src/routes/expert/+page.svelte`:
+  - On submit, the Claim button is disabled and reads "Claiming…", with `aria-busy` and the label announced.
+  - It is **never left stuck** on a live ticket: it comes back after 15 s (a lost or aborted POST) and when the page is restored from the back/forward cache. A re-tap is safe, because the server answers "yours".
+  - JS off: a plain form POST, as before.
+  - The answers shown (plain expert copy):
+    - "Claimed. The ticket is yours: record first contact to keep it."
+    - "You already claimed this ticket. It is yours: record first contact to keep it."
+    - "Another expert claimed this ticket first."
+    - "That ticket is not waiting for a claim any more: it was closed, or it is back in the queue below."
+
+**INDEPENDENT REVIEW (pre-commit, fresh agent, given the code):** no critical issue. It confirmed the server logic: no path tells an expert a ticket is his when it is not. Its findings, all fixed here:
+- **(medium)** the button could stay stuck disabled after an aborted POST or a back/forward-cache restore → the 15 s and `pageshow` resets, plus `aria-busy`;
+- **(low-medium)** the "already yours" line did not say to record first contact, while a lapsed-but-unswept lease is still his → it does now;
+- **(low)** a ticket back in the queue was reported as "another expert claimed it" → the new "gone";
+- **test gaps** → the counts after the other expert's attempt, a Tier-1 assertion, and the lapsed-lease, sweep and re-claim case.
+
+Not fixed (nit): with several tickets, the error line is not placed beside the ticket it concerns. Each message now says which case it is.
+
+**CHECKED:**
+- RED first: `tests/tier1/claim-repeat.test.ts` and `tests/e2e/claim-repeat.spec.ts` failed before the code existed (in the L126 run: 3 and 1 failures). Now: Tier-1 claim tests 19/19 (claim-repeat, claim-lease, crisis-spine, crisis-ticket-model). Browser: claim-repeat and staff-authz 2/2.
+- The browser test proves:
+  - "Claiming…" with `aria-busy`, and a second submit is blocked;
+  - the 15 s reset (Playwright clock);
+  - the `pageshow` reset;
+  - the real claim, then a resubmitted form saying "already … yours", and never "Another expert".
+- **Mutations, each caught:**
+  - the 'yours' branch answering 'taken' (Tier-1: 2 failed);
+  - 'gone' answering 'taken' (1 failed);
+  - the button never disabled (browser fails at toBeDisabled);
+  - the 15 s reset removed (browser fails at toBeEnabled).
+- Full regression alone: audits 23 of 23 PASS (0 SKIP); Tier-1 + unit 252/252; Chromium browser suite on the production build 193/193.
+
+**LIMIT:** the browser check of the waiting state blocks the submission in the page, so it proves the client handler, not a real slow network. The server behaviour is proven by the Tier-1 tests against the real database.
+
+GUARD: `tests/tier1/claim-repeat.test.ts`, `tests/e2e/claim-repeat.spec.ts` (mutation-tested).

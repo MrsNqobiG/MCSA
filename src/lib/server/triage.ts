@@ -122,6 +122,25 @@ export async function claimTicket(ticketId: string, expertId: string): Promise<b
   return won;
 }
 
+const TICKET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * L127 (E-133): what the claim tap tells the expert. A repeat claim by the SAME expert (double tap, slow line,
+ * resubmitted form) is his claim, never "another expert claimed it first", and writes nothing more: claimTicket's
+ * conditional UPDATE lets exactly one claim through, so only the winner writes the event and the audit entry.
+ * "taken" only when another expert holds it now; "gone" when it is not claimed by anyone (back in the queue after a
+ * lapsed lease, closed, or no such ticket) — so he is never told someone else has a ticket he could claim. A
+ * malformed id is "gone", never a server error.
+ */
+export async function claimResult(ticketId: string, expertId: string): Promise<'won' | 'yours' | 'taken' | 'gone'> {
+  if (!TICKET_ID.test(ticketId)) return 'gone';
+  if (await claimTicket(ticketId, expertId)) return 'won';
+  const { rows } = await getPool('clinical').query(
+    `SELECT claimed_by FROM clinical.crisis_tickets WHERE id = $1 AND status = 'claimed'`, [ticketId]);
+  if (!rows.length) return 'gone';
+  return rows[0].claimed_by === expertId ? 'yours' : 'taken';
+}
+
 /**
  * ST5: the expert holding a claim records progress — first contact made, or "still with him".
  * One statement renews the lease and writes the event, and only while the claim is still his: if the

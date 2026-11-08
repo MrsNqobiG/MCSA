@@ -2752,3 +2752,44 @@ GUARD: `tests/unit/presenter-docs.test.ts` (with `tests/e2e/false-lines.ts`); `s
 
 GUARD: `tests/tier1/alert-outbox.test.ts` (escalation asserted exactly once, mutation-tested).
 
+
+## L130 · Firefox: every offline cold open "failed" because of how the test went offline; now one proven-offline helper for every engine, and Home's help route is really tested — 8 Nov 2026
+
+**FOUND (worklist #8, P4-1f, the per-browser sweep):** each project's full suite was run alone with one worker on one production build:
+- Mobile Chrome (Pixel 7, the Android demo browser): **178/178**.
+- Firefox: **172 passed, 6 failed**: every offline cold-open test, including "/help still answers first" with no signal.
+- WebKit: 177 passed, 1 skipped. Mobile Safari: 177 passed, 1 skipped. The skip is the rehearsal's offline leg (no service worker). The other offline legs **return early on WebKit** (the known test-tool limit since 1 Oct), so **the offline path is unproven on Safari's engine**.
+
+The offline cold-open tests were written on 17 Oct (L88), after CI stopped counting. So until today the Firefox offline path had never been run.
+
+**DIAGNOSIS (a probe in Firefox and Chromium, each way of going offline separately, then deleted):**
+- In Firefox, `setOffline` alone and aborting every request alone **each** block page and worker requests, and the cached help card loads.
+- The two **together** make Firefox refuse the navigation itself (`NS_ERROR_OFFLINE`) before the service worker can answer.
+- So the 6 failures were the test's way of going offline, **not the app**. The app serves the card offline in Firefox.
+
+The probe also showed two things the tests had hidden:
+- **Chromium opens an address he never opened with signal (`/?screen=home`) on Landing.** Firefox opens Home (its own HTTP cache answers). So both "one tap from Home, offline" tests had only ever run from Landing in Chromium (worklist N3, now confirmed).
+- On Home the help route is the tab bar's Help tab (`tb.go`). The offline tests looked only for Landing's controls, so on Firefox's Home the tap hung. **"One tap from Home offline" had never been tested on Home in any engine.**
+
+**WHAT:**
+- `tests/e2e/offline.ts` (new): `goTrulyOffline(context, page, browserName)`.
+  - Chromium and WebKit: `setOffline` plus aborting every request (L88).
+  - Firefox: aborting only.
+  - Then it **proves** it is offline: a request for an address no cache holds must fail, or the test throws. This is worklist #23 (E-164) for these legs: an offline guard can no longer pass with the network reachable.
+- It is used by `offline-cold-open.spec.ts` (all 5 tests), the offline leg of `demo-rehearsal.spec.ts`, and the offline leg of `crisis-path.spec.ts` (which used `setOffline` only).
+- The offline help tap now also finds Home's Help tab.
+- The L126 face test asserted "no face saved while offline". In Firefox the browser's own HTTP cache can answer the worker with a real face, which may then be saved; that is correct. It now asserts the real property: **no saved face is the placeholder.**
+
+**CHECKED:**
+- Offline specs (offline-cold-open, crisis-path, demo-rehearsal): **Firefox 52/52, Chromium 52/52, Mobile Chrome 52/52.**
+- **Mutations:**
+  - a helper that does not go offline: the proof throws ("not offline: an uncached request still reached the server (HTTP 200)");
+  - the worker caching the placeholder: "placeholders saved in place of faces: 24".
+- Full regression (L129 and L130 together): Tier-1 + unit **258/258**; Chromium browser suite on the production build **193/193**; audits 22 of 23 at first: **`ratchet` FAILED**, because the in-text GUARD bullet of my own L128 entry named two files without their paths (`demo-rehearsal.spec.ts`, `HONESTY_REPORT.md`). It was fixed by giving the full paths, a path-only change to L128 with the same meaning, made so the audit can resolve them. Then 23 of 23 PASS.
+
+**STILL OPEN:**
+- **WebKit offline is unproven** (the test tool completes no offline navigation there).
+- N3: an unvisited address opens on Landing in Chromium; the app should honour `?screen=` from the address.
+- `slow-network.spec.ts` (the other half of E-164) is unchanged.
+
+GUARD: `tests/e2e/offline.ts` (the offline proof, mutation-tested); the Help-tab locator in `offline-cold-open.spec.ts` and `demo-rehearsal.spec.ts`; the placeholder assertion.

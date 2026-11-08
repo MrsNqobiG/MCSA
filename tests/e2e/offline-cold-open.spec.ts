@@ -1,5 +1,6 @@
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { NUMBERS } from './lines';
+import { goTrulyOffline } from './offline';
 
 /**
  * Offline cold open (operator, 17 Oct 2026: "the app should be fully operational offline").
@@ -42,9 +43,8 @@ async function installWorker(context: BrowserContext): Promise<Page> {
  * worker's own fetches — a cold open "passed" for 28 of 29 screens because the worker still reached the
  * server. Aborting every request at the context (which in Chromium includes the worker's) closes that gap.
  */
-async function goOffline(context: BrowserContext) {
-  await context.setOffline(true);
-  await context.route('**/*', (r) => r.abort('internetdisconnected'));
+async function goOffline(context: BrowserContext, page: Page, browserName: string) {
+  await goTrulyOffline(context, page, browserName); // L130: one way for every engine, and proven offline
 }
 
 /** Navigate as his browser does (from the page), then wait for a NEW document. */
@@ -65,7 +65,7 @@ async function offlineOpen(page: Page, url: string): Promise<boolean> {
 
 test('cold open with no signal: every member screen opens as the app, from the cache', async ({ context, browserName }) => {
   const page = await installWorker(context);
-  await goOffline(context);
+  await goOffline(context, page, browserName);
   const failures: string[] = [];
   for (const screen of MEMBER_SCREENS) {
     const loaded = await offlineOpen(page, `/?screen=${screen}`);
@@ -83,7 +83,7 @@ test('cold open with no signal: every member screen opens as the app, from the c
 
 test('cold open with no signal: /help still answers first, with the numbers', async ({ context, browserName }) => {
   const page = await installWorker(context);
-  await goOffline(context);
+  await goOffline(context, page, browserName);
   const loaded = await offlineOpen(page, '/help?cold=1');
   if (!loaded) {
     expect(browserName).toBe('webkit');
@@ -100,7 +100,7 @@ test('cold open with no signal: a page he opened with signal reopens on the SAME
     await page.goto(`/?screen=${s}`);
     online[s] = await page.locator('[data-screen-label]').first().getAttribute('data-screen-label');
   }
-  await goOffline(context);
+  await goOffline(context, page, browserName);
   for (const s of VISITED) {
     const loaded = await offlineOpen(page, `/?screen=${s}`);
     if (!loaded) { expect(browserName).toBe('webkit'); return; }
@@ -111,11 +111,13 @@ test('cold open with no signal: a page he opened with signal reopens on the SAME
 
 test('cold open with no signal: from the app, the numbers are still one tap away', async ({ context, browserName }) => {
   const page = await installWorker(context);
-  await goOffline(context);
+  await goOffline(context, page, browserName);
   const loaded = await offlineOpen(page, '/?screen=home');
   if (!loaded) { expect(browserName).toBe('webkit'); return; }
   await expect(page.locator('[data-screen-label]').first()).toBeVisible();
-  const help = page.locator('[data-action="goHelp"], [data-action="goCrisis"]').first();
+  // L130: the help route on Home is the tab bar's Help tab; before, only Landing's controls matched, so in Chromium
+  // (which opens an unvisited address on Landing) this never ran on Home, and in Firefox (which opens Home) it hung
+  const help = page.locator('[data-action="goHelp"], [data-action="goCrisis"]').or(page.locator('[data-action="tb.go"]', { hasText: /help/i })).first();
   await help.click();
   await expect(page.locator(NUMBERS).first()).toBeVisible();
 });
@@ -126,7 +128,7 @@ test('cold open with no signal: a face that was never saved shows plain placehol
   const page = await installWorker(context);
   // forget every saved face, as on a phone whose first visit never fetched them
   await page.evaluate(async () => { await caches.delete('mcsa-art-v1'); });
-  await goOffline(context);
+  await goOffline(context, page, browserName);
   const loaded = await offlineOpen(page, '/');
   if (!loaded) { expect(browserName).toBe('webkit'); return; }
   await expect(page.locator('[data-screen-label]').first()).toBeVisible();
@@ -134,6 +136,8 @@ test('cold open with no signal: a face that was never saved shows plain placehol
   expect(await imgs.count(), 'Landing shows faces').toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => [...document.images].filter((i) => i.getAttribute('src')?.startsWith('/avatars/') && !(i.complete && i.naturalWidth > 0)).length),
     { message: 'avatar images that did not decode (broken)' }).toBe(0);
-  // the placeholder is never saved in place of a face: the real one still arrives once there is signal
-  expect(await page.evaluate(async () => (await (await caches.open('mcsa-art-v1')).keys()).length), 'faces saved while offline').toBe(0);
+  // the placeholder is never saved in place of a face, so the real one still arrives once there is signal. (Firefox's own
+  // HTTP cache can answer the worker with a real face while offline, and a real face may be saved: that is correct.)
+  const placeholders = await page.evaluate(async () => { const c = await caches.open('mcsa-art-v1'); let n = 0; for (const r of await c.keys()) { const res = await c.match(r); if (res?.headers.get('content-type')?.includes('svg')) n++; } return n; });
+  expect(placeholders, 'placeholders saved in place of faces').toBe(0);
 });

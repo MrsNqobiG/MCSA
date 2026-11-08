@@ -7,8 +7,8 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | Phase 0 | 4 | 0 | 0 | 0 | 0 |
 | Phase 1 | 28 | 5 | 9 | 0 | 0 |
 | Phase 2 | 17 | 0 | 0 | 0 | 0 |
-| Phase 3 | 34 | 1 | 0 | 0 | 0 |
-| Phase 4 | 25 | 3 | 6 | 0 | 0 |
+| Phase 3 | 33 | 2 | 0 | 0 | 0 |
+| Phase 4 | 24 | 4 | 6 | 0 | 0 |
 | Phase 5 | 14 | 0 | 0 | 0 | 0 |
 | Phase 6 | 69 | 0 | 0 | 0 | 0 |
 | Phase 7 | 6 | 0 | 0 | 0 | 0 |
@@ -40,7 +40,7 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | A2-P1-03d | done | Step-up 4: shared rate limits and flood protection (never refuse a crisis ticket) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/shared-limits.test.ts`; `tests/e2e/no-limit-on-help.spec.ts`; L95 (flood threshold = proposal) |
 | A2-P1-03e | done | Step-up 5: run-once jobs (advisory xact locks) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/run-once.test.ts`; `src/lib/server/run-once.ts`; L96 |
 | A2-P1-03f | done | Step-up 6: booking times | AMENDMENT_02 §5 Phase 1 | `tests/tier1/booking-times.test.ts`; `db/migrations/0026_booking_times.sql`; L97 (leadMinutes = proposal; real dates on screen = Phase 5/6) |
-| A2-P1-04 | in-progress | Tier-1 alert outbox (push → SMS → escalation; senders are §12.3 asks) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/alert-outbox.test.ts`; `src/lib/server/alert-outbox.ts`; L101, L103, L108: outbox built with a fake sender (real push and SMS are §12.3 asks). L128 check: the escalation test asserts esc.length >= 0 (always true), so escalation is NOT proven; the escalation role is a placeholder (config/alerting.v0.json OPEN), timings are proposals |
+| A2-P1-04 | in-progress | Tier-1 alert outbox (push → SMS → escalation; senders are §12.3 asks) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/alert-outbox.test.ts`; `src/lib/server/alert-outbox.ts`; L101, L103, L108: outbox built with a fake sender (real push and SMS are §12.3 asks). L129: escalation now proven (exactly once, mutation-tested); the escalation role is a placeholder (config/alerting.v0.json OPEN), timings are proposals |
 | A2-P1-04b | todo | NEVER_SHED: the /expert prefix and GET /api/me (method-aware; /api/me/export still sheds) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-04c | todo | Game day "database stalls" (a socket that accepts and never answers; one that resets) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-05 | todo | Help card right after the heaviest-face tap (C31) | AMENDMENT_02 §5 Phase 1 |  |
@@ -134,7 +134,7 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | S-605 | todo | U18 infrastructure: image build and scan (needs Docker host), non-root, health checks, backups and restore, backup host, data in-country | MCSA_Ecosystem_Audit_Plan_v1.md (Eco U18) |  |
 | E-119 | in-progress | V3 test accounts shown VERIFIED | SR | `tools/demo-preflight.mjs`; `tests/unit/demo-preflight.test.ts`; L125: test experts on A22 — the preflight refuses such a DB (a manual runbook step). Remaining from Showcase V3: every expert on A22 shows the same face; one badge spills out of its card |
 | E-149 | todo | Code minor F17–F29 | SR |  |
-| E-164 | todo | U1b re-check offline tests | ODP |  |
+| E-164 | in-progress | U1b re-check offline tests | ODP | `tests/e2e/offline.ts`; L130: crisis-path, offline-cold-open and the rehearsal abort every request and prove it with an uncached request; slow-network.spec.ts unchanged |
 | E-392 | todo | Verdict 5 | VER |  |
 
 ## Phase 4
@@ -146,7 +146,7 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | A2-P4-U5 | todo | Offline demo U5: other writes queued offline | AMENDMENT_02 §5 Phase 4 |  |
 | A2-P4-U7 | todo | Offline demo U7: last-seen data kept encrypted on the phone | AMENDMENT_02 §5 Phase 4 |  |
 | A2-P4-U9 | done | Offline demo U9: manifest and a neutral install icon | AMENDMENT_02 §5 Phase 4 | `tests/unit/icons.test.ts`; `static/manifest.webmanifest`; L118 |
-| A2-P4-U10 | todo | Offline demo U10: five-browser offline sweep | AMENDMENT_02 §5 Phase 4 |  |
+| A2-P4-U10 | in-progress | Offline demo U10: five-browser offline sweep | AMENDMENT_02 §5 Phase 4 | `tests/e2e/offline.ts`; `tests/e2e/offline-cold-open.spec.ts`; L130: each engine alone — Mobile Chrome 178/178; Firefox 6 offline failures were the test harness (fixed; 52/52 offline specs); WebKit and Mobile Safari 177 + 1 skip, offline legs unproven (test-tool limit) |
 | A2-P4-U11 | in-progress | Offline demo U11: USB rehearsal (runbook; the rehearsal and the backup video are for the operator) | AMENDMENT_02 §5 Phase 4 | `docs/runbooks/demo-usb-rehearsal.md`; L123 runbook, L125 preflight; not yet rehearsed on the operator's phone; the backup video is the operator's |
 | A2-P4-HOME | done | Signed-in men land on Home, not the landing page (L88) | AMENDMENT_02 §5 Phase 4 | `tests/e2e/onboarding.spec.ts`; L117 |
 | A2-P4-MERGE | todo | Merge the plan into Showcase Readiness v2 | AMENDMENT_02 §5 Phase 4 |  |

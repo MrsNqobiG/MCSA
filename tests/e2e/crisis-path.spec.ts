@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { BASE } from './base';
 import { TELS, TEXT_LINE, NUMBERS } from './lines';
+import { goTrulyOffline } from './offline';
 
 /**
  * crisis-path audit (CLAUDE.md §6). The UI is the converted mock-up, so this walks the
@@ -116,7 +117,7 @@ test('offline: card served from service-worker cache', async ({ page, context, b
   test.skip(!swReady, 'NO SERVICE WORKER (dev server?) — the offline leg DID NOT RUN; run against npm run preview');
   await page.goto('/help');
   expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)), 'the worker controls the help page').toBe(true);
-  await context.setOffline(true);
+  await goTrulyOffline(context, page, browserName); // L130 (E-164): abort every request too, and prove it is offline
   try {
     // L77: a NEW document must load — the old page is marked, so an unchanged screen cannot pass for a load.
     // Navigated from the page, as his browser does (Playwright's own reload/goto fail on WebKit while offline).

@@ -5,7 +5,7 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | Phase | todo | in-progress | done | parked | never/rule |
 |---|---|---|---|---|---|
 | Phase 0 | 4 | 0 | 0 | 0 | 0 |
-| Phase 1 | 28 | 5 | 9 | 0 | 0 |
+| Phase 1 | 27 | 5 | 10 | 0 | 0 |
 | Phase 2 | 17 | 0 | 0 | 0 | 0 |
 | Phase 3 | 33 | 2 | 0 | 0 | 0 |
 | Phase 4 | 24 | 4 | 6 | 0 | 0 |
@@ -63,8 +63,8 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | S-130 | todo | `/review` must never hide/remove/warn/report a post; `two-queues.mjs` stricter: `/review` must not import `dm.ts` or call `openThread` | CLAUDE_CODE_BRIEF_F-008_distress_outcomes.md (F-008 §2.2, §4 Audits) |  |
 | S-131 | todo | Reviewer UI: real `<button>` per outcome ≥48 px, no gesture-only handlers, in-page confirmations (no `alert`/`confirm`), new header line | CLAUDE_CODE_BRIEF_F-008_distress_outcomes.md (F-008 §3c) |  |
 | S-132 | todo | E2E: moderator signs in → reason → queue → professional tier 1 → on-call expert sees the broadcast | CLAUDE_CODE_BRIEF_F-008_distress_outcomes.md (F-008 §4) |  |
-| S-151 | in-progress | Crisis card cache hazard: on a number change publish at once, bump card version so phones re-cache, keep "checked on" date visible, CI confirms new card replaces old in cache | MCSA_Trust_Optimisation_and_Maintenance_v1.md (Trust §4) | `tests/e2e/help-guard.spec.ts`; L90: replacement on next visit proven; number-change publish procedure and checked date still to do |
-| S-153 | todo | Written emergency procedure to correct a wrong crisis number (override route cannot change a number); decide if a wrong row may be withdrawn at once | MCSA_Trust_Optimisation_and_Maintenance_v1.md (Trust §6, §7 item 7) |  |
+| S-151 | in-progress | Crisis card cache hazard: on a number change publish at once, bump card version so phones re-cache, keep "checked on" date visible, CI confirms new card replaces old in cache | MCSA_Trust_Optimisation_and_Maintenance_v1.md (Trust §4) | `tests/e2e/help-guard.spec.ts`; L90: replacement on next visit proven; number-change publish procedure and checked date still to do; L132: the number-change procedure is docs/runbooks/crisis-number-change.md; the checked date still waits on the §12.4 dial |
+| S-153 | done | Written emergency procedure to correct a wrong crisis number (override route cannot change a number); decide if a wrong row may be withdrawn at once | MCSA_Trust_Optimisation_and_Maintenance_v1.md (Trust §6, §7 item 7) | `docs/runbooks/crisis-number-change.md`; `tests/unit/crisis-withdraw.test.ts`; `scripts/audit/crisis-override.mjs`; L132: written procedure; a wrong row is withdrawn at once only on a recorded failed check, never automatically; the card can never be empty (operator, 8 Nov, decision 9) |
 | S-184 | todo | DG2 two tabs can flush the same queue → U4 one tab sends at a time (browser support checked first) | MCSA_Research_Programme_and_AI_DDIL_v1.md (Research §D3 DG2, §D4 U4) |  |
 | S-269 | todo | G13: moderator's "needs a care person" escalation route (Q48 "On-call professional (care or risk to others)") that marks the post "never to AI", hands him to a person without touching the distress store, triggers the ask-first notice; needed with or without AI | MCSA_AI_Helper_Proposals_v1.md (Helper §U5 design 1, §U7 G13) |  |
 | S-326 | todo | M5 distress queue next steps (fixes F-008): bring in a professional, reach out, suggest a grootman, refer out; never an enforcement action | MCSA_Moderator_Experience_Spec_v1.md (Mod M5) |  |

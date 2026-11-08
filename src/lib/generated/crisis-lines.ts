@@ -64,6 +64,8 @@ export const extraCrisisLines = [
     "insertAt": 4
   }
 ] as const;
+/** L132: rows withdrawn after a recorded failed check (S-153) — removed from the card AND the in-app A8 screen. */
+export const withdrawnLines: readonly string[] = [];
 /** Provenance-carrying label corrections (href -> fields), so the in-app A8 screen shows the SAME words as the card. */
 export const labelOverrides: Record<string, { name?: string; what?: string }> = {
   "tel:0800456789": {

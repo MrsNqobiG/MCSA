@@ -35,6 +35,7 @@ Sections 1–10 are the 22 September report, kept as written. Where they are now
 | "Read, correct, download or delete your data at any time from Settings" | privacy notice, "Your rights" (`logic.js`) | **still on screen, partly untrue**: correcting his data (s24) is not built |
 | "I'm not safe" with Crisis features off: numbers only, no person told | `src/lib/mockup-runtime/wire.js` | **decided, not built**: on 24 Oct the operator decided he is asked in the moment ("Send this to an on-call counsellor?"), clinician and lawyer to confirm |
 | "The whole app opens with no signal" | demo script and claims (until 8 Nov) | **overstated, corrected L128; fixed L131**: an address not opened with signal opened on Landing, and the cold-open test checked only that some app screen opened. Since L131 each address opens on its own screen, and the test asserts it |
+| A wrong crisis number on the card | `tools/gen-crisis-card.mjs` | **procedure built L132** (`docs/runbooks/crisis-number-change.md`): a row is withdrawn only on a recorded failed check by a person, never automatically, and the card can never be empty. **Limit:** a phone that never comes back online keeps its old cached card. |
 
 **Not claimed anywhere:** that records have per-record keys ("designed to …" only); any accuracy rate from a small sample (the rule of three: with no misses in n, say only that the miss rate is probably below about 3 in n).
 

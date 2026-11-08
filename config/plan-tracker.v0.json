@@ -1110,7 +1110,7 @@
       "evidence": [
         "tests/e2e/help-guard.spec.ts"
       ],
-      "note": "L90: replacement on next visit proven; number-change publish procedure and checked date still to do"
+      "note": "L90: replacement on next visit proven; number-change publish procedure and checked date still to do; L132: the number-change procedure is docs/runbooks/crisis-number-change.md; the checked date still waits on the §12.4 dial"
     },
     {
       "id": "S-152",
@@ -1126,9 +1126,13 @@
       "what": "Written emergency procedure to correct a wrong crisis number (override route cannot change a number); decide if a wrong row may be withdrawn at once",
       "source": "MCSA_Trust_Optimisation_and_Maintenance_v1.md (Trust §6, §7 item 7)",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "done",
+      "evidence": [
+        "docs/runbooks/crisis-number-change.md",
+        "tests/unit/crisis-withdraw.test.ts",
+        "scripts/audit/crisis-override.mjs"
+      ],
+      "note": "L132: written procedure; a wrong row is withdrawn at once only on a recorded failed check, never automatically; the card can never be empty (operator, 8 Nov, decision 9)"
     },
     {
       "id": "S-157",

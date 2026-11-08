@@ -2814,3 +2814,60 @@ GUARD: `tests/e2e/offline.ts` (the offline proof, mutation-tested); the Help-tab
 **LIMIT:** unproven on WebKit (the test tool completes no offline navigation there).
 
 GUARD: `tests/e2e/offline-cold-open.spec.ts` (the requested screen asserted per address; it was RED before the fix).
+
+## L132 · A wrong crisis row can be withdrawn at once, only on a recorded failed check by a person, and the card can never be empty — 8 Nov 2026
+
+**WHY:** worklist #22 (S-153, S-151; Trust & Maintenance v1 §6 and §7 item 7). Until now there was no procedure for a wrong crisis number. The override route deliberately cannot change a number. The operator answered on 8 Nov (Phase 0, decision 9): *"Withdraw at once, tell me. Only on a recorded failed check by a person, never automatically; the other lines always stay; the card can never be empty."*
+
+**WHAT:**
+- `tools/gen-crisis-card.mjs`: an override entry with `"withdraw": true` removes exactly its row. Each entry needs `failedCheckBy`, `failedCheckOn` (a real date, not in the future), `source` and `reason`.
+  - The generator refuses, and writes nothing, if:
+    - the row does not exist;
+    - the same row is withdrawn twice;
+    - the card would be empty;
+    - no phone (`tel:`) row would remain (the service worker's offline text lists only phone rows).
+  - It prints `WITHDRAWN … Tell the operator today`.
+  - The 50 KB and no-script checks now run **before** any file is written. Before, a failed check left the oversized card written.
+  - `CRISIS_OUT_DIR` lets tests generate into a temporary directory.
+  - The generated module exports `withdrawnLines`.
+- `src/lib/crisis-merge.js` (new, pure): `mergeCrisisLines` holds the in-app A8 rows (label corrections, the approved GBV row, minus withdrawn rows; never empty). `dropWithdrawnNumbers` removes the design's "Saved" item that shows a number as text. `wire.js` uses both.
+- `scripts/audit/crisis-override.mjs`:
+  - withdrawals are kept apart from label corrections (the first version would have failed on the first real withdrawal);
+  - a withdrawal must carry the four record fields and no `field`/`value`;
+  - it runs a real withdrawal into a temporary directory and checks that exactly that row is gone, and that the real card is byte-unchanged afterwards;
+  - a child process never inherits `CRISIS_OUT_DIR`.
+- `tests/e2e/lines.ts` leaves withdrawn rows out of what the browser tests expect. `crisis-label.spec.ts` skips when the relabelled row is the one withdrawn, instead of breaking every crisis spec at load.
+- `docs/runbooks/crisis-number-change.md` (new): withdraw (record the check → entry → `npm run gen` → review and re-pin the card → audits and tests → tell the operator), then correct the number at its source from a dialled value. It states the limits: a phone that stays offline keeps its old card, and nothing withdraws a line automatically.
+- HONESTY_REPORT §0 gains a row for the procedure and that limit.
+
+**INDEPENDENT REVIEW (pre-commit, a fresh agent given the code, two rounds):**
+- **Round 1:** one **high** finding: the audit's label loop read `value` from every entry, so the first real withdrawal would have failed the audit that guards it. **Medium** findings:
+  - the e2e line helpers expected every row;
+  - the unit test was coupled to the real file's state;
+  - the design's Saved item carries a number as text;
+  - a withdrawal could leave only the WhatsApp row, so the offline text would have no numbers.
+
+  **Low** findings: weak date check; size check after write; inherited `CRISIS_OUT_DIR`. All fixed.
+- **Round 2:** all round-1 findings confirmed fixed. Two new **medium** findings, both fixed:
+  - withdrawing the relabelled (Cipla) row would have thrown in `lines.ts` at load and taken down every crisis spec;
+  - the "no withdrawal" unit test compared against the pinned card, so it would fail permanently after a real withdrawal. It now compares the real file, run as it is, with the pinned card.
+
+**NEAR-MISS (mine, during the fix):** the first `childEnv` in the audit deleted `CRISIS_OUT_DIR` *after* merging the intended one. Its test withdrawal was therefore written to the **real** card and the static copy, and the audit crashed before regenerating them. Found at once from `git status`; the real card was regenerated and confirmed against its pin (5,732 bytes, unchanged). Nothing was committed in that state. **GUARD:** the audit now fails if its withdrawal run writes no card into the temporary directory, or if the real card changed. Mutation: restoring the buggy order fails the audit with "the withdrawal check wrote no card into its temporary directory (CRISIS_OUT_DIR not honoured)".
+
+**CHECKED:**
+- RED first: `tests/unit/crisis-withdraw.test.ts` (5 tests) and `tests/unit/crisis-merge.test.ts` (4 tests) failed before the code existed.
+- Now: unit tests 74/74. `crisis-override` PASS. `no-typed-numbers` PASS (the tests read every number from the extracted file). Crisis card pin unchanged (5,732 bytes, 7 rows, 0 scripts).
+- **Mutations, each caught:**
+  - no empty-card check;
+  - no twice check;
+  - the in-app merge ignoring withdrawals;
+  - the audit's env order (above).
+- With a simulated withdrawal of the relabelled row in the real override file (then restored), all 193 browser tests still load.
+- Full regression, run alone: audits 23 of 23 PASS (0 SKIP); Tier-1 + unit 267/267; Chromium browser suite on the production build 193/193. (Two earlier runs were stopped as stale when review fixes changed their tests; they briefly overlapped on the same database, so neither counts.)
+
+**LIMITS:**
+- No browser test runs with a withdrawal active: the in-app removal is proven by the pure-function tests, the card's by the generator tests and the audit.
+- A phone that never comes back online keeps its old card.
+- The number itself is still corrected only at the design's source, which is an operator question (a better source of record).
+
+GUARD: `tests/unit/crisis-withdraw.test.ts`, `tests/unit/crisis-merge.test.ts`, `scripts/audit/crisis-override.mjs` (withdrawal run plus real-card check, mutation-tested).

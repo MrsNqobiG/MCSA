@@ -62,7 +62,8 @@ import gbv from '../../../config/gbv.v0.json';
 import copyOverrides from '../../../config/copy-overrides.v0.json';
 import lexicon from '../../../config/lexicon.v1.json';
 import { presortWith } from '../lexicon.js';
-import { extraCrisisLines, labelOverrides } from '../generated/crisis-lines';
+import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
+import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
 
 /** Screens with no Help tab, no help control and no Back in the design itself. */
 export const NEEDS_HELP_BADGE = new Set(['role', 'consent', 'avatar', 'pro3', 'expert', 'health', 'mod']);
@@ -329,13 +330,10 @@ export function wire(logic, host) {
     if (Array.isArray(v.lines)) {
       // label corrections with provenance (docs/extracted/overrides/) — the in-app screen must
       // never say something the card no longer says
-      const lines = v.lines.map((l) => (labelOverrides[l.href] ? { ...l, ...labelOverrides[l.href] } : l));
-      for (const x of extraCrisisLines) {
-        if (lines.some((l) => l.href === x.href)) continue;
-        lines.splice(x.insertAt, 0, { ...x, what: `${x.what} Not yet checked by phone.`, dash: `${(1 - x.age) * 44} 44` });
-      }
-      v.lines = lines;
+      // L132: and a row withdrawn after a recorded failed check is gone here too
+      v.lines = mergeCrisisLines(v.lines, { labelOverrides, extraCrisisLines, withdrawnLines });
     }
+    if (Array.isArray(v.saved)) v.saved = dropWithdrawnNumbers(v.saved, withdrawnLines);
 
     // Better Man Journey: its own threads (never the Fatherhood fallback) + honest empty slot
     if (s.roomId === GBV_ROOM && v.room) {

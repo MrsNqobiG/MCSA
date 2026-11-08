@@ -30,13 +30,13 @@ export async function waitForServer(origin, ms = 45_000) {
 }
 
 /** Idempotent: a man who already exists is left as he is. Returns the handles it created. */
-export async function ensureMen(origin, logFile, base = origin) {
+export async function ensureMen(origin, logFile, base = origin, extraHeaders = {}) {
   const made = [];
   for (const handle of Object.values(MEN)) {
     const passphrase = randomBytes(12).toString('base64url');
     const res = await fetch(`${base}/api/auth/signup`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', origin },
+      headers: { 'content-type': 'application/json', origin, ...extraHeaders },
       body: JSON.stringify({ handle, passphrase, role: 'member', acks: [true, true, true], consents: [true, true, false, false] })
     });
     if (res.status === 200) {
@@ -44,7 +44,7 @@ export async function ensureMen(origin, logFile, base = origin) {
       made.push(handle);
       if (handle === MEN.A) {
         const cookie = (res.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
-        const p = await fetch(`${base}/api/posts`, { method: 'POST', headers: { 'content-type': 'application/json', origin, cookie }, body: JSON.stringify({ roomId: 'father', body: A_POST }) });
+        const p = await fetch(`${base}/api/posts`, { method: 'POST', headers: { 'content-type': 'application/json', origin, cookie, ...extraHeaders }, body: JSON.stringify({ roomId: 'father', body: A_POST }) });
         if (p.status !== 200) throw new Error(`man A's post was refused (HTTP ${p.status})`);
       }
     } else if (res.status !== 409 && res.status !== 400) {

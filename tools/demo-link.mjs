@@ -20,6 +20,10 @@ import path from 'node:path';
 const CLOUDFLARED = 'C:\\Program Files (x86)\\cloudflared\\cloudflared.exe';
 export const LOGS = path.join('scripts', 'dev');
 const sha = (s) => createHash('sha256').update(String(s)).digest();
+/** With ADDRESS_HEADER set the app refuses a request without that header (500), so a direct local request must carry one. */
+export const LOCAL_ADDRESS_HEADER = { 'cf-connecting-ip': '127.0.0.1' };
+const children = [];
+const stopAll = () => { for (const c of children) { try { c.kill(); } catch { /* already gone */ } } };
 
 /** True only for a well-formed Basic header carrying exactly this password (any username). Constant-time on the password. */
 export function authorised(header, password) {
@@ -87,6 +91,7 @@ async function main() {
 
   gate(gatePort, port, password);
   const tunnel = spawn(CLOUDFLARED, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${gatePort}`], { stdio: ['ignore', 'pipe', 'pipe'] });
+  children.push(tunnel);
   const url = await new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error('cloudflared gave no address in 60 s')), 60_000);
     const look = (d) => { const m = String(d).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/); if (m) { clearTimeout(t); resolve(m[0]); } };
@@ -97,17 +102,18 @@ async function main() {
   writeFileSync(envPath, linkEnv(readFileSync(envPath, 'utf8'), url, port));
   const vars = parseEnv(readFileSync(envPath, 'utf8'));
   const app = spawn(process.execPath, [`--env-file=${envFile}`, 'build/index.js'], { cwd: dir, env: cleanEnv(vars), stdio: 'ignore' });
-  const stop = () => { app.kill(); tunnel.kill(); process.exit(0); };
+  children.push(app);
+  const stop = () => { stopAll(); setTimeout(() => process.exit(0), 300); };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
-  app.on('exit', (c) => { console.error(`the app stopped (exit ${c})`); tunnel.kill(); process.exit(1); });
+  app.on('exit', (c) => { console.error(`the app stopped (exit ${c})`); stopAll(); setTimeout(() => process.exit(1), 300); });
   const local = `http://127.0.0.1:${port}`;
   await waitForServer(local);
   const db = new URL(vars.PG_URL_OWNER).pathname.slice(1);
-  await ensureMen(url, path.resolve(seedLogPath(db)), local);
+  await ensureMen(url, path.resolve(seedLogPath(db)), local, LOCAL_ADDRESS_HEADER);
   appendFileSync(path.join(LOGS, 'demo-links.log'), `${name}: ${url}\n`);
   console.log(`READY ${name}: ${url}`);
   console.log(`Password: ${passFile}. Accounts: ${seedLogPath(db)}.`);
 }
 
 const isMain = process.argv[1] && path.basename(process.argv[1]) === 'demo-link.mjs';
-if (isMain) await main().catch((e) => { console.error(e.message); process.exit(1); });
+if (isMain) await main().catch((e) => { console.error(e.message); stopAll(); setTimeout(() => process.exit(1), 300); }); // the delay lets Windows close its handles

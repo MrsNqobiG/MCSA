@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { authorised, failLimiter, linkEnv } from '../../tools/demo-link.mjs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'node:fs';
+import { authorised, failLimiter, linkEnv, LOCAL_ADDRESS_HEADER } from '../../tools/demo-link.mjs';
+import { ensureMen, MEN } from '../../tools/demo-start.mjs';
 
 /** L148 — the gate in front of the demo link. It is the only thing between a stranger and an unverified help card. */
 const basic = (s: string) => 'Basic ' + Buffer.from(s).toString('base64');
@@ -30,6 +35,26 @@ describe('repeated wrong passwords are refused', () => {
     expect(l.blocked('b')).toBe(false);
     t = 1001;
     expect(l.blocked('a')).toBe(false);
+  });
+});
+
+describe('preparing the men when the app reads addresses from Cloudflare', () => {
+  // the operator's first run: with ADDRESS_HEADER set, a direct local request has no such header, and the app answers 500
+  it('sends the header on direct local requests, so the sign-up and the post are answered', async () => {
+    const seen: (string | undefined)[] = [];
+    const server = http.createServer((req, res) => {
+      seen.push(req.headers['cf-connecting-ip'] as string | undefined);
+      res.writeHead(req.headers['cf-connecting-ip'] ? 200 : 500, { 'set-cookie': 's=1; Path=/' });
+      res.end('{}');
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
+    const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    const log = path.join(os.tmpdir(), `demo-link-men-${process.pid}.log`);
+    try {
+      expect(await ensureMen('https://x.trycloudflare.com', log, base, LOCAL_ADDRESS_HEADER)).toEqual([MEN.A, MEN.B]);
+      expect(seen.length).toBe(3); // two sign-ups and man A's post
+      expect(seen.every(Boolean)).toBe(true);
+    } finally { server.close(); fs.rmSync(log, { force: true }); }
   });
 });
 

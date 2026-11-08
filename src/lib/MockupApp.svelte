@@ -347,6 +347,10 @@
       // afterwards; if it delivered anything, the switches are refreshed from the server again.
       applyMe(me);
       markSessionKnown(); // after his real switches are in place (L66 + L67)
+      // L117 (L88 note): a signed-in man opening the app plainly lands on Home, not Landing. Done here, not on the
+      // server, so the cached app page stays the same for everyone (L88: it holds nothing about who is signed in).
+      // A deep link (?screen=) is always honoured.
+      if (logic.state.screen === 'landing' && !new URL(location.href).searchParams.has('screen')) logic.go('home', { hist: [] });
       flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
       window.addEventListener('online', () => { flushQueue(); }); // the browser's own event; no polling
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});

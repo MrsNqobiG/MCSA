@@ -81,3 +81,19 @@ test('API writes from another origin are refused', async ({ request }) => {
   const res = await request.post('/api/auth/signup', { data: {}, headers: { origin: 'https://evil.example' } });
   expect(res.status()).toBe(403);
 });
+
+// L117 (L88 note; Phase 4): a man who is already signed in opens the app on Home, not on the Landing page.
+// A deep link (?screen=) is always honoured, and a signed-out visitor still sees Landing.
+test('signed in: opening the app lands on Home; a deep link is honoured; signed out stays on Landing', async ({ page }) => {
+  const health = await (await page.request.get('/api/health')).json();
+  test.skip(!health.accounts, 'NO DATABASE — this leg DID NOT RUN');
+  await page.goto('/');
+  await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'landing'); // signed out
+  const handle = 'home_' + Math.random().toString(36).slice(2, 10);
+  const st = await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, handle);
+  expect(st).toBe(200);
+  await page.goto('/');
+  await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'home');
+  await page.goto('/?screen=rooms');
+  await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'rooms'); // a deep link wins
+});

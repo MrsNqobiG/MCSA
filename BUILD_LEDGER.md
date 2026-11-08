@@ -2395,3 +2395,18 @@ GUARD: `tests/tier1/signin-step.test.ts`
 **Regression (shared by L116–L119, run alone):** Tier-1 + unit 241/241; audits all PASS; Chromium e2e 182/183. The one failure: `a11y` "staff pages, signed in" hit its 10-minute timeout inside `signInAsSyntheticExpert` (the moderator-verification step), and the run took 20.6 min instead of about 11. No sleep event was logged (only power-source changes). Re-run alone: 1/1 in 12 s. The whole a11y spec alone: 47/47 in 1 min. In the full run this spec runs first, so no earlier test caused it. **Unexplained and unreproduced**; if it recurs, it gets its own investigation.
 
 GUARD: `tests/e2e/demo-rehearsal.spec.ts`
+
+## L117 · A signed-in man opens the app on Home, not the landing page — 8 Nov 2026
+
+**WHY:** noted in L88 ("online, a signed-in man opening `/` also lands on A0 Landing"); Phase 4 demo readiness.
+
+**WHAT:** `src/lib/MockupApp.svelte`.
+- Once the session check says he's signed in, a plain `/` (no `?screen=`) moves from Landing to Home.
+- **Done on the client, deliberately:** rendering Home on the server would make the cached app page differ by session, breaking L88's guarantee that it holds nothing about who is signed in.
+- A deep link is always honoured.
+
+**CHECKED:** the new e2e: signed out → Landing; signed in → Home; `?screen=rooms` → Rooms. `onboarding` 3/3; `offline-cold-open` 4/4 (the cached page is unchanged).
+
+**Regression:** see L116 (shared).
+
+GUARD: `tests/e2e/onboarding.spec.ts`

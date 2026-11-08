@@ -4,6 +4,37 @@
 
 Every claim below is one of: **REAL** (runs against the real backend, tested), **STUBBED** (mechanism exists, value or piece missing), **FAKED-FOR-DEMO** (the design's seeded demo behaviour, labelled "DEMO DATA" on screen), **NOT BUILT**.
 
+## 0. v2 update, 8 November 2026 — read before everything below
+
+Sections 1–10 are the 22 September report, kept as written. Where they are now wrong, this section wins. The evidence for this section is `BUILD_LEDGER.md` L89–L123 (the v2 build, branch `build/v2-refresh`, not pushed).
+
+**Lines below that are no longer true:**
+- *"Rate limiting is per-process"* (§2, M2): limits are now shared across server processes in the database, with keys hashed (L95). Under attack they get **stricter**, never looser (L98–L111). Help requests are never limited, only marked as a burst (L95).
+- *"Broadcast is a database state + a dashboard, not a push or a queue worker"* (§2, M1): a Tier-1 alert outbox now exists (L101): push → SMS → escalation, one alert per expert per step, a new round when a claim lapses (L108). **But it delivers through a test sender**: no phone is alerted until a real provider is approved (§12.3). The monitor pages while alerts sit undelivered.
+- *"The machine this was built on cannot run the database or the browser tests"* (§1.8): since 7 Nov it runs PostgreSQL 16 and the Chromium suite locally (L89). Firefox, WebKit and the two phone emulations are not run locally: 8 GB of memory is not enough for them in parallel.
+- *"§12.2 lifted 23 Sep for one Fly.io app"* (§7): on 8 Nov the operator answered **no push, no hosting** for this build. Nothing is deployed.
+- **CI evidence after 2 October is unsupported.** A line in CI's report step has been broken since commit `e3942a1` (2 Oct): a newline inside a quoted pattern, at `.github/workflows/ci.yml` around line 323. So no CI run since then can have passed that gate, and any "CI green" claim after 2 October in this report or the ledger is not evidence. Repairing it is the next loop (L124). Local results in the ledger are real but cover Chromium only.
+
+**False or unconfirmed lines still on screen** (each with where it lives; **fixed** means removed in L122):
+
+| Line | Where | Status |
+|---|---|---|
+| "Your crisis numbers were re-checked. All current." | demo notification (`logic.js`) | **fixed L122** |
+| "Men's Conference SA NPC" (notice footer and "Who we are") | A2 notice | **fixed L122**: no company name is recorded, so none is invented ("company registration in progress") |
+| "Full notice, all three languages" | A2 notice | **fixed L122** |
+| "Nothing you agree to here can be used against you" | A2 notice | **fixed L122** (a promise nobody has checked) |
+| "Moderator · supervised weekly" | A18 room settings | **fixed L122** (no cadence is decided) |
+| "Add a photo (optional)" | A5 composer | **fixed L122** (the LOCKED media rule) |
+| A 5- and 6-day streak bar | Home, profile, check-in | **fixed L122** (invented; against the 17 Oct no-streaks decision) |
+| "Sharp. See you tomorrow." after any mood | Home check-in card | **fixed L122** ("Checked in. See you tomorrow.") |
+| "Numbers checked 4 September 2026" | the help card and A8 | **still on screen.** The check cannot be evidenced, and every proposed replacement wording was refuted (Master Plan #13), so none is invented. Say it aloud in every demo. |
+| "Gone in 30 days" | S2 privacy centre (delete) | **still on screen.** Matches the 30-day grace the backend runs; the undo window is a lawyer item |
+| "… 12 months after your last visit, then delete it" | A2 notice, "Your rights" section (`logic.js`) | **still on screen, still untrue**: nothing deletes at 12 months |
+| "… hosting is in South Africa; nothing leaves the country without your separate consent" | A2 notice, "Who sees it" section (`logic.js`) | **still on screen, still untrue**: nothing is hosted |
+| A member can open a DM with any verified expert | `src/lib/server/dm.ts` (`isExpert(other)` → allowed) | **contradicts the 19 Oct decision** ("no open DMs from men to pros") and the 31 Oct cap of 3 "Ask an expert" questions. Open work item |
+
+**Not claimed anywhere:** that records have per-record keys ("designed to …" only); any accuracy rate from a small sample (the rule of three: "no failures in n" at most).
+
 ## 1. Read this first — what is weaker than it looks
 
 1. **It is not deployed.** Deployment and any paid/cloud resource are a hard stop (§12.2) that was never lifted. The app runs from a build on a laptop and in CI. There is no public URL. Section 7 lists exactly what deployment needs.

@@ -25,7 +25,9 @@ test.afterAll(() => {
 });
 
 /** The "Do not claim" list of docs/submission/DEMO_SCRIPT.md, as words that must never be on a demo screen. */
-const FALSE_LINES = [/load[- ]tested/i, /penetration[- ]tested|pen[- ]tested/i, /clinically approved/i, /legally reviewed/i, /deployed/i, /AI (decides|reads)/i, /will call you/i, /a counsellor will/i];
+const FALSE_LINES = [/load[- ]tested/i, /penetration[- ]tested|pen[- ]tested/i, /clinically approved/i, /legally reviewed/i, /deployed/i, /AI (decides|reads)/i, /will call you/i, /a counsellor will/i,
+  /NPC/, /All current/i, /supervised weekly/i, /three languages/i, /Add a photo/i, /Sharp. See you tomorrow/, // L122
+  /built to .*per-record|per-record key/i]; // L123: per-record keys are designed, not built
 async function noFalseLine(page: Page) {
   const text = await page.locator('body').innerText();
   for (const re of FALSE_LINES) expect(text, `false line on screen: ${re}`).not.toMatch(re);

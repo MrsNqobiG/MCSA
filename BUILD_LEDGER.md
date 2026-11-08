@@ -2528,3 +2528,32 @@ GUARD: `scripts/audit/type-ratchet.mjs`
 - One test changed its expectation: `privacy-checkin` asserted the old "Sharp" title.
 
 GUARD: `tests/e2e/honest-copy.spec.ts`, `tests/unit/consent-notice.test.ts`, `FALSE_LINES` in `tests/e2e/demo-rehearsal.spec.ts`; `scripts/audit/type-ratchet.mjs` caught the type regression.
+
+## L123 · Demo script v2.1, honesty report §0 (8 Nov) and the USB demo runbook — 8 Nov 2026
+
+**WHY:** the script's sections added up to 11 min 15 s under a "6-minute" title, and step 1b.3 said something the app does not do after a cold open with no signal. The 22 Sep honesty report had five lines that are no longer true, and it did not say that CI evidence after 2 Oct is unsupported. There was no written way to run the demo on a phone without hosting (operator 8 Nov: no hosting).
+
+**WHAT:**
+- `docs/submission/DEMO_SCRIPT.md` v2.1:
+  - a running order of 5 min 45 s, an "if asked" list and a 3-minute version;
+  - 1b.3 limited to "signal drops while he is in the app", with the cold-open caveat;
+  - "Do not claim" gains per-record keys and the rule of three.
+- `docs/submission/HONESTY_REPORT.md` gains a new §0 (8 Nov) at the top; §1–10 are kept as written. §0 covers:
+  - the stale lines: per-process limits, no queue worker, "the machine cannot run the DB", the Fly.io lift;
+  - CI after 2 Oct;
+  - a table of every false line, fixed or still on screen.
+- `docs/runbooks/demo-usb-rehearsal.md` (new):
+  - `adb reverse` over USB (localhost counts as a secure origin, so the service worker and secure cookies work);
+  - a fresh seeded DB;
+  - open the app twice with signal;
+  - the airplane-mode cold open;
+  - the Y1–Y6 demo-day checklist.
+  - **Not yet tried on the operator's phone**; the runbook says so.
+- `FALSE_LINES` in `tests/e2e/demo-rehearsal.spec.ts` gains `/built to .*per-record|per-record key/i`. The file also carries the L122 lines; they are committed together because they are one array.
+
+**CHECKED:**
+- Browser specs on the production build: demo-rehearsal, honest-copy, privacy-checkin and onboarding. 17 passed, 1 failed, 1 did not run.
+- The failure: "one story across the roles" hit its 2-minute timeout at the moderator's verify step, right after the server logged `app_shed` (load shedding). 825 MB of memory was free.
+- **Re-run alone: 3/3 in 22.9 s.** The full L122 run had also passed it. Recorded as a flake under memory pressure (the same cause as L109), not a code fault. That the app sheds the staff verify step under memory pressure is correct behaviour; the 2-minute test then waits it out.
+
+GUARD: `FALSE_LINES` (`tests/e2e/demo-rehearsal.spec.ts`) for the per-record claim. The script's timings, the runbook and the report are documents: **GUARD: none possible — whether a spoken script matches the app is checked by rehearsal, not code**; the operator reviews it.

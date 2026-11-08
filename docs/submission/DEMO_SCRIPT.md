@@ -2,6 +2,25 @@
 
 > **v2, 8 Nov 2026, for the 10 Nov demo.** The order follows `DEMO_PATHS.md` (one path per role, plus help and failure handling), and every path is rehearsed end to end on synthetic data by `tests/e2e/demo-rehearsal.spec.ts`. What changed since v1: section 1b (a signed-in man's "I'm not safe" now reaches the on-call team, and the expert claims it), section 1c (no signal at all), and the claims table at the end — every number said aloud is listed with where it was measured. Sections 2–6 are unchanged and still true.
 
+## Running order — about 6 minutes (v2.1, 8 Nov)
+
+The sections below add up to 11 min 15 s when all are shown. On the day, run this order:
+
+| # | Section | Time |
+|---|---|---|
+| 1 | The help path | 60 s |
+| 2 | 1b · When a signed-in man is not safe | 60 s |
+| 3 | 1c · No signal at all | 30 s |
+| 4 | 2 · Joining, shortened (skip the avatar; say "five recovery codes, shown once") | 60 s |
+| 5 | 3 · A check-in, and taking consent back | 60 s |
+| 6 | 5c · Report, and the two queues | 45 s |
+| 7 | 6 · Close | 30 s |
+| | **Total** | **5 min 45 s** |
+
+**If asked** (not in the 6 minutes): 4 (two men, one feed), 5 (Better Man Journey), 5b (the showcase), 5d (experts, sessions, rally, messages).
+
+**3-minute version:** 1 (shortened to 45 s) → 1b (60 s) → 1c (30 s) → 6 (30 s) = 2 min 45 s.
+
 Shows only what is REAL. Anything on screen carrying the dashed **DEMO DATA** label is the design's seeded content — say so if asked; never present it as live.
 
 ## Before you start
@@ -31,7 +50,7 @@ Have a second browser profile (or a private window) ready: it plays "another man
 
 1. As man A (signed in, Crisis features on): the app opens on **Home** now, not the landing page. Tap **HELP** → **I'm not safe right now**.
 2. The numbers come first, at once. Then one plain line under them: **"Sent to the on-call team"** — it appears only after the server confirms. *"It never says a counsellor will call. It says what is true."*
-3. If there is no signal, the line says it is **saved on this phone, not sent yet**, and it goes first when signal returns. Nothing about it is shown as sent before it is.
+3. If signal drops **while he is in the app**, the line says it is **saved on this phone, not sent yet**, and it goes first when signal returns. Nothing about it is shown as sent before it is. *(Do not show this after a cold open with no signal at all: with no signal at start-up the app cannot confirm he is signed in, so it shows the numbers and keeps no request. Say that if asked; an offline session hint is later work.)*
 4. Switch to the expert window (verified by a person, signed in with an authenticator code, **On call**): the Tier-1 ticket is there → **Claim** → **First contact made**. *"First to claim wins. If he goes quiet, the claim lapses and the ticket goes back to everyone on call, and to the backup."*
 5. Say the honest part: *"Today the alert to the expert's phone goes through a test sender — the system runs, the ticket is there, but no phone buzzes until a real push and SMS provider is approved."*
 
@@ -93,6 +112,9 @@ Show `docs/submission/HONESTY_REPORT.md`, section 1. *"Here is everything that i
 The help card is independent of everything else — go back to section 1. Accounts unavailable? The app says so and the help button still works; that is itself the design.
 
 ## Do not claim
+
+- That records are protected by per-record keys. Say "designed to …" if it comes up: today every clinical field shares one server key (CLAUDE.md §2; per-record keys are later work).
+- Any accuracy figure from a small sample as a rate. With n tests and no failures, the honest statement is "no failures in n" (and, at best, "fewer than about 3 in n" by the rule of three) — never a percentage.
 
 - That an expert's phone is alerted. The alert outbox runs, and the expert view shows the ticket, but delivery is a test sender until a real push/SMS provider is approved (CLAUDE.md §12.3).
 - That any timing in `test-results/demo-rehearsal.json` is how long the demo takes: those are a machine's timings.

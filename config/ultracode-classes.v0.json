@@ -1,0 +1,58 @@
+{
+  "_note": "Operator's Ultracode policy, 8 Nov 2026 (operator/OPERATOR_ANSWERS_2026-11-08.md). DRAFT, waiting for the operator's yes. A loop takes the class of the most sensitive file it touches. Any file not listed is class A until this is approved; after approval, unlisted docs are C and anything else unlisted stays A.",
+  "status": "draft: not approved",
+  "byContent": "Class A whatever the path: any wording (screens, notifications, lock screen, USSD/SMS, errors, onboarding) that names, links to, describes or promises help, crisis support or consent. So a change to tools/convert-mockup.mjs, src/lib/mockup/**, copy overrides or i18n that alters such words is class A. A path cannot show this: check the diff's words.",
+  "A": {
+    "crisis path": [
+      "static/help-card.html", "src/routes/help/**", "src/routes/api/crisis/**", "src/routes/api/checkin/**", "src/routes/review/**", "src/routes/expert/**",
+      "src/service-worker.ts", "src/lib/HelpLink.svelte", "src/lib/help-request.js", "src/lib/crisis-merge.js", "src/lib/offline-fallback.ts", "src/lib/offline-queue.js", "src/lib/client-ref.js", "src/lib/lexicon.js", "src/lib/clinical-signature.js",
+      "src/lib/MockupApp.svelte", "src/lib/mockup-runtime/**",
+      "src/lib/server/triage.ts", "src/lib/server/alert-outbox.ts", "src/lib/server/flood.ts", "src/lib/server/crisis-consent.ts", "src/lib/server/checkin.ts", "src/lib/server/notifications.ts", "src/lib/server/posts.ts", "src/lib/server/load-shed.js", "src/lib/server/run-once.ts", "src/lib/server/monitor.ts", "src/lib/server/monitor-core.js",
+      "src/lib/generated/crisis-lines.ts", "src/lib/generated/crisis-card.html", "tools/gen-crisis-card.mjs", "docs/extracted/crisis-lines.json", "docs/extracted/overrides/crisis-lines.override.json",
+      "config/lexicon.v1.json", "config/triage.v0.json", "config/gbv.v0.json", "config/alerting.v0.json", "config/crisis-retry.v0.json", "config/crisis-ticket-lifecycle.v0.json", "config/crisis-card.pin.json", "config/flood.v0.json", "config/load-shed.v0.json", "config/monitor.v0.json", "config/notifications.v0.json"
+    ],
+    "security and privacy": [
+      "src/hooks.server.ts", "src/lib/passkey-client.ts", "src/lib/ai-governance.js", "src/lib/server/ai/**", "config/ai-governance.v0.json",
+      "src/lib/server/auth.ts", "src/lib/server/authz.ts", "src/lib/server/mfa.ts", "src/lib/server/passkeys.ts", "src/lib/server/identity.ts", "src/lib/server/ratelimit.ts", "src/lib/server/crypto.ts", "src/lib/server/env.ts", "src/lib/server/handle.ts", "src/lib/server/http.ts", "src/lib/server/queued-by.ts", "src/lib/server/log.ts", "src/lib/server/db.ts",
+      "src/routes/signin/**", "src/routes/mfa/**", "src/routes/recover/**", "src/routes/verify/**", "src/routes/moderate/**", "src/routes/api/auth/**", "src/routes/api/passkeys/**", "src/routes/api/verify/**",
+      ".env.example", "Dockerfile", "fly.toml", "svelte.config.js"
+    ],
+    "consent, audit log, migrations": [
+      "src/lib/server/consent-wording.ts", "src/lib/server/rights.ts", "src/lib/server/audit.ts", "src/lib/server/audit-queue.ts", "src/routes/api/consent/**", "src/routes/api/me/**", "src/lib/generated/i18n.ts", "src/lib/generated/i18n.data.json", "src/lib/generated/lang.ts",
+      "db/migrations/**", "tools/migrate.mjs", "tools/provision-db.mjs"
+    ],
+    "tests of class A code (removing, skipping or loosening an assertion is a §12 stop)": [
+      "tests/tier1/**", "tests/unit/**", "tests/fixtures/**", "tests/demo/**",
+      "tests/e2e/crisis-*.spec.ts", "tests/e2e/help-*.spec.ts", "tests/e2e/no-limit-on-help.spec.ts", "tests/e2e/offline*", "tests/e2e/passkeys.spec.ts", "tests/e2e/privacy-checkin.spec.ts", "tests/e2e/recovery-feed.spec.ts", "tests/e2e/reports.spec.ts", "tests/e2e/staff-authz.spec.ts", "tests/e2e/expert-refresh.spec.ts", "tests/e2e/onboarding.spec.ts", "tests/e2e/demo-rehearsal.spec.ts", "tests/e2e/false-lines.ts", "tests/e2e/lines.ts", "tests/e2e/targets.ts", "tests/e2e/a11y*", "tests/e2e/adversarial-api.spec.ts", "tests/e2e/gbv.spec.ts", "tests/e2e/slow-*.spec.ts", "tests/e2e/health.spec.ts"
+    ],
+    "the machinery behind the checks": [
+      "scripts/audit/**", "scripts/dev/**", "playwright.config.ts", "playwright.demo.config.ts", "vite.config.ts", ".github/workflows/**", ".claude/workflows/**", ".claude/skills/**",
+      "tools/mutation-*.mjs", "tools/gameday.mjs", "tools/fault-inject.mjs", "tools/load.mjs", "tools/alloy-check.mjs", "tools/gen-alloy.mjs", "config/e2e-skips.v0.json", "config/mutation-baseline.v0.json", "config/a11y-known.v0.json", "config/type-baseline.json", "config/ultracode-classes.v0.json"
+    ],
+    "specs and runbooks": [
+      "CLAUDE.md", "operator/**", "docs/safety/**", "docs/security/**", "docs/legal/**", "docs/standards/**", "docs/gate0/**",
+      "docs/runbooks/crisis-number-change.md", "docs/runbooks/breach.md", "docs/runbooks/game-day.md", "docs/runbooks/moderator.md",
+      "docs/proposals/crisis-ticket-retry.md", "docs/proposals/distress-review-outcomes.md", "docs/proposals/no-app-fallback.md", "docs/proposals/help-without-speech.md", "docs/proposals/presort-spelling-tolerance.md", "docs/proposals/containment-scope.md", "docs/proposals/staff-notice-consent.md", "docs/proposals/chain-incremental-verify.md"
+    ]
+  },
+  "B": {
+    "feature code": [
+      "src/routes/+*", "src/routes/directory/**", "src/routes/api/bookings/**", "src/routes/api/dm/**", "src/routes/api/expert/**", "src/routes/api/experts/**", "src/routes/api/feed/**", "src/routes/api/health/**", "src/routes/api/learn/**", "src/routes/api/notifications/**", "src/routes/api/posts/**", "src/routes/api/profile/**", "src/routes/api/rally/**", "src/routes/api/reports/**", "src/routes/api/rooms/**", "src/routes/api/telemetry/**",
+      "src/lib/server/bookings.ts", "src/lib/server/dm.ts", "src/lib/server/experts.ts", "src/lib/server/feed.ts", "src/lib/server/learn.ts", "src/lib/server/metrics.ts", "src/lib/server/rally.ts", "src/lib/server/reactions.ts", "src/lib/server/reports.ts",
+      "src/lib/avatar-describe.js", "src/lib/directory-schema.js", "config/avatar-presets.v0.json", "config/bookings.v0.json", "config/dm.v0.json", "config/directory*.json",
+      "tests/e2e/**"
+    ],
+    "generators": ["tools/gen-tokens.mjs", "tools/palette.mjs", "tools/convert-mockup.mjs", "tools/gen-i18n.mjs", "src/lib/mockup/**", "src/lib/generated/tokens.*", "docs/extracted/tokens.json", "docs/extracted/overrides/tokens.override.json", "docs/extracted/overrides/theme.website.json"],
+    "honesty report": ["docs/submission/HONESTY_REPORT.md"],
+    "demo tools": ["tools/demo-db.mjs", "tools/demo-start.mjs", "tools/demo-link.mjs", "tools/demo-preflight.mjs"]
+  },
+  "C": {
+    "docs and records": ["docs/submission/DEMO_SCRIPT.md", "docs/submission/DEMO_PATHS.md", "docs/submission/DECK_OUTLINE.md", "docs/submission/TECHNICAL_SUMMARY.md", "docs/runbooks/demo-usb-rehearsal.md", "docs/runbooks/backup-restore.md", "docs/plan/**", "docs/demo/**", "docs/proposals/*", "BUILD_LEDGER.md", "SESSION_STATE.md", "config/plan-tracker.v0.json"]
+  },
+  "questionsForTheOperator": [
+    "src/lib/MockupApp.svelte and src/lib/mockup-runtime/wire.js are class A, though they are front-end, because they run the help request, consent switches and the queue. So most member-screen logic is class A. Is that what you want?",
+    "tests/unit/** is all class A because it is not yet split by what each file covers. Splitting it would move some to B.",
+    "src/lib/server/dm.ts and reports.ts are class B, but a DM routes to help and reports reach moderators. Move them to A?",
+    "The demo tools hold a password gate (tools/demo-link.mjs): class B as drafted. Move to A?"
+  ]
+}

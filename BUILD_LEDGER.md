@@ -3210,3 +3210,13 @@ GUARD: none possible — a laptop's settings are outside the repo. The check to 
 **OPERATOR (8 Nov):** "Yes, connect Serena", which includes its language-server downloads through npm.
 **DONE:** `claude mcp add serena -- serena start-mcp-server --context claude-code --project "C:\Users\nqobi\Projects\MCSA-v2"`. Local scope: one entry in `~/.claude.json`, nothing in the repo, no `.mcp.json`, no hooks. `.serena/` is in `.git/info/exclude`. `claude mcp get serena` reports Connected. Remove: `claude mcp remove "serena" -s local`.
 **LIMIT:** it loads only in a new session and has not yet edited anything. Without its reminder hooks (not approved), its docs warn the tools may be used less. The crisis rule is unchanged: an editing aid only, crisis loops test-first and alone, generated files never hand-edited.
+
+## L157 · The operator's Ultracode policy recorded; path list drafted for approval — 9 Nov 2026
+
+MODE: C (setup: records and a draft config, no code)
+AGENTS: 0
+SESSION: 2ca40eb8
+REVIEW-FOUND: n/a
+RED: n/a (docs-only)
+**DONE:** the policy appended word for word to `operator/OPERATOR_ANSWERS_2026-11-08.md`; the BEFORE block in `docs/plan/token-baseline-2026-11-08.md`; the state line; `config/ultracode-classes.v0.json` as a **draft, waiting for the operator's yes**. Until then, any file that cannot be placed with confidence is class A.
+**NOTE:** the light-gate run still open was started before this policy. #55 (uncommitted, `scripts/audit/**`) is the first policy loop, class A.

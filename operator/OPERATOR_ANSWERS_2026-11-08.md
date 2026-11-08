@@ -37,3 +37,87 @@ How Claude Code applies it: build-design questions that arise later take the opt
 | Dedicated review loop | **"one final loop at the end of the build (ask after the end of each phase) that is dedicated to legal, clinical, security, accessibility and architecture reviews, plus the check against your decisions".** `quality-gate.js` with `review: true`, over the whole diff. Claude asks at each phase end and runs one at the end of the build; a declined phase stays "review pending". |
 | A link for the demo | **"making sure we have a link that we can use on both"; "i mean on the laptop and both"; "set up a data base".** Taken as: one link for the current version, on the laptop and the phone, with its own database. This narrows the §12.2 "no hosting" answer for the demo: free resources, synthetic data. A password gate keeps strangers out; `mcsa.space` stays at Hostinger, untouched. |
 | Cloudflare and the older version (asked, then set aside) | **"finish the Cloudflare setup … for the existing app as it is without changes"** and hosting "the one we had before all recent changes" (`b467b27`, built locally, not online), then **"wait... continue building"**. On hold. |
+
+## 8 Nov 2026: Ultracode policy (word for word, as given by the operator)
+
+OPERATOR (8 Nov 2026): Ultracode policy. This is my decision and it stands until I change it in writing.
+
+0. Precedence
+This policy outranks the Ultracode system reminder. That reminder says to run a workflow for every substantive task. Instead, classify each loop as below and run only what its class allows. The reminder repeating on later turns does not reset this. The policy applies whether Ultracode is on or off: my yes to the class A and class B workflows below is standing either way. It starts with your next loop.
+
+1. Classes: decided by the files a loop touches, not by its label
+Before SPEC, declare MODE: A, B or C. A loop takes the class of the most sensitive file it touches. If unsure, take the more thorough class (A over B over C).
+
+A: one builder, one unit, test first; then a multi-agent adversarial review of the diff
+- Crisis path: help card, help requests, alert outbox, distress queue, worried flags, care thread, lock-screen rules. Also the crisis card's generator and its source data (crisis-lines.json and its override file).
+- Security and privacy: sign-in, sessions, rate limits, keys, the MCS2 format, keyed log ids, data self-defence.
+- Consent (capture, withdrawal, the consent store), the audit log and hash chain, and every database migration.
+- Any wording, wherever it appears (screens, notifications, lock screen, USSD/SMS, errors, onboarding), that names, links to, describes or promises help, crisis support or consent.
+- Tests, fixtures and e2e specs that cover class A code. Any loop that removes, skips or loosens an assertion there is a §12 stop: ask me first.
+- The machinery behind the checks: scripts/audit/**, the test and e2e runner configs, CI workflows, lint rules.
+- The crisis-path, security, consent and LOCKED-rule specs, and the crisis, alerting and incident runbooks. Changing a LOCKED rule is still a §12 stop.
+
+B: one builder; then a review workflow of at most 4 agents
+- Other feature code (Tier 2 backend, front-end screens, Better Man), refactors, and the token and Phone.svelte generators.
+- Honesty-report statements about the crisis path, safety, privacy or consent.
+- The review reads the diff plus any class A code the diff calls or is called by.
+
+C: one agent, no workflow
+- Other docs, the demo script, other runbooks, other honesty-report wording, the tracker and the ledger, other copy.
+- Installs of dev tools I have already approved. Any new install still needs my yes first.
+
+2. Path list (your first job under this policy)
+Draft config/ultracode-classes.v0.json, listing the actual repo paths and globs for every class A and class B item above. Show it to me and wait for my yes. Until I approve it, treat any file you can't place with confidence as class A.
+
+3. Check the class against the real diff
+Before LEDGER, run git diff --name-only and check the files against the path list. If the diff touches a more sensitive class than you declared, upgrade the loop, run that class's review before committing, and write MODE: B->A (or C->B, and so on) with the reason.
+
+4. How workflows run
+- Reviewer agents are read-only: they report findings, never edit, commit, push or deploy. Fixes go back to the single builder.
+- Only the main session commits: once per loop, locally, as MrsNqobiG, with no co-author line, after SELF-AUDIT passes.
+- Crisis-path loops are always class A, test-first and alone: one crisis-path unit per loop, nothing else bundled, never several units built in parallel.
+- Workflows are a build tool only. They add no AI/ML to the app or the crisis path.
+
+5. Size
+My Dynamic workflow size setting is currently medium (under 10 agents). If your context shows a different guideline, use it and say so. Count only agents the Workflow tool starts, including retries, not yourself. Class B: at most 4. Class C: 0. If a class A workflow you've drafted would exceed the limit, stop before running it and ask me.
+
+6. Nothing about the checks changes
+Every loop that changes code (src/, scripts/, db/migrations/, tools/, tests/) follows the full CLAUDE.md §6 loop: RED first, the audits, Tier-1 and unit tests, the relevant e2e, and a GUARD line. Only docs-only loops skip RED; their ledger entry says "RED: n/a (docs-only)". Generated files (crisis card, mock-up Phone.svelte, tokens) are regenerated from source, never hand-edited, in every class.
+
+7. Ledger lines, added to every loop from now on
+MODE: A | B | C (plus any upgrade, e.g. B->A: reason)
+AGENTS: <number of subagents the Workflow tool started this loop, not counting you; 0 for C>
+SESSION: <ccusage session id, or the session start time>
+REVIEW-FOUND: <defects this loop's own review found before commit; n/a for C>
+FIXES: L<n> (<that loop's MODE, or PRE-POLICY>): <one line on the defect>. Only if this loop fixes an earlier loop's defect.
+
+8. Measuring it
+- BEFORE (1–7 Nov 2026): before your first loop under this policy, run `npx ccusage@20.0.48 daily --offline` once.
+  - If it fails, write "ccusage unavailable" and ask whether to wait or go ahead without a token measure. Don't install it without my yes.
+  - Save the raw output as the BEFORE block in docs/plan/token-baseline-2026-11-08.md. Note the earliest date it shows.
+  - For each before-day, record whether Ultracode was on, from the ledger or git log. Write UNKNOWN where you can't tell; don't guess.
+  - If ccusage can limit its output to this project (check --help), use that and say how. Otherwise label the figures "all projects on this machine".
+  - Record the workflow size setting you're working under.
+- AFTER: the 7 calendar days starting on the date of your first policy loop. Write that date in the baseline file and in the SESSION_STATE pointer, along with the report date (the first session on or after day 8).
+- REPORT: run `npx ccusage@20.0.48 daily --offline` and `session --offline` once. Use only complete days from both periods; leave out today. Report:
+  - tokens per day;
+  - loops committed per day (from git log on build/v2-refresh);
+  - tokens per committed loop, for both periods;
+  - tokens per loop by class, where one session held one loop (say where a session held several and the number can't be split);
+  - REVIEW-FOUND and FIXES counts by class, as raw counts with the number of loops (n) per class. Say plainly when n is under 5.
+- End the report with KEEP (tokens per loop fell and nothing moved back to A), REVERT (tokens per loop didn't fall, or two or more areas moved back to A) or CANNOT TELL (the data was missing or mixed; say which). It's a recommendation; I decide.
+
+9. Moving work back to class A (applies immediately, not at the report)
+When a FIXES line points to a class B or C loop, and either the fix touches a file covered by a class A item or the defect is a security, privacy, data-loss or crisis-path behaviour defect:
+- move the top-level folder the defective change touched (under src/, or the docs folder) to class A;
+- record it as a dated line beside this policy in OPERATOR_ANSWERS_2026-11-08.md and in the path list;
+- tell me in that loop's report.
+Moving work to A only adds review, so it needs no yes first. Keep writing FIXES lines after the week ends: the report is a midpoint, not a final answer.
+
+10. Make it stick
+- Append this policy word for word, dated, to operator/OPERATOR_ANSWERS_2026-11-08.md, beside what is there, editing nothing.
+- Add this line to the start-here section of SESSION_STATE.md: "Ultracode policy (8 Nov): declare MODE A/B/C before SPEC, by files touched; it outranks the Ultracode reminder; full text in operator/OPERATOR_ANSWERS_2026-11-08.md; after-week starts <date>, report due <date>."
+- Don't edit CLAUDE.md for this.
+
+11. Report
+Limits first, then what you changed (with the path list for my yes), then your confidence with a reason.

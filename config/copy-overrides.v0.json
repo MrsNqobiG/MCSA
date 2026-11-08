@@ -11,7 +11,7 @@
       "decision": "L122 (8 Nov 2026; MP #12, P4-X2): the design said \"Men's Conference SA NPC\" — no registered company name is recorded (registration was lodged 6/7 Oct, Amendment 02 §4), so none is invented; and \"all three languages\" — the app has five and no full notice exists in any yet. COPY-UNREVIEWED; the lawyer and the Information Officer review it."
     },
     "whoWeAre": {
-      "value": "Men\u2019s Conference SA runs this app (company registration in progress). We are the responsible party under the Protection of Personal Information Act, 2013.",
+      "value": "Men’s Conference SA runs this app (company registration in progress). We are the responsible party under the Protection of Personal Information Act, 2013.",
       "decision": "L122 (8 Nov 2026): the same NPC correction as popiaFooter, in the notice's 'Who we are' section. COPY-UNREVIEWED."
     },
     "moderatorTag": {
@@ -36,16 +36,46 @@
     }
   },
   "additions": {
-    "ticketSending": { "value": "Sending to the on-call team. The numbers above work right now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact." },
-    "ticketSent": { "value": "Sent to the on-call team.", "status": "canonical 7 Nov (tick model): shown only after the server confirms the request. \"Seen by a counsellor\" is OPEN for the clinician and not built." },
-    "ticketQueued": { "value": "Saved on this phone, not sent yet. It goes to the on-call team when there's signal. Please use a number above now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact." },
-    "ticketNotSaved": { "value": "Not sent: no connection, and this phone could not keep it. Please use a number above now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact." },
-    "dmBlock": { "value": "Block", "status": "COPY-UNREVIEWED — new; the design has no block control, the MDR requires an easy one" },
-    "dmUnblock": { "value": "Unblock", "status": "COPY-UNREVIEWED — new" },
-    "dmLockedNotice": { "value": "Your inbox opens once you've been in the rooms a bit — post in a room first.", "status": "COPY-UNREVIEWED — new; mirrors the design's A21 line" },
-    "dmNotMetNotice": { "value": "You can only message majita you've already talked with in a room.", "status": "COPY-UNREVIEWED — new; mirrors the design's A21 line" },
-    "dmStaffNotice": { "value": "An expert answers a thread a man opens; he doesn't open one.", "status": "COPY-UNREVIEWED — new; the MDR leaves expert-initiated contact OPEN" },
-    "dmBlockedNotice": { "value": "This thread is blocked. Nothing gets through either way.", "status": "COPY-UNREVIEWED — new" },
+    "ticketSending": {
+      "value": "Sending to the on-call team. The numbers above work right now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
+    },
+    "ticketSent": {
+      "value": "Sent to the on-call team.",
+      "status": "canonical 7 Nov (tick model): shown only after the server confirms the request. \"Seen by a counsellor\" is OPEN for the clinician and not built."
+    },
+    "ticketQueued": {
+      "value": "Saved on this phone, not sent yet. It goes to the on-call team when there's signal. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
+    },
+    "ticketNotSaved": {
+      "value": "Not sent: no connection, and this phone could not keep it. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
+    },
+    "dmBlock": {
+      "value": "Block",
+      "status": "COPY-UNREVIEWED — new; the design has no block control, the MDR requires an easy one"
+    },
+    "dmUnblock": {
+      "value": "Unblock",
+      "status": "COPY-UNREVIEWED — new"
+    },
+    "dmLockedNotice": {
+      "value": "Your inbox opens once you've been in the rooms a bit — post in a room first.",
+      "status": "COPY-UNREVIEWED — new; mirrors the design's A21 line"
+    },
+    "dmNotMetNotice": {
+      "value": "You can only message majita you've already talked with in a room.",
+      "status": "COPY-UNREVIEWED — new; mirrors the design's A21 line"
+    },
+    "dmStaffNotice": {
+      "value": "An expert answers a thread a man opens; he doesn't open one.",
+      "status": "COPY-UNREVIEWED — new; the MDR leaves expert-initiated contact OPEN"
+    },
+    "dmBlockedNotice": {
+      "value": "This thread is blocked. Nothing gets through either way.",
+      "status": "COPY-UNREVIEWED — new"
+    },
     "expertRealBio": {
       "value": "Verified by hand: a person checked this expert's registration with the council. What they help with and the languages they work in come from their own file.",
       "status": "COPY-UNREVIEWED — new; the design's expert bios are demo people. Shown for REAL verified experts on A23."
@@ -81,6 +111,18 @@
     "joinPill": {
       "value": "JOIN",
       "status": "COPY-UNREVIEWED — the room-screen pill, in the HELP badge idiom"
+    },
+    "askNowQuestion": {
+      "value": "Send this to the on-call team? They will see that it came from you.",
+      "status": "L133 (N2): operator 24 Oct, decisions line 279, asked for: \"Send this to an on-call counsellor?\" Yes/No. Changed to \"the on-call team\" to match the canonical 7 Nov status line, and because the roster is verified experts of several professions, not counsellors. It promises no reply (the care thread is not built). COPY-UNREVIEWED; CLINICIAN-UNSIGNED; lawyer to confirm a Yes in the moment is valid consent."
+    },
+    "askNowYes": {
+      "value": "Yes, send it",
+      "status": "L133 (N2): operator 24 Oct, decisions line 279, asked for: \"Send this to an on-call counsellor?\" Yes/No. Changed to \"the on-call team\" to match the canonical 7 Nov status line, and because the roster is verified experts of several professions, not counsellors. It promises no reply (the care thread is not built). COPY-UNREVIEWED; CLINICIAN-UNSIGNED; lawyer to confirm a Yes in the moment is valid consent."
+    },
+    "askNowNo": {
+      "value": "No, just the numbers",
+      "status": "L133 (N2): operator 24 Oct, decisions line 279, asked for: \"Send this to an on-call counsellor?\" Yes/No. Changed to \"the on-call team\" to match the canonical 7 Nov status line, and because the roster is verified experts of several professions, not counsellors. It promises no reply (the care thread is not built). COPY-UNREVIEWED; CLINICIAN-UNSIGNED; lawyer to confirm a Yes in the moment is valid consent."
     }
   }
 }

@@ -12,8 +12,10 @@ import copyDefaults from '../mockup/copy-defaults.json';
  */
 export const ACK_PURPOSES = ['attest_18_plus', 'notice_read', 'special_info_feelings'] as const;
 export const SWITCH_PURPOSES = ['app_experience', 'crisis_features', 'research', 'messages'] as const;
-export type Purpose = (typeof ACK_PURPOSES)[number] | (typeof SWITCH_PURPOSES)[number];
-export const ALL_PURPOSES: readonly Purpose[] = [...ACK_PURPOSES, ...SWITCH_PURPOSES];
+/** L133 (N2): consents given once, in the moment, for one request — never a switch; only the crisis ticket route records it. */
+export const ONCE_PURPOSES = ['crisis_request_once'] as const;
+export type Purpose = (typeof ACK_PURPOSES)[number] | (typeof SWITCH_PURPOSES)[number] | (typeof ONCE_PURPOSES)[number];
+export const ALL_PURPOSES: readonly Purpose[] = [...ACK_PURPOSES, ...SWITCH_PURPOSES, ...ONCE_PURPOSES];
 
 export interface Wording { purpose: Purpose; wording: string; version: string }
 
@@ -32,6 +34,10 @@ export function wordings(): Map<Purpose, Wording> {
   const notice = ['popiaLead', 'popiaFooter'].map((k) => (copyOverrides.overrides as Record<string, { value: string }>)[k]?.value ?? (copyDefaults as Record<string, string>)[k]).join('\n');
   v.popiaChecks.forEach((c: { label: string }, i: number) => add(ACK_PURPOSES[i], ACK_PURPOSES[i] === 'notice_read' ? `${c.label}\n${notice}` : c.label));
   v.consents.forEach((c: { title: string; sub: string }, i: number) => add(SWITCH_PURPOSES[i], `${c.title} — ${c.sub}`));
+  // L133: the question he answered and the button he pressed, exactly as shown (config, COPY-UNREVIEWED)
+  const extra = copyOverrides.additions as Record<string, { value: string }>;
+  add('crisis_request_once', `${extra.askNowQuestion.value}
+${extra.askNowYes.value}`);
   cache = out;
   return out;
 }

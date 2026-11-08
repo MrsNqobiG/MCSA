@@ -120,7 +120,9 @@
   const helpRequester = createHelpRequester({
     enqueue: (path, body) => enqueue(path, body, myHandle), // L94: kept as HIS request
     removeQueued: removeWhere,
-    setState: (st) => logic.setState({ x_ticket: st })
+    setState: (st) => logic.setState({ x_ticket: st }),
+    // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
+    askNow: () => logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' })
   });
 
   let flushing = false;
@@ -236,7 +238,7 @@
     // A7: a Tier-1 ticket alongside the numbers (never instead of them); best-effort, timed out, silent on failure
     // L93 (F-009 A+B): the numbers are already on screen; the request is kept encrypted on the phone and retried on a
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
-    raiseTicket: () => { helpRequester.start(); },
+    raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, // L133: opts.askedNow — he said Yes in the moment
     openRoom: (roomId) => { loadRoom(roomId); },
     react: (postId, kind, on) => { api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).catch(() => {}); },
     setMembership: async (roomId, member) => {

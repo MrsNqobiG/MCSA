@@ -143,7 +143,7 @@ function bubbleStyles(logic) {
  *           setMembership: (roomId: string, member: boolean) => void,
  *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => void,
  *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
- *           raiseTicket: (hint: string) => void,
+ *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void,
  *           whenSessionKnown: (fn: () => void) => void,
  *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
  *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
@@ -460,13 +460,26 @@ export function wire(logic, host) {
       // Tier-1 ticket to the on-call experts, fire-and-forget. Signed out or unconsented: numbers only.
       // L67: the numbers never wait; the TICKET decision waits for the one start-up question it needs
       // ("is he signed in, and what are his real switches?"), then reads the switches as they are then.
+      // L133 (N2; operator 24 Oct): signed in WITHOUT the switch, he is asked in the moment, under the numbers; a Yes
+      // sends this one request as his (the server records a single-use consent with the words shown). Signed out: never
+      // asked (nobody could reach him). The numbers are first in every case.
       v.crisisNotSafe = () => {
         v.goHelp();
         host.whenSessionKnown(() => {
+          if (!host.signedIn()) return;
           const c = logic.state.consents;
-          if (host.signedIn() && Array.isArray(c) && c[1]) host.raiseTicket('not_safe');
+          if (Array.isArray(c) && c[1]) host.raiseTicket('not_safe');
+          else logic.setState({ x_askNow: 'asking' });
         });
       };
+      const askCopy = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
+      // never stale: only on the help screen, only while he is signed in and the switch is off
+      v.askNow = s.x_askNow === 'asking' && s.screen === 'help' && host.signedIn() && !(Array.isArray(s.consents) && s.consents[1]);
+      v.askNowQuestion = askCopy.askNowQuestion.value;
+      v.askNowYesLabel = askCopy.askNowYes.value;
+      v.askNowNoLabel = askCopy.askNowNo.value;
+      v.askNowYes = () => { logic.setState({ x_askNow: '' }); host.raiseTicket('not_safe', { askedNow: true }); };
+      v.askNowNo = () => { logic.setState({ x_askNow: '' }); };
       // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
       // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
       const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved' };

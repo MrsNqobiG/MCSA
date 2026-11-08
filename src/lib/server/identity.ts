@@ -4,7 +4,7 @@ import { getPool } from './db';
 import { env } from './env';
 import { auditEvent } from './audit';
 import { createSession } from './auth';
-import { ACK_PURPOSES, SWITCH_PURPOSES, ALL_PURPOSES, wordings, type Purpose } from './consent-wording';
+import { ACK_PURPOSES, SWITCH_PURPOSES, ONCE_PURPOSES, ALL_PURPOSES, wordings, type Purpose } from './consent-wording';
 
 /**
  * Pseudonymous identity + consent (Gate 0.4 as revised; Data-Lifecycle types 1 & 3).
@@ -109,11 +109,33 @@ export async function recordConsent(accountId: string, purpose: string, granted:
   await auditEvent(accountId, 'consent.changed', { purpose, granted });
 }
 
+/**
+ * L133 (N2): a Yes asked in the moment, for ONE request, identified by the request's own clientRef (required). At most
+ * one row per (account, request), enforced by a unique index (migration 0030) so the in-app attempt and the queue flush
+ * racing with the same request still write one. captured_at is when he said Yes (the phone's tap time, bounded: not in the future, not older than a day),
+ * not when a kept copy finally arrived. Returns whether a row was written (the audit event only then).
+ */
+export async function recordOnceConsent(accountId: string, purpose: 'crisis_request_once', ref: string, askedAt: Date | null): Promise<boolean> {
+  const word = wordings().get(purpose)!;
+  const op = getPool('operational');
+  await op.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`, [word.version, purpose, word.wording]);
+  const at = askedAt && askedAt.getTime() <= Date.now() && askedAt.getTime() > Date.now() - 24 * 3600 * 1000 ? askedAt : new Date();
+  const { rowCount } = await op.query(
+    `INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version, captured_at, derived_from, source)
+     VALUES ($1, $2, true, $3, $4, $5, 'asked-in-the-moment')
+     ON CONFLICT (account_id, purpose, derived_from) WHERE purpose = 'crisis_request_once' AND derived_from IS NOT NULL DO NOTHING`,
+    [accountId, purpose, word.version, at.toISOString(), ref]
+  );
+  if (rowCount) await auditEvent(accountId, 'consent.changed', { purpose, granted: true, once: true });
+  return Boolean(rowCount);
+}
+
+/** Current state per purpose. A once-only Yes (L133) is never a standing consent, so it is not part of this view. */
 export async function currentConsents(accountId: string): Promise<Record<string, boolean>> {
   const { rows } = await getPool('operational').query(
     `SELECT DISTINCT ON (purpose) purpose, granted FROM operational.consent_records
-      WHERE account_id = $1 ORDER BY purpose, id DESC`,
-    [accountId]
+      WHERE account_id = $1 AND purpose <> ALL($2::text[]) ORDER BY purpose, id DESC`,
+    [accountId, [...ONCE_PURPOSES]]
   );
   return Object.fromEntries(rows.map((r) => [r.purpose, r.granted]));
 }

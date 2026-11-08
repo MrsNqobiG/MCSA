@@ -2871,3 +2871,59 @@ GUARD: `tests/e2e/offline-cold-open.spec.ts` (the requested screen asserted per 
 - The number itself is still corrected only at the design's source, which is an operator question (a better source of record).
 
 GUARD: `tests/unit/crisis-withdraw.test.ts`, `tests/unit/crisis-merge.test.ts`, `scripts/audit/crisis-override.mjs` (withdrawal run plus real-card check, mutation-tested).
+
+## L133 · "I'm not safe" with the Crisis-features switch off: he is asked in the moment, and a Yes sends that one request as his — 8 Nov 2026
+
+**WHY:** worklist N2, an operator decision the code never got. On 24 Oct the operator decided (decisions file line 279): *"'I'm not safe' without crisis-features consent: ask in the moment ('Send this to an on-call counsellor?' Yes/No). The verified numbers are always shown. Clinician and lawyer to confirm."* Until now he got the numbers and no person was told. The L128 claim check found the gap.
+
+**WHAT:**
+- **Phone** (`wire.js`, `MockupApp.svelte`, `help-request.js`, an A8 seam in `tools/convert-mockup.mjs`):
+  - The numbers show first, as always.
+  - Then, for a signed-in man with the switch off, the question appears under them: "Send this to the on-call team? They will see that it came from you." Two buttons: "Yes, send it" (A7's own button style, 56 px) and "No, just the numbers" (48 px). The question has `role="alert"`, and it shows only on A8, only while he is signed in and the switch is off.
+  - Yes sends the request through the existing retry and keep-on-phone path, with `askedNow: true`. No sends nothing.
+  - Signed out, he is never asked, because nobody could reach him.
+  - If the phone wrongly thinks the switch is on, the server refuses with 403 `consent_required`. The phone then takes the server's word (switch off) and asks, instead of falling silent.
+- **Server:**
+  - `src/lib/server/crisis-consent.ts` (`ticketIdentity`): identity is attached only with the standing switch, read live, or a recorded Yes.
+  - `src/lib/server/identity.ts` (`recordOnceConsent`): a Yes is a **single-use consent** (`crisis_request_once`), recorded with the exact words shown (question plus button) **before** the ticket becomes his.
+    - It needs the request's own ref; without one, nothing is recorded and the ticket is anonymous, never a refusal.
+    - One row per request: migration `0030_consent_once_unique.sql`, a partial unique index, with `ON CONFLICT DO NOTHING`.
+    - Stamped with when he said Yes, not when a kept copy arrived.
+    - The audit event is written only when a row is written.
+    - His standing switch never changes. `/api/consent` cannot set this purpose. `currentConsents` (so `/api/me`) leaves it out. The s23 export labels it "asked in the moment, for one help request; not a setting".
+- **Copy** (`config/copy-overrides.v0.json`, COPY-UNREVIEWED, CLINICIAN-UNSIGNED, lawyer-unconfirmed). **DEVIATION FROM THE OPERATOR'S WORDS, with reason:** "an on-call counsellor" became "the on-call team". The reasons:
+  - it matches the canonical 7 Nov status line "Sent to the on-call team";
+  - the roster is verified experts of several professions, not counsellors;
+  - the 7 Nov "honest states" rule applies.
+
+  It promises no reply, because the care thread is not built.
+
+**INDEPENDENT REVIEW (pre-commit, a fresh agent given the code, two rounds):**
+- **Round 1:** no critical or high finding. It confirmed that identity is attached only with standing consent or a recorded Yes, and that the numbers never wait.
+  - Medium: duplicate consent rows on retries; "single-use" leaking into the current-consents view and the export; a kept copy stamping the Yes at delivery time; unbounded writes from a flag.
+  - Low: the question not announced; stale question state; a stale switch on the phone giving silence; test gaps.
+  - All fixed.
+- **Round 2:** all confirmed fixed, except a race (two concurrent sends of one request could write two rows). Fixed with the unique index and a concurrent test. A ref-less Yes riding a 60-second window was replaced by "a Yes needs its request's ref".
+
+**CHECKED:**
+- RED first: `tests/tier1/crisis-ask-now.test.ts` was written before `crisis-consent.ts` existed. It now has 10 tests, including retries, the race (6 at once give 1 row), the stamp time, the consents view and the export. `tests/e2e/crisis-ask-now.spec.ts` has 5 tests: Yes, No, switch on, stale switch (403 then the question with `role="alert"`), signed out.
+- **Mutations, each caught:**
+  - no record (Tier-1 fails);
+  - recording `crisis_features` instead, which would flip his switch (fails);
+  - the phone not sending `askedNow` (browser test fails);
+  - sending without asking (3 browser tests fail);
+  - no de-duplication (2 fail);
+  - the once-only row in the consents view (1 fails);
+  - the unique index dropped (the race and retry tests fail);
+  - no question on a 403 (browser test fails).
+- Existing tests unchanged: identity-consent, rights, crisis-spine, crisis-ticket, crisis-retry, privacy-checkin and offline-queue all pass.
+- Full regression, run alone: audits 23 of 23 PASS (0 SKIP); Tier-1 + unit 277/277; Chromium browser suite on the production build 198/198. Three earlier runs were stopped as stale because review fixes changed their code; none counts.
+
+**LIMITS (for the operator and the lawyer):**
+- Whether a Yes in the moment is valid s26/s27 consent for special personal information: **the lawyer and the clinician**. This is the operator's own condition.
+- A Yes kept on the phone and delivered later is honoured as given. If the question's words changed in between, the record holds the server's current words. Lawyer question.
+- A client sending a fresh request ref each time writes one row per request. Each request is also a ticket, and the route is unlimited by design (help never refused).
+- A kept copy of a request the phone thought was consented, refused later by the server, ends silently: the numbers were already shown, but he is not asked then.
+- TalkBack hearing the question is a human test.
+
+GUARD: `tests/tier1/crisis-ask-now.test.ts`, `tests/e2e/crisis-ask-now.spec.ts` (mutation-tested); migration `0030_consent_once_unique.sql`.

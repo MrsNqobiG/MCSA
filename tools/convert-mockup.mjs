@@ -245,7 +245,15 @@ const H1_BY_SCREEN = {
   const nextScreen = markup.indexOf('data-screen-label=', a8 + 1);
   if (a8 < 0 || loop < 0 || end < 0 || !style || (nextScreen > 0 && loop > nextScreen)) fail('ticket-status seam: the A8 lines loop or its note was not found inside A8');
   const at = end + '</sc-for>'.length;
-  markup = markup.slice(0, at) + `<sc-if value="{{ ticketLine }}"><div data-host="ticket-status" role="status" style="${style};font-weight:600;padding-bottom:14px">{{ ticketLine }}</div></sc-if>` + markup.slice(at);
+  // L133 (N2; operator 24 Oct): with no standing Crisis-features consent, the question asked in the moment, under the
+  // numbers. The Yes button borrows the style of A7's own "I'm not safe right now" button; No borrows the note's.
+  const a7 = markup.indexOf('data-screen-label="A7 Crisis routing"');
+  const notSafe = markup.indexOf(">I'm not safe right now<", a7);
+  const a7btn = markup.lastIndexOf('<button', notSafe);
+  const btnStyle = markup.slice(a7btn, notSafe).match(/ style="([^"]*)"/)?.[1];
+  if (a7 < 0 || notSafe < 0 || !btnStyle) fail('ask-now seam: A7\'s "I\'m not safe right now" button style was not found');
+  const askNow = `<sc-if value="{{ askNow }}"><div data-host="ask-now" role="group" aria-labelledby="ask-now-q" style="${style};padding-bottom:14px"><p id="ask-now-q" role="alert" style="margin:0 0 10px;font-weight:600">{{ askNowQuestion }}</p><div style="display:flex;flex-direction:column;gap:10px"><button sc-camel-on-click="{{ askNowYes }}" style="${btnStyle};min-height:56px;font-size:16px">{{ askNowYesLabel }}</button><button sc-camel-on-click="{{ askNowNo }}" style="${style};min-height:48px;background:transparent;border:0;text-align:left;cursor:pointer;padding:0">{{ askNowNoLabel }}</button></div></div></sc-if>`;
+  markup = markup.slice(0, at) + `<sc-if value="{{ ticketLine }}"><div data-host="ticket-status" role="status" style="${style};font-weight:600;padding-bottom:14px">{{ ticketLine }}</div></sc-if>` + askNow + markup.slice(at);
 }
 
 // BOOK SEAM (M3.6) — A24's confirm button has no handler in the design. Matched by its unique

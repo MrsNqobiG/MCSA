@@ -2793,3 +2793,24 @@ The probe also showed two things the tests had hidden:
 - `slow-network.spec.ts` (the other half of E-164) is unchanged.
 
 GUARD: `tests/e2e/offline.ts` (the offline proof, mutation-tested); the Help-tab locator in `offline-cold-open.spec.ts` and `demo-rehearsal.spec.ts`; the placeholder assertion.
+
+## L131 · Offline, every address opens on its own screen (before, an address not opened with signal started on Landing) — 8 Nov 2026
+
+**WHY:** worklist N3 (found by the L128 claim check, confirmed by the L130 probe). With no signal the service worker answers any address with the one cached app page. The server built that page for its own address, usually plain `/`, so the app opened on Landing. In Chromium, `/?screen=home` opened Landing. The cold-open test checked only that *some* app screen appeared, so it could not tell. The documents had claimed "all 29 member screens open".
+
+**WHAT:**
+- `src/lib/MockupApp.svelte`, on mount: if the address asks for a screen other than the one the page was built for, the app goes there. The validation is the same as the server's: a screen in the design's own index, never an overlay.
+  - With signal nothing changes, because the server's start screen already matches.
+  - The cached page stays byte-identical for everyone (L88), because this runs on the client.
+- `tests/e2e/offline-cold-open.spec.ts`: each of the 29 addresses must open on **its own** screen. The label must start with the design's code for that id (A4 for home, from `INDEX`).
+- The demo script's claims table, the technical summary and HONESTY_REPORT §0 are updated.
+
+**CHECKED:**
+- RED first: 29 failures in Chromium, each "opened: A0 Landing" except landing itself.
+- GREEN: offline-cold-open 5/5 in Chromium. Cold-open, rehearsal and onboarding 11/11 in both Firefox and Mobile Chrome.
+- Full regression, run alone: audits 23 of 23 PASS (0 SKIP); Tier-1 + unit 258/258; Chromium browser suite 193/193.
+- Type ratchet PASS: an unneeded `@ts-expect-error` was removed; `logic.js` has types through JSDoc.
+
+**LIMIT:** unproven on WebKit (the test tool completes no offline navigation there).
+
+GUARD: `tests/e2e/offline-cold-open.spec.ts` (the requested screen asserted per address; it was RED before the fix).

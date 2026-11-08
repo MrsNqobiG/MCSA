@@ -330,6 +330,11 @@
   // restore what the server holds: his four switches and whether he checked in today
   const SWITCHES = ['app_experience', 'crisis_features', 'research', 'messages'];
   onMount(() => {
+    // L131 (N3): with no signal the service worker answers ANY address with the one cached app page, which the
+    // server built for its own address (usually plain "/", so Landing). Honour the address he actually opened:
+    // the same validation as the server (a screen of the design's own index, never an overlay).
+    const wanted = new URL(location.href).searchParams.get('screen');
+    if (wanted && wanted !== startScreen && SCREEN_NAME.has(wanted) && wanted !== 'checkin' && wanted !== 'sticker') logic.go(wanted, { hist: [] });
     // A22: verified experts are public information (handle, profession, languages) — loaded for everyone
     api('/api/experts').then((r) => { if (r?.ok) logic.setState({ x_experts: r.experts ?? [] }); }).catch(() => {});
     const applyMe = (me) => logic.setState({

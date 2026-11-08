@@ -138,6 +138,6 @@ The help card is independent of everything else — go back to section 1. Accoun
 | "None of these numbers has been dialled by a person yet" | CLAUDE.md §12.4; no dial recorded (the 18 Sep operator check was a label check, not a dial) | true |
 | "Sent to the on-call team" appears only after the server confirms | `tests/e2e/crisis-retry.spec.ts` (L93) | tested |
 | "first to claim wins"; "the claim lapses and goes back" | `tests/tier1/crisis-spine.test.ts`, `claim-lease.test.ts`, `alert-outbox.test.ts` (L108) | tested |
-| "the app opens with no signal" (after one visit with signal; an address not opened with signal starts on Landing; signing in and staff pages wait for signal) | `tests/e2e/offline-cold-open.spec.ts` (L88), `demo-rehearsal.spec.ts` | the app opens at 29 of 29 member-screen addresses (3 tested to reopen on the same screen), Chromium only |
+| "the app opens with no signal" (after one visit with signal; signing in and staff pages wait for signal) | `tests/e2e/offline-cold-open.spec.ts` (L88, L131), `demo-rehearsal.spec.ts` | 29 of 29 member-screen addresses open on their own screen (L131), in Chromium, Firefox and the Android emulation; unproven on WebKit |
 | "6 of 6 injected faults were caught" | `docs/demo/monitoring-report.md` | 6 of 6 in the 21 Sep run (synthetic traffic; a count, not a rate); not re-run on the current detector code |
 | "about 23 seconds faster" (roster) | `docs/demo/roster-optimisation.md` | 22.7 s lower (computed objective); 23.4 s lower simulated mean (263.9 → 240.5 s), synthetic arrivals and experts only |

@@ -1,6 +1,10 @@
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { NUMBERS } from './lines';
 import { goTrulyOffline } from './offline';
+import { INDEX } from '../../src/lib/mockup/logic.js';
+
+/** L131 (N3): the design's own code for each screen id (A4 for home …); the screen's label starts with it. */
+const CODE = new Map((INDEX as [string, string, string][]).map(([code, id]) => [id, code]));
 
 /**
  * Offline cold open (operator, 17 Oct 2026: "the app should be fully operational offline").
@@ -75,10 +79,11 @@ test('cold open with no signal: every member screen opens as the app, from the c
       test.info().annotations.push({ type: 'not proven on WebKit', description: 'offline navigation not completed by the test tool' });
       return;
     }
-    const isApp = await page.locator('[data-screen-label]').first().isVisible().catch(() => false);
-    if (!isApp) failures.push(screen);
+    const label = await page.locator('[data-screen-label]').first().getAttribute('data-screen-label').catch(() => null);
+    // L131 (N3): the screen he asked for, not just any screen (before, an address not opened with signal started on Landing)
+    if (!label?.startsWith(CODE.get(screen) + ' ')) failures.push(`${screen} (opened: ${label ?? 'not the app'})`);
   }
-  expect(failures, `screens that did NOT open as the app offline (showed the card or an error)`).toEqual([]);
+  expect(failures, `addresses that did NOT open on their own screen offline`).toEqual([]);
 });
 
 test('cold open with no signal: /help still answers first, with the numbers', async ({ context, browserName }) => {

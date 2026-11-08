@@ -2425,3 +2425,20 @@ GUARD: `tests/e2e/onboarding.spec.ts`
 **Regression:** see L116 (shared).
 
 GUARD: `tests/unit/icons.test.ts`
+
+## L119 · Demo script v2 and claim reconciliation — 8 Nov 2026 (Phase 4, U12)
+
+**WHAT:** `docs/submission/DEMO_SCRIPT.md` v2.
+- **New segments:**
+  - 1b, a signed-in man's "I'm not safe": the numbers first, then "Sent to the on-call team", and the expert claims and records first contact. It says plainly that the alert to a phone is a test sender for now;
+  - 1c, no signal at all.
+- **"Do not claim"** gains two lines: no phone is alerted yet; rehearsal timings are a machine's.
+- **A claims table:** every figure said aloud, with where it was measured on 8 Nov:
+  - the card: 5,732 bytes, 0 scripts, 7 rows;
+  - "6 of 6 injected faults";
+  - "29 of 29 screens offline";
+  - the roster's "about 23 seconds": 22.7 s computed, 23.4 s simulated mean, synthetic only. That figure was not in its report verbatim, so it was checked before it went in.
+
+**CHECKED:** each cited figure was re-read from its source file.
+
+GUARD: `tests/e2e/demo-rehearsal.spec.ts` (rehearses the script's paths and checks its "do not claim" words on screen)

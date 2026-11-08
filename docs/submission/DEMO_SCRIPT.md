@@ -1,5 +1,7 @@
 # MCSA — demo script (about 6 minutes)
 
+> **v2, 8 Nov 2026, for the 10 Nov demo.** The order follows `DEMO_PATHS.md` (one path per role, plus help and failure handling), and every path is rehearsed end to end on synthetic data by `tests/e2e/demo-rehearsal.spec.ts`. What changed since v1: section 1b (a signed-in man's "I'm not safe" now reaches the on-call team, and the expert claims it), section 1c (no signal at all), and the claims table at the end — every number said aloud is listed with where it was measured. Sections 2–6 are unchanged and still true.
+
 Shows only what is REAL. Anything on screen carrying the dashed **DEMO DATA** label is the design's seeded content — say so if asked; never present it as live.
 
 ## Before you start
@@ -24,6 +26,18 @@ Have a second browser profile (or a private window) ready: it plays "another man
 2. Open `/help` directly. Say: *"This page is 5.6 KB, has no JavaScript at all, and is cached the first time a man opens the app."*
 3. **Stop the server** (Ctrl-C). Reload `/help`. It still loads, every number tappable. *"No account, no data, no server."* Restart the server.
 4. Say the honest part: *"None of these seven numbers has been dialled by a person yet. That happens before any man sees this."* Point at the GBV row's empty ring and "Not yet checked by phone".
+
+## 1b · When a signed-in man is not safe — 60 seconds. *New in v2.*
+
+1. As man A (signed in, Crisis features on): the app opens on **Home** now, not the landing page. Tap **HELP** → **I'm not safe right now**.
+2. The numbers come first, at once. Then one plain line under them: **"Sent to the on-call team"** — it appears only after the server confirms. *"It never says a counsellor will call. It says what is true."*
+3. If there is no signal, the line says it is **saved on this phone, not sent yet**, and it goes first when signal returns. Nothing about it is shown as sent before it is.
+4. Switch to the expert window (verified by a person, signed in with an authenticator code, **On call**): the Tier-1 ticket is there → **Claim** → **First contact made**. *"First to claim wins. If he goes quiet, the claim lapses and the ticket goes back to everyone on call, and to the backup."*
+5. Say the honest part: *"Today the alert to the expert's phone goes through a test sender — the system runs, the ticket is there, but no phone buzzes until a real push and SMS provider is approved."*
+
+## 1c · No signal at all — 30 seconds. *New in v2.*
+
+1. Put the laptop (or the phone) in airplane mode and open the app cold. It opens, from the phone's own cache, and the numbers are one tap away. *"No account, no data, no server — and now the whole app shell, not just the help card."*
 
 ## 2 · Joining, and consent that means something — 90 seconds
 
@@ -80,6 +94,9 @@ The help card is independent of everything else — go back to section 1. Accoun
 
 ## Do not claim
 
+- That an expert's phone is alerted. The alert outbox runs, and the expert view shows the ticket, but delivery is a test sender until a real push/SMS provider is approved (CLAUDE.md §12.3).
+- That any timing in `test-results/demo-rehearsal.json` is how long the demo takes: those are a machine's timings.
+
 - That it is deployed, load-tested, penetration-tested or legally reviewed.
 - That the word lists or triage thresholds are clinically approved.
 - That reporting has been used by anyone real, or that a real moderator exists (one seeded demo account); the design's moderator screens are still demo.
@@ -88,3 +105,17 @@ The help card is independent of everything else — go back to section 1. Accoun
 - That the moderator assistant (L75) works on real posts or has a measured accuracy. It is off by default, runs on synthetic demo posts only until the legal sign-off, and its accuracy run waits for the operator. If shown, show it as "AI suggests, the moderator decides".
 - That the directory has content, that any accuracy figure exists for extraction, or that the roster figures say anything about a real service.
 - That the colours match the design file to the digit — three tokens (MUTED, LINE, ACCENT) were darkened on 23 Sep for AA contrast, by operator decision. The layout is the design's.
+
+## Claims said aloud, and where each was measured (v2)
+
+| Said aloud | Measured where | Value on 8 Nov 2026 |
+|---|---|---|
+| "This page is 5.6 KB" | `static/help-card.html` (byte count; pinned by `tests/unit/crisis-card-pin.test.ts`) | 5,732 bytes |
+| "no JavaScript at all" | the same file; `demo-rehearsal.spec.ts` checks `/help` for `<script` | 0 scripts |
+| "seven numbers" | rows on the card (`crisis-lines.json` 6 + the approved GBV row) | 7 |
+| "None of these numbers has been dialled by a person yet" | CLAUDE.md §12.4; no verification recorded | true |
+| "Sent to the on-call team" appears only after the server confirms | `tests/e2e/crisis-retry.spec.ts` (L93) | tested |
+| "first to claim wins"; "the claim lapses and goes back" | `tests/tier1/crisis-spine.test.ts`, `claim-lease.test.ts`, `alert-outbox.test.ts` (L108) | tested |
+| "the whole app opens with no signal" | `tests/e2e/offline-cold-open.spec.ts` (L88), `demo-rehearsal.spec.ts` | 29 of 29 member screens |
+| "6 of 6 injected faults were caught" | `docs/demo/monitoring-report.md` | 6 of 6 (a count, not a rate) |
+| "about 23 seconds faster" (roster) | `docs/demo/roster-optimisation.md` | 22.7 s lower (computed objective); 23.4 s lower simulated mean (263.9 → 240.5 s), synthetic arrivals and experts only |

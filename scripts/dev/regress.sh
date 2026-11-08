@@ -2,6 +2,7 @@
 # Usage: sh regress.sh <logname>   — summary to stdout, full logs in the scratchpad.
 D="$(dirname "$0")"; N=${1:-regress}
 . "$D/env.sh"
+echo "== reset db ($DB)"; reset_db || exit 1 # L141: the audits need the database to exist; env.sh's default is now a test name
 echo "== audits"; node scripts/audit/run-all.mjs > "$D/$N-audits.log" 2>&1; a=$?
 echo "audits: $(grep -cE '^PASS  ' "$D/$N-audits.log") PASS, $(grep -cE '^FAIL  ' "$D/$N-audits.log") FAIL, $(grep -cE '^SKIP  ' "$D/$N-audits.log") SKIP (exit $a)"
 grep -E '^(FAIL|SKIP)  ' "$D/$N-audits.log"

@@ -535,6 +535,17 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
     console.log(`colour seam: ${o.token} ${o.from} → ${o.to} (${inMarkup} in markup, ${inLogic} in logic)`);
     if ((svelte + logic).match(re)) fail(`colour seam: ${o.from} still present after substitution`);
   }
+  // L149 theme seam (operator, 6 Nov): every palette colour becomes a variable, so the look lives in one place
+  // (tools/gen-tokens.mjs + docs/extracted/overrides/theme.website.json) and help and crisis screens can stay plain.
+  const theme = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8'));
+  for (const { from, name } of theme.map) {
+    const re = new RegExp(from + '(?:' + (from.length === 4 ? 'FFF' : '') + ')?\\b', 'gi');
+    const count = (svelte.match(re) || []).length + (logic.match(re) || []).length;
+    if (!count) fail(`theme seam: ${from} not found`);
+    svelte = svelte.replace(re, `var(--t-${name})`);
+    logic = logic.replace(re, `var(--t-${name})`);
+    console.log(`theme seam: ${from} → --t-${name} (${count})`);
+  }
 }
 
 fs.rmSync(OUT, { recursive: true, force: true });

@@ -13,7 +13,10 @@ const failures = [];
 
 const source = loadPalette(); // tokens.json ⊕ operator overrides — the one palette every consumer sees
 const allowed = new Set(
-  [...Object.values(source.palette), ...source.moods.map((m) => m.color), '#fff', '#ffffff'].map((c) => c.toLowerCase())
+  [...Object.values(source.palette), ...source.moods.map((m) => m.color), '#fff', '#ffffff',
+    // L149: the website's look, recorded with its source and the operator's decision
+    ...JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8')).map.flatMap((m) => [m.dark, m.light])
+  ].map((c) => c.toLowerCase())
 );
 
 function* walk(dir) {

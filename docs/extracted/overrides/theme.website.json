@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "decidedBy": "operator",
+  "decidedOn": "2026-11-06",
+  "why": "Match the website: dark by default with a light option; help and crisis screens stay plain (OPERATOR_DECISIONS 6 Nov; CLAUDE.md §2). Dark values come from Projects/mcsaworld/src/app/globals.css, the website's source of truth. Light values are the app's existing AA palette.",
+  "map": [
+    { "from": "#F0E8DE", "name": "page", "dark": "#0c0806", "light": "#F0E8DE" },
+    { "from": "#FFF", "name": "surface", "dark": "#140e0a", "light": "#FFFFFF" },
+    { "from": "#2B1D14", "name": "text", "dark": "#f3eadf", "light": "#2B1D14" },
+    { "from": "#6C513E", "name": "muted", "dark": "#a8988a", "light": "#6C513E" },
+    { "from": "#80634A", "name": "line", "dark": "#a8988a", "light": "#6C513E" },
+    { "from": "#846241", "name": "accent", "dark": "#cf9c74", "light": "#6C513E" },
+    { "from": "#C4A484", "name": "tint", "dark": "#66412a", "light": "#E8D9C6" },
+    { "from": "#DCC9B2", "name": "wash", "dark": "#1d1510", "light": "#DCC9B2" },
+    { "from": "#F6F1EA", "name": "soft", "dark": "#2a1f17", "light": "#F6F1EA" }
+  ]
+}

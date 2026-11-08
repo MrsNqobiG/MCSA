@@ -412,3 +412,13 @@
 - ADDRESS_HEADER depends on a host that isn't chosen. DEPLOY.md and the fly.toml record point to Fly, while the staging plan mentions AWS.
 - CI uses the floating 'postgres:16' tag (ci.yml:50, 199; mutation.yml:49) and an unpinned node image in the Dockerfile, against the pinning rule enforced for Actions.
 - EMT-T4 targets INP of 100 ms or less on app screens, while interaction-latency.spec.ts hard-codes 200 ms. That is the separate INP-CRISIS target, so the T4 screen INP is unmeasured, not contradicted.
+
+## Added 8 Nov 2026 (found by review in L128; not in the inventory)
+
+| # | Size | Crisis | Phase | Ids | What | Why here |
+|---|---|---|---|---|---|---|
+| N1 | S | yes | 1 | L128-review | Fix the alert-outbox escalation test: it asserted `esc.length >= 0` (always true). Add a synthetic escalation-role account and assert exactly one escalation, none before the window | A Tier-1 test that cannot fail. Next loop (L129). |
+| N2 | M | yes | 1 | OD-24Oct (decisions file line 279) | "I'm not safe" without Crisis-features consent: ask in the moment ("Send this to an on-call counsellor?" Yes/No); the numbers always first; a Yes raises the ticket for that request only and records a single-use consent; copy and the consent reading CLINICIAN-UNSIGNED and lawyer-unconfirmed | An operator decision of 24 Oct that the code never got. Crisis path: alone, test first, independent review. |
+| N3 | S |  | 1 / 4 | L128-review | Offline cold open honours the address: when the worker serves the cached app page for `/?screen=X`, the app opens on X (read from the URL on the client), and the cold-open test asserts the requested screen, not just any screen | Today an address not opened with signal starts on Landing, and the test could not tell. |
+| N4 | S | yes | 1 | L128-review | The ≤3-tap crisis-path test covers every native page (/directory, /recover, /review, /moderate, /verify, /mfa, /mfa/enrol), not only /signin and /expert | The claim "every screen" needs every page. |
+| N5 | S |  | 1 | L128-review | Honest copy: drop "correct" from the privacy notice's "Your rights" line until s24 correction exists (with the 12-month and hosting lines, item A2-P1-12) | A false line on the A2 notice. |

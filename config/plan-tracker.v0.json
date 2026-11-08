@@ -99,14 +99,33 @@
     },
     {
       "id": "A2-P1-04",
-      "what": "Tier-1 alert outbox (push → SMS → escalation; senders are §12.3 asks); NEVER_SHED /expert + GET /api/me; gameday \"database stalls\"",
+      "what": "Tier-1 alert outbox (push → SMS → escalation; senders are §12.3 asks)",
       "source": "AMENDMENT_02 §5 Phase 1",
       "phase": "Phase 1",
       "status": "in-progress",
       "evidence": [
-        "tests/tier1/alert-outbox.test.ts"
+        "tests/tier1/alert-outbox.test.ts",
+        "src/lib/server/alert-outbox.ts"
       ],
-      "note": "L101: outbox built (fake sender; real senders = §12.3). Still to do: NEVER_SHED /expert + GET /api/me; gameday database stalls"
+      "note": "L101, L103, L108: outbox built with a fake sender (real push and SMS are §12.3 asks). L128 check: the escalation test asserts esc.length >= 0 (always true), so escalation is NOT proven; the escalation role is a placeholder (config/alerting.v0.json OPEN), timings are proposals"
+    },
+    {
+      "id": "A2-P1-04b",
+      "what": "NEVER_SHED: the /expert prefix and GET /api/me (method-aware; /api/me/export still sheds)",
+      "source": "AMENDMENT_02 §5 Phase 1",
+      "phase": "Phase 1",
+      "status": "todo",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "A2-P1-04c",
+      "what": "Game day \"database stalls\" (a socket that accepts and never answers; one that resets)",
+      "source": "AMENDMENT_02 §5 Phase 1",
+      "phase": "Phase 1",
+      "status": "todo",
+      "evidence": [],
+      "note": ""
     },
     {
       "id": "A2-P1-05",
@@ -176,9 +195,11 @@
       "what": "Honest copy (MP #12–#15, \"Supervised weekly\", softened consent line)",
       "source": "AMENDMENT_02 §5 Phase 1",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "in-progress",
+      "evidence": [
+        "tests/e2e/honest-copy.spec.ts"
+      ],
+      "note": "L122: eight lines removed; \"Numbers checked 4 September 2026\", \"Gone in 30 days\", the 12-month and hosting lines remain (HONESTY_REPORT §0)"
     },
     {
       "id": "A2-P1-13",
@@ -196,9 +217,11 @@
       "phase": "Phase 1",
       "status": "in-progress",
       "evidence": [
-        "tests/e2e/offline-queue.spec.ts"
+        "tests/tier1/claim-repeat.test.ts",
+        "tests/e2e/claim-repeat.spec.ts",
+        "tests/unit/queued-by.test.ts"
       ],
-      "note": "L94: queued writes bound to the account (phone + server). Still to do: offline logout finishes on signal (PM B4); staff claim double-submit (E-133)"
+      "note": "L94 account-bound queue items; L127 staff claim double-submit guard; offline log-out (PM-B4) remains"
     },
     {
       "id": "A2-P1-15",
@@ -232,6 +255,165 @@
       "what": "Rule: PHQ-9 item 9 > 0 goes straight to a human, whenever the PHQ-9 is built",
       "source": "AMENDMENT_02 §5 Phase 1",
       "phase": "Phase 1",
+      "status": "todo",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "A2-P4-U3",
+      "what": "Offline demo U3: write-endpoint inventory (queue / needs signal / staff online-only)",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "todo",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "A2-P4-U4",
+      "what": "Offline demo U4: posts queued offline (after F-009)",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "todo",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "A2-P4-U5",
+      "what": "Offline demo U5: other writes queued offline",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "todo",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "A2-P4-U7",
+      "what": "Offline demo U7: last-seen data kept encrypted on the phone",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "todo",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "A2-P4-U9",
+      "what": "Offline demo U9: manifest and a neutral install icon",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "done",
+      "evidence": [
+        "tests/unit/icons.test.ts",
+        "static/manifest.webmanifest"
+      ],
+      "note": "L118"
+    },
+    {
+      "id": "A2-P4-U10",
+      "what": "Offline demo U10: five-browser offline sweep",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "todo",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "A2-P4-U11",
+      "what": "Offline demo U11: USB rehearsal (runbook; the rehearsal and the backup video are for the operator)",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "in-progress",
+      "evidence": [
+        "docs/runbooks/demo-usb-rehearsal.md"
+      ],
+      "note": "L123 runbook, L125 preflight; not yet rehearsed on the operator's phone; the backup video is the operator's"
+    },
+    {
+      "id": "A2-P4-HOME",
+      "what": "Signed-in men land on Home, not the landing page (L88)",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "done",
+      "evidence": [
+        "tests/e2e/onboarding.spec.ts"
+      ],
+      "note": "L117"
+    },
+    {
+      "id": "A2-P4-MERGE",
+      "what": "Merge the plan into Showcase Readiness v2",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "todo",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "A2-P4-PATHS",
+      "what": "One perfect path per role (about 5 screens each) plus the help path and failure handling, defined first (A1-14, E-011)",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "in-progress",
+      "evidence": [
+        "docs/submission/DEMO_PATHS.md",
+        "tests/e2e/demo-rehearsal.spec.ts"
+      ],
+      "note": "L116 defined the paths. L128 check: expert, moderator and reporter paths are 1–4 screens, not about 5; some steps run through the API or deep links (room post, sign-ups, ?why=); failure handling 5.2 is not rehearsed"
+    },
+    {
+      "id": "A2-P4-SCRIPT",
+      "what": "Cut the demo script to about 6 minutes (G1-46)",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "done",
+      "evidence": [
+        "docs/submission/DEMO_SCRIPT.md"
+      ],
+      "note": "L123: 5 min 45 s running order and a 3-minute version"
+    },
+    {
+      "id": "A2-P4-FALSE",
+      "what": "Honesty report of the false lines on screen (G1-50, G1-54), and the lines removed",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "done",
+      "evidence": [
+        "docs/submission/HONESTY_REPORT.md",
+        "tests/e2e/honest-copy.spec.ts"
+      ],
+      "note": "L122 (removed), L123 (HONESTY_REPORT §0 table of what is still on screen)"
+    },
+    {
+      "id": "A2-P4-AI",
+      "what": "AI showcase, the 17 Oct set: matcher, crisis-path proof and property tests, signal-aware delivery, staffing maths, off-path models (no LLM)",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "todo",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "A2-P4-SEC",
+      "what": "Security units S1–S6, if approved (Amendment 01 §4b)",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "todo",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "A2-P4-RCON",
+      "what": "Non-AI research console on synthetic aggregate data (G1-57; 31 Oct)",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
+      "status": "todo",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "A2-P4-RTOPIC",
+      "what": "Off-app research-topic demo on synthetic aggregates (31 Oct)",
+      "source": "AMENDMENT_02 §5 Phase 4",
+      "phase": "Phase 4",
       "status": "todo",
       "evidence": [],
       "note": ""
@@ -745,9 +927,12 @@
       "what": "Judge line \"designed to … per-record keys …\" only once items 1–4 are built; until then \"designed to\"",
       "source": "MCSA_APS_Security_Lessons_v1.md (APS \"How to say this\")",
       "phase": "Phase 4",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "done",
+      "evidence": [
+        "docs/submission/DEMO_SCRIPT.md",
+        "tests/e2e/demo-rehearsal.spec.ts"
+      ],
+      "note": "L123: \"Do not claim\" per-record keys; FALSE_LINES regex"
     },
     {
       "id": "S-109",
@@ -772,9 +957,11 @@
       "what": "First check and record whether CDP throttling applies to service-worker requests",
       "source": "CLAUDE_CODE_BRIEF_slow_network_tests.md (Slow §4)",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "done",
+      "evidence": [
+        "tests/e2e/slow-network.spec.ts"
+      ],
+      "note": "L71: measured — CDP throttling does NOT reach service-worker requests (3,010 ms direct vs 33 ms worker-served)"
     },
     {
       "id": "S-121",
@@ -2070,9 +2257,13 @@
       "what": "Honest accuracy framing: rule of three (zero misses in n → miss rate < 3/n); target \"no man left without help because a machine missed him\"",
       "source": "MCSA_Repo_Security_Scan_v1.md (Scan1 §5.1)",
       "phase": "Phase 4",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "done",
+      "evidence": [
+        "docs/submission/DEMO_SCRIPT.md",
+        "docs/submission/HONESTY_REPORT.md",
+        "docs/submission/TECHNICAL_SUMMARY.md"
+      ],
+      "note": "L123 rule of three; L128: the target \"no man left without help because a machine missed him\" with the measured red-team counts (44 of 91; 0 of the misspelt, SMS and indirect lines) in HONESTY_REPORT §0 and the technical summary"
     },
     {
       "id": "S-539",
@@ -2403,9 +2594,12 @@
       "what": "V3 test accounts shown VERIFIED",
       "source": "SR",
       "phase": "Phase 3",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "in-progress",
+      "evidence": [
+        "tools/demo-preflight.mjs",
+        "tests/unit/demo-preflight.test.ts"
+      ],
+      "note": "L125: test experts on A22 — the preflight refuses such a DB (a manual runbook step). Remaining from Showcase V3: every expert on A22 shows the same face; one badge spills out of its card"
     },
     {
       "id": "E-124",
@@ -2433,9 +2627,12 @@
       "what": "F15 staff double-submit",
       "source": "SR",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "done",
+      "evidence": [
+        "tests/tier1/claim-repeat.test.ts",
+        "tests/e2e/claim-repeat.spec.ts"
+      ],
+      "note": "L127"
     },
     {
       "id": "E-145",
@@ -2487,9 +2684,12 @@
       "what": "U12 demo script + claim reconciliation",
       "source": "ODP",
       "phase": "Phase 4",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "in-progress",
+      "evidence": [
+        "docs/submission/DEMO_SCRIPT.md",
+        "tests/unit/presenter-docs.test.ts"
+      ],
+      "note": "L119, L123; L128 removed a stale on-screen line from §3 and the false \"unchanged and still true\" header, with a guard. Remaining: check outside documents (deck, invention disclosure, applications) against what is built"
     },
     {
       "id": "E-164",

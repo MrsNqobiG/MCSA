@@ -2684,3 +2684,48 @@ Not fixed (nit): with several tickets, the error line is not placed beside the t
 **LIMIT:** the browser check of the waiting state blocks the submission in the page, so it proves the client handler, not a real slow network. The server behaviour is proven by the Tier-1 tests against the real database.
 
 GUARD: `tests/tier1/claim-repeat.test.ts`, `tests/e2e/claim-repeat.spec.ts` (mutation-tested).
+
+## L128 · Tracker brought up to date and checked; the deck outline and technical summary drafted and claim-checked in three rounds; a guard so the script never quotes a removed line — 8 Nov 2026
+
+**WHY:** worklist #12 (tracker hygiene) and #13 (G-010, Claude's part: deck outline and technical summary). The tracker had stale rows. The submission needs a deck outline and a technical summary whose every claim is true.
+
+**WHAT:**
+- `tools/gen-plan-tracker.mjs`:
+  - 16 Phase 4 rows (`A2-P4-*`) for Amendment 02 §5 Phase 4 items with no Annex B id;
+  - `A2-P1-04` split into the outbox, `-04b` NEVER_SHED and `-04c` the database-stall game day.
+  - `config/plan-tracker.v0.json` statuses updated for L71–L127; `docs/plan/v2-tracker.md` regenerated.
+- **The statuses were then checked:** 14 rows, one skeptic agent each, read-only, told to refute. 8 held. 6 were only partly met and are now in progress, each with what remains:
+  - A2-P1-04;
+  - E-119: two other Showcase V3 faults remain (the same face for every expert; a badge spilling out of its card);
+  - E-162;
+  - A2-P4-PATHS: the expert, moderator and reporter paths are 1–4 screens; some steps run through the API;
+  - S-538, which was then completed: see below;
+  - A2-P1-12 and A2-P1-14 held as in progress.
+- **Found by that check and fixed here:**
+  - `DEMO_SCRIPT.md` §3 told the presenter to say "Sharp. See you tomorrow.", a line L122 removed from the app. The header said "Sections 2–6 are unchanged and still true" (false after L122) and "every path is rehearsed end to end" (it is not: sections 4, 5 and 5d are not). Both corrected.
+  - **GUARD:** the removed lines now live in one list, `tests/e2e/false-lines.ts`. It is shared by `demo-rehearsal.spec.ts` (screens) and the new `tests/unit/presenter-docs.test.ts`, which fails if the script, demo paths, deck outline, technical summary or runbook quotes any of them. `HONESTY_REPORT.md` is excluded, because it quotes them as removed. The test was RED on the script, then green.
+  - S-538: the target "no man is left without help because a machine missed him" now stands in `HONESTY_REPORT.md` §0 and the technical summary, with the measured red-team counts: 44 of 91 expected positives caught, none of the 9 misspelt, 16 SMS-style or 17 indirect lines (`docs/demo/redteam-presort.md`).
+- `docs/submission/DECK_OUTLINE.md` and `docs/submission/TECHNICAL_SUMMARY.md` are new DRAFTS, for the operator to approve. Each was claim-checked against the repo in three rounds by separate Claude Code agents (not a human or external review):
+  - round 1, 8 agents: dozens of overstatements;
+  - round 2, 3 agents;
+  - round 3, 4 agents: 2 material points and minor wording, all fixed.
+
+  The loop was stopped at round 3 because it had nearly converged (2 material findings, then fixes). A fourth round was not run.
+
+**SUBSTANTIVE FINDINGS FROM THE CLAIM CHECK (not only wording), recorded as new worklist items N1–N5 and in HONESTY_REPORT §0:**
+- **N1 (crisis, Tier-1 test that cannot fail):** the alert-outbox escalation test asserts `esc.length >= 0`. Next loop.
+- **N2 (crisis, decided but never built):** on 24 Oct the operator decided that "I'm not safe" without Crisis-features consent should ask in the moment ("Send this to an on-call counsellor?"), with the clinician and lawyer to confirm (decisions file line 279). The code shows the numbers only and tells no one.
+- **N3:** the offline cold-open test checks only that *some* app screen opens. An address he never opened with signal starts on Landing, and both "one tap from Home offline" tests actually start on Landing.
+- **N4:** the ≤3-tap test covers the 37 design screens plus `/signin` and `/expert` only.
+- **N5:** the privacy notice's "Read, correct, download or delete your data" is partly untrue (correcting his data is not built).
+- Also corrected in the documents, from the check:
+  - "one tap from any screen" (it is at most three; one from Landing and Home);
+  - an alert goes only for a signed-in man with Crisis features on;
+  - "designed to carry separate keys" (wrong: the stored format records no key id);
+  - the roster figures (243.7 → 221.0 s objective; 47 vs 27 bare hours; worse for English speakers);
+  - "6 of 6" dated 21 Sep, not re-run;
+  - the 20-of-20 mutation run dated 30 Sep, not re-run since the November crisis changes.
+
+**CHECKED:** `plan-tracker` PASS (378 rows: done 15, in progress 9). Unit tests 65/65. Type ratchet PASS (svelte-check errors 289 → 288, baseline locked lower). The rehearsal's switch to the shared list is a pure refactor (same patterns, the `Sharp.` dot now escaped); its browser run is in L129's regression.
+
+GUARD: `tests/unit/presenter-docs.test.ts` (with `tests/e2e/false-lines.ts`); `scripts/audit/plan-tracker.mjs`.

@@ -1,6 +1,6 @@
 # MCSA — demo script (about 6 minutes)
 
-> **v2, 8 Nov 2026, for the 10 Nov demo.** The order follows `DEMO_PATHS.md` (one path per role, plus help and failure handling), and every path is rehearsed end to end on synthetic data by `tests/e2e/demo-rehearsal.spec.ts`. What changed since v1: section 1b (a signed-in man's "I'm not safe" now reaches the on-call team, and the expert claims it), section 1c (no signal at all), and the claims table at the end — every number said aloud is listed with where it was measured. Sections 2–6 are unchanged and still true.
+> **v2, 8 Nov 2026, for the 10 Nov demo.** The order follows `DEMO_PATHS.md` (one path per role, plus help and failure handling). `tests/e2e/demo-rehearsal.spec.ts` rehearses, on synthetic data: the help path; one story across the roles (the member joins, posts, checks in and says he is not safe; another man reports the post; the expert claims the ticket; the moderator removes the post); and a cold open with no signal. Section 3 (download, withdraw consent) is covered by `tests/e2e/privacy-checkin.spec.ts`. Sections 4, 5 and 5d are not rehearsed end to end — show them only if asked. What changed since v1: section 1b (a signed-in man's "I'm not safe" now reaches the on-call team, and the expert claims it), section 1c (no signal at all), and the claims table at the end — every number said aloud is listed with where it was measured. Sections 2–6 are as in v1 except where L122 changed the words on screen (section 3, the check-in line).
 
 ## Running order — about 6 minutes (v2.1, 8 Nov)
 
@@ -69,7 +69,7 @@ Have a second browser profile (or a private window) ready: it plays "another man
 
 ## 3 · A check-in, and taking consent back — 60 seconds
 
-1. Home → the *Howzit today* card → tap a mood. It closes; the card now says *Sharp. See you tomorrow.*
+1. Home → the *Howzit today* card → tap a mood. It closes; the card now says *Checked in. See you tomorrow.* (the same words whatever mood he picked: since L122 the card never comments on his mood)
 2. **You** tab → Settings → **Privacy & data**. The four switches are his real choices, from the server.
 3. **Download your data** — a file arrives: his handle, his posts, every consent with the exact words he agreed to, his check-in, and the log of who has touched his data.
 4. Say (don't demo live unless you have the API tool open): *"If he withdraws the health consent, the very next check-in is refused by the server. A test proves that on every build."*
@@ -113,16 +113,16 @@ The help card is independent of everything else — go back to section 1. Accoun
 
 ## Do not claim
 
-- That records are protected by per-record keys. Say "designed to …" if it comes up: today every clinical field shares one server key (CLAUDE.md §2; per-record keys are later work).
+- That records are protected by per-record keys. Say "designed to …" if it comes up: today every clinical field shares one server key (`src/lib/server/crypto.ts`, one `CLINICAL_FIELD_KEY`; per-record keys are later work).
 - Any accuracy figure from a small sample as a rate. With n tests and no failures, the honest statement is "no failures in n" (and, at best, "fewer than about 3 in n" by the rule of three) — never a percentage.
 
-- That an expert's phone is alerted. The alert outbox runs, and the expert view shows the ticket, but delivery is a test sender until a real push/SMS provider is approved (CLAUDE.md §12.3).
+- That an expert's phone is alerted. The alert outbox runs, and the expert view shows the ticket, but delivery goes through a test sender in the tests (`ALERT_SENDER=fake`); with no sender set, alerts wait as pending and are counted. No phone is alerted until a real push/SMS provider is approved (CLAUDE.md §12.3).
 - That any timing in `test-results/demo-rehearsal.json` is how long the demo takes: those are a machine's timings.
 
 - That it is deployed, load-tested, penetration-tested or legally reviewed.
 - That the word lists or triage thresholds are clinically approved.
 - That reporting has been used by anyone real, or that a real moderator exists (one seeded demo account); the design's moderator screens are still demo.
-- That the directory has records a person has dialled, or that the map, search, saved, mentorship (A25), the session thread (E5) or the design's moderator screens D1–D3 are functional — those are the design, faithfully rendered, on demo data. Experts, sessions, notifications, learn progress, the rally and DMs are real since 23 Sep but have run only under CI, never with a real man or a real professional.
+- That the directory has records a person has dialled, or that the map, search, saved, mentorship (A25), the session thread (E5) or the design's moderator screens D1–D3 are functional — those are the design, faithfully rendered, on demo data. Experts, sessions, notifications, learn progress, the rally and DMs are real since 23 Sep but have run only under automated tests (CI until 2 Oct, local Chromium since 7 Nov), never with a real man or a real professional.
 - That AI is on the crisis path, reads distress, or decides anything. It does none of these, by design: the crisis path, triage and the distress queue are AI-free (CLAUDE.md §2, enforced by the `ai-boundary` audit). The monitoring, roster and extraction blocks are rules, control charts, a heuristic search and a parser.
 - That the moderator assistant (L75) works on real posts or has a measured accuracy. It is off by default, runs on synthetic demo posts only until the legal sign-off, and its accuracy run waits for the operator. If shown, show it as "AI suggests, the moderator decides".
 - That the directory has content, that any accuracy figure exists for extraction, or that the roster figures say anything about a real service.
@@ -135,9 +135,9 @@ The help card is independent of everything else — go back to section 1. Accoun
 | "This page is 5.6 KB" | `static/help-card.html` (byte count; pinned by `tests/unit/crisis-card-pin.test.ts`) | 5,732 bytes |
 | "no JavaScript at all" | the same file; `demo-rehearsal.spec.ts` checks `/help` for `<script` | 0 scripts |
 | "seven numbers" | rows on the card (`crisis-lines.json` 6 + the approved GBV row) | 7 |
-| "None of these numbers has been dialled by a person yet" | CLAUDE.md §12.4; no verification recorded | true |
+| "None of these numbers has been dialled by a person yet" | CLAUDE.md §12.4; no dial recorded (the 18 Sep operator check was a label check, not a dial) | true |
 | "Sent to the on-call team" appears only after the server confirms | `tests/e2e/crisis-retry.spec.ts` (L93) | tested |
 | "first to claim wins"; "the claim lapses and goes back" | `tests/tier1/crisis-spine.test.ts`, `claim-lease.test.ts`, `alert-outbox.test.ts` (L108) | tested |
-| "the whole app opens with no signal" | `tests/e2e/offline-cold-open.spec.ts` (L88), `demo-rehearsal.spec.ts` | 29 of 29 member screens |
-| "6 of 6 injected faults were caught" | `docs/demo/monitoring-report.md` | 6 of 6 (a count, not a rate) |
+| "the app opens with no signal" (after one visit with signal; an address not opened with signal starts on Landing; signing in and staff pages wait for signal) | `tests/e2e/offline-cold-open.spec.ts` (L88), `demo-rehearsal.spec.ts` | the app opens at 29 of 29 member-screen addresses (3 tested to reopen on the same screen), Chromium only |
+| "6 of 6 injected faults were caught" | `docs/demo/monitoring-report.md` | 6 of 6 in the 21 Sep run (synthetic traffic; a count, not a rate); not re-run on the current detector code |
 | "about 23 seconds faster" (roster) | `docs/demo/roster-optimisation.md` | 22.7 s lower (computed objective); 23.4 s lower simulated mean (263.9 → 240.5 s), synthetic arrivals and experts only |

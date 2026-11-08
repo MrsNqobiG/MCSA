@@ -29,7 +29,9 @@ const PHASE1 = [
   ['A2-P1-03d', 'Step-up 4: shared rate limits and flood protection (never refuse a crisis ticket)'],
   ['A2-P1-03e', 'Step-up 5: run-once jobs (advisory xact locks)'],
   ['A2-P1-03f', 'Step-up 6: booking times'],
-  ['A2-P1-04', 'Tier-1 alert outbox (push → SMS → escalation; senders are §12.3 asks); NEVER_SHED /expert + GET /api/me; gameday "database stalls"'],
+  ['A2-P1-04', 'Tier-1 alert outbox (push → SMS → escalation; senders are §12.3 asks)'],
+  ['A2-P1-04b', 'NEVER_SHED: the /expert prefix and GET /api/me (method-aware; /api/me/export still sheds)'],
+  ['A2-P1-04c', 'Game day "database stalls" (a socket that accepts and never answers; one that resets)'],
   ['A2-P1-05', 'Help card right after the heaviest-face tap (C31)'],
   ['A2-P1-06', 'DG2: one tab sends at a time (S-184)'],
   ['A2-P1-07', 'WP-1 pseudonymisation of audit actors (before item 8)'],
@@ -46,6 +48,26 @@ const PHASE1 = [
   ['A2-P1-18', 'Rule: PHQ-9 item 9 > 0 goes straight to a human, whenever the PHQ-9 is built'],
 ];
 
+/** Amendment 02 §5 Phase 4 items that have no Annex B row of their own (rows with an Annex B id — E-162, E-064, S-207, S-097, S-538, G-0xx … — are tracked there). */
+const PHASE4 = [
+  ['A2-P4-U3', 'Offline demo U3: write-endpoint inventory (queue / needs signal / staff online-only)'],
+  ['A2-P4-U4', 'Offline demo U4: posts queued offline (after F-009)'],
+  ['A2-P4-U5', 'Offline demo U5: other writes queued offline'],
+  ['A2-P4-U7', 'Offline demo U7: last-seen data kept encrypted on the phone'],
+  ['A2-P4-U9', 'Offline demo U9: manifest and a neutral install icon'],
+  ['A2-P4-U10', 'Offline demo U10: five-browser offline sweep'],
+  ['A2-P4-U11', 'Offline demo U11: USB rehearsal (runbook; the rehearsal and the backup video are for the operator)'],
+  ['A2-P4-HOME', 'Signed-in men land on Home, not the landing page (L88)'],
+  ['A2-P4-MERGE', 'Merge the plan into Showcase Readiness v2'],
+  ['A2-P4-PATHS', 'One perfect path per role (about 5 screens each) plus the help path and failure handling, defined first (A1-14, E-011)'],
+  ['A2-P4-SCRIPT', 'Cut the demo script to about 6 minutes (G1-46)'],
+  ['A2-P4-FALSE', 'Honesty report of the false lines on screen (G1-50, G1-54), and the lines removed'],
+  ['A2-P4-AI', 'AI showcase, the 17 Oct set: matcher, crisis-path proof and property tests, signal-aware delivery, staffing maths, off-path models (no LLM)'],
+  ['A2-P4-SEC', 'Security units S1–S6, if approved (Amendment 01 §4b)'],
+  ['A2-P4-RCON', 'Non-AI research console on synthetic aggregate data (G1-57; 31 Oct)'],
+  ['A2-P4-RTOPIC', 'Off-app research-topic demo on synthetic aggregates (31 Oct)'],
+];
+
 const phaseOf = (placement) => {
   const p = placement.trim();
   if (/^Phase \d+$/.test(p)) return p;
@@ -57,6 +79,7 @@ const phaseOf = (placement) => {
 
 const rows = [];
 for (const [id, what] of PHASE1) rows.push({ id, what, source: 'AMENDMENT_02 §5 Phase 1', phase: 'Phase 1' });
+for (const [id, what] of PHASE4) rows.push({ id, what, source: 'AMENDMENT_02 §5 Phase 4', phase: 'Phase 4' });
 for (const line of fs.readFileSync(annexPath, 'utf8').split('\n')) {
   const m = line.match(/^\| ([SEG]-\d{3}) \| (.*) \| (.*) \| (.*) \|\s*$/);
   if (m) rows.push({ id: m[1], what: m[2].trim(), source: m[3].trim(), phase: phaseOf(m[4]) });

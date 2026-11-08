@@ -32,8 +32,13 @@ Sections 1–10 are the 22 September report, kept as written. Where they are now
 | "… 12 months after your last visit, then delete it" | A2 notice, "Your rights" section (`logic.js`) | **still on screen, still untrue**: nothing deletes at 12 months |
 | "… hosting is in South Africa; nothing leaves the country without your separate consent" | A2 notice, "Who sees it" section (`logic.js`) | **still on screen, still untrue**: nothing is hosted |
 | A member can open a DM with any verified expert | `src/lib/server/dm.ts` (`isExpert(other)` → allowed) | **contradicts the 19 Oct decision** ("no open DMs from men to pros") and the 31 Oct cap of 3 "Ask an expert" questions. Open work item |
+| "Read, correct, download or delete your data at any time from Settings" | privacy notice, "Your rights" (`logic.js`) | **still on screen, partly untrue**: correcting his data (s24) is not built |
+| "I'm not safe" with Crisis features off: numbers only, no person told | `src/lib/mockup-runtime/wire.js` | **decided, not built**: on 24 Oct the operator decided he is asked in the moment ("Send this to an on-call counsellor?"), clinician and lawyer to confirm |
+| "The whole app opens with no signal" | demo script and claims (until 8 Nov) | **overstated, corrected L128**: an address not opened with signal opens on Landing; the cold-open test checked only that some app screen opened |
 
-**Not claimed anywhere:** that records have per-record keys ("designed to …" only); any accuracy rate from a small sample (the rule of three: "no failures in n" at most).
+**Not claimed anywhere:** that records have per-record keys ("designed to …" only); any accuracy rate from a small sample (the rule of three: with no misses in n, say only that the miss rate is probably below about 3 in n).
+
+**Accuracy, said honestly:** the target is that **no man is left without help because a machine missed him**. The keyword pre-sort is therefore only ever a way to raise a post to a person, never the safety net itself. Measured on synthetic posts (`docs/demo/redteam-presort.md`, clinician-unreviewed), it caught **44 of 91** expected positives and **none** of the 9 misspelt, 16 SMS-style or 17 indirect lines. What stands behind it: the always-visible help button, the Report control on every post, and the human queues. A spelling-tolerant matcher is later work (worklist #50).
 
 ## 1. Read this first — what is weaker than it looks
 

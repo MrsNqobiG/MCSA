@@ -1,14 +1,14 @@
 # MCSA v2 tracker (generated — do not edit; edit config/plan-tracker.v0.json status/evidence/note)
 
-Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
+Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 
 | Phase | todo | in-progress | done | parked | never/rule |
 |---|---|---|---|---|---|
 | Phase 0 | 4 | 0 | 0 | 0 | 0 |
-| Phase 1 | 29 | 4 | 7 | 0 | 0 |
+| Phase 1 | 28 | 5 | 9 | 0 | 0 |
 | Phase 2 | 17 | 0 | 0 | 0 | 0 |
-| Phase 3 | 35 | 0 | 0 | 0 | 0 |
-| Phase 4 | 18 | 0 | 0 | 0 | 0 |
+| Phase 3 | 34 | 1 | 0 | 0 | 0 |
+| Phase 4 | 25 | 3 | 6 | 0 | 0 |
 | Phase 5 | 14 | 0 | 0 | 0 | 0 |
 | Phase 6 | 69 | 0 | 0 | 0 | 0 |
 | Phase 7 | 6 | 0 | 0 | 0 | 0 |
@@ -40,7 +40,9 @@ Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
 | A2-P1-03d | done | Step-up 4: shared rate limits and flood protection (never refuse a crisis ticket) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/shared-limits.test.ts`; `tests/e2e/no-limit-on-help.spec.ts`; L95 (flood threshold = proposal) |
 | A2-P1-03e | done | Step-up 5: run-once jobs (advisory xact locks) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/run-once.test.ts`; `src/lib/server/run-once.ts`; L96 |
 | A2-P1-03f | done | Step-up 6: booking times | AMENDMENT_02 §5 Phase 1 | `tests/tier1/booking-times.test.ts`; `db/migrations/0026_booking_times.sql`; L97 (leadMinutes = proposal; real dates on screen = Phase 5/6) |
-| A2-P1-04 | in-progress | Tier-1 alert outbox (push → SMS → escalation; senders are §12.3 asks); NEVER_SHED /expert + GET /api/me; gameday "database stalls" | AMENDMENT_02 §5 Phase 1 | `tests/tier1/alert-outbox.test.ts`; L101: outbox built (fake sender; real senders = §12.3). Still to do: NEVER_SHED /expert + GET /api/me; gameday database stalls |
+| A2-P1-04 | in-progress | Tier-1 alert outbox (push → SMS → escalation; senders are §12.3 asks) | AMENDMENT_02 §5 Phase 1 | `tests/tier1/alert-outbox.test.ts`; `src/lib/server/alert-outbox.ts`; L101, L103, L108: outbox built with a fake sender (real push and SMS are §12.3 asks). L128 check: the escalation test asserts esc.length >= 0 (always true), so escalation is NOT proven; the escalation role is a placeholder (config/alerting.v0.json OPEN), timings are proposals |
+| A2-P1-04b | todo | NEVER_SHED: the /expert prefix and GET /api/me (method-aware; /api/me/export still sheds) | AMENDMENT_02 §5 Phase 1 |  |
+| A2-P1-04c | todo | Game day "database stalls" (a socket that accepts and never answers; one that resets) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-05 | todo | Help card right after the heaviest-face tap (C31) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-06 | todo | DG2: one tab sends at a time (S-184) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-07 | todo | WP-1 pseudonymisation of audit actors (before item 8) | AMENDMENT_02 §5 Phase 1 |  |
@@ -48,14 +50,14 @@ Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
 | A2-P1-09 | todo | Distress queue narrowed to the 31 Oct ruling; first the held anger/harm-at-home route and "needs a care person" escalation | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-10 | todo | Worried-flag routing and ticket closing/outcomes | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-11 | todo | Ask-first notice and care thread; gameday "claimed, then silent" and "database restart" | AMENDMENT_02 §5 Phase 1 |  |
-| A2-P1-12 | todo | Honest copy (MP #12–#15, "Supervised weekly", softened consent line) | AMENDMENT_02 §5 Phase 1 |  |
+| A2-P1-12 | in-progress | Honest copy (MP #12–#15, "Supervised weekly", softened consent line) | AMENDMENT_02 §5 Phase 1 | `tests/e2e/honest-copy.spec.ts`; L122: eight lines removed; "Numbers checked 4 September 2026", "Gone in 30 days", the 12-month and hosting lines remain (HONESTY_REPORT §0) |
 | A2-P1-13 | todo | WhatsApp tick model for send status (no "Seen by a counsellor") | AMENDMENT_02 §5 Phase 1 |  |
-| A2-P1-14 | in-progress | Queued writes bound to the account; offline logout finishes on signal; staff claim double-submit guard | AMENDMENT_02 §5 Phase 1 | `tests/e2e/offline-queue.spec.ts`; L94: queued writes bound to the account (phone + server). Still to do: offline logout finishes on signal (PM B4); staff claim double-submit (E-133) |
+| A2-P1-14 | in-progress | Queued writes bound to the account; offline logout finishes on signal; staff claim double-submit guard | AMENDMENT_02 §5 Phase 1 | `tests/tier1/claim-repeat.test.ts`; `tests/e2e/claim-repeat.spec.ts`; `tests/unit/queued-by.test.ts`; L94 account-bound queue items; L127 staff claim double-submit guard; offline log-out (PM-B4) remains |
 | A2-P1-15 | todo | Lock-screen notification matrix: nothing reveals a pending crisis | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-16 | todo | Help outside the app: hand-off/GBV routing checks; wrong-number procedure; "This number didn't work"; no-app fallback (proposal) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-17 | todo | STPA rows (UCA-21) and the misspelling-proof matcher (English first) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-18 | todo | Rule: PHQ-9 item 9 > 0 goes straight to a human, whenever the PHQ-9 is built | AMENDMENT_02 §5 Phase 1 |  |
-| S-115 | todo | First check and record whether CDP throttling applies to service-worker requests | CLAUDE_CODE_BRIEF_slow_network_tests.md (Slow §4) |  |
+| S-115 | done | First check and record whether CDP throttling applies to service-worker requests | CLAUDE_CODE_BRIEF_slow_network_tests.md (Slow §4) | `tests/e2e/slow-network.spec.ts`; L71: measured — CDP throttling does NOT reach service-worker requests (3,010 ms direct vs 33 ms worker-served) |
 | S-121 | todo | Every distress review ends in a recorded next step: five outcomes replace "Mark reviewed" (professional, invite, refer, wait, no action); no default; "No action" not first | CLAUDE_CODE_BRIEF_F-008_distress_outcomes.md (F-008 §3b) |  |
 | S-129 | todo | Audit `review.outcome_recorded` carries `{ itemId }` only; invite/refer text has no lexicon word, flag/review/distress or post text; man never told he was flagged | CLAUDE_CODE_BRIEF_F-008_distress_outcomes.md (F-008 §2.4–2.5, tests 6, 11) |  |
 | S-130 | todo | `/review` must never hide/remove/warn/report a post; `two-queues.mjs` stricter: `/review` must not import `dm.ts` or call `openThread` | CLAUDE_CODE_BRIEF_F-008_distress_outcomes.md (F-008 §2.2, §4 Audits) |  |
@@ -70,7 +72,7 @@ Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
 | S-578 | todo | Safari 7-day script-storage eviction: help must also exist as a phone-number fallback that needs no app (e.g. a saved contact) | MCSA_SOTA_Benchmark_Register_v1.md (SOTA §10 Risk 2) |  |
 | S-602 | todo | U8 notification matrix incl. lock-screen exposure | MCSA_Ecosystem_Audit_Plan_v1.md (Eco U8) |  |
 | E-124 | done | F3 account-bound queue items | SR | `tests/e2e/offline-queue.spec.ts`; `tests/unit/queued-by.test.ts`; L94 |
-| E-133 | todo | F15 staff double-submit | SR |  |
+| E-133 | done | F15 staff double-submit | SR | `tests/tier1/claim-repeat.test.ts`; `tests/e2e/claim-repeat.spec.ts`; L127 |
 | E-295 | todo | "Number didn't work" button; daily check | FW |  |
 
 ## Phase 2
@@ -130,7 +132,7 @@ Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
 | S-587 | todo | U0 add-on: production-mode start (`CLINICAL_RULES_MODE=enforce`) to capture exactly what refuses, and runs under both `AGE_POLICY` values | MCSA_Ecosystem_Audit_Plan_v1.md (Eco U0) |  |
 | S-588 | todo | Part I system audits: U1 ontology (6 schemas, all migrations), U2 state machines, U3 action register, U4 role × action permissions incl. live DB grants vs docs, U6 screen inventory build vs prototype, U13 per-role walkthrough in demo and production-like modes, U7 traceability decision → node → screen → route → test | MCSA_Ecosystem_Audit_Plan_v1.md (Eco Part I) |  |
 | S-605 | todo | U18 infrastructure: image build and scan (needs Docker host), non-root, health checks, backups and restore, backup host, data in-country | MCSA_Ecosystem_Audit_Plan_v1.md (Eco U18) |  |
-| E-119 | todo | V3 test accounts shown VERIFIED | SR |  |
+| E-119 | in-progress | V3 test accounts shown VERIFIED | SR | `tools/demo-preflight.mjs`; `tests/unit/demo-preflight.test.ts`; L125: test experts on A22 — the preflight refuses such a DB (a manual runbook step). Remaining from Showcase V3: every expert on A22 shows the same face; one badge spills out of its card |
 | E-149 | todo | Code minor F17–F29 | SR |  |
 | E-164 | todo | U1b re-check offline tests | ODP |  |
 | E-392 | todo | Verdict 5 | VER |  |
@@ -139,13 +141,29 @@ Rows: 360 (Amendment 02 Phase 1 items: 23; Annex B rows: 337).
 
 | ID | Status | What | Source | Evidence / note |
 |---|---|---|---|---|
-| S-097 | todo | Judge line "designed to … per-record keys …" only once items 1–4 are built; until then "designed to" | MCSA_APS_Security_Lessons_v1.md (APS "How to say this") |  |
+| A2-P4-U3 | todo | Offline demo U3: write-endpoint inventory (queue / needs signal / staff online-only) | AMENDMENT_02 §5 Phase 4 |  |
+| A2-P4-U4 | todo | Offline demo U4: posts queued offline (after F-009) | AMENDMENT_02 §5 Phase 4 |  |
+| A2-P4-U5 | todo | Offline demo U5: other writes queued offline | AMENDMENT_02 §5 Phase 4 |  |
+| A2-P4-U7 | todo | Offline demo U7: last-seen data kept encrypted on the phone | AMENDMENT_02 §5 Phase 4 |  |
+| A2-P4-U9 | done | Offline demo U9: manifest and a neutral install icon | AMENDMENT_02 §5 Phase 4 | `tests/unit/icons.test.ts`; `static/manifest.webmanifest`; L118 |
+| A2-P4-U10 | todo | Offline demo U10: five-browser offline sweep | AMENDMENT_02 §5 Phase 4 |  |
+| A2-P4-U11 | in-progress | Offline demo U11: USB rehearsal (runbook; the rehearsal and the backup video are for the operator) | AMENDMENT_02 §5 Phase 4 | `docs/runbooks/demo-usb-rehearsal.md`; L123 runbook, L125 preflight; not yet rehearsed on the operator's phone; the backup video is the operator's |
+| A2-P4-HOME | done | Signed-in men land on Home, not the landing page (L88) | AMENDMENT_02 §5 Phase 4 | `tests/e2e/onboarding.spec.ts`; L117 |
+| A2-P4-MERGE | todo | Merge the plan into Showcase Readiness v2 | AMENDMENT_02 §5 Phase 4 |  |
+| A2-P4-PATHS | in-progress | One perfect path per role (about 5 screens each) plus the help path and failure handling, defined first (A1-14, E-011) | AMENDMENT_02 §5 Phase 4 | `docs/submission/DEMO_PATHS.md`; `tests/e2e/demo-rehearsal.spec.ts`; L116 defined the paths. L128 check: expert, moderator and reporter paths are 1–4 screens, not about 5; some steps run through the API or deep links (room post, sign-ups, ?why=); failure handling 5.2 is not rehearsed |
+| A2-P4-SCRIPT | done | Cut the demo script to about 6 minutes (G1-46) | AMENDMENT_02 §5 Phase 4 | `docs/submission/DEMO_SCRIPT.md`; L123: 5 min 45 s running order and a 3-minute version |
+| A2-P4-FALSE | done | Honesty report of the false lines on screen (G1-50, G1-54), and the lines removed | AMENDMENT_02 §5 Phase 4 | `docs/submission/HONESTY_REPORT.md`; `tests/e2e/honest-copy.spec.ts`; L122 (removed), L123 (HONESTY_REPORT §0 table of what is still on screen) |
+| A2-P4-AI | todo | AI showcase, the 17 Oct set: matcher, crisis-path proof and property tests, signal-aware delivery, staffing maths, off-path models (no LLM) | AMENDMENT_02 §5 Phase 4 |  |
+| A2-P4-SEC | todo | Security units S1–S6, if approved (Amendment 01 §4b) | AMENDMENT_02 §5 Phase 4 |  |
+| A2-P4-RCON | todo | Non-AI research console on synthetic aggregate data (G1-57; 31 Oct) | AMENDMENT_02 §5 Phase 4 |  |
+| A2-P4-RTOPIC | todo | Off-app research-topic demo on synthetic aggregates (31 Oct) | AMENDMENT_02 §5 Phase 4 |  |
+| S-097 | done | Judge line "designed to … per-record keys …" only once items 1–4 are built; until then "designed to" | MCSA_APS_Security_Lessons_v1.md (APS "How to say this") | `docs/submission/DEMO_SCRIPT.md`; `tests/e2e/demo-rehearsal.spec.ts`; L123: "Do not claim" per-record keys; FALSE_LINES regex |
 | S-207 | todo | Competition shows USSD as a labelled design (screens as text), not working USSD | MCSA_USSD_Layer_Spec_v1.md (USSD Risks) |  |
 | S-225 | todo | O9 synthetic data generation with disclosure check before release | MCSA_AI_Placement_and_Net_v1.md (Placement O9) |  |
-| S-538 | todo | Honest accuracy framing: rule of three (zero misses in n → miss rate < 3/n); target "no man left without help because a machine missed him" | MCSA_Repo_Security_Scan_v1.md (Scan1 §5.1) |  |
+| S-538 | done | Honest accuracy framing: rule of three (zero misses in n → miss rate < 3/n); target "no man left without help because a machine missed him" | MCSA_Repo_Security_Scan_v1.md (Scan1 §5.1) | `docs/submission/DEMO_SCRIPT.md`; `docs/submission/HONESTY_REPORT.md`; `docs/submission/TECHNICAL_SUMMARY.md`; L123 rule of three; L128: the target "no man left without help because a machine missed him" with the measured red-team counts (44 of 91; 0 of the misspelt, SMS and indirect lines) in HONESTY_REPORT §0 and the technical summary |
 | E-064 | todo | Data per session shown; demo bytes counter | EE M6; HS H11 |  |
 | E-145 | todo | Resilience panel | SR §4 |  |
-| E-162 | todo | U12 demo script + claim reconciliation | ODP |  |
+| E-162 | in-progress | U12 demo script + claim reconciliation | ODP | `docs/submission/DEMO_SCRIPT.md`; `tests/unit/presenter-docs.test.ts`; L119, L123; L128 removed a stale on-screen line from §3 and the false "unchanged and still true" header, with a guard. Remaining: check outside documents (deck, invention disclosure, applications) against what is built |
 | E-322 | todo | Coping demo path | CT §4 |  |
 | E-336 | todo | Partner demo | CP |  |
 | G-004 | todo | Is there a scoring rubric or weighting? (T&Cs: none; "including but not limited to") | TC |  |

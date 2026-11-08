@@ -3167,3 +3167,22 @@ GUARD: `tests/unit/demo-link.test.ts` (the gate); none yet for the help page's h
 ## L151 · Worklist #35: proposal for help that survives Safari clearing the app — 8 Nov 2026
 
 **WHAT:** `docs/proposals/no-app-fallback.md`, document only, as the plan requires. Sources opened: WebKit (24 Mar 2020) and MDN. Recommends a generated contact file only after §12.4, because a saved contact cannot be corrected or withdrawn. Questions for the operator, clinician and GBV-sector reviewer are in the file. **OPEN:** whether the 2020 WebKit wording still holds; iPhone offline remains unproven (L130).
+
+## L152 · Approved skill files: three copied, the rest held after the required check; per-change review starts now — 8 Nov 2026
+
+**OPERATOR (8 Nov):** "copy the approved skill files now, with no hooks and the band off, as the tools prompt says, and to use the per-change review from the next loop rather than waiting for item 147."
+**METHOD (tools prompt §2):** sources cloned to a scratch folder outside the repo and nothing run from them. The verifier step, never run before, was run by a fresh agent on each SKILL.md. Its limit: it read the SKILL.md files only, not the files they name.
+**COPIED to `.claude/skills/`, each with its upstream LICENSE and a SOURCE.md:**
+- `test-driven-development`, obra/superpowers `22f0b463e7` (MIT), with `writing-good-tests.md`, which was checked by search only. Adapted as the prompt requires, for Tier-1 surfaces.
+- `ponytail-review` and `ponytail-audit`, DietrichGebert/ponytail `96608e078b`, the commit the prompt checked (MIT). Adapted: limits first, on request only. No hooks, band, plugin manifest or scripts.
+**HELD, because the verifier found an added duty, network call, or script, and the prompt says "don't copy; tell me":**
+- `ponytail`: an always-on persona and a mandatory closing line.
+- `differential-review` (`e4dd0bb5b1`): a mandatory report file and spawning another agent.
+- `sharp-edges` (`e4dd0bb5b1`): names an autonomous agent.
+- `agentic-actions-auditor` (`e4dd0bb5b1`): `gh api` network calls.
+- `security-audit` (`c1c8a8c147`): writes outside the repo, multi-agent waves, validator scripts.
+- `elephant-goldfish-model` (`e9e1f06aa4`): a heavy framework and parallel spawning; the verifier says do not copy.
+**PER-CHANGE REVIEW:** `ponytail-review` on every diff from the next loop. `differential-review` and `sharp-edges` on crisis, consent, audit and store diffs wait on the operator's answer.
+**LIMIT:** nothing has been run with these copies yet. Claude Code may need a restart to list new skills.
+FINDING: the verifier step had never run, though these skills were approved on 31 Oct; it found added duties in six of nine.
+GUARD: none possible — whether a third-party skill's text adds a duty needs a reader; `.claude/skills/*/SOURCE.md` records what was read and from which commit.

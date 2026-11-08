@@ -6,6 +6,8 @@ You are a new Claude Code session in `C:\Users\nqobi\Projects\MCSA-v2`, branch `
 
 **The order is: Step 0, Job 1, Job 2.** Step 0 comes first because Job 1 puts this app behind a public address, and the working tree holds an unverified fix to the expert's ticket screen plus the tools Job 1 uses.
 
+**UPDATE (operator, 8 Nov): the per-change review starts now, not at item #147.** `ponytail-review` runs on every diff from the next loop, before the regression. It changes no code. #147's phase-close reviews still run at Phase 3's close. The review skills that the verifier flagged are not copied yet: see L152.
+
 **STATUS, 8 Nov late evening. This replaces "Where the last session stopped" and Step 0 below; the rest of this file still holds.**
 
 - **Done and committed on `build/v2-refresh`:** L141–L148 and L151. `mcsa_demo` and `mcsa_demo_cloud` are built and pass the preflight. Spoken path 8 of 8. Last regression: 22 of 23 audits (`type-ratchet`, since fixed) and Chromium 205 of 206, the timing test passing 10 of 10 alone. **The next regression must run alone and be read in full: read the audit line before writing any count (L148's correction).**

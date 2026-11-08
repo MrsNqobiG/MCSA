@@ -2326,3 +2326,39 @@ GUARD: `tests/tier1/signin-step.test.ts`
 - **Regression (shared with L112, run alone):** Tier-1 + unit 238/238; audits all PASS; Chromium e2e 179/179.
 
 GUARD: `tests/tier1/audit-chain-concurrency.test.ts`
+
+## L114 · Phase 0 records: the operator's 6 and 7 Nov sections and the CLAUDE.md update, applied with his yes — 8 Nov 2026
+
+**OPERATOR (8 Nov 2026, in session; questions and answers recorded in `operator/OPERATOR_ANSWERS_2026-11-08.md`):** decision 1 "Append both and commit"; 1b "Add the clarification"; decision 2 "Apply all of it". The same record holds his other answers given that day:
+- build against the proposals;
+- the screen questions per the documents' recommendation;
+- withdraw a wrong crisis row at once;
+- TypeScript 7 now plus the three strictness rules;
+- semantic red for click-to-call now (CLINICIAN-UNSIGNED);
+- patches plus svelte-check;
+- no push, no hosting;
+- demo date 10 Nov;
+- the standing instruction to continue to the end of Phase 8, taking recommended options.
+
+**WHAT:**
+- **`operator/OPERATOR_DECISIONS_2026-10-19.md`:**
+  - checked first to be the frozen file (sha256 `a5e97070…706e3`);
+  - the canonical 6 Nov and 7 Nov sections (canonical lines 933–993, sha256 checked `87d58f11…bab58b6`) appended word for word under one separator line;
+  - line 407 replaced by the canonical line, which carries the 7 Nov clarification;
+  - **committed for the first time since 20 Oct.**
+- **`CLAUDE.md`:** the approved diff in `docs/proposals/phase0-records-2026-11-07.md`, all 7 changes:
+  - READ FIRST;
+  - header dates;
+  - scope;
+  - the crisis-numbers line, Cipla by label only, its digits gone from CLAUDE.md;
+  - the visual rule: the app matches the website; help and crisis screens stay plain;
+  - design authority;
+  - the H5 MFA note;
+  - §12.4 dial helplines, check police and ambulance against their official source.
+- **Applied change by change:** `git apply` refused the proposal's hand-written hunk counts, so each approved old→new pair was applied exactly. The crisis line was matched by its unique opening, because the proposal omits its digits.
+
+**CHECKED:** `no-typed-numbers` PASS (316 files; CLAUDE.md now has no digits); `handover-drift`, `secret-scan`, `token-diff`, `plan-tracker` PASS. No code changes.
+
+**UNBLOCKED:** Phase 5 (the front-end refresh), once the Phase 1 guard tests are done (they are: L90).
+
+GUARD: `scripts/audit/no-typed-numbers.mjs`

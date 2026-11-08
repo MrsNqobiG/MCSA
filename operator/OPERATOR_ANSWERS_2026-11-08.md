@@ -1,0 +1,25 @@
+# Operator answers to Claude Code, 7–8 Nov 2026 (session record)
+
+The questions as Claude Code asked them (summarised to their decision) and the operator's answers **as given**, selected from the options shown in the session. Recorded by Claude Code; the operator's choices are not reworded. Where an answer approves a proposal, the proposal's own file is named.
+
+## 8 Nov — standing instruction
+> "i want you to continue automatically until the end of phase 8. Ask me any questions that you'll need to know. Pick "allow once" for any question that has that as an option and for all other questions, pick the "recommended" options"
+
+How Claude Code applies it: build-design questions that arise later take the option Claude marks recommended, recorded in BUILD_LEDGER.md as "operator standing instruction, 8 Nov". The CLAUDE.md §12 hard stops (deployment or paid resources; dependencies outside the approved list below; crisis-number verification; weakening a LOCKED rule; A22/A25 designs) are **not** covered by it: those were asked in advance (below) or wait for the operator. Permission prompts in the operator's own interface are answered by the operator.
+
+## Answers
+
+| Question | Answer |
+|---|---|
+| Sign-in passphrase limit for staff vs members (asked 8 Nov; L112) | **Delay staff, lock members.** Members: per-handle failure limit, shared and burst-proof. Staff (accounts with a second factor): no lockout at the passphrase step, a growing delay only; the second factor stays the hard limit. Accepted: the response pattern can show which handles are staff. |
+| Phase 0 decision 1 — append the canonical 6 Nov and 7 Nov sections to `operator/OPERATOR_DECISIONS_2026-10-19.md` | **Append both and commit.** |
+| Phase 0 decision 1b — the 7 Nov clarification inside line 407 | **Add the clarification.** |
+| Phase 0 decision 2 — the CLAUDE.md diff in `docs/proposals/phase0-records-2026-11-07.md` | **Apply all of it.** |
+| Phase 0 decision 4 — targets, timings, Better Man aims, AI personalisation option | **Build against the proposals.** Every proposal value (config/targets.v0.json and the configs marked "proposal") and the spec's recommended options, including AI personalisation option B, are approved for building and measuring. Clinician-owned values stay CLINICIAN-UNSIGNED. |
+| Phase 0 decision 5 — open Screens List questions | **Use the documents' recommendation.** Where nothing is recommended, the detail is parked; anything touching the distress queue or crisis path is parked for the operator. |
+| Phase 0 decision 9 (S-153, §12.4) — withdraw a wrong crisis row at once? | **Withdraw at once, tell me.** Only on a recorded failed check by a person, never automatically; the other lines always stay; the card can never be empty. |
+| Phase 0 decision 10 — TypeScript 6 → 7 and the three strictness rules | **Upgrade now + the 3 rules** (no `any`, every state handled, zod at every edge). |
+| Phase 0 decision 11 (E-284) — semantic red for click-to-call | **Use semantic red now**, marked CLINICIAN-UNSIGNED until reviewed. |
+| §12.3 dependencies | **Patches + svelte-check.** vite 8.3.0 → 8.3.6, zod 4.6.5 → 4.6.7, source-map-js (security patches) and svelte-check (dev). With decision 10: the TypeScript 7 upgrade. osv-scanner, Playwright CLI, impeccable and ui-skills stay parked. |
+| §12.2 push and hosting | **No push, no hosting.** Work stays local on `build/v2-refresh`; Phase 8 items that need hosting are measured locally where honest, the rest parked. |
+| Phase 4 — demo dates | **10 Nov** (given as the demo date; Phase 4 demo paths are brought forward). |

@@ -86,3 +86,29 @@ describe.skipIf(!HAVE_DB)('the passphrase step (Tier 1)', () => {
     expect(id.canonicalHandle('İadmin')).toBeNull();
   });
 });
+
+describe.skipIf(!HAVE_DB)('the staff delay holds under a burst (L115, from the L112 security review)', () => {
+  let auth: typeof import('../../src/lib/server/auth');
+  let id: typeof import('../../src/lib/server/identity');
+  let owner: pg.Client;
+  beforeAll(async () => {
+    id = await import('../../src/lib/server/identity');
+    auth = await import('../../src/lib/server/auth');
+    owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+    await owner.connect();
+    return async () => { await owner.end(); };
+  });
+  it('20 wrong staff passphrases at once: the burst is delayed too (each attempt reserves its place first)', async () => {
+    const handle = 'ssb_' + randomBytes(4).toString('hex');
+    const res = await id.signUp({ handle, passphrase: 'correct horse battery', role: 'expert', acks: ALL, consents: [true, true, false, false] });
+    if (!res.ok) throw new Error('signup failed');
+    await owner.query(`UPDATE operational.accounts SET expert_status = 'verified', mfa_totp_enc = '\\x00'::bytea WHERE lower(handle) = lower($1)`, [handle]);
+    const slept: number[] = [];
+    const out = await Promise.all(Array.from({ length: 20 }, () => auth.passphraseStep(handle, 'wrong wrong wrong', { sleep: async (ms) => { slept.push(ms); } })));
+    expect(out.every((o) => o.kind === 'bad')).toBe(true); // never locked out
+    expect(slept.length).toBeGreaterThanOrEqual(19); // all but the first waited
+    expect(slept.filter((ms) => ms === auth.STAFF_DELAY_CAP_MS).length).toBeGreaterThanOrEqual(14);
+    const ok = await auth.passphraseStep(handle, 'correct horse battery', { sleep: async () => {} });
+    expect(ok.kind).toBe('ok');
+  });
+});

@@ -2362,3 +2362,22 @@ GUARD: `tests/tier1/audit-chain-concurrency.test.ts`
 **UNBLOCKED:** Phase 5 (the front-end refresh), once the Phase 1 guard tests are done (they are: L90).
 
 GUARD: `scripts/audit/no-typed-numbers.mjs`
+
+## L115 · DEFECT (from the L112 security review): a burst of staff passphrase guesses skipped the delay — 8 Nov 2026
+
+**FOUND:**
+- An automated review of the L112 commit: the staff delay was computed from a read taken **before** the attempt.
+- Twenty simultaneous wrong guesses all read "no recent failures" and none was delayed, so the delay only slowed guesses made one at a time.
+- **RED:** on the L112 code, 0 of 20 simultaneous guesses waited.
+
+**WHAT:** `src/lib/server/auth.ts`.
+- Each staff attempt **reserves its place in the shared count first** (`guardedAttempt` with a limit that can't be reached, so it is never refused), then waits for that place (250 ms doubling, capped at 4 s).
+- A success gives its place back. Still never a lockout for staff (operator 8 Nov).
+
+**CHECKED:** `signin-step` 7/7. The new test: 20 simultaneous wrong staff passphrases → every one after the first waited, at least 14 for the full cap, none refused, and the right passphrase then still gets through.
+
+**Regression:** Tier-1 + unit 239/239; audits all PASS; Chromium e2e: all 179 existing tests pass. The new L116 rehearsal spec (written meanwhile) was picked up in this run and failed on its own first step; it is L116's to fix.
+
+**RESIDUAL (stated):** without per-source limits, which need the proxy client-address setting (Phase 2), staff passphrase guessing continues at the throughput the capped delay allows. The second factor (6 tries per 5 minutes, shared, reserved before the check, L105) is what protects a staff account.
+
+GUARD: `tests/tier1/signin-step.test.ts`

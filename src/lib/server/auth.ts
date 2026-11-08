@@ -3,7 +3,10 @@ import { randomBytes } from 'node:crypto';
 import { getPool, storeConfigured } from './db';
 import { auditEvent } from './audit';
 import { canonicalHandle } from './handle';
-import { guardedAttempt, limited, peek } from './ratelimit';
+import { guardedAttempt, peek } from './ratelimit';
+
+/** the count already includes this attempt (it reserved first) — so its place is the current count */
+const reservedPlace = (key: string) => peek(key);
 
 /**
  * Minimal pseudonymous auth (Gate 0.4). Sessions: opaque CSPRNG id in an httpOnly
@@ -62,13 +65,18 @@ export async function passphraseStep(handle: string, passphrase: string, opts: {
   const canon = canonicalHandle(handle);
   if (!canon) return { kind: 'bad' };
   if (await hasSecondFactor(canon)) {
-    const key = `signin-staff:${canon}`;
-    const recent = await peek(key);
-    const delay = recent > 0 ? Math.min(250 * 2 ** (recent - 1), STAFF_DELAY_CAP_MS) : 0;
-    if (delay) await (opts.sleep ?? realSleep)(delay);
-    const who = await authenticate(canon, passphrase);
-    if (!who) { await limited(key, Number.MAX_SAFE_INTEGER, PASSPHRASE_WINDOW_MS); return { kind: 'bad' }; } // counted, never refused
-    return { kind: 'ok', who };
+    // L115 (from the L112 review): each attempt RESERVES its place in the count before it waits, so a burst of
+    // simultaneous guesses is delayed too (the k-th waits for its own place); a success gives its place back.
+    // Never refused: the reservation limit is unreachable.
+    const g = await guardedAttempt(`signin-staff:${canon}`, Number.MAX_SAFE_INTEGER, PASSPHRASE_WINDOW_MS, async () => {
+      const before = (await reservedPlace(`signin-staff:${canon}`)) - 1; // attempts counted before this one
+      const delay = before > 0 ? Math.min(250 * 2 ** (before - 1), STAFF_DELAY_CAP_MS) : 0;
+      if (delay) await (opts.sleep ?? realSleep)(delay);
+      const who = await authenticate(canon, passphrase);
+      return who ? { ok: true as const, who } : { ok: false as const };
+    });
+    if (g.limited || !g.result.ok) return { kind: 'bad' };
+    return { kind: 'ok', who: g.result.who };
   }
   const g = await guardedAttempt(`signin:${canon}`, MEMBER_PASSPHRASE_TRIES, PASSPHRASE_WINDOW_MS, async () => {
     const who = await authenticate(canon, passphrase);

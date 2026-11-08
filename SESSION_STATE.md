@@ -1,3 +1,19 @@
+# SESSION_STATE — START HERE (updated 8 Nov 2026, v2 build; everything below the rule is older history)
+
+**Where the work is:** branch , in a Claude Code cloud session since 8 Nov (operator's choice). Plan:  (320 ordered items, plus N1–N5 at its end). Record: , latest L140. Statuses: . Operator's answers:  and .
+
+**Done on 8 Nov (L122–L140):** worklist #1–#13 (honest copy, demo script, honesty report, USB runbook, deck outline, technical summary), #22 (withdraw a wrong crisis row), #24–#27 (property tests, never-shed, game day), #53, #56, #59, #60, N1–N5. #8 ran (L130): Chromium, Firefox and Mobile Chrome pass; **offline is unproven on WebKit**. #23 is half done ( not changed).
+
+**Next, in order:** #28 DG2 (one tab sends at a time), #29 lock-screen matrix, then down the worklist. **#29 has a known finding:**  puts the room's name in the Respect and reply lines, so a sensitive room's name could reach a lock screen. The fix: a pure helper that names a room only if it is not , otherwise the line drops the name; a unit test over every notification and alert line; and the matrix document. #14–#21 are optional demo stretch items.
+
+**How to run checks:** . One run at a time, or they kill each other's database connections.
+
+**Not available in the cloud:**  (the website source Phase 5's look needs), a real Android phone, . Ask the operator before Phase 5.
+
+**Stops that still hold:** deployment or paid resources; a dependency not already approved; crisis-number verification; weakening a LOCKED rule; grootman/mentor designs (CLAUDE.md §12). Push only at milestone ends, with  until the operator confirms the GitHub spending stop.
+
+---
+
 # SESSION_STATE — updated 23 Sep 2026 (extra days to the portal close: the operator lifted the freeze — work on `build/25sep`, merge to `main` only at a green CI checkpoint, last merge by 25 Sep 20:00 SAST, then re-freeze)
 
 > **READ FIRST (19 Oct 2026):** `operator/OPERATOR_DECISIONS_2026-10-19.md` holds the operator's latest decisions. Where this file or any other doc disagrees with it, that file wins. The LOCKED rules below are unchanged.

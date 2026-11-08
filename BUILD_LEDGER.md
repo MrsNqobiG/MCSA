@@ -3070,3 +3070,26 @@ GUARD: `tools/gameday.mjs` scenario 6 (health under 2.5 s and the help pointer a
 GUARD: `tools/gameday.mjs` scenarios 7 and 8.
 
 **Regression for L138 and L139, run alone:** audits 23 of 23 PASS (0 SKIP); Tier-1 + unit 288/288; Chromium browser suite 202 passed, 3 failed. All three failures were the laptop going into standby during the run (`ERR_NETWORK_IO_SUSPENDED`; the run took 20.8 minutes instead of about 11), not the code: `a11y`, `ai-assist` and `offline-queue` re-run alone, 53/53. Keep-awake is now held for long runs.
+
+## L140 · Ready to continue in a cloud session: the helpers and the plan documents are in the repo; ACCOUNTS.md stays out — 8 Nov 2026
+
+**OPERATOR (8 Nov, in chat):** "Run Claude sessions … i meant cloud sessions"; "All of handoff except ACCOUNTS.md"; "Skip CI on this push". Recorded in `operator/OPERATOR_ANSWERS_2026-11-08.md`. This narrows the morning's "no push" answer for this purpose; hosting stays "no".
+
+**CHECKED BEFORE ANYTHING LEFT THE MACHINE:**
+- **The repo is private:** an anonymous request to the API and the web page both get 404. (`gh` could not see the repo; `git ls-remote` works.)
+- **`handoff/` scanned** (211 files, 48 MB): no key or token patterns, no key files. The one pattern hit is the synthetic `ci.yml` value, already public. It **does** hold draft legal papers (shareholders agreement, founders IP assignment) with names and email addresses, so the repo must stay private. PDFs and Word files are binary and were not content-scanned.
+- `handoff/ACCOUNTS.md` is git-ignored, and `git ls-files` shows it is not tracked.
+
+**WHAT:**
+- `handoff/` is tracked at the same path (`tools/gen-plan-tracker.mjs` reads it), and removed from `.git/info/exclude`.
+- `scripts/dev/` (`env.sh`, `e2e.sh`, `tier1.sh`, `regress.sh`, `README.md`): the helpers that lived only in a session scratchpad. They hold only CI's synthetic credentials. The README records setup and what has bitten, including that `tier1.sh` exits 0 on a failed test (read its counts).
+- `SESSION_STATE.md` gains a current start-here section at the top; the older text below it is unchanged.
+
+**CHECKED:** audits 23 of 23 PASS with the pack in the index (no audit is tripped by it). `scripts/dev/e2e.sh` proven by the L138 re-run (53/53).
+
+**LIMITS:**
+- No CI has run on this branch: this push carries `[skip ci]` until the operator confirms the GitHub spending stop.
+- The 10 Nov demo runs from the operator's laptop over USB. The laptop must `git pull` this branch before rehearsing.
+- `Projects/mcsaworld` (Phase 5's website source) is not in the cloud.
+
+GUARD: `.gitignore` (`handoff/ACCOUNTS.md`), with `scripts/audit/secret-scan.mjs` on every run.

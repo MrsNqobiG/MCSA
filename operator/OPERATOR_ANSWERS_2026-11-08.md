@@ -23,3 +23,11 @@ How Claude Code applies it: build-design questions that arise later take the opt
 | §12.3 dependencies | **Patches + svelte-check.** vite 8.3.0 → 8.3.6, zod 4.6.5 → 4.6.7, source-map-js (security patches) and svelte-check (dev). With decision 10: the TypeScript 7 upgrade. osv-scanner, Playwright CLI, impeccable and ui-skills stay parked. |
 | §12.2 push and hosting | **No push, no hosting.** Work stays local on `build/v2-refresh`; Phase 8 items that need hosting are measured locally where honest, the rest parked. |
 | Phase 4 — demo dates | **10 Nov** (given as the demo date; Phase 4 demo paths are brought forward). |
+
+## Later on 8 Nov 2026 (operator, in chat, while the build ran)
+
+| Question | Answer |
+|---|---|
+| Continue without interruption | **"Run Claude sessions … i meant cloud sessions."** The build moves to a Claude Code cloud session. This narrows the §12.2 "no push" answer for this purpose: the working branch is pushed so the cloud session can work on it. Hosting stays "no". |
+| What goes to the cloud (the standing rule was: `handoff/` stays out of git) | **"All of handoff except ACCOUNTS.md."** The repo is private (checked: an anonymous request gets 404). `handoff/ACCOUNTS.md` is git-ignored. The pack holds draft legal papers with names and email addresses, so it must stay private. |
+| CI on that push (the earlier rule: push only after the GitHub spending stop is on; not confirmed) | **"Skip CI on this push."** The head commit carries `[skip ci]`. CI stays unproven until the operator confirms the spending stop. |

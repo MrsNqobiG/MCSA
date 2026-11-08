@@ -3163,3 +3163,20 @@ GUARD: `tests/unit/demo-link.test.ts` (the gate); none yet for the help page's h
 **CORRECTION (8 Nov):** this entry first said "audits 23 of 23 PASS". That was false, and written without reading the audit log: it was **22 of 23**, with `type-ratchet` failing (svelte-check errors in tests 24 → 44, tools 37 → 64, all from these demo tools). Found on the next regression. Fixed by typing the tools, not by raising the baseline; `type-ratchet` now passes. **Lesson: read the audit line before writing a count;** `scripts/dev/regress.sh` prints it, and this entry was written from the tail of its output, which left it out.
 
 **Regression for L141–L147 (run with the demo databases being built part-way through, so not strictly alone):** audits 22 of 23 PASS (see the correction), 0 SKIP; Tier-1 + unit 339/339; Chromium 205 of 206. The one failure is `interaction-latency`, the known load-sensitive test (L109). **Not a clean green.** Re-run with nothing else running: 10/10 over five repeats, last run 144 and 64 ms. The budget was not changed. L148's tool and test landed after this run and are covered by their own unit test and mutations; `ratchet`, `secret-scan`, `no-typed-numbers` and `plan-tracker` were re-run and pass. The next full regression must run alone.
+
+## L149 · The website's look on member screens, through the generator — 8 Nov 2026 (branch `build/ui-refresh`)
+
+**OPERATOR (6 Nov; 8 Nov "i want the upgrade UI"; "Separate branch, start now"):** dark by default, a light option, help and crisis screens plain.
+**BUILT:** a theme seam in `tools/convert-mockup.mjs`: every palette colour in the generated screens becomes a variable (682 places, no generated file edited by hand). `tools/gen-tokens.mjs` writes the values from `docs/extracted/overrides/theme.website.json`, whose dark values come from the website's own `globals.css`. `/?screen=crisis` and `/?screen=help` keep the light palette and the phone's own fonts.
+**CHECKED:** contrast computed for 13 pairs in both themes; screenshots read for Home, avatar and crisis. Chromium 207/207, Tier-1 + unit 403/403.
+**NOT DONE (Phase 5 is 29 rows):** the website's fonts (each file's licence must be read first); staff pages; a control to choose the light theme; button and card shapes; photography; the 7 Nov details pass; 320 and 360 px checks beyond the suite's; a real phone. Dark values have been checked only by computed contrast and three screenshots, not on every screen.
+**MUTATIONS:** 2 of 2 killed.
+GUARD: `tests/unit/theme-seam.test.ts`
+
+## L150 · "Describe your avatar" replaces the builder, with pre-made pictures — 8 Nov 2026 (branch `build/ui-refresh`)
+
+**OPERATOR (19 Oct line 22; 31 Oct A1-34; 8 Nov "Pre-made images for now"):** he describes, and gets the closest of ten first-party pictures, labelled as pre-made.
+**BUILT:** `src/lib/avatar-describe.js`, `config/avatar-presets.v0.json`, a host panel in `src/lib/MockupApp.svelte`. His words are matched on the phone and never sent or stored; only a small number is saved, through the existing validated route, with no server change. The builder is hidden from eyes and screen readers.
+**LIMITS:** word matching only, not AI. Tags are written by the build, COPY-UNREVIEWED. **All ten pictures show a similar kind of man, which does not reflect "every culture and background" (operator ask: a wider set).** A real generator needs a provider (§12.3) and the lawyer's s72 check. The builder's old saved values are ignored.
+**MUTATIONS:** 3 of 3 killed.
+GUARD: `tests/unit/avatar-describe.test.ts`, `tests/e2e/avatar-describe.spec.ts`

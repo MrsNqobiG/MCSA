@@ -1,0 +1,16 @@
+{
+  "_note": "L150 'Describe your avatar' (operator: 19 Oct line 22, 31 Oct A1-34, 8 Nov: 'Pre-made images for now'). His description is matched on the phone against these words and is never sent or stored. Only the chosen number is saved. Tags describe the mock-up's own first-party art. COPY-UNREVIEWED.",
+  "status": "demo: pre-made images, not generated. A real generator needs a provider (§12.3) and the lawyer's s72 check.",
+  "presets": [
+    { "n": 1, "src": "/avatars/a1.png", "alt": "Short faded hair, black hoodie, smiling", "tags": ["fade", "short", "hoodie", "black", "smile", "smiling", "young", "clean", "simple"] },
+    { "n": 2, "src": "/avatars/a2.png", "alt": "Glasses, short beard, olive jacket", "tags": ["glasses", "specs", "spectacles", "beard", "jacket", "olive", "green", "smart", "serious", "teacher"] },
+    { "n": 3, "src": "/avatars/a3.png", "alt": "Braids, black leather jacket", "tags": ["braids", "cornrows", "plaits", "leather", "jacket", "black", "earring", "serious"] },
+    { "n": 4, "src": "/avatars/a4.png", "alt": "Beanie, headphones, blue hoodie", "tags": ["beanie", "hat", "headphones", "music", "blue", "hoodie", "smile", "smiling"] },
+    { "n": 5, "src": "/avatars/a5.png", "alt": "Long dreadlocks, beard, green and gold jersey", "tags": ["dreads", "dreadlocks", "locs", "long", "hair", "beard", "jersey", "sports", "rugby", "soccer", "green", "gold", "yellow"] },
+    { "n": 6, "src": "/avatars/a6.png", "alt": "Sunglasses, full beard, gold chain", "tags": ["sunglasses", "shades", "beard", "chain", "gold", "fade", "smile", "smiling", "cool"] },
+    { "n": 7, "src": "/avatars/a7.png", "alt": "Bucket hat, light jacket", "tags": ["bucket", "hat", "cap", "jacket", "kasi", "smile", "smiling", "earring"] },
+    { "n": 8, "src": "/avatars/a8.png", "alt": "Green superhero mask and suit", "tags": ["hero", "superhero", "mask", "masked", "green", "private", "hidden", "anonymous", "cartoon"] },
+    { "n": 9, "src": "/avatars/a9.png", "alt": "Older man, grey hair and beard, glasses, dark jacket", "tags": ["old", "older", "mature", "grey", "gray", "madala", "grootman", "glasses", "beard", "jacket", "father", "dad"] },
+    { "n": 10, "src": "/avatars/a10.png", "alt": "Curly hair with blond tips, hoodie, earring", "tags": ["curly", "curls", "blond", "blonde", "dyed", "tips", "hoodie", "teal", "earring", "young"] }
+  ]
+}

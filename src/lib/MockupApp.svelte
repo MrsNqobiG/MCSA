@@ -8,6 +8,7 @@
   import { Component, INDEX } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed } from './mockup-runtime/wire.js';
+  import { matchAvatars, presetSrc, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue } from './offline-queue.js';
   import { createHelpRequester } from './help-request.js';
@@ -124,6 +125,25 @@
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
     askNow: () => logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' })
   });
+
+  // L150 "Describe your avatar" (operator: 19 Oct, 31 Oct, 8 Nov): his words stay in this variable and go nowhere
+  let describeText = $state('');
+  /** @type {{ matched: boolean, picks: { n: number, src: string, alt: string }[] } | null} */
+  let describeResult = $state(null);
+  /** @type {number | null} */
+  let describeChoice = $state(null);
+  function findAvatar(/** @type {SubmitEvent} */ e) {
+    e.preventDefault();
+    describeResult = matchAvatars(describeText);
+    describeChoice = describeResult.picks[0].n;
+  }
+  function chooseAvatar() {
+    const pick = describeResult?.picks.find((p) => p.n === describeChoice);
+    if (!pick) return;
+    logic.setState({ avSel: { [PRESET_KEY]: pick.n }, x_avatar: pick.src }); // the existing save on leaving this screen stores the number
+    describeText = '';
+    v.goHome();
+  }
 
   let flushing = false;
   async function flushQueue() {
@@ -342,7 +362,8 @@
     const applyMe = (me) => logic.setState({
       x_myRooms: me.rooms ?? [],
       consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
-      checkedIn: Boolean(me.checkedInToday)
+      checkedIn: Boolean(me.checkedInToday),
+      x_avatar: presetSrc(me.avatarRecipe) // L150: his chosen picture, on any device he signs in on
     });
     api('/api/me').then((me) => {
       signedIn = Boolean(me?.signedIn);
@@ -439,6 +460,36 @@
     <button class="help-badge" data-action="goHelp" onclick={() => { del = null; v.goHelp(); }} aria-label="Help — talk to someone now">
       <span>HELP</span>
     </button>
+  {/if}
+
+  {#if v.screenId === 'avatar'}
+    <!-- L150: replaces the builder. Before <Phone> in the document, so it comes first in reading and tab order. -->
+    <div class="panel describe" data-host-screen="describe">
+      <div class="head row">
+        <h1>Describe your avatar</h1>
+        <button type="button" class="skip" data-action="goHome" onclick={v.goHome}>Skip</button>
+      </div>
+      <form onsubmit={findAvatar}>
+        <label for="describe-text">What does he look like?</label>
+        <textarea id="describe-text" rows="3" maxlength="300" bind:value={describeText} placeholder="Dreads and a beard, or grey hair and glasses"></textarea>
+        <button type="submit" class="primary">Find my avatar</button>
+      </form>
+      <p class="note">Demo: these are pre-made pictures, not made for you yet. What you type stays on this phone.</p>
+      {#if describeResult}
+        <fieldset>
+          <legend>{describeResult.matched ? 'Closest to what you said' : 'Nothing matched those words. Pick one anyway, or try other words.'}</legend>
+          <div class="choices">
+            {#each describeResult.picks as p (p.n)}
+              <label class="choice" class:on={describeChoice === p.n}>
+                <input type="radio" name="avatar" value={p.n} bind:group={describeChoice} aria-label={p.alt} />
+                <img src={p.src} alt="" width="84" height="84" />
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+        <div class="foot"><button type="button" class="primary" onclick={chooseAvatar}>That's me</button></div>
+      {/if}
+    </div>
   {/if}
 
   <Phone {v} />
@@ -624,6 +675,22 @@
     padding: 66px 22px 44px;
     overflow-y: auto;
   }
+  /* L150 */
+  :global(.phone[data-screen="avatar"] [data-screen-label^="A3"]) { visibility: hidden; }
+  .describe form { display: flex; flex-direction: column; gap: 10px; }
+  .describe label[for] { font-weight: 600; font-size: 15px; }
+  .describe textarea { width: 100%; padding: 12px; font: inherit; font-size: 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--wash); color: var(--ink); resize: vertical; box-sizing: border-box; }
+  .describe .note { margin: 0; font-size: 14px; color: var(--muted); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; }
+  .describe fieldset { border: 0; padding: 0; margin: 0; }
+  .describe legend { font-weight: 600; font-size: 15px; padding: 0 0 10px; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .skip { min-height: 48px; min-width: 48px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+  .choices { display: flex; gap: 12px; justify-content: space-between; }
+  .choice { position: relative; display: block; border-radius: 50%; padding: 4px; border: 3px solid transparent; cursor: pointer; }
+  .choice.on { border-color: var(--accent); }
+  .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .choice:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .choice img { display: block; width: 84px; height: 84px; border-radius: 50%; }
   .head h1 {
     font-size: 30px;
     font-weight: 700;

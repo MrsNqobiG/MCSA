@@ -2972,3 +2972,29 @@ GUARD: `tests/e2e/honest-copy.spec.ts`, `tests/e2e/false-lines.ts` with `tests/u
 - Full regression (L134 and L135 together), run alone: audits 23 of 23 PASS (0 SKIP); Tier-1 + unit 277/277; Chromium browser suite on the production build 205/205
 
 GUARD: `tests/e2e/crisis-path.spec.ts` (every native page, mutation-tested).
+
+## L136 · Property tests on the LOCKED triage rules: help never queued behind anything, the pre-sort never blocks or decides, "I'm not safe" always Tier 1 — 8 Nov 2026
+
+**WHY:** worklist #24 (P4-3b). These are test-only guards, written before later loops change triage, the queue or the pre-sort. Example-based tests check the cases someone thought of; these generate hundreds.
+
+**WHAT (fast-check, already a pinned dev dependency):**
+- `tests/unit/triage-properties.test.ts`, pure functions:
+  - **The offline queue order** (`orderForFlush`), for any mix of items: nothing is lost or added; every help request goes before anything else; kinds keep the fixed order (crisis → consent → check-in → the rest) and the oldest goes first within a kind; the input is never changed.
+  - **The pre-sort** (`presortWith`), for any text and any word list: it returns only `categories` (each from the list) and `legalOpen`, with nothing that could block or decide; it never throws; it is deterministic; `legalOpen` only comes from a matched category carrying it; a term is always found whatever surrounds it and whatever its case.
+- `tests/tier1/triage-properties.test.ts`, real database:
+  - **"I'm not safe" is Tier 1 and broadcast** whatever the delivery facts say: how late it is (`attemptedSeconds`, `queuedSeconds` up to a year), a flood label, with or without a client ref. CLAUDE.md §2 says reachability never lowers the tier. Axis B has no code yet, so this guards the delivery facts that do exist.
+  - **Whatever he writes, the post is published:** random text, and text built around real lexicon terms, for a member with Crisis features on (so the pre-sort runs). Publish first; the pre-sort only adds a review item.
+
+**CHECKED:**
+- 9/9 property tests.
+- **Mutations, each caught:**
+  - crisis ranked after consent in the queue;
+  - the pre-sort returning a `block` field;
+  - a request over an hour late lowered to Tier 2;
+  - a post with a pre-sort hit hidden.
+- Type ratchet PASS. Audits 23 of 23 PASS (0 SKIP). Tier-1 + unit **286/286** (0 skipped).
+- No app code changed, so the browser suite was not re-run (L135's run, 205/205, covers the app).
+
+**NOTE (an interrupted session, not a code fault):** the first run of these checks showed 9 failures in `alert-outbox` and `booking-times`, all `57P01` (connections terminated by the server) and `Connection terminated unexpectedly`. A run from before the session was interrupted had been resetting the same database. By the time I looked, no test process was left. Run again alone: 286/286. No result from the overlapped run is quoted.
+
+GUARD: `tests/unit/triage-properties.test.ts`, `tests/tier1/triage-properties.test.ts` (mutation-tested).

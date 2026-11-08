@@ -13,7 +13,7 @@
         "tests/unit/crisis-card-pin.test.ts",
         "scripts/audit/no-typed-numbers.mjs"
       ],
-      "note": "L90: stale-card replacement, plain card, JS-off links, byte pin. S-115 throttle probe exists (tests/e2e/slow-network.spec.ts, L71: the worker is NOT throttled by CDP). Checked-date wording is its own unit (MP #13)."
+      "note": "L90: stale-card replacement, plain card, JS-off links, byte pin. S-115 throttle probe exists (tests/e2e/slow-network.spec.ts, L71: the worker is NOT throttled by CDP). Checked-date wording is its own unit (MP #13).; L136: property tests on queue order, pre-sort and Tier 1 (tests/unit/triage-properties.test.ts, tests/tier1/triage-properties.test.ts)"
     },
     {
       "id": "A2-P1-02",

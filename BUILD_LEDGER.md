@@ -3167,7 +3167,7 @@ GUARD: `tests/unit/demo-link.test.ts` (the gate); none yet for the help page's h
 ## L149 · The website's look on member screens, through the generator — 8 Nov 2026 (branch `build/ui-refresh`)
 
 **OPERATOR (6 Nov; 8 Nov "i want the upgrade UI"; "Separate branch, start now"):** dark by default, a light option, help and crisis screens plain.
-**BUILT:** a theme seam in `tools/convert-mockup.mjs`: every palette colour in the generated screens becomes a variable (682 places, no generated file edited by hand). `tools/gen-tokens.mjs` writes the values from `docs/extracted/overrides/theme.website.json`, whose dark values come from the website's own `globals.css`. `/?screen=crisis` and `/?screen=help` keep the light palette and the phone's own fonts.
+**BUILT:** a theme seam in `tools/convert-mockup.mjs`: every palette colour in the generated screens becomes a variable (636 places, no generated file edited by hand). `tools/gen-tokens.mjs` writes the values from `docs/extracted/overrides/theme.website.json`, whose dark values come from the website's own `globals.css`. `/?screen=crisis` and `/?screen=help` keep the light palette and the phone's own fonts.
 **CHECKED:** contrast computed for 13 pairs in both themes; screenshots read for Home, avatar and crisis. Chromium 207/207, Tier-1 + unit 403/403.
 **NOT DONE (Phase 5 is 29 rows):** the website's fonts (each file's licence must be read first); staff pages; a control to choose the light theme; button and card shapes; photography; the 7 Nov details pass; 320 and 360 px checks beyond the suite's; a real phone. Dark values have been checked only by computed contrast and three screenshots, not on every screen.
 **MUTATIONS:** 2 of 2 killed.

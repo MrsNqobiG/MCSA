@@ -1,7 +1,7 @@
 import rallyCfg from '../../../config/rally.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
-import { notify } from './notifications';
+import { notify, lines } from './notifications';
 
 /**
  * M5.3 — the majita rally. OPERATIONAL store only; this module never reads the clinical store or the
@@ -64,7 +64,7 @@ export async function decideRally(mod: { accountId: string; role: string }, post
     `UPDATE operational.posts SET ${col} = now(), rally_decided_by = $2 WHERE id = $1 AND rally_opened_at IS NULL AND rally_declined_at IS NULL RETURNING account_id`, [postId, mod.accountId]);
   if (!r.rowCount) return { ok: false, reason: 'decided' };
   await auditEvent(mod.accountId, `rally.${decision}`, { postId });
-  if (decision === 'opened') void notify(r.rows[0].account_id, 'Rooms', 'A moderator opened a rally on your post. Words open there.', postId);
+  if (decision === 'opened') void notify(r.rows[0].account_id, 'Rooms', lines.rallyOpened(), postId);
   return { ok: true };
 }
 

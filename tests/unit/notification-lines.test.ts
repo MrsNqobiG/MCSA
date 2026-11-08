@@ -1,0 +1,99 @@
+import { describe, it, expect } from 'vitest';
+import lexicon from '../../config/lexicon.v1.json';
+import alerting from '../../config/alerting.v0.json';
+import gbv from '../../config/gbv.v0.json';
+import notifCfg from '../../config/notifications.v0.json';
+import { ROOMS } from '../../src/lib/mockup/logic.js';
+import { lines, roomForLine, LOCK_SCREEN_LINE } from '../../src/lib/server/notifications';
+
+/**
+ * L143 — worklist #29 (A2-P1-15, WP-6, S-051, S-103). Nothing that could reach a lock screen may say a man asked for
+ * help, was flagged, or is in a sensitive room (operator accessibility addendum E8: "Assume he is not alone"; canonical
+ * 24 Oct: "nothing private on the lock screen"). Every line is listed below BY KEY, so a new line in `lines` fails this
+ * file until it has been added here and checked. Matrix: docs/security/lock-screen-matrix.md.
+ */
+const BANNED = /\b(crisis|ticket|tickets|help|flag|flagged|flags|distress|review|reviewed|safe|unsafe|suicide|suicidal)\b/i;
+const phrases = Object.values(lexicon.categories).flatMap((c) => c.en as string[]).map((p) => p.toLowerCase());
+
+const clean = (text: string) => {
+  expect(text, text).not.toMatch(BANNED);
+  for (const p of phrases) expect(text.toLowerCase(), `lexicon phrase in: ${text}`).not.toContain(p);
+};
+
+const allRooms = [...(ROOMS as { id: string; name: string }[]).map((r) => ({ id: r.id, name: r.name, sensitive: false })), { id: gbv.room.id, name: gbv.room.name, sensitive: gbv.room.sensitive === true }];
+const neverNamed = allRooms.filter((r) => r.sensitive || notifCfg.roomsNeverNamed.includes(r.id));
+
+/** every line, with the widest arguments it can be given */
+const samples: Record<keyof typeof lines, () => string[]> = {
+  respect: () => allRooms.map((r) => lines.respect(3, roomForLine(r))),
+  reply: () => allRooms.map((r) => lines.reply('Thabo_Rise', roomForLine(r))),
+  rallyOpened: () => [lines.rallyOpened()],
+  bookingConfirmed: () => [lines.bookingConfirmed('Dr Mokoena', 'Thursday', '7pm')],
+  bookingDeclined: () => [lines.bookingDeclined('Dr Mokoena')],
+  bookingRequested: () => [lines.bookingRequested('Thabo_Rise', 'Thursday', '7pm')],
+  verified: () => [lines.verified()],
+  declined: () => [lines.declined()]
+};
+
+describe('roomForLine: a room is named only if naming it reveals nothing', () => {
+  it('names an ordinary room', () => {
+    expect(roomForLine({ id: 'father', name: 'Fatherhood', sensitive: false })).toBe('Fatherhood');
+  });
+  it('never names a room marked sensitive, whatever its id', () => {
+    expect(roomForLine({ id: 'anything', name: 'Secret Room', sensitive: true })).toBeNull();
+  });
+  it('the sensitive room in the config is really sensitive, so the case above is the real one', () => {
+    expect(gbv.room.sensitive).toBe(true);
+    expect(roomForLine({ id: gbv.room.id, name: gbv.room.name, sensitive: true })).toBeNull();
+  });
+  it('never names a room whose name states special personal information (config/notifications.v0.json)', () => {
+    expect(notifCfg.roomsNeverNamed.length).toBeGreaterThan(0);
+    for (const id of notifCfg.roomsNeverNamed) {
+      const r = allRooms.find((x) => x.id === id);
+      expect(r, `${id} is not a room`).toBeTruthy();
+      expect(roomForLine(r!)).toBeNull();
+    }
+  });
+});
+
+describe('every notification line', () => {
+  it('this file covers every line in `lines`, so a new line cannot arrive unchecked', () => {
+    expect(Object.keys(samples).sort()).toEqual(Object.keys(lines).sort());
+  });
+
+  for (const key of Object.keys(samples) as (keyof typeof lines)[]) {
+    it(`${key}: no crisis, ticket, help, flag or lexicon term`, () => {
+      for (const text of samples[key]()) clean(text);
+    });
+  }
+
+  it('a line about a post in a never-named room reads whole and does not carry the room', () => {
+    for (const r of neverNamed) {
+      expect(lines.respect(3, roomForLine(r))).toBe('3 majita have your back on your post.');
+      expect(lines.reply('Thabo_Rise', roomForLine(r))).toBe('Thabo_Rise answered your post.');
+    }
+  });
+
+  it('no line anywhere carries a never-named room', () => {
+    const all = (Object.keys(samples) as (keyof typeof lines)[]).flatMap((k) => samples[k]());
+    for (const r of neverNamed) for (const text of all) expect(text.toLowerCase()).not.toContain(r.name.toLowerCase());
+  });
+
+  it('an ordinary room keeps the design sentence', () => {
+    expect(lines.respect(2, 'Fatherhood')).toBe('2 majita have your back on your Fatherhood post.');
+    expect(lines.reply('Thabo_Rise', 'Fatherhood')).toBe('Thabo_Rise answered your post in Fatherhood.');
+  });
+});
+
+describe('what may reach a lock screen', () => {
+  it('the alert to on-call staff names no man, ticket or reason', () => {
+    clean(alerting.alertText);
+    clean(alerting.alertTextMany.replace('{n}', '3'));
+    for (const r of allRooms) expect(alerting.alertText.toLowerCase()).not.toContain(r.name.toLowerCase());
+  });
+  it('the one line the first push or SMS sender may use is fixed and says nothing (S-051)', () => {
+    clean(LOCK_SCREEN_LINE);
+    expect(LOCK_SCREEN_LINE).toBe(notifCfg.lockScreenLine);
+    for (const r of allRooms) expect(LOCK_SCREEN_LINE.toLowerCase()).not.toContain(r.name.toLowerCase());
+  });
+});

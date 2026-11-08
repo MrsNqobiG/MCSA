@@ -5,7 +5,7 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | Phase | todo | in-progress | done | parked | never/rule |
 |---|---|---|---|---|---|
 | Phase 0 | 4 | 0 | 0 | 0 | 0 |
-| Phase 1 | 25 | 5 | 12 | 0 | 0 |
+| Phase 1 | 23 | 5 | 14 | 0 | 0 |
 | Phase 2 | 17 | 0 | 0 | 0 | 0 |
 | Phase 3 | 33 | 2 | 0 | 0 | 0 |
 | Phase 4 | 24 | 4 | 6 | 0 | 0 |
@@ -53,7 +53,7 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | A2-P1-12 | in-progress | Honest copy (MP #12–#15, "Supervised weekly", softened consent line) | AMENDMENT_02 §5 Phase 1 | `tests/e2e/honest-copy.spec.ts`; L122: eight lines removed; "Numbers checked 4 September 2026", "Gone in 30 days", the 12-month and hosting lines remain (HONESTY_REPORT §0) |
 | A2-P1-13 | todo | WhatsApp tick model for send status (no "Seen by a counsellor") | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-14 | in-progress | Queued writes bound to the account; offline logout finishes on signal; staff claim double-submit guard | AMENDMENT_02 §5 Phase 1 | `tests/tier1/claim-repeat.test.ts`; `tests/e2e/claim-repeat.spec.ts`; `tests/unit/queued-by.test.ts`; L94 account-bound queue items; L127 staff claim double-submit guard; offline log-out (PM-B4) remains |
-| A2-P1-15 | todo | Lock-screen notification matrix: nothing reveals a pending crisis | AMENDMENT_02 §5 Phase 1 |  |
+| A2-P1-15 | done | Lock-screen notification matrix: nothing reveals a pending crisis | AMENDMENT_02 §5 Phase 1 | `tests/unit/notification-lines.test.ts`; `tests/tier1/notification-privacy.test.ts`; `docs/security/lock-screen-matrix.md`; L143 |
 | A2-P1-16 | todo | Help outside the app: hand-off/GBV routing checks; wrong-number procedure; "This number didn't work"; no-app fallback (proposal) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-17 | todo | STPA rows (UCA-21) and the misspelling-proof matcher (English first) | AMENDMENT_02 §5 Phase 1 |  |
 | A2-P1-18 | todo | Rule: PHQ-9 item 9 > 0 goes straight to a human, whenever the PHQ-9 is built | AMENDMENT_02 §5 Phase 1 |  |
@@ -70,7 +70,7 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | S-326 | todo | M5 distress queue next steps (fixes F-008): bring in a professional, reach out, suggest a grootman, refer out; never an enforcement action | MCSA_Moderator_Experience_Spec_v1.md (Mod M5) |  |
 | S-329 | todo | M8 escalation: on-call pro, safety team, outside services, admin for staff misconduct, GBV routing | MCSA_Moderator_Experience_Spec_v1.md (Mod M8) |  |
 | S-578 | todo | Safari 7-day script-storage eviction: help must also exist as a phone-number fallback that needs no app (e.g. a saved contact) | MCSA_SOTA_Benchmark_Register_v1.md (SOTA §10 Risk 2) |  |
-| S-602 | todo | U8 notification matrix incl. lock-screen exposure | MCSA_Ecosystem_Audit_Plan_v1.md (Eco U8) |  |
+| S-602 | done | U8 notification matrix incl. lock-screen exposure | MCSA_Ecosystem_Audit_Plan_v1.md (Eco U8) | `tests/unit/notification-lines.test.ts`; `tests/tier1/notification-privacy.test.ts`; `docs/security/lock-screen-matrix.md`; L143 |
 | E-124 | done | F3 account-bound queue items | SR | `tests/e2e/offline-queue.spec.ts`; `tests/unit/queued-by.test.ts`; L94 |
 | E-133 | done | F15 staff double-submit | SR | `tests/tier1/claim-repeat.test.ts`; `tests/e2e/claim-repeat.spec.ts`; L127 |
 | E-295 | todo | "Number didn't work" button; daily check | FW |  |

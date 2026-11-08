@@ -234,9 +234,13 @@
       "what": "Lock-screen notification matrix: nothing reveals a pending crisis",
       "source": "AMENDMENT_02 §5 Phase 1",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "done",
+      "evidence": [
+        "tests/unit/notification-lines.test.ts",
+        "tests/tier1/notification-privacy.test.ts",
+        "docs/security/lock-screen-matrix.md"
+      ],
+      "note": "L143"
     },
     {
       "id": "A2-P1-16",
@@ -2481,9 +2485,13 @@
       "what": "U8 notification matrix incl. lock-screen exposure",
       "source": "MCSA_Ecosystem_Audit_Plan_v1.md (Eco U8)",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "done",
+      "evidence": [
+        "tests/unit/notification-lines.test.ts",
+        "tests/tier1/notification-privacy.test.ts",
+        "docs/security/lock-screen-matrix.md"
+      ],
+      "note": "L143"
     },
     {
       "id": "S-605",

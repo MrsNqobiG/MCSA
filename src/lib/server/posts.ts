@@ -4,7 +4,7 @@ import { presortWith } from '../lexicon.js';
 import { getPool } from './db';
 import { hasConsent } from './identity';
 import { auditEvent } from './audit';
-import { notify, lines } from './notifications';
+import { notify, lines, roomForLine } from './notifications';
 // @ts-expect-error generated JS module without types
 import { ROOMS } from '../mockup/logic.js';
 
@@ -102,9 +102,9 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   if (input.parentId) {
     void (async () => {
       const p = (await getPool('operational').query(
-        `SELECT p.account_id, a.handle AS author, r.name AS room, (SELECT handle FROM operational.accounts WHERE id = $2) AS replier
+        `SELECT p.account_id, a.handle AS author, r.id AS room_id, r.name AS room, r.sensitive, (SELECT handle FROM operational.accounts WHERE id = $2) AS replier
            FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [input.parentId, input.accountId])).rows[0];
-      if (p && p.account_id !== input.accountId) await notify(p.account_id, 'Mentions', lines.reply(p.replier, p.room), postId);
+      if (p && p.account_id !== input.accountId) await notify(p.account_id, 'Mentions', lines.reply(p.replier, roomForLine({ id: p.room_id, name: p.room, sensitive: p.sensitive })), postId);
     })().catch(() => {});
   }
   // the design has no join button: posting in a room is what makes it one of "his" rooms

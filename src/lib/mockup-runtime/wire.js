@@ -189,7 +189,9 @@ export function wire(logic, host) {
     // L122 (honest copy): the notice's lead and footer, the moderator tag — the override wins, the design's words are the default
     for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
     // the 'Who we are' section named a company (NPC) that no record confirms
-    v.popiaSections = v.popiaSections.map((/** @type {{ title: string, body: string }} */ ps) => (ps.title === 'Who we are' ? { ...ps, body: copyOverrides.overrides.whoWeAre.value } : ps));
+    // L134: and the two sections that promised what is not true (hosting, a 12-month deletion, correcting his data)
+    const SECTION_OVERRIDE = { 'Who we are': copyOverrides.overrides.whoWeAre.value, 'Who sees it': copyOverrides.overrides.whoSeesIt.value, 'Your rights': copyOverrides.overrides.yourRights.value };
+    v.popiaSections = v.popiaSections.map((/** @type {{ title: string, body: string }} */ ps) => (ps.title in SECTION_OVERRIDE ? { ...ps, body: SECTION_OVERRIDE[/** @type {keyof typeof SECTION_OVERRIDE} */ (ps.title)] } : ps));
     // the design's demo notification said the crisis numbers were re-checked; no person has checked them (§12.4)
     v.notifs = v.notifs.filter((/** @type {{ text: string }} */ n) => !/re-checked\. All current/.test(n.text));
     // no streaks (17 Oct): the design's 5/6-day bar was invented; nothing is counted

@@ -33,6 +33,14 @@
     "routeNote": {
       "value": "",
       "decision": "operator, 22 Sep 2026: \"drop the sentence\" — the mock-up said \"This stays on your phone. Nobody was notified.\"; heavy words now reach the human distress queue (NODE A6), so the sentence would be false."
+    },
+    "whoSeesIt": {
+      "value": "Room moderators see reports, not rooms. Verified experts see what you post publicly and what you send them. This app is not hosted yet: today it runs on a test computer. Before it goes live, this notice will say where your data is kept.",
+      "decision": "L134 (worklist N5; Amendment 02 A2-P1-12; Trust & Maintenance §6: \"a promise found false: change the words the same day\"). The design said \"our hosting is in South Africa\" (nothing is hosted: operator 8 Nov, no hosting), \"we keep data for 12 months after your last visit, then delete it\" (nothing deletes at 12 months; retention durations are OPEN for the lawyer, CLAUDE.md §5: never invent one) and \"Read, correct, download or delete\" (correcting is not built). These say only what is true today. COPY-UNREVIEWED."
+    },
+    "yourRights": {
+      "value": "Read, download or delete your data at any time from Settings (correcting it is not built yet). Withdraw consent whenever you like — the help page keeps working. How long we keep your data is not decided yet: a lawyer sets it, and this notice will say.",
+      "decision": "L134 (worklist N5; Amendment 02 A2-P1-12; Trust & Maintenance §6: \"a promise found false: change the words the same day\"). The design said \"our hosting is in South Africa\" (nothing is hosted: operator 8 Nov, no hosting), \"we keep data for 12 months after your last visit, then delete it\" (nothing deletes at 12 months; retention durations are OPEN for the lawyer, CLAUDE.md §5: never invent one) and \"Read, correct, download or delete\" (correcting is not built). These say only what is true today. COPY-UNREVIEWED."
     }
   },
   "additions": {

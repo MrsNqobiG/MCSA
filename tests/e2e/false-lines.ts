@@ -4,7 +4,8 @@
  */
 
 /** Lines removed from the screens in L122: false, invented or against a LOCKED rule. */
-export const REMOVED_LINES: RegExp[] = [/NPC/, /All current/i, /supervised weekly/i, /three languages/i, /Add a photo/i, /Sharp\. See you tomorrow/];
+export const REMOVED_LINES: RegExp[] = [/NPC/, /All current/i, /supervised weekly/i, /three languages/i, /Add a photo/i, /Sharp\. See you tomorrow/,
+  /hosting is in South Africa/i, /12 months after your last visit/i, /Read, correct/i]; // L134
 
 /** The "Do not claim" list of docs/submission/DEMO_SCRIPT.md, as words that must never be on a demo screen. */
 export const FALSE_LINES: RegExp[] = [/load[- ]tested/i, /penetration[- ]tested|pen[- ]tested/i, /clinically approved/i, /legally reviewed/i, /deployed/i, /AI (decides|reads)/i, /will call you/i, /a counsellor will/i,

@@ -14,7 +14,9 @@ import { test, expect } from '@playwright/test';
  *   - "Sharp. See you tomorrow." after ANY mood — it said "Sharp" even after "Heavy".
  */
 const FALSE_ON_SCREEN: [string, RegExp[]][] = [
-  ['popia', [/\bNPC\b/, /three languages/i, /can be used against you/i]],
+  ['popia', [/\bNPC\b/, /three languages/i, /can be used against you/i,
+    // L134 (N5, A2-P1-12): nothing is hosted; nothing deletes at 12 months; correcting his data is not built
+    /hosting is in South Africa/i, /12 months after your last visit/i, /Read, correct/i]],
   ['privacy', [/\bNPC\b/]],
   ['notifs', [/All current/i]],
   ['roomSettings', [/supervised weekly/i]],

@@ -2927,3 +2927,35 @@ GUARD: `tests/unit/crisis-withdraw.test.ts`, `tests/unit/crisis-merge.test.ts`, 
 - TalkBack hearing the question is a human test.
 
 GUARD: `tests/tier1/crisis-ask-now.test.ts`, `tests/e2e/crisis-ask-now.spec.ts` (mutation-tested); migration `0030_consent_once_unique.sql`.
+
+## L134 · The privacy notice stops promising what is not true: hosting, a 12-month deletion, correcting his data — 8 Nov 2026
+
+**WHY:** worklist N5 and Amendment 02 A2-P1-12 (honest copy). Trust & Maintenance §6: *"A promise is found false: change the words or the system the same day; never leave it standing."* The A2 notice (also shown in full from the privacy centre) said:
+- "Our hosting is in South Africa". Nothing is hosted (operator 8 Nov: no hosting).
+- "We keep data for 12 months after your last visit, then delete it". Nothing deletes at 12 months; retention durations are OPEN for the lawyer, and CLAUDE.md §5 says never invent one.
+- "Read, correct, download or delete your data". Correcting (s24) is not built.
+
+L122 had left these lines standing because a replacement must invent nothing.
+
+**WHAT:**
+- Two copy overrides (`whoSeesIt`, `yourRights`, COPY-UNREVIEWED), applied by section title in `wire.js` alongside L122's "Who we are". They say only what is true today:
+  - "This app is not hosted yet: today it runs on a test computer. Before it goes live, this notice will say where your data is kept."
+  - "Read, download or delete your data at any time from Settings (correcting it is not built yet). … How long we keep your data is not decided yet: a lawyer sets it, and this notice will say."
+- The design's own words stay the default.
+- The three lines are added to `REMOVED_LINES` (`tests/e2e/false-lines.ts`), so neither a screen nor a presenter document can carry them again.
+- HONESTY_REPORT §0, the technical summary and the deck outline are updated.
+- **The guard caught me once here:** my own history sentence in the technical summary quoted the removed phrase. It was reworded.
+
+**CHECKED:**
+- RED first: `honest-copy.spec.ts` failed on the popia screen ("still shows /hosting is in South Africa/"). Then green.
+- honest-copy, privacy-checkin, onboarding and demo-rehearsal: 19/19.
+- presenter-docs 6/6.
+- Type ratchet PASS.
+- Full regression: see L135 (run together).
+
+**NOT CHANGED, and why:**
+- "Gone in 30 days" (S2) matches the backend's 30-day grace in config; the undo window is a lawyer item.
+- "Numbers checked 4 September 2026" stays until a person dials them (§12.4). Every proposed replacement wording was refuted (Master Plan #13).
+
+GUARD: `tests/e2e/honest-copy.spec.ts`, `tests/e2e/false-lines.ts` with `tests/unit/presenter-docs.test.ts`.
+

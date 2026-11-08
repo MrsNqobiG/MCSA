@@ -52,5 +52,35 @@ for (const f of files) {
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
 }
 
+// L124: every run: block must be valid shell. A step that cannot parse fails in a way nobody reads: the CI report gate
+// was broken this way from 2 Oct (e3942a1) until 8 Nov — "$'" in a JavaScript replacement STRING means "the text after
+// the match", and it spliced a later line into a grep pattern. Each block (GitHub ${{ }} expressions replaced by a
+// placeholder) goes through `bash -n`. With no bash on the machine the check says so instead of passing silently.
+{
+  const { spawnSync } = await import('node:child_process');
+  const os = await import('node:os');
+  const probe = spawnSync('bash', ['-c', 'true'], { encoding: 'utf8' });
+  if (probe.error || probe.status !== 0) fails.push('no bash on this machine: the run: block syntax check could not run');
+  else for (const wf of files) {
+    const lines = fs.readFileSync(path.join(DIR, wf), 'utf8').split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(/^(\s*)(?:- )?run:\s*(.*)$/);
+      if (!m) continue;
+      let body;
+      if (/^[|>][-+]?\s*$/.test(m[2])) {
+        const ind = ((lines[i + 1] ?? '').match(/^\s*/) ?? [''])[0].length;
+        const block = [];
+        for (let j = i + 1; j < lines.length && (lines[j].trim() === '' || (lines[j].match(/^\s*/) ?? [''])[0].length >= ind); j++) block.push(lines[j].slice(ind));
+        body = block.join('\n');
+      } else body = m[2];
+      const tmp = path.join(os.tmpdir(), `ci-run-${process.pid}-${wf}-${i}.sh`);
+      fs.writeFileSync(tmp, body.replace(/\$\{\{[^}]*\}\}/g, 'X'));
+      const r = spawnSync('bash', ['-n', tmp], { encoding: 'utf8' });
+      fs.rmSync(tmp, { force: true });
+      if (r.status !== 0) fails.push(`${wf}:${i + 1}: this run: block is not valid shell — ${(r.stderr || '').trim().split('\n')[0]}`);
+    }
+  }
+}
+
 if (fails.length) { console.error('FAIL ci-pins\n  ' + fails.join('\n  ')); process.exit(1); }
-console.log(`PASS ci-pins — ${files.length} workflow file(s): every action pinned to a commit, read-only by default, dependency audit, SBOM and the e2e skip gate present`);
+console.log(`PASS ci-pins — ${files.length} workflow file(s): every action pinned to a commit, read-only by default, dependency audit, SBOM and the e2e skip gate present; every run: block parses as shell`);

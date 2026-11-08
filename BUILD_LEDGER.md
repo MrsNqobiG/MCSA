@@ -2557,3 +2557,27 @@ GUARD: `tests/e2e/honest-copy.spec.ts`, `tests/unit/consent-notice.test.ts`, `FA
 - **Re-run alone: 3/3 in 22.9 s.** The full L122 run had also passed it. Recorded as a flake under memory pressure (the same cause as L109), not a code fault. That the app sheds the staff verify step under memory pressure is correct behaviour; the 2-minute test then waits it out.
 
 GUARD: `FALSE_LINES` (`tests/e2e/demo-rehearsal.spec.ts`) for the per-record claim. The script's timings, the runbook and the report are documents: **GUARD: none possible — whether a spoken script matches the app is checked by rehearsal, not code**; the operator reviews it.
+
+## L124 · CI's report step repaired, and every workflow `run:` block now parse-checked — 8 Nov 2026
+
+**DEFECT (since `e3942a1`, 2 Oct):** a JavaScript `String.replace` used a replacement *string* containing `$'`. In a replacement string, `$'` means "the text after the match", so the edit spliced a later line into a quoted grep pattern in the report step of `.github/workflows/ci.yml`. The result: an unclosed quote, and a shell that cannot parse the step. Every CI run since then would fail that gate. Each "CI green" claim after 2 Oct is therefore unsupported; `HONESTY_REPORT.md` §0 says so.
+
+**WHAT:**
+- `.github/workflows/ci.yml`: the step-count line is restored as one line: `[ "$(grep -c ': *success$' SUMMARY.txt)" -ge 27 ] || …`. The fix was written with a function replacement, never a replacement string.
+- `scripts/audit/ci-pins.mjs` gains a sixth check. It:
+  - takes every `run:` block, block scalar or inline;
+  - replaces each `${{ … }}` with a placeholder;
+  - runs it through `bash -n`;
+  - fails with `file:line` and bash's first error line.
+
+  If there is no bash, the audit **fails**, saying the check could not run; it never passes silently.
+- `HONESTY_REPORT.md` §0: the cause is corrected, the repair is recorded, and it states that **no CI run has happened since** (nothing is pushed: operator 8 Nov).
+
+**CHECKED:**
+- `ci-pins` PASS on the fixed file.
+- **Mutation:** the 2 Oct file was restored (`git show HEAD:.github/workflows/ci.yml`), and the audit FAILS with `ci.yml:318: this run: block is not valid shell — … unexpected EOF while looking for matching '`. After restoring the fix it PASSes again.
+- All 24 audits pass.
+
+**LIMIT:** `bash -n` checks syntax only. A step that parses but greps the wrong thing still passes; only a real CI run on a push proves the workflow.
+
+GUARD: `scripts/audit/ci-pins.mjs` (the `bash -n` check on every `run:` block, mutation-tested against the broken 2 Oct file).

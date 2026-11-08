@@ -319,5 +319,4 @@ jobs:
           cd "$RUNNER_TEMP/ci-out"
           bad=$(sed -n '3,$p' SUMMARY.txt | grep -E ":[[:space:]]+(failure|cancelled|skipped|missing)$" || true)
           [ -z "$bad" ] || { echo "not every step succeeded:"; echo "$bad"; exit 1; }
-          [ "$(grep -c ': *success || { echo "fewer step outcomes than expected"; exit 1; }
- SUMMARY.txt)" -ge 27 ] || { echo "fewer step outcomes than expected"; exit 1; }
+          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge 27 ] || { echo "fewer step outcomes than expected"; exit 1; }

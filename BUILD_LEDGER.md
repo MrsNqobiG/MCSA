@@ -2459,3 +2459,45 @@ GUARD: `tests/e2e/demo-rehearsal.spec.ts` (rehearses the script's paths and chec
 - Tier-1 + unit 241/241; audits all PASS; Chromium e2e 183/183 on the new bundler's build. `bundle-budget`: 110.0 KB gz client JS (budget 300). The L116 a11y timeout did not recur.
 
 GUARD: `.github/workflows/ci.yml` (its dependency-audit step; `scripts/audit/ci-pins.mjs` checks the step is present)
+
+## L121 · Type checking turned on and ratcheted; the three strictness rules enforced — and why TypeScript 7 is parked — 8 Nov 2026
+
+**OPERATOR (8 Nov 2026):**
+- decision 10, "Upgrade now + the 3 rules" (no `any`, every state handled, zod at every edge);
+- §12.3, svelte-check approved.
+
+**DEVIATION FROM THE OPERATOR'S ANSWER, with reason (taken under his standing instruction to choose the recommended option when a question arises):**
+- TypeScript 7.0.2 no longer exports the classic JavaScript API; its package exposes only `./unstable/*` entry points.
+- `svelte-check` 4.7.8 declares `typescript: ^5 || ^6`, and SvelteKit 2.70.3 declares `typescript: ^5.3.3 || ^6`.
+- Upgrading now would break type checking of every `.svelte` file and the framework's own TypeScript integration. **TypeScript 7 is parked** until SvelteKit and svelte-check support it. The three rules are enforced now, on TypeScript 6.
+
+**WHAT:**
+- `svelte-check` 4.7.8 (dev, exact pin).
+- `scripts/audit/type-ratchet.mjs`, the 24th audit in `run-all`, with `config/type-baseline.json`. Three counts, each allowed only to go **down**:
+  1. svelte-check errors per area;
+  2. explicit `any` in `src`;
+  3. request handlers reading a body with no zod schema.
+
+  `--write` locks in a lower count.
+
+**BASELINE (honest, 8 Nov):**
+- **svelte-check: 831 errors**:
+  - src 281, tests 483, tools 64, other 3;
+  - 39 warnings.
+- 448 of the 831 are one cause: Node's type definitions are not installed (`process`, `Buffer`, `__dirname` unknown). Fixing that needs `@types/node`, a dependency **not** approved, so §12.3 stops it. It is listed for the operator.
+- About 250 are implicit `any`s, mostly in tests and tools.
+- Explicit `any` in src: 18.
+- **11 handlers read a body with no zod schema:**
+  - the staff and sign-in form actions: `/expert`, `/mfa`, `/mfa/enrol`, `/moderate`, `/recover`, `/review`, `/signin`, `/verify`;
+  - `/api/expert/credentials` (multipart);
+  - the two passkey verify routes.
+
+  Each will be moved onto a schema in later loops; the count may only fall.
+- Rule 2 ("every state handled") has no honest static count; svelte-check's exhaustiveness errors are inside count 1.
+
+**CHECKED:**
+- **Mutation:** one new `as any` in src → the audit fails (18 → 19).
+- Tier-1 + unit 241/241; all 24 audits PASS; `npm audit` still 0 high.
+- No app code changed, so the browser suite was not re-run (L120's run, 183/183, covers the built app).
+
+GUARD: `scripts/audit/type-ratchet.mjs`

@@ -17,6 +17,7 @@ import { cleanEnv, parseEnv, seedLogPath } from './demo-db.mjs';
 export const MEN = { A: 'ManA_demo', B: 'ManB_demo' };
 export const A_POST = 'An ordinary synthetic post: a hard week, but the majita helped.';
 
+/** @param {string} origin @param {number} [ms] */
 export async function waitForServer(origin, ms = 45_000) {
   const until = Date.now() + ms;
   while (Date.now() < until) {
@@ -30,7 +31,9 @@ export async function waitForServer(origin, ms = 45_000) {
 }
 
 /** Idempotent: a man who already exists is left as he is. Returns the handles it created. */
+/** @param {string} origin @param {string} logFile @param {string} [base] @param {Record<string, string>} [extraHeaders] @returns {Promise<string[]>} */
 export async function ensureMen(origin, logFile, base = origin, extraHeaders = {}) {
+  /** @type {string[]} */
   const made = [];
   for (const handle of Object.values(MEN)) {
     const passphrase = randomBytes(12).toString('base64url');

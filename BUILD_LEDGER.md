@@ -2381,3 +2381,17 @@ GUARD: `scripts/audit/no-typed-numbers.mjs`
 **RESIDUAL (stated):** without per-source limits, which need the proxy client-address setting (Phase 2), staff passphrase guessing continues at the throughput the capped delay allows. The second factor (6 tries per 5 minutes, shared, reserved before the check, L105) is what protects a staff account.
 
 GUARD: `tests/tier1/signin-step.test.ts`
+
+## L116 · Phase 4: one demo path per role, defined and rehearsed end to end — 8 Nov 2026 (demo 10 Nov)
+
+**WHY:** Amendment 02 Phase 4 and Master Plan §2.7: "one perfect path per role … plus the help path and failure handling". The paths were "not yet defined anywhere, so define them first". Operator, 8 Nov: demo on 10 Nov.
+
+**WHAT:**
+- `docs/submission/DEMO_PATHS.md`: the help path; member (join through the design's screens, share, check in, "I'm not safe" → numbers, then "Sent to the on-call team"); another member (Report button); expert (verified by a person, second factor, on call, claims the Tier-1 ticket, records first contact); moderator (second factor, removes the reported post; the distress queue is untouched); failure (a cold open with no signal). Limits are stated first.
+- `tests/e2e/demo-rehearsal.spec.ts`: rehearses exactly those steps as one story across separate browser contexts, on synthetic accounts. Each step is timed into `test-results/demo-rehearsal.json` (a machine's pace). Every rehearsal screen is checked against the script's "do not claim" words.
+
+**CHECKED:** the rehearsal 3/3, with the help step's `/help` under 50 KB and script-free asserted. **First run failed** on its first step: it clicked the hidden keyboard skip link instead of the landing screen's visible button. Fixed to use the design's own button.
+
+**Regression (shared by L116–L119, run alone):** Tier-1 + unit 241/241; audits all PASS; Chromium e2e 182/183. The one failure: `a11y` "staff pages, signed in" hit its 10-minute timeout inside `signInAsSyntheticExpert` (the moderator-verification step), and the run took 20.6 min instead of about 11. No sleep event was logged (only power-source changes). Re-run alone: 1/1 in 12 s. The whole a11y spec alone: 47/47 in 1 min. In the full run this spec runs first, so no earlier test caused it. **Unexplained and unreproduced**; if it recurs, it gets its own investigation.
+
+GUARD: `tests/e2e/demo-rehearsal.spec.ts`

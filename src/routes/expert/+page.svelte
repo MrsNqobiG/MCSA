@@ -86,7 +86,8 @@
   <p class="status-line" role="status" aria-live="assertive" aria-atomic="true">
     {data.tickets.length === 0 ? 'No open tickets.' : `${data.tickets.length} open ticket${data.tickets.length === 1 ? '' : 's'}, ${data.tickets.filter((t: { severity_tier: number | null }) => t.severity_tier === 1).length} Tier 1.`}
   </p>
-  <form method="GET" class="refresh"><button class="ghost">Check for new tickets</button></form>
+  <!-- L147: a real reload. Handled inside the page, the same address never fetched the list again, so this did nothing. -->
+  <form method="GET" class="refresh" data-sveltekit-reload><button class="ghost">Check for new tickets</button></form>
 
   {#if data.tickets.length === 0}
     <p class="empty">No open tickets.</p>

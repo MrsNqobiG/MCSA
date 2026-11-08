@@ -2442,3 +2442,20 @@ GUARD: `tests/unit/icons.test.ts`
 **CHECKED:** each cited figure was re-read from its source file.
 
 GUARD: `tests/e2e/demo-rehearsal.spec.ts` (rehearses the script's paths and checks its "do not claim" words on screen)
+
+## L120 · The three high-severity dependency findings patched (operator-approved, §12.3) — 8 Nov 2026
+
+**OPERATOR (8 Nov 2026, `operator/OPERATOR_ANSWERS_2026-11-08.md`):** "Patches + svelte-check" — the security patch upgrades found by the 7 Nov audit.
+
+**WHAT:**
+- `vite` 8.3.0 → **8.3.6** and `zod` 4.6.5 → **4.6.7**, both exact pins in `package.json`.
+- `source-map-js` 1.2.1 → **1.2.2** (transitive, via `npm update`).
+- **Moved with them, within the ranges those packages declare:** `rolldown` and its platform builds 1.2.8 → 1.2.16 and `@oxc-project/types` (required by vite 8.3.6); `postcss` 8.5.28 → 8.5.32 and `nanoid` 3.3.19 → 3.3.20 (the chain that carries source-map-js).
+- Maintainers checked: vite (yyx990803, vitebot), zod (colinhacks), source-map-js (7rulnik).
+
+**CHECKED:**
+- `npm audit`: 17 findings (3 high) → **14 (0 high)**.
+- Left on purpose: the low and moderate findings that need a major `@sveltejs/kit`/adapter upgrade or vitest 5.1.0, plus a Stryker chain with no fix. None was approved, so each remains listed.
+- Tier-1 + unit 241/241; audits all PASS; Chromium e2e 183/183 on the new bundler's build. `bundle-budget`: 110.0 KB gz client JS (budget 300). The L116 a11y timeout did not recur.
+
+GUARD: `.github/workflows/ci.yml` (its dependency-audit step; `scripts/audit/ci-pins.mjs` checks the step is present)

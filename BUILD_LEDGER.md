@@ -3251,3 +3251,14 @@ RED: n/a (docs-only)
 **FINDINGS (not fixed; each needs `wire.js` or `logic.js` work, class A or B):** A14 "Your rooms" shows design rooms, not his; A15 Report sends the demo person's display name as its ref; A12 Solidarity on a real rally is never saved; A16's search box has no handler; S1's language is not kept.
 **LIMIT:** read from code only; nothing clicked through since the merge `5afba9d`.
 GUARD: none possible for an inventory — it is a reading of the code at `5afba9d`; the five findings each get a test in the loop that fixes them.
+
+## L181 · The operator's 9 Nov regression rule, recorded word for word — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: C (records only; `operator/**` is listed as class A for specs, and this entry only appends the operator's own words)
+AGENTS: 0
+SESSION: 2026-11-09 session 2
+REVIEW-FOUND: n/a
+RED: n/a (docs-only). CHECK RUN: none (class C: no regression, per the rule itself).
+**DONE:** appended to `operator/OPERATOR_ANSWERS_2026-11-08.md`, commit `d97f910`: class A, full regression every loop; class B, type-check + unit tests for changed files + e2e for screens touched, full regression every 4th B loop; class C, none; always a full regression before a merge into `build/v2-refresh`, a demo build, an AWS deploy or a push.
+**HOW SESSION 2 APPLIES IT:** the fonts (L182) and avatar (L183) loops touch `tests/unit/**`, `static/` and new `config/` files, which the approved path list puts in class A (tests/unit) or leaves unlisted (= class A). So both stay class A, with a full regression each, until the operator's open question on splitting `tests/unit/**` is answered.
+GUARD: none possible — a recorded instruction; `scripts/audit/ratchet.mjs` still requires every later entry to name its check.

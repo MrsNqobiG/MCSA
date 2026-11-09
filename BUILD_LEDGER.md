@@ -3588,3 +3588,14 @@ REVIEW-FOUND: n/a this loop. Applied from session 1's findings: a request contex
 **AFTER:** `mcsa_demo_ui` reset (PASS demo-preflight); the link's `/api/health` answered ok afterwards.
 **ALSO:** `playwright.demo.config.ts` now runs only `spoken-path.spec.ts`; the link specs in the same folder (three, with session 1's) need a live link and would have failed the rehearsal. `--list`: 8 tests in 1 file, as before.
 GUARD: `tests/demo/offline-link.spec.ts`, `tests/demo/security-link.spec.ts`
+
+## L188 · Demo script: 1c "No signal" (airplane mode, over the link) and 1d "Security", from what passed — 10 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: A (wording that names and promises help and crisis support, `docs/submission/DEMO_SCRIPT.md`)
+AGENTS: 1 (Agent tool: every sentence against the evidence)
+SESSION: 2026-11-10 session 2
+REVIEW-FOUND: 8, all fixed: "within seconds" and "sent first" were never measured over the link (now "keep talking … it may take up to two minutes"; the claims row says "sent when the signal returns"); the on-screen line was quoted short; 1b's "tested over the link" did not say how; 1d step 5 overreached ("each next one waits longer" was not monotonic in the run, 1,048 then 834 ms; "staff can't be locked out" holds only with a second factor; "the second factor is the real lock" was not proven); the audit time prints in UTC; no fallback if (1) prints FAIL; four stale times; the check-in note referred to a skipped step. Added: 1c raises a second ticket from man A.
+**OPERATOR (9–10 Nov, recorded word for word):** 1c a 60-second "No signal" moment with airplane mode, only what passed; a 60-second "Security" section, only what passed; each claim in the claims table; never "secure", "pen-tested", "load-tested"; the demo runs on the new look and session 2 writes these sections.
+**DONE:** 1c and 1d written; running order 7 min 15 s; the 3-minute version; 1b step 3; nine claims rows, each with where and when it was measured (L187); five "Do not claim" bullets. The spoken-path spec does not cover the new 1c, and nobody has run 1c on a real phone in airplane mode.
+RED: n/a (docs-only). CHECK RUN: the evidence is L187's run over the link.
+GUARD: `tests/demo/offline-link.spec.ts`, `tests/demo/security-link.spec.ts` (each claim row names the test that backs it)

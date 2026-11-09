@@ -1,25 +1,26 @@
-# MCSA — demo script (about 6 minutes)
+# MCSA — demo script (about 7 minutes)
 
-> **v2, 8 Nov 2026, for the 10 Nov demo.** The order follows `DEMO_PATHS.md` (one path per role, plus help and failure handling). `tests/demo/spoken-path.spec.ts` (L145) walks sections 1, 1b, 1c, 2, 3 and 5c on the real start command, with the real server stopped where the script says so, on a phone-sized desktop browser and synthetic data. It has never been run on the operator's phone or at a presenter's pace. Sections 4, 5 and 5d are not rehearsed end to end — show them only if asked. What changed since v1: section 1b (a signed-in man's "I'm not safe" now reaches the on-call team, and the expert claims it), section 1c (no signal at all), and the claims table at the end — every number said aloud is listed with where it was measured. Sections 2–6 are as in v1 except where L122 changed the words on screen (section 3, the check-in line).
+> **v2, 8 Nov 2026, for the 10 Nov demo.** The order follows `DEMO_PATHS.md` (one path per role, plus help and failure handling). `tests/demo/spoken-path.spec.ts` (L145) walks sections 1, 1b, 1c, 2, 3 and 5c on the real start command, with the real server stopped where the script says so (1c's new airplane-mode steps of 10 Nov are not in that spec), on a phone-sized desktop browser and synthetic data. It has never been run on the operator's phone or at a presenter's pace. Sections 4, 5 and 5d are not rehearsed end to end — show them only if asked. What changed since v1: section 1b (a signed-in man's "I'm not safe" now reaches the on-call team, and the expert claims it), section 1c (no signal at all), and the claims table at the end — every number said aloud is listed with where it was measured. Sections 2–6 are as in v1 except where L122 changed the words on screen (section 3, the check-in line).
 
-## Running order — about 6 minutes (v2.1, 8 Nov)
+## Running order — about 7 minutes (v2.2, 10 Nov)
 
-The sections below add up to 11 min 15 s when all are shown. On the day, run this order:
+The sections below add up to 12 min 45 s when all are shown. On the day, run this order:
 
 | # | Section | Time |
 |---|---|---|
 | 1 | The help path | 60 s |
 | 2 | 1b · When a signed-in man is not safe | 60 s |
-| 3 | 1c · No signal at all | 30 s |
+| 3 | 1c · No signal (airplane mode) | 60 s |
 | 4 | 2 · Joining, shortened (skip the avatar; say "five recovery codes, shown once") | 60 s |
 | 5 | 3 · A check-in, and taking consent back | 60 s |
-| 6 | 5c · Report, and the two queues | 45 s |
-| 7 | 6 · Close | 30 s |
-| | **Total** | **5 min 45 s** |
+| 6 | 1d · Security (after section 3: it shows that check-in) | 60 s |
+| 7 | 5c · Report, and the two queues | 45 s |
+| 8 | 6 · Close | 30 s |
+| | **Total** | **7 min 15 s** (10 Nov: 1c doubled, 1d added) |
 
-**If asked** (not in the 6 minutes): 4 (two men, one feed), 5 (Better Man Journey), 5b (the showcase), 5d (experts, sessions, rally, messages).
+**If asked** (not in the 7 minutes): 4 (two men, one feed), 5 (Better Man Journey), 5b (the showcase), 5d (experts, sessions, rally, messages).
 
-**3-minute version:** 1 (45 s: the Landing tap, `/help`, and step 4's honest lines; prove the server-off claim once, in 1c) → 1b (60 s) → 1c (30 s) → 6 (30 s) = 2 min 45 s. Do not cut step 4 of section 1.
+**3-minute version:** 1 (45 s: the Landing tap, `/help`, and step 4's honest lines) → 1b (60 s) → 1c steps 1, 2, 4 and 5 (45 s) → 6 (30 s) = 3 min. Do not cut step 4 of section 1.
 
 Shows only what is REAL. The dashed **DEMO DATA** label sits on the whole screen, including above real rows. Say once: *"The label is on the whole screen; the ticket and my post are real rows, on synthetic accounts."*
 
@@ -43,13 +44,33 @@ Phone, normal Chrome: man A, signed in, Crisis features on. The expert window is
 
 1. Open the bookmark, `/?screen=crisis`. *"This is the screen he reaches from 'Talk to someone' in the composer or a message. The HELP tab goes straight to the numbers, and from there nobody is told."* Tap **I'm not safe right now**.
 2. The numbers come first, at once. Then one plain line under them: **"Sent to the on-call team"** — it appears only after the server confirms. *"It never says a counsellor will call. It says what is true."*
-3. *(If asked.)* If the connection drops **while he is in the app**, the line says it is **saved on this phone, not sent yet**, and it goes first when the connection returns. Show it by stopping the server, not with airplane mode: USB is not a radio. Restart the server; it then arrives on the next retry (about 6 seconds in three rehearsal runs on a desktop; the retries widen the longer the outage, so allow up to a few minutes). *(With no signal at all at start-up, the app cannot confirm he is signed in, so it shows the numbers and keeps no request. Say that if asked; an offline session hint is later work.)*
+3. *(If asked.)* If the connection drops **while he is in the app**, the line says it is **saved on this phone, not sent yet**, and it goes first when the connection returns. Over the link, show it with airplane mode: that is section 1c, tested over the link on 10 Nov in a phone-sized Chrome with the network cut by software, not yet on a real phone in airplane mode. (On the USB backup, stop the server instead: USB is not a radio.) *(With no signal at all at start-up, the app cannot confirm he is signed in, so it shows the numbers and keeps no request. Say that if asked; an offline session hint is later work.)*
 4. Switch to the expert window, **Dr_Mokoena_demo**: *"A demo account, marked verified by the seed; the real verification path is in 5d. He signed in with an authenticator code, and he is on call."* Tap **Check for new tickets**: the screen does not update by itself. The Tier-1 ticket is there → **Claim** → **First contact made**. *"First to claim wins. If he goes quiet, the claim lapses and the ticket goes back to everyone on call, and to the backup."* If you waited more than two minutes, the row says "fallback": *"the backup step started, which is the system working."*
 5. Say the honest part: *"No phone is alerted today. The ticket is here, and the alert waits as pending until a real push and SMS provider is approved."*
 
-## 1c · The server is off — 30 seconds. *New in v2.*
+## 1c · No signal — 60 seconds. *Over the link, with airplane mode (10 Nov).*
 
-1. Phone, normal Chrome. **Stop the server** and say so: airplane mode would not prove it, because the phone reaches this laptop over USB. Swipe the tab away and open `localhost:3000` cold. It opens, from the phone's own cache, and the numbers are one tap away. *"No account, no data, no server — and now the whole app shell, not just the help card."* Restart the server.
+Phone, normal Chrome, on the new-look link: man A, signed in, Crisis features on, the app opened at least once with signal. Everything below passed over the link on 10 Nov (`tests/demo/offline-link.spec.ts`, 4 of 4), on a phone-sized Chrome with its network cut by software. **Your phone in airplane mode has not been tested by anyone yet: rehearse this once before the show.**
+
+1. **With signal, open the bookmark `/?screen=crisis` and let it finish loading** (a second or two after it appears). This matters: if the network goes before the app has confirmed he is signed in, it still shows the numbers but keeps no request. Now **airplane mode on**. *"No signal at all now."*
+2. Tap **I'm not safe right now**. The numbers come first, at once. Under them: **"Saved on this phone, not sent yet. It goes to the on-call team when there's signal. Please use a number above now."** *"It is kept on his phone, encrypted with a key that never leaves the phone, and it never pretends it was sent."*
+3. *(Only if man A has not checked in today, so skip it if section 3 follows: one check-in a day.)* Back to Home, open the check-in, tap a mood: it says it is **not sent yet**.
+4. **Airplane mode off.** Keep talking until the line changes to **"Sent to the on-call team."** (it may take up to two minutes). *"When the signal came back, it went, and only then does it say sent."* If the expert window is shown again, it has a second Tier-1 ticket from man A (1b raised the first): say so.
+5. **Airplane mode on again.** Pull down to reload: the app opens anyway, from the phone. Tap **Help**: the numbers. Open the bookmark `/help`: the help card, all seven rows. *"After one visit with signal, the app and the card open with no signal at all."* Airplane mode off.
+
+Do not reload or reopen the app with no signal and then tap "I'm not safe": nothing is kept in that case (see "Do not claim").
+
+## 1d · Security — 60 seconds. *Proved on the demo database and the link (10 Nov). Run it after section 3.*
+
+Laptop: a private browser window, and a terminal in the `ui-refresh` folder.
+
+1. In the private window, open the link's address: it **asks for the password** and shows nothing else. Open the address with `/help` at the end: **the help card opens without it.** *"Strangers get nothing but the help card."*
+2. Right after section 3's check-in, in the terminal: `node --env-file=.env.demo-ui scripts/dev/security-proof.mjs --log scripts/dev/s2p-audits.log --handle ManA_demo`. Point at the line **"(1) check-in ciphertext … mood_enc = …"**: *"He tapped a mood a minute ago. This is all the database holds of it: encrypted. The key is on the server, not in the database."* Never read out or point at a length. If (1) says FAIL, skip this step and say nothing about encryption.
+3. Point at the **(2)** lines: *"The monitoring login can count incidents. When it asks for a post or a check-in, the database itself refuses it: its own permissions, not a check in the app."*
+4. Point at the **(4)** line: *"The last full run of our 23 automated audits: 23 passed."* Say "last night, just before midnight" (9 Nov 23:58 SAST; the line prints it in UTC, 21:58Z).
+5. *(Say, do not show: showing it locks the demo man out.)* *"Five wrong passphrases and a member is refused for a while. A staff member with a second factor isn't locked out at the passphrase step; his waits grow, up to about four seconds."*
+
+Never say "secure", "pen-tested", "load-tested", "encrypted end to end" or "nobody can read it".
 
 ## 2 · Joining, and consent that means something — 90 seconds
 
@@ -117,6 +138,11 @@ The help card is independent of everything else — go back to section 1. Accoun
 - That any timing in `test-results/demo-rehearsal.json` is how long the demo takes: those are a machine's timings.
 
 - That it is deployed, load-tested, penetration-tested or legally reviewed.
+- (10 Nov, offline and security) That the offline steps were tested on a real phone, in airplane mode, on an iPhone or Safari, in the installed home-screen app, or after the browser was closed: they ran in a phone-sized Chrome with the network cut by software. A new tab is not a browser restart.
+- That "I'm not safe" is kept if the app was opened with no signal: then it shows the numbers and keeps nothing. Nor that the on-call team received or claimed an offline request: the test saw only the server's answer.
+- That a check-in is "secure", "encrypted end to end" or that "nobody can read it": the server holds one key for every clinical field. Never show its size: the length hints at the mood. Nor "safe on a lost phone": say "encrypted with a key that never leaves the phone".
+- That the lockout is harmless (anyone who knows a member's handle can lock him out for 15 minutes) or "brute-force proof". Do not show it live: it locks the demo man out.
+- "All audits pass" without the time of the run the line comes from.
 - That the word lists or triage thresholds are clinically approved.
 - That reporting has been used by anyone real, or that a real moderator exists (one seeded demo account); the design's moderator screens are still demo.
 - That the directory has records a person has dialled, or that the map, search, saved, mentorship (A25), the session thread (E5) or the design's moderator screens D1–D3 are functional — those are the design, faithfully rendered, on demo data. Experts, sessions, notifications, learn progress, the rally and DMs are real since 23 Sep but have run only under automated tests (CI until 2 Oct, local Chromium since 7 Nov), never with a real man or a real professional.
@@ -138,3 +164,12 @@ The help card is independent of everything else — go back to section 1. Accoun
 | "the app opens with no signal" (after one visit with signal; signing in and staff pages wait for signal) | `tests/e2e/offline-cold-open.spec.ts` (L88, L131), `demo-rehearsal.spec.ts` | 29 of 29 member-screen addresses open on their own screen (L131), in Chromium, Firefox and the Android emulation; unproven on WebKit |
 | "6 of 6 injected faults were caught" | `docs/demo/monitoring-report.md` | 6 of 6 in the 21 Sep run (synthetic traffic; a count, not a rate); not re-run on the current detector code |
 | "about 23 seconds faster" (roster) | `docs/demo/roster-optimisation.md` | 22.7 s lower (computed objective); 23.4 s lower simulated mean (263.9 → 240.5 s), synthetic arrivals and experts only |
+| "After one visit with signal, the app opens with no signal" (1c step 5) | `tests/demo/offline-link.spec.ts` test 1, over the new-look link, 10 Nov 01:05 SAST | PASS: `/` and Home open from the phone, Help gives the numbers, nothing came from the network while cut. Phone-sized Chrome, network cut by software; not a real phone, not Safari |
+| "the help card opens with no signal, all seven rows" (1c step 5) | same file, test 2, over the link | PASS: 6 phone links + the WhatsApp line, from the phone |
+| "I'm not safe" with no signal: "numbers at once; kept on his phone, encrypted with a key that never leaves the phone; sent when the signal returns" (1c steps 2 and 4) | same file, test 3, over the link | PASS, **only when the page has finished loading with signal first** (the first run, which cut the network before the sign-in check answered, kept nothing). One encrypted item while cut; "Sent to the on-call team" after the server answered 200 |
+| "a check-in with no signal is kept, not sent, then sent" (1c step 3) | same file, test 4, over the link | PASS: one encrypted item while cut; the server said not checked in while cut, then checked in |
+| "Strangers get nothing but the help card" (1d step 1) | `tests/demo/security-link.spec.ts` test 5, over the link, with no password, and curl | PASS: `/` 401 (Basic challenge), `/api/me` 401, `/help` 200 (5,732 bytes) |
+| "This is all the database holds of it: encrypted" (1d step 2) | `scripts/dev/security-proof.mjs` (1), on `mcsa_demo_ui` | PASS on a synthetic member's check-in: AES-256-GCM bytes; **one server key for every clinical field** (`CLINICAL_FIELD_KEY`) |
+| "the database itself refuses the monitoring login" (1d step 3) | `scripts/dev/security-proof.mjs` (2), on `mcsa_demo_ui` | PASS: connected as `mcsa_mon` (member of `mcsa_mon_role`); a post and a check-in refused with 42501; ticket status allowed |
+| "Five wrong passphrases and a member is refused for a while; staff only wait longer, up to four seconds" (1d step 5) | `tests/demo/security-link.spec.ts` 3a and 3b, over the link | Member: 400 ×5, then 429, and the right passphrase also 429. Staff (Mod_demo, has a second factor): first run 550, 1,048, 834, 1,398, 2,598, 4,502 ms, never locked; a second run inside 15 minutes started at the cap (about 4.3 s each), as designed |
+| "23 of our 23 automated audits passed in the last full run" (1d step 4) | `scripts/dev/s2p-audits.log`, regression s2p on the merged new-look build, 9 Nov 23:58 SAST (REGRESSION GREEN: Tier-1 + unit 588/588, Chromium 260/260) | 23 of 23 PASS, 0 SKIP. CI runs the audits without `--strict` |

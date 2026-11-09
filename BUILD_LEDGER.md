@@ -3459,3 +3459,13 @@ REVIEW-FOUND: 2 blockers, 6 majors and 9 minors, all acted on.
 **WRITES:** to `mcsa_demo_cloud`: help requests and sign-ins for ManA_demo, and check-ins for ManA_demo and ManB_demo. The operator resets before the show (runbook).
 **REGRESSION `r8`, alone, before the merge into build/v2-refresh:** REGRESSION GREEN. 23 of 23 audits, 0 skips (type-ratchet and secret-scan included, with the new files); Tier-1 + unit 486/486; Chromium 253/253, none flaky, none skipped (`scripts/dev/r8-*.log`).
 GUARD: `tests/demo/link-proof.spec.ts` (run against a live link: not in `regress.sh`, by design); `scripts/dev/db-proof.mjs`
+
+## L167 · CORRECTION to L166: DEMO_SCRIPT.md's 1c and 1d are session 2's to write; session 1's edit is taken back — 10 Nov 2026
+
+MODE: C (records only: the demo script restored to `7f1c7bd`; no code)
+AGENTS: 0
+SESSION: 884e6a1e
+**WHY:** at about 00:09 on 10 Nov the operator told session 2 (recorded on `build/ui-refresh`, `0b7d418`): the demo runs on the **new-look** link; session 2 proves the offline and security claims over it and writes those sections; "session 1 does not edit `DEMO_SCRIPT.md` for them". Session 1 had not seen that answer (it was on the other branch) and wrote and merged its own 1c/1d (L166). Those words are withdrawn here, so session 2's merge does not conflict and the demo script has one author for these sections.
+**KEPT:** L166's evidence stays valid for the build it ran on (`build/v2-refresh` at `7f1c7bd`, the current link): `tests/demo/link-proof.spec.ts` 6 of 6, and `scripts/dev/db-proof.mjs` with its logs. Neither is the new-look build the demo will run on.
+**HANDED TO SESSION 2 (by message):** the review findings that apply to any such proof: the unpadded check-in size; Playwright's `request` context inheriting the config's password; "kept" proven only by closing the page offline and seeing a `queuedBy` send; a network cut too soon after a reload being the no-signal-at-start-up case; the check-in precondition (not yet checked in today).
+GUARD: none possible — a cross-session decision recorded on another branch; the status files (`mcsa-s1-status.txt`, session 2's notes) are where the next session must look, and this entry says so.

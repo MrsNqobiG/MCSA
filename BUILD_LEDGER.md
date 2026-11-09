@@ -3302,3 +3302,15 @@ REVIEW-FOUND: 4: the row anchor was not checked to match exactly once; the badge
 **RED:** `tests/e2e/never-cut-off.spec.ts` on the previous build: 3 of 3 failed. **GREEN:** 6 of 6 (never-cut-off + fonts), on a fresh build. The first green run failed 1: the spec expected the font name in quotes, which Chrome only adds for names with a space (test fixed, code unchanged).
 **CHECKS RUN (class B, the 9 Nov rule):** type-ratchet PASS (286; src 224); unit `fonts` + `theme-seam` 54/54; e2e for the touched screens (Home, E4) 6/6. No full regression (B loop 1 of 4 since the rule).
 GUARD: `tests/e2e/never-cut-off.spec.ts`
+
+## L185 · The offline features, tested over the demo link: spec and config (local dry run only so far) — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: A (`tests/demo/**`, a test-runner config; no app code: the operator said "Change no app code for this tonight")
+AGENTS: 1 (Agent tool, tests reviewer; there is no app code for the safety reviewer)
+SESSION: 2026-11-09 session 2
+REVIEW-FOUND: 8: the network cut was not proven for the worker's own fetches (now: any response not from the worker fails the test); cold open did not open `/` (the home-screen address) nor check the Help tap; "sent" counted aborted attempts (now only answered responses); "kept on the phone" was never read (now the encrypted queue is read); the check-in was not shown unsent while cut (now asked of the server); slow-tunnel timeouts; stale results merged; serial mode stopped the rest after one failure.
+**OPERATOR (9 Nov, recorded word for word):** prove over the link, with the phone's network cut, which of cold open, help card, "I'm not safe" kept and sent later, check-in kept and sent later work.
+**BUILT:** `tests/demo/offline-link.spec.ts` and `playwright.link.config.ts`. It refuses any address but a trycloudflare.com link (a local dry run needs `LINK_DRYRUN=1`), reads the gate's password from the git-ignored log, and writes `test-results/offline-link.json`.
+**CHECKS RUN (local dry run on this branch's build, never over the link yet):** cold open PASS, help card PASS, check-in kept and sent PASS, **"I'm not safe" FAIL: the screen said "Saved on this phone, not sent yet" but the encrypted queue held nothing.** Likely the defect session 1 fixed as its step 4 (L163 on `build/v2-next`: a proxy-style error counted as an answer, deleting the kept copy), which this branch does not have yet. To confirm after the merge, never assumed.
+**LIMIT:** a phone-sized Chromium with a software network cut; Playwright answers the password prompt each time. Not a real phone, not airplane mode, not Safari, not the installed app, not a browser killed while offline.
+GUARD: `tests/demo/offline-link.spec.ts`

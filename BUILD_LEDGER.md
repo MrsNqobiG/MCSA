@@ -3428,3 +3428,34 @@ RED:
 - The switches have no `role="switch"` or `aria-pressed` state (accessibility gap); the tests read the knob's position.
 **REGRESSION `r6`, alone:** REGRESSION GREEN. 23 of 23 audits, 0 skips; Tier-1 + unit 486/486; Chromium 253/253, none flaky, none skipped (`scripts/dev/r6-*.log`). This is also the full regression before the merge into build/v2-refresh (operator rule, 9 Nov): v2-next at this commit is what merges.
 GUARD: `tests/e2e/consent-session-race.spec.ts`
+
+## L166 · Demo: "No signal" (1c) and "Security" (1d), proven over the link and on the demo database; no app code changed — 10 Nov 2026
+
+MODE: A (help, crisis and consent wording in `docs/submission/DEMO_SCRIPT.md`; class A by the wording rule). Files: the demo script, `scripts/dev/db-proof.mjs` (read-only), `tests/demo/link-proof.spec.ts` and `tests/demo/playwright.link.config.ts`. No app code (the operator, 9 Nov: "Change no app code tonight").
+AGENTS: 2 (the operator's class A rule: the claims against the logs, 128,184 tokens; the scripts, 117,102 tokens). The builder checked each finding against the code and the logs.
+SESSION: 884e6a1e
+REVIEW-FOUND: 2 blockers, 6 majors and 9 minors, all acted on.
+- **Blocker, a real app defect, OPEN:** a check-in is stored unpadded (v1 field format, `src/lib/server/crypto.ts`), so its size gives the mood away: 31, 32, 33 or 34 bytes for low, okay or good, heavy, strong. My first draft printed "32 bytes" next to "he tapped okay". Now `db-proof.mjs` never prints the size, "Do not claim" says why, and the fix (fixed-length padding in the field format) is a class A loop after the demo. It needs a worklist row; the tracker belongs to session 2 today.
+- Blocker: the check-in proof could pass with nothing kept. It now runs as a man not yet checked in, closes the page while offline, and sees the kept copy (`queuedBy`) answered 200.
+- Majors:
+  - "I'm not safe" proof: kept copy only, the same way as the check-in.
+  - 3b asserted nothing: it now asserts no status line.
+  - What the spec writes is now stated in its header.
+  - "every wrong try is slowed", "open from the home screen", "tap HELP" and "it asks for a password" were stronger than the tests. Each test was strengthened (HELP tapped; `WWW-Authenticate: Basic` asserted) or the words were cut down to match.
+- Minors:
+  - `db-proof.mjs`: the mood list is now read from the app; it uses `demo-db`'s name rule, then `current_database()`; sessions are read-only; it never prints a connection string.
+  - The link config: no empty password; trace, screenshots and video off.
+  - Wording: "the database's own permissions"; "CI runs them without --strict"; "the server records it"; the 12 min 45 s total.
+**FOUND, this session's own test faults, fixed:**
+- Playwright's `request` context silently inherited the config's password: it saw 200 where curl, with no password, saw 401. Now plain `fetch`, and curl as a cross-check.
+- A cleanup ran after its context had closed.
+- Cutting the network right after the setup reload, before the page's session check answered, is the "no signal at start-up" case. That is now a line in 1c's setup.
+**PROVEN (claims table, 10 Nov rows):**
+- Over the link, in emulation: `link-proof.spec.ts` 6 of 6, one run (`scripts/dev/link-proof-final.log`).
+- On `mcsa_demo_cloud`: `db-proof.mjs` (`security-checkin-proof.log`, `security-monitor-proof.log`).
+- On a test database: `signin-step.test.ts` 7 of 7 and `monitor.test.ts` 4 of 4 (`security-signin-proof.log`).
+- `r7-audits.log` 23 of 23.
+**NOT PROVEN:** a real phone, airplane mode itself, a browser restart (a new tab only), the password prompt on the phone. All are on the operator's rehearsal list in the script.
+**WRITES:** to `mcsa_demo_cloud`: help requests and sign-ins for ManA_demo, and check-ins for ManA_demo and ManB_demo. The operator resets before the show (runbook).
+**REGRESSION `r8`, alone, before the merge into build/v2-refresh:** REGRESSION GREEN. 23 of 23 audits, 0 skips (type-ratchet and secret-scan included, with the new files); Tier-1 + unit 486/486; Chromium 253/253, none flaky, none skipped (`scripts/dev/r8-*.log`).
+GUARD: `tests/demo/link-proof.spec.ts` (run against a live link: not in `regress.sh`, by design); `scripts/dev/db-proof.mjs`

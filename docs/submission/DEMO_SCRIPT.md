@@ -4,18 +4,19 @@
 
 ## Running order — about 6 minutes (v2.1, 8 Nov)
 
-The sections below add up to 11 min 15 s when all are shown. On the day, run this order:
+The sections below add up to about 12 min 45 s when all are shown. On the day, run this order:
 
 | # | Section | Time |
 |---|---|---|
 | 1 | The help path | 60 s |
 | 2 | 1b · When a signed-in man is not safe | 60 s |
-| 3 | 1c · No signal at all | 30 s |
+| 3 | 1c · No signal (airplane mode, over the link) | 60 s |
+| 3b | 1d · Security | 60 s |
 | 4 | 2 · Joining, shortened (skip the avatar; say "five recovery codes, shown once") | 60 s |
 | 5 | 3 · A check-in, and taking consent back | 60 s |
 | 6 | 5c · Report, and the two queues | 45 s |
 | 7 | 6 · Close | 30 s |
-| | **Total** | **5 min 45 s** |
+| | **Total** | **7 min 15 s** (10 Nov: 1c doubled and 1d added at the operator's ask; to get back to about 6 minutes, drop 5c) |
 
 **If asked** (not in the 6 minutes): 4 (two men, one feed), 5 (Better Man Journey), 5b (the showcase), 5d (experts, sessions, rally, messages).
 
@@ -47,9 +48,26 @@ Phone, normal Chrome: man A, signed in, Crisis features on. The expert window is
 4. Switch to the expert window, **Dr_Mokoena_demo**: *"A demo account, marked verified by the seed; the real verification path is in 5d. He signed in with an authenticator code, and he is on call."* Tap **Check for new tickets**: the screen does not update by itself. The Tier-1 ticket is there → **Claim** → **First contact made**. *"First to claim wins. If he goes quiet, the claim lapses and the ticket goes back to everyone on call, and to the backup."* If you waited more than two minutes, the row says "fallback": *"the backup step started, which is the system working."*
 5. Say the honest part: *"No phone is alerted today. The ticket is here, and the alert waits as pending until a real push and SMS provider is approved."*
 
-## 1c · The server is off — 30 seconds. *New in v2.*
+## 1c · No signal — 60 seconds. *Over the link, in airplane mode. Rewritten 10 Nov.*
 
-1. Phone, normal Chrome. **Stop the server** and say so: airplane mode would not prove it, because the phone reaches this laptop over USB. Swipe the tab away and open `localhost:3000` cold. It opens, from the phone's own cache, and the numbers are one tap away. *"No account, no data, no server — and now the whole app shell, not just the help card."* Restart the server.
+**Setup (in the rehearsal, with signal):** phone, normal Chrome, man A signed in. Open the app, then **reload it once**, and **wait until the page has fully loaded with signal** before any airplane mode: that is when the phone keeps its own copy and knows who he is. (A cut too soon after the reload is the "no signal at start-up" case below: the numbers show, nothing is kept.) Each beat below was proven on its own; do not mix them.
+
+1. **"I'm not safe" with no signal** (20 s). Open the bookmark `/?screen=crisis` **with signal**. Now **airplane mode on**. Tap **I'm not safe right now**. The numbers come first, at once; under them, **"Saved on this phone, not sent yet"**. *"It did not pretend to send it. His request is kept on this phone, encrypted with a key that never leaves the phone."* Swipe the tab away. **Airplane mode off**, open the app again: the kept request goes to the on-call team (the server accepted it). *"Kept on his phone, and sent the next time there was signal."*
+2. **A new tab with no signal** (20 s). **Airplane mode on.** Open the link in a **new tab**: the app opens from the phone's own copy. Tap **HELP**: the numbers. *"No signal, and the app and the help card still open."* **Airplane mode off.**
+3. Say the honest part (20 s): *"Both work because he opened the app with signal first. If he opens it with no signal at all, he still gets the numbers, but the app cannot confirm who he is, so it does not keep his request; that is the next thing we build. This was tested on a laptop browser imitating an Android phone over this link, not yet on this phone."*
+
+*(If asked, or with time: the check-in works the same way. Open the check-in with signal, airplane mode on, tap an ordinary face: "Saved on this phone, not sent yet". Airplane mode off, open the app again: the server records the check-in.)*
+*(If a line does not show, go straight to HELP: the numbers are the point.)*
+
+## 1d · Security — 60 seconds. *New 10 Nov. Laptop. Synthetic data only.*
+
+Never say "secure", "pen-tested" or "load-tested". Say what was tested.
+
+1. **What a check-in looks like in the database.** *Needs a check-in made earlier in the demo (1c's check-in beat, or section 3): after the reset there is none, and the script says "no check-in rows yet".* On the laptop, in the app folder, run `node scripts/dev/db-proof.mjs checkin 1` *(read-only; it refuses any database not named demo)*. *"He tapped 'okay'. The database holds encrypted bytes, not the word; the key is kept in the server's settings, not in the database. One honest limit: the size of those bytes still hints at which mood it was; padding them is the next fix."*
+2. **The monitoring login cannot read men's words.** Run `node scripts/dev/db-proof.mjs monitor`. *"The login that watches the system's health is refused a post and refused the mood: 'permission denied', by the database's own permissions, not by an app check."*
+3. **Guessing passphrases.** Show `scripts/dev/security-signin-proof.log`: *"Five wrong passphrases lock a member's handle for a while. Staff can't be locked out at the passphrase step, so an attacker can't lock the on-call team out, but after a wrong try each next one is made to wait. These tests ran last night."*
+4. **The checks.** Show the last full run, `scripts/dev/r7-audits.log`, bottom line. *"Twenty-three automated checks, from secrets in code to which login may read which store; CI runs them on each change. They catch what they check; they are not a security audit."*
+5. **This link.** *"Without the password, every page we tried, and sending a request, is refused, and the browser is asked for the password; /help still opens."* On the phone, in Incognito, open the link (it asks for a password), then `/help` (the numbers). *(Rehearse this on the phone first: it was tested from the laptop, not on the phone.)*
 
 ## 2 · Joining, and consent that means something — 90 seconds
 
@@ -108,6 +126,7 @@ The help card is independent of everything else — go back to section 1. Accoun
 
 ## Do not claim
 
+- That an encrypted check-in gives nothing away. Its size does: the mood is stored unpadded (v1 field format, `src/lib/server/crypto.ts`), so 31, 32, 33 or 34 bytes points to low, okay or good, heavy, or strong (found by the 10 Nov review; padding is the fix, after the demo). `scripts/dev/db-proof.mjs` does not print the size; never read it aloud.
 - That records are protected by per-record keys. Say "designed to …" if it comes up: today every clinical field shares one server key (`src/lib/server/crypto.ts`, one `CLINICAL_FIELD_KEY`; per-record keys are later work).
 - Any accuracy figure from a small sample as a rate. With n tests and no failures, the honest statement is "no failures in n" (and, at best, "fewer than about 3 in n" by the rule of three) — never a percentage.
 
@@ -127,6 +146,7 @@ The help card is independent of everything else — go back to section 1. Accoun
 
 ## Claims said aloud, and where each was measured (v2)
 
+
 | Said aloud | Measured where | Value on 8 Nov 2026 |
 |---|---|---|
 | "This page is 5.6 KB" | `static/help-card.html` (byte count; pinned by `tests/unit/crisis-card-pin.test.ts`) | 5,732 bytes |
@@ -138,3 +158,18 @@ The help card is independent of everything else — go back to section 1. Accoun
 | "the app opens with no signal" (after one visit with signal; signing in and staff pages wait for signal) | `tests/e2e/offline-cold-open.spec.ts` (L88, L131), `demo-rehearsal.spec.ts` | 29 of 29 member-screen addresses open on their own screen (L131), in Chromium, Firefox and the Android emulation; unproven on WebKit |
 | "6 of 6 injected faults were caught" | `docs/demo/monitoring-report.md` | 6 of 6 in the 21 Sep run (synthetic traffic; a count, not a rate); not re-run on the current detector code |
 | "about 23 seconds faster" (roster) | `docs/demo/roster-optimisation.md` | 22.7 s lower (computed objective); 23.4 s lower simulated mean (263.9 → 240.5 s), synthetic arrivals and experts only |
+
+*10 Nov rows: over the demo link (`https://gather-usually-welcome-acid.trycloudflare.com`; the address changes on every restart), in Android Chrome emulation (Pixel 7 profile) on the laptop, with the network cut (offline AND every request aborted, as `tests/e2e/offline.ts`). Never on a real phone, never with airplane mode. Final run after both reviews: `tests/demo/link-proof.spec.ts`, 6 of 6 passed, one run (`scripts/dev/link-proof-final.log`, 10 Nov 00:41). Earlier runs that night: `link-proof.log` (4 passed, 1 timed out from our own cleanup fault, 1 not run) and `link-proof-2.log` (2 passed), on a weaker version of the spec.*
+
+| Said aloud (10 Nov) | Measured where | Value |
+|---|---|---|
+| "Saved on this phone, not sent yet" with no signal, then sent the next time there was signal (1c beat 1) | `link-proof.spec.ts` OFFLINE 3: the page closed while offline, so only the copy kept on the phone was left; on the next open with signal a POST carrying `queuedBy` (sent only by the kept copy) was answered 200 | passed, 1 run; emulation |
+| "kept on this phone, encrypted with a key that never leaves the phone" (1c beat 1) | `src/lib/offline-queue.js` (AES-GCM, a non-extractable key in the same IndexedDB); `tests/e2e/crisis-retry.spec.ts` "kept encrypted on the phone" (ciphertext only) and `tests/e2e/offline-queue.spec.ts`, in r7 | passed in r7 (9 Nov, 253 of 253). Not protection against someone holding the unlocked phone |
+| a new tab with no signal opens the app, and HELP gives the numbers (1c beat 2) | `link-proof.spec.ts` OFFLINE 1+2: a new tab after the old one closed, network cut, the HELP button tapped, and `/help` | passed, 1 run; emulation; a new tab, not a browser restart |
+| with no signal at all when the app opens: numbers, but his request is not kept (1c beat 3, a limit) | `link-proof.spec.ts` OFFLINE 3b: no status line on screen, the context closed while still offline | passed (asserted), 1 run |
+| the check-in is kept with no signal and the server records it later (1c, if asked) | `link-proof.spec.ts` OFFLINE 4, as ManB_demo: not checked in before; "Saved on this phone, not sent yet"; the kept copy (with `queuedBy`) answered 200; `checkedInToday` true | passed, 1 run; emulation |
+| "The database holds encrypted bytes, not the word" (1d beat 1) | `scripts/dev/db-proof.mjs checkin` (read-only) on `mcsa_demo_cloud`: the two check-ins tapped "okay" over the link | no mood id as text in either (10 Nov, `security-checkin-proof.log`); also `tests/tier1/identity-consent.test.ts`. One server key for every field; the size hints at the mood (both in "Do not claim") |
+| the monitoring login is refused a post and the mood, by the database's own permissions (1d beat 2) | `db-proof.mjs monitor` on `mcsa_demo_cloud`: PostgreSQL error 42501 "permission denied" for both; its own `monitor.alerts` read allowed. Also `tests/tier1/monitor.test.ts` and the `store-isolation` audit | refused, both (10 Nov, `security-monitor-proof.log`) |
+| five wrong passphrases lock a member; staff can't be locked out at the passphrase step, and after a wrong try each next one waits (1d beat 3) | `tests/tier1/signin-step.test.ts`, 7 tests, on a test database (not the demo one) | 7 of 7 passed (10 Nov, `security-signin-proof.log`, with `monitor.test.ts`'s 4: 11 of 11) |
+| "Twenty-three automated checks" (1d beat 4) | `scripts/audit/run-all.mjs --strict`, last full run r7, 10 Nov 00:22 | "23 of 23 audits PASS" (`scripts/dev/r7-audits.log`, read from the log). CI runs them on each change, without `--strict` |
+| without the password every page tried, and sending a request, is refused, and the browser is asked for the password; /help still opens (1d beat 5) | `link-proof.spec.ts` SECURITY 5a/5b with plain fetch (no credentials), and curl with none | 6 addresses and a help-request POST: 401 with `WWW-Authenticate: Basic`; `/help`: 200, byte-identical to `static/help-card.html` (10 Nov). The prompt on the phone itself is a rehearsal item |

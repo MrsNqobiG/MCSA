@@ -1,5 +1,6 @@
 import cfg from '../../config/crisis-retry.v0.json';
 import { newClientRef } from './client-ref.js';
+import { classifyAnswer } from './server-answer.js';
 
 /**
  * L93 — F-009 A+B (operator approved A+B 17 Oct; brief docs/proposals/crisis-ticket-retry.md; pre-mortem A9).
@@ -39,9 +40,10 @@ export function createHelpRequester(deps) {
       const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000) };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       const json = await res.json().catch(() => null);
-      if (res.ok && json?.ok) outcome = 'sent';
-      else if (res.status === 403 && json?.reason === 'consent_required' && !run.askedNow) outcome = 'ask'; // L133: the phone thought the switch was on
-      else if (res.status === 400 || res.status === 403) outcome = 'refused'; // a definite no: never retried, never kept
+      const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
+      if (answer === 'sent') outcome = 'sent';
+      else if (answer === 'refused' && res.status === 403 && json?.reason === 'consent_required' && !run.askedNow) outcome = 'ask'; // L133: the phone thought the switch was on
+      else if (answer === 'refused') outcome = 'refused'; // a definite no from OUR server: never retried, never kept
     } catch { /* no signal, a timeout: try again on schedule */ }
     finally { clearTimeout(t); }
     if (run !== cur || run.done) return;

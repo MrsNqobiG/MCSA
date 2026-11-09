@@ -3330,3 +3330,28 @@ RED: by the session that built it: 37 of 37, 6 mutations killed. Here, after the
 **UNPROVEN:** a real tunnel (no network in tests). The browser's own `/favicon.ico` request gets a 401 with a password challenge; browsers do not normally prompt for a favicon, but this is not checked on a real phone.
 **REGRESSION:** see L156 (`r3`).
 GUARD: `tests/unit/demo-link.test.ts`
+
+## L163 · DEFECT (crisis path): a proxy's answer deleted the help request kept on his phone — 9 Nov 2026
+
+MODE: A (crisis path: `MockupApp.svelte` queue flush, `help-request.js`)
+AGENTS: 2 (the operator's class A rule: safety and correctness with the three review skills, 116,400 tokens; tests, 120,392 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e
+REVIEW-FOUND: 6 acted on, 3 recorded.
+- Major, fixed: our own CSRF guard answers a mismatched address with a 403 `cross_origin` (`hooks.server.ts:95`). The first version of the fix still called that a definite refusal. If the link's address and the server's ORIGIN ever disagreed, every kept help request would have been deleted. Now only the app's three definite refusals settle an item: a 400 with ok:false; a 403 `consent_required`; a 409 `queued_by_someone_else`.
+- The e2e did not prove the queue's own send got the proxy page. It now waits for a request carrying `queuedBy`.
+- `help-request.js` had no unit test for this. Added, using its `fetchImpl` seam.
+- Added: an HTML 403 on the queue path, and the 2xx/3xx boundaries.
+**OPERATOR:** 9 Nov, "Fix both, then demo on link".
+RED, seen before each fix:
+- `classifyAnswer` written with the old rule: 10 of 21 failed (`scripts/dev/s4-red.log`). After the review: the `cross_origin` and other non-definite 403/409 cases, 5 of 27 failed.
+- On the unfixed build: `kept-help-proxy.spec.ts` 4 of 4 failed, the kept copy gone after a proxy's 429, 404 or 413, and the in-app attempts stopped by an HTML 403 (`scripts/dev/s456-red-e2e.log`).
+- `help-request-answers.test.ts` on the unfixed `help-request.js`: 3 of 11 failed (HTML 400, HTML 403, CSRF 403; `scripts/dev/s4-hr-red.log`).
+**FOUND:** light gate L141–148 blocker, `MockupApp.svelte:111`. A 429, 404 or 413 page from the demo link's gate or Cloudflare counted as answered, so the help request kept on his phone was deleted and never reached the on-call team. The in-app attempts (`help-request.js:44`) did the same with any HTML 400 or 403.
+**FIXED:** `src/lib/server-answer.js` decides once for both places: sent, refused (the three above) or retry. Everything else keeps the copy for the next open with signal, including a proxy page, a rate limit, a 5xx, a signed-out 401 and the CSRF 403.
+**TESTS:** `tests/unit/server-answer.test.ts` 27/27; `tests/unit/help-request-answers.test.ts` 11/11; `tests/e2e/kept-help-proxy.spec.ts` 5/5. Targeted, with crisis-retry, ask-now, offline-queue and crisis-ticket: green before the review fixes, 24 of 24.
+**OPEN:**
+- A kept item that keeps getting "retry" blocks the items behind it, because the flush stops at the first retry (`offline-queue.js:142`, crisis then consent then check-in). This is bounded: one send per app open or `online` event, never a loop, and `clientRef` keeps one ticket. Before, it was deleted. Accepted as the safer side for the help request. A per-item age cap for consent and check-in items only (never help requests) is a later row.
+- The e2e tests skip without a database, as every database e2e does here. `regress.sh` gates on `e2e-skips`.
+- No test covers a check-in kept through a proxy 429. It goes through the same `sendQueued`.
+**REGRESSION `r4`, alone, over this loop only (steps 5 and 6 tests held out):** REGRESSION GREEN. 23 of 23 audits, 0 skips; Tier-1 + unit 486/486; Chromium 227/227, none flaky, none skipped (`scripts/dev/r4-*.log`).
+GUARD: `tests/unit/server-answer.test.ts`, `tests/unit/help-request-answers.test.ts`, `tests/e2e/kept-help-proxy.spec.ts`

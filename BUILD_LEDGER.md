@@ -3355,3 +3355,45 @@ RED, seen before each fix:
 - No test covers a check-in kept through a proxy 429. It goes through the same `sendQueued`.
 **REGRESSION `r4`, alone, over this loop only (steps 5 and 6 tests held out):** REGRESSION GREEN. 23 of 23 audits, 0 skips; Tier-1 + unit 486/486; Chromium 227/227, none flaky, none skipped (`scripts/dev/r4-*.log`).
 GUARD: `tests/unit/server-answer.test.ts`, `tests/unit/help-request-answers.test.ts`, `tests/e2e/kept-help-proxy.spec.ts`
+
+## L164 · DEFECT (crisis path): the service worker passed a proxy's error page to the man, and staff pages could become the help card — 9 Nov 2026
+
+MODE: A (`src/service-worker.ts`: the help path and the offline card)
+AGENTS: 2 (the operator's class A rule: safety and correctness with the three review skills, 112,962 tokens; tests, 119,328 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e
+REVIEW-FOUND: 8 acted on, 2 recorded.
+- Code, fixed:
+  - A busy or crashed staff page said "No connection". It now says "Server not answering", and "No connection" is kept for a real dropped connection.
+  - "Nothing you did here is lost" was a claim the worker cannot know. It now says anything sent just before may not have arrived.
+- Tests, fixed:
+  - the changed `/help` line had no test;
+  - WebKit could pass with the route never firing: every test now counts its route's hits, and WebKit is skipped by name;
+  - the staff pattern was tested on `/expert` only: now all five pages, `/mfa/enrol`, and `/expertise` and `/directory` as not staff;
+  - the slow-page test checked only what was absent: it now checks our own 403 page arrived;
+  - 500, 503 and 408 added.
+**OPERATOR:** 9 Nov, "Fix both, then demo on link"; for the expert queue, "Fix (1) only".
+RED:
+- On the unfixed build, `sw-proxy-errors.spec.ts` (first version): 7 of 8 failed. The proxy's 502/530/429 page reached him; the expert's page became the help card; "our own 404" passed both ways, as it should (`scripts/dev/s456-red-e2e.log`).
+- Mutations after the review, 3 of 3 killed (`scripts/dev/s5-mut*-e2e.log`): the `/help` guard reverted; "server not answering" dropped; the staff pattern widened to match `/expertise`.
+**FOUND:** light gate L141–148 blockers.
+- `service-worker.ts:133-141`: an error page from the demo link's gate or Cloudflare (502, 530, 429) reached the man as is.
+- `src/routes/expert/+page.svelte:90` (since L147): the expert's "Check for new tickets" went through the worker's 6 s timeout, whose fallback could replace his queue with the help card.
+**FIXED:**
+- A navigation answered with 5xx, 429 or 408 is treated as no signal: the kept page, then the kept app, then the help card. Our own 4xx pages (a wrong address, sign in, 403) still show.
+- `/help` with no kept card serves the plain-text numbers unless the network's answer is ok.
+- Staff pages (`/expert`, `/moderate`, `/review`, `/verify`, `/mfa`) wait 30 s, never become the help card, and say "No connection" or "Server not answering" with "Try again" and "Help numbers" ⟦COPY-UNREVIEWED⟧.
+**TESTS:** `tests/e2e/sw-proxy-errors.spec.ts` 19/19. Targeted with crisis-path, offline-cold-open, help-guard and expert-refresh: 78 of 79. The one failure, `expert-refresh`, is the known "queue cut at 50" defect: earlier specs in that run left 50 or more open tickets, and the expert view shows only 50. It passed alone on a fresh database, 1 of 1 (`scripts/dev/s5-expert-alone.log`). The operator chose to leave that fix until after 10 Nov.
+**OPEN:**
+- A 4xx from a proxy (the gate's own 401, or a Cloudflare 403 challenge) is still shown as is, on purpose: the password prompt must reach him, and `/help` itself bypasses the gate (L162).
+- A form POST through a proxy 502 still reaches staff raw: the worker never handles POSTs, as before.
+- Sign-in and recovery are not staff pages, so an expert signing in with no signal gets the help card: a decision for the operator.
+- The tests prove a wait longer than 8 s, not exactly 30 s.
+**REGRESSION `r5`, alone (step 6's test held out):** NOT GREEN as run.
+- 23 of 23 audits; Chromium 246/246, none flaky, none skipped.
+- Tier-1 + unit 484 of 486, 2 failed:
+  - `sw-fallback.test.ts` "no phone-number-like digits in the worker", tripped by this loop's `30000`. Changed to `30_000`; the guard is unchanged.
+  - `tier1/mfa.test.ts` "wrong and replayed codes are refused", intermittent. It passed 5 of 5 alone.
+- Then Tier-1 + unit re-run in full (`scripts/dev/r5b-tier1.log`): 23 of 23 audits, 486/486.
+- **FOUND, OPEN (test defect, not a replay hole):** `mfa.test.ts:86-94` enrols with the current step's code, then generates "the same" code again. If the 30 s step rolls over between the two lines (likelier on a loaded laptop), the second code is genuinely new and is rightly accepted. The test must pin the time (otplib's epoch), never loosen the assertion. Its own class A loop.
+- Also here: `regress.sh` printed "no test count" over a failing count line. It now matches `Tests … passed|failed`; a failure still turns it red.
+GUARD: `tests/e2e/sw-proxy-errors.spec.ts`

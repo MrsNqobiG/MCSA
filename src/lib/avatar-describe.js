@@ -3,6 +3,10 @@ import cfg from '../../config/avatar-presets.v0.json';
 /** L150: his description is matched here, on the phone, and goes nowhere. Only the chosen number is ever saved. */
 export const PRESETS = Object.freeze(cfg.presets);
 
+/** Tone words that also describe clothes or hair; they match only within two words of a skin word. */
+const AMBIGUOUS_TONE = new Set(['light', 'lighter', 'brown', 'tan', 'medium', 'dark', 'darker', 'deep']);
+const SKIN_WORDS = new Set(['skin', 'skinned', 'complexion', 'tone', 'toned']);
+
 /** The saved recipe's key for the chosen picture (the route accepts small numbers only, so no free text can be stored). */
 export const PRESET_KEY = '6';
 
@@ -12,7 +16,11 @@ export const PRESET_KEY = '6';
  * @param {string} text @param {number} [count] @returns {{ matched: boolean, picks: typeof cfg.presets }}
  */
 export function matchAvatars(text, count = 3) {
-  const words = new Set(String(text ?? '').toLowerCase().match(/[a-z]+/g) ?? []);
+  const list = String(text ?? '').toLowerCase().match(/[a-z]+/g) ?? [];
+  // L183: skin words that are also clothing words ("light jacket", "brown hat") count only next to a skin word
+  /** @param {number} i */
+  const nearSkin = (i) => list.slice(Math.max(0, i - 2), i + 3).some((w) => SKIN_WORDS.has(w));
+  const words = new Set(list.filter((w, i) => !AMBIGUOUS_TONE.has(w) || nearSkin(i)));
   const scored = PRESETS.map((p, i) => ({ p, i, score: p.tags.filter((t) => words.has(t)).length }));
   const matched = scored.some((s) => s.score > 0);
   scored.sort((a, b) => b.score - a.score || a.i - b.i);

@@ -2,15 +2,820 @@
   "_note": "L150 'Describe your avatar' (operator: 19 Oct line 22, 31 Oct A1-34, 8 Nov: 'Pre-made images for now'). His description is matched on the phone against these words and is never sent or stored. Only the chosen number is saved. Tags describe the mock-up's own first-party art. COPY-UNREVIEWED.",
   "status": "demo: pre-made images, not generated. A real generator needs a provider (§12.3) and the lawyer's s72 check.",
   "presets": [
-    { "n": 1, "src": "/avatars/a1.png", "alt": "Short faded hair, black hoodie, smiling", "tags": ["fade", "short", "hoodie", "black", "smile", "smiling", "young", "clean", "simple"] },
-    { "n": 2, "src": "/avatars/a2.png", "alt": "Glasses, short beard, olive jacket", "tags": ["glasses", "specs", "spectacles", "beard", "jacket", "olive", "green", "smart", "serious", "teacher"] },
-    { "n": 3, "src": "/avatars/a3.png", "alt": "Braids, black leather jacket", "tags": ["braids", "cornrows", "plaits", "leather", "jacket", "black", "earring", "serious"] },
-    { "n": 4, "src": "/avatars/a4.png", "alt": "Beanie, headphones, blue hoodie", "tags": ["beanie", "hat", "headphones", "music", "blue", "hoodie", "smile", "smiling"] },
-    { "n": 5, "src": "/avatars/a5.png", "alt": "Long dreadlocks, beard, green and gold jersey", "tags": ["dreads", "dreadlocks", "locs", "long", "hair", "beard", "jersey", "sports", "rugby", "soccer", "green", "gold", "yellow"] },
-    { "n": 6, "src": "/avatars/a6.png", "alt": "Sunglasses, full beard, gold chain", "tags": ["sunglasses", "shades", "beard", "chain", "gold", "fade", "smile", "smiling", "cool"] },
-    { "n": 7, "src": "/avatars/a7.png", "alt": "Bucket hat, light jacket", "tags": ["bucket", "hat", "cap", "jacket", "kasi", "smile", "smiling", "earring"] },
-    { "n": 8, "src": "/avatars/a8.png", "alt": "Green superhero mask and suit", "tags": ["hero", "superhero", "mask", "masked", "green", "private", "hidden", "anonymous", "cartoon"] },
-    { "n": 9, "src": "/avatars/a9.png", "alt": "Older man, grey hair and beard, glasses, dark jacket", "tags": ["old", "older", "mature", "grey", "gray", "madala", "grootman", "glasses", "beard", "jacket", "father", "dad"] },
-    { "n": 10, "src": "/avatars/a10.png", "alt": "Curly hair with blond tips, hoodie, earring", "tags": ["curly", "curls", "blond", "blonde", "dyed", "tips", "hoodie", "teal", "earring", "young"] }
-  ]
+    {
+      "n": 1,
+      "src": "/avatars/a1.png",
+      "alt": "Short faded hair, black hoodie, smiling, dark brown skin",
+      "tags": [
+        "fade",
+        "short",
+        "hoodie",
+        "black",
+        "smile",
+        "smiling",
+        "young",
+        "clean",
+        "simple",
+        "dark",
+        "darker",
+        "deep"
+      ]
+    },
+    {
+      "n": 2,
+      "src": "/avatars/a2.png",
+      "alt": "Glasses, short beard, olive jacket, dark brown skin",
+      "tags": [
+        "glasses",
+        "specs",
+        "spectacles",
+        "beard",
+        "jacket",
+        "olive",
+        "green",
+        "smart",
+        "serious",
+        "teacher",
+        "dark",
+        "darker",
+        "deep"
+      ]
+    },
+    {
+      "n": 3,
+      "src": "/avatars/a3.png",
+      "alt": "Braids, black leather jacket, dark brown skin",
+      "tags": [
+        "braids",
+        "cornrows",
+        "plaits",
+        "leather",
+        "jacket",
+        "black",
+        "earring",
+        "serious",
+        "dark",
+        "darker",
+        "deep"
+      ]
+    },
+    {
+      "n": 4,
+      "src": "/avatars/a4.png",
+      "alt": "Beanie, headphones, blue hoodie, dark brown skin",
+      "tags": [
+        "beanie",
+        "hat",
+        "headphones",
+        "music",
+        "blue",
+        "hoodie",
+        "smile",
+        "smiling",
+        "dark",
+        "darker",
+        "deep"
+      ]
+    },
+    {
+      "n": 5,
+      "src": "/avatars/a5.png",
+      "alt": "Long dreadlocks, beard, green and gold jersey, dark brown skin",
+      "tags": [
+        "dreads",
+        "dreadlocks",
+        "locs",
+        "long",
+        "hair",
+        "beard",
+        "jersey",
+        "sports",
+        "rugby",
+        "soccer",
+        "green",
+        "gold",
+        "yellow",
+        "dark",
+        "darker",
+        "deep"
+      ]
+    },
+    {
+      "n": 6,
+      "src": "/avatars/a6.png",
+      "alt": "Sunglasses, full beard, gold chain, dark brown skin",
+      "tags": [
+        "sunglasses",
+        "shades",
+        "beard",
+        "chain",
+        "gold",
+        "fade",
+        "smile",
+        "smiling",
+        "cool",
+        "dark",
+        "darker",
+        "deep"
+      ]
+    },
+    {
+      "n": 7,
+      "src": "/avatars/a7.png",
+      "alt": "Bucket hat, light jacket, dark brown skin",
+      "tags": [
+        "bucket",
+        "hat",
+        "cap",
+        "jacket",
+        "kasi",
+        "smile",
+        "smiling",
+        "earring",
+        "dark",
+        "darker",
+        "deep"
+      ]
+    },
+    {
+      "n": 8,
+      "src": "/avatars/a8.png",
+      "alt": "Green superhero mask and suit, dark brown skin",
+      "tags": [
+        "hero",
+        "superhero",
+        "mask",
+        "masked",
+        "green",
+        "private",
+        "hidden",
+        "anonymous",
+        "cartoon",
+        "dark",
+        "darker",
+        "deep"
+      ]
+    },
+    {
+      "n": 9,
+      "src": "/avatars/a9.png",
+      "alt": "Older man, grey hair and beard, glasses, dark jacket, dark brown skin",
+      "tags": [
+        "old",
+        "older",
+        "mature",
+        "grey",
+        "gray",
+        "madala",
+        "grootman",
+        "glasses",
+        "beard",
+        "jacket",
+        "father",
+        "dad",
+        "dark",
+        "darker",
+        "deep"
+      ]
+    },
+    {
+      "n": 10,
+      "src": "/avatars/a10.png",
+      "alt": "Curly hair with blond tips, hoodie, earring, dark brown skin",
+      "tags": [
+        "curly",
+        "curls",
+        "blond",
+        "blonde",
+        "dyed",
+        "tips",
+        "hoodie",
+        "teal",
+        "earring",
+        "young",
+        "dark",
+        "darker",
+        "deep"
+      ]
+    },
+    {
+      "n": 11,
+      "src": "/avatars/tones/a1-t1.png",
+      "alt": "Short faded hair, black hoodie, smiling, medium brown skin",
+      "tags": [
+        "fade",
+        "short",
+        "hoodie",
+        "black",
+        "smile",
+        "smiling",
+        "young",
+        "clean",
+        "simple",
+        "brown",
+        "medium"
+      ],
+      "from": 1
+    },
+    {
+      "n": 12,
+      "src": "/avatars/tones/a2-t1.png",
+      "alt": "Glasses, short beard, olive jacket, medium brown skin",
+      "tags": [
+        "glasses",
+        "specs",
+        "spectacles",
+        "beard",
+        "jacket",
+        "olive",
+        "green",
+        "smart",
+        "serious",
+        "teacher",
+        "brown",
+        "medium"
+      ],
+      "from": 2
+    },
+    {
+      "n": 13,
+      "src": "/avatars/tones/a3-t1.png",
+      "alt": "Braids, black leather jacket, medium brown skin",
+      "tags": [
+        "braids",
+        "cornrows",
+        "plaits",
+        "leather",
+        "jacket",
+        "black",
+        "earring",
+        "serious",
+        "brown",
+        "medium"
+      ],
+      "from": 3
+    },
+    {
+      "n": 14,
+      "src": "/avatars/tones/a4-t1.png",
+      "alt": "Beanie, headphones, blue hoodie, medium brown skin",
+      "tags": [
+        "beanie",
+        "hat",
+        "headphones",
+        "music",
+        "blue",
+        "hoodie",
+        "smile",
+        "smiling",
+        "brown",
+        "medium"
+      ],
+      "from": 4
+    },
+    {
+      "n": 15,
+      "src": "/avatars/tones/a5-t1.png",
+      "alt": "Long dreadlocks, beard, green and gold jersey, medium brown skin",
+      "tags": [
+        "dreads",
+        "dreadlocks",
+        "locs",
+        "long",
+        "hair",
+        "beard",
+        "jersey",
+        "sports",
+        "rugby",
+        "soccer",
+        "green",
+        "gold",
+        "yellow",
+        "brown",
+        "medium"
+      ],
+      "from": 5
+    },
+    {
+      "n": 16,
+      "src": "/avatars/tones/a6-t1.png",
+      "alt": "Sunglasses, full beard, gold chain, medium brown skin",
+      "tags": [
+        "sunglasses",
+        "shades",
+        "beard",
+        "chain",
+        "gold",
+        "fade",
+        "smile",
+        "smiling",
+        "cool",
+        "brown",
+        "medium"
+      ],
+      "from": 6
+    },
+    {
+      "n": 17,
+      "src": "/avatars/tones/a7-t1.png",
+      "alt": "Bucket hat, light jacket, medium brown skin",
+      "tags": [
+        "bucket",
+        "hat",
+        "cap",
+        "jacket",
+        "kasi",
+        "smile",
+        "smiling",
+        "earring",
+        "brown",
+        "medium"
+      ],
+      "from": 7
+    },
+    {
+      "n": 18,
+      "src": "/avatars/tones/a8-t1.png",
+      "alt": "Green superhero mask and suit, medium brown skin",
+      "tags": [
+        "hero",
+        "superhero",
+        "mask",
+        "masked",
+        "green",
+        "private",
+        "hidden",
+        "anonymous",
+        "cartoon",
+        "brown",
+        "medium"
+      ],
+      "from": 8
+    },
+    {
+      "n": 19,
+      "src": "/avatars/tones/a9-t1.png",
+      "alt": "Older man, grey hair and beard, glasses, dark jacket, medium brown skin",
+      "tags": [
+        "old",
+        "older",
+        "mature",
+        "grey",
+        "gray",
+        "madala",
+        "grootman",
+        "glasses",
+        "beard",
+        "jacket",
+        "father",
+        "dad",
+        "brown",
+        "medium"
+      ],
+      "from": 9
+    },
+    {
+      "n": 20,
+      "src": "/avatars/tones/a10-t1.png",
+      "alt": "Curly hair with blond tips, hoodie, earring, medium brown skin",
+      "tags": [
+        "curly",
+        "curls",
+        "blond",
+        "blonde",
+        "dyed",
+        "tips",
+        "hoodie",
+        "teal",
+        "earring",
+        "young",
+        "brown",
+        "medium"
+      ],
+      "from": 10
+    },
+    {
+      "n": 21,
+      "src": "/avatars/tones/a1-t2.png",
+      "alt": "Short faded hair, black hoodie, smiling, light brown skin",
+      "tags": [
+        "fade",
+        "short",
+        "hoodie",
+        "black",
+        "smile",
+        "smiling",
+        "young",
+        "clean",
+        "simple",
+        "light",
+        "lighter",
+        "brown",
+        "tan"
+      ],
+      "from": 1
+    },
+    {
+      "n": 22,
+      "src": "/avatars/tones/a2-t2.png",
+      "alt": "Glasses, short beard, olive jacket, light brown skin",
+      "tags": [
+        "glasses",
+        "specs",
+        "spectacles",
+        "beard",
+        "jacket",
+        "olive",
+        "green",
+        "smart",
+        "serious",
+        "teacher",
+        "light",
+        "lighter",
+        "brown",
+        "tan"
+      ],
+      "from": 2
+    },
+    {
+      "n": 23,
+      "src": "/avatars/tones/a3-t2.png",
+      "alt": "Braids, black leather jacket, light brown skin",
+      "tags": [
+        "braids",
+        "cornrows",
+        "plaits",
+        "leather",
+        "jacket",
+        "black",
+        "earring",
+        "serious",
+        "light",
+        "lighter",
+        "brown",
+        "tan"
+      ],
+      "from": 3
+    },
+    {
+      "n": 24,
+      "src": "/avatars/tones/a4-t2.png",
+      "alt": "Beanie, headphones, blue hoodie, light brown skin",
+      "tags": [
+        "beanie",
+        "hat",
+        "headphones",
+        "music",
+        "blue",
+        "hoodie",
+        "smile",
+        "smiling",
+        "light",
+        "lighter",
+        "brown",
+        "tan"
+      ],
+      "from": 4
+    },
+    {
+      "n": 25,
+      "src": "/avatars/tones/a5-t2.png",
+      "alt": "Long dreadlocks, beard, green and gold jersey, light brown skin",
+      "tags": [
+        "dreads",
+        "dreadlocks",
+        "locs",
+        "long",
+        "hair",
+        "beard",
+        "jersey",
+        "sports",
+        "rugby",
+        "soccer",
+        "green",
+        "gold",
+        "yellow",
+        "light",
+        "lighter",
+        "brown",
+        "tan"
+      ],
+      "from": 5
+    },
+    {
+      "n": 26,
+      "src": "/avatars/tones/a6-t2.png",
+      "alt": "Sunglasses, full beard, gold chain, light brown skin",
+      "tags": [
+        "sunglasses",
+        "shades",
+        "beard",
+        "chain",
+        "gold",
+        "fade",
+        "smile",
+        "smiling",
+        "cool",
+        "light",
+        "lighter",
+        "brown",
+        "tan"
+      ],
+      "from": 6
+    },
+    {
+      "n": 27,
+      "src": "/avatars/tones/a7-t2.png",
+      "alt": "Bucket hat, light jacket, light brown skin",
+      "tags": [
+        "bucket",
+        "hat",
+        "cap",
+        "jacket",
+        "kasi",
+        "smile",
+        "smiling",
+        "earring",
+        "light",
+        "lighter",
+        "brown",
+        "tan"
+      ],
+      "from": 7
+    },
+    {
+      "n": 28,
+      "src": "/avatars/tones/a8-t2.png",
+      "alt": "Green superhero mask and suit, light brown skin",
+      "tags": [
+        "hero",
+        "superhero",
+        "mask",
+        "masked",
+        "green",
+        "private",
+        "hidden",
+        "anonymous",
+        "cartoon",
+        "light",
+        "lighter",
+        "brown",
+        "tan"
+      ],
+      "from": 8
+    },
+    {
+      "n": 29,
+      "src": "/avatars/tones/a9-t2.png",
+      "alt": "Older man, grey hair and beard, glasses, dark jacket, light brown skin",
+      "tags": [
+        "old",
+        "older",
+        "mature",
+        "grey",
+        "gray",
+        "madala",
+        "grootman",
+        "glasses",
+        "beard",
+        "jacket",
+        "father",
+        "dad",
+        "light",
+        "lighter",
+        "brown",
+        "tan"
+      ],
+      "from": 9
+    },
+    {
+      "n": 30,
+      "src": "/avatars/tones/a10-t2.png",
+      "alt": "Curly hair with blond tips, hoodie, earring, light brown skin",
+      "tags": [
+        "curly",
+        "curls",
+        "blond",
+        "blonde",
+        "dyed",
+        "tips",
+        "hoodie",
+        "teal",
+        "earring",
+        "young",
+        "light",
+        "lighter",
+        "brown",
+        "tan"
+      ],
+      "from": 10
+    },
+    {
+      "n": 31,
+      "src": "/avatars/tones/a1-t3.png",
+      "alt": "Short faded hair, black hoodie, smiling, fair skin",
+      "tags": [
+        "fade",
+        "short",
+        "hoodie",
+        "black",
+        "smile",
+        "smiling",
+        "young",
+        "clean",
+        "simple",
+        "fair",
+        "pale",
+        "lightest"
+      ],
+      "from": 1
+    },
+    {
+      "n": 32,
+      "src": "/avatars/tones/a2-t3.png",
+      "alt": "Glasses, short beard, olive jacket, fair skin",
+      "tags": [
+        "glasses",
+        "specs",
+        "spectacles",
+        "beard",
+        "jacket",
+        "olive",
+        "green",
+        "smart",
+        "serious",
+        "teacher",
+        "fair",
+        "pale",
+        "lightest"
+      ],
+      "from": 2
+    },
+    {
+      "n": 33,
+      "src": "/avatars/tones/a3-t3.png",
+      "alt": "Braids, black leather jacket, fair skin",
+      "tags": [
+        "braids",
+        "cornrows",
+        "plaits",
+        "leather",
+        "jacket",
+        "black",
+        "earring",
+        "serious",
+        "fair",
+        "pale",
+        "lightest"
+      ],
+      "from": 3
+    },
+    {
+      "n": 34,
+      "src": "/avatars/tones/a4-t3.png",
+      "alt": "Beanie, headphones, blue hoodie, fair skin",
+      "tags": [
+        "beanie",
+        "hat",
+        "headphones",
+        "music",
+        "blue",
+        "hoodie",
+        "smile",
+        "smiling",
+        "fair",
+        "pale",
+        "lightest"
+      ],
+      "from": 4
+    },
+    {
+      "n": 35,
+      "src": "/avatars/tones/a5-t3.png",
+      "alt": "Long dreadlocks, beard, green and gold jersey, fair skin",
+      "tags": [
+        "dreads",
+        "dreadlocks",
+        "locs",
+        "long",
+        "hair",
+        "beard",
+        "jersey",
+        "sports",
+        "rugby",
+        "soccer",
+        "green",
+        "gold",
+        "yellow",
+        "fair",
+        "pale",
+        "lightest"
+      ],
+      "from": 5
+    },
+    {
+      "n": 36,
+      "src": "/avatars/tones/a6-t3.png",
+      "alt": "Sunglasses, full beard, gold chain, fair skin",
+      "tags": [
+        "sunglasses",
+        "shades",
+        "beard",
+        "chain",
+        "gold",
+        "fade",
+        "smile",
+        "smiling",
+        "cool",
+        "fair",
+        "pale",
+        "lightest"
+      ],
+      "from": 6
+    },
+    {
+      "n": 37,
+      "src": "/avatars/tones/a7-t3.png",
+      "alt": "Bucket hat, light jacket, fair skin",
+      "tags": [
+        "bucket",
+        "hat",
+        "cap",
+        "jacket",
+        "kasi",
+        "smile",
+        "smiling",
+        "earring",
+        "fair",
+        "pale",
+        "lightest"
+      ],
+      "from": 7
+    },
+    {
+      "n": 38,
+      "src": "/avatars/tones/a8-t3.png",
+      "alt": "Green superhero mask and suit, fair skin",
+      "tags": [
+        "hero",
+        "superhero",
+        "mask",
+        "masked",
+        "green",
+        "private",
+        "hidden",
+        "anonymous",
+        "cartoon",
+        "fair",
+        "pale",
+        "lightest"
+      ],
+      "from": 8
+    },
+    {
+      "n": 39,
+      "src": "/avatars/tones/a9-t3.png",
+      "alt": "Older man, grey hair and beard, glasses, dark jacket, fair skin",
+      "tags": [
+        "old",
+        "older",
+        "mature",
+        "grey",
+        "gray",
+        "madala",
+        "grootman",
+        "glasses",
+        "beard",
+        "jacket",
+        "father",
+        "dad",
+        "fair",
+        "pale",
+        "lightest"
+      ],
+      "from": 9
+    },
+    {
+      "n": 40,
+      "src": "/avatars/tones/a10-t3.png",
+      "alt": "Curly hair with blond tips, hoodie, earring, fair skin",
+      "tags": [
+        "curly",
+        "curls",
+        "blond",
+        "blonde",
+        "dyed",
+        "tips",
+        "hoodie",
+        "teal",
+        "earring",
+        "young",
+        "fair",
+        "pale",
+        "lightest"
+      ],
+      "from": 10
+    }
+  ],
+  "tones": "Presets 11–40 are generated by tools/gen-avatar-tones.mjs from 1–10: the same faces in three more skin tones (operator, 9 Nov: \"All 40\"). Same faces and features; only the skin tone changes. The recolour also lightens a few skin-coloured details (a gold badge, blond tips)."
 }

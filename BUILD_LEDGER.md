@@ -3277,3 +3277,16 @@ REVIEW-FOUND: 9 (fonts): the composer's heavy-day card and the DM "If tonight is
 **BROWSER:** `tests/e2e/fonts.spec.ts` alone, 3/3: fonts load from `/fonts/` with 200, Home body DM Sans, titles Cormorant Garamond, A7, A8 and the heavy-day card compute to system-ui. Screenshot of Home read.
 **FOUND, not fixed (7 Nov details pass):** on Home the post's Report button is cut off at the right edge ("Repo…"), before this change too.
 GUARD: `tests/unit/fonts.test.ts`, `tests/e2e/fonts.spec.ts`
+
+## L183 · Forty avatar pictures: the ten, and each in three more skin tones — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: A (`tests/unit/**`; `tools/gen-avatar-tones.mjs` and `tools/png-lite.mjs` are unlisted, so class A; the presets and matcher are class B)
+AGENTS: 2, shared with L182 (see there), findings per unit
+SESSION: 2026-11-09 session 2
+REVIEW-FOUND: 8 (avatars): "light brown skin" found medium pictures first (fixed: "brown" added to tone 2); clothing words counted as skin ("light jacket" picked a light-skinned picture; fixed: light/brown/tan/medium/dark/darker/deep count only within two words of skin/skinned/complexion/tone/toned); the originals' alt named no skin tone, so screen readers heard the darkest as the unnamed default (fixed: ", dark brown skin"); the PNG reader did not refuse a non-PNG or an unknown colour type (fixed); the tests imported the constants they check, sampled the background at the generator's own reference pixel, and did not pin the originals (all fixed: literal words, every background-coloured pixel compared, sha256 of a1–a10). Accepted and written in the config's limit: the recolour also lightens a gold badge and blond tips. Not done: per-row PNG filtering (files are 40–52 KB each).
+**OPERATOR (8 Nov "all ten show a similar kind of man"; 9 Nov "Compose from parts", then after the sample sheet "All 40 (Recommended)"):** the parts turned out to be whole 96 px portraits, not layers, so the recolour is the part that could be done.
+**BUILT:** `tools/gen-avatar-tones.mjs` (deterministic: a second run gave byte-identical files, 31 of 31) and `tools/png-lite.mjs` (PNG on `node:zlib`, no dependency) write `static/avatars/tones/a<n>-t<k>.png` (30 files, 1.4 MB, never pre-cached: `/avatars/` is excluded by the service worker) and presets 11–40 in `config/avatar-presets.v0.json`. `src/lib/avatar-describe.js` matches skin words only beside a skin word. The save route already accepts 0–40; `src/lib/MockupApp.svelte` is unchanged.
+**LIMIT:** same faces and features; only skin tone changes. Still not every background: real variety needs commissioned art.
+**RED / GREEN / CHECKS:** as L182 (one shared run). Unit 41/41 in `tests/unit/avatar-tones.test.ts`; `tests/unit/avatar-describe.test.ts` unchanged and passing; `tests/e2e/avatar-describe.spec.ts` passed inside regression `s2a`.
+**MUTATIONS:** 3 of 3 killed (the originals' skin words carried over; clothing words counted as skin; the fair tone made darker).
+GUARD: `tests/unit/avatar-tones.test.ts`

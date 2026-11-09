@@ -1,3 +1,49 @@
+# SESSION_STATE — START HERE (updated 10 Nov 2026 ~01:10 SAST by session 1; everything below the first rule is older)
+
+**Newest first. The demo is today, 10 Nov, and runs on the NEW-LOOK link** (operator, ~00:09, recorded on `build/ui-refresh` `0b7d418`): session 2 owns the demo build, the link start and DEMO_SCRIPT sections 1c (No signal) and 1d (Security). Before the show: reset the demo database and restart the link (runbook; the passphrases change on reset).
+
+**Session 1 (9–10 Nov), all committed, not pushed, on `build/v2-refresh` = `565667d` (fast-forwarded from `build/v2-next`):**
+- **Commits.**
+  - Step 1: L156 #55, honest audit counts.
+  - Step 2: L159, the check-in race.
+  - L161 #30: the heaviest face opens the help card. The operator chose "Include #30 in the demo".
+  - Step 3: L162, /help on the link without the password; the lockout still asks; READY only when connected; LINK DOWN and BACK.
+  - Step 4: L163, a proxy's answer no longer deletes the kept help request.
+  - Step 5: L164, the service worker never passes a proxy error page; staff pages wait 30 s and never become the help card. This was the operator's "Fix (1) only".
+  - Step 6: L165, the consent-switch race; his newest move wins.
+  - Step 7: the merge.
+  - L166, then L167: 1c/1d written, then taken back for session 2.
+- **Reviews and regressions.**
+  - Every class A loop had the operator's 2-agent review, RED seen first, and its own full regression.
+  - Last full: r8, GREEN: audits 23/23, Tier-1 + unit 486/486, Chromium 253/253 (`.claude/worktrees/v2-next/scripts/dev/r8-*.log`).
+- **Over the current link** (`gather-usually-welcome-acid…`, emulation, not a phone): `tests/demo/link-proof.spec.ts` 6/6. On `mcsa_demo_cloud`: `scripts/dev/db-proof.mjs` (the monitoring login is refused posts and moods; a check-in is ciphertext).
+- **Operator answers recorded word for word** in `operator/OPERATOR_ANSWERS_2026-11-08.md`:
+  - #30 in the demo;
+  - queue fix (1) only, with the cut at 50 waiting;
+  - the 9 Nov regression rule;
+  - the offline and security asks.
+
+**Open, found by session 1 (each needs a worklist row; the tracker was session 2's today):**
+1. **Check-in size leaks the mood:** the v1 field format is unpadded, 28 bytes + the word. Fix with fixed-length padding; class A, after the demo.
+2. `tests/tier1/mfa.test.ts:86-94` is a timing flake at the 30 s step boundary. It is a test defect, not a replay hole: pin otplib's epoch.
+3. The consent move and "I'm not safe" both made before the session check: the switch can read off on screen while the server holds on (L165 OPEN).
+4. `saveOrQueue` treats a 4xx as settled, so a consent or check-in can be lost silently. Use `classifyAnswer` for live sends.
+5. The expert queue is cut at 50 with no paging. The operator chose after the demo; it also flakes `expert-refresh` in targeted runs.
+6. With no signal at start-up, "I'm not safe" keeps nothing: the offline session hint (post-demo prompt, workstream 5, needs the operator's yes).
+7. Sign-in/recovery are not staff pages (an expert offline gets the help card): an operator decision.
+8. The consent switches have no `role="switch"` state.
+
+**Session 2 (from `docs/plan/SESSION_2_NOTES_2026-11-09.md` on `build/ui-refresh`):**
+- Done: the screen inventory (L180: WORKS 18, PARTLY 11, DEMO ONLY 11); the website fonts (L182, licences read); 40 avatar pictures (L183); offline and security proofs for the new look (L185, L186).
+- Its wiring loops W1–W8 waited for `wire.js`, which is now free.
+- Found, not fixed: the Report chip cut off on Home; the "VERIFIED" badge font; the fonts in the precache.
+
+**After the demo:** `C:\Users\nqobi\Projects\Claude outputs\MCSA_v2_Handoff\POST_DEMO_BUILD_PROMPT_2026-11-10.md`. Session A takes workstream 1 (crisis path), ledger L300+. Session B takes workstreams 2–4, ledger L400+. Ask the operator its two Fireside questions and the S1–S6 question first.
+
+**Machine:** about 700 MB of 7.8 GB RAM was free most of the night. r1 crashed on it (Chromium "Target crashed"). Use the heavy-work lock (`C:\Users\nqobi\Projects\mcsa-heavy.lock`) and close other apps before a regression.
+
+---
+
 # SESSION_STATE — START HERE (updated 8 Nov 2026, v2 build; everything below the rule is older history)
 
 Ultracode policy (8 Nov): declare MODE A/B/C before SPEC, by files touched; it outranks the Ultracode reminder; full text in operator/OPERATOR_ANSWERS_2026-11-08.md; after-week starts 2026-11-09, report due 2026-11-16.

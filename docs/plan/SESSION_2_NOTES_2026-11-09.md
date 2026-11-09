@@ -38,3 +38,12 @@ Front end first, member screens first, then backwards to tables.
 | W8 | A17 Saved | Needs a save control the design does not draw on posts: propose to the operator before building | — | — |
 
 Demo-only staff views inside the phone (D1–D3, E4 queue, E5): the real staff pages exist (`/moderate`, `/review`, `/expert`); proposal: point these in-phone views at them rather than rebuild them. A25 grootman: CLAUDE.md §12.6, needs the operator's approved design.
+
+## Tonight's prototype: the steps, ready for when session 1's step 7 lands
+AWS: `C:\Users\nqobi\Projects\mcsa-aws-status.txt` does not exist, so the prototype goes out over the link.
+1. Session 2 merges `build/v2-refresh` (with session 1's crisis fixes and the Unit A link tool) into `build/ui-refresh`, keeping every ledger entry.
+2. Session 2 runs one full regression alone (the 9 Nov rule: always before a demo build), then resets the new-look database:
+   `node tools/demo-db.mjs --reset --db mcsa_demo_ui --env .env.demo-ui` (it must end `PASS demo-preflight`).
+3. The operator starts the link, from `C:\Users\nqobi\Projects\MCSA-v2\.claude\worktrees\ui-refresh`:
+   `node tools/demo-link.mjs --env .env.demo-ui --port 3002 --gate 3012 --name new-look`
+   and sends the READY line. It works only while the laptop and that window stay on; the address changes if it restarts.

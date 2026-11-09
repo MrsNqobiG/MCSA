@@ -3250,7 +3250,7 @@ RED: n/a (docs-only)
 **COUNTS:** new look (colours) 38 of 40, plain by design 2 (A7, A8), website fonts 0. WORKS 18, PARTLY 11, DEMO ONLY 11. Controls: server 32, local 105, saves nothing 5.
 **FINDINGS (not fixed; each needs `wire.js` or `logic.js` work, class A or B):** A14 "Your rooms" shows design rooms, not his; A15 Report sends the demo person's display name as its ref; A12 Solidarity on a real rally is never saved; A16's search box has no handler; S1's language is not kept.
 **LIMIT:** read from code only; nothing clicked through since the merge `5afba9d`.
-GUARD: none possible for an inventory — it is a reading of the code at `5afba9d`; the five findings each get a test in the loop that fixes them.
+GUARD: none possible — an inventory is a reading of the code at `5afba9d`; the five findings each get a test in the loop that fixes them.
 
 ## L181 · The operator's 9 Nov regression rule, recorded word for word — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
 
@@ -3262,3 +3262,18 @@ RED: n/a (docs-only). CHECK RUN: none (class C: no regression, per the rule itse
 **DONE:** appended to `operator/OPERATOR_ANSWERS_2026-11-08.md`, commit `d97f910`: class A, full regression every loop; class B, type-check + unit tests for changed files + e2e for screens touched, full regression every 4th B loop; class C, none; always a full regression before a merge into `build/v2-refresh`, a demo build, an AWS deploy or a push.
 **HOW SESSION 2 APPLIES IT:** the fonts (L182) and avatar (L183) loops touch `tests/unit/**`, `static/` and new `config/` files, which the approved path list puts in class A (tests/unit) or leaves unlisted (= class A). So both stay class A, with a full regression each, until the operator's open question on splitting `tests/unit/**` is answered.
 GUARD: none possible — a recorded instruction; `scripts/audit/ratchet.mjs` still requires every later entry to name its check.
+
+## L182 · The website's typefaces in the app; help, crisis and the heavy-day card stay plain — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: A (`tests/unit/**`; `static/fonts/` and `config/fonts.v0.json` are unlisted, so class A; the generators are class B)
+AGENTS: 2 (Agent tool, the operator's class A review size: one for safety and correctness with ponytail-review, differential-review and sharp-edges; one for the tests), shared with L183, findings reported per unit
+SESSION: 2026-11-09 session 2
+REVIEW-FOUND: 9 (fonts): the composer's heavy-day card and the DM "If tonight is heavy" card took DM Sans (crisis wording: now `data-plain`, system fonts); "Recent searches" (heading + uppercase) took the title serif; the selector test was a substring check (a descendant `:not` or an extra selector would pass); the crisis font reset was unchecked; extra or external `@font-face` unchecked; no `@import`/`<link>` check on the help card; font-weight unchecked. Not fixed: the "VERIFIED" badge typed in capitals stays DM Sans (minor); the precache now carries 79,068 B of fonts and 13,515 B of licence text each release (`src/service-worker.ts` is locked to session 1 tonight; the help card is cached first, so help is not at risk).
+**OPERATOR (6 Nov; 9 Nov "Yes, download (Recommended)"):** the website's typefaces, each licence read before its file is added.
+**BUILT:** `static/fonts/` — DM Sans (variable, 36,932 B) and Cormorant Garamond 500 (23,312 B) from Fontsource 5.3.0 on jsDelivr; Montserrat 700 (18,824 B) from the website repo, byte-identical to Fontsource 5.3.0. Each with its OFL 1.1 licence, read in full: no Reserved Font Name. `config/fonts.v0.json` records source, sha256, copyright line. `tools/gen-tokens.mjs` writes the faces and three rules (body, level-1 titles, uppercase labels), each title/label selector excluding help and crisis; `tools/convert-mockup.mjs` gains a PLAIN SEAM marking the two distress cards; `.phone [data-plain]` keeps system fonts.
+**RED:** 38 of 41 new unit tests failed against the pre-change files (both loops' tests together). **GREEN:** 106/106 (new + theme-seam, tokens, avatar-describe).
+**MUTATIONS:** 3 of 3 killed (help exclusion dropped; plain-card rule broken; crisis font reset dropped — the first try of this one did not apply and was redone).
+**CHECKS RUN (regression `s2a`, one run over L182 + L183 together, not one per loop):** audits 21 of 23 at first (`ratchet`: the L180 GUARD line's wording; `type-ratchet`: counts up from the new untyped tools and test directives) → both fixed → `tier1.sh` re-run: **audits 23 of 23 PASS, 0 SKIP; Tier-1 + unit 466/466**. Chromium **205 of 207**: the two `interaction-latency` tests (304 ms and 264 ms against 200 ms, with about 600 MB RAM free); re-run alone on the same build: **3 of 3 runs pass**. Budget not loosened. The browser suite was not re-run after the type-only edits (no change to the built output).
+**BROWSER:** `tests/e2e/fonts.spec.ts` alone, 3/3: fonts load from `/fonts/` with 200, Home body DM Sans, titles Cormorant Garamond, A7, A8 and the heavy-day card compute to system-ui. Screenshot of Home read.
+**FOUND, not fixed (7 Nov details pass):** on Home the post's Report button is cut off at the right edge ("Repo…"), before this change too.
+GUARD: `tests/unit/fonts.test.ts`, `tests/e2e/fonts.spec.ts`

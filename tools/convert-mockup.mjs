@@ -347,6 +347,19 @@ for (const inp of INPUTS) {
   markup = markup.slice(0, ins) + 'flex-wrap:wrap;row-gap:6px;' + markup.slice(ins);
 }
 
+// PLAIN SEAM (L182, 9 Nov) — the composer's distress routing card is crisis wording, so it keeps the phone's own fonts
+// like A7 and A8 (CLAUDE.md §2: crisis copy plain) while the rest of the composer takes the website's. The card is the
+// first element inside the design's `distress` condition; it is marked, and tools/gen-tokens.mjs styles [data-plain].
+// The DM thread's "If tonight is heavy" card (A20, `dmDistress`) is crisis wording too (review of L182).
+for (const cond of ['distress', 'dmDistress']) {
+  const needle = `<sc-if value="{{ ${cond} }}"`;
+  const at = markup.indexOf(needle);
+  if (at < 0 || markup.indexOf(needle, at + 1) >= 0) fail(`plain seam: the ${cond} card must match exactly once`);
+  const div = markup.indexOf('<div ', at);
+  if (div < 0 || div - at > 120) fail(`plain seam: no card right inside the ${cond} condition`);
+  markup = markup.slice(0, div + '<div'.length) + ' data-plain=""' + markup.slice(div + '<div'.length);
+}
+
 // LAYOUT SEAM (L77, 1 Oct) — the design's rounded cards (`border-radius:18px;background:#F0E8DE;overflow:hidden`,
 // eight of them: consents, privacy, settings, profile, room settings) sit in scrolling flex columns. A flex
 // item with overflow:hidden has no automatic minimum height, so it may SHRINK to fit the column — WebKit

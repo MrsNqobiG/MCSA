@@ -250,7 +250,7 @@
       <textarea value={v.text} oninput={v.onText} placeholder="What's on your mind, mfethu?" rows={5} style="flex:1;border:0;outline:none;resize:none;font-size:18px;line-height:1.45;color:var(--t-text);background:transparent;padding:8px 0"></textarea>
     </div>
     {#if v.distress}
-      <div style="margin-left:56px;border-radius:16px;background:var(--t-page);padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+      <div data-plain="" style="margin-left:56px;border-radius:16px;background:var(--t-page);padding:14px 16px;display:flex;flex-direction:column;gap:10px">
         <div style="font-size:15px;line-height:1.45;text-wrap:pretty">{v.routeBody}</div>
         <div style="display:flex;gap:8px">
           <button data-action="goCrisis" onclick={v.goCrisis} style="height:38px;padding:0 14px;border:0;border-radius:10px;background:var(--t-text);color:var(--t-surface);font-size:14px;font-weight:600;cursor:pointer">Talk to someone</button>
@@ -553,7 +553,7 @@
       <div style="display:flex;flex-direction:{m.dir}"><div style="max-width:78%;padding:10px 14px;border-radius:16px;background:{m.bg};color:{m.fg};font-size:15px;line-height:1.4">{m.text}</div></div>
     {/each}
     {#if v.dmDistress}
-      <div style="align-self:flex-end;max-width:85%;border-radius:14px;background:var(--t-page);padding:12px 14px;font-size:14px;line-height:1.4">
+      <div data-plain="" style="align-self:flex-end;max-width:85%;border-radius:14px;background:var(--t-page);padding:12px 14px;font-size:14px;line-height:1.4">
         <div>If tonight is heavy, there's someone to talk to. Only you can see this.</div>
         <button data-action="goCrisis" onclick={v.goCrisis} style="margin-top:8px;height:34px;padding:0 12px;border:0;border-radius:9px;background:var(--t-text);color:var(--t-surface);font-size:13px;font-weight:600;cursor:pointer">Talk to someone</button>
       </div>

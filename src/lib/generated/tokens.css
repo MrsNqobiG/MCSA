@@ -15,6 +15,27 @@
   --mood-strong: #4E7A63;
   --white: #fff;
 }
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("/fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Montserrat";
+  src: url("/fonts/montserrat-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
 .phone {
   --t-page: #0c0806;
   --t-surface: #140e0a;
@@ -35,6 +56,7 @@
   --wash: var(--t-wash);
   background: var(--t-page);
   color: var(--t-text);
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 [data-theme="light"] .phone {
   --t-page: #F0E8DE;
@@ -46,6 +68,16 @@
   --t-tint: #E8D9C6;
   --t-wash: #DCC9B2;
   --t-soft: #F6F1EA;
+}
+.phone:not([data-screen="crisis"]):not([data-screen="help"]) [role="heading"][aria-level="1"]:not([style*="text-transform:uppercase"]) {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-synthesis: none;
+}
+.phone:not([data-screen="crisis"]):not([data-screen="help"]) [style*="text-transform:uppercase"] {
+  font-family: "Montserrat", "DM Sans", sans-serif;
+}
+.phone [data-plain], .phone [data-plain] * {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
 }
 .phone[data-screen="crisis"], .phone[data-screen="help"] {
   --t-page: #F0E8DE;

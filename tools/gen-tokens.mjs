@@ -24,7 +24,31 @@ function themeCss() {
   const vars = (k) => theme.map.map((m) => `  --t-${m.name}: ${m[k]};`).join('\n');
   const old = `  --ink: var(--t-text);\n  --white: var(--t-surface);\n  --paper: var(--t-page);\n  --muted: var(--t-muted);\n  --line: var(--t-line);\n  --accent: var(--t-accent);\n  --tint: var(--t-tint);\n  --wash: var(--t-wash);\n  background: var(--t-page);\n  color: var(--t-text);`;
   const plainFont = `  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`;
-  return `.phone {\n${vars('dark')}\n${old}\n}\n[data-theme="light"] .phone {\n${vars('light')}\n}\n.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${vars('light')}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${vars('light')}\n${plainFont}\n}\n`;
+  const f = fontsCss();
+  return `${f.faces}.phone {\n${vars('dark')}\n${old}\n${f.body}\n}\n[data-theme="light"] .phone {\n${vars('light')}\n}\n${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${vars('light')}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${vars('light')}\n${plainFont}\n}\n`;
+}
+
+/**
+ * L182: the website's typefaces (config/fonts.v0.json; operator 6 Nov and 9 Nov). Served by the app itself, never a
+ * font host. Titles and labels are picked out of the generated screens by their own markup, and every such rule
+ * excludes the help and crisis screens, which keep the phone's own fonts (the .phone[data-screen] rule below also
+ * resets the body font there).
+ */
+function fontsCss() {
+  const rec = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'fonts.v0.json'), 'utf8'));
+  const faces = rec.files.map((x) => `@font-face {\n  font-family: "${x.family}";\n  src: url("/fonts/${x.file}") format("woff2");\n  font-weight: ${x.weight};\n  font-style: normal;\n  font-display: swap;\n}\n`).join('');
+  const themed = ':not([data-screen="crisis"]):not([data-screen="help"])';
+  return {
+    faces,
+    body: `  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`,
+    themed:
+      // an uppercase label that is also marked as a heading ("Recent searches", A16) stays a label (review of L182)
+      `.phone${themed} [role="heading"][aria-level="1"]:not([style*="text-transform:uppercase"]) {\n  font-family: "Cormorant Garamond", Georgia, serif;\n  font-synthesis: none;\n}\n` +
+      `.phone${themed} [style*="text-transform:uppercase"] {\n  font-family: "Montserrat", "DM Sans", sans-serif;\n}\n` +
+      // crisis wording inside a themed screen (the composer's distress card, marked by tools/convert-mockup.mjs) stays
+      // plain; !important so no title or label rule above can win inside it
+      `.phone [data-plain], .phone [data-plain] * {\n  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;\n}\n`
+  };
 }
 
 const palette = src.palette; // { INK, MUTED, LINE, ACCENT, TINT, WASH, PAPER }

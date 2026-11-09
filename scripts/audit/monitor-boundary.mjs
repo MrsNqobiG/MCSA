@@ -19,7 +19,8 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const FILES = ['src/lib/server/monitor.ts', 'src/lib/server/monitor-core.js', 'src/lib/server/metrics.ts'];
 const failures = [];
 
-const FORBIDDEN_IMPORTS = [/['"]\.\/crypto(\.ts)?['"]/, /decryptField|encryptField/, /['"]\.\/(triage|identity|posts|feed|reactions|rights|checkin|auth)(\.ts)?['"]/];
+// Any path spelling: './x', '$lib/server/x', '../server/x'. 'node:crypto' has no slash, so it does not match.
+const FORBIDDEN_IMPORTS = [/['"](?:[^'"]*\/)crypto(\.[jt]s)?['"]/, /decryptField|encryptField|parseFieldKeys|FIELD_KEYS|CLINICAL_FIELD_KEY/, /['"](?:[^'"]*\/)(triage|identity|posts|feed|reactions|rights|checkin|auth)(\.[jt]s)?['"]/];
 const FORBIDDEN_COLUMNS = ['content_enc', 'mood_enc', 'pass_hash', 'code_hash', 'recovery_email_enc', 'raised_by', 'claimed_by', 'account_id', 'account_ref', 'post_ref', 'handle', 'avatar_recipe'];
 // `body` and `meta` and `actor` are judged in SQL context only (they are ordinary English words elsewhere)
 const FORBIDDEN_SQL_TOKENS = [/\bbody\b/i, /\bl\.meta\b|\bmeta\s*->|SELECT[^;`]*\bmeta\b/i, /\bactor\b(?!_hash)/i];

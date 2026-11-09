@@ -26,6 +26,10 @@ const EnvSchema = z.object({
     .string()
     .regex(/^[0-9a-f]{64}$/i, 'CLINICAL_FIELD_KEY must be 32 bytes hex (separate key management)')
     .optional(),
+  // MCS2 key ring (crypto.ts): "<id>:<64 hex>,<id>:<64 hex>", id 1-255. Unset: CLINICAL_FIELD_KEY is key id 1.
+  FIELD_KEYS: z.string().regex(/^[1-9]\d{0,2}:[0-9a-f]{64}(,[1-9]\d{0,2}:[0-9a-f]{64})*$/i, 'FIELD_KEYS must be <id>:<64 hex>, comma separated').optional(),
+  FIELD_ACTIVE_KEY_ID: z.string().regex(/^[1-9]\d{0,2}$/, 'FIELD_ACTIVE_KEY_ID must be a key id').optional(),
+  ALLOW_LEGACY_FIELD_FORMAT: z.enum(['true', 'false']).optional(), // anything but 'false' reads v1; WP-5 sets 'false'
   // ST3: 'enforce' refuses to start on unsigned or tampered clinical rules; 'demo' starts and says so.
   // Unset: production enforces, development and tests are demo.
   CLINICAL_RULES_MODE: z.enum(['enforce', 'demo']).optional(),
@@ -38,10 +42,37 @@ const EnvSchema = z.object({
   // against one database counts together; a test server may scale every auth/write limit up. Production refuses it.
   // Never applies to the help path, which has no limit at all.
   RATE_LIMIT_MULTIPLIER: z.coerce.number().int().min(1).max(100).optional()
+}).superRefine((e, ctx) => {
+  const refuse = (field: string, message: string) => ctx.addIssue({ code: 'custom', path: [field], message });
+  if (!e.FIELD_KEYS) {
+    if (e.FIELD_ACTIVE_KEY_ID && e.FIELD_ACTIVE_KEY_ID !== '1') refuse('FIELD_ACTIVE_KEY_ID', 'without FIELD_KEYS the only key id is 1');
+    return;
+  }
+  const ids = e.FIELD_KEYS.split(',').map((pair) => Number(pair.split(':')[0]));
+  if (ids.some((id) => id > 255)) refuse('FIELD_KEYS', 'a key id must be 1 to 255');
+  if (new Set(ids).size !== ids.length) refuse('FIELD_KEYS', 'a key id appears twice');
+  if (!ids.includes(Number(e.FIELD_ACTIVE_KEY_ID))) refuse('FIELD_ACTIVE_KEY_ID', 'must name a key id in FIELD_KEYS');
+  // Values sealed with no ring are under id 1 = CLINICAL_FIELD_KEY, so id 1 must never mean two keys. And every live writer still
+  // uses encryptField until WP-4 moves the last one: a ring without this key would start, then lose every help request's words.
+  const pairs = e.FIELD_KEYS.toLowerCase().split(',');
+  if (!e.CLINICAL_FIELD_KEY || !pairs.includes(`1:${e.CLINICAL_FIELD_KEY.toLowerCase()}`)) {
+    refuse('FIELD_KEYS', 'until WP-4 moves the last writer, CLINICAL_FIELD_KEY must be set and in the ring as key id 1');
+  }
+  // The key id is not in the associated data: its only protection is that different ids mean different keys.
+  const values = pairs.map((pair) => pair.split(':')[1]);
+  if (new Set(values).size !== values.length) refuse('FIELD_KEYS', 'the same key appears under two ids');
 });
 
 export type Env = z.infer<typeof EnvSchema>;
 let cached: Env | null = null;
+
+/** The ring as id -> master key. The value has already passed the checks above. */
+export function parseFieldKeys(value: string): Map<number, Buffer> {
+  return new Map(value.split(',').map((pair) => {
+    const [id, hex] = pair.split(':');
+    return [Number(id), Buffer.from(hex, 'hex')] as [number, Buffer];
+  }));
+}
 
 export function env(): Env {
   if (cached) return cached;

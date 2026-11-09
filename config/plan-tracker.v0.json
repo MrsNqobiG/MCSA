@@ -20,9 +20,12 @@
       "what": "MCS2 encryption format (WP-3 / DSD D1), built alone just before the first unit that writes a new encrypted field",
       "source": "AMENDMENT_02 §5 Phase 1",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "done",
+      "evidence": [
+        "src/lib/server/crypto.ts",
+        "tests/tier1/mcs2-format.test.ts"
+      ],
+      "note": "L160: format and API built, Tier-1 tests; no call site, no row written; shown to the operator 9 Nov, acceptance not yet recorded; call sites are #84"
     },
     {
       "id": "A2-P1-03a",

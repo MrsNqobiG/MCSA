@@ -16,6 +16,7 @@ if (tracked.includes('.env')) failures.push('.env is tracked by git');
 const CODE_DIRS = ['src/', 'scripts/', 'tools/', 'db/', 'config/'];
 const SUSPICIOUS = [
   /(password|passwd|secret|api[_-]?key|token)\s*[:=]\s*['"][A-Za-z0-9+/_-]{12,}['"]/i,
+  /FIELD_KEYS\s*[:=]\s*['"]?\d{1,3}:[0-9a-f]{64}/i, // the MCS2 key ring: its name ends in neither "key" nor "secret"
   /-----BEGIN (RSA|EC|OPENSSH) PRIVATE KEY-----/,
   /postgres:\/\/[^'"\s]*:[^'"\s]*@(?!localhost|127\.0\.0\.1)/ // credentials to a non-local host (loopback is local)
 ];

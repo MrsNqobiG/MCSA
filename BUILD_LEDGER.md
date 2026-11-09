@@ -3232,3 +3232,25 @@ RED: n/a (a workflow script; no test harness runs it. Parsed, and it gets its re
 **FIXED:** one skeptic per reviewer. Light: 6 agents. Review loop: 8. Full: 19, which is over the limit, so it must be asked for first.
 GUARD: none possible — a workflow's agent count shows only when it runs; `.claude/workflows/quality-gate.js` states the sizes, and the policy's AGENTS line records the real count every loop.
 FIXES: L152 (PRE-POLICY): the light gate had no limit on skeptics.
+
+## L160 · #43 MCS2 encryption format (WP-3, DSD D1): new API only, no row written — 9 Nov 2026
+
+MODE: A (the MCS2 format; `git diff --name-only` checked against the path list: no upgrade needed)
+AGENTS: 6 (the capped light gate: 1,068,780 tokens, its first real run). One more by the Agent tool for the per-change review (168,066 tokens), not counted by the policy's rule.
+SESSION: cdcc3e7f
+REVIEW-FOUND: 9 fixed before commit (id 1 could mean two keys; a ring without `CLINICAL_FIELD_KEY` started while every writer needs it; the same key under two ids; `monitor-boundary` missed `$lib` and parent-path imports; secret-scan could not see a ring; the v1 reader took a cut-down tag from the MFA cookie; a non-Buffer gave a raw TypeError; backup and deploy notes named one key; test gaps on the key-id byte, rotation and the length boundary). Open ones below.
+**LIMITS:** nothing calls `seal` or `open`: every live field is still v1, and whoever can write to the database can swap v1 values between rows until WP-5. `FIELD_KEYS` has never run outside tests. Light gate: no fidelity, clinical, legal, security, experience or architecture review, and no critic; the per-change review covered `differential-review` and `sharp-edges`. The regression ran over Units B and D, still uncommitted in this tree.
+**FORMAT, shown to the operator 9 Nov; their acceptance is not yet recorded:** `"MCS2"(4) || keyId(1) || iv(12) || tag(16) || ct`. AES-256-GCM. Key = HKDF-SHA256(ring key, salt `mcsa-field-v2`, info = purpose). Associated data = `mcsa:v2:<purpose>:<rowRef>`. Five closed purposes.
+**CHOSEN, operator standing instruction 8 Nov (recommended option):** (1) the associated data follows the brief exactly, and the table is bound through the purpose, one purpose per column: DSD D1's prose and worklist #43 ask for the table by name; (2) `decryptField` gets `authTagLength: 16`, the one change to the v1 code, though the brief says unchanged: it changes no stored value and closes the cookie hole.
+**TESTS:** `tests/tier1/mcs2-format.test.ts` 42/42, no database. RED seen first. Known-answer vector built from node primitives. **MUTATIONS:** 24 of 24 killed by a scratch script. One earlier survivor showed a redundant check, which was removed. `monitor-boundary`: 4 of 5 planted imports missed before, 5 of 5 caught after.
+**REGRESSION `mcs2`, alone:** 23 of 23 audits, 0 skips; Tier-1 + unit 416/416; Chromium 209/209; REGRESSION GREEN (`scripts/dev/mcs2-*.log`).
+**OPEN, each with its closer:**
+- A wrong setting makes `env()` throw on every request, `/help` route included (`hooks.server.ts:78`), and the STPA table has no row for it: worklist N6, the next crisis loop after #30.
+- `auth.mfa_pending`: the account id is inside the sealed token, so it cannot be the rowRef as the brief words it, and the purpose covers two token kinds: settled in #84 (WP-4d). Nothing uses it yet; the token is not stored, so the format is unaffected.
+- A new purpose must be kept out of the v1 fallback: #44 does this when it adds the first one. Unreachable today: all five purposes have v1 rows.
+- The ring rule "must hold `CLINICAL_FIELD_KEY`" relaxes in the WP-4 loop that removes the last `encryptField`.
+- `v1Blob` in the test is a hand copy of the seed tool's layout, compared by eye today: #84 (WP-4e) moves the seed tool to a shared helper.
+- `tools/mutation-run.mjs` now lists this test, but its crypto baseline is null, so it measures nothing yet, and `env.ts` is not one of its modules.
+- D3 per-man keys would use a new marker and a re-seal; D3 stays behind the lawyer's retention ruling.
+**CORRECTION to L158:** its `FIXES: L152` line is wrong. The uncapped gate came from an unledgered commit, `17fcb73`, not L152.
+GUARD: `tests/tier1/mcs2-format.test.ts`

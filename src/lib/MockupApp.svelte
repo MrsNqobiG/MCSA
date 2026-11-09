@@ -131,8 +131,11 @@
   });
 
   let flushing = false;
+  /** L165: settles once every older kept move of a switch he has just moved is removed (local IndexedDB only) */
+  let consentCleared = Promise.resolve();
   async function flushQueue() {
     if (!signedIn || flushing) return { sent: 0, left: 0 };
+    await consentCleared; // never the network: only the local removal, so a kept help request is not held back
     flushing = true;
     try {
       const r = await flush(sendQueued, myHandle); // L94: only his own items
@@ -206,10 +209,18 @@
     // and never blocks or delays what he sees
     savePost: (post) => { api('/api/posts', post).catch(() => {}); },
     // G1: no signal → kept on this phone, encrypted, and sent when the app next opens online
-    saveConsent: (purpose, granted) => { saveOrQueue('/api/consent', { purpose, granted }); },
+    // L165 (step 6 review): his NEWEST move of a switch wins. An older move of the same switch, kept on the phone with no
+    // signal, is removed first, and the queue's flush waits for that removal (local only, never for the network), so the
+    // old move can never land after the new one.
+    saveConsent: (purpose, granted) => {
+      const cleared = removeWhere((/** @type {string} */ p, /** @type {{ purpose?: string } | undefined} */ b) => p === '/api/consent' && b?.purpose === purpose).catch(() => {});
+      consentCleared = Promise.all([consentCleared, cleared]).then(() => {});
+      cleared.then(() => saveOrQueue('/api/consent', { purpose, granted }));
+    },
     // L91 DG1: one ref per check-in; the queued copy keeps it, so a lost reply + retry lands once
     saveCheckin: (moodId) => { saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }); },
     checkinNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // N7 keeps the tap itself
+    consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // L165: a consent move is never lost silently
     downloadData: async () => {
       if (!signedIn) { del = 'signin'; return; }
       // L77: fetch the file, then save it from memory. Probed 2 Oct on Chromium and WebKit: this downloads in both.

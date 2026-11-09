@@ -3397,3 +3397,34 @@ RED:
 - **FOUND, OPEN (test defect, not a replay hole):** `mfa.test.ts:86-94` enrols with the current step's code, then generates "the same" code again. If the 30 s step rolls over between the two lines (likelier on a loaded laptop), the second code is genuinely new and is rightly accepted. The test must pin the time (otplib's epoch), never loosen the assertion. Its own class A loop.
 - Also here: `regress.sh` printed "no test count" over a failing count line. It now matches `Tests … passed|failed`; a failure still turns it red.
 GUARD: `tests/e2e/sw-proxy-errors.spec.ts`
+
+## L165 · DEFECT (consent): a switch moved before the session check answered was never sent, then undid itself — 9 Nov 2026
+
+MODE: A (consent, POPIA s11: `wire.js`, `MockupApp.svelte`)
+AGENTS: 2 (the operator's class A rule: safety and correctness with the three review skills, 119,532 tokens; tests, 117,529 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e
+REVIEW-FOUND: 5 acted on, 4 recorded.
+- **Major, fixed:** a move kept on the phone with no signal was sent AFTER his newer move of the same switch, because the queue flushes after the session check. The server ended on the old choice, and the switch undid itself on screen. My first version made this order certain. Now his newest move first removes any older kept move of that switch, and the flush waits for that local removal only, never for the network, so a kept help request is not held back.
+- Fixed: a false "Not sent" on A2b before sign-up when the app opened with no signal. Those switches travel with the sign-up itself.
+- Tests, fixed:
+  - "two moves" passed with nothing sent: it now needs exactly one record;
+  - a three-move case was added (on, off, on);
+  - the switch is now checked on AND off, so a moved design cannot pass vacuously.
+**OPERATOR:** 9 Nov, "Before the demo".
+RED:
+- On the unfixed build: 2 of 4 failed. "Saved and stays" timed out with no consent request ever sent; "the check fails" showed no notice (`scripts/dev/s456-red-e2e.log`).
+- The review's two new cases, on a build with their fixes reverted: 2 of 7 failed (`scripts/dev/s6-red2-e2e.log`).
+**FOUND:** continuation prompt, 9 Nov: the same race as L159, at the consent switch (`wire.js:401`). A switch moved before `/api/me` answered counted him as signed out, so his choice was never sent. When the check answered, his saved switches were put back over it.
+**FIXED:**
+- `host.whenSessionKnown`, as for the check-in (L159).
+- Only his last move per switch is sent, and it is put back on screen after his saved switches load.
+- With a failed check he is told "Not sent — no connection, so we could not check it is you" ⟦COPY-UNREVIEWED⟧.
+- His newest move removes an older kept one.
+**TESTS:** `tests/e2e/consent-session-race.spec.ts` 7/7. Targeted with privacy-checkin, onboarding, ask-now, check-in race, offline-queue, crisis-retry and kept-help-proxy: 43 of 43.
+**OPEN:**
+- Crisis-features switch moved and "I'm not safe" tapped, both before the check answers: if the ticket reaches the server before the consent record, the server asks him in the moment (L133). The switch then reads off on screen, while the server holds on, until the next `/api/me`. The numbers never wait (`goHelp` runs first). Fix later: the A7 waiter waits for the pending consent send, or `askNow` re-reads the server.
+- `saveOrQueue` treats a 4xx from `/api/consent` (an expired session, a CSRF 403) as settled, so the move is lost while the screen shows it. This predates this loop. Its fix is `classifyAnswer` (L163) for live sends too.
+- `applyMe(again)` after a flush can briefly put an old value on screen if it answers before his newest send lands.
+- The switches have no `role="switch"` or `aria-pressed` state (accessibility gap); the tests read the knob's position.
+**REGRESSION `r6`, alone:** REGRESSION GREEN. 23 of 23 audits, 0 skips; Tier-1 + unit 486/486; Chromium 253/253, none flaky, none skipped (`scripts/dev/r6-*.log`). This is also the full regression before the merge into build/v2-refresh (operator rule, 9 Nov): v2-next at this commit is what merges.
+GUARD: `tests/e2e/consent-session-race.spec.ts`

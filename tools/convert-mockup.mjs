@@ -226,6 +226,23 @@ const H1_BY_SCREEN = {
   { const lab = markup.indexOf('data-screen-label="A20 DM conversation"'); const d = markup.indexOf('<div style="', lab + 10); if (lab < 0 || d < 0 || d - lab > 400) fail('dm header seam not found'); const ins = d + '<div style="'.length; markup = markup.slice(0, ins) + 'flex-wrap:wrap;row-gap:6px;' + markup.slice(ins); }
   // feed post: right after the Solidarity button, inside the same action row
   insertAfterClose('sc-camel-on-click="{{ p.solidarity }}"', 'post Report', pill('p.report'));
+  // L184 (7 Nov "never cut off"): beside two stretching buttons the post's Report was pushed past the edge on a phone;
+  // the row now wraps, so Report drops to its own line when there is no room (as the A20 header does)
+  {
+    const needle = 'sc-camel-on-click="{{ p.respect }}"';
+    const r = markup.indexOf(needle);
+    const row = markup.lastIndexOf('<div style="', r);
+    if (r < 0 || markup.indexOf(needle, r + 1) >= 0 || row < 0 || r - row > 120) fail('post action row seam must match exactly once');
+    const ins = row + '<div style="'.length;
+    markup = markup.slice(0, ins) + 'flex-wrap:wrap;row-gap:8px;' + markup.slice(ins);
+    // and the two reactions reach the §9 48 dp touch target (the design draws them 46 px)
+    for (const h of ['p.respect', 'p.solidarity']) {
+      const at = markup.indexOf(`sc-camel-on-click="{{ ${h} }}"`);
+      const s = markup.indexOf('height:46px', at);
+      if (at < 0 || s < 0 || s - at > 120) fail(`post action row seam: ${h} height not found`);
+      markup = markup.slice(0, s) + 'height:48px' + markup.slice(s + 'height:46px'.length);
+    }
+  }
   // room message: a row under each bubble, inside the message loop
   const loop = markup.indexOf('as="m"', markup.indexOf('{{ room.msgs }}'));
   const end = markup.indexOf('</sc-for>', loop);
@@ -345,6 +362,15 @@ for (const inp of INPUTS) {
   markup = markup.slice(0, b) + '<button style="flex-shrink:0;width:30px;height:30px;' + markup.slice(b + btn.length);
   const ins = open + '<div style="'.length;
   markup = markup.slice(0, ins) + 'flex-wrap:wrap;row-gap:6px;' + markup.slice(ins);
+}
+
+// LABEL SEAM (L184) — the design types one badge in capitals ("VERIFIED") instead of styling it uppercase, so the
+// label font (tools/gen-tokens.mjs keys on text-transform:uppercase) missed it. Adding the style changes nothing visible.
+{
+  const re = /(<span style=")([^"]*)(">VERIFIED<\/span>)/g;
+  const n = (markup.match(re) ?? []).length;
+  if (n !== 3) fail(`label seam: expected the design's 3 VERIFIED badges, found ${n}`);
+  markup = markup.replace(re, (_, a, s, b) => (s.includes('text-transform') ? a + s + b : `${a}${s};text-transform:uppercase${b}`));
 }
 
 // PLAIN SEAM (L182, 9 Nov) — the composer's distress routing card is crisis wording, so it keeps the phone's own fonts

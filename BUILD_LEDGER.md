@@ -3290,3 +3290,15 @@ REVIEW-FOUND: 8 (avatars): "light brown skin" found medium pictures first (fixed
 **RED / GREEN / CHECKS:** as L182 (one shared run). Unit 41/41 in `tests/unit/avatar-tones.test.ts`; `tests/unit/avatar-describe.test.ts` unchanged and passing; `tests/e2e/avatar-describe.spec.ts` passed inside regression `s2a`.
 **MUTATIONS:** 3 of 3 killed (the originals' skin words carried over; clothing words counted as skin; the fair tone made darker).
 GUARD: `tests/unit/avatar-tones.test.ts`
+
+## L184 · Never cut off: a post's Report, Respect and Solidarity stay on screen at 48 px; the VERIFIED badge takes the label font — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: B (`tools/convert-mockup.mjs`, generated `src/lib/mockup/**`, `tests/e2e/never-cut-off.spec.ts`; no words about help, crisis or consent change)
+AGENTS: 1 (Agent tool, ponytail-review)
+SESSION: 2026-11-09 session 2
+REVIEW-FOUND: 4: the row anchor was not checked to match exactly once; the badge count was not pinned; Respect and Solidarity were 46 px, under the §9 48 dp floor (in the design before tonight); the spec checked Report only. All fixed.
+**OPERATOR (7 Nov "Details that leave no doubt": never cut off; 9 Nov "fix and continue"):** found in L182's screenshot: on Home a post's Report was pushed past the right edge.
+**BUILT:** two seams in `tools/convert-mockup.mjs`: the post action row wraps (as the A20 header already does), and Respect and Solidarity reach 48 px; a LABEL SEAM gives the design's three capital-typed VERIFIED badges `text-transform:uppercase`, so the label font applies (nothing visible changes but the font).
+**RED:** `tests/e2e/never-cut-off.spec.ts` on the previous build: 3 of 3 failed. **GREEN:** 6 of 6 (never-cut-off + fonts), on a fresh build. The first green run failed 1: the spec expected the font name in quotes, which Chrome only adds for names with a space (test fixed, code unchanged).
+**CHECKS RUN (class B, the 9 Nov rule):** type-ratchet PASS (286; src 224); unit `fonts` + `theme-seam` 54/54; e2e for the touched screens (Home, E4) 6/6. No full regression (B loop 1 of 4 since the rule).
+GUARD: `tests/e2e/never-cut-off.spec.ts`

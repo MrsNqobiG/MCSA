@@ -204,15 +204,15 @@
             <span style="flex:1">{p.rallyLabel}</span><span style="color:var(--t-line)">Words open here ›</span>
           </button>
         {/if}
-        <div style="display:flex;gap:8px;margin-top:14px">
-          <button data-action="p.respect" onclick={p.respect} style="flex:1;height:46px;border-radius:13px;border:1.5px solid {p.respectBorder};background:{p.respectBg};color:var(--t-text);display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;cursor:pointer">
+        <div style="flex-wrap:wrap;row-gap:8px;display:flex;gap:8px;margin-top:14px">
+          <button data-action="p.respect" onclick={p.respect} style="flex:1;height:48px;border-radius:13px;border:1.5px solid {p.respectBorder};background:{p.respectBg};color:var(--t-text);display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;cursor:pointer">
             <span style="font-size:14px;font-weight:700">Respect</span>
             <div style="display:flex;margin-left:auto">
               {#each p.respectAvs as a}<img src={a} alt="" style="width:24px;height:24px;border-radius:50%;border:2px solid var(--t-surface);margin-left:-7px;background:var(--t-soft)">{/each}
             </div>
             <span style="font-size:13px;color:var(--t-muted);font-variant-numeric:tabular-nums">{p.respectN}</span>
           </button>
-          <button data-action="p.solidarity" onclick={p.solidarity} style="flex:1;height:46px;border-radius:13px;border:1.5px solid {p.solBorder};background:{p.solBg};color:var(--t-text);display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;cursor:pointer">
+          <button data-action="p.solidarity" onclick={p.solidarity} style="flex:1;height:48px;border-radius:13px;border:1.5px solid {p.solBorder};background:{p.solBg};color:var(--t-text);display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;cursor:pointer">
             <span style="font-size:14px;font-weight:700">Solidarity</span>
             <div style="display:flex;margin-left:auto">
               {#each p.solAvs as a}<img src={a} alt="" style="width:24px;height:24px;border-radius:50%;border:2px solid var(--t-surface);margin-left:-7px;background:var(--t-soft)">{/each}
@@ -617,7 +617,7 @@
 <div data-screen-label="E4 Expert dashboard" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-wash)">
   <div style="padding:64px 20px 10px;display:flex;align-items:center;gap:12px">
     <img src="/avatars/a6.png" alt="" style="width:44px;height:44px;border-radius:50%">
-    <div style="flex:1"><div style="display:flex;align-items:center;gap:6px"><span style="font-size:17px;font-weight:700" role="heading" aria-level="1">Dr Mokoena</span><span style="font-size:10px;font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:1px 6px">VERIFIED</span></div><div style="font-size:13px;color:var(--t-muted)">Clinical psychologist · isiZulu, English</div></div>
+    <div style="flex:1"><div style="display:flex;align-items:center;gap:6px"><span style="font-size:17px;font-weight:700" role="heading" aria-level="1">Dr Mokoena</span><span style="font-size:10px;font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:1px 6px;text-transform:uppercase">VERIFIED</span></div><div style="font-size:13px;color:var(--t-muted)">Clinical psychologist · isiZulu, English</div></div>
     <button data-action="toggleOnCall" onclick={v.toggleOnCall} style="height:34px;padding:0 12px;border-radius:17px;border:1.5px solid var(--t-text);background:{v.onCallBg};color:{v.onCallFg};font-size:12px;font-weight:700;cursor:pointer">{v.onCallLabel}</button>
   </div>
   <div style="flex:1;overflow:auto;padding:6px 16px 40px;display:flex;flex-direction:column;gap:10px" tabindex="0">
@@ -959,7 +959,7 @@
       <button data-action="ex.open" onclick={ex.open} style="display:flex;gap:14px;align-items:flex-start;padding:16px;border:0;border-radius:18px;background:var(--t-page);text-align:left;cursor:pointer;color:var(--t-text)">
         <img src={ex.av} alt="" style="width:52px;height:52px;border-radius:50%;flex-shrink:0">
         <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:center;gap:6px"><span style="font-size:16px;font-weight:700">{ex.name}</span><span style="font-size:10px;font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:1px 6px">VERIFIED</span></div>
+          <div style="display:flex;align-items:center;gap:6px"><span style="font-size:16px;font-weight:700">{ex.name}</span><span style="font-size:10px;font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:1px 6px;text-transform:uppercase">VERIFIED</span></div>
           <div style="font-size:13px;color:var(--t-muted);margin-top:2px">{ex.role}</div>
           <div style="font-size:13px;color:var(--t-text);margin-top:6px;line-height:1.4">{ex.langs}</div>
           <div style="font-size:13px;font-weight:600;margin-top:8px">{ex.next}</div>
@@ -977,7 +977,7 @@
   <div style="padding:64px 16px 0;display:flex"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
   <div style="flex:1;overflow:auto;padding:6px 22px 40px;display:flex;flex-direction:column;align-items:center;gap:12px" tabindex="0">
     <img src={v.expert.av} alt="" style="width:132px;height:132px;border-radius:50%">
-    <div style="text-align:center"><div style="display:flex;align-items:center;justify-content:center;gap:8px"><span style="font-size:24px;font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">{v.expert.name}</span><span style="font-size:10px;font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:1px 6px">VERIFIED</span></div><div style="font-size:14px;color:var(--t-muted);margin-top:2px">{v.expert.role}</div></div>
+    <div style="text-align:center"><div style="display:flex;align-items:center;justify-content:center;gap:8px"><span style="font-size:24px;font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">{v.expert.name}</span><span style="font-size:10px;font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:1px 6px;text-transform:uppercase">VERIFIED</span></div><div style="font-size:14px;color:var(--t-muted);margin-top:2px">{v.expert.role}</div></div>
     <div style="font-size:16px;line-height:1.45;text-align:center;text-wrap:pretty">{v.expert.bio}</div>
     <div style="width:100%;display:flex;gap:8px">
       {#each v.expert.facts as fc}<div style="flex:1;border-radius:14px;background:var(--t-surface);padding:12px 14px"><div style="font-size:12px;color:var(--t-line)">{fc.label}</div><div style="font-size:15px;font-weight:600;margin-top:2px">{fc.value}</div></div>{/each}

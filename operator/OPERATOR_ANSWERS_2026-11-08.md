@@ -124,3 +124,14 @@ Limits first, then what you changed (with the path list for my yes), then your c
 
 - **9 Nov 2026, path list:** "i approve the list". `config/ultracode-classes.v0.json` stands as drafted; its open questions (`dm.ts`, `reports.ts` and `tools/demo-link.mjs` moving to A, `tests/unit/**` being split) stay open. Class A's rule on wording still catches `tools/demo-link.mjs` when it touches help.
 - **9 Nov 2026, the demo link's help card:** "Yes, open /help". `/help` alone opens without the gate's password; it can raise no ticket. A person has not yet checked the numbers.
+- **9 Nov 2026, class A review size:** asked after one loop's review cost about 1.24M tokens; chose "2 agents, no skeptics". One reads for crisis safety and correctness with the three review skills, one reads the tests; the builder checks each finding against the code. This answers the open reading of class A's "multi-agent adversarial review". `review: true` at phase ends and the final review loop are unchanged.
+- **9 Nov 2026, Units B and D:** chose "Review with the help card": the check-in race fix, the help card and honest audit counts share one review, with three separate commits. Also 9 Nov, in chat: "demo and tooling are done. Back to Phase 1 in the plan's order … No more tooling or process loops unless I ask. Update the tracker at the end of every loop." and "do not bring me problems, bring me expert methodology and the best solution for each problem".
+- **9 Nov 2026, about 19:35 SAST, session 1, #30 in the demo:** asked whether #30 (the heaviest face opens the help card at once) should reach the demo build; chose "Include #30 in the demo".
+- **9 Nov 2026, about 19:35 SAST, session 1, the expert-queue blockers:** chose "Fix (1) only": staff pages fall back to a plain no-connection line, not the help card, done test-first next to the service-worker fix. (2), the queue cut at 50, waits until after 10 Nov.
+- **9 Nov 2026, about 21:25 SAST, to session 1, regressions (word for word):**
+  > OPERATOR (9 Nov): regressions change from now on. Record this word for word in operator/OPERATOR_ANSWERS_2026-11-08.md beside the earlier answers, then follow it.
+  > - Class A loops (crisis, security, consent, migrations): full regression every loop, as before.
+  > - Class B loops: run only type-check, the unit tests for the changed files, and the e2e specs for the screens touched. Run a full regression after every 4th class B loop. If it fails, find the loop that caused it before anything else.
+  > - Class C loops: no regression.
+  > - Always a full regression before any merge into build/v2-refresh, any demo build, any AWS deploy and any push.
+  > Never loosen or skip an assertion to save time. Ledger entries say which check ran.

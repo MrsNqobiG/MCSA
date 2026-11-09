@@ -53,4 +53,4 @@ AWS: `C:\Users\nqobi\Projects\mcsa-aws-status.txt` does not exist, so the protot
 - Merged session 1's `7f1c7bd` and `565667d`. Prototype regression s2p GREEN: audits 23/23, Tier-1 + unit 588/588, Chromium 260/260.
 - L185–L188: offline and security proofs over the link and on `mcsa_demo_ui`; DEMO_SCRIPT 1c and 1d. `mcsa_demo_ui` reset afterwards.
 - The operator must: rehearse 1c on his phone in airplane mode (never done by anyone); let each page finish loading with signal before airplane mode.
-- After the demo: `POST_DEMO_BUILD_PROMPT_2026-11-10.md` as session A; ask first: three disability Firesides, LGBTQ+ 18+, security units S1–S6.
+- After the demo: `POST_DEMO_BUILD_PROMPT_2026-11-10.md` as session A. Answered 10 Nov ~01:20 (recorded in `operator/OPERATOR_ANSWERS_2026-11-08.md`): three disability Firesides; LGBTQ+ 18+; S1–S6 incl. S2 approved; offline session hint yes; help-card lines approved without hours; "I'm not safe" under HELP on Home; mood ring hidden by default; wire.js and MockupApp stay class A. Do not ask these again.

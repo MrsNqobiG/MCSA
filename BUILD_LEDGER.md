@@ -3220,3 +3220,15 @@ REVIEW-FOUND: n/a
 RED: n/a (docs-only)
 **DONE:** the policy appended word for word to `operator/OPERATOR_ANSWERS_2026-11-08.md`; the BEFORE block in `docs/plan/token-baseline-2026-11-08.md`; the state line; `config/ultracode-classes.v0.json` as a **draft, waiting for the operator's yes**. Until then, any file that cannot be placed with confidence is class A.
 **NOTE:** the light-gate run still open was started before this policy. #55 (uncommitted, `scripts/audit/**`) is the first policy loop, class A.
+
+## L158 · DEFECT: the "light" gate started 26 agents and used 3.5M tokens; now capped — 9 Nov 2026
+
+MODE: A (machinery behind the checks)
+AGENTS: 0
+SESSION: 2ca40eb8
+REVIEW-FOUND: n/a (the gate itself; not reviewed by a further agent run, to save usage)
+RED: n/a (a workflow script; no test harness runs it. Parsed, and it gets its real test on its next run.)
+**FOUND:** the 8 Nov edit gave every non-minor finding its own skeptic. Light run over L141–L148: 3 reviewers + 23 skeptics, past the operator's limit of under 10, and it took the usage limit down with it; 4 skeptics failed on the limit. Pre-policy.
+**FIXED:** one skeptic per reviewer. Light: 6 agents. Review loop: 8. Full: 19, which is over the limit, so it must be asked for first.
+GUARD: none possible — a workflow's agent count shows only when it runs; `.claude/workflows/quality-gate.js` states the sizes, and the policy's AGENTS line records the real count every loop.
+FIXES: L152 (PRE-POLICY): the light gate had no limit on skeptics.

@@ -3237,3 +3237,17 @@ REVIEW-FOUND: n/a
 RED: n/a (docs-only)
 **DONE:** the policy appended word for word to `operator/OPERATOR_ANSWERS_2026-11-08.md`; the BEFORE block in `docs/plan/token-baseline-2026-11-08.md`; the state line; `config/ultracode-classes.v0.json` as a **draft, waiting for the operator's yes**. Until then, any file that cannot be placed with confidence is class A.
 **NOTE:** the light-gate run still open was started before this policy. #55 (uncommitted, `scripts/audit/**`) is the first policy loop, class A.
+
+## L180 · Screen inventory: what each of the 40 screens really does — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: C (one docs file, read from the code)
+AGENTS: 0
+SESSION: 2026-11-09 session 2 (start ~17:30 SAST)
+REVIEW-FOUND: n/a
+RED: n/a (docs-only)
+**OPERATOR (9 Nov, via the session 2 prompt):** "focus on getting the front end working as much as possible first … full screens, full operation."
+**DONE:** `docs/plan/screen-inventory-2026-11-09.md`. Controls listed per screen by a script over `Phone.svelte`'s `data-screen-label` blocks (139 distinct handlers + 3 host buttons = 142), each traced through `wire.js` and `MockupApp.svelte` to its route and table.
+**COUNTS:** new look (colours) 38 of 40, plain by design 2 (A7, A8), website fonts 0. WORKS 18, PARTLY 11, DEMO ONLY 11. Controls: server 32, local 105, saves nothing 5.
+**FINDINGS (not fixed; each needs `wire.js` or `logic.js` work, class A or B):** A14 "Your rooms" shows design rooms, not his; A15 Report sends the demo person's display name as its ref; A12 Solidarity on a real rally is never saved; A16's search box has no handler; S1's language is not kept.
+**LIMIT:** read from code only; nothing clicked through since the merge `5afba9d`.
+GUARD: none possible for an inventory — it is a reading of the code at `5afba9d`; the five findings each get a test in the loop that fixes them.

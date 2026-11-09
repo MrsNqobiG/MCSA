@@ -448,8 +448,8 @@
 
   <Phone {v} />
 
-  {#if queuedNotice}
-    <!-- G1: he always knows whether what he just chose reached us -->
+  {#if queuedNotice && !v.is?.help && !v.is?.crisis}
+    <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
       <div class="head" role="status"><h1>No connection</h1><p>{queuedNotice}</p></div>
       <div class="foot"><button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button></div>

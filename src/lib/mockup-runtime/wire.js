@@ -61,6 +61,7 @@ import copyDefaults from '../mockup/copy-defaults.json';
 import gbv from '../../../config/gbv.v0.json';
 import copyOverrides from '../../../config/copy-overrides.v0.json';
 import lexicon from '../../../config/lexicon.v1.json';
+import triage from '../../../config/triage.v0.json';
 import { presortWith } from '../lexicon.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
@@ -411,6 +412,8 @@ export function wire(logic, host) {
             // never let the save stop the tap itself (or, on the heaviest face, the numbers) from happening
             try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveCheckin(m.id); else host.checkinNotSent(); }); } catch { /* the tap still closes */ }
             m.pickAndClose();
+            // #30: on the faces the (unsigned) config lists, the help card comes straight away; it waits for nothing above
+            if (triage.checkinEscalates.includes(m.id)) v.goHelp();
           }
         }));
       }

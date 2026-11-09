@@ -3287,3 +3287,16 @@ RED: `scripts/dev/race-red.log`, on the unfixed build: both mood tests failed; t
 **REGRESSION:** see L156 (`r2`, the four units together).
 GUARD: `tests/e2e/checkin-session-race.spec.ts`
 CORRECTION: L158's wrong `FIXES: L152` line was already corrected in L160.
+
+## L161 · #30 the heaviest face opens the help card at once, numbers first, whatever the network does — 9 Nov 2026
+
+MODE: A (crisis path)
+AGENTS: 2 (the shared L156/L159/L161 review; see L156)
+SESSION: 884e6a1e (built by an earlier 9 Nov session; reviewed, finished and committed here)
+REVIEW-FOUND: reviewer 1 found no blocker. It confirmed the numbers wait on nothing: `goHelp` runs in the tap, and the notice is never drawn over `help`. Fixed: the "No connection" notice could cover A7's "I'm not safe" for one tap, so it now waits off `crisis` too. Reviewer 2: Back added in `honest-copy.spec.ts` makes that check stronger, not weaker (no assertion removed or loosened). The held-session test now waits for the page's own request, not 300 ms.
+RED: not recorded by the session that built it, and not re-run here. Stated plainly: no log shows these tests failing on the code before #30.
+**OPERATOR:** 9 Nov, "Review with the help card"; and at 19:35, "Include #30 in the demo".
+**DONE:** Amendment 02 Phase 1 item 5. On the faces `config/triage.v0.json` lists (`checkinEscalates`, ⟦CLINICIAN-UNSIGNED⟧, "heavy" today), the tap opens `/help`'s numbers at once, with no scrolling, signed in or not, online or not. The check-in and its ticket still go (L159). Back returns to the screen he was on. Every other face stays where it was.
+**OPEN:** his Net and "Breathe with me" are not built (row note). Which face escalates is the clinician's decision.
+**REGRESSION:** see L156 (`r2`).
+GUARD: `tests/e2e/heavy-tap-help.spec.ts`

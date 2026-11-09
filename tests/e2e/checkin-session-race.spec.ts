@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { NUMBERS } from './lines';
 
 /**
  * L159 — found by the regression's intermittent failure in demo-rehearsal.spec.ts. A tap on a mood before the start-up
@@ -78,6 +79,19 @@ test('the session check answers with an error body: that is not "signed out", he
   await page.goto('/?screen=home&overlay=checkin');
   await mounted;
   await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+  await expect(page.locator('body')).toContainText(NOT_SENT);
+});
+
+test('the heaviest face with a failed session check: the numbers first, and he is still told', async ({ page }) => {
+  await join(page);
+  const { mounted } = await routeMe(page, (route) => route.abort());
+  await page.goto('/?screen=home&overlay=checkin');
+  await mounted;
+  await page.locator('[data-action="m.pickAndClose"]').first().click();
+  await expect(page.locator(NUMBERS).first()).toBeInViewport({ timeout: 1500 });
+  await page.waitForTimeout(500);
+  await page.locator(NUMBERS).first().click({ trial: true, timeout: 1500 }); // no notice sits on top of the numbers
+  await page.locator('[data-action="back"]').first().click();
   await expect(page.locator('body')).toContainText(NOT_SENT);
 });
 

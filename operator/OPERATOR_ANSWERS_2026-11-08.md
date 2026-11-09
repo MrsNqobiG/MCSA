@@ -124,3 +124,17 @@ Limits first, then what you changed (with the path list for my yes), then your c
 
 - **9 Nov 2026, path list:** "i approve the list". `config/ultracode-classes.v0.json` stands as drafted; its open questions (`dm.ts`, `reports.ts` and `tools/demo-link.mjs` moving to A, `tests/unit/**` being split) stay open. Class A's rule on wording still catches `tools/demo-link.mjs` when it touches help.
 - **9 Nov 2026, the demo link's help card:** "Yes, open /help". `/help` alone opens without the gate's password; it can raise no ticket. A person has not yet checked the numbers.
+
+## 9 Nov 2026 — host the prototype on AWS (session 3)
+
+> "i wanna host on aws with the first month free so let's set it up now"
+
+This is the operator's answer to the CLAUDE.md §12.2 deployment stop, **for a password-gated prototype with synthetic data only**. It is not a launch: no real man, staff member or helpline may use it, and no real personal data goes in. The account stays on the **Free plan**; the plan is never upgraded (the operator's spending stop). Setup follows `handoff/MCSA_v2_Handoff/SESSION_3_AWS_PROMPT_2026-11-09.md` (session 3 instruction), in worktree `.claude/worktrees/aws` on branch `build/aws`.
+
+| Question | Answer |
+|---|---|
+| AWS account + root MFA (operator does this himself) | Created, Free plan, root MFA on (operator confirmed, console showed $100 credit / ~183 days). |
+| Install AWS CLI v2 from Amazon's official MSI (a new tool, §12.3) | **"Yes, install it."** Installed v2.39.6 from the signature-verified `AWSCLIV2.msi`. |
+| The new (Oct 2026) Free plan starts restricted: Cape Town (opt-in region) and IAM Identity Center both sit behind **"Activate advanced features"**, which AWS's general FAQ states is free and "at no cost". | **"Activate it"** (recommended option, decided before the next line was known). |
+| **Blocker found on the operator's own account:** the Activate-advanced-features page showed *"You must upgrade your account before you can activate advanced features"* with an **"Upgrade account"** button, and *"Activation deletes your spend limits."* On this account, advanced features = a **Paid-plan upgrade**, which is the operator's spending stop. So Cape Town and safe (IAM Identity Center / SSO) sign-in are **both locked behind the upgrade** and cannot be had on the Free plan. "Upgrade account" was **not** clicked. | — (changed-premise stop) |
+| Alternatives, demo is 10 Nov: Vercel/serverless don't fit (the app is a long-lived server with an always-on crisis sweeper, a persistent `/data` audit queue, and a 6-role Postgres); Fly.io fits and has a Johannesburg region but is **not free**; Oracle Cloud Always Free is the genuine free always-on fit. | **"let's do cloudflare and we'll park oracle cloud for later."** The 10 Nov demo runs on the existing local Cloudflare link. AWS hosting is **abandoned** (nothing created, no cost). Oracle free VM is **parked** for after the demo. AWS/Cape Town hosting is presented to judges as a funded-launch intention. |

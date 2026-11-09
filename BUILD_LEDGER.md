@@ -3220,3 +3220,17 @@ REVIEW-FOUND: n/a
 RED: n/a (docs-only)
 **DONE:** the policy appended word for word to `operator/OPERATOR_ANSWERS_2026-11-08.md`; the BEFORE block in `docs/plan/token-baseline-2026-11-08.md`; the state line; `config/ultracode-classes.v0.json` as a **draft, waiting for the operator's yes**. Until then, any file that cannot be placed with confidence is class A.
 **NOTE:** the light-gate run still open was started before this policy. #55 (uncommitted, `scripts/audit/**`) is the first policy loop, class A.
+
+## L200 · Host on AWS: blocked by the Paid-upgrade gate; demo stays on the local Cloudflare link — 9 Nov 2026
+
+MODE: C (records only: operator-answers section, session notes, this entry; no code)
+AGENTS: 0
+SESSION: session 3, build/aws
+REVIEW-FOUND: n/a
+RED: n/a (docs-only)
+**OPERATOR (9 Nov):** "i wanna host on aws with the first month free so let's set it up now", then, after the blocker, "let's do cloudflare and we'll park oracle cloud for later."
+**DONE:** AWS account (operator's own), Free plan, root MFA — confirmed. AWS CLI v2.39.6 installed from Amazon's signed MSI (operator yes; §12.3). **No AWS resource created, nothing deployed, no cost.**
+**BLOCKER (changed-premise stop):** on the operator's new (Oct 2026) Free plan, both af-south-1 (Cape Town, opt-in) and IAM Identity Center (keyless CLI sign-in) are gated behind *advanced features*, and the Activate page requires an **account upgrade** ("You must upgrade your account before you can activate advanced features"; "Activation deletes your spend limits"). That upgrade is the operator's spending stop (§12.2). "Upgrade account" was not clicked. The general AWS FAQ's "advanced features at no cost" did not hold for this account.
+**OUTCOME:** AWS abandoned. Vercel/serverless rejected (long-lived sweeper + persistent /data audit queue + 6-role Postgres don't fit). Fly.io fits + has Johannesburg but is not free. Oracle Cloud Always Free parked for after the demo. The 10 Nov demo runs on the existing local Cloudflare link (operator starts it). Full record: operator/OPERATOR_ANSWERS_2026-11-08.md (9 Nov AWS section) and docs/plan/SESSION_3_NOTES_2026-11-09.md.
+**LIMIT:** AWS CLI v2 is installed but unused and signed into nothing; removal noted in the session notes, left pending the operator's word.
+GUARD: none possible — AWS account state and plan gating live in the operator's console, outside the repo; the decision and the exact blocker wording are recorded in this entry and the two docs above so the next session does not re-attempt the upgrade.

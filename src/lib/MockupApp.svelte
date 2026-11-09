@@ -77,9 +77,11 @@
   // lines are ⟦COPY-UNREVIEWED⟧. Never used for the crisis path (offline-queue.js QUEUEABLE).
   const QUEUED_LINE = 'Saved on this phone, not sent yet — no connection. It goes through next time you open the app with signal.';
   const NOT_SAVED_LINE = 'Not sent — no connection, and this phone would not let us save it. Try again when you have signal.';
+  const NOT_SENT_LINE = 'Not sent — no connection, so we could not check it is you. Try again when you have signal.';
   let queuedNotice = $state('');
   // L67: has the start-up /api/me answered (or failed)? Until then signedIn is "not yet known", not "no".
   let sessionKnown = false;
+  let sessionFailed = false; // it never answered: he may be signed in, so a tap is not "signed out, nothing to do"
   /** @type {(() => void)[]} */
   const sessionWaiters = [];
   function markSessionKnown() { if (sessionKnown) return; sessionKnown = true; for (const fn of sessionWaiters.splice(0)) { try { fn(); } catch { /* one waiter never blocks another */ } } }
@@ -204,6 +206,7 @@
     saveConsent: (purpose, granted) => { saveOrQueue('/api/consent', { purpose, granted }); },
     // L91 DG1: one ref per check-in; the queued copy keeps it, so a lost reply + retry lands once
     saveCheckin: (moodId) => { saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }); },
+    checkinNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // N7 keeps the tap itself
     downloadData: async () => {
       if (!signedIn) { del = 'signin'; return; }
       // L77: fetch the file, then save it from memory. Probed 2 Oct on Chromium and WebKit: this downloads in both.
@@ -272,7 +275,7 @@
     busy = true;
     try {
       const res = await api('/api/me/delete', { confirm: 'DELETE' });
-      if (res?.ok) { signedIn = false; await wipeDevice({ keepCrisisCard: false }); del = 'done'; }
+      if (res?.ok) { signedIn = false; sessionFailed = false; await wipeDevice({ keepCrisisCard: false }); del = 'done'; }
       else notice = 'That did not work. Try again.';
     } catch { notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }
@@ -342,10 +345,12 @@
     const applyMe = (me) => logic.setState({
       x_myRooms: me.rooms ?? [],
       consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
-      checkedIn: Boolean(me.checkedInToday)
+      checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn
     });
     api('/api/me').then((me) => {
       signedIn = Boolean(me?.signedIn);
+      sessionFailed = false;
+      if (typeof me?.signedIn !== 'boolean') sessionFailed = true; // an error body, not a real "signed out"
       if (!signedIn) { markSessionKnown(); return; }
       myHandle = me.handle ?? '';
       // L66: his switches are restored AT ONCE — the A7 "I'm not safe" button reads the Crisis-features
@@ -367,7 +372,7 @@
       api('/api/learn/progress').then((r) => { if (r?.ok && r.progress && Object.keys(r.progress).length) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
-    }).catch(() => { markSessionKnown(); }); // no answer (no signal): signed out for the ticket decision, numbers only
+    }).catch(() => { sessionFailed = true; markSessionKnown(); }); // no answer (no signal): signed out for the ticket decision, numbers only
   });
 
   const REASONS = {
@@ -385,7 +390,7 @@
     try {
       const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
       if (res?.ok) {
-        signedIn = true; passphrase = ''; saved = false;
+        signedIn = true; sessionFailed = false; passphrase = ''; saved = false;
         codes = res.recoveryCodes;
         if (join.payload?.role === 'expert') loadExpertStatus();
       } else if (res?.reason === 'attestation_required' || res?.reason === 'special_consent_required') {

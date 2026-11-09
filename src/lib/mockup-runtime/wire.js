@@ -137,7 +137,7 @@ function bubbleStyles(logic) {
  *           saveAvatar: (recipe: Record<string, number>) => void,
  *           savePost: (post: {roomId: string, body: string}) => void,
  *           saveConsent: (purpose: string, granted: boolean) => void,
- *           saveCheckin: (moodId: string) => void,
+ *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
  *           openRoom: (roomId: string) => void, needSignIn: () => void,
  *           setMembership: (roomId: string, member: boolean) => void,
@@ -407,7 +407,9 @@ export function wire(logic, host) {
         v.moods = v.moods.map((m) => ({
           ...m,
           pickAndClose: () => {
-            if (host.signedIn()) host.saveCheckin(m.id);
+            // L159: wait for the session check, or a tap before it answers is silently never sent (and no ticket on a heavy mood)
+            // never let the save stop the tap itself (or, on the heaviest face, the numbers) from happening
+            try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveCheckin(m.id); else host.checkinNotSent(); }); } catch { /* the tap still closes */ }
             m.pickAndClose();
           }
         }));

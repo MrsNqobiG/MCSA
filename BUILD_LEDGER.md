@@ -3267,3 +3267,23 @@ RED: seen by the session that built it (8–9 Nov): 10 of 10 tests, 7 mutations 
 **REGRESSION `r2` (20:15), stopped at 21:10, NOT GREEN:** 23 of 23 audits; Tier-1 + unit 438/438; Chromium stopped at test 119 with 8 failed. All 8 were this session's own test edit for L159. The new `routeMe` helper was `async` and returned the promise, so `await routeMe()` waited for the page's request before the page was opened. Each test timed out at 2 minutes. Fixed by returning `{ mounted }`. Then targeted: 24 of 24 across the three specs. The run was also very slow (about 660 MB free).
 **REGRESSION `r3`, alone, over L156 + L159 + L161 + L162 uncommitted together:** 23 of 23 audits PASS, 0 skips; Tier-1 + unit 448/448; Chromium 221 of 222, 1 failed: `interaction-latency.spec.ts` "help from the home screen within 200 ms" (2.2s, under load). Re-run alone (`scripts/dev/r3-latency.log`): 2 of 2 passed (1.6s). Both recorded; the budget is unchanged. So `regress.sh` printed NOT GREEN, and the only failure is the load-sensitive latency test, which passes alone. Logs: `scripts/dev/r3-*.log`. Covered the four units together, uncommitted, so it is not a per-commit regression. Not in this run: `tests/unit/server-answer.test.ts`, `tests/e2e/kept-help-proxy.spec.ts`, `tests/e2e/sw-proxy-errors.spec.ts` and `src/lib/server-answer.js` (step 4 and 5 work, added during the run, committed later).
 GUARD: `tests/unit/audit-summary.test.ts`; the tier-1 count line: `scripts/dev/regress.sh` (seen in `r1`, whose log had no count).
+
+## L159 · DEFECT (crisis path): a mood tapped before the session check answered was silently never sent — 9 Nov 2026
+
+MODE: A (crisis and check-in path, `wire.js`, `MockupApp.svelte`)
+AGENTS: 2 (the shared L156/L159/L161 review; see L156)
+SESSION: 884e6a1e (built by an earlier 9 Nov session; reviewed, finished and committed here)
+REVIEW-FOUND: 9 acted on.
+- Tests: the 300 ms "hydrated" guesses were replaced by waiting for the page's own session check to reach the route. The signed-out test now proves the tap landed. The "no second ticket" test counts the sends. The "Not sent" checks name the exact line. A new test covers the session check that never answers.
+- Code: the save is wrapped so it can never stop the tap closing. `sessionFailed` resets whenever the session is known again (sign-in, deletion, a real answer).
+- Open below: 3.
+RED: `scripts/dev/race-red.log`, on the unfixed build: both mood tests failed; the signed-out test passed.
+**FOUND:** through the regression's intermittent failure in `demo-rehearsal.spec.ts`. A tap on a mood before `/api/me` answered counted him as signed out. The check-in was never sent, and on the heaviest mood no ticket was raised. It failed 2 of 3 runs alone, so it was not load.
+**FIXED:** `host.whenSessionKnown`, the same mechanism as "I'm not safe". If the check failed (no answer, or an error body), a signed-in man is told "Not sent — no connection, so we could not check it is you" ⟦COPY-UNREVIEWED⟧ instead of nothing. An early tap stays "Checked in" once the check answers.
+**OPEN, each with its closer:**
+- The pending tap lives only in memory for up to 12 s. If Android kills the tab first (he tapped a number), it is lost with no notice: worklist row, a `keepalive` send and a phone-side "pending" mark. Next crisis loop after N6.
+- `saveOrQueue` drops a 401/403 silently, and the card still says "Checked in". `|| logic.state.checkedIn` now keeps that claim even after a later `/api/me` says no: the existing row "a refused mood tap still shows Checked in" (found 8–9 Nov).
+- `audit-summary` and the 1500 ms "at once" budget may flake under load; never loosened, recorded if seen.
+**REGRESSION:** see L156 (`r2`, the four units together).
+GUARD: `tests/e2e/checkin-session-race.spec.ts`
+CORRECTION: L158's wrong `FIXES: L152` line was already corrected in L160.

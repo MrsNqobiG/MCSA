@@ -3300,3 +3300,33 @@ RED: not recorded by the session that built it, and not re-run here. Stated plai
 **OPEN:** his Net and "Breathe with me" are not built (row note). Which face escalates is the clinician's decision.
 **REGRESSION:** see L156 (`r2`).
 GUARD: `tests/e2e/heavy-tap-help.spec.ts`
+
+## L162 · Unit A: `/help` opens on the demo link without the password; READY only once the tunnel connects — 9 Nov 2026
+
+MODE: A (class A's wording rule: `tools/demo-link.mjs` decides whether the help card reaches a man)
+AGENTS: 2 (the operator's class A rule: safety and correctness with the three review skills, 107,589 tokens; the tests, 114,886 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e (built by an earlier 9 Nov session in the main folder; copied byte-identical into v2-next here, then finished)
+REVIEW-FOUND: 13 acted on, 1 not.
+- Fixed:
+  - A locked-out address with no saved password was never asked for it again. On shared mobile-carrier addresses, one stranger's 20 wrong tries locked invited guests out for 10 minutes. It is now asked; only a wrong password is told "too many tries".
+  - LINK DOWN did not print when the internet dropped but cloudflared kept running. It now says LINK DOWN, then LINK BACK when it reconnects.
+  - A tunnel dying printed a second, wrong "the app stopped".
+  - A missing cloudflared, or a busy gate port, crashed the tool with a stack trace (and could orphan cloudflared). Both now give a plain error.
+  - The request to the app had no timeout. It now has 30 s, and a man who leaves cancels it.
+  - A line split across two output chunks was missed. Output is now buffered.
+  - The tunnel half had no test. The wait and the watch are now functions, tested with a fake cloudflared and no network.
+  - New tests:
+    - PUT, PATCH, DELETE, OPTIONS, TRACE and lower-case `get` on /help still ask;
+    - "Unregistered tunnel connection" is not "connected";
+    - visits with no password do not count toward the lockout;
+    - HEAD over real HTTP;
+    - a chunk holding the service address before the banner.
+- Not fixed: probing the address before READY (quick-tunnel names can take seconds to resolve). The runbook's "open it twice" covers it.
+RED: by the session that built it: 37 of 37, 6 mutations killed. Here, after the fixes: 47 of 47, and **6 of 6 new mutations killed** (READY on the address alone; the lockout in front of the prompt; LINK DOWN while stopping; LINK DOWN repeated; any method but POST open; no spawn-error handler).
+**OPERATOR:** 9 Nov, "Yes, open /help".
+**DONE:**
+- A GET or HEAD on exactly `/help` opens without the password; everything else asks for it. The right password beats a lockout. Refusal pages link to `/help`.
+- READY prints only after cloudflared has named the address AND registered a connection. Its service address is refused. LINK DOWN prints if the tunnel or the app stops, or if the connection is lost.
+**UNPROVEN:** a real tunnel (no network in tests). The browser's own `/favicon.ico` request gets a 401 with a password challenge; browsers do not normally prompt for a favicon, but this is not checked on a real phone.
+**REGRESSION:** see L156 (`r3`).
+GUARD: `tests/unit/demo-link.test.ts`

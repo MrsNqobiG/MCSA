@@ -11,6 +11,9 @@ node tools/demo-link.mjs --env .env.demo-cloud --port 3001 --gate 3011 --name cu
 ```
 Wait for `READY current: https://…`. Open that address on both the laptop and the phone. Links are listed in `scripts/dev/demo-links.log`, the password is in `scripts/dev/demo-link-password.log` and the accounts are in `scripts/dev/mcsa_demo_cloud-seed.log` (all git-ignored). Any username works; only the password is checked.
 
+- **`/help` opens with no password** (operator, 9 Nov); everything else asks for it. Anyone with the address can read the numbers, which a person has not yet checked. A refused or locked-out person is pointed to `/help`.
+- **It says `READY` only once the tunnel is connected,** and `LINK DOWN` if the tunnel or app stops later. With no internet it stops with a plain message.
+
 - **The address changes every time this restarts,** so start it once and leave that window open. A clean reset: stop it, then `node tools/demo-db.mjs --reset --db mcsa_demo_cloud --env .env.demo-cloud`, then start it again.
 - **It needs internet on the laptop and the phone.** A quick tunnel has no uptime promise, so the USB route below is the backup: keep it ready if the venue's connection is doubtful.
 - **Do not stop the server during the demo over the link:** it drops the link and changes the address. Where the script says "stop the server" (sections 1, 1b step 3 and 1c), put the **phone in airplane mode** instead: with no USB cable, that really does cut it off. Say "this phone has no signal". Open the app twice with signal first. Turn signal back on for the next section.

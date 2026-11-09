@@ -124,3 +124,11 @@ Limits first, then what you changed (with the path list for my yes), then your c
 
 - **9 Nov 2026, path list:** "i approve the list". `config/ultracode-classes.v0.json` stands as drafted; its open questions (`dm.ts`, `reports.ts` and `tools/demo-link.mjs` moving to A, `tests/unit/**` being split) stay open. Class A's rule on wording still catches `tools/demo-link.mjs` when it touches help.
 - **9 Nov 2026, the demo link's help card:** "Yes, open /help". `/help` alone opens without the gate's password; it can raise no ticket. A person has not yet checked the numbers.
+- **9 Nov 2026, regressions (word for word, given in chat to session 2):**
+
+  > OPERATOR (9 Nov): regressions change from now on. Record this word for word in operator/OPERATOR_ANSWERS_2026-11-08.md beside the earlier answers, then follow it.
+  > - Class A loops (crisis, security, consent, migrations): full regression every loop, as before.
+  > - Class B loops: run only type-check, the unit tests for the changed files, and the e2e specs for the screens touched. Run a full regression after every 4th class B loop. If it fails, find the loop that caused it before anything else.
+  > - Class C loops: no regression.
+  > - Always a full regression before any merge into build/v2-refresh, any demo build, any AWS deploy and any push.
+  > Never loosen or skip an assertion to save time. Ledger entries say which check ran.

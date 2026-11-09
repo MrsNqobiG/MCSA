@@ -2404,9 +2404,11 @@
       "what": "Safari 7-day script-storage eviction: help must also exist as a phone-number fallback that needs no app (e.g. a saved contact)",
       "source": "MCSA_SOTA_Benchmark_Register_v1.md (SOTA §10 Risk 2)",
       "phase": "Phase 1",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "in-progress",
+      "evidence": [
+        "docs/proposals/no-app-fallback.md"
+      ],
+      "note": "L151: proposal written, waiting on the operator; nothing built"
     },
     {
       "id": "S-582",

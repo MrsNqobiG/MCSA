@@ -3180,3 +3180,60 @@ GUARD: `tests/unit/theme-seam.test.ts`
 **LIMITS:** word matching only, not AI. Tags are written by the build, COPY-UNREVIEWED. **All ten pictures show a similar kind of man, which does not reflect "every culture and background" (operator ask: a wider set).** A real generator needs a provider (§12.3) and the lawyer's s72 check. The builder's old saved values are ignored.
 **MUTATIONS:** 3 of 3 killed.
 GUARD: `tests/unit/avatar-describe.test.ts`, `tests/e2e/avatar-describe.spec.ts`
+
+## L151 · Worklist #35: proposal for help that survives Safari clearing the app — 8 Nov 2026
+
+**WHAT:** `docs/proposals/no-app-fallback.md`, document only, as the plan requires. Sources opened: WebKit (24 Mar 2020) and MDN. Recommends a generated contact file only after §12.4, because a saved contact cannot be corrected or withdrawn. Questions for the operator, clinician and GBV-sector reviewer are in the file. **OPEN:** whether the 2020 WebKit wording still holds; iPhone offline remains unproven (L130).
+
+## L152 · Approved skill files: three copied, the rest held after the required check; per-change review starts now — 8 Nov 2026
+
+**OPERATOR (8 Nov):** "copy the approved skill files now, with no hooks and the band off, as the tools prompt says, and to use the per-change review from the next loop rather than waiting for item 147."
+**METHOD (tools prompt §2):** sources cloned to a scratch folder outside the repo and nothing run from them. The verifier step, never run before, was run by a fresh agent on each SKILL.md. Its limit: it read the SKILL.md files only, not the files they name.
+**COPIED to `.claude/skills/`, each with its upstream LICENSE and a SOURCE.md:**
+- `test-driven-development`, obra/superpowers `22f0b463e7` (MIT), with `writing-good-tests.md`, which was checked by search only. Adapted as the prompt requires, for Tier-1 surfaces.
+- `ponytail-review` and `ponytail-audit`, DietrichGebert/ponytail `96608e078b`, the commit the prompt checked (MIT). Adapted: limits first, on request only. No hooks, band, plugin manifest or scripts.
+**HELD, because the verifier found an added duty, network call, or script, and the prompt says "don't copy; tell me":**
+- `ponytail`: an always-on persona and a mandatory closing line.
+- `differential-review` (`e4dd0bb5b1`): a mandatory report file and spawning another agent.
+- `sharp-edges` (`e4dd0bb5b1`): names an autonomous agent.
+- `agentic-actions-auditor` (`e4dd0bb5b1`): `gh api` network calls.
+- `security-audit` (`c1c8a8c147`): writes outside the repo, multi-agent waves, validator scripts.
+- `elephant-goldfish-model` (`e9e1f06aa4`): a heavy framework and parallel spawning; the verifier says do not copy.
+**PER-CHANGE REVIEW:** `ponytail-review` on every diff from the next loop. `differential-review` and `sharp-edges` on crisis, consent, audit and store diffs wait on the operator's answer.
+**LIMIT:** nothing has been run with these copies yet. Claude Code may need a restart to list new skills.
+FINDING: the verifier step had never run, though these skills were approved on 31 Oct; it found added duties in six of nine.
+GUARD: none possible — whether a third-party skill's text adds a duty needs a reader; `.claude/skills/*/SOURCE.md` records what was read and from which commit.
+
+## L153 · `differential-review` and `sharp-edges` copied with the flagged parts removed — 8 Nov 2026
+
+**OPERATOR (8 Nov):** "Yes, copy adapted."
+**COPIED:** Trail of Bits, trailofbits/skills `e4dd0bb5b1`, CC-BY-SA-4.0, credited, with the licence beside each. **Removed:** the mandatory report file, Write access, the agent delegation and the agent section, the other-skill integrations, and `gh` use. Not copied: plugin manifests, `agents/`, assets, commands.
+**PER-CHANGE REVIEW NOW:** `ponytail-review` on every diff; these two as well on crisis, consent, audit and store diffs, by one fresh agent. Still held: `ponytail`, `agentic-actions-auditor`, `security-audit`, `elephant-goldfish-model` (L152).
+**LIMIT:** these named files (`adversarial.md`, `patterns.md`, the references) were searched for scripts, network calls and agents, not read in full. None of the copies has been used yet. A search cannot judge meaning.
+**MUTATIONS:** 3 of 3 killed (a planted script, a planted agent call, Write access).
+GUARD: `tests/unit/skill-copies.test.ts`
+
+## L154 · FINDING: three token tools: ccusage measured, rtk's hook removed because it hid failing tests, Serena installed but not connected — 8 Nov 2026
+
+**OPERATOR (8 Nov):** approved ccusage 20.0.48, rtk-oss 0.49.0 and Serena as laptop tools, under §12.3, never in the app. Backups first; settings at `~/.claude/settings.json` and `.claude/settings.local.json`; nothing piped from the internet.
+**ccusage 20.0.48 (MIT):** run by `npx`, not installed. Source: npm `ccusage`, integrity `sha512-8SKmBGOwebYahMHINWaSxhEI1cy/nmYd1mus4/CMOwaLh3hJlyUdZsiS6raBn3NmAVRGEmyBIOEfNZo75kwiCg==`. Changed nothing but the npx cache. Baseline: `docs/plan/token-baseline-2026-11-08.md`. Remove: nothing to do.
+**rtk 0.49.0 (Apache-2.0 per LICENSE and Cargo.toml at the tag; the release has no separate "oss" file name):** `https://github.com/rtk-ai/rtk/releases/tag/v0.49.0`, `rtk-x86_64-pc-windows-msvc.zip`, sha256 `cb971046598f0e8bd51f6c27780fcdd2c39a4c459a811bd95b0d77ba8c0d7c9f`, matching its published checksums. Changed: `~/.local/bin/rtk.exe`; that folder added to the user PATH; user variable `RTK_TELEMETRY_DISABLED=1`. Telemetry reads "never asked, enabled: no, blocked". Installed with `rtk init -g --hook-only --auto-patch`, so no RTK.md. Remove: delete the exe and its data under `~/.local/share/rtk`, and those two user settings.
+**DEFECT FOUND, HOOK REMOVED, as the operator's rule requires:** `rtk git status` was fine, but with a test failing on purpose, `rtk vitest run` kept **0 of 5** failure lines (test names and error text) and only the exit code; the raw run and `rtk npx vitest` kept all 5. The hook rewrites `npx vitest run` to that exact command, so failures would have vanished from what the agent reads. `settings.json` restored, byte-identical to the backup. The hook was never active in a session.
+**Serena 2.1.0 (`serena-agent`; application GPL-3.0-or-later, SolidLSP MIT):** `uv tool install -p 3.13 serena-agent`, using the uv 0.11.28 already on this laptop. Docs read at `oraios/serena` main. `serena init` created `~/.serena`. `web_dashboard_open_on_launch` set to false, so no browser opens during a demo; the dashboard listens on 127.0.0.1. Found no telemetry in the package by search (the only hit is in `agno.py`, an optional integration); `token_count_estimator` is the local CHAR_COUNT. **Not connected to Claude Code:** first use on a project downloads language servers through npm (typescript, typescript-language-server, and Svelte's), which the approval does not list, and its docs' reminder hooks are not approved. Remove: `uv tool uninstall serena-agent`, delete `~/.serena`.
+GUARD: none possible — a laptop's settings are outside the repo. The check to repeat before any rtk hook returns is in this entry: a test failing on purpose must show every failure line through the rewritten command.
+
+## L155 · Serena connected to Claude Code, at the operator's yes — 8 Nov 2026
+
+**OPERATOR (8 Nov):** "Yes, connect Serena", which includes its language-server downloads through npm.
+**DONE:** `claude mcp add serena -- serena start-mcp-server --context claude-code --project "C:\Users\nqobi\Projects\MCSA-v2"`. Local scope: one entry in `~/.claude.json`, nothing in the repo, no `.mcp.json`, no hooks. `.serena/` is in `.git/info/exclude`. `claude mcp get serena` reports Connected. Remove: `claude mcp remove "serena" -s local`.
+**LIMIT:** it loads only in a new session and has not yet edited anything. Without its reminder hooks (not approved), its docs warn the tools may be used less. The crisis rule is unchanged: an editing aid only, crisis loops test-first and alone, generated files never hand-edited.
+
+## L157 · The operator's Ultracode policy recorded; path list drafted for approval — 9 Nov 2026
+
+MODE: C (setup: records and a draft config, no code)
+AGENTS: 0
+SESSION: 2ca40eb8
+REVIEW-FOUND: n/a
+RED: n/a (docs-only)
+**DONE:** the policy appended word for word to `operator/OPERATOR_ANSWERS_2026-11-08.md`; the BEFORE block in `docs/plan/token-baseline-2026-11-08.md`; the state line; `config/ultracode-classes.v0.json` as a **draft, waiting for the operator's yes**. Until then, any file that cannot be placed with confidence is class A.
+**NOTE:** the light-gate run still open was started before this policy. #55 (uncommitted, `scripts/audit/**`) is the first policy loop, class A.

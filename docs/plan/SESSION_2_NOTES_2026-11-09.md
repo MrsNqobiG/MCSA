@@ -47,3 +47,10 @@ AWS: `C:\Users\nqobi\Projects\mcsa-aws-status.txt` does not exist, so the protot
 3. The operator starts the link, from `C:\Users\nqobi\Projects\MCSA-v2\.claude\worktrees\ui-refresh`:
    `node tools/demo-link.mjs --env .env.demo-ui --port 3002 --gate 3012 --name new-look`
    and sends the READY line. It works only while the laptop and that window stay on; the address changes if it restarts.
+
+## 10 Nov, after midnight
+- The demo runs on the new look (operator). Link: `https://realtors-sealed-yrs-bar.trycloudflare.com` (started by the operator ~00:40; it lives only while that window and the laptop stay on).
+- Merged session 1's `7f1c7bd` and `565667d`. Prototype regression s2p GREEN: audits 23/23, Tier-1 + unit 588/588, Chromium 260/260.
+- L185–L188: offline and security proofs over the link and on `mcsa_demo_ui`; DEMO_SCRIPT 1c and 1d. `mcsa_demo_ui` reset afterwards.
+- The operator must: rehearse 1c on his phone in airplane mode (never done by anyone); let each page finish loading with signal before airplane mode.
+- After the demo: `POST_DEMO_BUILD_PROMPT_2026-11-10.md` as session A; ask first: three disability Firesides, LGBTQ+ 18+, security units S1–S6.

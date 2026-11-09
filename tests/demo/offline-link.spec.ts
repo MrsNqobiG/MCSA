@@ -16,7 +16,7 @@ import { NUMBERS } from '../e2e/lines';
  */
 const DRY = process.env.LINK_DRYRUN === '1';
 const URL_OK = DRY || /^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/.test(process.env.LINK_URL ?? '');
-const results: Record<string, { passed: boolean; at: string; where: string }> = {};
+const results: Record<string, { passed: boolean; at: string; where: string; handle?: string }> = {};
 const record = (name: string, passed: boolean) => { results[name] = { passed, at: new Date().toISOString(), where: DRY ? 'local dry run' : 'the demo link' }; };
 test.afterAll(() => {
   fs.mkdirSync('test-results', { recursive: true });
@@ -52,7 +52,7 @@ async function installApp(page: Page, url = '/?screen=home') {
   await page.reload();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), { timeout: 60000 }).toBe(true);
 }
-async function join(page: Page) {
+async function join(page: Page): Promise<string> {
   const handle = 'link_' + Math.random().toString(36).slice(2, 9);
   await page.goto('/');
   await page.locator('[data-action="goRole"]').click();
@@ -68,6 +68,13 @@ async function join(page: Page) {
   await page.locator('[data-host-screen="codes"] button.primary').click();
   await page.locator('[data-action="goHome"]').first().click();
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'home');
+  return handle;
+}
+/** Open a screen and let his session check answer first (cutting before it is the no-signal-at-start-up case). */
+async function openSignedIn(page: Page, url: string) {
+  const me = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/me' && r.ok());
+  await page.goto(url);
+  await me;
 }
 /** Navigate from the page, as his browser does, and wait for a NEW document. */
 async function openWithNoSignal(page: Page, url: string) {
@@ -125,7 +132,7 @@ test('3 · "I\'m not safe" with the network cut: numbers at once, kept encrypted
   try {
     await installApp(page);
     await join(page);
-    await page.goto('/?screen=crisis');
+    await openSignedIn(page, '/?screen=crisis');
     await expect(page.locator('[data-action="crisisNotSafe"]')).toBeVisible();
     await cutNetwork(context, page);
     await page.locator('[data-action="crisisNotSafe"]').click();
@@ -143,12 +150,13 @@ test('3 · "I\'m not safe" with the network cut: numbers at once, kept encrypted
   } finally { record('notSafeKeptAndSent', ok); }
 });
 
+let checkinHandle = '';
 test('4 · a check-in with the network cut: kept encrypted on the phone, not sent while cut, sent when the network returns', async ({ page, context }) => {
   let ok = false;
   try {
     await installApp(page);
-    await join(page);
-    await page.goto('/?screen=home&overlay=checkin');
+    checkinHandle = await join(page); // synthetic; security-proof.mjs (1) shows this man's row
+    await openSignedIn(page, '/?screen=home&overlay=checkin');
     await expect(page.locator('[data-screen-label="A9 Daily check-in"]')).toBeVisible();
     await cutNetwork(context, page);
     await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // "Okay"
@@ -162,5 +170,5 @@ test('4 · a check-in with the network cut: kept encrypted on the phone, not sen
     await expect.poll(async () => page.evaluate(async () => (await (await fetch('/api/me')).json()).checkedInToday), { timeout: 60000 }).toBe(true);
     expect((await queued(page)).n).toBe(0);
     ok = true;
-  } finally { record('checkinKeptAndSent', ok); }
+  } finally { record('checkinKeptAndSent', ok); if (checkinHandle) results.checkinKeptAndSent.handle = checkinHandle; }
 });

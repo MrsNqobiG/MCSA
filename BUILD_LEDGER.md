@@ -3575,3 +3575,16 @@ REVIEW-FOUND: 8: printing the ciphertext's length beside the tapped word would r
 **CHECKS RUN:** on `mcsa_demo_ui`: (2) PASS: the login is `mcsa_mon` (member of `mcsa_mon_role`), refused a post and a check-in with 42501, allowed ticket status; (3pre) PASS: Mod_demo has a second factor; (4) PASS: 23 of 23 in `scripts/dev/s2b-tier1-console.log` (the audits re-run after L182/L183's two fixes); (1) not yet: no check-in on that database. Local dry run of the spec: staff delays 136, 382, 596, 1120, 2162, 4099 ms, never locked; member limited (at the local server's scaled limit); (5) skipped (no gate locally).
 **NEVER SAY (the review):** secure, encrypted end to end, nobody can read it (the server holds the key), pen-tested, load-tested, brute-force proof, all audits pass (unless a fresh 23 of 23). The lockout is not harmless: anyone who knows a member's handle can lock him out for 15 minutes.
 GUARD: `tests/demo/security-link.spec.ts`
+
+## L187 · The offline and security proofs run over the new-look link: results — 10 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: A (`tests/demo/**`, `playwright.demo.config.ts`; no app code)
+AGENTS: 0 (the specs' reviews are L185 and L186; session 1's 2-agent reviews of its own proofs were read and applied)
+SESSION: 2026-11-10 session 2
+REVIEW-FOUND: n/a this loop. Applied from session 1's findings: a request context inherits the config's password (the "stranger" check now uses Node's own fetch and asserts the Basic challenge); cut the network only after `/api/me` has answered (otherwise it is the no-signal-at-start-up case, where nothing is kept).
+**FIXES:** L185 (A): "I'm not safe" was cut before his session check answered, so the test proved the start-up case, not the in-app one. L186 (A): the stranger check sent the password.
+**RUN OVER THE LINK** (`https://realtors-sealed-yrs-bar.trycloudflare.com`, new look, `mcsa_demo_ui`, merged build `b7c7c6f`, started by the operator 10 Nov ~00:40): first full run 5 of 7 (the two faults above); after the fixes, the final run (01:05) **6 of 7**: cold open PASS, help card PASS, "I'm not safe" kept and sent PASS, check-in kept and sent PASS, stranger refused PASS, member locked PASS (400 ×5, then 429, the right passphrase 429); staff delay FAIL on the timing assertion only: a second run inside 15 minutes started at the 4 s cap (6 × ~4.3 s, all 400, never locked), as designed; the first run (01:01) passed (550 … 4,502 ms). A diagnostic copy of test 3 (deleted after) showed one encrypted queue item while cut and two 200 answers on return (the in-app retry and the queue, one ticket by the shared reference).
+**DATABASE PROOFS** (`scripts/dev/security-proof.mjs`, 01:05): 7 of 7 PASS: (1) the synthetic member's check-in is AES-256-GCM bytes; (2) `mcsa_mon` refused a post and a check-in (42501), allowed ticket status; (3pre) Mod_demo has a second factor; (4) 23 of 23 in `scripts/dev/s2p-audits.log`.
+**AFTER:** `mcsa_demo_ui` reset (PASS demo-preflight); the link's `/api/health` answered ok afterwards.
+**ALSO:** `playwright.demo.config.ts` now runs only `spoken-path.spec.ts`; the link specs in the same folder (three, with session 1's) need a live link and would have failed the rehearsal. `--list`: 8 tests in 1 file, as before.
+GUARD: `tests/demo/offline-link.spec.ts`, `tests/demo/security-link.spec.ts`

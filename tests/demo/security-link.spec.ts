@@ -1,4 +1,4 @@
-import { test, expect, request as pwRequest, type APIRequestContext } from '@playwright/test';
+import { test, expect, type APIRequestContext } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -30,17 +30,15 @@ test('5 · the link refuses anyone without the password, while /help stays open'
   test.skip(DRY, 'the local dry run has no gate');
   let ok = false, detail = '';
   try {
-    const stranger = await pwRequest.newContext({ baseURL }); // no password
-    const home = await stranger.get('/', { maxRedirects: 0 });
-    const api = await stranger.get('/api/me', { maxRedirects: 0 });
-    const help = await stranger.get('/help', { maxRedirects: 0 });
-    const card = await help.text();
-    detail = `/ → ${home.status()}, /api/me → ${api.status()}, /help → ${help.status()} with ${(card.match(/href="tel:/g) ?? []).length} phone links`;
-    expect(home.status()).toBe(401);
-    expect(api.status()).toBe(401);
-    expect(help.status()).toBe(200);
-    expect(card).toMatch(/href="tel:/);
-    await stranger.dispose();
+    // a true stranger: Node's own fetch, with no Playwright context (a context inherits the config's password)
+    const get = async (p: string) => { const r = await fetch(new URL(p, baseURL), { redirect: 'manual' }); return { status: r.status, auth: r.headers.get('www-authenticate') ?? '', text: await r.text() }; };
+    const home = await get('/'), api = await get('/api/me'), help = await get('/help');
+    detail = `/ → ${home.status}, /api/me → ${api.status}, /help → ${help.status} with ${(help.text.match(/href="tel:/g) ?? []).length} phone links`;
+    expect(home.status).toBe(401);
+    expect(home.auth).toMatch(/^Basic/); // the gate's own challenge, not some other 401
+    expect(api.status).toBe(401);
+    expect(help.status).toBe(200);
+    expect(help.text).toMatch(/href="tel:/);
     ok = true;
   } finally { record('linkRefusesWithoutPassword', ok, detail); }
 });

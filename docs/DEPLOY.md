@@ -38,7 +38,7 @@ fly postgres attach mcsa-db --app mcsa
 node tools/deploy-env.mjs <postgres-host> <database> <owner-user> <owner-password>
 ```
 
-It prints one `fly secrets set …` command with fresh secrets and six per-store passwords. **Run that command.** Keep `CLINICAL_FIELD_KEY` in your password manager — it is the field-encryption key and cannot be regenerated without losing every encrypted record. For a Fly-internal host the URL host is `mcsa-db.flycast` (or `mcsa-db.internal`) and `sslmode=disable` is acceptable on the private network — edit the printed URLs accordingly.
+It prints one `fly secrets set …` command with fresh secrets and six per-store passwords. **Run that command.** Keep `CLINICAL_FIELD_KEY`, and every key in `FIELD_KEYS` if you set a ring, in your password manager — it is the field-encryption key and cannot be regenerated without losing every encrypted record. For a Fly-internal host the URL host is `mcsa-db.flycast` (or `mcsa-db.internal`) and `sslmode=disable` is acceptable on the private network — edit the printed URLs accordingly.
 
 Then set the public origin (SvelteKit rejects every form post if this is wrong):
 

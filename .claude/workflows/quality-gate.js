@@ -39,7 +39,7 @@ const LENSES = [
   ['test-rigour', `TEST RIGOUR. For every behaviour changed: is there a test, and would it FAIL if the behaviour broke? Open the tests. Look for assertions that pass vacuously, a test that can skip silently, mocks where CLAUDE.md requires a real database, tests that could harm real data if the guard they test is missing (this has happened: tests/unit/dev-db-guard.test.ts), timing that flakes, and behaviours nothing proves. Name each untested behaviour and the test that would catch it. Was the ledger entry's GUARD line honest?`],
 ]
 
-// Operator, 8 Nov ("lighter"): three reviewers by default, and the skeptic re-checks serious findings only, to save
+// Operator, 8 Nov ("lighter"): three reviewers by default, and one skeptic per reviewer re-checks serious findings only, to save
 // usage. args.full = true runs all nine plus the critic. The six other lenses do not run in the light gate: say so.
 const FULL = args?.full === true
 // Operator, 8 Nov: those six reviews run as their own loop. args.review = true runs them plus the critic: offered after
@@ -86,10 +86,15 @@ const VERDICT = {
 const reviewed = await pipeline(
   ACTIVE,
   ([key, brief]) => agent(`${RULES}\n\nYOUR SPECIALITY: ${brief}`, { label: `review:${key}`, phase: 'Review', schema: FINDINGS }),
-  (r, [key]) => parallel(r.findings.map((f) => () =>
-    !FULL && !REVIEW && f.severity === 'minor' ? Promise.resolve({ ...f, lens: key, verdict: { real: true, severity: 'minor', why: 'light gate: minor findings are not re-checked', better_fix: '' } }) : agent(`${RULES}\n\nYou are the skeptic. Another reviewer (${key}) claims the fault below. Open the code and try to show it is wrong: unreachable, already handled elsewhere, or misread. Default to real=false only if you can show why; if you cannot refute it, real=true. Correct the severity if it is overstated or understated, and check the fix would not break anything.\n\nCLAIM:\n${JSON.stringify(f)}`, { label: `refute:${f.id}`, phase: 'Refute', schema: VERDICT })
-      .then((v) => ({ ...f, lens: key, verdict: v ?? { real: true, severity: f.severity, why: 'NOT RE-CHECKED: the skeptic failed, so it stands', better_fix: '' } }))
-  )).then((fs) => ({ lens: key, checked: r.checked, could_not_determine: r.could_not_determine, asks: r.asks, findings: fs.filter(Boolean) })),
+  // L158: one skeptic per reviewer, checking all of that reviewer's serious findings. One per finding started 26 agents and
+  // used 3.5M tokens on a "light" run, past the operator's limit of under 10. Light: 3 + 3 = 6. Review loop: 6 + 1 skeptic + 1 critic = 8.
+  async (r, [key]) => {
+    const serious = r.findings.filter((f) => FULL || REVIEW || f.severity !== 'minor')
+    const v = !serious.length || (REVIEW && key !== ACTIVE[0][0]) ? null : await agent(`${RULES}\n\nYou are the skeptic. Check each claimed fault below by opening the code. Try to show it is wrong: unreachable, already handled elsewhere, or misread. If you cannot refute it, real=true. Correct any severity that is wrong, and check each fix would not break anything. Return one entry per id.\n\nCLAIMS:\n${JSON.stringify(serious)}`, { label: `refute:${key}`, phase: 'Refute', schema: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, ...VERDICT.properties }, required: ['id', ...VERDICT.required] } } }, required: ['items'] } })
+    const by = new Map((v?.items ?? []).map((x) => [x.id, x]))
+    const note = (f) => (f.severity === 'minor' && !FULL && !REVIEW ? 'light gate: minor findings are not re-checked' : 'NOT RE-CHECKED: no skeptic reached it, so it stands')
+    return { lens: key, checked: r.checked, could_not_determine: r.could_not_determine, asks: r.asks, findings: r.findings.map((f) => ({ ...f, lens: key, verdict: by.get(f.id) ?? { real: true, severity: f.severity, why: note(f), better_fix: '' } })) }
+  },
 )
 
 const missing = ACTIVE.filter((_, i) => !reviewed[i]).map(([k]) => k)

@@ -12,6 +12,7 @@
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue } from './offline-queue.js';
   import { createHelpRequester } from './help-request.js';
+  import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
 
   let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered' } = $props();
@@ -78,9 +79,11 @@
   // lines are ⟦COPY-UNREVIEWED⟧. Never used for the crisis path (offline-queue.js QUEUEABLE).
   const QUEUED_LINE = 'Saved on this phone, not sent yet — no connection. It goes through next time you open the app with signal.';
   const NOT_SAVED_LINE = 'Not sent — no connection, and this phone would not let us save it. Try again when you have signal.';
+  const NOT_SENT_LINE = 'Not sent — no connection, so we could not check it is you. Try again when you have signal.';
   let queuedNotice = $state('');
   // L67: has the start-up /api/me answered (or failed)? Until then signedIn is "not yet known", not "no".
   let sessionKnown = false;
+  let sessionFailed = false; // it never answered: he may be signed in, so a tap is not "signed out, nothing to do"
   /** @type {(() => void)[]} */
   const sessionWaiters = [];
   function markSessionKnown() { if (sessionKnown) return; sessionKnown = true; for (const fn of sessionWaiters.splice(0)) { try { fn(); } catch { /* one waiter never blocks another */ } } }
@@ -107,9 +110,11 @@
     const t = setTimeout(() => ctrl.abort(), 12000);
     try {
       const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
-      const answered = !(res.status >= 500 || res.status === 401);
+      // L163: only OUR server settles a kept item; a proxy's 429/404/413 page or an HTML 403 is "try again", never a delete
+      const outcome = classifyAnswer(res.status, await res.json().catch(() => null));
+      const answered = outcome !== 'retry';
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
-      if (answered && path === '/api/crisis/tickets') helpRequester.settledByQueue(body?.clientRef, res.ok);
+      if (answered && path === '/api/crisis/tickets') helpRequester.settledByQueue(body?.clientRef, outcome === 'sent');
       return answered ? 'sent' : 'retry';
     } catch {
       return 'retry';
@@ -146,8 +151,11 @@
   }
 
   let flushing = false;
+  /** L165: settles once every older kept move of a switch he has just moved is removed (local IndexedDB only) */
+  let consentCleared = Promise.resolve();
   async function flushQueue() {
     if (!signedIn || flushing) return { sent: 0, left: 0 };
+    await consentCleared; // never the network: only the local removal, so a kept help request is not held back
     flushing = true;
     try {
       const r = await flush(sendQueued, myHandle); // L94: only his own items
@@ -221,9 +229,18 @@
     // and never blocks or delays what he sees
     savePost: (post) => { api('/api/posts', post).catch(() => {}); },
     // G1: no signal → kept on this phone, encrypted, and sent when the app next opens online
-    saveConsent: (purpose, granted) => { saveOrQueue('/api/consent', { purpose, granted }); },
+    // L165 (step 6 review): his NEWEST move of a switch wins. An older move of the same switch, kept on the phone with no
+    // signal, is removed first, and the queue's flush waits for that removal (local only, never for the network), so the
+    // old move can never land after the new one.
+    saveConsent: (purpose, granted) => {
+      const cleared = removeWhere((/** @type {string} */ p, /** @type {{ purpose?: string } | undefined} */ b) => p === '/api/consent' && b?.purpose === purpose).catch(() => {});
+      consentCleared = Promise.all([consentCleared, cleared]).then(() => {});
+      cleared.then(() => saveOrQueue('/api/consent', { purpose, granted }));
+    },
     // L91 DG1: one ref per check-in; the queued copy keeps it, so a lost reply + retry lands once
     saveCheckin: (moodId) => { saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }); },
+    checkinNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // N7 keeps the tap itself
+    consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // L165: a consent move is never lost silently
     downloadData: async () => {
       if (!signedIn) { del = 'signin'; return; }
       // L77: fetch the file, then save it from memory. Probed 2 Oct on Chromium and WebKit: this downloads in both.
@@ -292,7 +309,7 @@
     busy = true;
     try {
       const res = await api('/api/me/delete', { confirm: 'DELETE' });
-      if (res?.ok) { signedIn = false; await wipeDevice({ keepCrisisCard: false }); del = 'done'; }
+      if (res?.ok) { signedIn = false; sessionFailed = false; await wipeDevice({ keepCrisisCard: false }); del = 'done'; }
       else notice = 'That did not work. Try again.';
     } catch { notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }
@@ -362,11 +379,13 @@
     const applyMe = (me) => logic.setState({
       x_myRooms: me.rooms ?? [],
       consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
-      checkedIn: Boolean(me.checkedInToday),
+      checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn,
       x_avatar: presetSrc(me.avatarRecipe) // L150: his chosen picture, on any device he signs in on
     });
     api('/api/me').then((me) => {
       signedIn = Boolean(me?.signedIn);
+      sessionFailed = false;
+      if (typeof me?.signedIn !== 'boolean') sessionFailed = true; // an error body, not a real "signed out"
       if (!signedIn) { markSessionKnown(); return; }
       myHandle = me.handle ?? '';
       // L66: his switches are restored AT ONCE — the A7 "I'm not safe" button reads the Crisis-features
@@ -388,7 +407,7 @@
       api('/api/learn/progress').then((r) => { if (r?.ok && r.progress && Object.keys(r.progress).length) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
-    }).catch(() => { markSessionKnown(); }); // no answer (no signal): signed out for the ticket decision, numbers only
+    }).catch(() => { sessionFailed = true; markSessionKnown(); }); // no answer (no signal): signed out for the ticket decision, numbers only
   });
 
   const REASONS = {
@@ -406,7 +425,7 @@
     try {
       const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
       if (res?.ok) {
-        signedIn = true; passphrase = ''; saved = false;
+        signedIn = true; sessionFailed = false; passphrase = ''; saved = false;
         codes = res.recoveryCodes;
         if (join.payload?.role === 'expert') loadExpertStatus();
       } else if (res?.reason === 'attestation_required' || res?.reason === 'special_consent_required') {
@@ -494,8 +513,8 @@
 
   <Phone {v} />
 
-  {#if queuedNotice}
-    <!-- G1: he always knows whether what he just chose reached us -->
+  {#if queuedNotice && !v.is?.help && !v.is?.crisis}
+    <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
       <div class="head" role="status"><h1>No connection</h1><p>{queuedNotice}</p></div>
       <div class="foot"><button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button></div>

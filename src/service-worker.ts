@@ -38,6 +38,19 @@ function beacon(event: 'sw_install_failed' | 'help_fetch_failed') {
   fetch('/api/telemetry/net', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event, deviceClass }), keepalive: true }).catch(() => {});
 }
 
+/**
+ * L164: staff pages (the expert's queue, moderation, review, verification, MFA) are work pages, not a man's way in.
+ * They are never replaced by the help card; with no signal they say so plainly, with the numbers one tap away.
+ */
+const STAFF = /^\/(expert|moderate|review|verify|mfa)(\/|$)/;
+// ⟦COPY-UNREVIEWED⟧. Honest about what the worker knows (7 Nov "details" rules): it cannot know whether anything sent
+// just before arrived, and a server that answered "busy" is not "no connection" (step 5 review, 9 Nov).
+const staffPage = (title: string, line: string) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><body><h1>${title}</h1><p>${line} Anything you sent just before this may not have arrived: check it when the page loads.</p><p><a href="">Try again</a></p><p><a href="/help">Help numbers</a></p></body></html>`;
+const STAFF_OFFLINE = staffPage('No connection', 'This page could not be loaded: there is no connection.');
+const STAFF_UNAVAILABLE = staffPage('Server not answering', 'The server is busy or down, so this page could not be loaded.');
+/** L164: a gateway, server or rate-limit answer (a proxy's 502/530/429, or a 5xx) is no answer: treat it like no signal. */
+const failedAnswer = (status: number) => status >= 500 || status === 429 || status === 408;
+
 const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/'))];
 const ART = 'mcsa-art-v1';
 
@@ -91,7 +104,7 @@ self.addEventListener('fetch', (event) => {
           return cached;
         }
         const fresh = await refresh;
-        if (fresh) return fresh;
+        if (fresh?.ok) return fresh; // L164: never a proxy's error page in place of the numbers
         return new Response(offlineFallbackText(crisisLines), {
           status: 503,
           headers: { 'content-type': 'text/plain; charset=utf-8' }
@@ -125,13 +138,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (event.request.mode === 'navigate') {
+    // L164 (operator 9 Nov, "Fix (1) only"): a staff page is the expert's or moderator's work, not a man's way in. It waits
+    // longer than a man's page, and with no signal it says so plainly, with the numbers one tap away — the help card never
+    // replaces the expert's queue.
+    const staff = STAFF.test(url.pathname);
     event.respondWith(
       (async () => {
+        let answeredBadly = false;
         try {
           const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), 6000); // explicit timeout, always
+          const t = setTimeout(() => ctrl.abort(), staff ? 30_000 : 6000); // explicit timeout, always
           const res = await fetch(event.request, { signal: ctrl.signal });
           clearTimeout(t);
+          // L164: a gateway, server or rate-limit page (a proxy's 502/530/429, or our own 5xx) is treated as no signal:
+          // he gets the kept app or the card, never that page. Our own 4xx pages (a wrong address, sign in) still show.
+          if (failedAnswer(res.status)) { answeredBadly = true; throw new Error('failed answer'); }
           // the app page (any ?screen=) is kept under its own address for the next open with no signal;
           // never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
           if (url.pathname === APP_URL && res.ok && !res.redirected && res.type === 'basic') {
@@ -140,6 +161,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         } catch {
+          if (staff) return new Response(answeredBadly ? STAFF_UNAVAILABLE : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
           // no signal: this exact page if it was kept → the app page (opens on its first screen) → the crisis card
           const cached = await caches.match(event.request);
           if (cached) return cached;

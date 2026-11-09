@@ -61,6 +61,7 @@ import copyDefaults from '../mockup/copy-defaults.json';
 import gbv from '../../../config/gbv.v0.json';
 import copyOverrides from '../../../config/copy-overrides.v0.json';
 import lexicon from '../../../config/lexicon.v1.json';
+import triage from '../../../config/triage.v0.json';
 import { presortWith } from '../lexicon.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
@@ -136,8 +137,8 @@ function bubbleStyles(logic) {
  *           requestJoin: (payload: {role: string, acks: boolean[], consents: boolean[]}, resume: () => void) => void,
  *           saveAvatar: (recipe: Record<string, number>) => void,
  *           savePost: (post: {roomId: string, body: string}) => void,
- *           saveConsent: (purpose: string, granted: boolean) => void,
- *           saveCheckin: (moodId: string) => void,
+ *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void,
+ *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
  *           openRoom: (roomId: string) => void, needSignIn: () => void,
  *           setMembership: (roomId: string, member: boolean) => void,
@@ -151,6 +152,8 @@ function bubbleStyles(logic) {
  *           setOnCall: (active: boolean) => void }} [host]
  */
 export function wire(logic, host) {
+  /** L165: his last move of each consent switch, waiting for the session check @type {Map<number, boolean>} */
+  const consentIntent = new Map();
   const STYLE = bubbleStyles(logic);
   const PILL = pillStyles(logic);
   const NOTIF_DOT = notifDot(logic);
@@ -399,7 +402,19 @@ export function wire(logic, host) {
           toggle: () => {
             const next = !logic.state.consents[i];
             c.toggle();
-            if (host.signedIn()) host.saveConsent(SWITCH_PURPOSES[i], next);
+            // L165: wait for the session check, or a move before it answers is never sent, and his saved switches are then
+            // put back over it. Only his LAST move per switch is sent; it is put back on screen after his saved ones load.
+            consentIntent.set(i, next);
+            try {
+              host.whenSessionKnown(() => {
+                if (consentIntent.get(i) !== next) return; // a later move of the same switch supersedes this one
+                consentIntent.delete(i);
+                // on A2b before he has an account, his switches travel with the sign-up itself: nothing is lost, so no notice
+                if (!host.signedIn()) { if (logic.state.screen !== 'consent') host.consentNotSent(); return; }
+                if (logic.state.consents[i] !== next) { const cs = [...logic.state.consents]; cs[i] = next; logic.setState({ consents: cs }); }
+                host.saveConsent(SWITCH_PURPOSES[i], next);
+              });
+            } catch { /* the switch still moves */ }
           }
         }));
       }
@@ -408,8 +423,12 @@ export function wire(logic, host) {
         v.moods = v.moods.map((m) => ({
           ...m,
           pickAndClose: () => {
-            if (host.signedIn()) host.saveCheckin(m.id);
+            // L159: wait for the session check, or a tap before it answers is silently never sent (and no ticket on a heavy mood)
+            // never let the save stop the tap itself (or, on the heaviest face, the numbers) from happening
+            try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveCheckin(m.id); else host.checkinNotSent(); }); } catch { /* the tap still closes */ }
             m.pickAndClose();
+            // #30: on the faces the (unsigned) config lists, the help card comes straight away; it waits for nothing above
+            if (triage.checkinEscalates.includes(m.id)) v.goHelp();
           }
         }));
       }

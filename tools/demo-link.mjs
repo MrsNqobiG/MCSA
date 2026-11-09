@@ -3,13 +3,13 @@
  * demo-link.mjs — L148: a password-protected link to one unchanged instance of the app, for the demo. Free Cloudflare
  * quick tunnel → this local gate (HTTP Basic, one shared password) → `node build/index.js` on 127.0.0.1. App code is
  * not touched. The gate exists because the crisis numbers are not yet checked by a person and a help request reaches
- * only demo accounts: an open link could mislead a real man (CLAUDE.md §12.4). Synthetic data only.
+ * only demo accounts: an open link could mislead a real man (CLAUDE.md §12.4). Synthetic data only. The help card alone
+ * opens without the password (operator, 9 Nov): the numbers need no account, and it can raise no ticket.
  *
  *   node tools/demo-link.mjs --env .env.demo-cloud --port 3001 --gate 3011 --name current
  *
  * Limits: the laptop must stay on; the address changes on every restart; a quick tunnel is Cloudflare's test service,
- * with no uptime promise; while gated, /help needs the password too, which is acceptable only because no real man is
- * meant to be here. The password and links go to git-ignored logs, never to the screen.
+ * with no uptime promise. The password goes to a git-ignored log, never to the screen; the link is printed, and logged.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
@@ -39,6 +39,75 @@ export function authorised(header, password) {
   return timingSafeEqual(sha(decoded.slice(i + 1)), sha(password));
 }
 
+/** The one address open without the password: exactly the help card, read only. Everything else asks. */
+const isOpen = (/** @type {string} */ method, /** @type {string} */ url) => (method === 'GET' || method === 'HEAD') && url.split('?')[0] === '/help';
+
+/**
+ * What the gate does with one request. The help card comes first, and the right password comes before the lockout, so a
+ * lockout can never stand between anyone and the numbers.
+ * @param {{ method: string, url: string, auth?: string, blocked: boolean }} req @param {string} password
+ * @returns {'pass' | 'ask' | 'wrong' | 'limited'}
+ */
+export function gateDecision({ method, url, auth, blocked }, password) {
+  if (isOpen(method, url) || authorised(auth, password)) return 'pass';
+  // a locked-out address with no password is still ASKED: others share it (mobile carriers), and the prompt is the only way in
+  if (!auth) return 'ask';
+  return blocked ? 'limited' : 'wrong';
+}
+
+const page = (/** @type {string} */ line) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>MCSA demo</title><p>${line}</p><p>This is a private demo on synthetic data. It is not a live service.</p><p><a href="/help">If you need help now, the numbers are here.</a></p>`;
+export const REFUSED_PAGE = page('This demo needs its password.');
+export const LIMITED_PAGE = page('Too many wrong tries. Wait ten minutes.');
+
+/** The tunnel's address from one chunk of cloudflared's output, or null. Its own service address is never the answer. */
+export function parseTunnelUrl(/** @type {string} */ text) {
+  for (const m of String(text).matchAll(/https:\/\/([a-z0-9-]+)\.trycloudflare\.com/g)) if (m[1] !== 'api') return m[0];
+  return null;
+}
+export const tunnelConnected = (/** @type {string} */ text) => /Registered tunnel connection/.test(String(text));
+
+/**
+ * Resolves with the tunnel's address once cloudflared has BOTH named it and registered a connection (either order,
+ * across any split of its output); rejects if it exits first or takes longer than ms. READY waits on this.
+ * @param {{ stdout: import('node:events').EventEmitter, stderr: import('node:events').EventEmitter, on: Function }} child
+ * @param {number} [ms] @returns {Promise<string>}
+ */
+export function awaitTunnel(child, ms = 90_000) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`cloudflared did not connect in ${ms / 1000} s. Check this laptop has internet.`)), ms);
+    let seen = '';
+    /** @type {string | null} */
+    let found = null;
+    let up = false;
+    const look = (/** @type {Buffer | string} */ d) => {
+      seen = (seen + String(d)).slice(-8192); // a line split across two chunks still counts
+      found ??= parseTunnelUrl(seen);
+      up ||= tunnelConnected(seen);
+      if (found && up) { clearTimeout(t); resolve(found); }
+    };
+    child.stdout.on('data', look); child.stderr.on('data', look);
+    child.on('error', (/** @type {Error} */ e) => { clearTimeout(t); reject(new Error(`cloudflared could not start (${e.message}). Is it installed?`)); });
+    child.on('exit', (/** @type {number | null} */ c) => { clearTimeout(t); reject(new Error(`cloudflared stopped before it connected (exit ${c}). Check this laptop has internet.`)); });
+  });
+}
+
+/**
+ * After READY: a tunnel that dies must say so, once, unless we are the ones stopping it. A tunnel that loses its
+ * connection but keeps running (no internet) says LINK DOWN too, and says when it is back.
+ * @param {{ on: Function, stdout: import('node:events').EventEmitter, stderr: import('node:events').EventEmitter }} child
+ * @param {() => boolean} isStopping @param {(code: number | null) => void} onDown @param {(line: string) => void} [say]
+ */
+export function watchLink(child, isStopping, onDown, say = (l) => console.error(l)) {
+  let down = false;
+  const look = (/** @type {Buffer | string} */ d) => {
+    const s = String(d);
+    if (/Unregistered tunnel connection|Connection terminated|failed to serve tunnel connection/.test(s) && !down && !isStopping()) { down = true; say('LINK DOWN: the tunnel lost its connection. It is retrying; wait for "LINK BACK" before anyone uses the address.'); }
+    else if (tunnelConnected(s) && down) { down = false; say('LINK BACK: the tunnel is connected again, same address.'); }
+  };
+  child.stdout.on('data', look); child.stderr.on('data', look);
+  child.on('exit', (/** @type {number | null} */ c) => { if (!isStopping()) onDown(c); });
+}
+
 /** The instance's env file with the settings a link needs. Every other line stays as it is. */
 /** @param {string} text @param {string} origin @param {number} port */
 export function linkEnv(text, origin, port) {
@@ -61,23 +130,26 @@ export function failLimiter(max = 20, windowMs = 600_000, now = Date.now) {
 }
 
 /** @param {number} gatePort @param {number} appPort @param {string} password */
-function gate(gatePort, appPort, password) {
+export function gate(gatePort, appPort, password) {
   const limiter = failLimiter();
   const server = http.createServer((req, res) => {
     const ip = String(req.headers['cf-connecting-ip'] ?? req.socket.remoteAddress);
-    if (limiter.blocked(ip)) { res.writeHead(429, { 'content-type': 'text/plain' }); res.end('Too many tries. Wait ten minutes.'); return; }
-    if (!authorised(req.headers.authorization, password)) {
-      if (req.headers.authorization) limiter.fail(ip);
-      res.writeHead(401, { 'www-authenticate': 'Basic realm="MCSA demo, synthetic data", charset="UTF-8"', 'content-type': 'text/plain' });
-      res.end('This is a private demo on synthetic data. It is not a live service. If you need help now, call your local emergency number.');
+    const decision = gateDecision({ method: req.method ?? '', url: req.url ?? '', auth: req.headers.authorization, blocked: limiter.blocked(ip) }, password);
+    if (decision === 'limited') { res.writeHead(429, { 'content-type': 'text/html; charset=utf-8' }); res.end(LIMITED_PAGE); return; }
+    if (decision !== 'pass') {
+      if (decision === 'wrong') limiter.fail(ip);
+      res.writeHead(401, { 'www-authenticate': 'Basic realm="MCSA demo, synthetic data", charset="UTF-8"', 'content-type': 'text/html; charset=utf-8' });
+      res.end(REFUSED_PAGE);
       return;
     }
     const headers = { ...req.headers };
     delete headers.authorization; // the app never sees the gate's password
-    const up = http.request({ host: '127.0.0.1', port: appPort, method: req.method, path: req.url, headers }, (r) => {
+    const up = http.request({ host: '127.0.0.1', port: appPort, method: req.method, path: req.url, headers, timeout: 30_000 }, (r) => {
       res.writeHead(r.statusCode ?? 502, r.headers);
       r.pipe(res);
     });
+    up.on('timeout', () => up.destroy(new Error('timeout'))); // an explicit timeout (CLAUDE.md §4): a hung app answers 502, not nothing
+    res.on('close', () => { if (!res.writableFinished) up.destroy(); });
     up.on('error', () => { if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain' }); res.end('The demo server is not answering.'); });
     req.pipe(up);
   });
@@ -98,23 +170,23 @@ async function main() {
   if (!existsSync(passFile)) writeFileSync(passFile, randomBytes(12).toString('base64url') + '\n');
   const password = readFileSync(passFile, 'utf8').trim();
 
-  gate(gatePort, port, password);
+  const g = gate(gatePort, port, password);
+  await new Promise((resolve, reject) => { g.once('listening', resolve); g.once('error', (/** @type {Error} */ e) => reject(new Error(`the gate could not listen on port ${gatePort} (${e.message}). Is another link already running?`))); });
   const tunnel = spawn(CLOUDFLARED, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${gatePort}`], { stdio: ['ignore', 'pipe', 'pipe'] });
   children.push(tunnel);
-  const url = await new Promise((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('cloudflared gave no address in 60 s')), 60_000);
-    const look = (/** @type {Buffer} */ d) => { const m = String(d).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/); if (m) { clearTimeout(t); resolve(m[0]); } };
-    tunnel.stdout.on('data', look); tunnel.stderr.on('data', look);
-    tunnel.on('exit', (c) => reject(new Error(`cloudflared stopped (exit ${c})`)));
-  });
+  // READY only once the tunnel is really connected: a named address alone proves nothing (quality gate, 9 Nov)
+  const url = await awaitTunnel(tunnel);
+  let stopping = false;
+  // a tunnel that dies later must say so: the window must never go on claiming READY
+  watchLink(tunnel, () => stopping, (c) => { stopping = true; console.error(`LINK DOWN: cloudflared stopped (exit ${c}). This address no longer works. Start this command again for a new one.`); stopAll(); setTimeout(() => process.exit(1), 300); });
 
   writeFileSync(envPath, linkEnv(readFileSync(envPath, 'utf8'), url, port));
   const vars = parseEnv(readFileSync(envPath, 'utf8'));
   const app = spawn(process.execPath, [`--env-file=${envFile}`, 'build/index.js'], { cwd: dir, env: cleanEnv(vars), stdio: 'ignore' });
   children.push(app);
-  const stop = () => { stopAll(); setTimeout(() => process.exit(0), 300); };
+  const stop = () => { stopping = true; stopAll(); setTimeout(() => process.exit(0), 300); };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
-  app.on('exit', (c) => { console.error(`the app stopped (exit ${c})`); stopAll(); setTimeout(() => process.exit(1), 300); });
+  app.on('exit', (c) => { if (stopping) return; console.error(`LINK DOWN: the app stopped (exit ${c})`); stopping = true; stopAll(); setTimeout(() => process.exit(1), 300); });
   const local = `http://127.0.0.1:${port}`;
   await waitForServer(local);
   const db = new URL(vars.PG_URL_OWNER).pathname.slice(1);

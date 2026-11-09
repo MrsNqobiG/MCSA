@@ -132,3 +132,6 @@ Limits first, then what you changed (with the path list for my yes), then your c
   > - Class C loops: no regression.
   > - Always a full regression before any merge into build/v2-refresh, any demo build, any AWS deploy and any push.
   > Never loosen or skip an assertion to save time. Ledger entries say which check ran.
+- **9 Nov 2026, offline features in the demo (word for word, given in chat to session 2):**
+
+  > OPERATOR (9 Nov): show off our offline features in tomorrow's demo. Before the prototype goes out, prove by test, over the link with the phone's network cut, which of these work: cold open, help card, "I'm not safe" kept and sent later, check-in kept and sent later. Then make section 1c of docs/submission/DEMO_SCRIPT.md a 60-second "No signal" moment using only what passed, with airplane mode, and add each claim to the claims table. Change no app code for this tonight.

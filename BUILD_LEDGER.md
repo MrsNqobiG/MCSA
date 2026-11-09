@@ -3234,3 +3234,18 @@ RED: n/a (docs-only)
 **OUTCOME:** AWS abandoned. Vercel/serverless rejected (long-lived sweeper + persistent /data audit queue + 6-role Postgres don't fit). Fly.io fits + has Johannesburg but is not free. Oracle Cloud Always Free parked for after the demo. The 10 Nov demo runs on the existing local Cloudflare link (operator starts it). Full record: operator/OPERATOR_ANSWERS_2026-11-08.md (9 Nov AWS section) and docs/plan/SESSION_3_NOTES_2026-11-09.md.
 **LIMIT:** AWS CLI v2 is installed but unused and signed into nothing; removal noted in the session notes, left pending the operator's word.
 GUARD: none possible — AWS account state and plan gating live in the operator's console, outside the repo; the decision and the exact blocker wording are recorded in this entry and the two docs above so the next session does not re-attempt the upgrade.
+
+## L201 · Go-live prep: the §12.4 dialling sheet and the "before real users" gate checklist — 9 Nov 2026
+
+MODE: C (operator-facing prep docs; no app code, no crisis-config edit)
+AGENTS: 0
+SESSION: session 3, build/aws
+REVIEW-FOUND: n/a
+RED: n/a (docs-only)
+**OPERATOR (9 Nov):** "let's go live then" → after the safety gates were explained, "Yes, prepare them."
+**CONTEXT:** the operator asked to open the app to real users creating real accounts. That is a §12 go-live decision gated by LOCKED crisis items, clinician/lawyer sign-offs and human number-verification — none closed. Rather than onboard real crisis users onto an unverified spine, this loop gives the operator the two things that turn "go live" into a closable list.
+**DONE:**
+- `docs/runbooks/crisis-number-dial-sheet.md` — the §12.4 sheet. Numbers copied verbatim from `docs/extracted/crisis-lines.json`; the Cipla label correction from the override is applied; police/ambulance are a source-check, not a dial; the missing GBV Command Centre number is flagged ⟦NEEDS-SOURCE⟧, not invented. Records the Phase 0 #9 rule (withdraw a failed row at once, the card never empties, only a person verifies).
+- `docs/quality/go-live-gates.md` — every gate (crisis safety, clinical, POPIA, security, hosting), with owner ([person]/[code]) and status, plus what is already built.
+**LIMIT:** no number was dialled or verified here, and nothing is marked verified or signed. All six crisis lines stay unverified exactly as before. These are drafts for the operator; the gate statuses are read from the honesty report and config state as of today, not re-audited line by line.
+GUARD: none possible — the dialling and the sign-offs are human acts outside the repo; the sheet and checklist are the record that they are owed. The existing `tools/sign-clinical.mjs --check` and the honesty report remain the machine-checkable view of what is unsigned.

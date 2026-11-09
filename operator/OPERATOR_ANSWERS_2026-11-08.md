@@ -121,3 +121,6 @@ Moving work to A only adds review, so it needs no yes first. Keep writing FIXES 
 
 11. Report
 Limits first, then what you changed (with the path list for my yes), then your confidence with a reason.
+
+- **9 Nov 2026, path list:** "i approve the list". `config/ultracode-classes.v0.json` stands as drafted; its open questions (`dm.ts`, `reports.ts` and `tools/demo-link.mjs` moving to A, `tests/unit/**` being split) stay open. Class A's rule on wording still catches `tools/demo-link.mjs` when it touches help.
+- **9 Nov 2026, the demo link's help card:** "Yes, open /help". `/help` alone opens without the gate's password; it can raise no ticket. A person has not yet checked the numbers.

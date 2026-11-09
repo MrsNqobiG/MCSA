@@ -3314,3 +3314,15 @@ REVIEW-FOUND: 8: the network cut was not proven for the worker's own fetches (no
 **CHECKS RUN (local dry run on this branch's build, never over the link yet):** cold open PASS, help card PASS, check-in kept and sent PASS, **"I'm not safe" FAIL: the screen said "Saved on this phone, not sent yet" but the encrypted queue held nothing.** Likely the defect session 1 fixed as its step 4 (L163 on `build/v2-next`: a proxy-style error counted as an answer, deleting the kept copy), which this branch does not have yet. To confirm after the merge, never assumed.
 **LIMIT:** a phone-sized Chromium with a software network cut; Playwright answers the password prompt each time. Not a real phone, not airplane mode, not Safari, not the installed app, not a browser killed while offline.
 GUARD: `tests/demo/offline-link.spec.ts`
+
+## L186 · The security moment: read-only database and log proofs, and a link spec — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: A (`scripts/dev/**`, `tests/demo/**`; no app code: the operator said "Change no app code tonight")
+AGENTS: 1 (Agent tool, ponytail-review + sharp-edges)
+SESSION: 2026-11-09 session 2
+REVIEW-FOUND: 8: printing the ciphertext's length beside the tapped word would reveal the mood (28 bytes + the word's length; now no length, and the bytes shown are after the IV and tag); the staff-delay test could lock the demo moderator out for 15 minutes if he had no second factor (now a database check first, and the test is skipped unless that check passed); the audit claim did not require all 23; the newest check-in might not be his (now by his handle, last 10 minutes); 42501 did not prove which login was used (now `pg_has_role`, plus a positive control on ticket status); the demo-database guard was a substring (now `^mcsa_demo(_x)?$` on localhost, all logins the same database); "tree at" named today's head, not the run's commit (relabelled).
+**OPERATOR (9 Nov, recorded word for word):** five security claims, each proven on the demo database or the latest logs, only what passes in the script.
+**BUILT:** `scripts/dev/security-proof.mjs` (read-only; writes `test-results/security-proof.json`) and `tests/demo/security-link.spec.ts` (run over the link by `playwright.link.config.ts`).
+**CHECKS RUN:** on `mcsa_demo_ui`: (2) PASS: the login is `mcsa_mon` (member of `mcsa_mon_role`), refused a post and a check-in with 42501, allowed ticket status; (3pre) PASS: Mod_demo has a second factor; (4) PASS: 23 of 23 in `scripts/dev/s2b-tier1-console.log` (the audits re-run after L182/L183's two fixes); (1) not yet: no check-in on that database. Local dry run of the spec: staff delays 136, 382, 596, 1120, 2162, 4099 ms, never locked; member limited (at the local server's scaled limit); (5) skipped (no gate locally).
+**NEVER SAY (the review):** secure, encrypted end to end, nobody can read it (the server holds the key), pen-tested, load-tested, brute-force proof, all audits pass (unless a fresh 23 of 23). The lockout is not harmless: anyone who knows a member's handle can lock him out for 15 minutes.
+GUARD: `tests/demo/security-link.spec.ts`

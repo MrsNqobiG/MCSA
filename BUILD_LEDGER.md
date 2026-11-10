@@ -4147,3 +4147,14 @@ SESSION: 2026-11-10 session C
 **NOT BUILT (asked):** the composer's feeling pick ("Struggling / Okay / Sharp") is health information (the design's own consent text says so). Recommended: save it as a check-in (consent-gated, field-encrypted, clinical store); "Struggling" would then follow the heavy-face rule, which changes crisis behaviour, so it waits for the operator's yes. Until then the pick stays on the phone and is never sent. "Trusted" names the grootman, who is not built (A25, §12.6): only threads count today.
 **CHECKS RUN:** RED (Tier-1 4/5 failing; unit 4 failing), then Tier-1 `post-visibility` 5/5 with reactions-membership, firesides, gbv, rally, recovery-feed, dm (54/54); unit 41/41. E2E: end regression.
 GUARD: `tests/tier1/post-visibility.test.ts`, `tests/unit/wire-screens.test.ts` ("A5")
+
+## L610 · Security review of L609: "Trusted" means men HE has messaged — 10 Nov 2026 (session C)
+
+MODE: A (`src/lib/server/feed.ts`)
+AGENTS: 0 (the finding came from the automatic security review of the L609 commit)
+SESSION: 2026-11-10 session C
+**FOUND BY:** automatic security review of `efdd525` (HIGH): a "Trusted" post was shown to anyone with a DM thread with the author, so a man who opened a thread with him (where the author never wrote) could read his Trusted posts.
+**FIXED:** trusted requires a message the AUTHOR sent in a thread with the viewer (the design's words: "majita you've messaged"), and neither has blocked the other.
+**FIXES:** L609 (A): the defect above.
+**CHECKS RUN:** the new assertions fail on the L609 code (1 of 5, proven by reverting the fix) and pass with it (5/5).
+GUARD: `tests/tier1/post-visibility.test.ts` ("only men he has messaged")

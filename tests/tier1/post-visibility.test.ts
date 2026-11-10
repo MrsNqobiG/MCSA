@@ -57,14 +57,19 @@ describe.skipIf(!HAVE_DB)('post visibility (A5)', () => {
     expect(await seesOnHome(a.accountId, p)).toBe(true); // his own
   });
 
-  it('Trusted: only men he has a thread with, never the room or the feed at large', async () => {
+  it('Trusted: only men he has messaged, never the room or the feed at large', async () => {
     const a = await join(), friend = await join(), member = await join();
     await posts.joinRoom(member.accountId, 'father');
     await posts.joinRoom(friend.accountId, 'father');
     await posts.joinRoom(a.accountId, 'father');
     const lo = a.accountId < friend.accountId ? a.accountId : friend.accountId, hi = lo === a.accountId ? friend.accountId : a.accountId;
-    await op.query(`INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES ($1, $2, $3)`, [lo, hi, a.accountId]);
+    const thread = (await op.query(`INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES ($1, $2, $3) RETURNING id`, [lo, hi, friend.accountId])).rows[0].id;
     const p = await write(a.accountId, 'trusted');
+    // security review of L609: a thread the OTHER man opened, where the author never wrote, does not make him trusted
+    expect(await seesOnHome(friend.accountId, p)).toBe(false);
+    await op.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body) VALUES ($1, $2, 'hi')`, [thread, friend.accountId]);
+    expect(await seesOnHome(friend.accountId, p)).toBe(false); // only HIS messages count
+    await op.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body) VALUES ($1, $2, 'howzit')`, [thread, a.accountId]);
     expect(await seesOnHome(friend.accountId, p)).toBe(true);
     expect(await seesInRoom(friend.accountId, p)).toBe(true);
     expect(await seesOnHome(member.accountId, p)).toBe(false);
@@ -76,7 +81,8 @@ describe.skipIf(!HAVE_DB)('post visibility (A5)', () => {
   it('a blocked thread does not make a man trusted', async () => {
     const a = await join(), b = await join();
     const lo = a.accountId < b.accountId ? a.accountId : b.accountId, hi = lo === a.accountId ? b.accountId : a.accountId;
-    await op.query(`INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES ($1, $2, $3)`, [lo, hi, a.accountId]);
+    const th = (await op.query(`INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES ($1, $2, $3) RETURNING id`, [lo, hi, a.accountId])).rows[0].id;
+    await op.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body) VALUES ($1, $2, 'howzit')`, [th, a.accountId]);
     await op.query(`INSERT INTO operational.dm_blocks (blocker_id, blocked_id) VALUES ($1, $2)`, [a.accountId, b.accountId]);
     const p = await write(a.accountId, 'trusted');
     expect(await seesOnHome(b.accountId, p)).toBe(false);

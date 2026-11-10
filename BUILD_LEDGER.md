@@ -3710,3 +3710,16 @@ REVIEW-FOUND: 3, fixed: "each one was checked by an automated test" pointed at n
 **BUILT:** `static/works-offline.html`: no JavaScript, help link first; lists only what tests proved (the help card; the app opens; "I'm not safe" kept and sent later only if the app had loaded with signal; a check-in kept and sent; his reading and seeing settings still apply) and says what needs signal, and that nothing has been checked on an iPhone or a real phone in airplane mode. Precached by the existing service worker as a static file (no change to `service-worker.ts`).
 **CHECKS RUN:** under the lock: `offline-what-works.spec.ts` 2/2 (opens from the cache with the network cut, help link first, no scripts; reads the same with JavaScript off).
 GUARD: `tests/e2e/offline-what-works.spec.ts`
+
+## L410 · Never cut off: ellipsis text wraps, A26 rows wrap; the known-defect list is empty — 10 Nov 2026 (session B)
+
+MODE: A (`config/a11y-known.v0.json`, `tests/unit/**`; the converter seam is B)
+AGENTS: 2 (Agent tool; one review read L410 and L411 together; separate commits)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 0 defects in the seam (each site is a flex child with `min-width:0`, so wrapping works; the seam fails on drift). Noted, Low: the DM and moderator filter pill rows still don't wrap at very large text (not flagged by the text-spacing test); a long unbroken word may break mid-word (intended).
+**OPERATOR (7 Nov, "Details that leave no doubt"):** never-cut-off items. **(9 Nov, post-demo prompt):** "Fix each one and remove its entry. Never add an entry to make a test pass."
+**PROBE (RED):** with every allowance removed, under the lock: search 5, dms 2, notifs 1 clipped elements; `expert` no longer clipped (L402's growing boxes fixed it, so its entry was stale) (`scripts/dev/sb410-probe.log`).
+**BUILT:** converter NEVER-CUT-OFF SEAM: the design's 4 `nowrap + ellipsis` cuts now wrap (`overflow-wrap:anywhere`), A26's header and filter rows may wrap. `config/a11y-known.v0.json` → `known: []`.
+**CHECKS RUN:** unit `text-size-seam.test.ts` 9/9; under the lock (`scripts/dev/sb411-e2e.log`): text-spacing with no allowances, never-cut-off, a11y (axe, every target), help-first, scan steps, onboarding, notifications: green (77/77 with L411's specs).
+GUARD: `tests/e2e/text-spacing.spec.ts` (now with no allowances), `tests/unit/text-size-seam.test.ts`
+

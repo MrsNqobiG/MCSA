@@ -38,3 +38,15 @@ describe('text-size seam', () => {
     expect(styles.some((s) => /(^|;)\s*width:\d+px/.test(s) && /(^|;)\s*height:\d+px/.test(s))).toBe(true);
   });
 });
+
+describe('L410 never-cut-off seam', () => {
+  it('no text is cut off with an ellipsis', () => expect(phone).not.toContain('text-overflow:ellipsis'));
+  it('A26 header and filter rows wrap rather than run off the screen', () => {
+    const a26 = phone.slice(phone.indexOf('data-screen-label="A26 Notifications"'), phone.indexOf('data-screen-label="A26 Notifications"') + 2500);
+    expect(a26).toContain('gap:10px;flex-wrap:wrap');
+    expect(a26).toContain('padding:4px 20px 10px;flex-wrap:wrap');
+  });
+  it('the known-defect list is empty: every entry was fixed, none removed to make a test pass', () => {
+    expect(JSON.parse(fs.readFileSync('config/a11y-known.v0.json', 'utf8')).known).toEqual([]);
+  });
+});

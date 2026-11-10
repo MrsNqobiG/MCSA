@@ -3527,3 +3527,27 @@ RED:
 **TESTS:** `tests/e2e/session-race-more.spec.ts` 6/6. Targeted with rally, notifications-learn, onboarding, the check-in and consent races, privacy-checkin and demo-rehearsal: 34 of 34 (`scripts/dev/a302-green2-e2e.log`).
 **REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
 GUARD: `tests/e2e/session-race-more.spec.ts`
+
+## L303 · DEFECT (privacy): a check-in's stored size gave its mood away; every mood is now stored at one size — 10 Nov 2026
+
+MODE: A (clinical field encryption: `src/lib/server/mood-cipher.ts`, `checkin.ts`, `rights.ts`)
+AGENTS: 2 (the operator's class A rule: crypto and correctness with the three review skills, 124,827 tokens; tests, 107,910 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e (session A, workstream 1)
+REVIEW-FOUND: no blocker. 3 acted on, 6 recorded.
+- Acted on:
+  - no test pinned the real insert path: `rights-checkin.test.ts` now stores "okay" and "strong" through `storeCheckin` and asserts both are stored at the same size. That size is not hard-coded, so the test also guards a later move to MCS2. The same test checks the export returns the bare word. Putting `encryptField(moodId)` back in `checkin.ts` turns it red (seen).
+  - the padding-loss risk is guarded by that same test.
+  - the old-row reader is checked.
+- Recorded:
+  1. **Rows stored before this change still leak by size.** No backfill was done. Today only synthetic demo and test databases hold such rows, and they are reset. Re-seal them (`openMood` then `sealMood`) with the WP-5 re-seal, before the legacy format is switched off.
+  2. MCS2 (L160) must call `sealMood`/`openMood` for `clinical.checkin.mood`, never a bare `seal`. The DB test above fails if it does not.
+  3. **Other side channels for "heavy" (not this fix):** a check-in on an escalating face also writes a `crisis_tickets` row (source `checkin`, its tier), and the audit log pairs `checkin.recorded` with `ticket.created` in time. Whoever can read those knows it was an escalating mood. That is by design (the human queue must see it), but it is a privacy fact for the DPIA and the lawyer.
+  4. `tools/mutation-check.mjs` mutation C4's search text no longer matches `checkin.ts`, so it never applies (old).
+  5. `MOOD_IDS` is copied in the test, not imported.
+  6. There is no test for a value of exactly 16 bytes.
+**FOUND:** by the 10 Nov demo review (L166). `encryptField` output is 28 bytes plus the word, so 31, 32, 33 or 34 bytes pointed to low, okay or good, heavy, or strong.
+**FIXED:** `sealMood` pads the mood with NUL bytes to 16 bytes before `encryptField`, and refuses anything longer. `openMood` strips trailing NULs, so old unpadded rows read back unchanged. Used by the only writer (`checkin.ts`) and the only decrypting reader (`rights.ts`, the s23 export). The field format itself is unchanged.
+RED: `mood-padding.test.ts` with the helper as plain `encryptField`: 2 of 6 failed, sizes differ and an oversized mood was not refused (`scripts/dev/a303-red.log`).
+**TESTS:** `tests/tier1/mood-padding.test.ts` 6/6. `rights-checkin.test.ts` (with the new L303 test), `identity-consent.test.ts` and `dg1-idempotency.test.ts`: 19/19 before the new test; the new test 1/1.
+**REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
+GUARD: `tests/tier1/mood-padding.test.ts`; the L303 test in `tests/tier1/rights-checkin.test.ts`

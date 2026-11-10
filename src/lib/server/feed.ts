@@ -1,5 +1,5 @@
 import { getPool } from './db';
-import { roomConfig } from './posts';
+import { knownRoom } from './posts';
 
 /**
  * The feed (NODE A5): ordered deterministically — joined rooms first, then newest first.
@@ -95,7 +95,7 @@ export async function feedFor(accountId: string, opts: { limit?: number; before?
 
 /** A room's own posts, oldest first (it reads as a conversation). A sensitive room is readable only by its members. */
 export async function roomPosts(accountId: string, roomId: string, limit = 100): Promise<FeedPost[]> {
-  const cfg = roomConfig(roomId);
+  const cfg = await knownRoom(roomId);
   if (!cfg) return [];
   const { rows } = await getPool('operational').query(
     `SELECT p.id, p.body, p.room_id, r.name AS room_name, p.created_at, a.handle, (p.account_id = $1) AS mine,

@@ -318,3 +318,35 @@ describe('Staff views in the phone point at the real staff pages (E4, E5, D1–D
     expect(logic.state.screen).toBe('session');
   });
 });
+
+describe('Firesides on the phone (L613)', () => {
+  it('a room opened from an approved request joins the design\'s room list, once', async () => {
+    const { addCommunityRooms } = await import('../../src/lib/mockup-runtime/wire.js');
+    const { logic, v } = harness({ start: 'rooms' });
+    addCommunityRooms([{ id: 'c-0123456789', name: 'New Dads', desc: 'For men with a baby under one.' }]);
+    addCommunityRooms([{ id: 'c-0123456789', name: 'New Dads', desc: 'For men with a baby under one.' }]);
+    logic.setState({});
+    expect(v().roomTiles.filter((r: { name: string }) => r.name === 'New Dads')).toHaveLength(1);
+    addCommunityRooms([{ id: 'fs-x', name: 'Never', desc: 'x' }, { id: 'father', name: 'Dup', desc: 'x' }]); // only c- ids, never a clash
+    expect(v().roomTiles.some((r: { name: string }) => r.name === 'Never' || r.name === 'Dup')).toBe(false);
+  });
+  it('the Resources tab shows this week\'s Fireside, the rules and the pins from the server', async () => {
+    const { logic, calls, v } = harness({ start: 'room' });
+    logic.setState({ roomId: 'money' });
+    v(); v();
+    await Promise.resolve();
+    expect(calls.filter((c) => c[0] === 'loadRoomAbout')).toEqual([['loadRoomAbout', 'money']]);
+    logic.setState({ x_roomAbout: { money: { heldBy: 'Mod_Sizwe', rules: ['Be kind.'], pins: [{ id: 'p1', title: 'Debt counselling explained', url: null, postId: null, byRole: 'expert' }], weekly: { state: 'live', day: 'Sunday', time: '19:00', questions: ['a', 'b', 'c'], startsAt: '' } } } });
+    const res = v().roomResources;
+    expect(res[0]).toMatchObject({ kind: 'This week', title: 'Weekly Fireside · live now' });
+    expect(res.some((r: { kind: string; title: string }) => r.kind === 'Rule' && r.title === 'Be kind.')).toBe(true);
+    expect(res.some((r: { kind: string; title: string; by: string }) => r.kind === 'Pinned' && r.title === 'Debt counselling explained' && /expert/i.test(r.by))).toBe(true);
+    expect(res.some((r: { title: string }) => /Fathers 4 Justice/.test(r.title))).toBe(false); // never the design's invented helpline row once real data is in
+  });
+  it('no rules written yet: the house rules show, held by his handle', () => {
+    const { logic, v } = harness({ start: 'room' });
+    logic.setState({ roomId: 'money', x_roomAbout: { money: { heldBy: null, rules: ['No hate speech.'], pins: [], weekly: null } } });
+    const res = v().roomResources;
+    expect(res.map((r: { kind: string }) => r.kind)).toEqual(['Rule']);
+  });
+});

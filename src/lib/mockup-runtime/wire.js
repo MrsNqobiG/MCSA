@@ -141,6 +141,11 @@ function bubbleStyles(logic) {
   };
 }
 
+/** L604 (W5, 7 Nov "don't ask twice"): his language is kept on THIS phone only (never sent), wiped at log-out with the rest. */
+const LANG_KEY = 'mcsa.lang';
+function keepLang(/** @type {string} */ id) { try { globalThis.localStorage?.setItem(LANG_KEY, id); } catch { /* storage may be blocked */ } }
+function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY); return LOCALES.some((l) => l.id === x) ? x : null; } catch { return null; } }
+
 /**
  * @param {any} logic an instance of the mock-up's Component
  * @param {{ signedIn: () => boolean,
@@ -164,13 +169,9 @@ function bubbleStyles(logic) {
  *           loadRoomPrefs: (roomId: string) => void, saveRoomPref: (roomId: string, key: string, on: boolean) => void,
  *           loadMember: (handle: string) => void, info: (text: string, title?: string) => void,
  *           loadRecentStickers: () => void, sendSticker: (postId: string, category: string, number: number) => void,
- *           loadAvailability: (handle: string) => void, openSession: () => void, openStaffPage: (path: string) => void }} [host]
+ *           loadAvailability: (handle: string) => void, openSession: () => void, openStaffPage: (path: string) => void,
+ *           loadRoomAbout: (roomId: string) => void }} [host]
  */
-/** L604 (W5, 7 Nov "don't ask twice"): his language is kept on THIS phone only (never sent), wiped at log-out with the rest. */
-const LANG_KEY = 'mcsa.lang';
-function keepLang(/** @type {string} */ id) { try { globalThis.localStorage?.setItem(LANG_KEY, id); } catch { /* storage may be blocked */ } }
-function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY); return LOCALES.some((l) => l.id === x) ? x : null; } catch { return null; } }
-
 export function wire(logic, host) {
   { const kept = keptLang(); if (kept && logic.state.lang !== kept) logic.state = { ...logic.state, lang: kept }; }
   /** L165: his last move of each consent switch, waiting for the session check @type {Map<number, boolean>} */
@@ -425,6 +426,23 @@ export function wire(logic, host) {
         })
       };
       v.roomResources = [{ kind: 'Pinned', title: 'Nothing pinned yet', by: 'Waiting for an expert to supply and review resources' }];
+    }
+
+    // L613 (MJ-04, N11): the Resources tab shows this week's Fireside, the rules (house rules until the moderator writes
+    // his own) and the pins, from the server. Read once per room; until then the design's demo list stays (labelled).
+    if (host && s.screen === 'room' && host.signedIn()) {
+      const rk = s.roomId ?? ROOMS[0].id;
+      askOnce('about:' + rk, () => host.loadRoomAbout(rk));
+      const ab = (s.x_roomAbout ?? {})[rk];
+      if (ab) {
+        const W = { live: 'live now', ended: 'ended for this week', no_moderator: 'waits for its moderator' };
+        const held = ab.heldBy ? 'Held by ' + ab.heldBy : 'House rules';
+        v.roomResources = [
+          ...(ab.weekly ? [{ kind: 'This week', title: 'Weekly Fireside · ' + (W[/** @type {keyof typeof W} */ (ab.weekly.state)] ?? ab.weekly.day + ' ' + ab.weekly.time), by: ab.weekly.day + ' ' + ab.weekly.time + ' · ' + ab.weekly.questions.join(' · ') }] : []),
+          ...ab.rules.map((/** @type {string} */ r) => ({ kind: 'Rule', title: r, by: held })),
+          ...ab.pins.map((/** @type {{ title: string, byRole: string }} */ pn) => ({ kind: 'Pinned', title: pn.title, by: pn.byRole === 'expert' ? 'Pinned by a verified expert' : 'Pinned by the room moderator' }))
+        ];
+      }
     }
 
     // real posts in this room follow the design's thread. No mood ring for other men:
@@ -735,6 +753,19 @@ export function wire(logic, host) {
     };
   }
   return logic;
+}
+
+/**
+ * L613 (N7): rooms opened from approved Fireside requests join the design's own ROOMS list (as the Better Man Journey room
+ * does), so A11, A10, A18, search and the composer's room picker show them with no new screen. Only community ids (c-…);
+ * never a Fireside id and never a clash with a design room. Names and descriptions only: never a member count.
+ * @param {{ id: string, name: string, desc: string }[]} list
+ */
+export function addCommunityRooms(list) {
+  for (const r of list ?? []) {
+    if (!/^c-[0-9a-f]{10}$/.test(String(r.id)) || ROOMS.some((x) => x.id === r.id)) continue;
+    ROOMS.push({ id: r.id, name: String(r.name), desc: String(r.desc ?? ''), avs: [] });
+  }
 }
 
 /**

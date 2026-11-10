@@ -7,7 +7,7 @@
   import { onMount } from 'svelte';
   import { Component, INDEX } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
-  import { wire, applyFeed } from './mockup-runtime/wire.js';
+  import { wire, applyFeed, addCommunityRooms } from './mockup-runtime/wire.js';
   import { matchAvatars, presetSrc, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint } from './offline-queue.js';
@@ -232,6 +232,8 @@
       api('/api/members/' + encodeURIComponent(h)).then((r) => { logic.setState({ x_memberRooms: { ...(logic.state.x_memberRooms ?? {}), [h]: r?.ok ? r.rooms : [] } }); }).catch(() => {});
     },
     info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },
+    // L613 (MJ-04, N11): a room's rules, pins and this week's Fireside
+    loadRoomAbout: (/** @type {string} */ roomId) => { api('/api/rooms/' + encodeURIComponent(roomId) + '/about').then((r) => { if (r?.ok) logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { heldBy: r.heldBy, rules: r.rules, pins: r.pins, weekly: r.weekly } } }); }).catch(() => {}); },
     // L612: the real staff pages (the server checks the role there), and an expert's next real session thread
     openStaffPage: (/** @type {string} */ path) => { if (['/expert', '/moderate', '/review'].includes(path)) window.location.href = path; },
     openSession: async () => {
@@ -409,6 +411,26 @@
   let bookNotice = $state('');
   let infoNotice = $state(''); // L607: one plain line about a switch
   let infoTitle = $state('Room settings');
+  // L613 (N7): "Start a Fireside" is a request. His words go to staff; he sees each request's status (and why, if declined).
+  /** @type {null | { name: string, purpose: string, language: string, error: string, sent: boolean, mine: { name: string, status: string, reason: string | null }[] }} */
+  let fsReq = $state(null);
+  async function openFiresideRequest() {
+    if (!signedIn) { del = 'signin'; return; }
+    fsReq = { name: '', purpose: '', language: 'English', error: '', sent: false, mine: [] };
+    const r = await api('/api/firesides/requests').catch(() => null);
+    if (r?.ok && fsReq) fsReq.mine = r.requests;
+  }
+  async function sendFiresideRequest(/** @type {SubmitEvent} */ e) {
+    e.preventDefault();
+    if (!fsReq || busy) return;
+    busy = true; fsReq.error = '';
+    try {
+      const r = await api('/api/firesides/requests', { name: fsReq.name, purpose: fsReq.purpose, language: fsReq.language });
+      if (r?.ok) { const again = await api('/api/firesides/requests').catch(() => null); fsReq = { ...fsReq, sent: true, mine: again?.ok ? again.requests : fsReq.mine }; }
+      else fsReq.error = copyOverrides.additions[r?.reason === 'bad_name' ? 'fsReqBadName' : r?.reason === 'too_many_open' ? 'fsReqTooMany' : r?.reason === 'members_only' ? 'fsReqMembersOnly' : 'bookingFailed'].value;
+    } catch { if (fsReq) fsReq.error = copyOverrides.additions.bookingFailed.value; }
+    finally { busy = false; }
+  }
   async function loadDms() {
     const r = await api('/api/dm').catch(() => null);
     if (r?.ok) logic.setState({ x_dm: { unlocked: r.unlocked, marks: r.marks, threads: r.threads ?? [] } });
@@ -451,6 +473,8 @@
     // the same validation as the server (a screen of the design's own index, never an overlay).
     const wanted = new URL(location.href).searchParams.get('screen');
     if (wanted && wanted !== startScreen && SCREEN_NAME.has(wanted) && wanted !== 'checkin' && wanted !== 'sticker') logic.go(wanted, { hist: [] });
+    // L613 (N7): rooms opened from approved Fireside requests join the room list (names and descriptions only)
+    api('/api/rooms/community').then((r) => { if (r?.ok) { addCommunityRooms(r.rooms ?? []); logic.setState({}); } }).catch(() => {});
     // A22: verified experts are public information (handle, profession, languages) — loaded for everyone
     api('/api/experts').then((r) => { if (r?.ok) logic.setState({ x_experts: r.experts ?? [] }); }).catch(() => {});
     const applyMe = (me) => logic.setState({
@@ -590,6 +614,11 @@
     </button>
   {/if}
 
+  {#if v.screenId === 'rooms' && !del && !fsReq}
+    <!-- L613 (N7): the request button, in the JOIN pill's idiom, top right of the rooms list -->
+    <button class="join-pill" data-action="startFireside" onclick={openFiresideRequest} aria-label="Start a Fireside"><span>START ONE</span></button>
+  {/if}
+
   {#if v.showHelpBadge || del}
     <!-- the design's own tab-bar HELP badge, for screens that lack any help route. The join/codes
          panels sit on A2b (a badge screen) and are only HIDDEN while he is on the help screen —
@@ -645,6 +674,33 @@
       <div class="head" role="status"><h1>Session</h1><p>{bookNotice}</p></div>
       <div class="foot"><button class="primary" onclick={() => { bookNotice = ''; }}>Sharp</button></div>
     </div>
+  {/if}
+
+  {#if fsReq}
+    <!-- L613 (N7): name → purpose → language → Send request → status. Staff decide and assign the moderator who holds it. -->
+    <form class="panel" data-host-screen="fireside-request" onsubmit={sendFiresideRequest}>
+      <div class="head">
+        <h1>Start a Fireside</h1>
+        <p>{copyOverrides.additions.fsReqLead.value}</p>
+      </div>
+      {#if !fsReq.sent}
+        <label class="field">Name <input name="name" bind:value={fsReq.name} maxlength="40" required placeholder="New Dads, After the Loss" /></label>
+        <label class="field">What it is for <input name="purpose" bind:value={fsReq.purpose} maxlength="300" required /></label>
+        <label class="field">Language <input name="language" bind:value={fsReq.language} maxlength="20" required /></label>
+        {#if fsReq.error}<p class="error" role="alert">{fsReq.error}</p>{/if}
+      {:else}
+        <p class="head" role="status">{copyOverrides.additions.fsReqSent.value}</p>
+      {/if}
+      {#if fsReq.mine.length}
+        <ul class="codes" aria-label="Your requests">
+          {#each fsReq.mine as q (q.name + q.status)}<li>{q.name} · {q.status === 'requested' ? 'waiting' : q.status === 'approved' ? 'approved: it is in the rooms list' : 'not this time'}{q.reason ? ' · ' + q.reason : ''}</li>{/each}
+        </ul>
+      {/if}
+      <div class="foot">
+        {#if !fsReq.sent}<button class="primary" disabled={busy}>{busy ? 'One moment…' : 'Send request'}</button>{/if}
+        <button type="button" class="ghost" onclick={() => { fsReq = null; }}>{fsReq.sent ? 'Sharp' : 'Not now'}</button>
+      </div>
+    </form>
   {/if}
 
   {#if infoNotice}

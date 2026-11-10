@@ -1,5 +1,5 @@
 import { getPool } from './db';
-import { roomConfig } from './posts';
+import { roomConfig, knownRoom } from './posts';
 
 /**
  * L607 (W6, A18 Room settings): his switches per room. Operational store; no health content (the colour switch says only
@@ -27,7 +27,7 @@ export async function getPrefs(accountId: string, roomId: string): Promise<Prefs
 export async function setPref(accountId: string, roomId: string, key: PrefKey, on: boolean):
   Promise<{ ok: true; prefs: Prefs } | { ok: false; reason: 'bad_room' | 'bad_switch' }> {
   if (!Object.hasOwn(COLUMN, key)) return { ok: false, reason: 'bad_switch' };
-  if (!roomConfig(roomId)) return { ok: false, reason: 'bad_room' };
+  if (!(await knownRoom(roomId))) return { ok: false, reason: 'bad_room' };
   const col = COLUMN[key]; // from the fixed map above, never from input
   const d = DEFAULT_PREFS;
   const { rows } = await getPool('operational').query(

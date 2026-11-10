@@ -103,7 +103,7 @@ describe('A16 search on the phone', () => {
     r[0].open();
     expect(calls).toEqual([['room', { roomId: 'father' }]]);
     calls.length = 0;
-    const at = (q: string, tab: string, kind: string) => searchResults({ ...base, q, tab, go: (...a: unknown[]) => calls.push(a) }).find((x: { kind: string }) => x.kind === kind).open();
+    const at = (q: string, tab: string, kind: string) => searchResults({ ...base, q, tab, go: (...a: unknown[]) => calls.push(a) }).find((x: { kind: string }) => x.kind === kind)!.open();
     at('Lindani', 'Majita', 'Man');
     at('mother', 'Posts', 'Post');
     at('Counsel', 'All', 'Expert');

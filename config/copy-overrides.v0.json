@@ -171,6 +171,26 @@
     "sessionNotYet": {
       "value": "{handle} has not written yet. Staff never message first: the thread opens when he does, and it shows in your inbox.",
       "status": "COPY-UNREVIEWED — L612 (session C): E4 \"Session\" before the member has opened a thread (MDR: staff never initiate)"
+    },
+    "fsReqLead": {
+      "value": "Ask for a new Fireside. A moderator reads it, and if it opens, one of them holds it. Name it for a part of life, never a diagnosis.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 lead line"
+    },
+    "fsReqSent": {
+      "value": "Sent. A moderator decides; you will see the answer here and in your notifications.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 after sending"
+    },
+    "fsReqBadName": {
+      "value": "Use 3 to 40 letters and spaces for the name.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 name refused"
+    },
+    "fsReqTooMany": {
+      "value": "You have three requests waiting already. Give the moderators a little time.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 three open"
+    },
+    "fsReqMembersOnly": {
+      "value": "Fireside requests come from members.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 staff account"
     }
   }
 }

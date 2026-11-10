@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { getPrefs, setPref } from '$lib/server/room-prefs';
-import { roomConfig } from '$lib/server/posts';
+import { knownRoom } from '$lib/server/posts';
 
 /** L607 (W6, A18): his switches for one room — read, and one switch at a time saved. */
 const RoomId = z.string().min(1).max(32);
@@ -11,7 +11,7 @@ const Body = z.object({ roomId: RoomId, key: z.enum(['notify', 'moodRing', 'show
 export const GET: RequestHandler = async ({ url, locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
   const roomId = RoomId.safeParse(url.searchParams.get('roomId'));
-  if (!roomId.success || !roomConfig(roomId.data)) return json({ ok: false, reason: 'bad_room' }, { status: 404 });
+  if (!roomId.success || !await knownRoom(roomId.data)) return json({ ok: false, reason: 'bad_room' }, { status: 404 });
   return json({ ok: true, prefs: await getPrefs(locals.session.accountId, roomId.data) });
 };
 

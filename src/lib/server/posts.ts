@@ -36,7 +36,29 @@ export function roomConfig(roomId: string): RoomCfg | null {
     return { id: gbv.room.id, name: gbv.room.name, desc: gbv.room.desc, minors: gbv.room.minors, sensitive: gbv.room.sensitive === true, stickers: gbv.room.allowedStickerCategories };
   }
   const r = (ROOMS as { id: string; name: string; desc: string }[]).find((x) => x.id === roomId);
-  return r ? { id: r.id, name: r.name, desc: r.desc, minors: true, sensitive: false, stickers: null } : null;
+  if (r) return { id: r.id, name: r.name, desc: r.desc, minors: true, sensitive: false, stickers: null };
+  const c = COMMUNITY.get(roomId); // L613: a room opened from an approved Fireside request (open tier)
+  return c ? { id: c.id, name: c.name, desc: c.desc, minors: true, sensitive: false, stickers: null } : null;
+}
+
+/** L613: community rooms (approved Fireside requests) live in the database; this process's copy of them */
+const COMMUNITY = new Map<string, { id: string; name: string; desc: string }>();
+let communityAt = 0;
+async function loadCommunity(): Promise<void> {
+  communityAt = Date.now();
+  const { rows } = await getPool('operational').query(`SELECT id, name, description FROM operational.rooms WHERE community AND tier = 'open'`);
+  COMMUNITY.clear();
+  for (const r of rows) COMMUNITY.set(r.id, { id: r.id, name: r.name, desc: r.description });
+}
+/**
+ * L613: roomConfig, but a room opened by another process since this one last looked is found too. A miss re-reads the
+ * community rooms at most once every 5 seconds, so made-up room ids cannot turn into a query each.
+ */
+export async function knownRoom(roomId: string): Promise<RoomCfg | null> {
+  const hit = roomConfig(roomId);
+  if (hit || !/^c-[0-9a-f]{10}$/.test(roomId) || Date.now() - communityAt < 5000) return hit;
+  await loadCommunity();
+  return roomConfig(roomId);
 }
 
 /** Rooms come from the mock-up's own ROOMS list plus the operator-approved GBV room. Idempotent. */
@@ -59,7 +81,7 @@ let roomsReady: Promise<void> | null = null;
 const rooms = () => (roomsReady ??= ensureRooms().catch((e) => { roomsReady = null; throw e; }));
 
 export async function joinRoom(accountId: string, roomId: string): Promise<boolean> {
-  if (!roomConfig(roomId) || isFireside(roomId)) return false; // L415: a Fireside is joined only with his consent (firesides.ts)
+  if (!(await knownRoom(roomId)) || isFireside(roomId)) return false; // L415: a Fireside is joined only with his consent (firesides.ts)
   await rooms();
   await getPool('operational').query(
     `INSERT INTO operational.room_members (room_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
@@ -72,7 +94,7 @@ export async function joinRoom(accountId: string, roomId: string): Promise<boole
 }
 
 export async function leaveRoom(accountId: string, roomId: string): Promise<boolean> {
-  if (!roomConfig(roomId) || isFireside(roomId)) return false; // L415: leaving a Fireside records the withdrawal (firesides.ts)
+  if (!(await knownRoom(roomId)) || isFireside(roomId)) return false; // L415: leaving a Fireside records the withdrawal (firesides.ts)
   await getPool('operational').query(`DELETE FROM operational.room_members WHERE room_id = $1 AND account_id = $2`, [roomId, accountId]);
   await auditEvent(accountId, 'room.left', {}); // no room id — membership can imply health status
   return true;
@@ -95,7 +117,7 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   const body = input.body.trim();
   if (!body) return { ok: false, reason: 'empty' };
   if (input.visibility !== undefined && !VISIBILITIES.includes(input.visibility)) return { ok: false, reason: 'bad_visibility' };
-  if (!roomConfig(input.roomId)) return { ok: false, reason: 'bad_room' };
+  if (!(await knownRoom(input.roomId))) return { ok: false, reason: 'bad_room' };
   await rooms();
   // L417 (security review of L415): a reply must answer a visible top-level post in the SAME room, or nothing is written
   if (input.parentId) {

@@ -34,6 +34,66 @@
       <button>Open queue</button>
     </form>
   {:else}
+    <!-- L613 (N7): "Start a Fireside" requests. A person decides; an approval names the moderator who holds the room (Δ077).
+         Names are life-and-interest words, never diagnosis (Δ138): that is your call, not the app's. -->
+    <h2 class="section">Fireside requests</h2>
+    {#if data.requests.length === 0}<p class="empty">No Fireside requests.</p>{/if}
+    {#each data.requests as fr (fr.id)}
+      <article class="item">
+        <h3>{fr.name} · asked by {fr.handle} · {fr.language}</h3>
+        <p class="body">{fr.purpose}</p>
+        <p class="demo">Life-and-interest words, never a diagnosis. If the name needs work, decline with a note that says so.</p>
+        <form method="POST" action="?/fireside" class="decide">
+          <input type="hidden" name="id" value={fr.id} />
+          <label>Moderator who will hold it (handle) <input name="moderator" maxlength="24" autocomplete="off" /></label>
+          <label>Note he will read <input name="note" maxlength="300" required /></label>
+          <div class="row">
+            <button name="decision" value="approved">Approve and open {fr.name}</button>
+            <button name="decision" value="declined" class="ghost">Decline {fr.name}</button>
+          </div>
+        </form>
+      </article>
+    {/each}
+    {#if data.held.length}
+      <!-- L613 (MJ-04, N11): the rooms you hold: rules, pins, the weekly Fireside -->
+      <h2 class="section">Rooms you hold</h2>
+      {#each data.held as room (room.id)}
+        <article class="item">
+          <h3>{room.name}</h3>
+          <form method="POST" action="?/rules" class="decide">
+            <input type="hidden" name="roomId" value={room.id} />
+            <label>Rules, one per line <textarea name="rules" rows="4">{room.rules.join('\n')}</textarea></label>
+            <button>Save rules for {room.name}</button>
+          </form>
+          <h4>Pins</h4>
+          {#if room.pins.length === 0}<p class="empty">Nothing pinned.</p>{/if}
+          {#each room.pins as p (p.id)}
+            <form method="POST" action="?/unpin" class="row">
+              <input type="hidden" name="id" value={p.id} />
+              <span class="body">{p.title}</span>
+              <button class="ghost">Unpin "{p.title}"</button>
+            </form>
+          {/each}
+          <form method="POST" action="?/pin" class="decide">
+            <input type="hidden" name="roomId" value={room.id} />
+            <label>Pin a resource: title <input name="title" maxlength="120" required /></label>
+            <label>Link (optional, https://) <input name="url" maxlength="500" inputmode="url" /></label>
+            <button>Pin to {room.name}</button>
+          </form>
+          <h4>Weekly Fireside</h4>
+          {#if room.weekly}<p class="body">{room.weekly.day} {room.weekly.time} · {room.weekly.state === 'live' ? 'live now' : room.weekly.state === 'no_moderator' ? 'waits for its moderator' : room.weekly.state}</p>{/if}
+          <form method="POST" action="?/ritual" class="decide">
+            <input type="hidden" name="roomId" value={room.id} />
+            <label>Day <select name="weekday">{#each ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as d, i (d)}<option value={i} selected={room.weekly?.day === d}>{d}</option>{/each}</select></label>
+            <label>Time (South African time, HH:MM) <input name="time" pattern="[0-2][0-9]:[0-5][0-9]" value={room.weekly?.time ?? '19:00'} required /></label>
+            <label>Opening question 1 <input name="q1" maxlength="160" value={room.weekly?.questions[0] ?? ''} required /></label>
+            <label>Opening question 2 <input name="q2" maxlength="160" value={room.weekly?.questions[1] ?? ''} required /></label>
+            <label>Opening question 3 <input name="q3" maxlength="160" value={room.weekly?.questions[2] ?? ''} required /></label>
+            <button>Save the weekly Fireside for {room.name}</button>
+          </form>
+        </article>
+      {/each}
+    {/if}
     <!-- M5.3: the design's D2 queue for real — rally requests (Open words / Keep it to stickers) -->
     <h2 class="section">Rally requests</h2>
     {#if data.rallies.length === 0}<p class="empty">No rally requests.</p>{/if}

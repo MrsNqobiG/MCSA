@@ -87,7 +87,7 @@ describe('W3 A15 Member: Report sends his handle, never a display name', () => {
     expect(m.bio).toBe('');
     expect(m.meta).not.toMatch(/Soweto|March/);
     expect(m.posts.map((p: { text: string }) => p.text)).toEqual(['Open words']);
-    expect(m.rooms).toEqual(['Fatherhood']);
+    expect(m.rooms).toEqual([]); // L607: rooms come from the server (what he chose to show), none until it answers
   });
   it('Message on a real member opens (or asks for) a real thread', () => {
     const { logic, calls, v } = harness({ start: 'member' });
@@ -136,5 +136,61 @@ describe('W5 S1 Settings: the language is kept on this phone', () => {
     store.set('mcsa.lang', 'xx');
     expect(harness({ start: 'settings' }).logic.state.lang).toBe('EN');
     } finally { delete (globalThis as { localStorage?: unknown }).localStorage; }
+  });
+});
+
+describe('W6 A18 Room settings: the switches are his, saved per room', () => {
+  const at = (v: { roomSettings: { title: string }[] }, t: RegExp) => v.roomSettings.find((r) => t.test(r.title)) as unknown as { toggle: () => void; knobLeft: string };
+  it('opening the screen asks for his switches for this room, once', async () => {
+    const { logic, calls, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'money' });
+    v(); v();
+    await Promise.resolve();
+    expect(calls.filter((c) => c[0] === 'loadRoomPrefs')).toEqual([['loadRoomPrefs', 'money']]);
+  });
+  it('the switches show what the server holds (colour off by default) and a tap saves that switch', () => {
+    const { logic, calls, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'money', x_roomPrefs: { money: { notify: true, moodRing: false, showOnProfile: true } } });
+    expect(at(v(), /colour/).knobLeft).toBe('3px');
+    expect(at(v(), /Notify/).knobLeft).toBe('23px');
+    calls.length = 0;
+    at(v(), /Notify/).toggle();
+    at(v(), /colour/).toggle();
+    at(v(), /profile/).toggle();
+    expect(calls).toEqual([['saveRoomPref', 'money', 'notify', false], ['saveRoomPref', 'money', 'moodRing', true], ['saveRoomPref', 'money', 'showOnProfile', false]]);
+  });
+  it('"Let members message me" saves nothing and says why', () => {
+    const { logic, calls, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'money', x_roomPrefs: { money: { notify: true, moodRing: false, showOnProfile: true } } });
+    calls.length = 0;
+    at(v(), /message me/).toggle();
+    expect(calls.map((c) => c[0])).toEqual(['info']);
+  });
+  it('in the sensitive room "Show on my profile" stays off and cannot be turned on', () => {
+    const { logic, calls, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'bmj', x_roomPrefs: { bmj: { notify: true, moodRing: false, showOnProfile: true } } });
+    expect(at(v(), /profile/).knobLeft).toBe('3px');
+    calls.length = 0;
+    at(v(), /profile/).toggle();
+    expect(calls.map((c) => c[0])).toEqual(['info']);
+  });
+  it('signed out: a switch asks him to sign in', () => {
+    const { logic, calls, v } = harness({ start: 'roomSettings', signedIn: false });
+    logic.setState({ roomId: 'money' });
+    calls.length = 0;
+    at(v(), /Notify/).toggle();
+    expect(calls.map((c) => c[0])).toEqual(['needSignIn']);
+  });
+});
+
+describe('W6 A15: a real member\'s rooms come from the server (what he chose to show)', () => {
+  it('asks once, then lists the rooms the server gave', async () => {
+    const { logic, calls, v } = harness({ start: 'member' });
+    logic.setState({ memberId: 'u:Lindani_7' });
+    v(); v();
+    await Promise.resolve();
+    expect(calls.filter((c) => c[0] === 'loadMember')).toEqual([['loadMember', 'Lindani_7']]);
+    logic.setState({ x_memberRooms: { Lindani_7: ['money'] } });
+    expect(v().member.rooms).toEqual(['Money & Work']);
   });
 });

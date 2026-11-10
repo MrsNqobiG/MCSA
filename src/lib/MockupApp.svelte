@@ -209,6 +209,24 @@
       try { const r = await api('/api/bookings', b); bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : copyOverrides.additions.bookingFailed.value; }
       catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
     },
+    // L607 (W6): A18's switches per room, and what another man chose to show on his profile (A15)
+    loadRoomPrefs: (/** @type {string} */ roomId) => {
+      api('/api/rooms/prefs?roomId=' + encodeURIComponent(roomId)).then((r) => { if (r?.ok) logic.setState({ x_roomPrefs: { ...(logic.state.x_roomPrefs ?? {}), [roomId]: r.prefs } }); }).catch(() => {});
+    },
+    saveRoomPref: async (/** @type {string} */ roomId, /** @type {string} */ key, /** @type {boolean} */ on) => {
+      const before = logic.state.x_roomPrefs?.[roomId];
+      if (before) logic.setState({ x_roomPrefs: { ...logic.state.x_roomPrefs, [roomId]: { ...before, [key]: on } } }); // shown at once
+      try {
+        const r = await api('/api/rooms/prefs', { roomId, key, on });
+        if (r?.ok) { logic.setState({ x_roomPrefs: { ...logic.state.x_roomPrefs, [roomId]: r.prefs } }); if (key === 'moodRing' && on) infoNotice = copyOverrides.additions.moodRingSaved.value; return; }
+      } catch { /* falls through: put it back */ }
+      if (before) logic.setState({ x_roomPrefs: { ...logic.state.x_roomPrefs, [roomId]: before } }); // not saved: the switch goes back, and he is told
+      infoNotice = copyOverrides.additions.bookingFailed.value;
+    },
+    loadMember: (/** @type {string} */ h) => {
+      api('/api/members/' + encodeURIComponent(h)).then((r) => { logic.setState({ x_memberRooms: { ...(logic.state.x_memberRooms ?? {}), [h]: r?.ok ? r.rooms : [] } }); }).catch(() => {});
+    },
+    info: (/** @type {string} */ text) => { infoNotice = text; },
     markNotificationsRead: () => { api('/api/notifications', {}).catch(() => {}); },
     // M5.4: DMs with the safety design — the server decides who may open a thread; the host only shows why not
     openDm: async (handle, navigate = false) => {
@@ -358,6 +376,7 @@
   }
 
   let bookNotice = $state('');
+  let infoNotice = $state(''); // L607: one plain line about a switch
   async function loadDms() {
     const r = await api('/api/dm').catch(() => null);
     if (r?.ok) logic.setState({ x_dm: { unlocked: r.unlocked, marks: r.marks, threads: r.threads ?? [] } });
@@ -592,6 +611,14 @@
     <div class="panel" data-host-screen="booking">
       <div class="head" role="status"><h1>Session</h1><p>{bookNotice}</p></div>
       <div class="foot"><button class="primary" onclick={() => { bookNotice = ''; }}>Sharp</button></div>
+    </div>
+  {/if}
+
+  {#if infoNotice}
+    <!-- L607: a switch that is not a setting, or a saved one that needs a word -->
+    <div class="panel" data-host-screen="info">
+      <div class="head" role="status"><h1>Room settings</h1><p>{infoNotice}</p></div>
+      <div class="foot"><button class="primary" onclick={() => { infoNotice = ''; }}>Sharp</button></div>
     </div>
   {/if}
 

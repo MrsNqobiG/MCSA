@@ -153,7 +153,9 @@ function bubbleStyles(logic) {
  *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
  *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
  *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
- *           setOnCall: (active: boolean) => void }} [host]
+ *           setOnCall: (active: boolean) => void,
+ *           loadRoomPrefs: (roomId: string) => void, saveRoomPref: (roomId: string, key: string, on: boolean) => void,
+ *           loadMember: (handle: string) => void, info: (text: string) => void }} [host]
  */
 /** L604 (W5, 7 Nov "don't ask twice"): his language is kept on THIS phone only (never sent), wiped at log-out with the rest. */
 const LANG_KEY = 'mcsa.lang';
@@ -170,6 +172,9 @@ export function wire(logic, host) {
   // L48: renderVals runs inside the host's $derived — loading a rally or a thread from here must be
   // deferred (a state write during derivation throws), and asked for once, not on every render.
   let pendingRally = null, pendingDm = null;
+  /** L607: asked once per room / per member, deferred out of the render @type {Set<string>} */
+  const asked = new Set();
+  const askOnce = (/** @type {string} */ key, /** @type {() => void} */ fn) => { if (asked.has(key)) return; asked.add(key); queueMicrotask(fn); };
   const baseRender = logic.renderVals.bind(logic);
   logic.renderVals = () => {
     // L602: the design's member card reads PEOPLE[memberId]; a real man reached by search or a deep link may not be there yet
@@ -535,10 +540,36 @@ export function wire(logic, host) {
         const his = (s.posts ?? []).filter((/** @type {any} */ p) => p.real && p.who === s.memberId && !SEARCH_HIDDEN_ROOMS(p.roomId ?? ''));
         v.member = {
           ...v.member, name: realMember, av: PEOPLE_BY[s.memberId]?.av ?? stockAvatar(realMember), mood: STYLE.other.bg, meta: '', bio: '',
-          rooms: [...new Set(his.map((/** @type {any} */ p) => p.room))],
+          // L607: the rooms he chose to show, from the server (never a sensitive room or a Fireside); none until it answers
+          rooms: ((s.x_memberRooms ?? {})[realMember] ?? []).map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)?.name).filter(Boolean),
           posts: his.slice(0, 10).map((/** @type {any} */ p) => ({ room: p.room, time: p.time, text: p.text })),
           message: () => host.openDm(realMember, true)
         };
+        if (host.signedIn()) askOnce('member:' + realMember, () => host.loadMember(realMember));
+      }
+      // A18 (L607, W6): his switches for this room, saved per room. 0 Notify me, 1 colour (off by default: operator 10 Nov),
+      // 2 "Let members message me" (not a setting: DMs follow their own safety design), 3 Show this room on my profile
+      // (never for a sensitive room or a private Fireside).
+      if (s.screen === 'roomSettings' && Array.isArray(v.roomSettings)) {
+        const roomId = s.roomId ?? ROOMS[0].id;
+        const KEYS = /** @type {const} */ (['notify', 'moodRing', null, 'showOnProfile']);
+        const p = (s.x_roomPrefs ?? {})[roomId];
+        const hidden = SEARCH_HIDDEN_ROOMS(roomId);
+        const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
+        if (host.signedIn()) askOnce('prefs:' + roomId, () => host.loadRoomPrefs(roomId));
+        v.roomSettings = v.roomSettings.map((/** @type {any} */ r, /** @type {number} */ i) => {
+          const key = KEYS[i];
+          const on = key === null ? false : key === 'showOnProfile' && hidden ? false : p ? p[key] : i === 1 ? false : r.knobLeft === '23px';
+          const look = { trackBg: on ? 'var(--t-text)' : 'var(--t-wash)', knobLeft: on ? '23px' : '3px' }; // the design's INK / WASH tokens
+          const toggle = () => {
+            if (!host.signedIn()) { host.needSignIn(); return; }
+            if (key === null) { host.info(add.roomDmSwitch.value); return; }
+            if (key === 'showOnProfile' && hidden) { host.info(add.roomNeverOnProfile.value); return; }
+            if (!p) return; // his switches have not loaded yet: nothing is guessed
+            host.saveRoomPref(roomId, key, !p[key]);
+          };
+          return { ...r, ...look, toggle };
+        });
       }
       // the design's own Report buttons (A15, A20): a real member is reported by his HANDLE; a demo person files nothing
       v.reportMember = () => (realMember ? host.report({ kind: 'member', ref: realMember, roomId: null }) : host.reportDemo());

@@ -4117,3 +4117,13 @@ SESSION: 2026-11-10 session C
 **FIXES:** L600, L601, L602 (A): the defects above.
 **CHECKS RUN:** `search.test.ts` + `wire-screens.test.ts` 25/25. Type ratchet and the browser specs: in the end regression.
 GUARD: `tests/unit/search.test.ts` ("never named as rooms", "open room AND the sensitive room"), `tests/unit/wire-screens.test.ts` ("dash", "display name")
+
+## L607 · W6 A18 Room settings: his switches per room, saved and doing what they say — 10 Nov 2026 (session C)
+
+MODE: A (migration 0040, `src/lib/server/posts.ts`, `notifications.ts`, `rights.ts`, `wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (review at the end, operator 10 Nov)
+SESSION: 2026-11-10 session C
+**BUILT:** migration `0040_room_prefs.sql` (`operational.room_prefs`, provenance columns, FK cascade, rollback noted); `src/lib/server/room-prefs.ts`; `GET/POST /api/rooms/prefs` (zod); `GET /api/members/:handle`. "Notify me" off: a reaction on his post or a reply to it in that room makes no notification (other rooms unchanged). "Show this room on my profile" off: other men's view of him (A15, now from the server) leaves it out; a sensitive room or a private Fireside is never shown whatever the switch says. "Show my check-in colour here": saved, OFF by default (operator 10 Nov "Hidden by default"); when he turns it on he is told plainly that nobody's colour is shown to other men yet. "Let members message me": saves nothing and says why (DMs follow their own safety design). A man who blocked the viewer is not found. Export (s23) carries `roomSettings`. A switch that fails to save goes back and he is told.
+**LIMIT:** no man's colour is shown to other men anywhere (that needs the clinical store read across, a separate class A design); the switch only records his choice.
+**CHECKS RUN:** RED (module missing), then Tier-1 `room-prefs` 7/7 with reactions-membership, notifications-learn, notification-privacy, rights-checkin (25/25 together); unit 19/19 (+6 for A18/A15); svelte-check: no errors in the new files. `tests/e2e/screens-room-settings.spec.ts` written; runs in the end regression.
+GUARD: `tests/tier1/room-prefs.test.ts`, `tests/unit/wire-screens.test.ts` ("W6"), `tests/e2e/screens-room-settings.spec.ts`

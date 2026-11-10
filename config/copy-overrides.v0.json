@@ -143,6 +143,18 @@
     "profileNoRooms": {
       "value": "No rooms yet. Find one",
       "status": "COPY-UNREVIEWED — L601 (session C): A14 \"Your rooms\" when he has joined none; opens the rooms list"
+    },
+    "roomDmSwitch": {
+      "value": "Messages aren't set per room. Only men you've talked with can message you, and you can block anyone from the chat itself.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 \"Let members message me\" is not a per-room setting; DMs follow their own safety design (MDR)"
+    },
+    "roomNeverOnProfile": {
+      "value": "This room never shows on your profile. Nobody outside it can see you are here.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 in a sensitive room or a private Fireside"
+    },
+    "moodRingSaved": {
+      "value": "Saved for this room. Other men do not see anyone's colour yet; when that is switched on, yours shows only in rooms where this is on.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 colour switch turned on; no man's colour is shown to others anywhere yet (Appendix #3)"
     }
   }
 }

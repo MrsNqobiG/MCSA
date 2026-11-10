@@ -66,6 +66,17 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     expect((await op.query('SELECT hidden FROM operational.posts WHERE id = $1', [res.postId])).rows[0].hidden).toBe(false);
   });
 
+  it('L303: moods stored through the real check-in path are all one size, and the export gives back the bare word', async () => {
+    const a = await join();
+    const b = await join();
+    await checkin.storeCheckin(a.accountId, 'okay');
+    await checkin.storeCheckin(b.accountId, 'strong');
+    const len = async (acc: string) => (await cl.query('SELECT octet_length(mood_enc) AS n FROM clinical.checkins WHERE account_ref = $1', [acc])).rows[0].n as number;
+    expect(await len(a.accountId), 'a short mood and a long one are stored at the same size').toBe(await len(b.accountId));
+    const data = await rights.exportData(b.accountId);
+    expect(data.checkIns[0].mood, 'no padding in what he is given').toBe('strong');
+  });
+
   it('s23 access: the export holds what we hold — decrypted for HIM — never secrets, and the access itself is logged', async () => {
     const me = await join();
     await checkin.storeCheckin(me.accountId, 'good');

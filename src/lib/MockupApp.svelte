@@ -83,7 +83,8 @@
   let queuedNotice = $state('');
   // L67: has the start-up /api/me answered (or failed)? Until then signedIn is "not yet known", not "no".
   let sessionKnown = false;
-  let sessionFailed = false; // it never answered: he may be signed in, so a tap is not "signed out, nothing to do"
+  let sessionFailed = false;
+  let choiceNoticeShown = false; // L302 // it never answered: he may be signed in, so a tap is not "signed out, nothing to do"
   /** @type {(() => void)[]} */
   const sessionWaiters = [];
   function markSessionKnown() { if (sessionKnown) return; sessionKnown = true; for (const fn of sessionWaiters.splice(0)) { try { fn(); } catch { /* one waiter never blocks another */ } } }
@@ -241,6 +242,8 @@
     saveCheckin: (moodId) => { saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }); },
     checkinNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // N7 keeps the tap itself
     consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // L165: a consent move is never lost silently
+    // L302: a post, a lesson step or the avatar, the same; once per page, so it never covers every tap (review, 10 Nov)
+    choiceNotSent: () => { if (sessionFailed && !choiceNoticeShown) { choiceNoticeShown = true; queuedNotice = NOT_SENT_LINE; } },
     downloadData: async () => {
       if (!signedIn) { del = 'signin'; return; }
       // L77: fetch the file, then save it from memory. Probed 2 Oct on Chromium and WebKit: this downloads in both.
@@ -383,6 +386,8 @@
       x_avatar: presetSrc(me.avatarRecipe) // L150: his chosen picture, on any device he signs in on
     });
     api('/api/me').then((me) => {
+      // L302: a sign-up that already succeeded on this page (submitJoin) is never undone by a late start-up answer
+      if (signedIn && !me?.signedIn) { markSessionKnown(); return; }
       signedIn = Boolean(me?.signedIn);
       sessionFailed = false;
       if (typeof me?.signedIn !== 'boolean') sessionFailed = true; // an error body, not a real "signed out"

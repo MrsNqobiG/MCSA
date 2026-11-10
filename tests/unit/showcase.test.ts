@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import cfg from '../../config/showcase.v0.json';
-import { showcaseOn } from '../../src/routes/showcase/+page.server';
+import { showcaseOn } from '../../src/lib/server/showcase';
 
 describe('demo-only switch', () => {
   it('off in a normal build: no SHOWCASE, or SHOWCASE without the demo rules mode', () => {

@@ -3475,7 +3475,7 @@ REVIEW-FOUND: 2 blockers, 6 majors and 9 minors, all acted on.
 **NOT PROVEN:** a real phone, airplane mode itself, a browser restart (a new tab only), the password prompt on the phone. All are on the operator's rehearsal list in the script.
 **WRITES:** to `mcsa_demo_cloud`: help requests and sign-ins for ManA_demo, and check-ins for ManA_demo and ManB_demo. The operator resets before the show (runbook).
 **REGRESSION `r8`, alone, before the merge into build/v2-refresh:** REGRESSION GREEN. 23 of 23 audits, 0 skips (type-ratchet and secret-scan included, with the new files); Tier-1 + unit 486/486; Chromium 253/253, none flaky, none skipped (`scripts/dev/r8-*.log`).
-GUARD: `tests/demo/link-proof.spec.ts` (run against a live link: not in `regress.sh`, by design); `scripts/dev/db-proof.mjs`
+GUARD: `tests/demo/link-proof.spec.ts` (run against a live link: not in `scripts/dev/regress.sh`, by design); `scripts/dev/db-proof.mjs`
 
 ## L167 · CORRECTION to L166: DEMO_SCRIPT.md's 1c and 1d are session 2's to write; session 1's edit is taken back — 10 Nov 2026
 
@@ -3732,3 +3732,14 @@ REVIEW-FOUND: 3 test weaknesses, fixed: the heading check accepted either title 
 **BUILT:** converter ACCESS LINK SEAM: on A0 the chip sits after the help button and the languages (never between a man and the numbers), 44 px; in S1 an "Accessibility and read-aloud" row by Language, 48 px. Both plain links to `/access`, no `MockupApp.svelte` change.
 **CHECKS RUN:** under the lock: `access-settings.spec.ts` 15/15 after the test fixes (`scripts/dev/sb411-e2e2.log`); help-first, scan steps, a11y green (`sb411-e2e.log`). **Also in this commit:** L410's converter seam and the regenerated `Phone.svelte` (the two seams share those files; L410's commit holds its config and tests).
 GUARD: `tests/e2e/access-settings.spec.ts` ("L411: the way in from the app")
+
+## L412 · Ledger correction found by the final regression: L166's GUARD named `regress.sh` without its folder — 10 Nov 2026 (session B)
+
+MODE: C (`BUILD_LEDGER.md`)
+AGENTS: 0
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: n/a
+**FIXES:** L166 (A): its GUARD line backticked `regress.sh`, which the ratchet resolves from the repo root and could not find; now `scripts/dev/regress.sh`. Inherited from `build/ui-refresh` and `build/v2-next` (session A's own regression will hit the same; told in the shared notes).
+**FINAL REGRESSION, first run (`sbfinal`, 05:07–05:35):** audits 23/24 (ratchet: this line), Tier-1 + unit 677/677, Chromium 290/291: `dm.spec.ts` failed on `read ECONNRESET` (the test server dropped a request; not an assertion). Alone, `--repeat-each=3`: 3/3 (`scripts/dev/sbfinal-dm.log`). The full regression is re-run after this commit.
+RED: n/a (docs-only). The ratchet now PASS (49 of 49 guards exist).
+GUARD: `scripts/audit/ratchet.mjs`

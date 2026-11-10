@@ -3641,3 +3641,22 @@ SESSION: 884e6a1e (session A, workstream 1)
 **OPEN, the first job for the next session:** is "I'm not safe" really slower since L302 or L305, or is this the known load sensitivity? r8 (9 Nov, `db902a9`) passed it. Method: run the same test alternately on `d873a13` and on the current head, at least five times each, and compare the medians. If the head is slower, bisect L302 (the session waits) and L305 (the HELP button render and `crisisNotSafe`). Never loosen the budget.
 **Also:** `type-ratchet` was lower than the baseline (svelte-check errors in src 224 → 220) and is locked in with `--write` (`config/type-baseline.json`).
 GUARD: `scripts/audit/ratchet.mjs` and `scripts/audit/no-typed-numbers.mjs` (both caught these faults); `tests/e2e/interaction-latency.spec.ts` (the open item)
+
+## L308 · The open latency question from L307: tonight's code did not make "I'm not safe" slower; the tap is over budget on every build on this machine today — 10 Nov 2026
+
+MODE: C (measurement only; no app code, the budget unchanged)
+AGENTS: 0
+SESSION: session A (second, continuing workstream 1)
+**QUESTION (L307):** did L302 (`whenSessionKnown` waits) or L305 (HELP's button, `crisisNotSafe`'s screen check) make "I'm not safe, tap to numbers" slower? At WS6's request (via session 1), WS6's branch was added as a third build.
+**METHOD:** three production builds, each in its own temporary worktree: `d873a13` (last night, passed r8), `422769a` (head, L301–L307), `dd41f22` (`build/post-demo-security`). Both tests of `tests/e2e/interaction-latency.spec.ts`, Chromium, 4× CPU, the same database settings (`DB=mcsa_r1_test`, `scripts/dev/env.sh`, reset before every run), interleaved old → head → WS6, six rounds, one sitting, the heavy lock held and nothing else running.
+- A first attempt was thrown away: stopping it killed only its `tail`, so two loops ran at once and fought over the port and the CPU (`scripts/dev/a308-ab-INVALID-overlap.log`, not used).
+- A failed test restarts the Playwright worker, which empties the spec's `rows`, so its JSON keeps only the last worker's row. Each value is taken from the JSON when the test passed and from the log's "Received" when it failed (`scripts/dev/a308-ab-table.log`, from `a308-ab.log` and the 18 `a308-ab-<build>-<round>.log`).
+**RESULT ("I'm not safe", ms; budget 200):**
+- `d873a13`: 496, 280, 128, 264, 208, 264 → median **264**, over budget 5 of 6.
+- `422769a`: 232, 192, 104, 208, 384, 312 → median **220**, over budget 4 of 6.
+- `dd41f22`: 176, 200, 128, 304, 232, 992 → median **216**, over budget 3 of 6.
+- Home → help: medians 140, 116, 164; over budget 0, 1 and 1 of 6.
+**VERDICT:** the head is not slower than last night's build (its median is lower), so neither L302 nor L305 is the cause, and there is nothing to bisect. The tap is over budget on all three builds on this machine today, last night's included: r8's pass was a good moment, not proof. The spread within one build (104–384 ms) is wider than the gap between builds. The budget is not loosened.
+**OPEN:** "I'm not safe" at 4× CPU is about 1.3× the 200 ms budget at the median, on every build. Two next steps, neither done: (1) a profile of the tap (what renders between A7 and the numbers) to find real work to remove; (2) a run on a real entry-level Android phone, which this lab figure only stands in for (CLAUDE.md §7: real-device feel is a human task). Also: the spec's `rows` should be written per test, not in `afterAll`, so a failing run still reports every value.
+**CLEANUP:** the three temporary worktrees are removed (their `node_modules` junctions unlinked first; the shared `node_modules` checked intact).
+GUARD: `tests/e2e/interaction-latency.spec.ts` (unchanged, still red on this machine for "I'm not safe": an open item, not a pass)

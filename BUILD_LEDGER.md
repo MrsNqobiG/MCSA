@@ -4297,3 +4297,21 @@ SESSION: 2026-11-10 session B
 **NOT RUN:** the browser specs on the merged `build/showcase` and its full regression: in the final pass, as the operator asked.
 **STATUS FILE:** `C:\Users\nqobi\Projects\mcsa-showcase-status.txt`.
 GUARD: `tests/unit/showcase.test.ts`
+
+## L423 · Dark/light switch: dark by default, light remembered on the phone, applied before first paint (WEBSITE_LOOK step 2) — 10 Nov 2026 (session B)
+
+MODE: B (`src/lib/theme.js`, `src/lib/AccessSettings.svelte`, the converter's APPEARANCE SEAM) + A (`src/app.html`, `static/theme-boot.js`: the document head; tests)
+AGENTS: 0 (the operator's pace: build first, one thorough pass at the end)
+SESSION: 2026-11-10 session B
+**BUILT:** `static/theme-boot.js` in `<head>` (same origin, so the CSP keeps `script-src 'self'`; JavaScript off → dark); `src/lib/theme.js`; an Appearance choice (Dark / Light) on `/access`; S1's "Appearance · Light only for now · Light" row (no longer true) now links to it with "Dark or light: your choice". Log-out clears it with everything on the phone. The help and crisis screens keep their plain palette in both modes.
+**CHECKS RUN:** `tests/unit/theme-switch.test.ts` 6/6. Written, run in the final pass: `tests/e2e/theme-switch.spec.ts` (switch, reload, before first paint, Settings row, help plain in light, offline, JavaScript off).
+GUARD: `tests/unit/theme-switch.test.ts`, `tests/e2e/theme-switch.spec.ts`
+
+## L424 · Typography: Caveat Brush not added (no screen has a second line); the decision and two candidates for the operator (WEBSITE_LOOK step 3) — 10 Nov 2026 (session B)
+
+MODE: C (docs)
+AGENTS: 0
+SESSION: 2026-11-10 session B
+**DONE:** licence read (SIL OFL 1.1, Google 2015, no Reserved Font Name); counted 0 two-line headlines in the screens, so the 67 KB font is not added (it would exceed the 80 KB font budget). Candidates using existing words only: A0 and A2b (`docs/design/caveat-brush-2026-11-10.md`). Cormorant Garamond 500 (titles), DM Sans (body), Montserrat (labels) are in use since L182; buttons take Montserrat with L425.
+RED: n/a (docs-only).
+GUARD: n/a (docs-only)

@@ -4200,3 +4200,13 @@ SESSION: 2026-11-10 session C
 **FIXES:** L607 (A): the defect above.
 **CHECKS RUN:** unit 39/39 (two new: signed out true/false/true/true; signed in with his switches loaded, the DM switch stays as drawn).
 GUARD: `tests/unit/wire-screens.test.ts` ("A18 as the design draws it"), `tests/e2e/switch-role.spec.ts`
+
+## L615 · The booking spec follows L611's real calendar — 10 Nov 2026 (session C)
+
+MODE: A (`tests/e2e/bookings.spec.ts`, a test of class A code)
+AGENTS: 0
+SESSION: 2026-11-10 session C
+**FOUND BY:** reading the specs L611 touches before the regression: `bookings.spec.ts` expected the design's sample day "Thu 18", which L611 replaced with the expert's real next five days.
+**CHANGED (not loosened):** the spec reads the fourth day as the screen shows it, checks its shape (a weekday and a date) and asserts the booking carries exactly that day. The same strictness: the day he saw is the day booked. Everything else unchanged.
+**FIXES:** L611 (A): the spec it left stale.
+GUARD: `tests/e2e/bookings.spec.ts`

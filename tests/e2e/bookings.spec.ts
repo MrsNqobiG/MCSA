@@ -28,13 +28,17 @@ test('a member books a verified expert; the expert confirms and goes on call', a
   await expect(page.locator('[data-screen-label="A23 Expert profile"]')).not.toContainText(/HPCSA|SYNTHETIC 0000/); // never the registration
   await page.getByRole('button', { name: 'Book a session' }).click();
   await page.getByRole('button', { name: 'Text' }).click();
-  await page.locator('[data-action="bd.pick"]').nth(3).click();
+  // L611: the days are the expert's real next five days (the design's 'Mon 15 … Fri 19' were sample dates); the fourth is booked
+  const dayBtn = page.locator('[data-action="bd.pick"]').nth(3);
+  const shownDay = (await dayBtn.locator('span').allInnerTexts()).map((t) => t.trim()).join(' '); // weekday, then the date
+  expect(shownDay).toMatch(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2}$/);
+  await dayBtn.click();
   await page.getByRole('button', { name: '10:00' }).click();
   const sent = page.waitForResponse((r) => r.url().endsWith('/api/bookings') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Confirm session' }).click();
   expect((await sent).status()).toBe(200);
   const mine = await (await page.request.get('/api/bookings')).json();
-  expect(mine.bookings[0]).toMatchObject({ expertHandle, mode: 'Text', day: 'Thu 18', time: '10:00', status: 'requested' });
+  expect(mine.bookings[0]).toMatchObject({ expertHandle, mode: 'Text', day: shownDay, time: '10:00', status: 'requested' }); // the day he saw is the day booked
 
   // the expert confirms on the native claim view, and switches on call
   await ex.goto('/expert');

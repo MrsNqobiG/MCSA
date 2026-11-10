@@ -38,7 +38,7 @@ const before = fs.existsSync(CARD) ? fs.readFileSync(CARD, 'utf8') : null;
 const bad = [];
 for (const href of [...new Set(labels.map((o) => o.match.href))]) {
   for (const field of ['number', 'href']) bad.push({ href, field, value: 'x', why: `touching "${field}"` });
-  bad.push({ href, field: 'what', value: 'Call 0000 000 000 instead.', why: 'a number written into the words' });
+  bad.push({ href, field: 'what', value: 'Call 12345 instead.', why: 'a number written into the words' });
   bad.push({ href, field: 'name', value: '<b>Line</b>', why: 'markup in the words' });
 }
 for (const b of bad) {

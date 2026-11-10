@@ -3458,7 +3458,7 @@ REVIEW-FOUND: 2 blockers, 6 majors and 9 minors, all acted on.
 **NOT PROVEN:** a real phone, airplane mode itself, a browser restart (a new tab only), the password prompt on the phone. All are on the operator's rehearsal list in the script.
 **WRITES:** to `mcsa_demo_cloud`: help requests and sign-ins for ManA_demo, and check-ins for ManA_demo and ManB_demo. The operator resets before the show (runbook).
 **REGRESSION `r8`, alone, before the merge into build/v2-refresh:** REGRESSION GREEN. 23 of 23 audits, 0 skips (type-ratchet and secret-scan included, with the new files); Tier-1 + unit 486/486; Chromium 253/253, none flaky, none skipped (`scripts/dev/r8-*.log`).
-GUARD: `tests/demo/link-proof.spec.ts` (run against a live link: not in `regress.sh`, by design); `scripts/dev/db-proof.mjs`
+GUARD: `tests/demo/link-proof.spec.ts` (run against a live link: not in `scripts/dev/regress.sh`, by design); `scripts/dev/db-proof.mjs`
 
 ## L167 · CORRECTION to L166: DEMO_SCRIPT.md's 1c and 1d are session 2's to write; session 1's edit is taken back — 10 Nov 2026
 
@@ -3624,3 +3624,20 @@ RED: on the old build, `expert-view-claimed.spec.ts` failed: the unclaimed row s
 **MERGE NOTE:** WS6 (`build/post-demo-security`, L350/L352) adds `recordStaffRead` in this load and `beforeDecrypt` in this view action: expect a small conflict there.
 **REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
 GUARD: `tests/e2e/expert-view-claimed.spec.ts`
+
+## L307 · The post-demo full regression (operator: "one thorough regression after building everything"), and the two audit faults it found — 10 Nov 2026
+
+MODE: C (records, an audit's test value, the type baseline; no app code)
+AGENTS: 0
+SESSION: 884e6a1e (session A, workstream 1)
+**REGRESSION `a7`, alone, over L301–L306 at `3324b9b`: NOT GREEN as run.**
+- Audits: 21 of 23. Both failures were mine, and both are fixed here:
+  - `ratchet`: L166's GUARD line named `regress.sh` in code quotes, which the audit reads as a missing file. It now names the full path.
+  - `no-typed-numbers`: L304's refusal test in `crisis-override.mjs` used a phone-shaped fake number. It now uses a five-digit run, which the generator must still refuse (the audit fails if it is accepted).
+  - Re-run of all audits (`scripts/dev/a7b-audits.log`): **23 of 23 PASS**.
+- Tier-1 + unit: 503/503.
+- Chromium: 266 of 268, 2 failed, both `interaction-latency.spec.ts` ("I'm not safe" tap to numbers, and help from Home, at 4× CPU slowdown, budget 200 ms).
+- Re-runs alone (the standing rule; the budget is unchanged): help from Home passed. **"I'm not safe" failed at 528 ms, then 256 ms, then passed** (`scripts/dev/a7-latency*.log`).
+**OPEN, the first job for the next session:** is "I'm not safe" really slower since L302 or L305, or is this the known load sensitivity? r8 (9 Nov, `db902a9`) passed it. Method: run the same test alternately on `d873a13` and on the current head, at least five times each, and compare the medians. If the head is slower, bisect L302 (the session waits) and L305 (the HELP button render and `crisisNotSafe`). Never loosen the budget.
+**Also:** `type-ratchet` was lower than the baseline (svelte-check errors in src 224 → 220) and is locked in with `--write` (`config/type-baseline.json`).
+GUARD: `scripts/audit/ratchet.mjs` and `scripts/audit/no-typed-numbers.mjs` (both caught these faults); `tests/e2e/interaction-latency.spec.ts` (the open item)

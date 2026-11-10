@@ -25,8 +25,9 @@ CREATE TABLE operational.fireside_requests (
   captured_at timestamptz NOT NULL DEFAULT now(),
   derived_from text,
   pipeline_version text NOT NULL DEFAULT 'v0',
-  -- a decision says who, when and why
-  CHECK (status = 'requested' OR (decided_by IS NOT NULL AND decided_at IS NOT NULL AND reason IS NOT NULL))
+  -- a decision says when and why; who decided is kept until that staff account is deleted (SET NULL above). The safety
+  -- review of L616: requiring decided_by here made deleting a staff account that had decided a request fail (s24).
+  CHECK (status = 'requested' OR (decided_at IS NOT NULL AND reason IS NOT NULL))
 );
 CREATE INDEX fireside_requests_open_idx ON operational.fireside_requests (status, created_at);
 

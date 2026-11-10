@@ -88,6 +88,35 @@ describe.skipIf(!HAVE_DB)('post visibility (A5)', () => {
     expect(await seesOnHome(b.accountId, p)).toBe(false);
   });
 
+  it('L618: a man who may not see a Trusted post cannot react to it, sticker it, reply to it or open its rally', async () => {
+    const reactions = await import('../../src/lib/server/reactions');
+    const stickers = await import('../../src/lib/server/stickers');
+    const rally = await import('../../src/lib/server/rally');
+    const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    try {
+      const a = await join(), stranger = await join();
+      const p = await write(a.accountId, 'trusted');
+      await owner.query('UPDATE operational.posts SET rally_opened_at = now() WHERE id = $1', [p]);
+      expect(await reactions.setReaction(stranger.accountId, p, 'respect', true)).toEqual({ ok: false, reason: 'not_found' });
+      expect(await stickers.sendSticker({ accountId: stranger.accountId, role: 'member' }, p, 'Respect', 1)).toEqual({ ok: false, reason: 'not_found' });
+      expect(await posts.createPost({ accountId: stranger.accountId, roomId: 'father', body: 'a reply', parentId: p })).toEqual({ ok: false, reason: 'bad_room' });
+      expect(await rally.rallyView(stranger.accountId, p)).toBeNull();
+      expect(await reactions.setReaction(a.accountId, p, 'respect', true)).toEqual({ ok: true }); // the author still can
+      expect(await rally.rallyView(a.accountId, p)).not.toBeNull();
+    } finally { await owner.end(); }
+  });
+
+  it('L618: the block works both ways: a man who blocked the author no longer sees his Trusted posts', async () => {
+    const a = await join(), b = await join();
+    const lo = a.accountId < b.accountId ? a.accountId : b.accountId, hi = lo === a.accountId ? b.accountId : a.accountId;
+    const th = (await op.query('INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES ($1, $2, $3) RETURNING id', [lo, hi, a.accountId])).rows[0].id;
+    await op.query("INSERT INTO operational.dm_messages (thread_id, sender_id, body) VALUES ($1, $2, 'howzit')", [th, a.accountId]);
+    const p = await write(a.accountId, 'trusted');
+    expect(await seesOnHome(b.accountId, p)).toBe(true); // control: trusted before the block
+    await op.query('INSERT INTO operational.dm_blocks (blocker_id, blocked_id) VALUES ($1, $2)', [b.accountId, a.accountId]);
+    expect(await seesOnHome(b.accountId, p)).toBe(false);
+  });
+
   it('an unknown visibility is refused', async () => {
     const a = await join();
     expect(await posts.createPost({ accountId: a.accountId, roomId: 'father', body: 'x', visibility: 'everyone' as never })).toEqual({ ok: false, reason: 'bad_visibility' });

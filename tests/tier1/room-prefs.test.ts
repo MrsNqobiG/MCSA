@@ -76,8 +76,31 @@ describe.skipIf(!HAVE_DB)('room settings (A18)', () => {
     await prefs.setPref(a.accountId, 'father', 'notify', false);
     const r = await posts.createPost({ accountId: b.accountId, roomId: 'father', body: 'a reply', parentId: p.postId });
     if (!r.ok) throw new Error('reply failed');
-    await settle();
+    // control (tests review): a reply in a room where "Notify me" is on DOES arrive, so the silence above is real
+    const q = await posts.createPost({ accountId: a.accountId, roomId: 'money', body: 'another post' });
+    if (!q.ok) throw new Error('post failed');
+    const r2 = await posts.createPost({ accountId: b.accountId, roomId: 'money', body: 'a reply', parentId: q.postId });
+    if (!r2.ok) throw new Error('reply failed');
+    await expect.poll(async () => roomsNotified(a.accountId), { timeout: 5000 }).toContain(r2.postId);
     expect(await roomsNotified(a.accountId)).not.toContain(r.postId);
+  });
+
+  it('never on a profile, whatever the switch: a private Fireside, the sensitive room, and the rooms whose names say health or faith', async () => {
+    for (const id of ['fs-lgbtq', 'bmj', 'mind', 'faith']) expect(prefs.neverOnProfile(id)).toBe(true);
+    expect(prefs.neverOnProfile('father')).toBe(false);
+    const a = await join(), viewer = await join();
+    for (const r of ['father', 'mind', 'faith']) await posts.joinRoom(a.accountId, r);
+    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: ['father'] });
+  });
+
+  it('settings for a sensitive room or a Fireside only for a member; leaving a room removes its settings', async () => {
+    const a = await join();
+    expect(await prefs.setPref(a.accountId, 'bmj', 'notify', false)).toEqual({ ok: false, reason: 'bad_room' });
+    expect(await prefs.setPref(a.accountId, 'fs-lgbtq', 'notify', false)).toEqual({ ok: false, reason: 'bad_room' });
+    await posts.joinRoom(a.accountId, 'bmj');
+    expect((await prefs.setPref(a.accountId, 'bmj', 'notify', false)).ok).toBe(true);
+    await posts.leaveRoom(a.accountId, 'bmj');
+    expect((await op.query('SELECT 1 FROM operational.room_prefs WHERE account_id = $1', [a.accountId])).rowCount).toBe(0);
   });
 
   it('his profile for other men: rooms he is in and shows; a hidden one, the sensitive room and a Fireside never', async () => {

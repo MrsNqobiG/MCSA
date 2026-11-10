@@ -24,6 +24,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // letters (any script), digits, spaces and a little punctuation: words, never markup
 const NAME = /^[\p{L}\p{N}][\p{L}\p{N} '’&,.+-]{1,38}[\p{L}\p{N}.)+]$|^[\p{L}\p{N}][\p{L}\p{N} '’&,.+-]{1,38}$/u;
 const MAX_OPEN = 3;
+/** pins per room (safety review of L616: unbounded before) */
+export const MAX_PINS = 20;
 
 export async function requestFireside(accountId: string, r: { name: string; purpose: string; language: string }):
   Promise<{ ok: true; id: string } | { ok: false; reason: 'bad_name' | 'bad_request' | 'too_many_open' }> {
@@ -110,7 +112,7 @@ async function canPin(staff: Staff, roomId: string): Promise<boolean> {
   if (staff.role !== 'expert') return false;
   // security review of L613: a verified expert pins only in an OPEN room (never a sensitive room or a private Fireside)
   const r = (await getPool('operational').query(
-    `SELECT 1 FROM operational.accounts a, operational.rooms rm WHERE a.id = $1 AND a.role = 'expert' AND a.expert_status = 'verified' AND rm.id = $2 AND rm.tier = 'open'`,
+    `SELECT 1 FROM operational.accounts a, operational.rooms rm WHERE a.id = $1 AND a.role = 'expert' AND a.expert_status = 'verified' AND rm.id = $2 AND rm.tier = 'open' AND NOT rm.sensitive`,
     [staff.accountId, roomId])).rowCount;
   return (r ?? 0) > 0;
 }
@@ -127,9 +129,10 @@ export async function setRules(staff: Staff, roomId: string, rules: string[]): P
 }
 
 export async function pin(staff: Staff, roomId: string, p: { postId?: string; title?: string; url?: string }):
-  Promise<{ ok: true; id: string } | { ok: false; reason: 'forbidden' | 'bad_pin' | 'not_found' }> {
+  Promise<{ ok: true; id: string } | { ok: false; reason: 'forbidden' | 'bad_pin' | 'not_found' | 'too_many_pins' }> {
   if (!(await canPin(staff, roomId))) return { ok: false, reason: 'forbidden' };
   const op = getPool('operational');
+  if ((await op.query(`SELECT count(*)::int n FROM operational.room_pins WHERE room_id = $1`, [roomId])).rows[0].n >= MAX_PINS) return { ok: false, reason: 'too_many_pins' };
   if (p.postId) {
     if (!UUID.test(p.postId)) return { ok: false, reason: 'not_found' };
     // security review of L613: a Trusted post (L609) is never pinned: a pin shows its words to everyone who reads the room

@@ -1,4 +1,5 @@
 import { getPool } from './db';
+import notifCfg from '../../../config/notifications.v0.json';
 import { roomConfig, knownRoom } from './posts';
 
 /**
@@ -12,8 +13,11 @@ export type PrefKey = keyof Prefs;
 export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({ notify: true, moodRing: false, showOnProfile: true });
 const COLUMN: Record<PrefKey, string> = { notify: 'notify', moodRing: 'mood_ring', showOnProfile: 'show_on_profile' };
 
-/** a private Fireside or a sensitive room is never named on a profile, whatever his switch says */
-export const neverOnProfile = (roomId: string) => roomConfig(roomId)?.sensitive === true;
+/**
+ * Never named on a profile, whatever his switch says: a private Fireside, a sensitive room, and the rooms whose names state
+ * special personal information (config/notifications.v0.json roomsNeverNamed: Mental Health, Faith). Safety review of L616.
+ */
+export const neverOnProfile = (roomId: string) => roomConfig(roomId)?.sensitive === true || (notifCfg.roomsNeverNamed as string[]).includes(roomId);
 
 const fromRow = (r: Record<string, unknown> | undefined): Prefs =>
   r ? { notify: r.notify === true, moodRing: r.mood_ring === true, showOnProfile: r.show_on_profile === true } : { ...DEFAULT_PREFS };
@@ -27,7 +31,15 @@ export async function getPrefs(accountId: string, roomId: string): Promise<Prefs
 export async function setPref(accountId: string, roomId: string, key: PrefKey, on: boolean):
   Promise<{ ok: true; prefs: Prefs } | { ok: false; reason: 'bad_room' | 'bad_switch' }> {
   if (!Object.hasOwn(COLUMN, key)) return { ok: false, reason: 'bad_switch' };
-  if (!(await knownRoom(roomId))) return { ok: false, reason: 'bad_room' };
+  const cfg = await knownRoom(roomId);
+  if (!cfg) return { ok: false, reason: 'bad_room' };
+  // safety review of L616: a sensitive room or a private Fireside has settings only for its members (never a row that says
+  // he looked at one), and a room that has no row yet is refused cleanly, never a database error
+  const op0 = getPool('operational');
+  const ok = await op0.query(
+    `SELECT 1 FROM operational.rooms r LEFT JOIN operational.room_members m ON m.room_id = r.id AND m.account_id = $2
+      WHERE r.id = $1 AND (NOT r.sensitive OR m.account_id IS NOT NULL)`, [roomId, accountId]);
+  if (!ok.rowCount) return { ok: false, reason: 'bad_room' };
   const col = COLUMN[key]; // from the fixed map above, never from input
   const d = DEFAULT_PREFS;
   const { rows } = await getPool('operational').query(
@@ -60,7 +72,7 @@ export async function profileRooms(viewerId: string, handle: string): Promise<{ 
     `SELECT m.room_id FROM operational.room_members m
        JOIN operational.rooms r ON r.id = m.room_id
        LEFT JOIN operational.room_prefs p ON p.account_id = m.account_id AND p.room_id = m.room_id
-      WHERE m.account_id = $1 AND NOT r.sensitive AND COALESCE(p.show_on_profile, true)
-      ORDER BY m.joined_at`, [acc.id]);
+      WHERE m.account_id = $1 AND NOT r.sensitive AND COALESCE(p.show_on_profile, true) AND NOT (m.room_id = ANY($2::text[]))
+      ORDER BY m.joined_at`, [acc.id, notifCfg.roomsNeverNamed]);
   return { ok: true, rooms: rows.map((r) => r.room_id as string).filter((id) => !neverOnProfile(id)) };
 }

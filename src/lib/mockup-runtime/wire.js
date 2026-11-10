@@ -71,6 +71,8 @@ import { searchResults, SEARCH_HIDDEN_ROOMS } from './search.js';
 export const NEEDS_HELP_BADGE = new Set(['role', 'consent', 'avatar', 'pro3', 'expert', 'health', 'mod']);
 
 const GBV_ROOM = gbv.room.id;
+/** L618 (safety review of L616): read an own property only; a handle may be "constructor" or "__proto__" */
+const own = (/** @type {any} */ o, /** @type {string} */ k) => (o && Object.hasOwn(o, k) ? o[k] : undefined);
 /** L606: the design's PEOPLE table, indexed by any key (real men are added as 'u:<handle>') */
 const PEOPLE_BY = /** @type {Record<string, { name: string, av: string, mood: string }>} */ (/** @type {unknown} */ (PEOPLE));
 
@@ -190,7 +192,7 @@ export function wire(logic, host) {
   logic.renderVals = () => {
     // L602: the design's member card reads PEOPLE[memberId]; a real man reached by search or a deep link may not be there yet
     const mid = logic.state.memberId;
-    if (typeof mid === 'string' && mid.startsWith('u:') && !PEOPLE_BY[mid]) PEOPLE_BY[mid] = { name: mid.slice(2), av: stockAvatar(mid.slice(2)), mood: STYLE.other.bg };
+    if (typeof mid === 'string' && mid.startsWith('u:') && !Object.hasOwn(PEOPLE_BY, mid)) PEOPLE_BY[mid] = { name: mid.slice(2), av: stockAvatar(mid.slice(2)), mood: STYLE.other.bg };
     const v = baseRender();
     const s = logic.state;
     v.screenId = s.screen;
@@ -361,7 +363,7 @@ export function wire(logic, host) {
     // A24 (L611): a REAL expert's calendar from the server: the next five real days, and the times he cannot take marked off
     // (already booked, or too soon to reach). A demo expert keeps the design's sample days; Confirm books nothing for him.
     const realEx = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
-    const cal = realEx ? (s.x_avail ?? {})[realEx] : null;
+    const cal = realEx ? own(s.x_avail, realEx) : null;
     if (host && realEx && s.screen === 'book' && host.signedIn()) askOnce('avail:' + realEx, () => host.loadAvailability(realEx));
     if (cal && Array.isArray(v.bookDays) && Array.isArray(v.bookTimes)) {
       const di = Math.min(s.bookDay ?? 0, cal.days.length - 1);
@@ -433,7 +435,7 @@ export function wire(logic, host) {
     if (host && s.screen === 'room' && host.signedIn()) {
       const rk = s.roomId ?? ROOMS[0].id;
       askOnce('about:' + rk, () => host.loadRoomAbout(rk));
-      const ab = (s.x_roomAbout ?? {})[rk];
+      const ab = own(s.x_roomAbout, rk);
       if (ab) {
         const W = { live: 'live now', ended: 'ended for this week', no_moderator: 'waits for its moderator' };
         const held = ab.heldBy ? 'Held by ' + ab.heldBy : 'House rules';
@@ -620,9 +622,9 @@ export function wire(logic, host) {
       if (realMember && v.member) {
         const his = (s.posts ?? []).filter((/** @type {any} */ p) => p.real && p.who === s.memberId && !SEARCH_HIDDEN_ROOMS(p.roomId ?? ''));
         v.member = {
-          ...v.member, name: realMember, av: PEOPLE_BY[s.memberId]?.av ?? stockAvatar(realMember), mood: STYLE.other.bg, meta: '', bio: '',
+          ...v.member, name: realMember, av: own(PEOPLE_BY, s.memberId)?.av ?? stockAvatar(realMember), mood: STYLE.other.bg, meta: '', bio: '',
           // L607: the rooms he chose to show, from the server (never a sensitive room or a Fireside); none until it answers
-          rooms: ((s.x_memberRooms ?? {})[realMember] ?? []).map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)?.name).filter(Boolean),
+          rooms: (own(s.x_memberRooms, realMember) ?? []).map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)?.name).filter(Boolean),
           posts: his.slice(0, 10).map((/** @type {any} */ p) => ({ room: p.room, time: p.time, text: p.text })),
           message: () => host.openDm(realMember, true)
         };
@@ -634,7 +636,7 @@ export function wire(logic, host) {
       if (s.screen === 'roomSettings' && Array.isArray(v.roomSettings)) {
         const roomId = s.roomId ?? ROOMS[0].id;
         const KEYS = /** @type {const} */ (['notify', 'moodRing', null, 'showOnProfile']);
-        const p = (s.x_roomPrefs ?? {})[roomId];
+        const p = own(s.x_roomPrefs, roomId);
         const hidden = SEARCH_HIDDEN_ROOMS(roomId);
         const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
         if (host.signedIn()) askOnce('prefs:' + roomId, () => host.loadRoomPrefs(roomId));

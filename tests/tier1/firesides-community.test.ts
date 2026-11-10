@@ -58,13 +58,14 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     expect(await posts.joinRoom(a.accountId, mine.roomId!)).toBe(true);
     expect((await posts.createPost({ accountId: a.accountId, roomId: mine.roomId!, body: 'Howzit' })).ok).toBe(true);
     expect((await fc.communityRooms()).some((x) => x.id === mine.roomId && x.name === name)).toBe(true);
+    expect((await fc.communityRooms()).some((x) => x.id.startsWith('fs-') || x.id === 'bmj')).toBe(false); // never a Fireside or the sensitive room
   });
 
   it('N7: declined with a reason he can read; a member can never decide; approval needs a real moderator to hold it', async () => {
     const a = await join(), b = await join(), mod = await moderator();
     const r = await fc.requestFireside(a.accountId, { name: 'After the Loss ' + randomBytes(2).toString('hex'), purpose: 'For men grieving.', language: 'isiZulu' });
     if (!r.ok) throw new Error('request failed');
-    expect(await fc.decideRequest({ accountId: b.accountId, role: 'member' }, r.id, { decision: 'declined', note: 'no' })).toEqual({ ok: false, reason: 'forbidden' });
+    for (const role of ['member', 'expert']) expect(await fc.decideRequest({ accountId: b.accountId, role }, r.id, { decision: 'declined', note: 'no' })).toEqual({ ok: false, reason: 'forbidden' });
     expect(await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: b.handle, note: 'x' })).toEqual({ ok: false, reason: 'not_a_moderator' });
     expect(await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'declined', note: '' })).toEqual({ ok: false, reason: 'note_required' });
     expect((await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'declined', note: 'A room like this already exists: Fatherhood.' })).ok).toBe(true);
@@ -102,6 +103,7 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     const p = await posts.createPost({ accountId: a.accountId, roomId: 'father', body: 'A good one to keep.' });
     if (!p.ok) throw new Error('post failed');
     await owner.query(`UPDATE operational.rooms SET held_by = $2 WHERE id = $1`, ['father', mod.accountId]);
+    try {
     expect(await fc.pin({ accountId: a.accountId, role: 'member' }, 'father', { postId: p.postId })).toEqual({ ok: false, reason: 'forbidden' });
     expect(await fc.pin({ accountId: mod.accountId, role: 'moderator' }, 'father', { postId: p.postId })).toMatchObject({ ok: true });
     expect(await fc.pin({ accountId: ex.accountId, role: 'expert' }, 'father', { title: 'Talking to your kids about money' })).toMatchObject({ ok: true });
@@ -111,13 +113,15 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     const one = pins.find((x) => x.title === 'Talking to your kids about money')!;
     expect(await fc.unpin({ accountId: a.accountId, role: 'member' }, one.id)).toEqual({ ok: false, reason: 'forbidden' });
     expect(await fc.unpin({ accountId: mod.accountId, role: 'moderator' }, one.id)).toEqual({ ok: true });
-    await owner.query(`UPDATE operational.rooms SET held_by = NULL WHERE id = 'father'`);
+    expect(await fc.pin({ accountId: mod.accountId, role: 'moderator' }, 'bmj', { title: 'x' })).toEqual({ ok: false, reason: 'forbidden' }); // he does not hold it
+    } finally { await owner.query(`UPDATE operational.rooms SET held_by = NULL WHERE id = 'father'`); }
   });
 
   it('security review of L613: a Trusted post is never pinned or shown as a pin; an expert pins only in an open room', async () => {
     const a = await join(), mod = await moderator(), ex = await join('expert');
     await owner.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [ex.accountId]);
     await owner.query(`UPDATE operational.rooms SET held_by = $2 WHERE id = $1`, ['money', mod.accountId]);
+    try {
     const t = await posts.createPost({ accountId: a.accountId, roomId: 'money', body: 'Only for men I have messaged.', visibility: 'trusted' });
     if (!t.ok) throw new Error('post failed');
     expect(await fc.pin({ accountId: mod.accountId, role: 'moderator' }, 'money', { postId: t.postId })).toEqual({ ok: false, reason: 'not_found' });
@@ -130,7 +134,7 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     expect(await fc.pin({ accountId: ex.accountId, role: 'expert' }, 'bmj', { title: 'A resource' })).toEqual({ ok: false, reason: 'forbidden' });
     expect(await fc.pin({ accountId: ex.accountId, role: 'expert' }, 'fs-lgbtq', { title: 'A resource' })).toEqual({ ok: false, reason: 'forbidden' });
     expect((await fc.pin({ accountId: ex.accountId, role: 'expert' }, 'money', { title: 'A resource' })).ok).toBe(true);
-    await owner.query(`UPDATE operational.rooms SET held_by = NULL WHERE id = 'money'`);
+    } finally { await owner.query(`UPDATE operational.rooms SET held_by = NULL WHERE id = 'money'`); }
   });
 
   it('N11: the weekly banner: upcoming, live within the hour, ended; it does not start without its moderator', async () => {
@@ -150,6 +154,28 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     expect((await fc.weeklyBanner(roomId, new Date(sunday1900.getTime() + 10 * 60000)))?.state).toBe('no_moderator');
   });
 
+  it('safety review of L616: a staff account that decided a request can still be deleted; his export carries his requests', async () => {
+    const rights = await import('../../src/lib/server/rights');
+    const a = await join(), mod = await moderator();
+    const r = await fc.requestFireside(a.accountId, { name: 'Gone Mod Room ' + randomBytes(2).toString('hex'), purpose: 'x', language: 'English' });
+    if (!r.ok) throw new Error('request failed');
+    await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'declined', note: 'Not this time.' });
+    const out = (await rights.exportData(a.accountId)) as unknown as { firesideRequests: unknown[] };
+    expect(out.firesideRequests).toEqual([expect.objectContaining({ status: 'declined', reason: 'Not this time.' })]);
+    await owner.query('DELETE FROM operational.accounts WHERE id = $1', [mod.accountId]); // must not throw
+    expect((await fc.myRequests(a.accountId))[0]).toMatchObject({ status: 'declined', reason: 'Not this time.' });
+  });
+
+  it('pins are capped per room', async () => {
+    const a = await join(), mod = await moderator();
+    const r = await fc.requestFireside(a.accountId, { name: 'Pin Cap ' + randomBytes(2).toString('hex'), purpose: 'x', language: 'English' });
+    if (!r.ok) throw new Error('request failed');
+    await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'ok' });
+    const roomId = (await fc.myRequests(a.accountId))[0].roomId!;
+    for (let i = 0; i < fc.MAX_PINS; i++) expect((await fc.pin({ accountId: mod.accountId, role: 'moderator' }, roomId, { title: 'Pin ' + i })).ok).toBe(true);
+    expect(await fc.pin({ accountId: mod.accountId, role: 'moderator' }, roomId, { title: 'One too many' })).toEqual({ ok: false, reason: 'too_many_pins' });
+  });
+
   it('join and leave are silent: nobody, the moderator included, is told', async () => {
     const a = await join(), mod = await moderator(), watcher = await join();
     const r = await fc.requestFireside(a.accountId, { name: 'Quiet Room ' + randomBytes(2).toString('hex'), purpose: 'x', language: 'English' });
@@ -160,7 +186,10 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     const before = await notifications(mod.accountId) + await notifications(watcher.accountId);
     await posts.joinRoom(a.accountId, roomId);
     await posts.leaveRoom(a.accountId, roomId);
-    await new Promise((res) => setTimeout(res, 150));
-    expect(await notifications(mod.accountId) + await notifications(watcher.accountId)).toBe(before);
+    // control (tests review): a reply to the watcher's post DOES notify him, so the silence about join/leave is real
+    const wp = await posts.createPost({ accountId: watcher.accountId, roomId, body: 'watcher post' });
+    if (!wp.ok) throw new Error('post failed');
+    await posts.createPost({ accountId: mod.accountId, roomId, body: 'a reply', parentId: wp.postId });
+    await expect.poll(async () => (await notifications(mod.accountId)) + (await notifications(watcher.accountId)), { timeout: 5000 }).toBe(before + 1);
   });
 });

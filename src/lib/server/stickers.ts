@@ -1,5 +1,6 @@
 import { getPool } from './db';
 import { roomConfig } from './posts';
+import { trustedSees } from './post-access';
 
 /**
  * L608 (W7, A6): stickers saved on posts. Placeholder art, real mechanics (M4). Members and moderators only — experts never
@@ -25,7 +26,7 @@ export async function sendSticker(who: { accountId: string; role: string }, post
        JOIN operational.rooms r ON r.id = p.room_id
        LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $1
       WHERE p.id = $2 AND NOT p.hidden AND p.deleted_at IS NULL AND a.deletion_requested_at IS NULL
-        AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1)`, [who.accountId, postId]);
+        AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1) AND ${trustedSees('$1')}`, [who.accountId, postId]); // L618
   if (!rows.length) return { ok: false, reason: 'not_found' };
   const allowed = roomConfig(rows[0].room_id)?.stickers;
   if (allowed && !allowed.includes(category)) return { ok: false, reason: 'not_allowed_here' };

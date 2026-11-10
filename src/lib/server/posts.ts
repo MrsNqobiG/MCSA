@@ -9,6 +9,7 @@ import { FIRESIDES, isFireside, firesideRoomsOnce } from './firesides';
 // @ts-expect-error generated JS module without types
 import { ROOMS } from '../mockup/logic.js';
 import { notifyAllowed } from './room-prefs';
+import { trustedSees } from './post-access';
 
 /**
  * Posts + the human-review queue (NODE A6; GBV addendum G1–G2).
@@ -96,6 +97,7 @@ export async function joinRoom(accountId: string, roomId: string): Promise<boole
 export async function leaveRoom(accountId: string, roomId: string): Promise<boolean> {
   if (!(await knownRoom(roomId)) || isFireside(roomId)) return false; // L415: leaving a Fireside records the withdrawal (firesides.ts)
   await getPool('operational').query(`DELETE FROM operational.room_members WHERE room_id = $1 AND account_id = $2`, [roomId, accountId]);
+  await getPool('operational').query(`DELETE FROM operational.room_prefs WHERE room_id = $1 AND account_id = $2`, [roomId, accountId]); // L618
   await auditEvent(accountId, 'room.left', {}); // no room id — membership can imply health status
   return true;
 }
@@ -125,7 +127,7 @@ export async function createPost(input: { accountId: string; roomId: string; bod
       `SELECT 1 FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id
          LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $3
         WHERE p.id = $1 AND p.room_id = $2 AND p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL
-          AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $3)`,
+          AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $3) AND ${trustedSees('$3')}`, // L618
       [input.parentId, input.roomId, input.accountId]);
     if (!par.rowCount) return { ok: false, reason: 'bad_room' };
   }

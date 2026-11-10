@@ -40,5 +40,8 @@ test('a room\'s rules and this week\'s Fireside come from the server; house rule
   expect(about.status).toBe(200);
   expect(about.json.rules.length).toBeGreaterThan(0);
   expect((await call(m.page, '/api/rooms/fs-lgbtq/about')).status).toBe(404); // a private Fireside: members only
+  expect((await call(m.page, '/api/rooms/bmj/about')).status).toBe(404); // the sensitive room: members only
+  expect((await call(m.page, '/api/rooms/join', { roomId: 'bmj' })).status).toBe(200);
+  expect((await call(m.page, '/api/rooms/bmj/about')).status).toBe(200); // a member reads it
   await m.ctx.close();
 });

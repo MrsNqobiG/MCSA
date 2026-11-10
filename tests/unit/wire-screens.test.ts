@@ -362,3 +362,20 @@ describe('A18 as the design draws it before his switches load (switch-role.spec.
     expect(v().roomSettings.map((r: { knobLeft: string }) => r.knobLeft === '23px')).toEqual([false, false, true, false]);
   });
 });
+
+
+describe('safety review of L616: handles that are object keys never crash a render', () => {
+  for (const h of ['constructor', '__proto__', 'toString', 'valueOf', 'hasOwnProperty']) {
+    it(`a member called ${h}`, () => {
+      const { logic, v } = harness({ start: 'member' });
+      logic.setState({ memberId: 'u:' + h });
+      expect(() => v()).not.toThrow();
+      expect(v().member.rooms).toEqual([]);
+    });
+    it(`an expert called ${h} on A24`, () => {
+      const { logic, v } = harness({ start: 'book' });
+      logic.setState({ expertId: 'real:' + h });
+      expect(() => v()).not.toThrow();
+    });
+  }
+});

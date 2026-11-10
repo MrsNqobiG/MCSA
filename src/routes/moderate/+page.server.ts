@@ -58,7 +58,7 @@ export const actions: Actions = {
     const me = requireStaff(locals, MODS, 'moderator role');
     const f = await request.formData();
     const res = await pin({ accountId: me.accountId, role: me.role }, String(f.get('roomId') ?? ''), { title: String(f.get('title') ?? ''), url: String(f.get('url') ?? '') });
-    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'forbidden' ? 'Only the moderator who holds this room can pin here.' : 'A pin needs a title; a link must start with https:// or http://.' });
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'forbidden' ? 'Only the moderator who holds this room can pin here.' : res.reason === 'too_many_pins' ? 'This room has 20 pins. Unpin one first.' : 'A pin needs a title; a link must start with https:// or http://.' });
     return { pinned: true };
   },
   unpin: async ({ locals, request }) => {

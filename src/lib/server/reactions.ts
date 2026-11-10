@@ -1,5 +1,6 @@
 import { getPool } from './db';
 import { notifyReaction } from './notifications';
+import { trustedSees } from './post-access';
 
 /**
  * Recognition (NODE A9): "compute by fixed rule and count only — additive respect; no
@@ -24,7 +25,7 @@ export async function setReaction(
        JOIN operational.rooms r ON r.id = p.room_id
        LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $1
       WHERE p.id = $2 AND NOT p.hidden AND p.deleted_at IS NULL AND a.deletion_requested_at IS NULL
-        AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1)`,
+        AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1) AND ${trustedSees('$1')}`, // L618
     [accountId, postId]
   );
   if (!visible.rowCount) return { ok: false, reason: 'not_found' };

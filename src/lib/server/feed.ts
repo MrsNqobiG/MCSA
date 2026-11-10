@@ -1,5 +1,6 @@
 import { getPool } from './db';
 import { knownRoom } from './posts';
+import { trustedSees } from './post-access';
 
 /**
  * The feed (NODE A5): ordered deterministically — joined rooms first, then newest first.
@@ -39,12 +40,7 @@ const REACTIONS = `
  * L609 (A5): who may see a post by its visibility. His own always. 'trusted': a man he has messaged (he sent a message in
  * their thread) and neither has blocked the other. 'room' and 'public' are decided per place: the home feed (VISIBLE_ON_HOME) and the room itself.
  */
-const SEES = `(p.account_id = $1 OR p.visibility <> 'trusted' OR (
-      -- "majita YOU'VE messaged": the author himself sent a message in a thread with the viewer (security review of L609:
-      -- a thread the viewer opened, or one the author never wrote in, does not make him trusted)
-      EXISTS (SELECT 1 FROM operational.dm_threads t JOIN operational.dm_messages dm ON dm.thread_id = t.id AND dm.sender_id = p.account_id
-               WHERE (t.a_id = p.account_id AND t.b_id = $1) OR (t.b_id = p.account_id AND t.a_id = $1))
-  AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = p.account_id AND b.blocked_id = $1) OR (b.blocker_id = $1 AND b.blocked_id = p.account_id))))`;
+const SEES = trustedSees('$1'); // L618: the one rule, shared (post-access.ts)
 /** on Home a 'room' post reaches the room's members only ("Only the room you pick"); in the room itself, anyone who opens it */
 const VISIBLE_ON_HOME = `(p.visibility <> 'room' OR m.account_id IS NOT NULL OR p.account_id = $1)`;
 

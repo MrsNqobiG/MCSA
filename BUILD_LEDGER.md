@@ -4335,3 +4335,14 @@ SESSION: 2026-11-10/11 session B
 REVIEW-FOUND: 14, fixed: L421 had silently moved the help and crisis screens onto the website's light palette (they reuse the light values): the operator's prompt says they keep their own palette in both modes; now a dedicated `plain` palette (their values before v2) that the switch never reaches, checked for help AND crisis; the StatusTag and the showcase tag used the website's light ember-text, 4.35:1 on ink-3 (now the AA accent); the StatusTag could wrap into screen titles at 320px and ignored text size (now the short tag "On the fire", its sentence kept for screen readers and as the tooltip, text that scales); the seed tool checked only the database name (now the address must be this laptop and the database on localhost); tests: the e2e's iframe could never work (the app refuses framing; now it checks the attribute during loading), radio clicks before hydration (now retried until the theme lands), the plain-palette check covered only `help` and only text/surface, JS-off proved only "no attribute" (now the dark colour too), the plain regions could be empty and pass. NOT CHANGED, with reason: "the boot script loads on /help": it does not (`/help` is the static card, not `app.html`); the blocking boot script on a first visit: a few hundred bytes from this origin, precached after the first visit; long primary labels in 12px uppercase ("Sharp. Let's set you up", "Preview the expert view", translated `{v.t.enter}`): the website's button style, listed for the operator.
 **CHECKS RUN:** unit 510/510; audits token-diff, no-raw-html, no-flash, no-typed-numbers, secret-scan, log-scan, ratchet PASS; type-ratchet PASS (src 220, any 18).
 GUARD: `tests/unit/website-palette.test.ts` (plain palette, both screens), `tests/e2e/theme-switch.spec.ts`
+
+## L427 · The thorough final regression on `build/showcase`: GREEN — 11 Nov 2026 (session B)
+
+MODE: C (record)
+AGENTS: 0
+SESSION: 2026-11-10/11 session B
+**OPERATOR:** "continue building everything and do a thorough regression loop at the end".
+**RUN:** `export DB=mcsa_sb_final_test; sh scripts/dev/regress.sh sbfinal5`, alone under the heavy lock, on `24faf12` (session B L400–L426 + session A L300–L310 + the security session L350–L361, merged). Counts read from `scripts/dev/sbfinal5-*.log`: audits **25 of 25 PASS**; Tier-1 + unit **836 passed, 1 to-do** (95 files); Chromium **347/347**, none flaky, none silently skipped (e2e-skips PASS). **REGRESSION GREEN.**
+**LIMITS:** Chromium only (Firefox and WebKit not in this run); nothing on a real phone; not with TalkBack; no load test. The two interaction-latency tests passed in this run (they failed under low memory in L419).
+RED: n/a (record).
+GUARD: n/a (record)

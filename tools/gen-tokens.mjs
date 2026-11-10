@@ -22,10 +22,12 @@ fs.mkdirSync(outDir, { recursive: true });
 function themeCss() {
   const theme = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8'));
   const vars = (k) => theme.map.map((m) => `  --t-${m.name}: ${m[k]};`).join('\n');
+  // v2 (10 Nov): every website token too, both modes, for the website's components (buttons, cards, tags)
+  const web = (k) => Object.entries(theme.website ?? {}).map(([n, v]) => `  --w-${n}: ${v[k]};`).join('\n');
   const old = `  --ink: var(--t-text);\n  --white: var(--t-surface);\n  --paper: var(--t-page);\n  --muted: var(--t-muted);\n  --line: var(--t-line);\n  --accent: var(--t-accent);\n  --tint: var(--t-tint);\n  --wash: var(--t-wash);\n  background: var(--t-page);\n  color: var(--t-text);`;
   const plainFont = `  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`;
   const f = fontsCss();
-  return `${f.faces}.phone {\n${vars('dark')}\n${old}\n${f.body}\n}\n[data-theme="light"] .phone {\n${vars('light')}\n}\n${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${vars('light')}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${vars('light')}\n${plainFont}\n}\n`;
+  return `${f.faces}.phone {\n${vars('dark')}\n${web('dark')}\n${old}\n${f.body}\n}\n[data-theme="light"] .phone {\n${vars('light')}\n${web('light')}\n  color-scheme: light;\n}\n${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${vars('light')}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${vars('light')}\n${plainFont}\n}\n`;
 }
 
 /**

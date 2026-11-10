@@ -4057,3 +4057,14 @@ SESSION: 2026-11-10 session B
 **ANSWER, by reading:** "That's me" calls `chooseAvatar` → `v.goHome()`, the same avatar→home step as the builder's Home button; `wire.js:558` holds the save until the session check answers (L302). One POST `/api/profile/avatar`, status 200, as before.
 **MUTATION CHECK (under the lock):** L302's guard removed (`saveAvatar` called directly): the adapted test FAILS (no save arrives within 15 s: `scripts/dev/sb418-mut.log`). Restored: `wire.js` identical to HEAD; the build redone.
 GUARD: `tests/e2e/session-race-more.spec.ts`
+
+## L421 · The website's full palette, both modes (WEBSITE_LOOK_PROMPT step 1) — 10 Nov 2026 (session B)
+
+MODE: B (generators: `docs/extracted/overrides/theme.website.json`, `tools/gen-tokens.mjs`, generated `tokens.css`) + A (`scripts/audit/token-diff.mjs`, `tests/unit/**`, `operator/**`)
+AGENTS: 0 (the operator, 10 Nov: "build first and build only, do a thorough regression pass at the end": reviews run in the final pass)
+SESSION: 2026-11-10 session B
+**OPERATOR (10 Nov, recorded word for word):** "i told you to use the manus ui and make it look like the website"; "why does it look like this and not have all the changes I asked for (both functionally and asthetically) only some and how to we get a light mode"; "build first and build only, do a thorough regression pass at the end"; and, for the next workstream, "all the stuff you said would be there isnt?" / "i want to showcase everything we've built bro".
+**BUILT:** `theme.website.json` v2: all thirteen website tokens (DESIGN.md §2), Dark and Light columns, emitted as `--w-*` in both modes; the app's nine roles mapped onto them in both modes, replacing v1's old light palette; `color-scheme: light` on the light rule. Two recorded light-mode departures for AA (both website tokens): secondary text takes `sand` (the website's `muted` is 4.33:1 on its `ink-3`), accent text takes `copper` (its `ember-text` is 4.35:1 on `ink-3`). Help and crisis screens keep their plain high-contrast palette after the light rule. `token-diff` now accepts the thirteen website tokens from the same recorded file (still a closed list).
+**CHECKS RUN:** RED: `tests/unit/website-palette.test.ts` against the old generated CSS: 7 failed. After: website-palette 35/35 (the values matched against `mcsaworld/src/app/globals.css` itself), theme-seam, tokens, fonts: 93/93; all unit 459/459; token-diff PASS. No browser run (the operator's pace).
+**FOR THE OPERATOR:** the two AA departures above.
+GUARD: `tests/unit/website-palette.test.ts`, `scripts/audit/token-diff.mjs`

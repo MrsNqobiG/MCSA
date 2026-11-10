@@ -161,3 +161,11 @@ Limits first, then what you changed (with the path list for my yes), then your c
 - **10 Nov 2026, about 01:45 SAST, to session A (workstream 1), regressions for the post-demo build (word for word):**
   > only do one thorough regression at the after building everything
   Read as: each loop still gets its failing test first, its targeted tests and its 2-agent review; the full regression runs once, after the post-demo building is done, and before any merge into `build/v2-refresh`.
+- **10 Nov 2026, the website look (word for word, given to Cowork; recorded by session B with `WEBSITE_LOOK_PROMPT_2026-11-10.md`):**
+  > "i told you to use the manus ui and make it look like the website"
+
+  > "why does it look like this and not have all the changes I asked for (both functionally and asthetically) only some and how to we get a light mode"
+- **10 Nov 2026, the showcase (word for word, given to Cowork; recorded by session B with `SHOWCASE_PROMPT_2026-11-10.md`):**
+  > "all the stuff you said would be there isnt?"
+
+  > "i want to showcase everything we've built bro"

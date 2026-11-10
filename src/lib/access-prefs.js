@@ -18,6 +18,7 @@ const CHOICES = {
 };
 const FLAGS = ['calm', 'focus', 'steady', 'captions', 'sasl', 'vibrate'];
 
+/** @type {Readonly<AccessPrefs>} */
 export const DEFAULTS = Object.freeze({
   textScale: 1,
   spacing: 'normal',
@@ -42,7 +43,7 @@ export const PRESETS = Object.freeze({
   'calm-and-steady': { label: 'Calm and steady', set: { calm: true, steady: true, vibrate: false } }
 });
 
-/** @typedef {typeof DEFAULTS} AccessPrefs */
+/** @typedef {{ textScale: number, spacing: 'normal' | 'wide', lines: 'full' | 'short', font: 'app' | 'phone', contrast: 'normal' | 'high', calm: boolean, focus: boolean, steady: boolean, captions: boolean, sasl: boolean, vibrate: boolean, voice: string, rate: number }} AccessPrefs */
 /** @typedef {{ getItem(k: string): string | null, setItem(k: string, v: string): void, removeItem(k: string): void }} DeviceStore */
 /** @typedef {Record<string, unknown>} Bag */
 /** @typedef {{ lang: string, localService?: boolean, name?: string, voiceURI?: string }} Voice */
@@ -167,10 +168,12 @@ export function spokenNumber(number) {
   return String(number).replace(/\D/g, '').split('').join(' ');
 }
 
-/** One sentence per line on the help card, in the card's order: name, what it is for, the number. */
-/** @param {ReadonlyArray<{ name: string, what?: string, number: string }>} lines */
+/** One sentence per line on the help card, in the card's order, in the card's own words: name, what it is for, the
+ *  number read digit by digit — nothing added. A line the card marks as not yet checked by phone (pending) is not read
+ *  aloud: the voice never sounds surer than the card (L403 review). The spoken form is on the clinician's list. */
+/** @param {ReadonlyArray<{ name: string, what?: string, number: string, pending?: boolean }>} lines */
 export function helpLinesScript(lines) {
-  return lines.map((l) => `${l.name}. ${l.what ? `${l.what} ` : ''}Number: ${spokenNumber(l.number)}.`);
+  return lines.filter((l) => !l.pending).map((l) => `${l.name}. ${l.what ? `${l.what} ` : ''}${spokenNumber(l.number)}.`);
 }
 
 /** @param {string} text @param {unknown} prefs @param {{ synth?: Synth, lang?: string, userContent?: boolean, Utterance?: new (text: string) => object }} [opts] @returns {{ ok: boolean, reason?: string }} */
@@ -189,6 +192,25 @@ export function speak(text, prefs, { synth = globalThis.speechSynthesis, lang = 
 }
 
 /** @param {Synth | undefined} [synth] */
+/** Several sentences, one utterance each (Android Chrome can cut one long utterance short). */
+/** @param {string[]} texts @param {unknown} prefs @param {{ synth?: Synth, lang?: string, userContent?: boolean, Utterance?: new (text: string) => object }} [opts] @returns {{ ok: boolean, reason?: string }} */
+export function speakLines(texts, prefs, opts = {}) {
+  const first = speak(texts[0] ?? '', prefs, opts); // cancels anything already speaking
+  if (!first.ok) return first;
+  const synth = opts.synth ?? globalThis.speechSynthesis;
+  const Utterance = opts.Utterance ?? globalThis.SpeechSynthesisUtterance;
+  const p = sanitize(prefs);
+  const voices = pickVoices(synth?.getVoices?.() ?? [], opts.lang ?? 'en', { userContent: opts.userContent ?? true });
+  for (const t of texts.slice(1)) {
+    const u = /** @type {{ voice: Voice, lang: string, rate: number }} */ (new Utterance(String(t)));
+    u.voice = voices.find((v) => v.voiceURI === p.voice) ?? voices[0];
+    u.lang = u.voice.lang;
+    u.rate = p.rate;
+    synth?.speak(u);
+  }
+  return first;
+}
+
 export function stopSpeaking(synth = globalThis.speechSynthesis) {
   try { synth?.cancel(); } catch { /* nothing to stop */ }
 }

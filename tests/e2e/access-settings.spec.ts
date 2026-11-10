@@ -19,7 +19,7 @@ test('with nothing chosen, the page is unchanged', async ({ page }) => {
   await page.goto('/directory');
   await page.waitForLoadState('networkidle');
   expect(await accessAttrs(page)).toEqual([]);
-  await expect(page.locator('body')).toHaveCSS('font-size', '16px');
+  expect(await page.evaluate(() => getComputedStyle(document.body).zoom)).toBe('1');
 });
 
 test('chosen settings apply after a reload, on a native page and in the app', async ({ page }) => {
@@ -33,25 +33,37 @@ test('chosen settings apply after a reload, on a native page and in the app', as
   await expect(html).toHaveAttribute('data-access-text', '2');
   await expect(html).toHaveAttribute('data-access-contrast', 'high');
   await expect(html).toHaveAttribute('data-access-calm', '');
-  await expect(page.locator('body')).toHaveCSS('font-size', '32px');
+  // a native page is zoomed like the browser's own zoom: rendered text twice as tall, and nothing scrolls sideways
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).zoom)).toBe('2');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--muted').trim())).toBe(ink);
   await page.goto('/?screen=home');
   await expect(html).toHaveAttribute('data-access-text', '2');
 });
 
-test('calm screen stops every animation and transition the screen has', async ({ page }) => {
-  const moving = () => page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => {
-    const cs = getComputedStyle(e);
-    return cs.animationName !== 'none' || cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0);
-  }).length);
+test('calm screen stops every animation and transition, including one added later', async ({ page }) => {
+  // the screens have little that moves today, so the control is a moving element added to the page
+  const probe = async () => page.evaluate(() => {
+    const el = document.createElement('div');
+    el.id = 'probe';
+    el.style.cssText = 'animation: probe-spin 1s infinite; transition: opacity 1s';
+    document.body.append(el);
+    const cs = getComputedStyle(el);
+    const moving = cs.animationName !== 'none' || parseFloat(cs.transitionDuration) > 0;
+    el.remove();
+    return moving;
+  });
   await page.goto('/?screen=home');
-  await page.waitForLoadState('networkidle');
-  const control = await moving();
-  expect(control, 'control: the home screen has something that moves').toBeGreaterThan(0);
+  expect(await probe(), 'control: without calm, a moving element moves').toBe(true);
   await store(page, { calm: true });
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-access-calm', '');
-  expect(await moving()).toBe(0);
+  expect(await probe()).toBe(false);
+  const moving = await page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => {
+    const cs = getComputedStyle(e);
+    return cs.animationName !== 'none' || cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0);
+  }).length);
+  expect(moving).toBe(0);
 });
 
 test('a broken or hostile stored value gives the defaults, never an error', async ({ page }) => {
@@ -62,7 +74,7 @@ test('a broken or hostile stored value gives the defaults, never an error', asyn
     await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, raw]);
     await page.reload();
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('body')).toHaveCSS('font-size', '16px');
+    expect(await page.evaluate(() => getComputedStyle(document.body).zoom)).toBe('1');
     expect(await accessAttrs(page)).toEqual([]);
   }
   expect(errors).toEqual([]);
@@ -94,6 +106,7 @@ test('at 200% with every setting on, the help route and the numbers are never cu
     await expect(page.locator('html')).toHaveAttribute('data-access-text', '2');
     const r = await page.evaluate(() => {
       const bad: string[] = [];
+      if (/screen=(help|crisis)/.test(location.search) && !document.querySelector('a[href^="tel:"]')) bad.push('no call link on this screen');
       if (document.documentElement.scrollWidth > innerWidth + 1) bad.push(`page scrolls sideways (${document.documentElement.scrollWidth})`);
       for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href^="tel:"], a[href*="wa.me"]')) {
         const b = a.getBoundingClientRect();
@@ -150,6 +163,75 @@ test.describe('offline', () => {
     if (!fresh) { expect(browserName, 'only WebKit may fail an offline navigation in the test tool').toBe('webkit'); return; }
     await expect(page!.locator('[data-screen-label^="A4 "]').first()).toBeVisible();
     await expect(page!.locator('html')).toHaveAttribute('data-access-text', '2');
-    await expect(page!.locator('body')).toHaveCSS('font-size', '32px');
+    // the app scales itself (not zoomed): a scaled font size from the seam reaches the screen
+    expect(await page!.evaluate(() => getComputedStyle(document.body).zoom)).toBe('1');
+    expect(await page!.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-screen-label] *')].some((e) => parseFloat(getComputedStyle(e).fontSize) >= 26))).toBe(true);
+  });
+});
+
+test.describe('the settings screen (/access)', () => {
+  test('the help link is the first thing a keyboard reaches', async ({ page }) => {
+    await page.goto('/access');
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => (document.activeElement as HTMLAnchorElement | null)?.getAttribute('href'))).toBe('/help');
+  });
+
+  test('a choice applies at once, is announced, says it stays on the phone, and survives a reload', async ({ page }) => {
+    await page.goto('/access');
+    await page.getByRole('radio', { name: 'Biggest (double)' }).check();
+    await expect(page.locator('html')).toHaveAttribute('data-access-text', '2');
+    await expect(page.getByRole('status')).toContainText('Saved on this phone');
+    const sw = page.getByRole('switch', { name: /High contrast/ });
+    await sw.check();
+    await expect(sw).toBeChecked();
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-access-contrast', 'high');
+    await expect(page.getByRole('switch', { name: /High contrast/ })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Biggest (double)' })).toBeChecked();
+    // native page: zoomed, and nothing scrolls sideways at 320 px
+    await page.setViewportSize({ width: 320, height: 640 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    await page.getByRole('button', { name: 'Put everything back' }).click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-access-text', /.*/);
+  });
+
+  test('a change in one tab reaches the other', async ({ context }) => {
+    const a = await context.newPage();
+    const b = await context.newPage();
+    await a.goto('/access');
+    await b.goto('/directory');
+    await a.getByRole('switch', { name: /Calm screen/ }).check();
+    await expect(b.locator('html')).toHaveAttribute('data-access-calm', '');
+  });
+
+  test('read the help numbers aloud: the card\'s own lines, from the phone\'s voice', async ({ page }) => {
+    await page.addInitScript(() => {
+      const spoken: string[] = [];
+      (window as unknown as { __spoken: string[] }).__spoken = spoken;
+      class U { voice: unknown = null; lang = ''; rate = 1; constructor(public text: string) {} }
+      Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: U });
+      Object.defineProperty(window, 'speechSynthesis', { value: {
+        getVoices: () => [{ name: 'Test', voiceURI: 'test', lang: 'en-ZA', localService: true }],
+        speak: (u: U) => spoken.push(u.text), cancel: () => {}, addEventListener() {}, removeEventListener() {}
+      } });
+    });
+    await page.goto('/access');
+    await page.getByRole('button', { name: 'Read the help numbers aloud' }).click();
+    const spoken = await page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
+    const { crisisLines } = await import('../../src/lib/generated/crisis-lines');
+    const digits = (n: string) => n.replace(/[^0-9]/g, '').split('').join(' ');
+    const pending = (l: object) => (l as { pending?: boolean }).pending === true;
+    expect(spoken).toHaveLength(crisisLines.filter((l) => !pending(l)).length); // one utterance per checked line
+    for (const l of crisisLines) {
+      if (pending(l)) expect(spoken.join(' ')).not.toContain(digits(l.number)); // the voice never sounds surer than the card
+      else expect(spoken.join(' ')).toContain(digits(l.number));
+    }
+    await expect(page.getByRole('button', { name: 'Stop reading' })).toBeVisible();
+  });
+
+  test('with no voice for the language, it says so plainly', async ({ page }) => {
+    await page.addInitScript(() => { Object.defineProperty(window, 'speechSynthesis', { value: undefined }); });
+    await page.goto('/access');
+    await expect(page.getByText(/has no voice for this language yet/)).toBeVisible();
   });
 });

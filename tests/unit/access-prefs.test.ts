@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   ACCESS_STORE, DEFAULTS, PRESETS, TEXT_SIZES, sanitize, load, save, clear, applyPreset, toAttributes,
-  applyToDocument, canVibrate, signal, pickVoices, helpLinesScript, speak, spokenNumber
+  applyToDocument, canVibrate, signal, pickVoices, helpLinesScript, speak, speakLines, spokenNumber
 } from '../../src/lib/access-prefs.js';
 import { crisisLines } from '../../src/lib/generated/crisis-lines';
 
@@ -148,13 +148,26 @@ describe('read-aloud: the phone\'s own voice', () => {
     expect(spoken.replace(/ /g, '')).toBe(n.replace(/\D/g, ''));
     expect(spoken).toMatch(/^(\d )+\d$/);
   });
-  it('the help script reads every line on the card, in the card\'s order, name first then number', () => {
+  it('the help script reads every checked line on the card, in the card\'s order, in the card\'s own words', () => {
+    const checked = crisisLines.filter((l) => !(l as { pending?: boolean }).pending);
     const script = helpLinesScript(crisisLines);
-    expect(script).toHaveLength(crisisLines.length);
-    crisisLines.forEach((l, i) => {
-      expect(script[i].startsWith(l.name)).toBe(true);
-      expect(script[i]).toContain(spokenNumber(l.number));
+    expect(script).toHaveLength(checked.length);
+    checked.forEach((l, i) => {
+      expect(script[i]).toBe(`${l.name}. ${l.what ? `${l.what} ` : ''}${spokenNumber(l.number)}.`); // nothing added (L403 review)
     });
+  });
+  it('a line the card marks as not yet checked by phone is not read aloud (the voice never sounds surer than the card)', () => {
+    const pending = crisisLines.filter((l) => (l as { pending?: boolean }).pending);
+    expect(pending.length).toBeGreaterThan(0);
+    const script = helpLinesScript(crisisLines).join(' ');
+    for (const l of pending) expect(script).not.toContain(spokenNumber(l.number));
+  });
+  it('speakLines speaks one utterance per line, after cancelling what was speaking', () => {
+    const synth = { speak: vi.fn(), cancel: vi.fn(), getVoices: () => [v('en-ZA', true, 'a')] };
+    class U { voice: unknown; rate = 1; lang = ''; constructor(public text: string) {} }
+    expect(speakLines(['one', 'two', 'three'], DEFAULTS, { synth, lang: 'en', userContent: false, Utterance: U })).toEqual({ ok: true });
+    expect(synth.cancel).toHaveBeenCalledTimes(1);
+    expect(synth.speak.mock.calls.map((c) => ((c as unknown[])[0] as U).text)).toEqual(['one', 'two', 'three']);
   });
   it('with no voice for his language, speak says so plainly and says nothing aloud', () => {
     const synth = { speak: vi.fn(), cancel: vi.fn(), getVoices: () => [v('en-ZA', true)] };
@@ -218,4 +231,14 @@ describe('review L401: the cases the first draft missed', () => {
     expect(load(st)).toEqual(DEFAULTS);
   });
   it('the card has lines to read', () => expect(crisisLines.length).toBeGreaterThan(0));
+});
+
+describe('L403: native pages zoom for every allowed size', () => {
+  it('app.css has one zoom rule per size above 1, and no other', async () => {
+    const fs = await import('node:fs');
+    const css = fs.readFileSync('src/app.css', 'utf8');
+    const zooms = [...css.matchAll(/html\[data-access-text='([\d.]+)'\] body:not\(:has\(\.phone\)\) \{ zoom: ([\d.]+); \}/g)];
+    expect(zooms.map((m) => Number(m[1]))).toEqual(TEXT_SIZES.filter((t) => t !== 1));
+    for (const m of zooms) expect(m[1]).toBe(m[2]);
+  });
 });

@@ -39,7 +39,7 @@ Decide each value, in writing, with the date.
 ## 3. Behaviour that needs a clinical judgement
 
 1. A heavy check-in raises a ticket that is never Tier 1 on a tap alone. Is that right?
-2. With no signal when the app opens, "I'm not safe" shows the numbers but keeps no request (the offline session hint, approved by the operator 10 Nov, is being built to change this). What should he be told?
+2. With no signal when the app opens (L309, the offline session hint, operator 10 Nov): if he was signed in on this phone, "I'm not safe" shows the numbers first, then asks him the in-the-moment question (the phone cannot know his Crisis-features switch offline). A Yes keeps the request, encrypted, and sends it when signal returns. If the server then says he is signed out, he sees: "Not sent: you're signed out on this phone. Please use a number above now." (`ticketSignedOut`, new, unsigned). Is asking him again offline right, even when his switch was on? Are the words right?
 3. Unassessed tickets (no tier) sort after Tier 2 and 3 in the expert's queue and are not counted on its line (L301). Should they count, or sort higher?
 4. Whether checking the queue by hand (no phone is alerted until a paid provider is approved) is acceptable beyond a synthetic demo.
 

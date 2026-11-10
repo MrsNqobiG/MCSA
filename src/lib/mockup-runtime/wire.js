@@ -146,6 +146,7 @@ function bubbleStyles(logic) {
  *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
  *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void,
  *           whenSessionKnown: (fn: () => void) => void,
+ *           hintedOffline?: () => boolean,
  *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
  *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
  *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
@@ -489,7 +490,9 @@ export function wire(logic, host) {
       v.crisisNotSafe = () => {
         if (logic.state.screen !== 'help') v.goHelp(); // L305: from HELP itself, no second "help" in the history (Back works once)
         host.whenSessionKnown(() => {
-          if (!host.signedIn()) return;
+          // L309 (operator, 10 Nov): no signal at start-up, but the phone's hint says he was signed in here. His switch is
+          // unknown offline, so he is asked in the moment (L133) before anything is kept as his; the server decides on arrival.
+          if (!host.signedIn()) { if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' }); return; }
           const c = logic.state.consents;
           if (Array.isArray(c) && c[1]) host.raiseTicket('not_safe');
           else logic.setState({ x_askNow: 'asking' });
@@ -499,11 +502,14 @@ export function wire(logic, host) {
       // Home can ask for a person too. Shown only to a signed-in man (signed out it could tell nobody), and not while a
       // request is already in flight or the question is being asked. The tap is A7's own; the numbers are already up.
       // hidden only while a request is sending or kept on the phone; after "sent" or "not sent" he can ask again, as on A7
-      v.helpNotSafe = s.screen === 'help' && host.signedIn() && s.x_ticket !== 'sending' && s.x_ticket !== 'queued' && s.x_askNow !== 'asking';
+      // never stale: only on the help screen, only while he is signed in and the switch is off
+      // L309: known only by the hint (no signal at start-up), his switch is unknown, so the question stands
+      v.askNow = s.x_askNow === 'asking' && s.screen === 'help' && (host.signedIn() ? !(Array.isArray(s.consents) && s.consents[1]) : Boolean(host.hintedOffline?.()));
+      // L309 review: hidden while the question is SHOWN (not merely pending): if signal returns mid-question with his
+      // switch on, the question goes and the button comes back, so HELP is never left with neither
+      v.helpNotSafe = s.screen === 'help' && (host.signedIn() || Boolean(host.hintedOffline?.())) && s.x_ticket !== 'sending' && s.x_ticket !== 'queued' && !v.askNow;
       v.helpNotSafeTap = () => v.crisisNotSafe();
       const askCopy = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
-      // never stale: only on the help screen, only while he is signed in and the switch is off
-      v.askNow = s.x_askNow === 'asking' && s.screen === 'help' && host.signedIn() && !(Array.isArray(s.consents) && s.consents[1]);
       v.askNowQuestion = askCopy.askNowQuestion.value;
       v.askNowYesLabel = askCopy.askNowYes.value;
       v.askNowNoLabel = askCopy.askNowNo.value;
@@ -511,7 +517,7 @@ export function wire(logic, host) {
       v.askNowNo = () => { logic.setState({ x_askNow: '' }); };
       // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
       // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
-      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved' };
+      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut' };
       const key = TICKET_LINES[/** @type {keyof typeof TICKET_LINES} */ (s.x_ticket)];
       v.ticketLine = key ? copyOverrides.additions[key].value : '';
       v.downloadData = host.downloadData;

@@ -4284,3 +4284,16 @@ MODE: C (records only; no code changed since `dd41f22`).
 - Chromium: 271/271, none flaky, none skipped (`e2e-skips` PASS).
 - Logs: `scripts/dev/ws6r5-*.log`.
 GUARD: none possible — a record of a run, not a defect; the regression itself is the guard (`scripts/dev/regress.sh`).
+
+## L422 · One showcase build of everything: `build/showcase`, synthetic data, a demo-only `/showcase` hub, served on 4182 — 10 Nov 2026 (session B)
+
+MODE: B (`src/routes/showcase/**`, `config/showcase.v0.json`, `tools/seed-showcase.mjs`, docs) + A (`src/lib/server/showcase.ts`, a demo-only switch; `tests/unit/**`)
+AGENTS: 0 (the operator's pace, 10 Nov: build first, one thorough pass at the end)
+SESSION: 2026-11-10 session B
+**OPERATOR (10 Nov, recorded word for word):** "all the stuff you said would be there isnt?"; "i want to showcase everything we've built bro".
+**BUILT:** `build/showcase` from session B's tip with `build/post-demo-security` merged (`000cfac`; `build/v2-next` already in); three conflicts resolved keeping both sides (the audit list: `no-flash` and `security-boundary`; e2e targets; the ledger). `/showcase`: one card per feature in eleven groups, each with what it does, Try it, the demo account and a status (23 work · 8 partly · 4 on the fire), the help link first; on only when `SHOWCASE=on` AND `CLINICAL_RULES_MODE=demo`, otherwise a plain 404. `tools/seed-showcase.mjs`: through the app's own API on the running demo server: Admin_demo, three members, posts in four rooms incl. the LGBTQ+ Fireside, a reply, Respect, a rally request, a DM thread, a booking, a Tier-1 ticket; the four Firesides held by Mod_demo. Inventory updated (10 Nov section). `docs/submission/SHOWCASE.md` generated from the same config.
+**DEFECTS FOUND WHILE BUILDING, fixed:** SvelteKit refused the build (an extra export from `+page.server.ts`: the switch moved to `src/lib/server/showcase.ts`); the seed held the Firesides before they existed (now after first use, and it fails unless all four are held).
+**CHECKS RUN:** after the merge: unit 491/491; audits run singly: token-diff, no-raw-html, log-scan, secret-scan, no-flash, no-typed-numbers, prefs-local, staff-authz, security-boundary, monitor-boundary, ratchet: PASS. `tests/unit/showcase.test.ts` 5/5 (off without both switches; every WORKS card names a test file that exists; no passphrase or number on any card). Production build of `6f4b562`: PASS. Served: `/api/health` ok, `/showcase` 200, `/help` 200. Database read directly: roles admin 1, expert 2 (both on call), moderator 1, member 5; posts father 5, money 1, bmj 2, fs-lgbtq 2; 4 private Firesides held, 2 Fireside members; 1 rally request; 1 DM thread, 2 messages; 1 booking; 1 Tier-1 ticket (broadcast); 40 audit rows.
+**NOT RUN:** the browser specs on the merged `build/showcase` and its full regression: in the final pass, as the operator asked.
+**STATUS FILE:** `C:\Users\nqobi\Projects\mcsa-showcase-status.txt`.
+GUARD: `tests/unit/showcase.test.ts`

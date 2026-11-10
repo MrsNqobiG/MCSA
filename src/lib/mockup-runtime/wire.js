@@ -275,6 +275,21 @@ export function wire(logic, host) {
         const noRing = STYLE.other.bg;
         v.rallyComments = x.words.map((w) => ({ name: w.mine ? 'You' : w.handle, av: stockAvatar(w.handle), mood: noRing, text: w.body, badge: w.badge, pending: w.pending, opacity: w.pending ? 0.55 : 1 }));
         if (v.rallyPost) v.rallyPost = { ...v.rallyPost, solN: x.post.solidarityN - ((logic.state.reacted[s.rallyId] ?? {}).sol ? 1 : 0) };
+        // L603 (W4): Solidarity on a REAL rally is saved, like Solidarity on the feed. Only when the card IS this rally's post
+        // (the design falls back to another post when the rally's post is not loaded; that one is never touched)
+        if (v.rallyPost && v.rallyPost.id === s.rallyId && typeof v.rallyPost.solidarity === 'function') {
+          const baseSol = v.rallyPost.solidarity;
+          v.rallyPost = { ...v.rallyPost, solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; baseSol(); host.react(postId, 'solidarity', on); } };
+        } else if (v.rallyPost) {
+          // the rally's post is not in the phone's feed (a deep link, an older post): the card shows the SERVER's post, never
+          // the design's fallback post, and Solidarity is kept in the design's own `reacted` map under this rally's id
+          const mine = (logic.state.reacted[s.rallyId] ?? {}).sol;
+          v.rallyPost = {
+            ...v.rallyPost, id: s.rallyId, name: x.post.handle, av: stockAvatar(x.post.handle), mood: STYLE.other.bg, room: x.post.room,
+            time: shortAgo(x.post.createdAt), text: x.post.body, solN: x.post.solidarityN, solBg: mine ? 'var(--t-page)' : 'var(--t-surface)', // the design's own two Solidarity backgrounds (PAPER / surface)
+            solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; logic.setState({ reacted: { ...logic.state.reacted, [s.rallyId]: { ...(logic.state.reacted[s.rallyId] ?? {}), sol: on } } }); Promise.resolve(host.react(postId, 'solidarity', on)).then(() => host.openRally(postId)); } // the count comes back from the server
+          };
+        }
         v.sendComment = () => {
           const text = (s.comment ?? '').trim();
           if (!text) return;

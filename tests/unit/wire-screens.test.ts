@@ -84,3 +84,26 @@ describe('W3 A15 Member: Report sends his handle, never a display name', () => {
     expect(calls).toEqual([['openDm', 'Lindani_7', true]]);
   });
 });
+
+describe('W4 A12 Rally: Solidarity on a real rally is saved', () => {
+  const rally = { post: { id: 'p9', handle: 'Lindani_7', room: 'Fatherhood', roomId: 'father', body: 'Server words', createdAt: new Date().toISOString(), asked: 2, byAuthor: false, solidarityN: 3, solidarityBy: [] }, timing: {}, words: [] };
+  const feedPost = { id: 'r:p9', real: true, who: 'u:Lindani_7', room: 'Fatherhood', roomId: 'father', time: '2h', text: 'Feed words', respectN: 0, solN: 3, respectAvs: [], solAvs: [], rally: true };
+  it('the rally post from the feed: the design toggles, and the save goes to the server', () => {
+    const { logic, calls, v } = harness({ start: 'rally' });
+    logic.setState({ rallyId: 'r:p9', x_rallyFor: 'p9', x_rally: rally, posts: [feedPost, ...logic.state.posts] });
+    calls.length = 0;
+    v().rallyPost.solidarity();
+    expect(calls).toContainEqual(['react', 'p9', 'solidarity', true]);
+    expect(logic.state.reacted['r:p9'].sol).toBe(true);
+  });
+  it('a rally whose post is not in the feed shows the SERVER\'s post, never the design\'s fallback, and saves', () => {
+    const { logic, calls, v } = harness({ start: 'rally' });
+    logic.setState({ rallyId: 'r:p9', x_rallyFor: 'p9', x_rally: rally });
+    const rp = v().rallyPost;
+    expect(rp.text).toBe('Server words');
+    expect(rp.name).toBe('Lindani_7');
+    calls.length = 0;
+    rp.solidarity();
+    expect(calls).toContainEqual(['react', 'p9', 'solidarity', true]);
+  });
+});

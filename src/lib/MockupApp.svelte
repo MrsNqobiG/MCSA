@@ -235,7 +235,7 @@
     // M5.3: the majita rally — ask, read, write a word (words are ordinary replies: same path, same pre-sort)
     requestRally: (postId, on) => { if (!signedIn) { del = 'signin'; return; } api('/api/rally/' + encodeURIComponent(postId), { on }).catch(() => {}); },
     openRally: (postId) => {
-      logic.setState({ x_rallyFor: postId, x_rally: null });
+      logic.setState(logic.state.x_rallyFor === postId ? {} : { x_rallyFor: postId, x_rally: null }); // L603: a re-read of the same rally keeps the card
       api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (r?.ok) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); }).catch(() => {});
     },
     sendRallyWord: async (postId, roomId, body) => {
@@ -302,7 +302,7 @@
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
     raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, // L133: opts.askedNow — he said Yes in the moment
     openRoom: (roomId) => { loadRoom(roomId); },
-    react: (postId, kind, on) => { api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).catch(() => {}); },
+    react: (postId, kind, on) => api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).catch(() => {}), // L603: returns the save, so a rally can re-read its count after it
     setMembership: async (roomId, member) => {
       try {
         const res = await api(member ? '/api/rooms/join' : '/api/rooms/leave', { roomId });

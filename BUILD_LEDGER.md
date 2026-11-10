@@ -4086,3 +4086,13 @@ SESSION: 2026-11-10 session C
 **FIXES:** L33-era report wiring (PRE-POLICY): the demo display name as the report ref.
 **CHECKS RUN:** RED then green (`wire-screens.test.ts` "W3"). E2E: end regression.
 GUARD: `tests/unit/wire-screens.test.ts` ("W3")
+
+## L603 · W4 A12 Rally: Solidarity on a real rally is saved — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (review deferred to the end)
+SESSION: 2026-11-10 session C
+**BUILT:** Solidarity on a real rally goes through `/api/posts/:id/react`, as on the feed. Found while building: a real rally whose post is not in the phone's feed (a deep link, an older post) showed the design's FALLBACK post (another post's words) on the card; it now shows the server's post (handle, room, words, count), and its Solidarity saves and re-reads the count from the server. A re-read of the same rally keeps the card (no flash).
+**LIMIT:** for a rally outside his feed, whether HE already gave Solidarity is not known on the phone until he taps (the server's list carries 8 handles); the count is the server's.
+**CHECKS RUN:** tests written after the code; RED proven by reverting the code (2 of 10 fail), then 10/10. E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("W4")

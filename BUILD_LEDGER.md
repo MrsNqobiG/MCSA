@@ -4096,3 +4096,12 @@ SESSION: 2026-11-10 session C
 **LIMIT:** for a rally outside his feed, whether HE already gave Solidarity is not known on the phone until he taps (the server's list carries 8 handles); the count is the server's.
 **CHECKS RUN:** tests written after the code; RED proven by reverting the code (2 of 10 fail), then 10/10. E2E: end regression.
 GUARD: `tests/unit/wire-screens.test.ts` ("W4")
+
+## L604 · W5 S1 Settings: the language is kept on this phone — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`)
+AGENTS: 0 (review deferred to the end)
+SESSION: 2026-11-10 session C
+**BUILT:** a picked language is stored on this phone (`localStorage` `mcsa.lang`, try/catch, never sent) and read back on the next open; only one of the five known locales is accepted. Log-out already clears storage (`wipeDevice`), so English returns.
+**CHECKS RUN:** RED (1 of 11), then 21/21 with search. E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("W5")

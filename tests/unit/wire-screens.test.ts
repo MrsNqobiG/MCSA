@@ -107,3 +107,19 @@ describe('W4 A12 Rally: Solidarity on a real rally is saved', () => {
     expect(calls).toContainEqual(['react', 'p9', 'solidarity', true]);
   });
 });
+
+describe('W5 S1 Settings: the language is kept on this phone', () => {
+  it('a picked language is stored, and a fresh start reads it back; an unknown value is ignored', () => {
+    const store = new Map<string, string>();
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, x: string) => store.set(k, x), removeItem: (k: string) => store.delete(k), clear: () => store.clear() };
+    const a = harness({ start: 'settings' });
+    a.v().langs.find((l: { label: string }) => l.label.startsWith('isiZulu')).pick();
+    expect(store.get('mcsa.lang')).toBe('isiZulu');
+    expect(harness({ start: 'settings' }).logic.state.lang).toBe('isiZulu');
+    store.set('mcsa.lang', '<script>');
+    expect(harness({ start: 'settings' }).logic.state.lang).toBe('EN');
+    store.clear(); // log-out clears storage (MockupApp wipeDevice): English again
+    expect(harness({ start: 'settings' }).logic.state.lang).toBe('EN');
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+  });
+});

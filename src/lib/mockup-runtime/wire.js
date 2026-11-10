@@ -153,7 +153,13 @@ function bubbleStyles(logic) {
  *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
  *           setOnCall: (active: boolean) => void }} [host]
  */
+/** L604 (W5, 7 Nov "don't ask twice"): his language is kept on THIS phone only (never sent), wiped at log-out with the rest. */
+const LANG_KEY = 'mcsa.lang';
+function keepLang(/** @type {string} */ id) { try { globalThis.localStorage?.setItem(LANG_KEY, id); } catch { /* storage may be blocked */ } }
+function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY); return LOCALES.some((l) => l.id === x) ? x : null; } catch { return null; } }
+
 export function wire(logic, host) {
+  { const kept = keptLang(); if (kept && logic.state.lang !== kept) logic.state = { ...logic.state, lang: kept }; }
   /** L165: his last move of each consent switch, waiting for the session check @type {Map<number, boolean>} */
   const consentIntent = new Map();
   const STYLE = bubbleStyles(logic);
@@ -178,7 +184,7 @@ export function wire(logic, host) {
         label: incomplete ? id + INCOMPLETE_SUFFIX : id,
         short: incomplete ? short + INCOMPLETE_SUFFIX.trimEnd() : short,
         incomplete,
-        pick: () => logic.setState({ lang: id }),
+        pick: () => { logic.setState({ lang: id }); keepLang(id); }, // L604 (W5): kept on this phone
         ...(s.lang === id ? PILL.on : PILL.off)
       };
     });

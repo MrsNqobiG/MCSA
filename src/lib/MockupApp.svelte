@@ -9,7 +9,7 @@
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed } from './mockup-runtime/wire.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
-  import { enqueue, flush, removeWhere, wipe as wipeQueue } from './offline-queue.js';
+  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint } from './offline-queue.js';
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
@@ -83,6 +83,11 @@
   // L67: has the start-up /api/me answered (or failed)? Until then signedIn is "not yet known", not "no".
   let sessionKnown = false;
   let sessionFailed = false;
+  // L309 (operator, 10 Nov): the check failed, but the phone's hint says he was signed in here. Not "signed in": only his
+  // help request may be kept on that basis, and the server decides when it arrives.
+  let hinted = false;
+  /** L309 review: the last hint write, awaited before a wipe so it cannot re-create the database after log-out */
+  let hintWrite = Promise.resolve();
   let choiceNoticeShown = false; // L302 // it never answered: he may be signed in, so a tap is not "signed out, nothing to do"
   /** @type {(() => void)[]} */
   const sessionWaiters = [];
@@ -124,7 +129,7 @@
   }
 
   const helpRequester = createHelpRequester({
-    enqueue: (path, body) => enqueue(path, body, myHandle), // L94: kept as HIS request
+    enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }), // L94: kept as HIS request (L309: under the hint's tag)
     removeQueued: removeWhere,
     setState: (st) => logic.setState({ x_ticket: st }),
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
@@ -151,6 +156,8 @@
     // L67: run fn once the start-up session check (/api/me) has answered — at once if it already has.
     // If the check fails (no signal), fn still runs: he counts as signed out, numbers only.
     whenSessionKnown: (fn) => { if (sessionKnown) fn(); else sessionWaiters.push(fn); },
+    // L309: the check failed (no signal) and the hint says someone was signed in on this phone
+    hintedOffline: () => !signedIn && hinted,
     requestJoin: (payload, resume) => { error = ''; join = { payload, resume }; },
     // M3: the professional path. Profile → server (registration encrypted there); documents through a
     // real file picker (never a gesture, never a camera); status back into the design's E3 wall.
@@ -282,6 +289,7 @@
   async function wipeDevice({ keepCrisisCard }) {
     helpRequester.cancel(); // L93: sign-out and deletion stop any help request still being retried
     try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage may be blocked */ }
+    await hintWrite; // L309 review: a hint still being written must land before the wipe, not after it
     await wipeQueue(); // G1: unsent consent changes and check-ins, and their key, go too
     if (keepCrisisCard || !('caches' in window)) return;
     for (const k of await caches.keys()) await caches.delete(k);
@@ -364,14 +372,47 @@
       consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
       checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn
     });
-    api('/api/me').then((me) => {
+    // L309 (operator, 10 Nov): the check FAILED (no signal, a timeout, an error body) — not a real "signed out". Is
+    // someone known on this phone? The hint read is bounded, and the numbers never wait for it (they are already up).
+    const afterFailedCheck = async () => {
+      sessionFailed = true;
+      hinted = await Promise.race([signedInHint(), new Promise((r) => setTimeout(() => r(false), 1500))]).catch(() => false);
+      markSessionKnown();
+      if (hinted) logic.setState({}); // re-render: HELP's "I'm not safe" may now show
+      window.addEventListener('online', recheck, { once: true }); // ask again when signal returns (the browser's own event; no polling)
+    };
+    let rechecking = false;
+    function recheck() {
+      if (signedIn || rechecking) return;
+      rechecking = true;
+      api('/api/me').then(onMe, afterFailedCheck).catch(() => {}).finally(() => { rechecking = false; }); // a fault in onMe is not a failed check
+    }
+    const onMe = (me) => {
       // L302: a sign-up that already succeeded on this page (submitJoin) is never undone by a late start-up answer
       if (signedIn && !me?.signedIn) { markSessionKnown(); return; }
       signedIn = Boolean(me?.signedIn);
       sessionFailed = false;
-      if (typeof me?.signedIn !== 'boolean') sessionFailed = true; // an error body, not a real "signed out"
-      if (!signedIn) { markSessionKnown(); return; }
+      if (typeof me?.signedIn !== 'boolean') { afterFailedCheck(); return; } // an error body, not a real "signed out"
+      // L309: a real answer replaces the hint either way: signed out forgets it; signed in (re)writes it below
+      const wasHinted = hinted;
+      hinted = false;
+      if (!signedIn) {
+        forgetSignedIn().catch(() => {});
+        markSessionKnown();
+        if (wasHinted) {
+          // L309 review: kept on the hint, but the server says he is signed out here now. It can never go as his, so stop,
+          // drop the kept copy, and say so plainly: never leave "it goes when there's signal" on screen.
+          const t = logic.state.x_ticket;
+          if (t === 'sending' || t === 'queued') {
+            helpRequester.cancel();
+            removeWhere((p) => p === '/api/crisis/tickets').catch(() => {});
+            logic.setState({ x_ticket: 'signedOut' });
+          } else logic.setState({});
+        }
+        return;
+      }
       myHandle = me.handle ?? '';
+      hintWrite = rememberSignedIn(myHandle).catch(() => {}); // a tag of his handle on this phone, never the handle or the session
       // L66: his switches are restored AT ONCE — the A7 "I'm not safe" button reads the Crisis-features
       // switch to decide whether to raise a ticket, and nothing may delay that (a G1 flush placed
       // before this line left a window where a fresh open read the switch as off). The queue flushes
@@ -391,7 +432,9 @@
       api('/api/learn/progress').then((r) => { if (r?.ok && r.progress && Object.keys(r.progress).length) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
-    }).catch(() => { sessionFailed = true; markSessionKnown(); }); // no answer (no signal): signed out for the ticket decision, numbers only
+    };
+    // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)
+    api('/api/me').then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check
   });
 
   const REASONS = {
@@ -409,7 +452,9 @@
     try {
       const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
       if (res?.ok) {
-        signedIn = true; sessionFailed = false; passphrase = ''; saved = false;
+        signedIn = true; sessionFailed = false; hinted = false; passphrase = ''; saved = false;
+        myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
+        hintWrite = rememberSignedIn(myHandle).catch(() => {});
         codes = res.recoveryCodes;
         if (join.payload?.role === 'expert') loadExpertStatus();
       } else if (res?.reason === 'attestation_required' || res?.reason === 'special_consent_required') {

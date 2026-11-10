@@ -164,7 +164,7 @@ function bubbleStyles(logic) {
  *           loadRoomPrefs: (roomId: string) => void, saveRoomPref: (roomId: string, key: string, on: boolean) => void,
  *           loadMember: (handle: string) => void, info: (text: string, title?: string) => void,
  *           loadRecentStickers: () => void, sendSticker: (postId: string, category: string, number: number) => void,
- *           loadAvailability: (handle: string) => void }} [host]
+ *           loadAvailability: (handle: string) => void, openSession: () => void, openStaffPage: (path: string) => void }} [host]
  */
 /** L604 (W5, 7 Nov "don't ask twice"): his language is kept on THIS phone only (never sent), wiped at log-out with the rest. */
 const LANG_KEY = 'mcsa.lang';
@@ -464,6 +464,23 @@ export function wire(logic, host) {
         const first = tabs[0];
         v.stickers = v.stickers.map((st, i) => ({ ...st, label: `${first.label} · ${i + 1}` }));
       }
+    }
+
+    // L612 (session C, step 4): the in-phone staff views point at the REAL staff pages, which check the role on the server
+    // (UI is never access control). Expert: E4's queue → /expert (the real claim view), E4 "Session" → his next real session
+    // thread (a DM the member opened; staff never write first). Moderator/admin: D1–D2 decisions and counts → /moderate,
+    // D3 escalation → /review. Anyone else keeps the design's labelled demo of these views.
+    if (host && host.signedIn() && s.x_role === 'expert') {
+      v.goSession = () => host.openSession();
+      if (Array.isArray(v.expertQueue)) v.expertQueue = v.expertQueue.map((/** @type {any} */ q) => ({ ...q, open: () => host.openStaffPage('/expert') }));
+    }
+    if (host && host.signedIn() && (s.x_role === 'moderator' || s.x_role === 'admin')) {
+      const toModerate = () => host.openStaffPage('/moderate');
+      if (Array.isArray(v.modStats)) v.modStats = v.modStats.map((/** @type {any} */ m) => ({ ...m, go: toModerate }));
+      if (Array.isArray(v.modQueue)) v.modQueue = v.modQueue.map((/** @type {any} */ q) => ({ ...q, open: toModerate }));
+      if (Array.isArray(v.rallyRequests)) v.rallyRequests = v.rallyRequests.map((/** @type {any} */ r) => ({ ...r, approve: toModerate, decline: toModerate }));
+      v.goEscalation = () => host.openStaffPage('/review');
+      if (Array.isArray(v.escalationPaths)) v.escalationPaths = v.escalationPaths.map((/** @type {any} */ e) => ({ ...e, pick: () => host.openStaffPage('/review') }));
     }
 
     // A6 (L608, W7): a sticker sent on a REAL post is saved (placeholder art, real mechanics). The category is the label's own

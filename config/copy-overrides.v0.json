@@ -163,6 +163,14 @@
     "bookingSlotTaken": {
       "value": "That time was just taken. Pick another one.",
       "status": "COPY-UNREVIEWED — L611 (session C): A24 when the server refuses a time another booking holds"
+    },
+    "sessionNone": {
+      "value": "No sessions booked yet. Requests show on your expert page.",
+      "status": "COPY-UNREVIEWED — L612 (session C): E4 \"Session\" for an expert with no booking"
+    },
+    "sessionNotYet": {
+      "value": "{handle} has not written yet. Staff never message first: the thread opens when he does, and it shows in your inbox.",
+      "status": "COPY-UNREVIEWED — L612 (session C): E4 \"Session\" before the member has opened a thread (MDR: staff never initiate)"
     }
   }
 }

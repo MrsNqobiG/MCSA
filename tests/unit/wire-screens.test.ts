@@ -289,3 +289,32 @@ describe('A24 Book a session: real days and times for a real expert', () => {
     expect(calls.map((c) => c[0])).toEqual(['reportDemo']);
   });
 });
+
+describe('Staff views in the phone point at the real staff pages (E4, E5, D1–D3)', () => {
+  it('a signed-in expert: E4 "Session" opens his next real session thread; a queue item opens /expert', () => {
+    const { logic, calls, v } = harness({ start: 'expert' });
+    logic.setState({ x_role: 'expert' });
+    calls.length = 0;
+    v().goSession();
+    v().expertQueue[0].open();
+    expect(calls).toEqual([['openSession'], ['openStaffPage', '/expert']]);
+  });
+  it('a signed-in moderator: D2 decisions and counts open /moderate; D3 escalation opens /review', () => {
+    const { logic, calls, v } = harness({ start: 'mod' });
+    logic.setState({ x_role: 'moderator' });
+    calls.length = 0;
+    v().modStats[1].go();
+    const rq = v().rallyRequests.find((r: { open: boolean }) => r.open);
+    rq.approve();
+    v().goEscalation();
+    expect(calls).toEqual([['openStaffPage', '/moderate'], ['openStaffPage', '/moderate'], ['openStaffPage', '/review']]);
+  });
+  it('a member (or signed out) keeps the design\'s labelled demo of these views', () => {
+    const { logic, calls, v } = harness({ start: 'expert' });
+    logic.setState({ x_role: 'member' });
+    calls.length = 0;
+    v().goSession();
+    expect(calls.filter((c) => c[0] === 'openSession' || c[0] === 'openStaffPage')).toEqual([]);
+    expect(logic.state.screen).toBe('session');
+  });
+});

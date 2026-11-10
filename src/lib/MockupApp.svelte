@@ -232,6 +232,21 @@
       api('/api/members/' + encodeURIComponent(h)).then((r) => { logic.setState({ x_memberRooms: { ...(logic.state.x_memberRooms ?? {}), [h]: r?.ok ? r.rooms : [] } }); }).catch(() => {});
     },
     info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },
+    // L612: the real staff pages (the server checks the role there), and an expert's next real session thread
+    openStaffPage: (/** @type {string} */ path) => { if (['/expert', '/moderate', '/review'].includes(path)) window.location.href = path; },
+    openSession: async () => {
+      try {
+        const r = await api('/api/expert/bookings');
+        const list = /** @type {{ memberHandle: string, status: string, startsAt: string | null }[]} */ (r?.ok ? r.bookings : []);
+        const now = Date.now();
+        const next = list.filter((b) => b.status === 'confirmed' && b.startsAt && Date.parse(b.startsAt) > now - 3600_000).sort((a, b) => Date.parse(a.startsAt ?? '') - Date.parse(b.startsAt ?? ''))[0] ?? list[0];
+        if (!next) { infoTitle = 'Session'; infoNotice = copyOverrides.additions.sessionNone.value; return; }
+        await loadDms();
+        const thread = (logic.state.x_dm?.threads ?? []).find((/** @type {{ handle: string }} */ t) => t.handle.toLowerCase() === next.memberHandle.toLowerCase());
+        if (!thread) { infoTitle = 'Session'; infoNotice = copyOverrides.additions.sessionNotYet.value.replace('{handle}', next.memberHandle); return; }
+        logic.go('dm', { dmId: 'u:' + thread.handle });
+      } catch { infoTitle = 'Session'; infoNotice = copyOverrides.additions.bookingFailed.value; }
+    },
     // L611 (A24): a real expert's next five days and which times are off
     loadAvailability: (/** @type {string} */ h) => { api('/api/experts/' + encodeURIComponent(h) + '/availability').then((r) => { if (r?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: { days: r.days } } }); }).catch(() => {}); },
     // L608 (W7): a sticker on a real post, and his recently used ones

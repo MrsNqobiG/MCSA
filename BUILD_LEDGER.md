@@ -4168,3 +4168,13 @@ SESSION: 2026-11-10 session C
 **LIMIT:** experts cannot yet set their own hours (Pro spec P23): every time that is not booked or too soon is offered.
 **CHECKS RUN:** RED (Tier-1 5/5 failing with the server code reverted; unit 2 failing), then Tier-1 `booking-availability` 5/5 with booking-times and bookings (15/15); unit 35/35 incl. L405's `book-unavailable`. E2E: end regression.
 GUARD: `tests/tier1/booking-availability.test.ts`, `tests/unit/wire-screens.test.ts` ("A24")
+
+## L612 · E4, E5, D1–D3: the in-phone staff views point at the real staff pages — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (review at the end)
+SESSION: 2026-11-10 session C
+**BUILT:** a signed-in expert: E4's queue items open `/expert` (the real claim view); E4 "Session" opens the real DM thread of his next confirmed booking (A20: send, block, report are real), or says plainly that the member has not written yet (staff never message first, MDR) or that nothing is booked. A signed-in moderator or admin: D1's counts, D2's queue and its rally approve/decline open `/moderate` (where the decision is made and recorded); D3's escalation opens `/review`. The pages check the role on the server (UI is never access control). Anyone else keeps the design's labelled demo.
+**NOT BUILT:** E5's own screen stays the design's sample (its name, time, private note and input are fixed design text: a generator seam, requested from session B). The private session note has no store: it would be clinical-adjacent and needs a design decision.
+**CHECKS RUN:** RED (2 failing), then unit 34/34. E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("Staff views")

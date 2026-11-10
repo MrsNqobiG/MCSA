@@ -29,6 +29,20 @@ Counts after session C's loops (unit-tested; browser specs run in the end regres
 - **S1 Settings** → WORKS: language kept on this phone, wiped at log-out. L604.
 - The "N" list below loses A12 Solidarity; A16's box now has a handler.
 
+### After L607–L616 (10 Nov, evening)
+
+| | Before (9 Nov) | After L604 | After L616 |
+|---|---|---|---|
+| WORKS | 18 | 21 | **29** |
+| PARTLY | 11 | 11 | **8** |
+| DEMO ONLY | 11 | 8 | **3** |
+
+- **To WORKS (8):** A6 Stickers (saved on real posts, L608; art placeholder, not yet drawn on the post card: seam requested) · A10 Room (Resources tab: rules, pins, weekly Fireside, L613; Members tab still the design's) · A11 Rooms (approved community rooms, START ONE request, L613) · A18 Room settings (L607, L614) · A22, A23, A24 for real experts (L611; demo experts show only when none is verified) · E4 Expert dashboard (queue → /expert, Session → real thread, L612).
+- **To PARTLY (4):** D1, D2, D3 (their controls open the real /moderate and /review for staff; the in-phone figures stay the design's; L612) · E5 (reached through E4's real "Session"; its own screen is the design's sample; L612).
+- **Still PARTLY:** A4 (demo posts below real ones), A5 (visibility real, L609; the feeling pick waits for the operator), A15, A16.
+- **Still DEMO ONLY (3):** A13 map (design in `roles-walkthrough-2026-11-10.md`), A17 Saved (W8: a proposal for the operator), A25 grootman (§12.6).
+- Check: WORKS 21 + 8 = 29; PARTLY 11 − 7 + 4 = 8; DEMO ONLY 8 − 5 = 3; 29 + 8 + 3 = 40.
+
 ## Summary counts (9 Nov, before session C)
 
 | | Screens |

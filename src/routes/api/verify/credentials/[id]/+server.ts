@@ -13,7 +13,7 @@ export const GET: RequestHandler = async ({ locals, params }) => {
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) throw error(404, 'not found');
   const f = await credentialFile(params.id);
   if (!f) throw error(404, 'not found');
-  await auditEvent(me.accountId, 'credential.viewed', { credentialId: params.id });
+  await auditEvent(me.accountId, 'credential.viewed', { credentialId: params.id.toLowerCase() });
   return new Response(new Uint8Array(f.bytes), {
     headers: {
       'content-type': f.mime,

@@ -74,6 +74,21 @@ function initOnce() {
  * svelte.config.js (nonce-based, no unsafe-inline). Permissions-Policy denies
  * camera/mic/geolocation outright — the app never asks for them.
  */
+/** L359: one place for the headers every answer carries, so the early answers below (busy, cross-origin) get them too. */
+function secure(response: Response): Response {
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  // same-origin, NOT no-referrer: under no-referrer browsers send `Origin: null` on plain form
+  // posts, which SvelteKit's CSRF check rightly rejects — it broke every sign-in form.
+  // same-origin still sends nothing at all to any other site.
+  response.headers.set('Referrer-Policy', 'same-origin');
+  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  response.headers.set('X-Frame-Options', 'DENY');
+  return response;
+}
+// the busy page and the cross-origin refusal hold no script, style or image, so they get the strictest policy
+const PLAIN_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+
 export const handle: Handle = async ({ event, resolve }) => {
   initOnce();
 
@@ -84,9 +99,9 @@ export const handle: Handle = async ({ event, resolve }) => {
     recordShed(shedTier);
     const retry = String(SHED.retryAfterSeconds);
     if (event.url.pathname.startsWith('/api/')) {
-      return new Response(JSON.stringify({ ok: false, reason: 'busy', tier: shedTier, helpUrl: '/help' }), { status: 503, headers: { 'content-type': 'application/json', 'retry-after': retry, 'cache-control': 'no-store' } });
+      return secure(new Response(JSON.stringify({ ok: false, reason: 'busy', tier: shedTier, helpUrl: '/help' }), { status: 503, headers: { 'content-type': 'application/json', 'retry-after': retry, 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP } }));
     }
-    return new Response(BUSY_HTML, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': retry, 'cache-control': 'no-store' } });
+    return secure(new Response(BUSY_HTML, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': retry, 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP } }));
   }
 
   // CSRF (CLAUDE.md §4): SvelteKit already origin-checks form posts; JSON API writes get
@@ -94,10 +109,10 @@ export const handle: Handle = async ({ event, resolve }) => {
   if (event.url.pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(event.request.method)) {
     const origin = event.request.headers.get('origin');
     if (origin !== event.url.origin) {
-      return new Response(JSON.stringify({ ok: false, reason: 'cross_origin', helpUrl: '/help' }), {
+      return secure(new Response(JSON.stringify({ ok: false, reason: 'cross_origin', helpUrl: '/help' }), {
         status: 403,
-        headers: { 'content-type': 'application/json' }
-      });
+        headers: { 'content-type': 'application/json', 'content-security-policy': PLAIN_CSP }
+      }));
     }
   }
   try {
@@ -111,13 +126,5 @@ export const handle: Handle = async ({ event, resolve }) => {
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});
   if (event.request.method === 'POST' && event.url.pathname === '/api/crisis/tickets') recordTicketEndpoint(response.status);
-  response.headers.set('X-Content-Type-Options', 'nosniff');
-  // same-origin, NOT no-referrer: under no-referrer browsers send `Origin: null` on plain form
-  // posts, which SvelteKit's CSRF check rightly rejects — it broke every sign-in form.
-  // same-origin still sends nothing at all to any other site.
-  response.headers.set('Referrer-Policy', 'same-origin');
-  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
-  response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  response.headers.set('X-Frame-Options', 'DENY');
-  return response;
+  return secure(response);
 };

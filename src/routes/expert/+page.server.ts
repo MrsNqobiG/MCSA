@@ -5,7 +5,9 @@ import { getPool } from '$lib/server/db';
 import { claimResult, sweepTimeouts, recordProgress, returnedFor, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
-import { expertBookings, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
+import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
+import { recordStaffRead } from '$lib/server/staff-read';
+import { beforeDecrypt } from '$lib/server/decrypt-guard';
 
 /**
  * E4 Expert dashboard (M1 slice: the Tier-1 claim view).
@@ -59,7 +61,9 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     client.release();
   }
   // M3.6/M3.7: his session requests and his on-call switch (plain forms; work without JS)
-  const bookings = (await expertBookings(me.accountId)).map((b: Record<string, any>) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
+  const booked = await expertBookingsWithMembers(me.accountId);
+  await recordStaffRead(me, booked.map((b: Record<string, any>) => b.memberId as string), 'booking'); // L350: N33; the id stays on the server
+  const bookings = booked.map(({ memberId: _m, ...b }: Record<string, any>) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
   const onCall = await onCallState(me.accountId);
   // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
   const mine = (await getPool('clinical').query(
@@ -124,12 +128,18 @@ export const actions: Actions = {
     );
     if (!rows.length) return fail(404, { message: 'no such ticket' });
     if (rows[0].claimed_by !== me.accountId) return fail(403, { message: 'claim the ticket first' });
-    await auditEvent(me.accountId, 'clinical.decrypt', { ticketId, reason: why });
+    // L352 (AD-18): many reads at once are held for a person to review. The hold stops reading only; claiming,
+    // "First contact made" and the man's numbers are untouched. ⟦COPY-UNREVIEWED⟧
+    const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true }); // claimed: checked just above
+    if (!guard.ok && guard.lockdown) return fail(403, { held: true, message: 'Reading help-request words is paused for every staff account: a security lockdown. You have already read this claimed ticket once during it (break-glass). Two admins review the lockdown. You can still claim tickets and record first contact.' });
+    if (!guard.ok) return fail(403, { held: true, message: 'Your reads are held for review: many help requests were read from this account in a short time. An admin reviews it. You can still claim tickets and record first contact. Ask another on-call professional to read this one.' });
+    // (the guard has written the clinical.decrypt audit entry, with the ticket and the reason, before saying yes)
     await getPool('clinical').query(
       `INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`,
       [ticketId, JSON.stringify({ by: me.accountId })]
     );
     const content = rows[0].content_enc ? decryptField(rows[0].content_enc) : '(no text content)';
-    return { viewed: ticketId, content };
+    // L358: under a lockdown his claimed ticket is still readable, once, as a logged break-glass read ⟦COPY-UNREVIEWED⟧
+    return { viewed: ticketId, content, ...(guard.ok && guard.breakGlass ? { message: 'Read during a security lockdown, once, for the ticket you claimed. Logged as break-glass.' } : {}) };
   }
 };

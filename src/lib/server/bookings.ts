@@ -72,8 +72,13 @@ export async function myBookings(memberId: string) {
 
 /** What the expert sees: the member's HANDLE (his pseudonym — what the rooms show anyway), the slot, the status. */
 export async function expertBookings(expertId: string) {
+  return (await expertBookingsWithMembers(expertId)).map(({ memberId: _m, ...b }) => b);
+}
+
+/** L350: the same rows plus each member's account id, for his access log only (N33). Never sent to a page or an API. */
+export async function expertBookingsWithMembers(expertId: string) {
   const { rows } = await getPool('operational').query(
-    `SELECT b.id, a.handle AS "memberHandle", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt"
+    `SELECT b.id, a.handle AS "memberHandle", b.member_account_id::text AS "memberId", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt"
        FROM operational.bookings b JOIN operational.accounts a ON a.id = b.member_account_id
       WHERE b.expert_account_id = $1 AND b.status IN ('requested', 'confirmed') ORDER BY b.status DESC, b.created_at LIMIT 50`, [expertId]);
   return rows;

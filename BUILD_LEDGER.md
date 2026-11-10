@@ -3700,3 +3700,13 @@ REVIEW-FOUND: 16, fixed: an s24 account deletion could abort (the consent link's
 **NOT YET (needs session A's files):** posting and reading inside a Fireside (`posts.ts` `roomConfig` knows only the old rooms: recorded as a GAP test that must flip when wired), the Fireside in the app's room list (`wire.js`), offline (`service-worker.ts`). Disability Firesides stay closed (`accessibilityReady: false`) until workstream 2 is done and the TalkBack plan has run.
 **PEOPLE:** the final names (recommended: ask Blind SA, DeafSA, the QuadPara Association); a moderator from each community; the lawyer (`docs/quality/signoff/lawyer-firesides-and-access.md`); the clinician for the house rules (`clinician-session-b.md`).
 GUARD: `tests/tier1/firesides.test.ts`, `tests/e2e/firesides.spec.ts`, the trigger in migration 0031
+
+## L409 · "What works with no signal": a plain page of proven claims, precached (post-demo workstream 5 item 5) — 10 Nov 2026 (session B)
+
+MODE: A (wording that names help and promises what works offline: `static/works-offline.html`; `tests/e2e/offline*`)
+AGENTS: 2 (shared with L407's review)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 3, fixed: "each one was checked by an automated test" pointed at nothing on the page (now: the tests are named in the build record; the claims come from the DEMO_SCRIPT claims table and L401's offline test); WebKit returned green with no assertions (now a named skip: NOT PROVEN on WebKit); "no scripts" did not prove it works without JavaScript (now a JavaScript-off context). Nothing linked to the page (now from `/access`).
+**BUILT:** `static/works-offline.html`: no JavaScript, help link first; lists only what tests proved (the help card; the app opens; "I'm not safe" kept and sent later only if the app had loaded with signal; a check-in kept and sent; his reading and seeing settings still apply) and says what needs signal, and that nothing has been checked on an iPhone or a real phone in airplane mode. Precached by the existing service worker as a static file (no change to `service-worker.ts`).
+**CHECKS RUN:** under the lock: `offline-what-works.spec.ts` 2/2 (opens from the cache with the network cut, help link first, no scripts; reads the same with JavaScript off).
+GUARD: `tests/e2e/offline-what-works.spec.ts`

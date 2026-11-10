@@ -4035,3 +4035,15 @@ SESSION: 2026-11-10 session B
 **FIXED:** the test chooses through whichever picker the screen shows (the builder, or describe → "Find my avatar" → "That's me", which saves on leaving exactly as the builder path did). Unchanged: the session check held, one POST `/api/profile/avatar` after it answers, status 200, a recipe.
 **CHECKS RUN:** under the lock, `session-race-more.spec.ts` + `avatar-describe.spec.ts`, each twice: 14/14 (`scripts/dev/sb418-e2e.log`). Session A told (its test).
 GUARD: `tests/e2e/session-race-more.spec.ts`
+
+## L419 · Session B regressions after L414–L418, and the timing-test comparison — 10 Nov 2026 (session B)
+
+MODE: C (record)
+AGENTS: 0
+SESSION: 2026-11-10 session B
+**`sbfinal3` (on `2ca3711`, 10:5x):** audits 24/24, Tier-1 + unit 705/705, Chromium 323/324: the avatar race test (fixed in L418). The two interaction-latency tests PASSED in this run.
+**`sbfinal4` (on `f0048ea`, 11:16):** audits **24/24**, Tier-1 + unit **705/705**, Chromium **322/324**: the two `interaction-latency.spec.ts` tests (A7 "I'm not safe" → numbers 720 ms, Home → help 728 ms, budget 200 ms at 4× CPU slowdown). **NOT GREEN.** The code differs from `sbfinal3` only by L418's test change.
+**COMPARISON (same machine, same hour, under the lock):** this branch alone, the spec ×3: 6/6 failed (232–1,136 ms), and again (216–904 ms, 1 passed). `build/v2-next` `64e421d` (session A's branch, none of session B's changes), in a temporary worktree, ×3: **6/6 failed (296–1,008 ms)**. Free memory was 736–1,080 MB of 7.6 GB, with other sessions and apps open. So the failures follow the machine's state, not session B's code; session A recorded the same test at 528/256/pass-alone (L307) and green in its a8 run. Not tuned, not skipped, not loosened. Temporary worktree removed (junction first).
+**OPEN:** a GREEN full regression needs a quieter machine (close other apps and sessions), or the operator's call on how the latency budget is measured on this laptop.
+RED: n/a (record).
+GUARD: `tests/e2e/interaction-latency.spec.ts` (unchanged)

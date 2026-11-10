@@ -33,7 +33,7 @@ export async function unlockState(accountId: string): Promise<{ unlocked: boolea
   const r = (await op.query(
     `SELECT (SELECT count(*)::int FROM operational.posts p WHERE p.account_id = $1 AND p.deleted_at IS NULL AND NOT p.is_demo) AS posts,
             (SELECT count(DISTINCT p.room_id)::int FROM operational.posts p WHERE p.account_id = $1 AND p.deleted_at IS NULL AND NOT p.is_demo) AS rooms,
-            (SELECT count(*)::int FROM operational.room_members m WHERE m.account_id = $1) AS joined,
+            (SELECT count(*)::int FROM operational.room_members m JOIN operational.rooms r ON r.id = m.room_id WHERE m.account_id = $1 AND r.tier <> 'private') AS joined, -- L407: a private Fireside never counts towards anything
             EXTRACT(EPOCH FROM (now() - a.created_at)) / 86400 AS days, a.role, a.expert_status
        FROM operational.accounts a WHERE a.id = $1`, [accountId])).rows[0];
   if (!r) return { unlocked: false, marks: [false, false, false, false, false] };

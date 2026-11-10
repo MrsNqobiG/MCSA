@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { Component } from '../mockup/logic.js';
 import copyOverrides from '../../../config/copy-overrides.v0.json';
 import copyDefaults from '../mockup/copy-defaults.json';
+import firesides from '../../../config/firesides.v0.json';
 
 /**
  * The exact words a man agreed to, taken from the mock-up's own screens at runtime
@@ -14,8 +15,11 @@ export const ACK_PURPOSES = ['attest_18_plus', 'notice_read', 'special_info_feel
 export const SWITCH_PURPOSES = ['app_experience', 'crisis_features', 'research', 'messages'] as const;
 /** L133 (N2): consents given once, in the moment, for one request — never a switch; only the crisis ticket route records it. */
 export const ONCE_PURPOSES = ['crisis_request_once'] as const;
-export type Purpose = (typeof ACK_PURPOSES)[number] | (typeof SWITCH_PURPOSES)[number] | (typeof ONCE_PURPOSES)[number];
-export const ALL_PURPOSES: readonly Purpose[] = [...ACK_PURPOSES, ...SWITCH_PURPOSES, ...ONCE_PURPOSES];
+/** L407: joining a private Fireside (special personal information; the lawyer confirms). Generic on purpose: the words never
+ *  name a Fireside, so the append-only consent history says nothing about which one once he has left. Asked at each join. */
+export const FIRESIDE_PURPOSES = ['fireside_private'] as const;
+export type Purpose = (typeof ACK_PURPOSES)[number] | (typeof SWITCH_PURPOSES)[number] | (typeof ONCE_PURPOSES)[number] | (typeof FIRESIDE_PURPOSES)[number];
+export const ALL_PURPOSES: readonly Purpose[] = [...ACK_PURPOSES, ...SWITCH_PURPOSES, ...ONCE_PURPOSES, ...FIRESIDE_PURPOSES];
 
 export interface Wording { purpose: Purpose; wording: string; version: string }
 
@@ -38,6 +42,9 @@ export function wordings(): Map<Purpose, Wording> {
   const extra = copyOverrides.additions as Record<string, { value: string }>;
   add('crisis_request_once', `${extra.askNowQuestion.value}
 ${extra.askNowYes.value}`);
+  // L407: the private-Fireside consent, from config (⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧): the question and the button he pressed
+  add('fireside_private', `${firesides.consent.wording}
+${firesides.consent.yes}`);
   cache = out;
   return out;
 }

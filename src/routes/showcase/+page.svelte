@@ -8,6 +8,7 @@
 
 <svelte:head><title>Showcase · Men's Conference SA</title></svelte:head>
 
+<div class="phone page">
 <HelpLink />
 <main class="sc">
   <p class="eyebrow">Demo build · synthetic data only</p>
@@ -38,10 +39,11 @@
     </section>
   {/each}
 </main>
+</div>
 
 <style>
-  :global(body:has(.sc)) { background: var(--w-ink, #0c0806); color: var(--w-paper, #f3eadf); }
-  .sc { --w-ink: #0c0806; --w-ink-2: #140e0a; --w-ink-3: #1d1510; --w-paper: #f3eadf; --w-sand: #d8c8b4; --w-muted: #a8988a; --w-ember: #a6724e; --w-on-ember: #0c0806; --w-ember-text: #cf9c74;
+  .page { min-height: 100vh; background: var(--w-ink); }
+  .sc {
     max-width: 640px; margin: 0 auto; padding: 16px 16px 48px; font-family: 'DM Sans', system-ui, sans-serif; color: var(--w-paper); }
   .eyebrow, .tag, .try, .toc a { font-family: 'Montserrat', 'DM Sans', sans-serif; text-transform: uppercase; letter-spacing: 0.14em; font-size: 12px; }
   .eyebrow { color: var(--w-ember-text); margin: 8px 0 0; }

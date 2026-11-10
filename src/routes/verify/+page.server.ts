@@ -16,15 +16,16 @@ const STAFF = ['moderator', 'admin'] as const;
 // L362: one registration number at a time, through the decryption guard, logged with the queue's own reason
 const Reveal = z.object({ accountId: z.string().uuid(), why: z.string().max(200) });
 
-export const load: PageServerLoad = async ({ locals, url, request }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, STAFF, 'verification staff role');
   const why = (url.searchParams.get('why') ?? '').trim().slice(0, 200);
   if (!why) return { needsWhy: true, why: '', items: [] as Awaited<ReturnType<typeof pendingExperts>> };
   const items = await pendingExperts();
   // L362 review: the page re-rendered after a reveal is the same view, not a new opening of the queue — logged once.
-  // Security review fix: decided by the request itself (SvelteKit runs this load in the reveal POST's own request),
-  // never by the address, so a GET with "?/reveal" in it is still a logged opening of the queue.
-  if (request.method !== 'POST') {
+  // Security review fixes (L363): never decided by the address or the method. Only a reveal that SUCCEEDED in this same
+  // request (marked server-side by the action, and itself logged as registration.decrypt) skips the view entry. A GET,
+  // a failed reveal, the decide action, or a POST to any other action is a logged opening of the queue.
+  if (!locals.verifyRevealed) {
     await auditEvent(me.accountId, 'verify.queue_viewed', { reason: why });
     await recordStaffRead(me, items.map((i) => i.accountId as string), 'expert_file'); // L350: each waiting expert sees this read (N33)
   }
@@ -37,7 +38,10 @@ export const actions: Actions = {
     const parsed = Reveal.safeParse(Object.fromEntries(await request.formData()));
     if (!parsed.success) return fail(400, { message: 'Open the queue with a reason first; the reason is logged with each number you reveal.' });
     const res = await revealRegistration({ accountId: me.accountId, role: me.role }, parsed.data.accountId, parsed.data.why);
-    if (res.ok) return { revealed: { accountId: parsed.data.accountId, registration: res.registration } };
+    if (res.ok) {
+      locals.verifyRevealed = true; // server-side, this request only: the page re-rendered after it is not a new view
+      return { revealed: { accountId: parsed.data.accountId, registration: res.registration } };
+    }
     // ⟦COPY-UNREVIEWED⟧
     const message = {
       forbidden: 'Only verification staff can see a registration number.',

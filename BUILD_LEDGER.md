@@ -3730,3 +3730,19 @@ AGENTS: 0 new. Found by the automated security review of L362 (twice: on the wor
 **FIXED:** the decision comes from the request itself. SvelteKit runs `load` inside the reveal POST's own request, so only a POST skips the second entry. A GET, whatever its address, is a logged opening of the queue.
 **RED:** regression `ws6r6` (21:59–22:22, at `51d08b7`, the old code) ran the new assertion and failed on it: "a GET with ?/reveal in the address is logged as a queue view", expected 16, received 15. The rest of that run: audits 24/24; Tier-1 + unit 573/573 (+1 to-do); Chromium 271 of 272, the one failure being this test.
 GUARD: `tests/e2e/verify-reveal.spec.ts`
+
+## L364 · DEFECT (audit): after L363, a failed reveal or any other POST still opened the verify queue unlogged — 11 Nov 2026
+
+MODE: A (`src/routes/verify/**`, `src/app.d.ts`, `tests/e2e/verify-reveal.spec.ts`).
+AGENTS: 0 new. Found by the automated security review of L363's commit. The fix is the one it named.
+**FOUND:** L363 skipped the queue-view entry on any POST, so as not to log the page re-rendered after a reveal twice. But a FAILED reveal, the decide action, or a POST to an action that does not exist also re-renders the whole queue (handles, documents), and none of them was logged as a view.
+**FIXED:** only a reveal that SUCCEEDED, in this same request, skips the view entry. The action sets `locals.verifyRevealed` server-side, and that read is logged as its own `registration.decrypt`. Neither the address nor the method can switch the log off.
+**RED:** on the `601867c` build (L363's code), the extended spec failed: "a failed reveal is logged as a queue view", expected 4, received 3 (11 Nov 00:43). The first attempt at 00:10 never reached the assertion: the server was shedding load (`app_shed`) with 309 MB of RAM free.
+**TESTS:** `verify-reveal.spec.ts` now checks four cases:
+- a GET with `?/reveal` in the address is a logged view;
+- a failed reveal is a logged view;
+- a successful reveal is not a second view;
+- only one number is ever revealed.
+GREEN is the full regression run next on this commit.
+**PROCESS, this session's own fault:** regression `ws6r7` was killed at 22:24 on 10 Nov when the session ended (mid Tier-1; audits 24/24 had passed). Its lock stayed in `mcsa-heavy.lock` until 00:08 on 11 Nov and blocked the other sessions overnight. Removed at once on resume; session B was told. The guard below covers the code only; the lock helper has no way to notice its own death.
+GUARD: `tests/e2e/verify-reveal.spec.ts`

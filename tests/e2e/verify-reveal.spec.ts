@@ -73,6 +73,15 @@ test('one registration number at a time: hidden in the queue, revealed on reques
     const before = await views();
     expect((await mod.goto('/verify?/reveal&why=' + encodeURIComponent(why)))?.status()).toBe(200);
     expect(await views(), 'a GET with ?/reveal in the address is logged as a queue view').toBe(before + 1);
+    // a FAILED reveal (an id that is not waiting) re-renders the whole queue: that is a logged view too
+    const origin = new URL(mod.url()).origin;
+    const failed = await mod.request.post('/verify?/reveal&why=' + encodeURIComponent(why), { headers: { origin, accept: 'text/html' }, form: { accountId: '00000000-0000-0000-0000-000000000000', why } });
+    expect(failed.status()).toBe(404);
+    expect(await views(), 'a failed reveal is logged as a queue view').toBe(before + 2);
+    // a successful reveal is logged as its own read (registration.decrypt), not as another view
+    const ok = await mod.request.post('/verify?/reveal&why=' + encodeURIComponent(why), { headers: { origin, accept: 'text/html' }, form: { accountId: await item.locator('input[name="accountId"]').first().inputValue(), why } });
+    expect(ok.status()).toBe(200);
+    expect(await views(), 'a successful reveal is not a second view').toBe(before + 2);
 
     // the expert sees the read in "Who has seen my record", and not who read it
     await ex.goto('/privacy/access');

@@ -587,6 +587,43 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
   }
 }
 
+// L402 TEXT-SIZE SEAM (post-demo workstream 2; N31 "easier reading", WCAG 1.4.4): every fixed text size scales with
+// his on-phone setting (--access-text, set on <html> by src/lib/access-prefs.js; 1 when unset, so the design is
+// unchanged at normal size). A box with a fixed height but no fixed width holds a line of text (a pill, a button, a
+// row): its height becomes a minimum, so larger text grows the box instead of being cut off. Boxes with both a width
+// and a height (avatars, icons, dots) keep their size.
+{
+  let sized = 0;
+  let grown = 0;
+  svelte = svelte.replace(/font-size:(\d+(?:\.\d+)?)px/g, (_, n) => { sized++; return `font-size:calc(${n}px * var(--access-text, 1))`; });
+  // L402 review: a bar or divider (12 px or less) keeps its height; a box whose children size themselves in % of it
+  // (the heat-bar chart) keeps its height, or the bars collapse; a box that already has a min-height takes the larger.
+  let kept = 0;
+  svelte = svelte.replace(/style="([^"]*)"/g, (whole, css, at) => {
+    const h = css.match(/(^|;)\s*height:\s*(\d+(?:\.\d+)?)px/);
+    if (!h || /(^|;)\s*width:\s*\d/.test(css)) return whole;
+    const px = Number(h[2]);
+    const inner = svelte.slice(at + whole.length, at + whole.length + 600);
+    if (px <= 12 || /height:\s*(\{|\d+(?:\.\d+)?%)/.test(inner.split('</')[0])) { kept++; return whole; }
+    grown++;
+    // every height and min-height on the box becomes one floor, the largest of them, where the first one stood
+    const floors = [...css.matchAll(/(?:^|;)\s*(?:min-)?height:\s*(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+    let first = true;
+    const out = css.replace(/(^|;)(\s*)(?:min-)?height:\s*\d+(?:\.\d+)?px/g, (_, sep, sp) => {
+      if (!first) return '';
+      first = false;
+      return `${sep}${sp}min-height:${Math.max(...floors)}px`;
+    }).replace(/^;/, '');
+    return `style="${out}"`;
+  });
+  if (/(^|[;"])\s*font-size:\s+\d/.test(svelte) || /(^|[;"])\s*height:\s+\d/.test(svelte)) fail('text-size seam: a spaced "font-size: N" or "height: N" form appeared: extend the seam');
+  // the design computes two sizes in its logic (a post's text, '15px' or '17px'): scaled the same way where they land
+  svelte = svelte.replace(/font-size:\{([\w.]+)\}/g, (_, x) => { sized++; return `font-size:calc({${x}} * var(--access-text, 1))`; });
+  if (!sized) fail('text-size seam: no font sizes found');
+  if (/font-size:\d+(?:\.\d+)?px/.test(svelte)) fail('text-size seam: a fixed font size survived');
+  console.log(`text-size seam: ${sized} font sizes scale with --access-text; ${grown} one-line boxes grow instead of clipping; ${kept} bars and chart boxes keep their height`);
+}
+
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 

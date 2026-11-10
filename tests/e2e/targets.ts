@@ -43,6 +43,12 @@ export const MODERATOR_TARGETS: Target[] = [
   { name: '/verify (asks why, signed in)', url: '/verify', group: 'staff' },
   { name: '/verify (queue, signed in)', url: '/verify?why=accessibility%20audit', group: 'staff' }
 ];
+/** L351/L352: the admin pages — visited signed in as a synthetic admin (signInAsSyntheticAdmin; needs the database). */
+export const ADMIN_TARGETS: Target[] = [
+  { name: '/admin/chain (signed in)', url: '/admin/chain', group: 'staff' },
+  { name: '/admin/decrypt (signed in)', url: '/admin/decrypt', group: 'staff' },
+  { name: '/admin/security (signed in)', url: '/admin/security', group: 'staff' }
+];
 /**
  * L77: submit a plain (non-enhanced) form and wait for the NEW page it leads to. Two earlier waits raced:
  * `waitForLoadState('load')` resolves at once on the page that is already loaded (WebKit moved on before
@@ -153,4 +159,39 @@ export async function signInAsSyntheticExpert(page: Page, opts: { enrolCode?: bo
   if (opts.enrolCode === false) return page.url().includes('/mfa/enrol') ? handle : false; // L74: stop at enrolment (a passkey-only test)
   await enrolMfaIfAsked(page);
   return (await (await page.request.get('/api/me')).json()).signedIn === true ? handle : false;
+}
+
+/**
+ * L351: an admin, for the admin pages' tests. There is no admin in the demo seed, so a fresh synthetic account is made
+ * and given the role directly in the operational store (the test database only; PG_URL_OPERATIONAL from env.sh), then
+ * signs in through the real form. A privileged role must enrol a second factor first (M3.4): that is done here too.
+ * Returns false without a database.
+ */
+export async function signInAsSyntheticAdmin(page: Page): Promise<string | false> {
+  const url = process.env.PG_URL_OPERATIONAL;
+  const health = await (await page.request.get('/api/health')).json();
+  if (!health.accounts || !url) return false;
+  const handle = 'admin_' + Math.random().toString(36).slice(2, 10);
+  await page.goto('/help');
+  const status = await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, handle);
+  if (status !== 200) return false;
+  const { default: pg } = await import('pg');
+  const c = new pg.Client({ connectionString: url });
+  await c.connect();
+  try {
+    await c.query(`UPDATE operational.accounts SET role = 'admin' WHERE handle = $1`, [handle]);
+    await c.query(`DELETE FROM operational.sessions WHERE account_id = (SELECT id FROM operational.accounts WHERE handle = $1)`, [handle]); // a role change rotates sessions (§2)
+  } finally {
+    await c.end();
+  }
+  await page.context().clearCookies();
+  await page.goto('/signin');
+  await page.locator('input[name="handle"]').fill(handle);
+  await page.locator('input[name="passphrase"]').fill('correct horse battery');
+  await submitForm(page, page.locator('form button').first());
+  await page.goto('/admin/chain');
+  await enrolMfaIfAsked(page);
+  // signed in, second factor done, and the admin role really reaches an admin page (never a redirect to enrolment)
+  const res = await page.goto('/admin/chain');
+  return res?.status() === 200 && new URL(page.url()).pathname === '/admin/chain' ? handle : false;
 }

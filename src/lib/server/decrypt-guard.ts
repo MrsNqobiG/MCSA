@@ -1,0 +1,195 @@
+import monitorCfg from '../../../config/monitor.v0.json';
+import { getPool } from './db';
+import { auditEvent } from './audit';
+import { log } from './log';
+import { recordFailOpen } from './metrics';
+import { staffRef } from './security/ref';
+import { activeLockdown, lockdownByRule } from './security/lockdown';
+export { staffRef };
+
+/**
+ * L352 — AD-18 "Decryption monitor" and the hold behind it (Data Self-Defence D6, first step: the hold, not yet the
+ * key-service lockdown). "One field at a time is care. Many at once is something else."
+ *
+ * Before a staff member reads a help request's words (expert/+page.server.ts, the only staff decryption of a man's
+ * clinical content), beforeDecrypt() counts that account's reads in the window. Past the rate, that read is refused
+ * and the account is HELD; every later read is refused until a different admin releases it with a typed reason.
+ * Fixed rules act; nothing learned decides. The hold stops reading only: claiming and answering a ticket still work,
+ * and nothing on the man's help path calls this module.
+ *
+ * Review fixes (10 Nov):
+ *  - A granted read is LOGGED HERE (the clinical.decrypt audit entry) before the answer is given, one decision at a
+ *    time per account in this process; so ten reads fired at once cannot all see the same count. The count is the
+ *    larger of the audit log's and this process's own (which covers entries still queued in an audit outage).
+ *    Limit: with several app instances, two instances can each grant one read at the edge; the log is the shared count.
+ *  - A blind guard (a store down) lets the read go ahead, logged by the caller, and is COUNTED as a fail-open so the
+ *    monitor's background-failures detector and a person see it. An expert's read is care for a man waiting (§2).
+ *  - Once a hold is known, the answer is "held" whatever happens to the audit write.
+ *  - The staff reference is keyed (HMAC with the server's session secret), so the audit log alone cannot link it.
+ *
+ * The rate is OPEN for the auditor (AD-18). Until it is set, the build uses the monitor's existing per-actor ceiling
+ * (config/monitor.v0.json, decrypt_volume.hardCeilingPerActor, per windowSeconds), so there is one number, not two.
+ * Not covered: the registration numbers the verification queue decrypts for the verifier (operational field
+ * encryption; logged as verify.queue_viewed) — open in the ledger.
+ */
+const dv = (monitorCfg as unknown as { detectors: { decrypt_volume: { hardCeilingPerActor: number; hardCeiling: number; windowSeconds: number } } }).detectors.decrypt_volume;
+
+export type Decision = { ok: true; breakGlass?: boolean } | { ok: false; held: true; lockdown?: false } | { ok: false; held: false; lockdown: true };
+type Read = { ticketId?: string; reason?: string; claimed?: boolean };
+
+export function decryptRate(): { perWindow: number; windowSeconds: number; setBy: 'pending-auditor' } {
+  return { perWindow: dv.hardCeilingPerActor, windowSeconds: dv.windowSeconds, setBy: 'pending-auditor' };
+}
+
+type Staff = { accountId: string; role: string };
+
+// this process's own record of reads it granted, per account (timestamps, ms), and a per-account queue
+const granted = new Map<string, number[]>();
+const queue = new Map<string, Promise<unknown>>();
+const lastRefusalLogged = new Map<string, number>();
+
+function serial<T>(key: string, f: () => Promise<T>): Promise<T> {
+  const prev = queue.get(key) ?? Promise.resolve();
+  const next = prev.catch(() => {}).then(f);
+  queue.set(key, next);
+  next.finally(() => { if (queue.get(key) === next) queue.delete(key); }).catch(() => {});
+  return next;
+}
+
+/**
+ * Ask before every staff read of a man's help-request words. { ok: true } means go ahead: the read is already in the
+ * audit log (clinical.decrypt, with the ticket and the typed reason), so the caller decrypts and logs nothing more.
+ */
+export function beforeDecrypt(staff: Staff, read: Read = {}): Promise<Decision> {
+  return serial(staff.accountId.toLowerCase(), () => decide(staff, read));
+}
+
+async function decide(staff: Staff, read: Read): Promise<Decision> {
+  const key = staff.accountId.toLowerCase();
+  const { perWindow, windowSeconds } = decryptRate();
+  let held: boolean;
+  let since: Date | null;
+  let fromLog: number;
+  let lockdownId: string | null = null;
+  let glassUsed = false;
+  try {
+    // S5: past the overall ceiling (all staff together) the fixed rule starts a lockdown. Reads before the last lockdown
+    // ENDED never count again (review fix: otherwise two admins unlock and the very next read locks it again).
+    const active = await activeLockdown();
+    if (active) lockdownId = active.id;
+    else {
+      const lastEnd = (await getPool('operational').query(`SELECT max(ended_at) AS e FROM operational.lockdowns`)).rows[0]?.e as Date | null;
+      const overall = (await getPool('audit').query(
+        `SELECT count(*)::int n FROM audit.log WHERE event_type = 'clinical.decrypt'
+            AND at > greatest(now() - make_interval(secs => $1), coalesce($2::timestamptz, '-infinity'::timestamptz))`, [windowSeconds, lastEnd])).rows[0].n as number;
+      if (await lockdownByRule(overall, overallCeiling ?? dv.hardCeiling)) lockdownId = (await activeLockdown())?.id ?? null;
+    }
+    // Break-glass (DSD D6: "except break-glass for the help and care path"; "never ... a lockdown that blocks a claimed
+    // crisis ticket"): during a lockdown, an expert may still read the words of a ticket HE HAS CLAIMED, once per ticket,
+    // logged as break-glass. Any other read, or a second read of the same ticket, is refused until two admins unlock.
+    if (lockdownId) {
+      if (!read.claimed || !read.ticketId) return { ok: false, held: false, lockdown: true };
+      glassUsed = ((await getPool('audit').query(
+        `SELECT count(*)::int n FROM audit.log WHERE actor = $1 AND event_type = 'clinical.decrypt' AND meta->>'breakGlass' = 'true'
+            AND meta->>'lockdownId' = $2 AND meta->>'ticketId' = $3`, [staff.accountId, lockdownId, read.ticketId.toLowerCase()])).rows[0].n as number) > 0;
+      if (glassUsed) return { ok: false, held: false, lockdown: true };
+    }
+    const h = (await getPool('operational').query(
+      `SELECT bool_or(released_at IS NULL) AS open, max(released_at) AS since FROM operational.staff_holds WHERE account_id = $1`, [staff.accountId])).rows[0];
+    held = h?.open === true;
+    since = (h?.since as Date | null) ?? null;
+    fromLog = held ? 0 : ((await getPool('audit').query(
+      `SELECT count(*)::int n FROM audit.log WHERE actor = $1 AND event_type = 'clinical.decrypt'
+          AND at > greatest(now() - make_interval(secs => $2), coalesce($3::timestamptz, '-infinity'::timestamptz))`,
+      [staff.accountId, windowSeconds, since])).rows[0].n as number);
+  } catch {
+    log.error('decrypt_guard_unavailable', { count: 1 });
+    recordFailOpen('decrypt_guard_unavailable');
+    await logRead(staff, read);
+    return { ok: true };
+  }
+  if (held) {
+    // logged at most once a minute per account, so refused retries do not flood the log
+    const t = Date.now();
+    if (t - (lastRefusalLogged.get(key) ?? 0) > 60_000) { lastRefusalLogged.set(key, t); await auditEvent(staff.accountId, 'decrypt.refused_held', { role: staff.role }); }
+    return { ok: false, held: true };
+  }
+  const now = Date.now();
+  const floorSince = Math.max(now - windowSeconds * 1000, since ? since.getTime() : 0);
+  const mine = (granted.get(key) ?? []).filter((t) => t > floorSince);
+  const n = Math.max(fromLog, mine.length);
+  if (n + 1 <= perWindow) {
+    mine.push(now);
+    granted.set(key, mine);
+    await logRead(staff, read, lockdownId); // logged before the answer, so the next decision for this account counts it
+    if (lockdownId) {
+      await auditEvent(staff.accountId, 'lockdown.break_glass', { lockdownId, role: staff.role });
+      return { ok: true, breakGlass: true };
+    }
+    return { ok: true };
+  }
+  granted.set(key, mine);
+  try {
+    const ins = await getPool('operational').query(
+      `INSERT INTO operational.staff_holds (account_id, reason, reads_in_window) VALUES ($1, 'decrypt_rate', $2) ON CONFLICT DO NOTHING RETURNING id`,
+      [staff.accountId, n]);
+    if (ins.rowCount) {
+      await auditEvent(staff.accountId, 'decrypt.held', { reads: n, perWindow, windowSeconds, role: staff.role });
+      log.warn('decrypt_held', { count: 1 });
+    }
+  } catch {
+    log.error('decrypt_guard_unavailable', { count: 1 });
+    recordFailOpen('decrypt_guard_unavailable');
+  }
+  return { ok: false, held: true }; // past the rate: refused even if the hold could not be written
+}
+
+async function logRead(staff: Staff, read: Read, breakGlass: string | null = null): Promise<void> {
+  await auditEvent(staff.accountId, 'clinical.decrypt', { ticketId: read.ticketId?.toLowerCase() ?? null, reason: read.reason ?? null, ...(breakGlass ? { breakGlass: true, lockdownId: breakGlass } : {}) });
+}
+
+/** A different admin releases a hold, with a typed reason. Logged. */
+export async function releaseHold(admin: Staff, holdId: string, note: string): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'reason_required' | 'not_yourself' | 'not_found' }> {
+  if (admin.role !== 'admin') return { ok: false, reason: 'forbidden' };
+  const why = note.trim();
+  if (!why) return { ok: false, reason: 'reason_required' };
+  if (!/^[0-9a-f-]{36}$/i.test(holdId)) return { ok: false, reason: 'not_found' };
+  const h = (await getPool('operational').query(`SELECT account_id FROM operational.staff_holds WHERE id = $1 AND released_at IS NULL`, [holdId])).rows[0];
+  if (!h) return { ok: false, reason: 'not_found' };
+  if (String(h.account_id).toLowerCase() === admin.accountId.toLowerCase()) return { ok: false, reason: 'not_yourself' };
+  const r = await getPool('operational').query(
+    `UPDATE operational.staff_holds SET released_at = now(), released_by = $2, release_note = $3 WHERE id = $1 AND released_at IS NULL RETURNING account_id`,
+    [holdId, admin.accountId, why.slice(0, 300)]);
+  if (!r.rowCount) return { ok: false, reason: 'not_found' };
+  granted.delete(String(r.rows[0].account_id).toLowerCase()); // the count starts again after a person's review
+  await auditEvent(admin.accountId, 'decrypt.released', { holdId, reason: why.slice(0, 200), role: admin.role });
+  return { ok: true };
+}
+
+export type MonitorRow = { staffRef: string; reads: number; lastAt: string; state: 'logged' | 'held' };
+export type HeldRow = { holdId: string; staffRef: string; readsInWindow: number; heldAt: string };
+
+/** AD-18: today's reads per staff reference (counts only) and the open holds. Today = since midnight SAST. */
+export async function decryptMonitor(): Promise<{ today: MonitorRow[]; held: HeldRow[]; perWindow: number; windowSeconds: number }> {
+  const { perWindow, windowSeconds } = decryptRate();
+  const rows = (await getPool('audit').query(
+    `SELECT actor, count(*)::int AS reads, max(at) AS last FROM audit.log
+      WHERE event_type = 'clinical.decrypt'
+        AND at >= (date_trunc('day', now() AT TIME ZONE 'Africa/Johannesburg') AT TIME ZONE 'Africa/Johannesburg')
+      GROUP BY actor ORDER BY count(*) DESC LIMIT 200`)).rows;
+  const holds = (await getPool('operational').query(
+    `SELECT id, account_id::text AS account, reads_in_window, held_at FROM operational.staff_holds WHERE released_at IS NULL ORDER BY held_at`)).rows;
+  const heldSet = new Set(holds.map((h) => String(h.account).toLowerCase()));
+  return {
+    today: rows.map((r) => ({ staffRef: staffRef(r.actor), reads: r.reads, lastAt: (r.last as Date).toISOString(), state: heldSet.has(String(r.actor).toLowerCase()) ? 'held' : 'logged' })),
+    held: holds.map((h) => ({ holdId: h.id, staffRef: staffRef(h.account), readsInWindow: h.reads_in_window, heldAt: (h.held_at as Date).toISOString() })),
+    perWindow, windowSeconds
+  };
+}
+
+let overallCeiling: number | null = null;
+/** Tests only: move the overall ceiling (the shared test database holds every earlier test's reads); null = config. */
+export function _setOverallCeilingForTests(n: number | null): void { overallCeiling = n; }
+
+/** Tests only: forget this process's floor counts (as a restart would). */
+export function _resetForTests(): void { granted.clear(); lastRefusalLogged.clear(); }

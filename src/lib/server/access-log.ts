@@ -19,15 +19,17 @@ type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision';
 type Role = 'expert' | 'moderator' | 'admin' | 'staff';
 
 
-// ⟦COPY-UNREVIEWED⟧
+// ⟦COPY-UNREVIEWED⟧. One line for every kind of post or profile check (security review, 10 Nov): different words per
+// queue would tell whoever holds his phone which queue his post was on.
+const CHECKING = 'read something of yours, while checking posts and profiles';
 const WHO: Record<Role, string> = { expert: 'A verified professional', moderator: 'A moderator', admin: 'An administrator', staff: 'A staff member' };
 const PURPOSE: Record<Kind, string> = {
   help_request: 'read your help request, to respond to it',
   // L350 review: the same neutral words for every kind of post check. A line must never tell whoever holds his phone
   // that a post was held for a distress check, or that someone reported him (shared or watched phones).
-  distress_review: 'read something you posted, while checking posts',
-  report_review: 'read something you posted, or your profile, while checking posts and profiles',
-  rally_review: 'read something you posted, while checking posts',
+  distress_review: CHECKING,
+  report_review: CHECKING,
+  rally_review: CHECKING,
   report_filed: 'read a report you made, to decide on it',
   booking: 'saw your session request, to answer it',
   expert_file: 'read your professional details, to verify you',

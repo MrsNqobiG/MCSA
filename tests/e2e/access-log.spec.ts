@@ -47,7 +47,7 @@ test('a moderator reads his post on the distress queue: he sees the role, why an
 
     const res = await m.goto('/privacy/access');
     expect(res?.headers()['cache-control']).toContain('no-store');
-    const line = m.locator('li.line', { hasText: 'A moderator read something you posted, while checking posts.' });
+    const line = m.locator('li.line', { hasText: 'A moderator read something of yours, while checking posts and profiles.' });
     await expect(line).toHaveCount(1);
     await expect(line.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/);
     // nothing names the reader or repeats his reason: not on screen, not in the markup, not in the page's data
@@ -67,7 +67,7 @@ test('a moderator reads his post on the distress queue: he sees the role, why an
     try {
       const p = await nojs.newPage();
       await p.goto('/privacy/access');
-      await expect(p.locator('li.line', { hasText: 'A moderator read something you posted' })).toHaveCount(1);
+      await expect(p.locator('li.line', { hasText: 'A moderator read something of yours' })).toHaveCount(1);
       await expect(p.locator('a').first()).toHaveAttribute('href', '/help');
     } finally {
       await nojs.close();

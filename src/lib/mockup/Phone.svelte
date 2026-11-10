@@ -78,7 +78,7 @@
     <div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line);line-height:1.45">{v.popiaFooter}</div>
     <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px">
       {#each v.popiaChecks as pc}
-        <button data-action="pc.toggle" onclick={pc.toggle} style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:14px;border:1.5px solid {pc.border};background:{pc.bg};text-align:left;cursor:pointer;color:var(--t-text)">
+        <button data-action="pc.toggle" onclick={pc.toggle} role="checkbox" aria-checked={pc.boxBg !== 'var(--t-surface)'} style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:14px;border:1.5px solid {pc.border};background:{pc.bg};text-align:left;cursor:pointer;color:var(--t-text)">
           <div style="width:24px;height:24px;border-radius:7px;border:2px solid var(--t-text);background:{pc.boxBg};display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--t-surface)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></div>
           <div style="font-size:calc(14px * var(--access-text, 1));line-height:1.4">{pc.label}</div>
         </button>
@@ -101,8 +101,8 @@
   </div>
   <div style="flex-shrink:0;display:flex;flex-direction:column;border-radius:18px;background:var(--t-page);overflow:hidden">
     {#each v.consents as c}
-      <button data-action="c.toggle" onclick={c.toggle} style="display:flex;align-items:center;gap:14px;padding:16px 18px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
-        <div style="width:34px;height:34px;border-radius:10px;border:1.5px solid var(--t-line);display:flex;align-items:center;justify-content:center;font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);font-weight:700">{c.glyph}</div>
+      <button data-action="c.toggle" onclick={c.toggle} role="switch" aria-checked={c.knobLeft === '23px'} style="display:flex;align-items:center;gap:14px;padding:16px 18px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
+        <div aria-hidden="true" style="width:34px;height:34px;border-radius:10px;border:1.5px solid var(--t-line);display:flex;align-items:center;justify-content:center;font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);font-weight:700">{c.glyph}</div>
         <div style="flex:1"><div style="font-size:calc(16px * var(--access-text, 1));font-weight:600">{c.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{c.sub}</div></div>
         <div style="width:48px;height:28px;border-radius:14px;background:{c.trackBg};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{c.knobLeft};width:22px;height:22px;border-radius:50%;background:var(--t-surface)"></div></div>
       </button>
@@ -846,7 +846,7 @@
   <div style="flex:1;overflow:auto;padding:10px 20px 40px;display:flex;flex-direction:column;gap:18px" tabindex="0">
     <div style="flex-shrink:0;display:flex;flex-direction:column;border-radius:18px;background:var(--t-page);overflow:hidden">
       {#each v.consents as c}
-        <button data-action="c.toggle" onclick={c.toggle} style="display:flex;align-items:center;gap:14px;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
+        <button data-action="c.toggle" onclick={c.toggle} role="switch" aria-checked={c.knobLeft === '23px'} style="display:flex;align-items:center;gap:14px;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
           <div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{c.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{c.sub}</div></div>
           <div style="width:48px;height:28px;border-radius:14px;background:{c.trackBg};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{c.knobLeft};width:22px;height:22px;border-radius:50%;background:var(--t-surface)"></div></div>
         </button>
@@ -933,7 +933,7 @@
   <div style="flex:1;overflow:auto;padding:10px 20px 40px;display:flex;flex-direction:column;gap:18px" tabindex="0">
     <div style="flex-shrink:0;border-radius:18px;background:var(--t-page);overflow:hidden">
       {#each v.roomSettings as rs}
-        <button data-action="rs.toggle" onclick={rs.toggle} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
+        <button data-action="rs.toggle" onclick={rs.toggle} role="switch" aria-checked={rs.knobLeft === '23px'} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
           <div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{rs.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{rs.sub}</div></div>
           <div style="width:48px;height:28px;border-radius:14px;background:{rs.trackBg};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{rs.knobLeft};width:22px;height:22px;border-radius:50%;background:var(--t-surface)"></div></div>
         </button>

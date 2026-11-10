@@ -673,6 +673,28 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
   console.log('access link seam: A0 chip and S1 row link to /access');
 }
 
+// L416 SWITCH-ROLE SEAM (WCAG 4.1.2; session 1's open item 8; TalkBack plan J3): the A2b and S2 consent switches and the A18
+// room switches are buttons drawn as switches. A screen reader now hears "switch, on/off". The state is read from the
+// same knob position the screen draws (23px = on), which wire.js keeps true to the server's answer.
+{
+  for (const [action, expected] of [['c.toggle', 2], ['rs.toggle', 1]]) {
+    const v = action.split('.')[0];
+    const from = `<button data-action="${action}" onclick={${action}} style="`;
+    const n = svelte.split(from).length - 1;
+    if (n !== expected) fail(`switch-role seam: expected ${expected} ${action} button(s), found ${n}`);
+    svelte = svelte.split(from).join(`<button data-action="${action}" onclick={${action}} role="switch" aria-checked={${v}.knobLeft === '23px'} style="`);
+  }
+  // L416 review: the letter drawn beside each consent switch is decoration: hidden, so the switch is named by its title
+  const glyphs = svelte.match(/<div style="[^"]*">\{c\.glyph\}<\/div>/g) ?? [];
+  if (glyphs.length !== 1) fail(`switch-role seam: expected 1 consent glyph (A2b; S2 draws none), found ${glyphs.length}`);
+  svelte = svelte.replace(/<div style="([^"]*)">\{c\.glyph\}<\/div>/g, '<div aria-hidden="true" style="$1">{c.glyph}</div>');
+  // A2's three tick boxes are checkboxes; ticked is drawn as a filled box (boxBg), which this reads
+  const pcFrom = '<button data-action="pc.toggle" onclick={pc.toggle} style="';
+  if (svelte.split(pcFrom).length !== 2) fail('switch-role seam: the A2 tick box changed');
+  svelte = svelte.replace(pcFrom, `<button data-action="pc.toggle" onclick={pc.toggle} role="checkbox" aria-checked={pc.boxBg !== 'var(--t-surface)'} style="`);
+  console.log('switch-role seam: A2b and S2 consent switches and A18 room switches are role="switch" with aria-checked; A2 tick boxes are checkboxes');
+}
+
 // L405 UNAVAILABLE-TIME SEAM (config/a11y-known.v0.json "book"; WCAG 1.4.1, 4.1.2): the design paints two booking times
 // as unavailable in a fixed light brown (about 2:1) and only makes them do nothing. Now they are disabled controls, named
 // "not available", struck through (meaning not by colour alone), in the muted token. Generated, never hand-edited.

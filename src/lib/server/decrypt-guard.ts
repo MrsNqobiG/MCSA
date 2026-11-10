@@ -29,13 +29,17 @@ export { staffRef };
  *
  * The rate is OPEN for the auditor (AD-18). Until it is set, the build uses the monitor's existing per-actor ceiling
  * (config/monitor.v0.json, decrypt_volume.hardCeilingPerActor, per windowSeconds), so there is one number, not two.
- * Not covered: the registration numbers the verification queue decrypts for the verifier (operational field
- * encryption; logged as verify.queue_viewed) — open in the ledger.
+ * L362: a verifier's reveal of one expert's registration number goes through this guard too (kind 'registration').
  */
 const dv = (monitorCfg as unknown as { detectors: { decrypt_volume: { hardCeilingPerActor: number; hardCeiling: number; windowSeconds: number } } }).detectors.decrypt_volume;
 
 export type Decision = { ok: true; breakGlass?: boolean } | { ok: false; held: true; lockdown?: false } | { ok: false; held: false; lockdown: true };
-type Read = { ticketId?: string; reason?: string; claimed?: boolean };
+// L362: two kinds of staff field read share one guard and one rate: a help request's words (clinical), and an expert's
+// registration number (operational, read by a verifier). Both are personal information decrypted for a person.
+type ReadKind = 'help_request' | 'registration';
+type Read = { kind?: ReadKind; ticketId?: string; subject?: string; reason?: string; claimed?: boolean };
+const EVENT: Record<ReadKind, string> = { help_request: 'clinical.decrypt', registration: 'registration.decrypt' };
+const FIELD_READS = `event_type IN ('clinical.decrypt', 'registration.decrypt')`;
 
 export function decryptRate(): { perWindow: number; windowSeconds: number; setBy: 'pending-auditor' } {
   return { perWindow: dv.hardCeilingPerActor, windowSeconds: dv.windowSeconds, setBy: 'pending-auditor' };
@@ -80,6 +84,8 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
     else {
       const lastEnd = (await getPool('operational').query(`SELECT max(ended_at) AS e FROM operational.lockdowns`)).rows[0]?.e as Date | null;
       const overall = (await getPool('audit').query(
+        // help-request reads only (L362 review): a verifier clearing the queue must never lock experts out of crisis reads.
+        // Registration reads still count in the per-account hold and on the monitor.
         `SELECT count(*)::int n FROM audit.log WHERE event_type = 'clinical.decrypt'
             AND at > greatest(now() - make_interval(secs => $1), coalesce($2::timestamptz, '-infinity'::timestamptz))`, [windowSeconds, lastEnd])).rows[0].n as number;
       if (await lockdownByRule(overall, overallCeiling ?? dv.hardCeiling)) lockdownId = (await activeLockdown())?.id ?? null;
@@ -88,7 +94,8 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
     // crisis ticket"): during a lockdown, an expert may still read the words of a ticket HE HAS CLAIMED, once per ticket,
     // logged as break-glass. Any other read, or a second read of the same ticket, is refused until two admins unlock.
     if (lockdownId) {
-      if (!read.claimed || !read.ticketId) return { ok: false, held: false, lockdown: true };
+      // break-glass is for the care path only: a registration number is never read during a lockdown (L362)
+      if ((read.kind ?? 'help_request') !== 'help_request' || !read.claimed || !read.ticketId) return { ok: false, held: false, lockdown: true };
       glassUsed = ((await getPool('audit').query(
         `SELECT count(*)::int n FROM audit.log WHERE actor = $1 AND event_type = 'clinical.decrypt' AND meta->>'breakGlass' = 'true'
             AND meta->>'lockdownId' = $2 AND meta->>'ticketId' = $3`, [staff.accountId, lockdownId, read.ticketId.toLowerCase()])).rows[0].n as number) > 0;
@@ -99,7 +106,7 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
     held = h?.open === true;
     since = (h?.since as Date | null) ?? null;
     fromLog = held ? 0 : ((await getPool('audit').query(
-      `SELECT count(*)::int n FROM audit.log WHERE actor = $1 AND event_type = 'clinical.decrypt'
+      `SELECT count(*)::int n FROM audit.log WHERE actor = $1 AND ${FIELD_READS}
           AND at > greatest(now() - make_interval(secs => $2), coalesce($3::timestamptz, '-infinity'::timestamptz))`,
       [staff.accountId, windowSeconds, since])).rows[0].n as number);
   } catch {
@@ -145,7 +152,9 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
 }
 
 async function logRead(staff: Staff, read: Read, breakGlass: string | null = null): Promise<void> {
-  await auditEvent(staff.accountId, 'clinical.decrypt', { ticketId: read.ticketId?.toLowerCase() ?? null, reason: read.reason ?? null, ...(breakGlass ? { breakGlass: true, lockdownId: breakGlass } : {}) });
+  const kind = read.kind ?? 'help_request';
+  const which = kind === 'registration' ? { accountId: read.subject?.toLowerCase() ?? null } : { ticketId: read.ticketId?.toLowerCase() ?? null };
+  await auditEvent(staff.accountId, EVENT[kind], { ...which, reason: read.reason ?? null, role: staff.role, ...(breakGlass ? { breakGlass: true, lockdownId: breakGlass } : {}) });
 }
 
 /** A different admin releases a hold, with a typed reason. Logged. */
@@ -174,7 +183,7 @@ export async function decryptMonitor(): Promise<{ today: MonitorRow[]; held: Hel
   const { perWindow, windowSeconds } = decryptRate();
   const rows = (await getPool('audit').query(
     `SELECT actor, count(*)::int AS reads, max(at) AS last FROM audit.log
-      WHERE event_type = 'clinical.decrypt'
+      WHERE ${FIELD_READS}
         AND at >= (date_trunc('day', now() AT TIME ZONE 'Africa/Johannesburg') AT TIME ZONE 'Africa/Johannesburg')
       GROUP BY actor ORDER BY count(*) DESC LIMIT 200`)).rows;
   const holds = (await getPool('operational').query(

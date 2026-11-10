@@ -130,6 +130,9 @@ describe.skipIf(!HAVE_DB)('decryption monitor and hold (Tier 1)', () => {
   it('the monitor shows counts and a keyed staff reference only: no account id, no ticket id, no reason', async () => {
     const ex = staff();
     const ticket = randomUUID();
+    // the monitor lists the 200 busiest references today; in a shared test database a one-read account can fall off it,
+    // so this account is made one of the busiest (earlier reads written straight to the log), then the read under test is added
+    for (let i = 0; i < 60; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta) VALUES ($1, 'clinical.decrypt', '{}')`, [ex.accountId]);
     await audit.auditEvent(ex.accountId, 'clinical.decrypt', { ticketId: ticket, reason: 'secret-monitor-reason' });
     const m = await guard.decryptMonitor();
     const text = JSON.stringify(m);
@@ -137,7 +140,7 @@ describe.skipIf(!HAVE_DB)('decryption monitor and hold (Tier 1)', () => {
     expect(text).not.toContain(ticket);
     expect(text).not.toContain('secret-monitor-reason');
     expect(guard.staffRef(ex.accountId)).toMatch(/^S-[0-9a-f]{10}$/);
-    expect(m.today.find((r) => r.staffRef === guard.staffRef(ex.accountId))).toMatchObject({ reads: 1, state: 'logged' });
+    expect(m.today.find((r) => r.staffRef === guard.staffRef(ex.accountId))).toMatchObject({ reads: 61, state: 'logged' });
     expect(m.perWindow).toBe(LIMIT);
   });
 
@@ -160,6 +163,6 @@ describe.skipIf(!HAVE_DB)('decryption monitor and hold (Tier 1)', () => {
     const importers: string[] = [];
     const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(ts|js|svelte)$/.test(e.name) && /decrypt-guard/.test(strip(fs.readFileSync(p, 'utf8')))) importers.push(p.replace(/\\/g, '/')); } };
     walk('src');
-    expect(importers.sort()).toEqual(['src/routes/admin/decrypt/+page.server.ts', 'src/routes/expert/+page.server.ts']);
+    expect(importers.sort()).toEqual(['src/lib/server/experts.ts', 'src/routes/admin/decrypt/+page.server.ts', 'src/routes/expert/+page.server.ts']); // L362: the verifier's reveal
   });
 });

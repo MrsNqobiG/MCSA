@@ -3686,3 +3686,38 @@ MODE: C (records only; no code changed since `dd41f22`).
 - Chromium: 271/271, none flaky, none skipped (`e2e-skips` PASS).
 - Logs: `scripts/dev/ws6r5-*.log`.
 GUARD: none possible — a record of a run, not a defect; the regression itself is the guard (`scripts/dev/regress.sh`).
+
+## L362 · DEFECT (decryption): the verify queue decrypted every expert's registration number at once, outside the guard — 10 Nov 2026
+
+MODE: A (`decrypt-guard.ts`, `experts.ts`, `src/routes/verify/**`, Tier-1 tests). The operator chose "Guard verify decrypts" (WS6's open item from L352).
+AGENTS: 2 (the operator's class A rule: safety and correctness; tests). No skeptics. The builder checked each finding against the code.
+**FOUND (L352 open item):** opening `/verify` ran `pendingExperts()`, which decrypted EVERY waiting expert's registration number (up to 50) at once. Nothing counted those reads, nothing could hold them, and the expert never saw them. AD-18: "Bulk decryption is never silent."
+**FIXED:**
+- The queue decrypts nothing: it says only whether a number was given.
+- The verifier presses "Show registration number for <handle>" and sees ONE number. `revealRegistration` sends each reveal through the decryption guard:
+  - logged as `registration.decrypt` with the expert, the queue's reason and the role, BEFORE the answer;
+  - counted in the same per-account rate as help-request reads (a hold stops it);
+  - refused during a lockdown, with no break-glass (it is not the care path);
+  - counted on the decryption monitor as a field read;
+  - listed in the expert's own "Who has seen my record" ("read your registration number, to verify you").
+- Only moderators and admins can reveal, only for an expert still in review, and never without a reason.
+REVIEW-FOUND: 1 important, 2 minor and 1 nit (safety); 4 important and 3 missing cases (tests); all acted on.
+- **Important, fixed (safety):** registration reads counted toward the OVERALL lockdown rule. Two verifiers clearing a full queue could lock every expert out of crisis reads. The overall rule now counts help-request reads only; registration reads stay in the per-account hold and on the monitor. Tier-1 proves ten registration reads past the ceiling start no lockdown.
+- Fixed (safety):
+  - A reveal re-rendering the page no longer logs a new queue view, nor 50 more "read your professional details" lines.
+  - The queue's reason is capped at 200 characters.
+  - A missing reason is a 400, not a 403.
+  - Stale comments updated.
+- Tests, fixed:
+  - The lockdown case now calls the guard directly with a registration read dressed as a claimed ticket.
+  - A verified expert cannot be revealed.
+  - Two reveals are two logged reads.
+  - The monitor test sums both kinds.
+  - The e2e has a second waiting expert, so "only one number" is real, and it checks the page data's status and content.
+- **Open (safety, minor):** the reason is the one the verifier typed to open the queue; it is not cross-checked against the `verify.queue_viewed` entry.
+**RED:** `tests/tier1/verify-reveal.test.ts` failed 7 of 7 first (no `revealRegistration`, the list still carried the number). `tests/tier1/experts.test.ts` then failed on its old assertion (the list carried the number). It now asserts the same value through the reveal. The full-suite run then showed the shared test database trips S5's overall rule there, so that file sets the rule aside as the other guard tests do. `expert-onboarding.spec.ts` expected the number on load and now presses the reveal first: the same check, on the guarded path.
+**TESTS:**
+- Tier-1, five files (verify-reveal, experts, decrypt-guard, lockdown, access-log): 45 passed, plus 1 to-do.
+- Chromium (verify-reveal, expert-onboarding, admin-decrypt, access-log, staff-authz, lockdown, a11y staff and admin pages): 14/14.
+- Audits: security-boundary, staff-authz, two-queues, log-scan, no-raw-html, secret-scan PASS. type-ratchet PASS, and LOWER than its baseline: handlers without a zod schema 11 → 10 (`src/routes/verify/+page.server.ts` now parses with zod), locked in with `--write`.
+GUARD: `tests/tier1/verify-reveal.test.ts`; `tests/e2e/verify-reveal.spec.ts`

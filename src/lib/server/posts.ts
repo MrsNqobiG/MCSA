@@ -85,11 +85,16 @@ export async function myRooms(accountId: string): Promise<string[]> {
   return rows.map((r) => r.room_id as string);
 }
 
-export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' };
+export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' | 'bad_visibility' };
 
-export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean }): Promise<CreatePostResult> {
+/** L609 (A5): the composer's three picks; none sent = public, as every post was before */
+export const VISIBILITIES: readonly string[] = ['room', 'public', 'trusted'];
+export type Visibility = 'room' | 'public' | 'trusted';
+
+export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean; visibility?: Visibility }): Promise<CreatePostResult> {
   const body = input.body.trim();
   if (!body) return { ok: false, reason: 'empty' };
+  if (input.visibility !== undefined && !VISIBILITIES.includes(input.visibility)) return { ok: false, reason: 'bad_visibility' };
   if (!roomConfig(input.roomId)) return { ok: false, reason: 'bad_room' };
   await rooms();
   // L417 (security review of L415): a reply must answer a visible top-level post in the SAME room, or nothing is written
@@ -112,8 +117,8 @@ export async function createPost(input: { accountId: string; roomId: string; bod
 
   // 1. publish — always, first.
   const { rows } = await getPool('operational').query(
-    `INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-    [input.accountId, input.roomId, input.parentId ?? null, body.slice(0, 5000), input.isDemo === true]
+    `INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo, visibility) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    [input.accountId, input.roomId, input.parentId ?? null, body.slice(0, 5000), input.isDemo === true, input.parentId ? 'public' : (input.visibility ?? 'public')]
   );
   const postId: string = rows[0].id;
   await auditEvent(input.accountId, 'post.created', { postId }); // no body, no room

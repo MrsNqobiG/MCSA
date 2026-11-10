@@ -233,3 +233,22 @@ describe('W7 A6 Stickers: a sent sticker is saved on a real post', () => {
     expect(calls).toEqual([['sendSticker', 'p7', 'I hear you', 1]]);
   });
 });
+
+describe('A5 Composer: the visibility pick is sent with Share', () => {
+  for (const [pick, sent] of [['Room', 'room'], ['Public', 'public'], ['Trusted', 'trusted']] as const) {
+    it(`${pick} → ${sent}`, () => {
+      const { logic, calls, v } = harness({ start: 'composer' });
+      logic.setState({ text: 'Hard week, majita', roomPick: 'money', visibility: pick, reqRally: false });
+      calls.length = 0;
+      v().share();
+      expect(calls).toContainEqual(['savePost', { roomId: 'money', body: 'Hard week, majita', rally: false, visibility: sent }]);
+    });
+  }
+  it('the design\'s default is Room', () => {
+    const { logic, calls, v } = harness({ start: 'composer' });
+    logic.setState({ text: 'x', roomPick: 'father' });
+    calls.length = 0;
+    v().share();
+    expect(calls).toContainEqual(['savePost', { roomId: 'father', body: 'x', rally: false, visibility: 'room' }]);
+  });
+});

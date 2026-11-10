@@ -4137,3 +4137,13 @@ SESSION: 2026-11-10 session C
 **NOT BUILT:** stickers shown ON the post card: the design draws no place for them. Requested from session B as a generator seam (`docs/plan/SESSION_C_NOTES_2026-11-10.md`); `stickersOn()` is ready for the feed when it lands. Art stays placeholder (Appendix #7).
 **CHECKS RUN:** RED (module missing; 4 phone tests failing), then Tier-1 `stickers` 6/6 with gbv and rights-checkin (22/22); unit 37/37. `tests/e2e/screens-stickers.spec.ts` written; runs in the end regression.
 GUARD: `tests/tier1/stickers.test.ts`, `tests/unit/stickers-cats.test.ts`, `tests/unit/wire-screens.test.ts` ("W7"), `tests/e2e/screens-stickers.spec.ts`
+
+## L609 · A5 Composer: the visibility pick decides who sees the post — 10 Nov 2026 (session C)
+
+MODE: A (migration 0042, `posts.ts`, `feed.ts`, `wire.js`)
+AGENTS: 0 (review at the end)
+SESSION: 2026-11-10 session C
+**BUILT:** migration `0042_post_visibility.sql` (`posts.visibility` room/public/trusted, default public, so every earlier post and every writer that sends none keeps today's behaviour). Rules in `feed.ts`, in the design's own words: Room ("Only the room you pick") reaches Home only for the room's members, and the room itself for whoever opens it; Public ("Every room's feed") as before; Trusted ("majita you've messaged") only men he has a thread with and neither has blocked, on Home and in the room. His own posts always. The composer sends his pick (the design's default, Room). Replies are public within their thread, as before.
+**NOT BUILT (asked):** the composer's feeling pick ("Struggling / Okay / Sharp") is health information (the design's own consent text says so). Recommended: save it as a check-in (consent-gated, field-encrypted, clinical store); "Struggling" would then follow the heavy-face rule, which changes crisis behaviour, so it waits for the operator's yes. Until then the pick stays on the phone and is never sent. "Trusted" names the grootman, who is not built (A25, §12.6): only threads count today.
+**CHECKS RUN:** RED (Tier-1 4/5 failing; unit 4 failing), then Tier-1 `post-visibility` 5/5 with reactions-membership, firesides, gbv, rally, recovery-feed, dm (54/54); unit 41/41. E2E: end regression.
+GUARD: `tests/tier1/post-visibility.test.ts`, `tests/unit/wire-screens.test.ts` ("A5")

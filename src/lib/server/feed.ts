@@ -35,13 +35,24 @@ const REACTIONS = `
   (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id) AS rally_asked,
   EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_rally_request`;
 
+/**
+ * L609 (A5): who may see a post by its visibility. His own always. 'trusted': a man he has a thread with and neither has
+ * blocked the other. 'room' and 'public' are decided per place: the home feed (VISIBLE_ON_HOME) and the room itself.
+ */
+const SEES = `(p.account_id = $1 OR p.visibility <> 'trusted' OR (
+      EXISTS (SELECT 1 FROM operational.dm_threads t WHERE (t.a_id = p.account_id AND t.b_id = $1) OR (t.b_id = p.account_id AND t.a_id = $1))
+  AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = p.account_id AND b.blocked_id = $1) OR (b.blocker_id = $1 AND b.blocked_id = p.account_id))))`;
+/** on Home a 'room' post reaches the room's members only ("Only the room you pick"); in the room itself, anyone who opens it */
+const VISIBLE_ON_HOME = `(p.visibility <> 'room' OR m.account_id IS NOT NULL OR p.account_id = $1)`;
+
 const BASE = `
   FROM operational.posts p
   JOIN operational.accounts a ON a.id = p.account_id
   JOIN operational.rooms r ON r.id = p.room_id
   LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $1
  WHERE p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL AND NOT p.is_demo
-   AND a.deletion_requested_at IS NULL`;
+   AND a.deletion_requested_at IS NULL
+   AND ${SEES}`;
 
 const shape = (r: Record<string, unknown>): FeedPost => ({
   id: r.id as string,
@@ -70,6 +81,7 @@ export async function feedFor(accountId: string, opts: { limit?: number; before?
      ${BASE}
        AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1)
        AND r.tier <> 'private' -- L415: a private Fireside is never on the home feed, his own included (a shared screen)
+       AND ${VISIBLE_ON_HOME}
        AND ($3::timestamptz IS NULL OR p.created_at < $3)
      ORDER BY (m.account_id IS NOT NULL) DESC, p.created_at DESC
      LIMIT $2`,

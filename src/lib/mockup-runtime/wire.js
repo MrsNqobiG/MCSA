@@ -139,7 +139,7 @@ function bubbleStyles(logic) {
  * @param {{ signedIn: () => boolean,
  *           requestJoin: (payload: {role: string, acks: boolean[], consents: boolean[]}, resume: () => void) => void,
  *           saveAvatar: (recipe: Record<string, number>) => void,
- *           savePost: (post: {roomId: string, body: string, rally?: boolean}) => void,
+ *           savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string}) => void,
  *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: () => void,
  *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
@@ -649,7 +649,9 @@ export function wire(logic, host) {
         // L302: wait for the session check, or a post shared before it answers is silently never saved
         const rally = !!s.reqRally;
         if (body && roomId) {
-          try { host.whenSessionKnown(() => { if (host.signedIn()) host.savePost({ roomId, body, rally }); else host.choiceNotSent(); }); } catch { /* the composer still closes */ }
+          // L609 (A5): his visibility pick goes with it (the design's default is Room); the server decides who sees it
+          const visibility = ({ Room: 'room', Public: 'public', Trusted: 'trusted' })[/** @type {'Room' | 'Public' | 'Trusted'} */ (s.visibility ?? 'Room')] ?? 'room';
+          try { host.whenSessionKnown(() => { if (host.signedIn()) host.savePost({ roomId, body, rally, visibility }); else host.choiceNotSent(); }); } catch { /* the composer still closes */ }
         }
         return baseShare();
       };

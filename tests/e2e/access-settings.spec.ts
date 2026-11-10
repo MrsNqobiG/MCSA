@@ -106,7 +106,9 @@ test('at 200% with every setting on, the help route and the numbers are never cu
     await expect(page.locator('html')).toHaveAttribute('data-access-text', '2');
     const r = await page.evaluate(() => {
       const bad: string[] = [];
-      if (/screen=(help|crisis)/.test(location.search) && !document.querySelector('a[href^="tel:"]')) bad.push('no call link on this screen');
+      if (/screen=help/.test(location.search) && !document.querySelector('a[href^="tel:"]')) bad.push('no call link on the help screen');
+      // A7 routes to the numbers by its own buttons (the design), so there it is the first route that must show
+      if (/screen=crisis/.test(location.search)) { const b = [...document.querySelectorAll('button')].find((x) => /Talk to a human now/.test(x.textContent ?? '')); const r = b?.getBoundingClientRect(); if (!r || r.width === 0 || r.right > innerWidth + 1) bad.push('the route to the numbers is hidden or cut off'); }
       if (document.documentElement.scrollWidth > innerWidth + 1) bad.push(`page scrolls sideways (${document.documentElement.scrollWidth})`);
       for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href^="tel:"], a[href*="wa.me"]')) {
         const b = a.getBoundingClientRect();

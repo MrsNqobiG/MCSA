@@ -108,7 +108,10 @@ async function canEditRoom(staff: Staff, roomId: string): Promise<boolean> {
 async function canPin(staff: Staff, roomId: string): Promise<boolean> {
   if (await canEditRoom(staff, roomId)) return true;
   if (staff.role !== 'expert') return false;
-  const r = (await getPool('operational').query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'expert' AND expert_status = 'verified'`, [staff.accountId])).rowCount;
+  // security review of L613: a verified expert pins only in an OPEN room (never a sensitive room or a private Fireside)
+  const r = (await getPool('operational').query(
+    `SELECT 1 FROM operational.accounts a, operational.rooms rm WHERE a.id = $1 AND a.role = 'expert' AND a.expert_status = 'verified' AND rm.id = $2 AND rm.tier = 'open'`,
+    [staff.accountId, roomId])).rowCount;
   return (r ?? 0) > 0;
 }
 
@@ -129,7 +132,8 @@ export async function pin(staff: Staff, roomId: string, p: { postId?: string; ti
   const op = getPool('operational');
   if (p.postId) {
     if (!UUID.test(p.postId)) return { ok: false, reason: 'not_found' };
-    const ok = (await op.query(`SELECT 1 FROM operational.posts WHERE id = $1 AND room_id = $2 AND NOT hidden AND deleted_at IS NULL`, [p.postId, roomId])).rowCount;
+    // security review of L613: a Trusted post (L609) is never pinned: a pin shows its words to everyone who reads the room
+    const ok = (await op.query(`SELECT 1 FROM operational.posts WHERE id = $1 AND room_id = $2 AND NOT hidden AND deleted_at IS NULL AND visibility <> 'trusted' AND parent_id IS NULL`, [p.postId, roomId])).rowCount;
     if (!ok) return { ok: false, reason: 'not_found' };
     const { rows } = await op.query(`INSERT INTO operational.room_pins (room_id, post_id, pinned_by) VALUES ($1, $2, $3) RETURNING id`, [roomId, p.postId, staff.accountId]);
     return { ok: true, id: rows[0].id };
@@ -159,7 +163,7 @@ export async function rulesAndPins(roomId: string) {
   const pins = (await op.query(
     `SELECT p.id, COALESCE(p.title, left(x.body, 120)) AS title, p.url, p.post_id AS "postId", a.role AS "byRole"
        FROM operational.room_pins p
-       LEFT JOIN operational.posts x ON x.id = p.post_id AND NOT x.hidden AND x.deleted_at IS NULL
+       LEFT JOIN operational.posts x ON x.id = p.post_id AND NOT x.hidden AND x.deleted_at IS NULL AND x.visibility <> 'trusted'
        LEFT JOIN operational.accounts a ON a.id = p.pinned_by
       WHERE p.room_id = $1 AND (p.post_id IS NULL OR x.id IS NOT NULL) ORDER BY p.created_at`, [roomId])).rows;
   return { heldBy: (room?.handle as string | undefined) ?? null, rules: rules ?? [...HOUSE_RULES], pins: pins as { id: string; title: string; url: string | null; postId: string | null; byRole: string }[] };

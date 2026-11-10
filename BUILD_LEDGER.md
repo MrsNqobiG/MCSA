@@ -4210,3 +4210,14 @@ SESSION: 2026-11-10 session C
 **CHANGED (not loosened):** the spec reads the fourth day as the screen shows it, checks its shape (a weekday and a date) and asserts the booking carries exactly that day. The same strictness: the day he saw is the day booked. Everything else unchanged.
 **FIXES:** L611 (A): the spec it left stale.
 GUARD: `tests/e2e/bookings.spec.ts`
+
+## L616 · Security review of L613: no Trusted post as a pin; experts pin only in open rooms — 10 Nov 2026 (session C)
+
+MODE: A (`src/lib/server/fireside-community.ts`)
+AGENTS: 0 (the findings came from the automatic security review of the L613 commit)
+SESSION: 2026-11-10 session C
+**FOUND BY:** automatic security review of `c41fe8e`: (MEDIUM) a pinned post showed its words to everyone who reads the room, so a Trusted post (L609) could reach men it was not for; (MEDIUM) a verified expert could pin into any room, a sensitive room or a private Fireside included.
+**FIXED:** a Trusted post (or a reply) cannot be pinned, and a pin whose post later became Trusted shows nothing; a verified expert pins only in an open-tier room (the room's moderator and admins are unchanged).
+**FIXES:** L613 (A): the defects above.
+**CHECKS RUN:** the new test fails on the L613 code (1 of 8, proven by reverting the fix) and passes with it (8/8).
+GUARD: `tests/tier1/firesides-community.test.ts` ("security review of L613")

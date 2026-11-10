@@ -114,6 +114,25 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     await owner.query(`UPDATE operational.rooms SET held_by = NULL WHERE id = 'father'`);
   });
 
+  it('security review of L613: a Trusted post is never pinned or shown as a pin; an expert pins only in an open room', async () => {
+    const a = await join(), mod = await moderator(), ex = await join('expert');
+    await owner.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [ex.accountId]);
+    await owner.query(`UPDATE operational.rooms SET held_by = $2 WHERE id = $1`, ['money', mod.accountId]);
+    const t = await posts.createPost({ accountId: a.accountId, roomId: 'money', body: 'Only for men I have messaged.', visibility: 'trusted' });
+    if (!t.ok) throw new Error('post failed');
+    expect(await fc.pin({ accountId: mod.accountId, role: 'moderator' }, 'money', { postId: t.postId })).toEqual({ ok: false, reason: 'not_found' });
+    // a pin made before the post became Trusted never shows its words
+    const pub = await posts.createPost({ accountId: a.accountId, roomId: 'money', body: 'Public words, later made trusted.' });
+    if (!pub.ok) throw new Error('post failed');
+    expect((await fc.pin({ accountId: mod.accountId, role: 'moderator' }, 'money', { postId: pub.postId })).ok).toBe(true);
+    await owner.query(`UPDATE operational.posts SET visibility = 'trusted' WHERE id = $1`, [pub.postId]);
+    expect((await fc.rulesAndPins('money')).pins.some((x) => x.title.includes('later made trusted'))).toBe(false);
+    expect(await fc.pin({ accountId: ex.accountId, role: 'expert' }, 'bmj', { title: 'A resource' })).toEqual({ ok: false, reason: 'forbidden' });
+    expect(await fc.pin({ accountId: ex.accountId, role: 'expert' }, 'fs-lgbtq', { title: 'A resource' })).toEqual({ ok: false, reason: 'forbidden' });
+    expect((await fc.pin({ accountId: ex.accountId, role: 'expert' }, 'money', { title: 'A resource' })).ok).toBe(true);
+    await owner.query(`UPDATE operational.rooms SET held_by = NULL WHERE id = 'money'`);
+  });
+
   it('N11: the weekly banner: upcoming, live within the hour, ended; it does not start without its moderator', async () => {
     const a = await join(), mod = await moderator();
     const r = await fc.requestFireside(a.accountId, { name: 'Sunday Fathers ' + randomBytes(2).toString('hex'), purpose: 'Weekly.', language: 'English' });

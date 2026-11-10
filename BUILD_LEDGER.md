@@ -3599,3 +3599,16 @@ REVIEW-FOUND: 8, all fixed: "within seconds" and "sent first" were never measure
 **DONE:** 1c and 1d written; running order 7 min 15 s; the 3-minute version; 1b step 3; nine claims rows, each with where and when it was measured (L187); five "Do not claim" bullets. The spoken-path spec does not cover the new 1c, and nobody has run 1c on a real phone in airplane mode.
 RED: n/a (docs-only). CHECK RUN: the evidence is L187's run over the link.
 GUARD: `tests/demo/offline-link.spec.ts`, `tests/demo/security-link.spec.ts` (each claim row names the test that backs it)
+
+## L400 · Accessibility: TalkBack plan, SASL brief, support-tools tracker — 10 Nov 2026 (session B, branch `claude/post-demo-b-16af3e` from `build/ui-refresh`)
+
+MODE: C (docs only: `docs/accessibility/**`)
+AGENTS: 0
+SESSION: 2026-11-10 session B (started from session local_1a997169)
+REVIEW-FOUND: n/a
+**OPERATOR (9 Nov, the post-demo prompt):** workstream 2 items 1, 3 and 5: a TalkBack plan for his own phone; a SASL brief (record or fake no sign language); every support tool "fully operational".
+**DONE:** `docs/accessibility/talkback-test-plan.md` (crisis path first, twice: with signal and in airplane mode; joining and consent; every member screen; headings; staff pages; a results table). `docs/accessibility/sasl-brief.md` (slots on the help card, consent and joining; partner, interpreters, a Deaf reviewer, the clinician; file spec; the legal status of SASL left as ⟦NEEDS-SOURCE⟧, not cited from memory). `docs/accessibility/support-tools.md` (the 15 tools, the six rules, who each waits for).
+**COUNTED:** the converted screens hold 0 `<audio>` and 0 `<video>`, so "captions for every existing audio and video" has nothing to caption today; the player and the default ship, and every future clip must carry captions or a transcript.
+**OPEN FOR THE OPERATOR:** log-out wipes the accessibility settings with everything else on the phone (`wipeDevice`). Recommended: keep the wipe (a saved setting can tell the next person on a shared phone about a disability); the first-screen chip restores them in two taps.
+RED: n/a (docs-only).
+GUARD: n/a (docs-only; each tool's own loop names its guard)

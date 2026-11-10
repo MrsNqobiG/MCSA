@@ -3721,3 +3721,12 @@ REVIEW-FOUND: 1 important, 2 minor and 1 nit (safety); 4 important and 3 missing
 - Chromium (verify-reveal, expert-onboarding, admin-decrypt, access-log, staff-authz, lockdown, a11y staff and admin pages): 14/14.
 - Audits: security-boundary, staff-authz, two-queues, log-scan, no-raw-html, secret-scan PASS. type-ratchet PASS, and LOWER than its baseline: handlers without a zod schema 11 → 10 (`src/routes/verify/+page.server.ts` now parses with zod), locked in with `--write`.
 GUARD: `tests/tier1/verify-reveal.test.ts`; `tests/e2e/verify-reveal.spec.ts`
+
+## L363 · DEFECT (audit): a GET with "?/reveal" in the address opened the verify queue unlogged — 10 Nov 2026
+
+MODE: A (`src/routes/verify/**`, `tests/e2e/verify-reveal.spec.ts`).
+AGENTS: 0 new. Found by the automated security review of L362 (twice: on the working tree, then on the commit). The fix is the one it named.
+**FOUND:** L362 skipped the `verify.queue_viewed` entry and the staff-read lines whenever the address held `/reveal`, to avoid logging the page re-rendered after a reveal twice. A verifier could open `/verify?/reveal&why=x` with a plain GET and see the whole queue (handles, documents) with nothing logged.
+**FIXED:** the decision comes from the request itself. SvelteKit runs `load` inside the reveal POST's own request, so only a POST skips the second entry. A GET, whatever its address, is a logged opening of the queue.
+**RED:** regression `ws6r6` (21:59–22:22, at `51d08b7`, the old code) ran the new assertion and failed on it: "a GET with ?/reveal in the address is logged as a queue view", expected 16, received 15. The rest of that run: audits 24/24; Tier-1 + unit 573/573 (+1 to-do); Chromium 271 of 272, the one failure being this test.
+GUARD: `tests/e2e/verify-reveal.spec.ts`

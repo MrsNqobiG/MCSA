@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import pg from 'pg';
 import { signInAsDemoModerator, submitForm } from './targets';
 
 /**
@@ -62,6 +63,16 @@ test('one registration number at a time: hidden in the queue, revealed on reques
     expect(await mod.content(), "only that expert's number: the other stays hidden").not.toContain(REG2);
     await expect(mod.locator('li.item', { hasText: handle2 }).getByRole('button', { name: `Show registration number for ${handle2}` })).toBeVisible();
     await expect(mod.locator('li.item', { hasText: handle })).toContainText('(This read is logged.)');
+
+    // security review fix: an address that LOOKS like a reveal re-render ("?/reveal" in a GET) is still a logged opening
+    const views = async () => {
+      const c = new pg.Client({ connectionString: process.env.PG_URL_AUDIT });
+      await c.connect();
+      try { return (await c.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'verify.queue_viewed'`)).rows[0].n as number; } finally { await c.end(); }
+    };
+    const before = await views();
+    expect((await mod.goto('/verify?/reveal&why=' + encodeURIComponent(why)))?.status()).toBe(200);
+    expect(await views(), 'a GET with ?/reveal in the address is logged as a queue view').toBe(before + 1);
 
     // the expert sees the read in "Who has seen my record", and not who read it
     await ex.goto('/privacy/access');

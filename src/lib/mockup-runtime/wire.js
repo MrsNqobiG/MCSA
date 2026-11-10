@@ -486,7 +486,7 @@ export function wire(logic, host) {
       // sends this one request as his (the server records a single-use consent with the words shown). Signed out: never
       // asked (nobody could reach him). The numbers are first in every case.
       v.crisisNotSafe = () => {
-        v.goHelp();
+        if (logic.state.screen !== 'help') v.goHelp(); // L305: from HELP itself, no second "help" in the history (Back works once)
         host.whenSessionKnown(() => {
           if (!host.signedIn()) return;
           const c = logic.state.consents;
@@ -494,6 +494,12 @@ export function wire(logic, host) {
           else logic.setState({ x_askNow: 'asking' });
         });
       };
+      // L305 (operator, 10 Nov): the same "I'm not safe right now" under the numbers on HELP, so a man who reached help from
+      // Home can ask for a person too. Shown only to a signed-in man (signed out it could tell nobody), and not while a
+      // request is already in flight or the question is being asked. The tap is A7's own; the numbers are already up.
+      // hidden only while a request is sending or kept on the phone; after "sent" or "not sent" he can ask again, as on A7
+      v.helpNotSafe = s.screen === 'help' && host.signedIn() && s.x_ticket !== 'sending' && s.x_ticket !== 'queued' && s.x_askNow !== 'asking';
+      v.helpNotSafeTap = () => v.crisisNotSafe();
       const askCopy = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
       // never stale: only on the help screen, only while he is signed in and the switch is off
       v.askNow = s.x_askNow === 'asking' && s.screen === 'help' && host.signedIn() && !(Array.isArray(s.consents) && s.consents[1]);

@@ -3583,3 +3583,23 @@ RED: `tests/unit/crisis-card-what.test.ts` on the old card: 7 of 9 failed (`scri
 - The `crisis-override` audit: OK.
 **REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
 GUARD: `tests/unit/crisis-card-what.test.ts`; the `help` row in `tests/e2e/honest-copy.spec.ts`; `scripts/audit/crisis-override.mjs`
+
+## L305 · "I'm not safe right now" under the numbers on HELP — 10 Nov 2026
+
+MODE: A (crisis path: `tools/convert-mockup.mjs` seam, `wire.js`, the generated `Phone.svelte`)
+AGENTS: 2 (the operator's class A rule: crisis safety, 113,867 tokens; tests, 108,298 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e (session A, workstream 1)
+REVIEW-FOUND: no blocker. 5 acted on, 2 recorded.
+- Fixed:
+  - after "not sent" (retries spent) the button stayed hidden for the rest of the visit, so he could not ask again from HELP, while A7 still could. It now hides only while a request is sending or kept on the phone.
+  - tapping it on HELP pushed a second "help" into the history, so Back took two taps. It no longer navigates when he is already on help.
+  - tests now prove: the button hides while sending (one tap, one request) and while the in-the-moment question is asked; one Back leaves help.
+- Recorded:
+  - a definite refusal, other than consent, clears the line silently (the same on A7);
+  - the label is English only, as A7's is.
+**OPERATOR:** 10 Nov, "I'm not safe" under HELP on Home (recorded by session 2, `a5b47b0`).
+RED: on the old build, 3 of 3 failed: the button did not exist (`scripts/dev/a305-red-e2e.log`). My own test then clicked a hidden copy of the HELP control (two runs lost, 2 minutes per test); it now uses Home's own HELP tab, as `crisis-path.spec.ts` does.
+**DONE:** under the numbers, which stay first and unchanged, a signed-in man gets A7's own button, in A7's words and style (read from A7 by the generator, not retyped). It does exactly what A7's does: the same ticket and the same consent rules, with "Sent to the on-call team" only after the server confirms. Signed out, it is not shown (it could tell nobody).
+**TESTS:** `tests/e2e/help-not-safe.spec.ts` 4/4 (`scripts/dev/a305-green3-e2e.log`). On the same build: crisis-ask-now, crisis-ticket and crisis-retry, 15 of 15. The earlier run (axe on every screen, help-first, heavy-tap-help, kept-help-proxy) passed 78.
+**REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
+GUARD: `tests/e2e/help-not-safe.spec.ts`

@@ -74,8 +74,9 @@ try {
 
   // the private Firesides: Mod_demo holds all four; the LGBTQ+ one is open to join (the three others stay closed until
   // the accessibility work is signed off: config accessibilityReady)
-  await op.query(`UPDATE operational.rooms SET held_by = (SELECT id FROM operational.accounts WHERE handle = 'Mod_demo') WHERE tier = 'private'`);
-  await a.call('/api/firesides');
+  await a.call('/api/firesides'); // the Fireside rooms are created on first use: before the hold below
+  const held = await op.query(`UPDATE operational.rooms SET held_by = (SELECT id FROM operational.accounts WHERE handle = 'Mod_demo') WHERE tier = 'private'`);
+  if (held.rowCount !== 4) throw new Error(`expected 4 private Firesides to hold, held ${held.rowCount}`);
   for (const m of [a, b]) await m.call('/api/firesides/join', { roomId: 'fs-lgbtq', consented: true });
   await post(a, 'fs-lgbtq', 'Showcase: glad this space exists.');
   await post(b, 'fs-lgbtq', 'Showcase: same. Howzit everyone.');

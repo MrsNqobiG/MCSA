@@ -194,3 +194,42 @@ describe('W6 A15: a real member\'s rooms come from the server (what he chose to 
     expect(v().member.rooms).toEqual(['Money & Work']);
   });
 });
+
+describe('W7 A6 Stickers: a sent sticker is saved on a real post', () => {
+  const realPost = { id: 'r:p7', real: true, who: 'u:Lindani_7', room: 'Fatherhood', roomId: 'father', time: '2h', text: 'Words', respectN: 0, solN: 0, respectAvs: [], solAvs: [] };
+  it('on a real post: the tab\'s category and the sticker\'s number go to the server, and the sheet closes', () => {
+    const { logic, calls, v } = harness({ start: 'home' });
+    logic.setState({ posts: [realPost, ...logic.state.posts], overlay: 'sticker', stickerFor: 'r:p7', stickerTab: 2 });
+    calls.length = 0;
+    v().stickers[3].send();
+    expect(calls).toEqual([['sendSticker', 'p7', 'Respect', 4]]);
+    expect(logic.state.overlay).toBeNull();
+  });
+  it('on a demo post: nothing is sent', () => {
+    const { logic, calls, v } = harness({ start: 'home' });
+    const demo = logic.state.posts.find((p: { real?: boolean }) => !p.real);
+    logic.setState({ overlay: 'sticker', stickerFor: demo.id, stickerTab: 0 });
+    calls.length = 0;
+    v().stickers[0].send();
+    expect(calls).toEqual([]);
+  });
+  it('an expert is told experts answer in words, and nothing is sent', () => {
+    const { logic, calls, v } = harness({ start: 'home' });
+    logic.setState({ posts: [realPost, ...logic.state.posts], overlay: 'sticker', stickerFor: 'r:p7', stickerTab: 0, x_role: 'expert' });
+    calls.length = 0;
+    v().stickers[0].send();
+    expect(calls.map((c) => c[0])).toEqual(['info']);
+  });
+  it('"Recently used" is his own, once known', () => {
+    const { logic, v } = harness({ start: 'home' });
+    logic.setState({ overlay: 'sticker', x_recentStickers: ['Light · 2'] });
+    expect(v().recentStickers).toEqual(['Light · 2']);
+  });
+  it('in the Better Man Journey room the sent category is the allowed tab\'s, not the hidden one', () => {
+    const { logic, calls, v } = harness({ start: 'home' });
+    logic.setState({ posts: [{ ...realPost, roomId: 'bmj', room: 'Better Man Journey' }, ...logic.state.posts], overlay: 'sticker', stickerFor: 'r:p7', stickerTab: 4 }); // 'Celebrate' is not allowed there
+    calls.length = 0;
+    v().stickers[0].send();
+    expect(calls).toEqual([['sendSticker', 'p7', 'I hear you', 1]]);
+  });
+});

@@ -16,6 +16,7 @@ Tests: `tests/unit/search.test.ts`, `tests/unit/wire-screens.test.ts` (a harness
 ## Requests for session B (generator seams; session C does not edit the generators)
 1. **A16 "Recent searches"**: the chips are fixed design copy and nothing is saved. Either drop the section (a drop seam) or turn the chips into buttons that fill the box. Recommended: drop it; search history on a shared phone is a privacy risk.
 2. **A16 search box**: an input seam (`value`, `oninput`, `aria-label`) would replace L600's host-level event delegation (which matches the box by its screen label and works without a seam).
+4. **A4 stickers on the post card** (L608): the design draws no place for them. A seam `{#each p.stickers as st}` (label + count) under the post's reaction row; `stickersOn(postIds)` in `src/lib/server/stickers.ts` is ready for the feed to carry.
 3. **A14 "Your rooms" empty row**: rendered through the design's room row (no avatars). A proper empty-state element would read better.
 
 ## Next, in order (each test-first, class A, using the `wire-screens` harness)

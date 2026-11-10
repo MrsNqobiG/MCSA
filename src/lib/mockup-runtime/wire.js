@@ -155,7 +155,8 @@ function bubbleStyles(logic) {
  *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
  *           setOnCall: (active: boolean) => void,
  *           loadRoomPrefs: (roomId: string) => void, saveRoomPref: (roomId: string, key: string, on: boolean) => void,
- *           loadMember: (handle: string) => void, info: (text: string) => void }} [host]
+ *           loadMember: (handle: string) => void, info: (text: string, title?: string) => void,
+ *           loadRecentStickers: () => void, sendSticker: (postId: string, category: string, number: number) => void }} [host]
  */
 /** L604 (W5, 7 Nov "don't ask twice"): his language is kept on THIS phone only (never sent), wiped at log-out with the rest. */
 const LANG_KEY = 'mcsa.lang';
@@ -438,6 +439,26 @@ export function wire(logic, host) {
         const first = tabs[0];
         v.stickers = v.stickers.map((st, i) => ({ ...st, label: `${first.label} · ${i + 1}` }));
       }
+    }
+
+    // A6 (L608, W7): a sticker sent on a REAL post is saved (placeholder art, real mechanics). The category is the label's own
+    // (in the Better Man Journey room the labels are already the allowed tab's, above). Experts never send stickers (MDR);
+    // a demo post keeps the design's local close. "Recently used" is his own once the server answers.
+    if (host && s.overlay === 'sticker' && Array.isArray(v.stickers)) {
+      if (host.signedIn()) askOnce('stickers', () => host.loadRecentStickers());
+      if (host.signedIn() && Array.isArray(s.x_recentStickers)) v.recentStickers = s.x_recentStickers;
+      const target = (s.posts ?? []).find((/** @type {any} */ p) => p.id === s.stickerFor);
+      v.stickers = v.stickers.map((/** @type {any} */ st) => ({
+        ...st,
+        send: () => {
+          if (!target?.real) return st.send();
+          if (!host.signedIn()) { host.needSignIn(); return; }
+          if (s.x_role && s.x_role !== 'member' && s.x_role !== 'moderator') { host.info(copyOverrides.additions.stickersStaff.value, 'Stickers'); return; }
+          const [category, n] = String(st.label).split(' · ');
+          st.send(); // the design's own close
+          host.sendSticker(target.id.slice(2), category, Number(n));
+        }
+      }));
     }
 
     if (host) {

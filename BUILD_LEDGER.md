@@ -4127,3 +4127,13 @@ SESSION: 2026-11-10 session C
 **LIMIT:** no man's colour is shown to other men anywhere (that needs the clinical store read across, a separate class A design); the switch only records his choice.
 **CHECKS RUN:** RED (module missing), then Tier-1 `room-prefs` 7/7 with reactions-membership, notifications-learn, notification-privacy, rights-checkin (25/25 together); unit 19/19 (+6 for A18/A15); svelte-check: no errors in the new files. `tests/e2e/screens-room-settings.spec.ts` written; runs in the end regression.
 GUARD: `tests/tier1/room-prefs.test.ts`, `tests/unit/wire-screens.test.ts` ("W6"), `tests/e2e/screens-room-settings.spec.ts`
+
+## L608 · W7 A6 Stickers: saved on posts; members and moderators only — 10 Nov 2026 (session C)
+
+MODE: A (migration 0041, `rights.ts`, `wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (review at the end)
+SESSION: 2026-11-10 session C
+**BUILT:** migration `0041_post_stickers.sql` (one per man per post: a new one replaces his last; FK cascade; provenance; rollback noted); `src/lib/server/stickers.ts`; `POST /api/posts/:id/sticker` (zod), `GET /api/stickers`. The server refuses experts and admins (MDR: experts never send stickers), refuses a category the Better Man Journey room does not allow, and refuses a post he may not see. The phone sends the tab's category and the sticker's number on a real post, closes the sheet as designed, and shows his own "Recently used"; a demo post sends nothing; an expert is told why. Export (s23) carries `stickers` (post id, never the post's words). The server's categories are pinned to the design's (`tests/unit/stickers-cats.test.ts`).
+**NOT BUILT:** stickers shown ON the post card: the design draws no place for them. Requested from session B as a generator seam (`docs/plan/SESSION_C_NOTES_2026-11-10.md`); `stickersOn()` is ready for the feed when it lands. Art stays placeholder (Appendix #7).
+**CHECKS RUN:** RED (module missing; 4 phone tests failing), then Tier-1 `stickers` 6/6 with gbv and rights-checkin (22/22); unit 37/37. `tests/e2e/screens-stickers.spec.ts` written; runs in the end regression.
+GUARD: `tests/tier1/stickers.test.ts`, `tests/unit/stickers-cats.test.ts`, `tests/unit/wire-screens.test.ts` ("W7"), `tests/e2e/screens-stickers.spec.ts`

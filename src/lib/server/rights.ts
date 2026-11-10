@@ -29,6 +29,9 @@ export async function exportData(accountId: string) {
       WHERE r.account_id = $1 ORDER BY r.id`, [accountId])).rows;
   const rooms = (await op.query(`SELECT room_id, joined_at FROM operational.room_members WHERE account_id = $1`, [accountId])).rows;
   // L607: his room settings (A18)
+  // L608: stickers he sent (the post id, never the post's words)
+  const stickers = (await op.query(
+    `SELECT post_id AS "postId", category, number, created_at AS at FROM operational.post_stickers WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
   const roomSettings = (await op.query(
     `SELECT room_id AS "roomId", notify, mood_ring AS "moodRing", show_on_profile AS "showOnProfile", updated_at AS "updatedAt" FROM operational.room_prefs WHERE account_id = $1 ORDER BY room_id`, [accountId])).rows;
   const posts = (await op.query(
@@ -64,7 +67,7 @@ export async function exportData(accountId: string) {
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there.',
-    account, profile, consentHistory, rooms, roomSettings, posts, reactions, checkIns, helpRequests,
+    account, profile, consentHistory, rooms, roomSettings, posts, reactions, stickers, checkIns, helpRequests,
     postsShownToAReviewer: reviewed,
     accessLog
   };

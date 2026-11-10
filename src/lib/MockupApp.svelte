@@ -226,7 +226,16 @@
     loadMember: (/** @type {string} */ h) => {
       api('/api/members/' + encodeURIComponent(h)).then((r) => { logic.setState({ x_memberRooms: { ...(logic.state.x_memberRooms ?? {}), [h]: r?.ok ? r.rooms : [] } }); }).catch(() => {});
     },
-    info: (/** @type {string} */ text) => { infoNotice = text; },
+    info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },
+    // L608 (W7): a sticker on a real post, and his recently used ones
+    loadRecentStickers: () => { api('/api/stickers').then((r) => { if (r?.ok) logic.setState({ x_recentStickers: r.recent }); }).catch(() => {}); },
+    sendSticker: async (/** @type {string} */ postId, /** @type {string} */ category, /** @type {number} */ number) => {
+      try {
+        const r = await api('/api/posts/' + encodeURIComponent(postId) + '/sticker', { category, number });
+        if (r?.ok) { const label = category + ' · ' + number; logic.setState({ x_recentStickers: [label, ...(logic.state.x_recentStickers ?? []).filter((/** @type {string} */ x) => x !== label)].slice(0, 4) }); return; }
+        infoTitle = 'Stickers'; infoNotice = r?.reason === 'experts_never' ? copyOverrides.additions.stickersStaff.value : copyOverrides.additions.bookingFailed.value;
+      } catch { infoTitle = 'Stickers'; infoNotice = copyOverrides.additions.bookingFailed.value; }
+    },
     markNotificationsRead: () => { api('/api/notifications', {}).catch(() => {}); },
     // M5.4: DMs with the safety design — the server decides who may open a thread; the host only shows why not
     openDm: async (handle, navigate = false) => {
@@ -377,6 +386,7 @@
 
   let bookNotice = $state('');
   let infoNotice = $state(''); // L607: one plain line about a switch
+  let infoTitle = $state('Room settings');
   async function loadDms() {
     const r = await api('/api/dm').catch(() => null);
     if (r?.ok) logic.setState({ x_dm: { unlocked: r.unlocked, marks: r.marks, threads: r.threads ?? [] } });
@@ -424,6 +434,7 @@
     const applyMe = (me) => logic.setState({
       x_myRooms: me.rooms ?? [],
       x_stats: me.stats ?? null, // L601: his own counts for A14
+      x_role: me.role ?? 'member', // L608: experts never send stickers (the server decides; the phone says why)
       consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
       checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn,
       x_avatar: presetSrc(me.avatarRecipe) // L150: his chosen picture, on any device he signs in on
@@ -617,7 +628,7 @@
   {#if infoNotice}
     <!-- L607: a switch that is not a setting, or a saved one that needs a word -->
     <div class="panel" data-host-screen="info">
-      <div class="head" role="status"><h1>Room settings</h1><p>{infoNotice}</p></div>
+      <div class="head" role="status"><h1>{infoTitle}</h1><p>{infoNotice}</p></div>
       <div class="foot"><button class="primary" onclick={() => { infoNotice = ''; }}>Sharp</button></div>
     </div>
   {/if}

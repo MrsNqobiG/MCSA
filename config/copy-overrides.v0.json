@@ -155,6 +155,10 @@
     "moodRingSaved": {
       "value": "Saved for this room. Other men do not see anyone's colour yet; when that is switched on, yours shows only in rooms where this is on.",
       "status": "COPY-UNREVIEWED — L607 (session C): A18 colour switch turned on; no man's colour is shown to others anywhere yet (Appendix #3)"
+    },
+    "stickersStaff": {
+      "value": "Experts and staff answer in words, not stickers. Stickers are for the majita.",
+      "status": "COPY-UNREVIEWED — L608 (session C): A6 for an expert or admin (MDR: experts never send stickers)"
     }
   }
 }

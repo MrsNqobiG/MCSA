@@ -53,7 +53,7 @@
   }
   $effect(() => {
     if (v.screenId !== 'search') return;
-    const box = /** @type {HTMLInputElement | null} */ (shell?.querySelector(SEARCH_BOX) ?? null);
+    const box = /** @type {HTMLInputElement | null} */ ((/** @type {HTMLElement | null} */ (shell))?.querySelector(SEARCH_BOX) ?? null);
     const q = logic.state.x_searchQ ?? '';
     if (box && box.value !== q) box.value = q;
     if (box && !box.getAttribute('aria-label')) box.setAttribute('aria-label', 'Search rooms, majita, posts');

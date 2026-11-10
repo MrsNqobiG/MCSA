@@ -1,6 +1,6 @@
 // Session C (L601 onwards): the design's screens driven through wire.js with a fake host — what each control really does.
 import { describe, it, expect } from 'vitest';
-import { Component } from '../../src/lib/mockup/logic.js';
+import { Component, PEOPLE } from '../../src/lib/mockup/logic.js';
 import { wire } from '../../src/lib/mockup-runtime/wire.js';
 
 type Call = [string, ...unknown[]];
@@ -42,8 +42,19 @@ describe('W2 A14 Profile: "Your rooms" are the rooms he joined', () => {
   });
   it('the counts are his real ones, not the design\'s 24 / 128 / 3', () => {
     const { logic, v } = harness({ start: 'profile' });
-    logic.setState({ x_myRooms: ['father', 'money'], x_stats: { posts: 5, respectGiven: 2 } });
-    expect(v().stats.map((s: { n: string }) => s.n)).toEqual(['5', '2', '2']);
+    logic.setState({ x_myRooms: ['father', 'money', 'fs-lgbtq', 'bmj', 'not-a-room'], x_stats: { posts: 5, respectGiven: 2 } });
+    expect(v().stats.map((s: { n: string }) => s.n)).toEqual(['5', '2', '2']); // the count is the rows shown
+    expect(v().myRooms.map((r: { name: string }) => r.name)).toEqual(['Fatherhood', 'Money & Work']);
+  });
+  it("counts not known (the server could not count): a dash, never the design's invented numbers", () => {
+    const { logic, v } = harness({ start: 'profile' });
+    logic.setState({ x_myRooms: ['father'], x_stats: null });
+    expect(v().stats.map((s: { n: string }) => s.n)).toEqual(['—', '—', '1']);
+  });
+  it("signed out: the design's own rows stay (the screen carries DEMO DATA)", () => {
+    const { logic, v } = harness({ start: 'profile', signedIn: false });
+    logic.setState({ x_myRooms: ['money'] });
+    expect(v().myRooms.map((r: { name: string }) => r.name)).toEqual(['Fatherhood', 'Mental Health', 'Relationships']);
   });
 });
 
@@ -54,9 +65,10 @@ describe('W3 A15 Member: Report sends his handle, never a display name', () => {
     v().reportMember();
     expect(calls.map((c) => c[0])).toEqual(['reportDemo']);
   });
-  it('on a real member: his handle', () => {
+  it('on a real member: his handle, even where the phone holds a different display name for him', () => {
     const { logic, calls, v } = harness({ start: 'member' });
     logic.setState({ memberId: 'u:Lindani_7' });
+    (PEOPLE as unknown as Record<string, { name: string; av: string; mood: string }>)['u:Lindani_7'] = { name: 'Lindani the Display Name', av: '/avatars/a4.png', mood: '' };
     v().reportMember();
     expect(calls).toEqual([['report', { kind: 'member', ref: 'Lindani_7', roomId: null }]]);
   });
@@ -112,6 +124,7 @@ describe('W5 S1 Settings: the language is kept on this phone', () => {
   it('a picked language is stored, and a fresh start reads it back; an unknown value is ignored', () => {
     const store = new Map<string, string>();
     (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, x: string) => store.set(k, x), removeItem: (k: string) => store.delete(k), clear: () => store.clear() };
+    try {
     const a = harness({ start: 'settings' });
     a.v().langs.find((l: { label: string }) => l.label.startsWith('isiZulu')).pick();
     expect(store.get('mcsa.lang')).toBe('isiZulu');
@@ -120,6 +133,8 @@ describe('W5 S1 Settings: the language is kept on this phone', () => {
     expect(harness({ start: 'settings' }).logic.state.lang).toBe('EN');
     store.clear(); // log-out clears storage (MockupApp wipeDevice): English again
     expect(harness({ start: 'settings' }).logic.state.lang).toBe('EN');
-    delete (globalThis as { localStorage?: unknown }).localStorage;
+    store.set('mcsa.lang', 'xx');
+    expect(harness({ start: 'settings' }).logic.state.lang).toBe('EN');
+    } finally { delete (globalThis as { localStorage?: unknown }).localStorage; }
   });
 });

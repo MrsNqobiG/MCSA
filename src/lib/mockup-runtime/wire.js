@@ -71,6 +71,8 @@ import { searchResults, SEARCH_HIDDEN_ROOMS } from './search.js';
 export const NEEDS_HELP_BADGE = new Set(['role', 'consent', 'avatar', 'pro3', 'expert', 'health', 'mod']);
 
 const GBV_ROOM = gbv.room.id;
+/** L606: the design's PEOPLE table, indexed by any key (real men are added as 'u:<handle>') */
+const PEOPLE_BY = /** @type {Record<string, { name: string, av: string, mood: string }>} */ (/** @type {unknown} */ (PEOPLE));
 
 // Add the room through the design's own data — once per process (SSR shares the module).
 if (!ROOMS.some((r) => r.id === GBV_ROOM)) {
@@ -172,7 +174,7 @@ export function wire(logic, host) {
   logic.renderVals = () => {
     // L602: the design's member card reads PEOPLE[memberId]; a real man reached by search or a deep link may not be there yet
     const mid = logic.state.memberId;
-    if (typeof mid === 'string' && mid.startsWith('u:') && !PEOPLE[mid]) PEOPLE[mid] = { name: mid.slice(2), av: stockAvatar(mid.slice(2)), mood: STYLE.other.bg };
+    if (typeof mid === 'string' && mid.startsWith('u:') && !PEOPLE_BY[mid]) PEOPLE_BY[mid] = { name: mid.slice(2), av: stockAvatar(mid.slice(2)), mood: STYLE.other.bg };
     const v = baseRender();
     const s = logic.state;
     v.screenId = s.screen;
@@ -516,11 +518,13 @@ export function wire(logic, host) {
       // A14 (L601, W2): "Your rooms" are the rooms he joined, never the design's first three. A private Fireside is never
       // listed on his profile (Fireside privacy rule); the counts are his own (x_stats from /api/me), not 24 / 128 / 3.
       if (host.signedIn() && Array.isArray(s.x_myRooms) && Array.isArray(v.myRooms)) {
-        const open = s.x_myRooms.filter((/** @type {string} */ id) => !String(id).startsWith('fs-'));
+        // review (L606): the sensitive room is never listed on his profile either, and the count is the rows shown
+        const open = s.x_myRooms.filter((/** @type {string} */ id) => !SEARCH_HIDDEN_ROOMS(id));
         const rows = open.map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)).filter(Boolean).map((/** @type {any} */ r) => ({ name: r.name, avs: r.avs.slice(0, 3), open: () => logic.go('room', { roomId: r.id }) }));
         v.myRooms = rows.length ? rows : [{ name: copyOverrides.additions.profileNoRooms?.value ?? 'No rooms yet. Find one', avs: [], open: () => logic.go('rooms') }];
-        if (Array.isArray(v.stats) && s.x_stats) {
-          const n = [s.x_stats.posts, s.x_stats.respectGiven, open.length].map((x) => String(x ?? 0));
+        if (Array.isArray(v.stats)) {
+          // never the design's invented 24 / 128: his counts, or a dash while they are not known
+          const n = [s.x_stats?.posts, s.x_stats?.respectGiven, rows.length].map((x) => (typeof x === 'number' ? String(x) : '—'));
           v.stats = v.stats.map((/** @type {any} */ st, /** @type {number} */ i) => ({ ...st, n: n[i] ?? st.n }));
         }
       }
@@ -530,7 +534,7 @@ export function wire(logic, host) {
       if (realMember && v.member) {
         const his = (s.posts ?? []).filter((/** @type {any} */ p) => p.real && p.who === s.memberId && !SEARCH_HIDDEN_ROOMS(p.roomId ?? ''));
         v.member = {
-          ...v.member, name: realMember, av: PEOPLE[s.memberId]?.av ?? stockAvatar(realMember), mood: STYLE.other.bg, meta: '', bio: '',
+          ...v.member, name: realMember, av: PEOPLE_BY[s.memberId]?.av ?? stockAvatar(realMember), mood: STYLE.other.bg, meta: '', bio: '',
           rooms: [...new Set(his.map((/** @type {any} */ p) => p.room))],
           posts: his.slice(0, 10).map((/** @type {any} */ p) => ({ room: p.room, time: p.time, text: p.text })),
           message: () => host.openDm(realMember, true)
@@ -603,7 +607,7 @@ export function wire(logic, host) {
 
   if (host) {
     const baseGo = logic.go;
-    logic.go = (screen, extra = {}) => {
+    logic.go = (/** @type {string} */ screen, /** @type {Record<string, unknown>} */ extra = {}) => {
       const from = logic.state.screen;
       if (screen === 'search' && from !== 'search') extra = { ...extra, x_searchQ: '' }; // L600: a fresh search starts empty
       if (from === 'consent' && screen === 'avatar' && !host.signedIn()) {

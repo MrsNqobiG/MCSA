@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { currentConsents } from '$lib/server/identity';
 import { getPool } from '$lib/server/db';
 import { myRooms } from '$lib/server/posts';
+import gbv from '../../../../config/gbv.v0.json';
 
 export const GET: RequestHandler = async ({ locals }) => {
   if (!locals.session) return json({ signedIn: false });
@@ -14,12 +15,18 @@ export const GET: RequestHandler = async ({ locals }) => {
   const checkedInToday = ((await getPool('clinical').query(
     `SELECT 1 FROM clinical.checkins WHERE account_ref = $1 AND at >= date_trunc('day', now()) LIMIT 1`, [id])).rowCount ?? 0) > 0;
   // L601 (W2): his own counts for A14 — posts he wrote (not deleted, not demo) and Respect he gave. Counts only, no content.
-  const st = (await getPool('operational').query(
-    `SELECT (SELECT count(*) FROM operational.posts WHERE account_id = $1 AND deleted_at IS NULL AND NOT is_demo)::int AS posts,
-            (SELECT count(*) FROM operational.reactions WHERE account_id = $1 AND kind = 'respect')::int AS respect`, [id])).rows[0];
+  // review (L606): posts in a private Fireside or the sensitive room are not counted (the profile never names them), and a
+  // failed count never takes down the session answer (the client would read him as signed out)
+  let st: { posts?: number; respect?: number } | undefined;
+  try {
+    st = (await getPool('operational').query(
+      `SELECT (SELECT count(*) FROM operational.posts WHERE account_id = $1 AND deleted_at IS NULL AND NOT is_demo
+                 AND room_id <> $2 AND room_id NOT LIKE 'fs-%')::int AS posts,
+              (SELECT count(*) FROM operational.reactions WHERE account_id = $1 AND kind = 'respect')::int AS respect`, [id, gbv.room.id])).rows[0];
+  } catch { st = undefined; }
   return json({
     signedIn: true,
-    stats: { posts: st?.posts ?? 0, respectGiven: st?.respect ?? 0 },
+    stats: st ? { posts: st.posts ?? 0, respectGiven: st.respect ?? 0 } : null, // null: not known (the profile shows a dash)
     handle: locals.session.handle,
     role: locals.session.role,
     consents: await currentConsents(id),

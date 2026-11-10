@@ -14,6 +14,8 @@ export const SEARCH_HIDDEN_ROOMS = (roomId) => roomId === gbv.room.id || String(
 
 const MAX = 30;
 
+/** @typedef {{ kind: string, title: string, sub: string, av: string, radius: string, open: () => void, empty?: boolean }} Result */
+
 /**
  * @param {{ q: string, tab: string, go: (screen: string, extra?: object) => void,
  *   rooms: { id: string, name: string, desc: string, avs: string[] }[],
@@ -24,14 +26,17 @@ const MAX = 30;
  */
 export function searchResults(o) {
   const q = String(o.q ?? '').trim().toLowerCase();
-  const hit = (/** @type {string} */ ...parts) => !q || parts.join(' ').toLowerCase().includes(q);
-  const open = o.posts.filter((p) => p.real && !SEARCH_HIDDEN_ROOMS(p.roomId ?? ''));
-  /** @type {any[]} */
+  /** @param {...string} parts */
+  const hit = (...parts) => !q || parts.join(' ').toLowerCase().includes(q);
+  // a post with no room is never listed: opening it would land in the wrong room
+  const open = o.posts.filter((p) => p.real && typeof p.roomId === 'string' && !SEARCH_HIDDEN_ROOMS(p.roomId));
+  /** @type {Result[]} */
   const all = [];
   for (const r of o.rooms) {
-    if (String(r.id).startsWith('fs-')) continue; // a private Fireside is never named in search
+    if (SEARCH_HIDDEN_ROOMS(r.id)) continue; // a private Fireside or the sensitive room is never named in search (review, L606)
     if (hit(r.name, r.desc)) all.push({ kind: 'Room', title: r.name, sub: r.desc, av: r.avs?.[0] ?? '/icons/icon.svg', radius: '12px', open: () => o.go('room', { roomId: r.id }) });
   }
+  /** @type {Map<string, Result>} */
   const men = new Map();
   for (const p of open) {
     if (!p.who.startsWith('u:') || men.has(p.who)) continue;

@@ -4105,3 +4105,15 @@ SESSION: 2026-11-10 session C
 **BUILT:** a picked language is stored on this phone (`localStorage` `mcsa.lang`, try/catch, never sent) and read back on the next open; only one of the five known locales is accepted. Log-out already clears storage (`wipeDevice`), so English returns.
 **CHECKS RUN:** RED (1 of 11), then 21/21 with search. E2E: end regression.
 GUARD: `tests/unit/wire-screens.test.ts` ("W5")
+
+## L606 · Review fixes for L600–L604, and the type ratchet — 10 Nov 2026 (session C)
+
+MODE: A
+AGENTS: 2 (Agent tool: one safety/correctness reader, one tests reader; read-only)
+SESSION: 2026-11-10 session C
+**FOUND BY:** the 2-agent review, and the interrupted regression `sc1` (audits 23/24: type-ratchet, src errors 220 → 244, explicit any 18 → 19; Tier-1 did not finish: the session ended).
+**REVIEW-FOUND:** (HIGH) search named the sensitive Better Man Journey room; (MED) A14 listed it on his profile and counted it; (LOW) the room count could differ from the rows shown; `/api/me` counted posts in hidden rooms; a failed count query took down `/api/me` (he would read as signed out); a post with no room opened Fatherhood. Tests: no `fs-*` room in the fixture, display name equal to handle (a mutant reporting the name survived), the cap asserted loosely, the storage stub not restored on failure, no signed-out profile test.
+**FIXED:** all of the above. Search and profile use `SEARCH_HIDDEN_ROOMS` (bmj and `fs-*`); the count is the rows shown; `/api/me` counts exclude hidden rooms, and a failed count returns `stats: null` (the profile shows "—", never a false 0 or the design's 24/128); posts with no room are not listed. Types: the rest parameter typed, `any[]` replaced by a `Result` typedef, a typed view of PEOPLE, `logic.go`'s parameters typed, the search-box effect's cast.
+**FIXES:** L600, L601, L602 (A): the defects above.
+**CHECKS RUN:** `search.test.ts` + `wire-screens.test.ts` 25/25. Type ratchet and the browser specs: in the end regression.
+GUARD: `tests/unit/search.test.ts` ("never named as rooms", "open room AND the sensitive room"), `tests/unit/wire-screens.test.ts` ("dash", "display name")

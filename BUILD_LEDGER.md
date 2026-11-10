@@ -3677,3 +3677,13 @@ REVIEW-FOUND: 12, fixed: moving from one tool to another mid-session carried the
 **NOT YET:** offline (the service worker caches only the app page; `/tools` with no signal gives the help card) — waits until `src/service-worker.ts` is free; linking Tools from the app's Better Man/Settings needs `MockupApp.svelte`; "Breathe with me (2 min)" under the numbers on the heaviest-face card is crisis wording (session A's area / clinician).
 **FOR THE CLINICIAN:** every timing and line in `config/tools.v0.json`.
 GUARD: `tests/unit/breathing.test.ts`, `tests/e2e/tools.spec.ts`
+
+## L408 · Docs: support-tools tracker brought up to date; real-phone offline plan (iPhone G-158, silent switch E-171) — 10 Nov 2026 (session B)
+
+MODE: C (docs only: `docs/accessibility/**`)
+AGENTS: 0
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: n/a
+**DONE:** `docs/accessibility/support-tools.md`: each tool's status and proof after L401–L406, and what still waits (the in-app panel, Settings row and first-screen chip, live regions, the SASL player and slots wait for `MockupApp.svelte` and the crisis card while session A has crisis units open). `docs/accessibility/real-phone-offline-plan.md`: step-by-step for the operator's iPhone (cold open in airplane mode, home-screen icon, "I'm not safe" kept and sent) and the silent switch / Calm screen / buzz checks on Android and iPhone; a results table. Nothing is marked proven on a real phone.
+RED: n/a (docs-only).
+GUARD: n/a (docs-only)

@@ -23,7 +23,9 @@ function themeCss() {
   const theme = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8'));
   const vars = (k) => theme.map.map((m) => `  --t-${m.name}: ${m[k]};`).join('\n');
   // v2 (10 Nov): every website token too, both modes, for the website's components (buttons, cards, tags)
-  const web = (k) => Object.entries(theme.website ?? {}).map(([n, v]) => `  --w-${n}: ${v[k]};`).join('\n');
+  const web = (k) => Object.entries(theme.website ?? {}).map(([n, v]) => `  --w-${n}: ${v[k]};`).join('\n') +
+    // L425: the website's golden-ratio spacing (DESIGN.md §4, in em so a gap grows with its text) and its house ease (§7)
+    (k === 'dark' ? '\n' + [['3xs', 0.146], ['2xs', 0.236], ['xs', 0.382], ['sm', 0.618], ['md', 1], ['lg', 1.618], ['xl', 2.618], ['2xl', 4.236], ['3xl', 6.854], ['4xl', 11.09]].map(([n, v]) => `  --rel-${n}: ${v}em;`).join('\n') + '\n  --w-ease-house: cubic-bezier(0.16, 1, 0.3, 1);' : '');
   const old = `  --ink: var(--t-text);\n  --white: var(--t-surface);\n  --paper: var(--t-page);\n  --muted: var(--t-muted);\n  --line: var(--t-line);\n  --accent: var(--t-accent);\n  --tint: var(--t-tint);\n  --wash: var(--t-wash);\n  background: var(--t-page);\n  color: var(--t-text);`;
   const plainFont = `  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`;
   const f = fontsCss();

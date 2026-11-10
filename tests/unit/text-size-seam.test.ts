@@ -28,7 +28,7 @@ describe('text-size seam', () => {
     expect(fixed).toEqual([]);
   });
   it('the heat-bar chart keeps its fixed height, so its % bars do not collapse (L402 review)', () => {
-    expect(phone).toMatch(/style="display:flex;gap:3px;align-items:flex-end;height:40px"/);
+    expect(phone).toContain('style="display:flex;gap:var(--rel-3xs);align-items:flex-end;height:40px"'); // L425: the gap is on the golden-ratio scale; the fixed height stays
   });
   it('no box carries a height floor twice from this seam', () => {
     const dup = styles.filter((s) => (s.match(/min-height:/g) ?? []).length > 1 && !s.includes('min-height:56px;font-size:calc(16px')); // the A7 ask-now button's own deliberate 56px (session 1)
@@ -43,7 +43,7 @@ describe('L410 never-cut-off seam', () => {
   it('no text is cut off with an ellipsis', () => expect(phone).not.toContain('text-overflow:ellipsis'));
   it('A26 header and filter rows wrap rather than run off the screen', () => {
     const a26 = phone.slice(phone.indexOf('data-screen-label="A26 Notifications"'), phone.indexOf('data-screen-label="A26 Notifications"') + 2500);
-    expect(a26).toContain('gap:10px;flex-wrap:wrap');
+    expect(a26).toContain('gap:var(--rel-sm);flex-wrap:wrap'); // L425: the gap is on the golden-ratio scale
     expect(a26).toContain('padding:4px 20px 10px;flex-wrap:wrap');
   });
   it('the known-defect list is empty: every entry was fixed, none removed to make a test pass', () => {

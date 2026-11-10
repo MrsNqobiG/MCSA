@@ -4315,3 +4315,14 @@ SESSION: 2026-11-10 session B
 **DONE:** licence read (SIL OFL 1.1, Google 2015, no Reserved Font Name); counted 0 two-line headlines in the screens, so the 67 KB font is not added (it would exceed the 80 KB font budget). Candidates using existing words only: A0 and A2b (`docs/design/caveat-brush-2026-11-10.md`). Cormorant Garamond 500 (titles), DM Sans (body), Montserrat (labels) are in use since L182; buttons take Montserrat with L425.
 RED: n/a (docs-only).
 GUARD: n/a (docs-only)
+
+## L425 · The website's components, spacing and StatusTag in the Manus screens (WEBSITE_LOOK steps 4–6) — 10 Nov 2026 (session B)
+
+MODE: A (`src/lib/MockupApp.svelte`, class A; `tests/unit/**`) + B (the converter's WEBSITE COMPONENTS AND SPACING SEAM, `tools/gen-tokens.mjs`, generated files)
+AGENTS: 0 (the operator's pace: build first, one thorough pass at the end)
+SESSION: 2026-11-10 session B
+**BUILT (Manus structure, flow and copy kept; visual properties from DESIGN.md §4–§7):** 72 pill corners on buttons → 3px (icon circles and fixed boxes keep theirs); 11 primary (ink-filled) buttons → the website's CTA: ember fill, on-ember text, 12px uppercase tracked Montserrat label, at least 52px, 22px sides; 1 outlined ghost → an ink-3 fill whose edge is its fill; 34 word-carrying buttons raised to the 48px floor; 202 gaps → the golden-ratio em scale (`--rel-3xs` … `--rel-xl`, in the generated tokens with the house ease); the website's StatusTag ("On the fire · Still cooking. Not live yet.") on the 11 screens the inventory marks DEMO ONLY, in place of the DEMO DATA chip. The help (A8) and crisis (A7) screens and the `[data-plain]` heavy-day card are excluded from every rule. NOT DONE, by the prompt's own rules: photographs and film grain (the operator is asked first; until he says yes, no photos); shadows (the app has no floating UI that needs one); eyebrows above headings (they need words the screens do not have).
+**DEFECT FOUND BY ITS OWN TEST, fixed:** the 48px touch-target step ran after the primary-button step and lowered 52px back to 48px.
+**FIXES:** L402, L410 (B): their unit tests pinned `gap:3px` and `gap:10px`; the pinned strings now read the scale values; what they protect (the chart's fixed height, A26 wrapping) is unchanged.
+**CHECKS RUN:** RED: the new test against the pre-seam screens fails (no ember button, raw pixel gaps). After: `tests/unit/website-components.test.ts` 7/7; all unit 509/509; audits run singly (token-diff, no-raw-html, log-scan, secret-scan, no-flash, no-typed-numbers, prefs-local, screen-parity, extraction-accuracy, i18n-coverage, ratchet): PASS. Browser runs, screenshots and the full regression: in the final pass.
+GUARD: `tests/unit/website-components.test.ts`

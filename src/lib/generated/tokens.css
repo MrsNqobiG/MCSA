@@ -59,6 +59,17 @@
   --w-copper-deep: #66412a;
   --w-on-ember: #0c0806;
   --w-ember-text: #cf9c74;
+  --rel-3xs: 0.146em;
+  --rel-2xs: 0.236em;
+  --rel-xs: 0.382em;
+  --rel-sm: 0.618em;
+  --rel-md: 1em;
+  --rel-lg: 1.618em;
+  --rel-xl: 2.618em;
+  --rel-2xl: 4.236em;
+  --rel-3xl: 6.854em;
+  --rel-4xl: 11.09em;
+  --w-ease-house: cubic-bezier(0.16, 1, 0.3, 1);
   --ink: var(--t-text);
   --white: var(--t-surface);
   --paper: var(--t-page);

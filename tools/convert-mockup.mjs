@@ -707,6 +707,64 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
   console.log('appearance seam: S1 Appearance row links to the dark/light choice');
 }
 
+// L425 WEBSITE COMPONENTS AND SPACING SEAM (operator 10 Nov: "use the manus ui and make it look like the website";
+// WEBSITE_LOOK_PROMPT steps 4–5; Projects/mcsaworld DESIGN.md §4–§5). The Manus screens keep their structure, flow and
+// copy; these visual properties come from the website:
+//  - buttons: 3px corners, no pills (icon circles stay round); the primary (ink-filled) button becomes the website's CTA:
+//    ember fill, on-ember text, a 12px uppercase tracked label (Montserrat, by the existing uppercase rule), 52px tall,
+//    22px sides; an outlined ghost becomes an ink-3 fill whose edge is its fill (outlines = fills);
+//  - touch targets: at least 48px tall (the app's floor, stricter than the website's 44);
+//  - gaps: the website's golden-ratio em scale (rel-3xs … rel-lg), snapped from the design's hand-picked pixels.
+// Never inside the help (A8) or crisis (A7) screens or a [data-plain] region: they stay plain (CLAUDE.md §2).
+{
+  /** ranges [start, end) the seam must not touch */
+  const plain = [];
+  for (const label of ['A7 Crisis routing', 'A8 Help']) {
+    const a = svelte.indexOf(`data-screen-label="${label}"`);
+    if (a < 0) fail(`website seam: ${label} not found`);
+    const b = svelte.indexOf('data-screen-label=', a + 20);
+    plain.push([a, b < 0 ? svelte.length : b]);
+  }
+  for (let at = svelte.indexOf('data-plain=""'); at >= 0; at = svelte.indexOf('data-plain=""', at + 1)) {
+    const open = svelte.lastIndexOf('<div', at);
+    let depth = 0, i = open;
+    const re = /<div\b|<\/div>/g; re.lastIndex = open;
+    for (let m; (m = re.exec(svelte)); ) { depth += m[0] === '</div>' ? -1 : 1; if (depth === 0) { i = re.lastIndex; break; } }
+    plain.push([open, i]);
+  }
+  const isPlain = (pos) => plain.some(([a, b]) => pos >= a && pos < b);
+  const counts = { corners: 0, primary: 0, ghost: 0, targets: 0, gaps: 0 };
+  svelte = svelte.replace(/<button\b([^>]*?)style="([^"]*)"/g, (whole, attrs, css, pos) => {
+    if (isPlain(pos)) return whole;
+    let s = css;
+    const fixedBox = /(^|;)\s*width:\s*\d/.test(s) && /(^|;)\s*(min-)?height:\s*\d/.test(s);
+    // no pills: 8–20px corners on a button become 3px; 50% (icon circles) and square boxes keep theirs
+    s = s.replace(/border-radius:(\d+)px/, (m, n) => (Number(n) >= 8 && Number(n) <= 20 && !fixedBox ? (counts.corners++, 'border-radius:3px') : m));
+    const mh = Number((s.match(/min-height:(\d+)px/) ?? [])[1] ?? 0);
+    const primary = /background:var\(--t-text\)/.test(s) && /color:var\(--t-surface\)/.test(s) && mh > 0 && mh <= 60 && !/text-align:left/.test(s);
+    if (primary) {
+      counts.primary++;
+      s = s.replace('background:var(--t-text)', 'background:var(--w-ember)').replace('color:var(--t-surface)', 'color:var(--w-on-ember)')
+        .replace(/font-size:calc\([^)]*\)\)?/, 'font-size:calc(12px * var(--access-text, 1))')
+        .replace(/min-height:\d+px/, `min-height:${Math.max(52, mh)}px`)
+        .replace(/font-weight:\d+/, 'font-weight:700');
+      s += ';text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px';
+    } else if (/border:1\.5px solid var\(--t-text\)/.test(s) && /background:transparent/.test(s)) {
+      counts.ghost++;
+      s = s.replace('border:1.5px solid var(--t-text)', 'border:1.5px solid var(--w-ink-3)').replace('background:transparent', 'background:var(--w-ink-3)');
+    }
+    // touch targets: 48px floor for a button that holds words (not a fixed icon box)
+    if (!primary && !fixedBox && mh > 0 && mh < 48) { counts.targets++; s = s.replace(/min-height:\d+px/, 'min-height:48px'); }
+    return `<button${attrs}style="${s}"`;
+  });
+  // the golden-ratio scale, in em (DESIGN.md §4), snapped from the design's pixels at the 16px base
+  const REL = [['rel-3xs', 0.146], ['rel-2xs', 0.236], ['rel-xs', 0.382], ['rel-sm', 0.618], ['rel-md', 1], ['rel-lg', 1.618], ['rel-xl', 2.618]];
+  const snap = (px) => REL.reduce((best, r) => (Math.abs(r[1] * 16 - px) < Math.abs(best[1] * 16 - px) ? r : best))[0];
+  svelte = svelte.replace(/(^|[;"])gap:(\d+)px/g, (m, pre, n, pos) => (isPlain(pos) ? m : (counts.gaps++, `${pre}gap:var(--${snap(Number(n))})`)));
+  if (counts.primary < 10 || counts.corners < 50 || counts.gaps < 100) fail(`website seam: the design changed (${JSON.stringify(counts)})`);
+  console.log(`website seam: ${counts.corners} pill corners → 3px; ${counts.primary} primary buttons → ember CTA; ${counts.ghost} ghost → ink-3 fill; ${counts.targets} targets → 48px; ${counts.gaps} gaps → golden-ratio em`);
+}
+
 // L405 UNAVAILABLE-TIME SEAM (config/a11y-known.v0.json "book"; WCAG 1.4.1, 4.1.2): the design paints two booking times
 // as unavailable in a fixed light brown (about 2:1) and only makes them do nothing. Now they are disabled controls, named
 // "not available", struck through (meaning not by colour alone), in the muted token. Generated, never hand-edited.

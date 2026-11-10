@@ -3674,3 +3674,15 @@ AGENTS: 0 new (fixes to findings of the slice's own regression; each is mechanic
 **THEN:** `type-ratchet` alone under the lock: PASS (src 224, explicit any 18, unvalidated handlers 11: the baseline).
 **`ws6r3` (06:51):** audits 24 of 24; Tier-1 + unit 563/563 (+1 to-do); Chromium 270/271, the lockdown spec now passing. The one failure is `interaction-latency` ("I'm not safe": numbers within 200 ms at 4× CPU slowdown). It is not this slice's: session 1's regression on build/v2-next failed the same test without these changes and is A/B-testing it, and it passed in `ws6r1` and `ws6r2`. A shared flake under load, recorded; the next full run is on this commit.
 GUARD: `scripts/audit/type-ratchet.mjs`; `scripts/audit/monitor-boundary.mjs`; `tests/e2e/lockdown.spec.ts` (its timeline assertion now prints the page's text on failure)
+
+## L361 · The WS6 slice's one full regression: GREEN — 10 Nov 2026
+
+MODE: C (records only; no code changed since `dd41f22`).
+**`ws6r4` (08:33, NOT GREEN) at `dd41f22`:** audits 24/24; Tier-1 + unit 562/563 (`signin-step`'s staff-burst test timed out at 20 s with about 750 MB of RAM free; alone afterwards 7/7, twice); Chromium 270/271 (`interaction-latency`, "I'm not safe" 232 ms against 200). Alone at 09:09, both latency tests failed 6 of 6 (264–384 ms).
+**The latency question, answered by WS1's A/B (its L308; v2-next `scripts/dev/a308-ab-table.log`):** three builds, interleaved, 6 runs each, one sitting, nothing else running. "I'm not safe" medians: `d873a13` 264, v2-next head 220, this branch 216 ms; over budget 5/6, 4/6, 3/6. The oldest build is the slowest, and the spread within a build is wider than the gap between builds. Read: this machine's load today, not either branch's code. Budget unchanged, no bisect.
+**`ws6r5` (10:23–10:43, alone under the heavy lock, `mcsa_sa6_test`) at `dd41f22`: REGRESSION GREEN.**
+- Audits: 24 of 24, `security-boundary` included.
+- Tier-1 + unit: 563/563, plus 1 to-do (care threads during a lockdown, not built).
+- Chromium: 271/271, none flaky, none skipped (`e2e-skips` PASS).
+- Logs: `scripts/dev/ws6r5-*.log`.
+GUARD: none possible — a record of a run, not a defect; the regression itself is the guard (`scripts/dev/regress.sh`).

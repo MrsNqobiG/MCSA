@@ -43,6 +43,21 @@
     }
     lastScreen = id;
   });
+  // L600 (W1): the design draws A16's box with no handler. The host listens on the phone (event delegation, so the generated
+  // markup stays untouched) and keeps the words in x_searchQ; wire.js filters on the phone. Coming back to A16 (Back from
+  // a result) puts his words back in the box, so the box and the list never disagree. Nothing is sent anywhere.
+  const SEARCH_BOX = '[data-screen-label="A16 Search"] input';
+  function onPhoneInput(/** @type {Event} */ e) {
+    const t = /** @type {HTMLElement | null} */ (e.target);
+    if (t instanceof HTMLInputElement && t.matches(SEARCH_BOX)) logic.setState({ x_searchQ: t.value });
+  }
+  $effect(() => {
+    if (v.screenId !== 'search') return;
+    const box = /** @type {HTMLInputElement | null} */ (shell?.querySelector(SEARCH_BOX) ?? null);
+    const q = logic.state.x_searchQ ?? '';
+    if (box && box.value !== q) box.value = q;
+    if (box && !box.getAttribute('aria-label')) box.setAttribute('aria-label', 'Search rooms, majita, posts');
+  });
   // M6 report control: what he is reporting, his optional words, and the outcome shown to him
   let rep = $state(null);
   let repReason = $state('');
@@ -504,7 +519,7 @@
   <a class="nojs-help" href="/help">I need help now</a>
 </noscript>
 
-<main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} tabindex="-1" bind:this={shell}>
+<main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>
   <div class="sr-only" aria-live="polite" aria-atomic="true">{announce}</div>
   <!-- E1 (accessibility addendum v3.4, 23 Sep): the help route is the FIRST focusable element on
        every screen — one Tab, one switch activation, from anywhere. Invisible until it has focus

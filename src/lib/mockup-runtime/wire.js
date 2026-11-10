@@ -65,6 +65,7 @@ import triage from '../../../config/triage.v0.json';
 import { presortWith } from '../lexicon.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
+import { searchResults } from './search.js';
 
 /** Screens with no Help tab, no help control and no Back in the design itself. */
 export const NEEDS_HELP_BADGE = new Set(['role', 'consent', 'avatar', 'pro3', 'expert', 'health', 'mod']);
@@ -330,6 +331,18 @@ export function wire(logic, host) {
       v.onCallBg = on ? v.onCallBg : 'transparent';
       v.toggleOnCall = () => host.setOnCall(!on);
     }
+    // A16 (L600, W1): the box filters ON THE PHONE (search.js). Signed in: rooms, verified experts, tracks and the real
+    // posts already loaded. Signed out: the design's own demo rows, filtered the same way (the screen carries DEMO DATA).
+    if (host && s.screen === 'search' && Array.isArray(v.searchResults)) {
+      const q = String(s.x_searchQ ?? '');
+      if (host.signedIn()) {
+        v.searchResults = searchResults({ q, tab: s.searchTab ?? 'All', go: (sc, extra) => logic.go(sc, extra), rooms: ROOMS, posts: s.posts ?? [], experts: s.x_experts ?? [], tracks: v.tracks ?? [], people: PEOPLE });
+      } else if (q.trim()) {
+        const n = q.trim().toLowerCase();
+        const kept = v.searchResults.filter((/** @type {{ title: string, sub: string }} */ r) => (r.title + ' ' + r.sub).toLowerCase().includes(n));
+        v.searchResults = kept.length ? kept : searchResults({ q, tab: 'All', go: () => {}, rooms: [], posts: [], experts: [], tracks: [], people: {} });
+      }
+    }
     v.routeBody = gbvHit ? gbv.routingCard.body : copyDefaults.routeBody;
     v.routeNote = gbvHit ? gbv.routingCard.note : (copyOverrides.overrides.routeNote?.value ?? copyDefaults.routeNote);
     if (gbvHit) v.distress = true;
@@ -545,6 +558,7 @@ export function wire(logic, host) {
     const baseGo = logic.go;
     logic.go = (screen, extra = {}) => {
       const from = logic.state.screen;
+      if (screen === 'search' && from !== 'search') extra = { ...extra, x_searchQ: '' }; // L600: a fresh search starts empty
       if (from === 'consent' && screen === 'avatar' && !host.signedIn()) {
         host.requestJoin(
           { role: 'member', acks: [...logic.state.popia], consents: [...logic.state.consents] },

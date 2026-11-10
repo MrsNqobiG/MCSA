@@ -4057,3 +4057,13 @@ SESSION: 2026-11-10 session B
 **ANSWER, by reading:** "That's me" calls `chooseAvatar` → `v.goHome()`, the same avatar→home step as the builder's Home button; `wire.js:558` holds the save until the session check answers (L302). One POST `/api/profile/avatar`, status 200, as before.
 **MUTATION CHECK (under the lock):** L302's guard removed (`saveAvatar` called directly): the adapted test FAILS (no save arrives within 15 s: `scripts/dev/sb418-mut.log`). Restored: `wire.js` identical to HEAD; the build redone.
 GUARD: `tests/e2e/session-race-more.spec.ts`
+
+## L600 · W1 A16 Search: the box filters on the phone — 10 Nov 2026 (session C)
+
+MODE: A (`src/lib/mockup-runtime/**`, `src/lib/MockupApp.svelte`)
+AGENTS: 0 so far (the 2-agent review runs once at the end: operator, 10 Nov, "build first and build only, do a thorough regression pass at the end")
+SESSION: 2026-11-10 session C
+**BUILT:** `src/lib/mockup-runtime/search.js`: results from what the phone already holds (the design's rooms, verified experts, Learn tracks, real posts already loaded, the men who wrote them). No route; nothing new leaves the server. The design's promise "Search never reaches private rooms or messages" is kept: Better Man Journey and private Fireside posts are never searched, a man is listed only from open-room posts, a private Fireside is never named. Nothing found says so in words. The box has no handler in the design: the host listens by event delegation on the phone (no generator change) and puts his words back on returning; the box gets an accessible name. Signed out: the design's demo rows filter the same way.
+**NOT BUILT:** "Recent searches" stays the design's fixed chips (nothing is saved; a generator seam to drop or wire them is requested in `docs/plan/SESSION_C_NOTES_2026-11-10.md`).
+**CHECKS RUN:** RED `tests/unit/search.test.ts` (module missing), then 10/10. `tests/e2e/screens-search.spec.ts` written, NOT RUN yet (end regression).
+GUARD: `tests/unit/search.test.ts`, `tests/e2e/screens-search.spec.ts`

@@ -35,7 +35,8 @@ function gbvLine() {
   const named = /GBV COMMAND CENTRE/i.test(loop3) && loop3.includes(m[1]) && loop3.includes('24/7') && /toll-free/i.test(loop3);
   if (!named) { console.error('FAIL: research note no longer supports the GBV row name/hours/cost'); process.exit(1); }
   // `what` makes NO hours/cost claim: the operator verified the NUMBER at the Department of
-  // Justice's page (18 Sep), not its hours or cost — same standard as the Cipla line below.
+  // Justice's page (18 Sep), not its hours or cost. L304: this is only the fallback; the words shown come from the
+  // override file (`what`), like every other row's.
   return { name: 'GBV Command Centre', what: 'Violence at home.', number: m[1], href: 'tel:' + m[1].replace(/\s/g, ''), age: 1, pending: true };
 }
 const gbvRow = gbvLine();
@@ -53,24 +54,35 @@ const allOverrides = fs.existsSync(OVERRIDES_PATH) ? JSON.parse(fs.readFileSync(
 const withdrawals = allOverrides.filter((o) => o.withdraw === true);
 const overrides = allOverrides.filter((o) => o.withdraw !== true);
 const labelOverrides = {};
+const seenOverride = new Set();
 const corrected = mockupLines.map((l) => ({ ...l }));
+// after the talk lines, before Police / Ambulance. L304: built BEFORE the overrides, so an override can give the GBV row
+// its "what" line too (it was written into this file before; now every row's words come through the override file).
+const allLines = gbvRow ? [...corrected.slice(0, 4), gbvRow, ...corrected.slice(4)] : corrected;
 for (const o of overrides) {
   if (!ALLOWED_FIELDS.has(o.field)) {
     console.error(`FAIL: crisis-line override touches "${o.field}" — only name/what may be overridden; numbers are never changed by this path`);
     process.exit(1);
   }
+  // L304 (review, 10 Nov): the words go into the card as they are, so they may carry no markup and no number. A number
+  // reaches the card only through the extracted file's own number field, never through words.
+  if (typeof o.value !== 'string' || /[<>&]/.test(o.value) || /\d[\d\s-]{4,}/.test(o.value)) {
+    console.error(`FAIL: crisis-line override for ${o.match?.href} ${o.field}: words only — no markup (<, >, &) and no number in the text`);
+    process.exit(1);
+  }
+  const key = `${o.match?.href}|${o.field}`;
+  if (seenOverride.has(key)) { console.error(`FAIL: two overrides for ${o.match?.href} ${o.field} — one wins silently; keep one`); process.exit(1); }
+  seenOverride.add(key);
   for (const k of ['source', 'verifiedOn', 'verifiedBy']) {
     if (!o[k]) { console.error(`FAIL: crisis-line override for ${o.match?.href} has no ${k} — corrections must carry provenance`); process.exit(1); }
   }
-  const target = corrected.find((l) => l.href === o.match?.href);
+  const target = allLines.find((l) => l.href === o.match?.href);
   if (!target) { console.error(`FAIL: crisis-line override matches no extracted line: ${o.match?.href}`); process.exit(1); }
   console.log(`override applied: ${o.match.href} ${o.field}: "${target[o.field]}" -> "${o.value}" (${o.source}, verified ${o.verifiedOn} by ${o.verifiedBy})`);
   target[o.field] = o.value;
   (labelOverrides[o.match.href] ??= {})[o.field] = o.value;
 }
 
-// after the talk lines, before Police / Ambulance
-const allLines = gbvRow ? [...corrected.slice(0, 4), gbvRow, ...corrected.slice(4)] : corrected;
 const withdrawnHrefs = [];
 for (const w of withdrawals) {
   for (const k of ['failedCheckBy', 'failedCheckOn', 'source', 'reason']) {

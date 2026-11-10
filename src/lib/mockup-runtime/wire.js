@@ -190,7 +190,7 @@ export function wire(logic, host) {
     // E2/E3 (M3): the copy follows the operator's SC5 decision and the REAL verification status
     v.e2Retention = copyOverrides.overrides.e2Retention?.value ?? copyDefaults.e2Retention;
     // L122 (honest copy): the notice's lead and footer, the moderator tag — the override wins, the design's words are the default
-    for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
+    for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag', 'helpSubline'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
     // the 'Who we are' section named a company (NPC) that no record confirms
     // L134: and the two sections that promised what is not true (hosting, a 12-month deletion, correcting his data)
     const SECTION_OVERRIDE = { 'Who we are': copyOverrides.overrides.whoWeAre.value, 'Who sees it': copyOverrides.overrides.whoSeesIt.value, 'Your rights': copyOverrides.overrides.yourRights.value };

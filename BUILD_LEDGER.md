@@ -3551,3 +3551,35 @@ RED: `mood-padding.test.ts` with the helper as plain `encryptField`: 2 of 6 fail
 **TESTS:** `tests/tier1/mood-padding.test.ts` 6/6. `rights-checkin.test.ts` (with the new L303 test), `identity-consent.test.ts` and `dg1-idempotency.test.ts`: 19/19 before the new test; the new test 1/1.
 **REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
 GUARD: `tests/tier1/mood-padding.test.ts`; the L303 test in `tests/tier1/rights-checkin.test.ts`
+
+## L304 · The help card says what each organisation does, with no hours or cost; the in-app help screen drops "Free. 24 hours." — 10 Nov 2026
+
+MODE: A (the crisis help card and the in-app help screen: `docs/extracted/overrides/crisis-lines.override.json`, `tools/gen-crisis-card.mjs`, `tools/convert-mockup.mjs`, `config/copy-overrides.v0.json`, `config/crisis-card.pin.json`, the generated card, module and `Phone.svelte`)
+AGENTS: 2 (the operator's class A rule: card safety with the three review skills, 128,205 tokens; tests, 128,063 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e (session A, workstream 1)
+REVIEW-FOUND: no blocker. 1 major and 10 others acted on, 4 recorded.
+- **Major, fixed:** the in-app help screen (A8) still said "Free. 24 hours." under its heading, above every number. It is now a copy seam in the generator, overridden to empty, so the line is dropped (`config/copy-overrides.v0.json` `helpSubline`), and `honest-copy.spec.ts` guards it.
+- Generator hardening:
+  - override words may carry no markup and no number; this is now proven by the `crisis-override` audit for every overridden row, GBV included. That audit caught my own first guard, whose regex had lost its backslashes.
+  - two overrides for one row and field now fail;
+  - the stale comments are fixed.
+- Tests:
+  - A8's words are checked through the same `mergeCrisisLines` that `wire.js` uses (it was reading the wrong export). Stripping a `what` from `labelOverrides` turns it red (seen).
+  - the hours and cost check is widened and applied to every `what` override;
+  - one pending, dated entry per row;
+  - each card row's number is checked against the module.
+- **Recorded, for the clinician and the operator** (the operator approved these words as drafted; not changed without them):
+  - GBV "Social workers answer" is stronger than its source ("employs social workers");
+  - LifeLine "Talk to a trained professional" can read as a promise of who answers;
+  - "NGO" is jargon.
+  All three are in `docs/quality/signoff/clinician-crisis-path.md`.
+- Also recorded: a demo Saved item still says "talk, 24 hours, free" (design demo data in `logic.js`, behind the DEMO DATA label).
+**OPERATOR:** 9–10 Nov, "Approve, no hours". The two drafts that said "any time" (SADAG Suicide Crisis Line, LifeLine) lost those words under that rule. The card's old "Talk. 24 hours. Free." (an unconfirmed claim from the mock-up) is gone. The Cipla line's 18 Sep `what` override (verifiedBy operator) was replaced by the approved line, marked pending; its "no hours" reason carries over.
+RED: `tests/unit/crisis-card-what.test.ts` on the old card: 7 of 9 failed (`scripts/dev/a304-red.log`).
+**CHANGED:** five `what` lines, through the override file only. Each carries its source URL, the date read (9 Nov) and `verifiedBy: "pending"`. The generator now applies overrides to the GBV row too (its words used to be written into the tool). The card diff is only those five spans; no number or link changed. 5,954 bytes, zero JS. The pin was updated with this reason; the static copy is identical. Other languages: the card's lines are English only (only the heading is translated), so none falls out of step.
+**TESTS:**
+- `crisis-card-what.test.ts` 10/10. With the pin, crisis-merge and the others: unit 17/17, 24/24.
+- Browser: honest-copy, crisis-label, crisis-path, gbv, axe on every screen, help-first: 118 of 118 (`scripts/dev/a304-green2-e2e.log`).
+- The `crisis-override` audit: OK.
+**REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
+GUARD: `tests/unit/crisis-card-what.test.ts`; the `help` row in `tests/e2e/honest-copy.spec.ts`; `scripts/audit/crisis-override.mjs`

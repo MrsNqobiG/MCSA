@@ -72,7 +72,10 @@ const SEAMS = [
   // words stay the default in copy-defaults.json; the override lives in config/copy-overrides.v0.json.
   { bind: 'popiaLead', startsWith: 'Plain language, on purpose.' },
   { bind: 'popiaFooter', startsWith: "Responsible party: Men's Conference SA NPC." },
-  { bind: 'moderatorTag', startsWith: 'Moderator · supervised weekly' }
+  { bind: 'moderatorTag', startsWith: 'Moderator · supervised weekly' },
+  // L304 (operator, 10 Nov: the help card's lines "without hours"): A8's line under its heading claims hours and cost that
+  // no person has confirmed by phone (§12.4). Optional, so an empty override drops it with no gap.
+  { bind: 'helpSubline', startsWith: 'Free. 24 hours.', optional: true }
 ];
 
 // DROP SEAMS (L122, D-27) — whole controls the LOCKED rules forbid. Matched by their own visible label; the enclosing

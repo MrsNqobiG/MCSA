@@ -313,7 +313,7 @@
 {#if v.is.help}
 <div data-screen-label="A8 Help" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fff">
   <div style="padding:64px 22px 10px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
-    <div style="font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.15" role="heading" aria-level="1">{v.t.help}<div style="font-size:16px;font-weight:400;margin-top:4px">Free. 24 hours.</div></div>
+    <div style="font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.15" role="heading" aria-level="1">{v.t.help}{#if v.helpSubline}<div style="font-size:16px;font-weight:400;margin-top:4px">{v.helpSubline}</div>{/if}</div>
     <div style="flex-wrap:wrap;row-gap:4px;display:flex;gap:2px;flex-shrink:1;min-width:0">
       {#each v.langs as l}
         <button data-action="l.pick" onclick={l.pick} style="height:28px;padding:0 8px;border-radius:6px;border:1px solid {l.border};background:{l.bg};color:{l.fg};font-size:11px;font-weight:700;cursor:pointer">{l.short}</button>

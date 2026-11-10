@@ -22,6 +22,8 @@ const FALSE_ON_SCREEN: [string, RegExp[]][] = [
   ['roomSettings', [/supervised weekly/i]],
   ['composer', [/Add a photo/i]],
   ['home', [/\b[56] days\b/]],
+  // L304 (operator, 10 Nov: no hours until a person confirms them by phone): A8's line under the help heading
+  ['help', [/Free\. 24 hours/i, /\b24 hours\b/i]],
 ];
 
 for (const [screen, lines] of FALSE_ON_SCREEN) {

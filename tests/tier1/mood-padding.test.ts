@@ -1,0 +1,60 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createCipheriv, randomBytes } from 'node:crypto';
+import { Component } from '../../src/lib/mockup/logic.js';
+
+/**
+ * Tier-1, L303 (found by the 10 Nov demo review): a check-in's mood was stored unpadded (iv 12 + tag 16 + the word), so
+ * its size alone said which mood it was: 31, 32, 33 or 34 bytes for low, okay or good, heavy, strong. Every mood is now
+ * padded to one width before it is encrypted, and stripped after; rows already stored unpadded still read back unchanged.
+ * No database: the cipher is pure. The key is synthetic.
+ */
+const KEY = 'ab'.repeat(32);
+const MOODS: string[] = new Component({}).renderVals().moods.map((m: { id: string }) => m.id);
+
+async function load() {
+  vi.resetModules();
+  vi.doMock('$env/dynamic/private', () => ({ env: { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'unit-test-session-secret-32-chars-min-x', CLINICAL_FIELD_KEY: KEY } }));
+  return import('../../src/lib/server/mood-cipher');
+}
+/** A row as it was stored before this change: iv || tag || the bare word. */
+function oldRow(word: string) {
+  const iv = randomBytes(12);
+  const c = createCipheriv('aes-256-gcm', Buffer.from(KEY, 'hex'), iv);
+  const ct = Buffer.concat([c.update(word, 'utf8'), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), ct]);
+}
+
+describe('the stored mood gives nothing away by its size (Tier 1)', () => {
+  beforeEach(() => vi.doUnmock('$env/dynamic/private'));
+
+  it('the app still has its moods, and they differ in length (so the test means something)', () => {
+    expect(MOODS.length).toBeGreaterThan(1);
+    expect(new Set(MOODS.map((m) => m.length)).size).toBeGreaterThan(1);
+  });
+
+  it('every mood is stored at the same size', async () => {
+    const { sealMood } = await load();
+    const sizes = new Set(MOODS.map((m) => sealMood(m).length));
+    expect([...sizes], 'one size for every mood').toHaveLength(1);
+  });
+
+  it('each mood reads back exactly as tapped', async () => {
+    const { sealMood, openMood } = await load();
+    for (const m of MOODS) expect(openMood(sealMood(m))).toBe(m);
+  });
+
+  it('a row stored before this change still reads back unchanged', async () => {
+    const { openMood } = await load();
+    for (const m of MOODS) expect(openMood(oldRow(m))).toBe(m);
+  });
+
+  it('two check-ins of the same mood are not the same bytes (a fresh iv each time)', async () => {
+    const { sealMood } = await load();
+    expect(sealMood('okay').equals(sealMood('okay'))).toBe(false);
+  });
+
+  it('a mood longer than the padded width is refused, never stored at a size that gives it away', async () => {
+    const { sealMood } = await load();
+    expect(() => sealMood('x'.repeat(64))).toThrow();
+  });
+});

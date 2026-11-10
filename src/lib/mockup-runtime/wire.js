@@ -136,8 +136,8 @@ function bubbleStyles(logic) {
  * @param {{ signedIn: () => boolean,
  *           requestJoin: (payload: {role: string, acks: boolean[], consents: boolean[]}, resume: () => void) => void,
  *           saveAvatar: (recipe: Record<string, number>) => void,
- *           savePost: (post: {roomId: string, body: string}) => void,
- *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void,
+ *           savePost: (post: {roomId: string, body: string, rally?: boolean}) => void,
+ *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: () => void,
  *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
  *           openRoom: (roomId: string) => void, needSignIn: () => void,
@@ -146,6 +146,7 @@ function bubbleStyles(logic) {
  *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
  *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void,
  *           whenSessionKnown: (fn: () => void) => void,
+ *           hintedOffline?: () => boolean,
  *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
  *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
  *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
@@ -190,7 +191,7 @@ export function wire(logic, host) {
     // E2/E3 (M3): the copy follows the operator's SC5 decision and the REAL verification status
     v.e2Retention = copyOverrides.overrides.e2Retention?.value ?? copyDefaults.e2Retention;
     // L122 (honest copy): the notice's lead and footer, the moderator tag — the override wins, the design's words are the default
-    for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
+    for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag', 'helpSubline'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
     if (logic.state.x_avatar) v.heroAv = logic.state.x_avatar; // L150: the picture he chose in "Describe your avatar"
     // the 'Who we are' section named a company (NPC) that no record confirms
     // L134: and the two sections that promised what is not true (hosting, a 12-month deletion, correcting his data)
@@ -255,7 +256,8 @@ export function wire(logic, host) {
       v.lessonNext = () => {
         const trackId = s.trackId, step = s.step ?? 0;
         baseNext();
-        if (host.signedIn()) host.saveLessonProgress(trackId, step + 1);
+        // L302: wait for the session check, or a step taken before it answers is never saved
+        try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveLessonProgress(trackId, step + 1); else host.choiceNotSent(); }); } catch { /* the step still moves on */ }
       };
     }
     // A12 (M5.3): a REAL rally is read from the server — its words with badges and review state
@@ -486,17 +488,28 @@ export function wire(logic, host) {
       // sends this one request as his (the server records a single-use consent with the words shown). Signed out: never
       // asked (nobody could reach him). The numbers are first in every case.
       v.crisisNotSafe = () => {
-        v.goHelp();
+        if (logic.state.screen !== 'help') v.goHelp(); // L305: from HELP itself, no second "help" in the history (Back works once)
         host.whenSessionKnown(() => {
-          if (!host.signedIn()) return;
+          // L309 (operator, 10 Nov): no signal at start-up, but the phone's hint says he was signed in here. His switch is
+          // unknown offline, so he is asked in the moment (L133) before anything is kept as his; the server decides on arrival.
+          if (!host.signedIn()) { if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' }); return; }
           const c = logic.state.consents;
           if (Array.isArray(c) && c[1]) host.raiseTicket('not_safe');
           else logic.setState({ x_askNow: 'asking' });
         });
       };
-      const askCopy = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
+      // L305 (operator, 10 Nov): the same "I'm not safe right now" under the numbers on HELP, so a man who reached help from
+      // Home can ask for a person too. Shown only to a signed-in man (signed out it could tell nobody), and not while a
+      // request is already in flight or the question is being asked. The tap is A7's own; the numbers are already up.
+      // hidden only while a request is sending or kept on the phone; after "sent" or "not sent" he can ask again, as on A7
       // never stale: only on the help screen, only while he is signed in and the switch is off
-      v.askNow = s.x_askNow === 'asking' && s.screen === 'help' && host.signedIn() && !(Array.isArray(s.consents) && s.consents[1]);
+      // L309: known only by the hint (no signal at start-up), his switch is unknown, so the question stands
+      v.askNow = s.x_askNow === 'asking' && s.screen === 'help' && (host.signedIn() ? !(Array.isArray(s.consents) && s.consents[1]) : Boolean(host.hintedOffline?.()));
+      // L309 review: hidden while the question is SHOWN (not merely pending): if signal returns mid-question with his
+      // switch on, the question goes and the button comes back, so HELP is never left with neither
+      v.helpNotSafe = s.screen === 'help' && (host.signedIn() || Boolean(host.hintedOffline?.())) && s.x_ticket !== 'sending' && s.x_ticket !== 'queued' && !v.askNow;
+      v.helpNotSafeTap = () => v.crisisNotSafe();
+      const askCopy = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
       v.askNowQuestion = askCopy.askNowQuestion.value;
       v.askNowYesLabel = askCopy.askNowYes.value;
       v.askNowNoLabel = askCopy.askNowNo.value;
@@ -504,7 +517,7 @@ export function wire(logic, host) {
       v.askNowNo = () => { logic.setState({ x_askNow: '' }); };
       // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
       // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
-      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved' };
+      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut' };
       const key = TICKET_LINES[/** @type {keyof typeof TICKET_LINES} */ (s.x_ticket)];
       v.ticketLine = key ? copyOverrides.additions[key].value : '';
       v.downloadData = host.downloadData;
@@ -517,7 +530,11 @@ export function wire(logic, host) {
       v.share = () => {
         const body = (s.text ?? '').trim();
         const roomId = s.roomPick;
-        if (body && roomId && host.signedIn()) host.savePost({ roomId, body, rally: !!s.reqRally });
+        // L302: wait for the session check, or a post shared before it answers is silently never saved
+        const rally = !!s.reqRally;
+        if (body && roomId) {
+          try { host.whenSessionKnown(() => { if (host.signedIn()) host.savePost({ roomId, body, rally }); else host.choiceNotSent(); }); } catch { /* the composer still closes */ }
+        }
         return baseShare();
       };
     }
@@ -535,7 +552,11 @@ export function wire(logic, host) {
         );
         return;
       }
-      if (from === 'avatar' && screen === 'home' && host.signedIn()) host.saveAvatar({ ...logic.state.avSel });
+      if (from === 'avatar' && screen === 'home') {
+        // L302: the same wait (reached after sign-up, when the session is already known; guarded the same way regardless)
+        const recipe = { ...logic.state.avSel };
+        try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveAvatar(recipe); else host.choiceNotSent(); }); } catch { /* the screen still moves on */ }
+      }
       // the PROFESSIONAL path (E1 → E2): the account is created here, as an expert, with the notice
       // acknowledgements from A2; the four A2b switches are not shown to a professional and stay off
       if (from === 'pro1' && screen === 'pro2') {

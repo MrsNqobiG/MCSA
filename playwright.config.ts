@@ -21,6 +21,9 @@ ensureDevCert();
 const BROWSERLESS = ['**/adversarial-api.spec.ts', '**/health.spec.ts', '**/no-limit-on-help.spec.ts'];
 const CHROMIUM_ONLY = ['**/slow-network.spec.ts', '**/interaction-latency.spec.ts']; // CDP throttling (network, CPU)
 const notChromium = [...BROWSERLESS, ...CHROMIUM_ONLY];
+// L309: a test that watches the requests of a page the service worker controls cannot run on WebKit, where Playwright
+// sees none of them (the L77 note below). Never a skip: listed here, with the reason, and run on the other engines.
+const WORKER_REQUESTS_SEEN = ['**/offline-session-hint.spec.ts'];
 
 // L77: the TEST browsers accept the throwaway certificate fully, so the service worker registers over HTTPS
 // as it does in production (a certificate error blocks service-worker registration in Chromium and Firefox
@@ -48,9 +51,9 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], ...chromiumTls } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'], ...firefoxTls }, testIgnore: notChromium },
-    { name: 'webkit', use: { ...devices['Desktop Safari'], ...webkitNoWorker }, testIgnore: notChromium },
+    { name: 'webkit', use: { ...devices['Desktop Safari'], ...webkitNoWorker }, testIgnore: [...notChromium, ...WORKER_REQUESTS_SEEN] },
     { name: 'mobile-chrome', use: { ...devices['Pixel 7'], ...chromiumTls }, testIgnore: notChromium },
-    { name: 'mobile-safari', use: { ...devices['iPhone 15'], ...webkitNoWorker }, testIgnore: notChromium }
+    { name: 'mobile-safari', use: { ...devices['iPhone 15'], ...webkitNoWorker }, testIgnore: [...notChromium, ...WORKER_REQUESTS_SEEN] }
   ],
   webServer: {
     // CI runs against the production build (so the service-worker/offline leg really

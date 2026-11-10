@@ -3,35 +3,35 @@
 export const crisisLines = [
   {
     "name": "SADAG Suicide Crisis Line",
-    "what": "Talk. 24 hours. Free.",
+    "what": "Talk to a trained counsellor. SADAG is a mental health NGO.",
     "number": "0800 567 567",
     "href": "tel:0800567567",
     "age": 0.05
   },
   {
     "name": "Cipla Mental Health Helpline (via SADAG)",
-    "what": "Talk. Mental health support.",
+    "what": "Talk. Mental health support. A helpline listed by SADAG.",
     "number": "0800 456 789",
     "href": "tel:0800456789",
     "age": 0.05
   },
   {
     "name": "SADAG WhatsApp",
-    "what": "Text instead of calling.",
+    "what": "Text instead of calling. From SADAG, a mental health NGO.",
     "number": "076 882 2775",
     "href": "https://wa.me/27768822775",
     "age": 0.12
   },
   {
     "name": "LifeLine",
-    "what": "Talk. 24 hours.",
+    "what": "Talk to a trained professional: trauma, suicide, relationships and more.",
     "number": "0861 322 322",
     "href": "tel:0861322322",
     "age": 0.3
   },
   {
     "name": "GBV Command Centre",
-    "what": "Violence at home.",
+    "what": "Violence or abuse at home. Social workers answer and can connect you to the police.",
     "number": "0800 428 428",
     "href": "tel:0800428428",
     "age": 1,
@@ -56,7 +56,7 @@ export const crisisLines = [
 export const extraCrisisLines = [
   {
     "name": "GBV Command Centre",
-    "what": "Violence at home.",
+    "what": "Violence or abuse at home. Social workers answer and can connect you to the police.",
     "number": "0800 428 428",
     "href": "tel:0800428428",
     "age": 1,
@@ -70,7 +70,19 @@ export const withdrawnLines: readonly string[] = [];
 export const labelOverrides: Record<string, { name?: string; what?: string }> = {
   "tel:0800456789": {
     "name": "Cipla Mental Health Helpline (via SADAG)",
-    "what": "Talk. Mental health support."
+    "what": "Talk. Mental health support. A helpline listed by SADAG."
+  },
+  "tel:0800567567": {
+    "what": "Talk to a trained counsellor. SADAG is a mental health NGO."
+  },
+  "https://wa.me/27768822775": {
+    "what": "Text instead of calling. From SADAG, a mental health NGO."
+  },
+  "tel:0861322322": {
+    "what": "Talk to a trained professional: trauma, suicide, relationships and more."
+  },
+  "tel:0800428428": {
+    "what": "Violence or abuse at home. Social workers answer and can connect you to the police."
   }
 };
 export const crisisCheckedDate = "4 September 2026";

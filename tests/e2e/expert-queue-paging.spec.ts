@@ -1,0 +1,143 @@
+import { test, expect, type Page } from '@playwright/test';
+import pg from 'pg';
+import fs from 'node:fs';
+import { signInAsSyntheticExpert } from './targets';
+
+/**
+ * L301 (post-demo prompt, workstream 1 item 2; light gate L141-148 blocker): the expert's queue showed at most 50 open
+ * tickets with no paging, and its line ("N open tickets, M Tier 1") counted only the 50 shown. Past 50, a man's ticket
+ * could not be reached from the queue at all, and the count was wrong. Now: the line counts every open ticket from the
+ * database, plain links (no JavaScript needed) page through the rest, Tier 1 first, then oldest first, and on a later
+ * page he is told when Tier 1 tickets are on page 1.
+ * Serial, one file: a ticket raised or claimed by another spec mid-walk would shift the pages (a false failure).
+ */
+test.describe.configure({ mode: 'serial' });
+const LINE = '.status-line';
+const ROWS = 'li.ticket:not(.mine)';
+
+/** The tier the config gives the help path's "I'm not safe": the test's 55 tickets count as that. */
+const triageCfg = JSON.parse(fs.readFileSync(new URL('../../config/triage.v0.json', import.meta.url), 'utf8'));
+const HELP_TIER = triageCfg.sourceDefaults?.help_not_safe;
+
+/**
+ * Close the tickets this test raised, so later specs (expert-refresh counts the first page) see the queue as before.
+ * Only these ids, and only on a throwaway database: a name containing "test" (local, enforced by env.sh too), or exactly
+ * "mcsa" on GitHub's own runner, where the service container is created fresh for each run (ci.yml). Anything else refuses.
+ */
+async function closeOwnTickets(ids: string[]) {
+  if (!ids.length) return;
+  const url = process.env.PG_URL_CLINICAL;
+  if (!url) throw new Error('PG_URL_CLINICAL is not set: this test raised tickets it cannot close');
+  const name = new URL(url).pathname.slice(1);
+  const throwaway = name.includes('test') || (process.env.GITHUB_ACTIONS === 'true' && name === 'mcsa');
+  if (!throwaway) throw new Error(`refused: "${name}" is not a throwaway test database`);
+  const db = new pg.Client({ connectionString: url });
+  await db.connect();
+  try { await db.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [ids]); }
+  finally { await db.end(); }
+}
+
+async function totals(page: Page) {
+  const text = (await page.locator(LINE).innerText()).trim();
+  if (/^No open tickets/.test(text)) return { total: 0, tier1: 0 };
+  const m = text.match(/^(\d+) open tickets?, (\d+) Tier 1/);
+  expect(m, `the line reads "${text}"`).not.toBeNull();
+  return { total: Number(m![1]), tier1: Number(m![2]) };
+}
+/** One ticket per row (each row holds two ticketId inputs: Claim and View), with its tier (unassessed sorts last). */
+const rowsOn = (page: Page) => page.locator(ROWS).evaluateAll((lis) => lis.map((li) => ({
+  id: (li.querySelector('input[name="ticketId"]') as HTMLInputElement).value,
+  tier: li.getAttribute('data-tier') ? Number(li.getAttribute('data-tier')) : 99
+})));
+
+test('past 50 open tickets: the line counts them all, in order, and every one is reachable page by page, both ways', async ({ browser }) => {
+  test.setTimeout(240_000);
+  expect(HELP_TIER, 'the config still gives "I\'m not safe" Tier 1').toBe(1);
+  const exCtx = await browser.newContext();
+  const ex = await exCtx.newPage();
+  test.skip(!(await signInAsSyntheticExpert(ex)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  await ex.goto('/expert');
+  const before = await totals(ex);
+
+  const ids: string[] = [];
+  try {
+    // 55 more help requests, anonymous (no account), one at a time, so each is newer than the last
+    const mCtx = await browser.newContext();
+    const m = await mCtx.newPage();
+    await m.goto('/help');
+    for (let i = 0; i < 55; i++) {
+      const r = await m.evaluate(async () => {
+        const res = await fetch('/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: 'help', hint: 'not_safe' }) });
+        return { status: res.status, id: (await res.json().catch(() => ({})))?.ticketId as string | undefined };
+      });
+      if (r.id) ids.push(r.id);
+      expect(r.status, `help request ${i + 1} accepted`).toBe(200);
+    }
+    await mCtx.close();
+
+    await ex.goto('/expert');
+    const after = await totals(ex);
+    expect(after.total, 'the line counts every open ticket, not only the 50 on screen').toBe(before.total + 55);
+    expect(after.tier1, 'and every Tier 1 ticket').toBe(before.tier1 + 55);
+    expect(after.total).toBeGreaterThan(50);
+    await expect(ex.locator('a.prev-page')).toHaveCount(0); // page 1 has no Previous
+
+    // walk forward: at most 50 a page, never twice, Tier 1 before the rest, oldest first
+    const order: { id: string; tier: number }[] = [];
+    const pageIds: string[][] = [];
+    let pages = 0;
+    for (;;) {
+      pages++;
+      const onPage = await rowsOn(ex);
+      expect(onPage.length, `page ${pages}`).toBeLessThanOrEqual(50);
+      expect(onPage.length, `page ${pages} is not empty`).toBeGreaterThan(0);
+      pageIds.push(onPage.map((r) => r.id));
+      order.push(...onPage);
+      if (pages > 1) {
+        await expect(ex.locator('.showing')).toContainText(`Page ${pages} of `);
+        await expect(ex.locator('.tier1-elsewhere a'), 'on a later page he is told the Tier 1 tickets are on page 1').toHaveAttribute('href', '/expert');
+      }
+      const next = ex.locator('a.next-page');
+      if ((await next.count()) === 0) break;
+      expect(pages, 'paging ends').toBeLessThan(100);
+      await next.click();
+      await ex.waitForLoadState('domcontentloaded');
+      expect((await totals(ex)).total, 'the line is the same on every page').toBe(after.total);
+    }
+    const seen = new Set(order.map((r) => r.id));
+    expect(seen.size, 'no ticket shown twice').toBe(order.length);
+    expect(seen.size, 'every open ticket can be reached').toBe(after.total);
+    expect(pages).toBe(Math.ceil(after.total / 50));
+    for (let i = 1; i < order.length; i++) expect(order[i].tier, `ticket ${i + 1} is not ahead of a higher-priority one`).toBeGreaterThanOrEqual(order[i - 1].tier);
+    const pos = ids.map((id) => order.findIndex((r) => r.id === id));
+    expect(pos.every((p) => p >= 0), 'each ticket this test raised was on a page').toBe(true);
+    for (let i = 1; i < pos.length; i++) expect(pos[i], 'the older ticket comes first').toBeGreaterThan(pos[i - 1]);
+
+    // walk back one page: Previous shows exactly the page before
+    const last = pages;
+    await ex.locator('a.prev-page').click();
+    await ex.waitForLoadState('domcontentloaded');
+    expect((await rowsOn(ex)).map((r) => r.id)).toEqual(pageIds[last - 2]);
+
+    // a page number past the end shows the last page, the same tickets
+    await ex.goto('/expert?page=999');
+    expect((await rowsOn(ex)).map((r) => r.id)).toEqual(pageIds[last - 1]);
+    await expect(ex.locator('.showing')).toContainText(`Page ${last} of ${last}: tickets ${(last - 1) * 50 + 1} to ${after.total} of ${after.total}`);
+  } finally {
+    await closeOwnTickets(ids); // runs on failure too
+  }
+  await exCtx.close();
+});
+
+test('a page number out of range or not a number shows a real page, never an empty queue or an error', async ({ browser }) => {
+  const exCtx = await browser.newContext();
+  const ex = await exCtx.newPage();
+  test.skip(!(await signInAsSyntheticExpert(ex)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  for (const p of ['999', '0', '-3', 'abc', '1e9']) {
+    const res = await ex.goto('/expert?page=' + p);
+    expect(res?.status(), p).toBe(200);
+    const { total } = await totals(ex);
+    if (total > 0) await expect(ex.locator(ROWS).first(), p).toBeVisible();
+  }
+  await exCtx.close();
+});

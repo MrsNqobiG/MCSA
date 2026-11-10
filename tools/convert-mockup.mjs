@@ -72,7 +72,10 @@ const SEAMS = [
   // words stay the default in copy-defaults.json; the override lives in config/copy-overrides.v0.json.
   { bind: 'popiaLead', startsWith: 'Plain language, on purpose.' },
   { bind: 'popiaFooter', startsWith: "Responsible party: Men's Conference SA NPC." },
-  { bind: 'moderatorTag', startsWith: 'Moderator · supervised weekly' }
+  { bind: 'moderatorTag', startsWith: 'Moderator · supervised weekly' },
+  // L304 (operator, 10 Nov: the help card's lines "without hours"): A8's line under its heading claims hours and cost that
+  // no person has confirmed by phone (§12.4). Optional, so an empty override drops it with no gap.
+  { bind: 'helpSubline', startsWith: 'Free. 24 hours.', optional: true }
 ];
 
 // DROP SEAMS (L122, D-27) — whole controls the LOCKED rules forbid. Matched by their own visible label; the enclosing
@@ -270,7 +273,11 @@ const H1_BY_SCREEN = {
   const btnStyle = markup.slice(a7btn, notSafe).match(/ style="([^"]*)"/)?.[1];
   if (a7 < 0 || notSafe < 0 || !btnStyle) fail('ask-now seam: A7\'s "I\'m not safe right now" button style was not found');
   const askNow = `<sc-if value="{{ askNow }}"><div data-host="ask-now" role="group" aria-labelledby="ask-now-q" style="${style};padding-bottom:14px"><p id="ask-now-q" role="alert" style="margin:0 0 10px;font-weight:600">{{ askNowQuestion }}</p><div style="display:flex;flex-direction:column;gap:10px"><button sc-camel-on-click="{{ askNowYes }}" style="${btnStyle};min-height:56px;font-size:16px">{{ askNowYesLabel }}</button><button sc-camel-on-click="{{ askNowNo }}" style="${style};min-height:48px;background:transparent;border:0;text-align:left;cursor:pointer;padding:0">{{ askNowNoLabel }}</button></div></div></sc-if>`;
-  markup = markup.slice(0, at) + `<sc-if value="{{ ticketLine }}"><div data-host="ticket-status" role="status" style="${style};font-weight:600;padding-bottom:14px">{{ ticketLine }}</div></sc-if>` + askNow + markup.slice(at);
+  // L305 (operator, 10 Nov: "I'm not safe" under HELP on Home): under the numbers, the same button as A7, in A7's own
+  // words and style, for a signed-in man with nothing already in flight. The numbers stay first and unchanged.
+  const notSafeLabel = markup.slice(notSafe + 1, markup.indexOf('<', notSafe + 1));
+  const helpNotSafe = `<sc-if value="{{ helpNotSafe }}"><div data-host="help-not-safe" style="${style};padding-bottom:14px"><button sc-camel-on-click="{{ helpNotSafeTap }}" style="${btnStyle};min-height:56px;font-size:16px">${notSafeLabel}</button></div></sc-if>`;
+  markup = markup.slice(0, at) + `<sc-if value="{{ ticketLine }}"><div data-host="ticket-status" role="status" style="${style};font-weight:600;padding-bottom:14px">{{ ticketLine }}</div></sc-if>` + askNow + helpNotSafe + markup.slice(at);
 }
 
 // BOOK SEAM (M3.6) — A24's confirm button has no handler in the design. Matched by its unique

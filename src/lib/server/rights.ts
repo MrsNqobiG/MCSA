@@ -3,6 +3,7 @@ import { runOnce } from './run-once';
 import retention from '../../../config/retention.v0.json';
 import { getPool } from './db';
 import { decryptField } from './crypto';
+import { openMood } from './mood-cipher';
 import { auditEvent } from './audit';
 import { log } from './log';
 
@@ -42,7 +43,7 @@ export async function exportData(accountId: string) {
 
   // clinical fields are decrypted here for the data subject himself — counted and logged
   const checkRows = (await cl.query(`SELECT at, mood_enc FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
-  const checkIns = checkRows.map((r) => ({ at: r.at, mood: decryptField(r.mood_enc) }));
+  const checkIns = checkRows.map((r) => ({ at: r.at, mood: openMood(r.mood_enc) }));
   const ticketRows = (await cl.query(
     `SELECT id, created_at, source, status, content_enc FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY created_at`, [accountId])).rows;
   const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null }));

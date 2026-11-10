@@ -408,7 +408,7 @@
       rechecking = true;
       api('/api/me').then(onMe, afterFailedCheck).catch(() => {}).finally(() => { rechecking = false; }); // a fault in onMe is not a failed check
     }
-    const onMe = (me) => {
+    const onMe = (/** @type {any} */ me) => { // /api/me's answer, as untyped as `api()` returns it
       // L302: a sign-up that already succeeded on this page (submitJoin) is never undone by a late start-up answer
       if (signedIn && !me?.signedIn) { markSessionKnown(); return; }
       signedIn = Boolean(me?.signedIn);

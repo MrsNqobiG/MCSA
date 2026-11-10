@@ -84,8 +84,12 @@
   {/if}
 
   <p class="status-line" role="status" aria-live="assertive" aria-atomic="true">
-    {data.tickets.length === 0 ? 'No open tickets.' : `${data.tickets.length} open ticket${data.tickets.length === 1 ? '' : 's'}, ${data.tickets.filter((t: { severity_tier: number | null }) => t.severity_tier === 1).length} Tier 1.`}
+    {data.queue.total === 0 ? 'No open tickets.' : `${data.queue.total} open ticket${data.queue.total === 1 ? '' : 's'}, ${data.queue.tier1} Tier 1.`}
   </p>
+  {#if data.queue.page > 1 && data.queue.tier1 > 0}
+    <!-- review, 10 Nov: on a later page the Tier 1 tickets are not on screen; never let that be missed -->
+    <p class="tier1-elsewhere"><a href="/expert" data-sveltekit-reload>Tier 1 tickets are on page 1: go to page 1</a></p>
+  {/if}
   <!-- L147: a real reload. Handled inside the page, the same address never fetched the list again, so this did nothing. -->
   <form method="GET" class="refresh" data-sveltekit-reload><button class="ghost">Check for new tickets</button></form>
 
@@ -114,7 +118,7 @@
   <h2 class="section">Tickets</h2>
   <ul class="tickets">
   {#each data.tickets as t (t.id)}
-    <li class="ticket" class:tier1={t.severity_tier === 1}>
+    <li class="ticket" class:tier1={t.severity_tier === 1} data-tier={t.severity_tier ?? ''}>
       <h2>{t.severity_tier ? `Tier ${t.severity_tier}` : 'Unassessed'} ticket from {new Date(t.created_at).toLocaleTimeString()}</h2>
       <div class="row">
         <span class="src">{t.source}</span>
@@ -141,6 +145,14 @@
     </li>
   {/each}
   </ul>
+  <!-- L301: every open ticket is reachable. Plain links with a real reload, so they work with no JavaScript. -->
+  {#if data.queue.pages > 1}
+    <nav class="paging" aria-label="More tickets">
+      <p class="showing">Page {data.queue.page} of {data.queue.pages}: tickets {data.queue.from} to {data.queue.to} of {data.queue.total}, Tier 1 first, then the longest waiting. The queue moves as tickets are claimed: check page 1 again.</p>
+      {#if data.queue.page > 1}<a class="prev-page" href="?page={data.queue.page - 1}" data-sveltekit-reload>Previous {data.queue.size}</a>{/if}
+      {#if data.queue.page < data.queue.pages}<a class="next-page" href="?page={data.queue.page + 1}" data-sveltekit-reload>Next {data.queue.nextCount}</a>{/if}
+    </nav>
+  {/if}
 </main>
 
 <style>
@@ -150,6 +162,9 @@
   .demo { color: var(--line); font-size: 12px; border: 1px dashed var(--wash); border-radius: 10px; padding: 8px 10px; margin: 0; }
   .err { color: var(--ink); background: var(--wash); border-radius: 10px; padding: 10px 12px; }
   .empty { color: var(--muted); }
+  .paging { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .paging p { flex-basis: 100%; margin: 0; color: var(--muted); }
+  .paging a, .tier1-elsewhere a { color: var(--ink); min-height: 48px; display: inline-flex; align-items: center; font-weight: 700; }
   .tickets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .ticket h2 { font-size: 16px; margin: 0; }
   h2.section { font-size: 18px; margin: 8px 0 0; }

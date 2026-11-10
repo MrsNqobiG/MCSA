@@ -3469,3 +3469,33 @@ SESSION: 884e6a1e
 **KEPT:** L166's evidence stays valid for the build it ran on (`build/v2-refresh` at `7f1c7bd`, the current link): `tests/demo/link-proof.spec.ts` 6 of 6, and `scripts/dev/db-proof.mjs` with its logs. Neither is the new-look build the demo will run on.
 **HANDED TO SESSION 2 (by message):** the review findings that apply to any such proof: the unpadded check-in size; Playwright's `request` context inheriting the config's password; "kept" proven only by closing the page offline and seeing a `queuedBy` send; a network cut too soon after a reload being the no-signal-at-start-up case; the check-in precondition (not yet checked in today).
 GUARD: none possible — a cross-session decision recorded on another branch; the status files (`mcsa-s1-status.txt`, session 2's notes) are where the next session must look, and this entry says so.
+
+## L301 · The expert's queue: every open ticket counted and reachable, page by page, Tier 1 first — 10 Nov 2026
+
+MODE: A (the expert's crisis queue: `src/routes/expert/+page.server.ts`, `+page.svelte`)
+AGENTS: 2 (the operator's class A rule: safety and correctness with the three review skills, 120,056 tokens; tests, 124,013 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e (session A, workstream 1; L300 is the WS6 session's copy of the operator answers, `3906e55`)
+REVIEW-FOUND: 2 majors, 4 minors on the code; 1 blocker and 7 others on the test. Acted on: 12. Recorded: 3.
+- **Major:** the queue is live, so moving to the next page can skip a ticket claimed off an earlier page. My comment said it never could. Now the comment is honest, the page says "The queue moves as tickets are claimed: check page 1 again", and page 1 is one tap away. Keyset paging would remove the skip entirely: recorded as a later row.
+- **Major:** on page 2 or later, the line said "N Tier 1" with none of them on screen. Now "Tier 1 tickets are on page 1: go to page 1" shows there.
+- Minors, fixed:
+  - the count and the rows now come from one read-only REPEATABLE READ snapshot, so they never disagree;
+  - "Next N" counts what is actually left;
+  - "tickets 1 to 50" replaces the dash; "Page X of Y" added.
+- **Test blocker:** CI's database is named `mcsa`, so the cleanup guard ("name contains test") would refuse there, leave 55 tickets open and break `expert-refresh`. The guard now also accepts exactly `mcsa` when `GITHUB_ACTIONS=true` (the service container is fresh for each run). Locally, `env.sh` still refuses any name without "test". Nothing else is accepted.
+- Test, others fixed:
+  - the Tier 1 count is now asserted (+55, from `sourceDefaults.help_not_safe`);
+  - the order: no row ahead of a higher priority, and the raised tickets oldest first;
+  - "Previous" is clicked; `?page=999` must equal the last page;
+  - the "Showing" line is checked;
+  - the file runs serial;
+  - the cleanup covers the raise loop and fails loudly without a database address.
+- Recorded, not done:
+  - a test for equal `created_at` ties;
+  - unassessed (NULL tier) tickets are not counted on the line (a clinician item);
+  - the assertive status line is not re-announced on paging (as before).
+**FOUND:** light gate L141–148 blocker (`+page.server.ts:22-28`, LIMIT 50, no paging). The operator chose to fix it after the demo.
+RED: on the unfixed build, the line said "50" with 55 open (`scripts/dev/a300-red-e2e.log`). "Out of range" passed both ways; the clamp is now proven inside test 1 instead.
+**TESTS:** `tests/e2e/expert-queue-paging.spec.ts` 2/2. Targeted with expert-refresh, claim-repeat, expert-onboarding and sw-proxy-errors: 24 of 24 (`scripts/dev/a301-green3-e2e.log`). An earlier run had `a11y.spec.ts` green on every screen.
+**REGRESSION:** none yet. The operator, 10 Nov: one thorough full regression after all the post-demo building.
+GUARD: `tests/e2e/expert-queue-paging.spec.ts`

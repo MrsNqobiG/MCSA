@@ -57,7 +57,9 @@ describe('spacing: the golden-ratio scale', () => {
 
 describe('help and crisis stay plain', () => {
   it('no website button, corner or scale inside A7 or A8', () => {
+    expect(plainBlocks.length).toBeGreaterThanOrEqual(3); // A7, A8 and at least the heavy-day card
     for (const b of plainBlocks) {
+      expect(b.length, 'a plain region was found').toBeGreaterThan(200);
       expect(b).not.toContain('var(--w-ember)');
       expect(b).not.toContain('var(--rel-');
     }

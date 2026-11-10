@@ -140,5 +140,17 @@
       "dark": "#2a1f17",
       "light": "#dac7b0"
     }
-  ]
+  ],
+  "plain": {
+    "why": "The help and crisis screens (A7, A8, the heavy-day card) keep their own plain, high-contrast palette in both modes (CLAUDE.md §2; WEBSITE_LOOK_PROMPT step 1). These are the values they had before v2, unchanged; the light/dark switch never reaches them (L426).",
+    "page": "#F0E8DE",
+    "surface": "#FFFFFF",
+    "text": "#2B1D14",
+    "muted": "#6C513E",
+    "line": "#6C513E",
+    "accent": "#6C513E",
+    "tint": "#E8D9C6",
+    "wash": "#DCC9B2",
+    "soft": "#F6F1EA"
+  }
 }

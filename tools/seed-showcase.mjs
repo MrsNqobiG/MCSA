@@ -20,7 +20,10 @@ const envFile = arg('--env', '.env.showcase-demo');
 const origin = arg('--origin', 'http://localhost:4182');
 const vars = parseEnv(readFileSync(envFile, 'utf8'));
 const db = vars.PG_URL_OWNER.split('/').pop();
-if (!db.includes('demo')) throw new Error(`REFUSED: ${db} is not a demo database`);
+if (!/^mcsa_[a-z0-9_]*demo[a-z0-9_]*$/.test(db)) throw new Error(`REFUSED: ${db} is not a demo database`);
+// L426 review: the API calls and the direct writes must be the same local demo: only this laptop is ever seeded
+if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) throw new Error(`REFUSED: ${origin} is not this laptop`);
+if (!/@localhost:5432\//.test(vars.PG_URL_OWNER)) throw new Error('REFUSED: the database is not on this laptop');
 const log = (line) => appendFileSync(seedLogPath(db), line + '\n');
 
 /** A man with his own cookie jar, through the app's real API. */

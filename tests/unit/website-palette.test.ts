@@ -60,11 +60,16 @@ describe('AA (4.5:1), computed, both modes', () => {
 });
 
 describe('help and crisis keep their own plain palette in both modes', () => {
-  it('the crisis and help screens are not themed by the light switch', () => {
-    const plain = block('.phone[data-screen="help"]');
-    expect(plain).toContain('font-family: system-ui');
-    expect(ratio(val(plain, 't-text'), val(plain, 't-surface'))).toBeGreaterThanOrEqual(7);
-    // their rule comes after the light rule, so in light mode it still wins
-    expect(css.indexOf('.phone[data-screen="help"] {')).toBeGreaterThan(css.indexOf('[data-theme="light"] .phone {'));
-  });
+  for (const scr of ['help', 'crisis']) {
+    it(`${scr}: the plain palette (the values from before v2), phone fonts, high contrast`, () => {
+      const at = css.indexOf(`.phone[data-screen="${scr}"]`);
+      expect(at).toBeGreaterThan(css.indexOf('[data-theme="light"] .phone {')); // later, so it wins in light mode too
+      const b = css.slice(at, css.indexOf('}', at));
+      const P = (theme as unknown as { plain: Record<string, string> }).plain;
+      for (const role of ['page', 'surface', 'text', 'muted', 'line', 'accent']) expect(val(b, `t-${role}`), role).toBe(P[role].toLowerCase());
+      expect(b).toContain('font-family: system-ui');
+      expect(ratio(val(b, 't-text'), val(b, 't-surface'))).toBeGreaterThanOrEqual(7);
+      for (const fg of ['muted', 'line', 'accent']) for (const bg of ['page', 'surface']) expect(ratio(val(b, `t-${fg}`), val(b, `t-${bg}`)), `${fg}/${bg}`).toBeGreaterThanOrEqual(4.5);
+    });
+  }
 });

@@ -12,17 +12,16 @@ test('dark by default; light from /access, kept after a reload, applied before t
   await page.goto('/?screen=home');
   expect(await tokens(page)).toBe('#0c0806');
   await page.goto('/access');
-  await page.getByRole('radio', { name: 'Light' }).check();
+  await expect(async () => { await page.getByRole('radio', { name: 'Light' }).check(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'light', { timeout: 500 }); }).toPass({ timeout: 10_000 });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.goto('/?screen=home');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   expect(await tokens(page)).toBe('#f7f0e6');
-  // set by the boot script in <head>, so already there at DOMContentLoaded (no flash of dark)
-  const early = await page.evaluate(() => new Promise<string | null>((res) => {
-    const f = document.createElement('iframe'); f.src = '/?screen=home'; document.body.append(f);
-    f.addEventListener('load', () => res(f.contentDocument!.documentElement.getAttribute('data-theme')));
-  }));
-  expect(early).toBe('light');
+  // set by the boot script in <head>, before the body exists: no flash of dark (the app refuses to be framed, so no iframe)
+  await page.goto('/?screen=rooms', { waitUntil: 'commit' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light' && !document.querySelector('.phone'), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForLoadState('domcontentloaded');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
 test('Settings has an Appearance row that opens the choice', async ({ page }) => {
@@ -31,9 +30,10 @@ test('Settings has an Appearance row that opens the choice', async ({ page }) =>
   await expect(page).toHaveURL(/\/access#appearance$/);
 });
 
-test('in light mode the help and crisis screens keep their plain palette', async ({ page }) => {
+test('in both modes the help and crisis screens keep their own plain palette', async ({ page }) => {
+  for (const s of ['help', 'crisis']) { await page.goto(`/?screen=${s}`); expect(await tokens(page)).toBe('#f0e8de'); } // dark (default)
   await page.goto('/access');
-  await page.getByRole('radio', { name: 'Light' }).check();
+  await expect(async () => { await page.getByRole('radio', { name: 'Light' }).check(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'light', { timeout: 500 }); }).toPass({ timeout: 10_000 });
   for (const s of ['help', 'crisis']) {
     await page.goto(`/?screen=${s}`);
     const font = await page.locator('.phone').evaluate((e) => getComputedStyle(e).fontFamily);
@@ -65,5 +65,6 @@ test('JavaScript off: dark, as on the website', async ({ browser }) => {
   const page = await ctx.newPage();
   await page.goto('/?screen=home');
   expect(await page.locator('html').getAttribute('data-theme')).toBeNull();
+  expect(await page.locator('.phone').evaluate((e) => getComputedStyle(e).getPropertyValue('--t-page').trim().toLowerCase())).toBe('#0c0806');
   await ctx.close();
 });

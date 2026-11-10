@@ -27,9 +27,11 @@ function themeCss() {
     // L425: the website's golden-ratio spacing (DESIGN.md §4, in em so a gap grows with its text) and its house ease (§7)
     (k === 'dark' ? '\n' + [['3xs', 0.146], ['2xs', 0.236], ['xs', 0.382], ['sm', 0.618], ['md', 1], ['lg', 1.618], ['xl', 2.618], ['2xl', 4.236], ['3xl', 6.854], ['4xl', 11.09]].map(([n, v]) => `  --rel-${n}: ${v}em;`).join('\n') + '\n  --w-ease-house: cubic-bezier(0.16, 1, 0.3, 1);' : '');
   const old = `  --ink: var(--t-text);\n  --white: var(--t-surface);\n  --paper: var(--t-page);\n  --muted: var(--t-muted);\n  --line: var(--t-line);\n  --accent: var(--t-accent);\n  --tint: var(--t-tint);\n  --wash: var(--t-wash);\n  background: var(--t-page);\n  color: var(--t-text);`;
-  const plainFont = `  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`;
+  // L426: help and crisis keep their own plain palette in both modes (theme.website.json "plain"), never the switch's
+  const plainVars = theme.map.map((m) => `  --t-${m.name}: ${theme.plain?.[m.name] ?? m.light};`).join('\n');
+  const plainFont =`  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`;
   const f = fontsCss();
-  return `${f.faces}.phone {\n${vars('dark')}\n${web('dark')}\n${old}\n${f.body}\n}\n[data-theme="light"] .phone {\n${vars('light')}\n${web('light')}\n  color-scheme: light;\n}\n${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${vars('light')}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${vars('light')}\n${plainFont}\n}\n`;
+  return `${f.faces}.phone {\n${vars('dark')}\n${web('dark')}\n${old}\n${f.body}\n}\n[data-theme="light"] .phone {\n${vars('light')}\n${web('light')}\n  color-scheme: light;\n}\n${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n`;
 }
 
 /**

@@ -46,7 +46,7 @@
   .sc {
     max-width: 640px; margin: 0 auto; padding: 16px 16px 48px; font-family: 'DM Sans', system-ui, sans-serif; color: var(--w-paper); }
   .eyebrow, .tag, .try, .toc a { font-family: 'Montserrat', 'DM Sans', sans-serif; text-transform: uppercase; letter-spacing: 0.14em; font-size: 12px; }
-  .eyebrow { color: var(--w-ember-text); margin: 8px 0 0; }
+  .eyebrow { color: var(--t-accent); margin: 8px 0 0; }
   h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; font-size: 34px; line-height: 1.05; margin: 0.236em 0 0.382em; }
   h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; font-size: 26px; margin: 1.618em 0 0.382em; }
   h3 { font-size: 17px; margin: 0.236em 0; }
@@ -60,7 +60,7 @@
   .meta { color: var(--w-muted); font-size: 14px; }
   .meta span { color: var(--w-sand); font-weight: 600; }
   .note { color: var(--w-sand); font-size: 14px; }
-  .tag { display: inline-block; border-radius: 3px; padding: 4px 8px; background: var(--w-ink-3); color: var(--w-ember-text); }
+  .tag { display: inline-block; border-radius: 3px; padding: 4px 8px; background: var(--w-ink-3); color: var(--t-accent); }
   .tag[data-status='WORKS'] { background: var(--w-ember); color: var(--w-on-ember); }
   .try { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 22px; margin-top: 0.618em; border-radius: 3px; background: var(--w-ember); color: var(--w-on-ember); text-decoration: none; font-weight: 700; }
 </style>

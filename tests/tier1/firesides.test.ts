@@ -80,8 +80,9 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
   it('the audit log records that he joined a private Fireside, never which one', async () => {
     const a = await join();
     await fs.joinFireside(a.accountId, 'fs-wheelchair', { consented: true, adult: true });
-    const ev = (await audit.query(`SELECT event_type, meta::text AS meta FROM audit.log WHERE actor = $1 AND event_type LIKE 'fireside.%' ORDER BY id DESC`, [a.accountId])).rows;
-    expect(ev.map((e) => e.event_type)).toContain('fireside.joined');
+    const ev = (await audit.query(`SELECT event_type, meta::text AS meta FROM audit.log WHERE actor = $1 AND event_type IN ('room.joined', 'room.left', 'fireside.joined', 'fireside.left') ORDER BY id DESC`, [a.accountId])).rows;
+    expect(ev.map((e) => e.event_type)).toContain('room.joined'); // the same event as any room: not even "private" shows (L415)
+    expect(ev.map((e) => e.event_type)).not.toContain('fireside.joined');
     for (const e of ev) expect(e.meta).toBe('{}');
     const any = await audit.query(`SELECT 1 FROM audit.log WHERE meta::text ~* '(fs-|lgbt|deaf|blind|wheelchair)' LIMIT 1`);
     expect(any.rowCount).toBe(0);
@@ -109,7 +110,8 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
     const b = await join();
     await fs.joinFireside(a.accountId, 'fs-lgbtq', { consented: true, adult: true });
     const p = (await op.query(`INSERT INTO operational.posts (account_id, room_id, body) VALUES ($1, 'fs-lgbtq', 'howzit') RETURNING id`, [a.accountId])).rows[0].id;
-    expect((await feed.feedFor(a.accountId, { limit: 500 })).some((x) => x.id === p), 'control: the member sees his own post').toBe(true);
+    expect((await feed.roomPosts(a.accountId, 'fs-lgbtq')).some((x) => x.id === p), 'control: the member reads it in the Fireside').toBe(true);
+    expect((await feed.feedFor(a.accountId, { limit: 500 })).some((x) => x.id === p), 'L415: not even on his own home feed').toBe(false);
     const seen = (await feed.feedFor(b.accountId, { limit: 500 })).some((x) => x.id === p);
     expect(seen).toBe(false);
   });
@@ -192,11 +194,52 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
     expect(JSON.stringify(await rights.exportData(b.accountId))).not.toContain('fs-blind');
   });
 
-  it('GAP, recorded: a member cannot post in a Fireside yet (posts.ts knows only the old rooms; wiring waits for that file)', async () => {
+  it('L415: a member posts in his Fireside and other members read it; a non-member can neither post nor read; posting never joins', async () => {
     const posts = await import('../../src/lib/server/posts');
     const a = await join();
+    const b = await join();
+    const c = await join();
     await fs.joinFireside(a.accountId, 'fs-wheelchair', { consented: true, adult: true });
-    const r = await posts.createPost({ accountId: a.accountId, roomId: 'fs-wheelchair', body: 'howzit' });
-    expect(r.ok).toBe(false); // when posting is wired, this test flips and must then prove the post stays inside
+    await fs.joinFireside(b.accountId, 'fs-wheelchair', { consented: true, adult: true });
+    const r = await posts.createPost({ accountId: a.accountId, roomId: 'fs-wheelchair', body: 'howzit from inside' });
+    expect(r.ok).toBe(true);
+    const id = (r as { postId: string }).postId;
+    expect((await feed.roomPosts(b.accountId, 'fs-wheelchair')).some((x) => x.id === id)).toBe(true);
+    expect((await feed.roomPosts(c.accountId, 'fs-wheelchair')).some((x) => x.id === id)).toBe(false);
+    expect(await posts.createPost({ accountId: c.accountId, roomId: 'fs-wheelchair', body: 'let me in' })).toEqual({ ok: false, reason: 'bad_room' });
+    expect((await op.query(`SELECT 1 FROM operational.room_members WHERE account_id = $1`, [c.accountId])).rowCount).toBe(0);
+    expect(await posts.leaveRoom(a.accountId, 'fs-wheelchair')).toBe(false); // leaving goes through the consent path
+    expect((await fs.myFiresides(a.accountId))).toEqual(['fs-wheelchair']);
+  });
+
+  it("L415 review: his own Fireside post is never on his home feed, nor in the room list the app shows", async () => {
+    const posts = await import('../../src/lib/server/posts');
+    const a = await join();
+    await fs.joinFireside(a.accountId, 'fs-blind', { consented: true, adult: true });
+    const r = await posts.createPost({ accountId: a.accountId, roomId: 'fs-blind', body: 'mine, inside' });
+    expect(r.ok).toBe(true);
+    expect((await feed.feedFor(a.accountId, { limit: 500 })).some((x) => x.id === (r as { postId: string }).postId)).toBe(false);
+    expect(await posts.myRooms(a.accountId)).not.toContain('fs-blind');
+    expect(await fs.myFiresides(a.accountId)).toEqual(['fs-blind']);
+  });
+
+  it('L415: a reply inside a Fireside tells the author without naming the room; a non-member cannot react', async () => {
+    const posts = await import('../../src/lib/server/posts');
+    const reactions = await import('../../src/lib/server/reactions');
+    const a = await join();
+    const b = await join();
+    const c = await join();
+    for (const m of [a, b]) await fs.joinFireside(m.accountId, 'fs-deaf', { consented: true, adult: true });
+    const parent = (await posts.createPost({ accountId: a.accountId, roomId: 'fs-deaf', body: 'first' })) as { postId: string };
+    await posts.createPost({ accountId: b.accountId, roomId: 'fs-deaf', body: 'reply', parentId: parent.postId });
+    let note: { body: string } | undefined;
+    for (let i = 0; i < 40 && !note; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      note = (await op.query(`SELECT * FROM operational.notifications WHERE account_id = $1 ORDER BY created_at DESC LIMIT 1`, [a.accountId]).catch(() => ({ rows: [] }))).rows[0];
+    }
+    expect(note, 'the author was told of the reply').toBeTruthy();
+    expect(JSON.stringify(note)).not.toMatch(/Deaf|fs-deaf|hard of hearing/i);
+    expect(await reactions.setReaction(c.accountId, parent.postId, 'respect', true)).toEqual({ ok: false, reason: 'not_found' });
+    expect(await reactions.setReaction(b.accountId, parent.postId, 'respect', true)).toEqual({ ok: true });
   });
 });

@@ -96,12 +96,49 @@ test('another man\'s answers never carry a private Fireside\'s name', async ({ b
   const acct = (await db.query(`SELECT id FROM operational.accounts WHERE lower(handle) = lower($1)`, [a.handle])).rows[0].id;
   await db.query(`INSERT INTO operational.posts (account_id, room_id, body) VALUES ($1, 'fs-lgbtq', 'e2e private howzit')`, [acct]);
   await db.end();
-  const mineFeed = await call(a.page, '/api/feed');
-  expect(JSON.stringify(mineFeed.json), 'control: the member sees it').toContain('e2e private howzit');
+  const mineRoom = await call(a.page, '/api/rooms/fs-lgbtq/posts');
+  expect(JSON.stringify(mineRoom.json), 'control: the member reads it in the Fireside').toContain('e2e private howzit');
   const feed = await call(b.page, '/api/feed');
   expect(feed.status).toBe(200);
   expect(JSON.stringify(feed.json)).not.toMatch(/LGBTQ\+ men|fs-lgbtq|e2e private howzit/);
   await hold(['fs-lgbtq'], null);
   await a.ctx.close();
   await b.ctx.close();
+});
+
+test('L415: members talk in the Fireside; a non-member sees nothing and cannot post; a report reaches the moderators', async ({ browser }) => {
+  const a = await newMan(browser);
+  const b = await newMan(browser);
+  const c = await newMan(browser);
+  const words = 'e2e howzit ' + Math.random().toString(36).slice(2, 8);
+  try {
+    await call(a.page, '/api/firesides');
+    await hold(['fs-lgbtq'], a.handle);
+    for (const m of [a, b]) expect((await call(m.page, '/api/firesides/join', { roomId: 'fs-lgbtq', consented: true })).json.ok).toBe(true);
+    await a.page.reload();
+    await a.page.getByRole('listitem').filter({ hasText: 'LGBTQ+ men' }).getByRole('button', { name: 'Open the conversation' }).click();
+    await a.page.getByLabel('Write to the Fireside').fill(words);
+    await a.page.getByRole('button', { name: 'Send' }).click();
+    await expect(a.page.getByText('Sent to the Fireside.').first()).toBeVisible();
+    await expect(a.page.getByText(words)).toBeVisible();
+    // another member reads it, and reports it with a button
+    await b.page.reload();
+    await b.page.getByRole('listitem').filter({ hasText: 'LGBTQ+ men' }).getByRole('button', { name: 'Open the conversation' }).click();
+    await expect(b.page.getByText(words)).toBeVisible();
+    await b.page.locator('ol.posts > li').filter({ hasText: words }).getByRole('button', { name: 'Report this post' }).click();
+    await expect(b.page.getByText('Reported. A moderator will look at it.').first()).toBeVisible();
+    const db = new pg.Client({ connectionString: process.env.PG_URL_OPERATIONAL });
+    await db.connect();
+    const landed = await db.query(`SELECT 1 FROM operational.reports r JOIN operational.posts p ON p.id::text = r.target_ref WHERE r.target_kind = 'post' AND r.status = 'open' AND p.body = $1`, [words]);
+    await db.end();
+    expect(landed.rowCount).toBeGreaterThan(0);
+    // a non-member: the room answers with nothing, and a post is refused
+    const read = await call(c.page, '/api/rooms/fs-lgbtq/posts');
+    expect(read.status).toBe(200);
+    expect(read.json.posts).toEqual([]);
+    expect((await call(c.page, '/api/posts', { roomId: 'fs-lgbtq', body: 'let me in' })).status).toBe(400);
+    expect((await call(c.page, '/api/firesides')).json.mine).toEqual([]);
+  } finally {
+    for (const m of [a, b, c]) await m.ctx.close();
+  }
 });

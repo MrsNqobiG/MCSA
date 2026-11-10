@@ -16,6 +16,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   // Under 18_PLUS every account is an adult; under INCLUDE_16_17 a minors-closed room is
   // refused outright until per-account age exists to check against.
   if (!cfg.minors && env().AGE_POLICY !== '18_PLUS') return json({ ok: false, reason: 'adults_only' }, { status: 403 });
-  await joinRoom(locals.session.accountId, parsed.data.roomId);
+  // L415: a private Fireside is joined only through /api/firesides/join (consent first): here it is refused, never "ok"
+  if (!(await joinRoom(locals.session.accountId, parsed.data.roomId))) return json({ ok: false, reason: 'bad_room' }, { status: 404 });
   return json({ ok: true, rooms: await myRooms(locals.session.accountId) });
 };

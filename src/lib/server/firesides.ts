@@ -39,6 +39,8 @@ export async function ensureFiresideRooms(): Promise<void> {
 }
 let ready: Promise<void> | null = null;
 const rooms = () => (ready ??= ensureFiresideRooms().catch((e) => { ready = null; throw e; }));
+/** Once per process (L415 review: not four upserts per post). */
+export const firesideRoomsOnce = () => rooms();
 
 /** What another man may ever be told about a private Fireside: nothing (null). Other rooms are not decided here (undefined). */
 export function nameForOthers(roomId: string): null | undefined {
@@ -89,7 +91,7 @@ export async function joinFireside(accountId: string, roomId: string, o: { conse
   } finally {
     client.release();
   }
-  await auditEvent(accountId, 'fireside.joined', {}); // never which one
+  await auditEvent(accountId, 'room.joined', {}); // the same event as every other room (L415, review of L407): never which, nor that it was private
   return { ok: true };
 }
 
@@ -116,7 +118,7 @@ export async function leaveFireside(accountId: string, roomId: string): Promise<
   } finally {
     client.release();
   }
-  await auditEvent(accountId, 'fireside.left', {});
+  await auditEvent(accountId, 'room.left', {}); // the same event as every other room
   return true;
 }
 

@@ -1,7 +1,6 @@
 <script lang="ts">
   // L407 — private Firesides: discover, join only after his explicit yes, leave. The tab title never names a Fireside.
-  // No member counts. The conversation itself opens inside the app once the room wiring (posts.ts, wire.js) is done:
-  // until then this page says so rather than pretend.
+  // No member counts. L415: members read and write the conversation here.
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import cfg from '../../../config/firesides.v0.json';
@@ -40,6 +39,35 @@
     said = r.ok ? 'You joined. No member outside it can see that you are here.' : r.reason === 'offline' ? 'No connection. Nothing was sent; try again when you have signal.' : 'That did not work. Nothing was saved.';
     await load();
   }
+  // L415: the conversation, for members only (the server refuses anyone else). Sent means the server said so; nothing
+  // is kept on the phone yet, so with no signal it says "not sent" and the words stay in the box.
+  type P = { id: string; body: string; handle: string; mine: boolean };
+  let open = $state('');
+  let posts = $state<P[]>([]);
+  let threadPhase = $state<'loading' | 'ready' | 'error'>('loading');
+  let draft = $state('');
+  async function openThread(f: F) {
+    open = f.id; threadPhase = 'loading';
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 8000);
+      const r = await fetch(`/api/rooms/${encodeURIComponent(f.id)}/posts`, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!r.ok) throw new Error(String(r.status));
+      posts = (await r.json()).posts; threadPhase = 'ready';
+    } catch { threadPhase = 'error'; }
+  }
+  async function send(f: F) {
+    const body = draft.trim();
+    if (!body) return;
+    const r = await post('/api/posts', { roomId: f.id, body });
+    if (r.ok) { draft = ''; said = 'Sent to the Fireside.'; await openThread(f); }
+    else said = r.reason === 'offline' ? 'Not sent: no connection. Your words are still in the box.' : 'Not sent. Your words are still in the box.';
+  }
+  async function report(postId: string, roomId: string) {
+    const r = await post('/api/reports', { kind: 'post', ref: postId, roomId });
+    said = r.ok ? 'Reported. A moderator will look at it.' : 'The report did not go through. Try again.';
+  }
   async function leave(f: F) {
     const r = await post('/api/firesides/leave', { roomId: f.id });
     said = r.ok ? 'You left. Your membership is deleted.' : 'That did not work. You are still in it.';
@@ -72,7 +100,32 @@
           <p>{f.desc}</p>
           <details><summary>The rules</summary><ul class="rules">{#each f.rules as r (r)}<li>{r}</li>{/each}</ul></details>
           {#if mine.includes(f.id)}
-            <p class="in">You are in this Fireside. The conversation opens in the app once its room wiring is done.</p>
+            {#if open !== f.id}
+              <button type="button" class="primary" onclick={() => openThread(f)}>Open the conversation</button>
+            {:else}
+              <section class="thread" aria-labelledby="fs-thread-{f.id}">
+                <h3 id="fs-thread-{f.id}">The conversation</h3>
+                {#if threadPhase === 'loading'}<p role="status">Loading…</p>
+                {:else if threadPhase === 'error'}<p role="alert">No connection, so the conversation can't load. <button type="button" onclick={() => openThread(f)}>Try again</button></p>
+                {:else}
+                  {#if posts.length === 0}<p class="empty">{f.welcome} Be the first to say howzit.</p>{/if}
+                  <ol class="posts">
+                    {#each posts as p (p.id)}
+                      <li>
+                        <p class="who">{p.mine ? 'You' : p.handle}</p>
+                        <p class="body">{p.body}</p>
+                        {#if !p.mine}<button type="button" class="report" onclick={() => report(p.id, f.id)}>Report this post</button>{/if}
+                      </li>
+                    {/each}
+                  </ol>
+                  <form onsubmit={(e) => { e.preventDefault(); send(f); }}>
+                    <label for="fs-write-{f.id}">Write to the Fireside</label>
+                    <textarea id="fs-write-{f.id}" rows="3" maxlength="5000" bind:value={draft}></textarea>
+                    <button type="submit" class="primary" disabled={busy || !draft.trim()}>Send</button>
+                  </form>
+                {/if}
+              </section>
+            {/if}
             <button type="button" class="secondary" disabled={busy} onclick={() => leave(f)}>Leave this Fireside</button>
           {:else}
             <button type="button" class="primary" disabled={busy} onclick={() => (asking = f)}>Join this Fireside</button>
@@ -111,4 +164,13 @@
   .row { display: flex; flex-wrap: wrap; gap: 10px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .said { margin: 0; font-weight: 600; }
+  .thread { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
+  h3 { font-size: 16px; margin: 0; }
+  .posts { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .posts li { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+  .who { margin: 0; font-weight: 700; font-size: 14px; }
+  .body { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  textarea { width: 100%; font: inherit; padding: 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--wash); color: var(--ink); box-sizing: border-box; }
+  form { display: flex; flex-direction: column; gap: 6px; }
+  label { font-weight: 600; }
 </style>

@@ -72,10 +72,13 @@ export async function mayOpen(meId: string, other: Acc): Promise<{ ok: true; met
   if (!(await unlockState(me.id)).unlocked) return { ok: false, reason: 'locked' };
   if (other.role !== 'member') return { ok: false, reason: 'not_found' };
   if (!(await talkedInARoom(me.id, other.id))) return { ok: false, reason: 'not_met' };
+  // L417 (security review of L415): a private Fireside is never named in a DM header (Δ082: "Met in a Fireside"), and a
+  // sensitive room is never named either; an open room he shares is preferred, so the header says no more than it must
   const room = (await getPool('operational').query(
-    `SELECT r.name FROM operational.posts p1 JOIN operational.posts p2 ON p2.room_id = p1.room_id JOIN operational.rooms r ON r.id = p1.room_id
-      WHERE p1.account_id = $1 AND p2.account_id = $2 ORDER BY p1.created_at DESC LIMIT 1`, [me.id, other.id])).rows[0];
-  return { ok: true, metIn: room?.name ?? 'a room' };
+    `SELECT r.name, r.tier FROM operational.posts p1 JOIN operational.posts p2 ON p2.room_id = p1.room_id JOIN operational.rooms r ON r.id = p1.room_id
+      WHERE p1.account_id = $1 AND p2.account_id = $2 ORDER BY (r.tier = 'open') DESC, p1.created_at DESC LIMIT 1`, [me.id, other.id])).rows[0];
+  const metIn = !room ? 'a room' : room.tier === 'private' ? 'a Fireside' : room.tier === 'sensitive' ? 'a room' : room.name;
+  return { ok: true, metIn };
 }
 
 export async function openThread(meId: string, otherHandle: string): Promise<{ ok: true; threadId: string; handle: string; metIn: string } | { ok: false; reason: string }> {

@@ -4003,3 +4003,25 @@ SESSION: session A (second, continuing workstream 1)
 **After the fix:** a fresh build, then all audits: **23 of 23 PASS** (`scripts/dev/a8b-audits.log`); `offline-session-hint.spec.ts` 9/9 on that build (`a8b-hint-e2e.log`). The e2e and unit counts above stand: the fix adds two type annotations and changes nothing that runs.
 **On latency:** "I'm not safe" passed inside this run, as it did at r8; L308's A/B showed it is over budget at the median on this machine on every build. One pass is not a fix: L308's open item stands.
 GUARD: `scripts/audit/type-ratchet.mjs` (caught both)
+
+## L416 · Consent and room switches announced as switches; A2 tick boxes as checkboxes (WCAG 4.1.2) — 10 Nov 2026 (session B)
+
+MODE: A (consent controls; converter seam (B) + generated `Phone.svelte`; `tests/e2e/**`)
+AGENTS: 2 (Agent tool: one on the seam against `wire.js`/`logic.js`, one on the tests); a second pair re-read the tests with L417
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 6, fixed: the test was circular (it compared `aria-checked` with the knob that sets it; now against the design's own starting values and, signed in, against the server's consents, with sign-up values that differ from the defaults so a match proves the page read the server); the drawn glyph letter was part of each switch's name (now hidden); A2's tick boxes had no role (now checkboxes, from their drawn fill); `getByRole('switch')` unscoped (now by data-action). RECORDED, Low: the state is optimistic, like the picture: a queued or failed consent save leaves the switch flipped and says so only in the "kept on this phone" line (session 1's area); A18's room switches are local only (W6 not built).
+**BUILT:** converter SWITCH-ROLE SEAM: `role="switch"` and `aria-checked` on the A2b and S2 consent switches and the A18 room switches; `role="checkbox"` and `aria-checked` on A2's three tick boxes; the consent glyph `aria-hidden`. Fails on drift (exact counts).
+**CHECKS RUN:** RED by HEAD evidence (no `role="switch"` in `Phone.svelte`). Under the lock (`scripts/dev/sb417-e2e.log`): `switch-role.spec.ts` 4/4, `consent-session-race.spec.ts`, onboarding, a11y (axe, every target): 83/83 in the run.
+GUARD: `tests/e2e/switch-role.spec.ts`
+
+## L417 · Security review of L415: a Fireside never named in a DM header; a reply must answer a visible post in the same room — 10 Nov 2026 (session B)
+
+MODE: A (`src/lib/server/posts.ts`, crisis list; `src/lib/server/dm.ts` (B); tests)
+AGENTS: 2 (Agent tool: one safety reader, one tests reader)
+SESSION: 2026-11-10 session B
+**FOUND BY:** the automatic security review of the L415 commit: (HIGH) the DM header ("Met in …") named the room two men both posted in, so a private Fireside could be named; (MEDIUM) a reply's parent was not checked, so a non-member could attach a reply to a Fireside post from an open room (and its author would be notified).
+REVIEW-FOUND: 0 defects in the fixes; test gaps filled: the open-room preference untested (added), the GBV room's "a room" untested (added), the non-member reply from inside the Fireside's own room id untested (added), "nobody told" unasserted (now exactly one notification: the real reply). Noted: an expert or moderator who is not a member can no longer reply in a sensitive room (the same rule rally already used); `messages()` computes the header twice (minor).
+**BUILT:** `mayOpen` prefers a shared open room; a private room reads "a Fireside" (Δ082), a sensitive room "a room"; old threads get the new header (it is recomputed). `createPost`: a reply must answer a top-level, visible, not hidden or deleted post in the same room, or nothing is written and nobody is told.
+**CHECKS RUN:** Tier-1 55/55 (`firesides` 23, notification-privacy, notifications-learn, rally, dm, reactions-membership, gbv, recovery-feed; `mcsa_sb_fs_test`). Under the lock: firesides, dm, rally e2e green (83/83 with L416's specs, incl. session A's `offline-session-hint.spec.ts` on this branch's worker).
+**FIXES:** L415 (A): the two defects above. Per the operator's policy §9, `src/lib/server/` is already class A for these files.
+GUARD: `tests/tier1/firesides.test.ts` ("L417:" tests)

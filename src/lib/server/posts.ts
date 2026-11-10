@@ -91,6 +91,16 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   if (!body) return { ok: false, reason: 'empty' };
   if (!roomConfig(input.roomId)) return { ok: false, reason: 'bad_room' };
   await rooms();
+  // L417 (security review of L415): a reply must answer a visible top-level post in the SAME room, or nothing is written
+  if (input.parentId) {
+    const par = await getPool('operational').query(
+      `SELECT 1 FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id
+         LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $3
+        WHERE p.id = $1 AND p.room_id = $2 AND p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL
+          AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $3)`,
+      [input.parentId, input.roomId, input.accountId]);
+    if (!par.rowCount) return { ok: false, reason: 'bad_room' };
+  }
   // L415: only a member may post in a private Fireside, and posting never makes him one (that needs his consent)
   const fireside = isFireside(input.roomId);
   if (fireside) {

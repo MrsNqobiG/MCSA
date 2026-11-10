@@ -274,7 +274,7 @@ class Component extends DCLogic {
     const expert = EXPERTS[s.expertId] || EXPERTS.mokoena;
     const bookModes = ['Call','Video','Text'].map(m=>({ label:m, pick:()=>this.setState({bookMode:m}), bg: s.bookMode===m ? PAPER : 'var(--t-surface)', border: s.bookMode===m ? INK : WASH }));
     const bookDays = [['Mon','15'],['Tue','16'],['Wed','17'],['Thu','18'],['Fri','19']].map(([dow,d],i)=>({ dow, d, pick:()=>this.setState({bookDay:i}), bg: s.bookDay===i ? PAPER : 'var(--t-surface)', border: s.bookDay===i ? INK : WASH }));
-    const bookTimes = ['08:00','10:00','12:00','14:00','16:00','18:00'].map((t2,i)=>{ const off = i===2 || i===4; const on = s.bookTime===i; return { label:t2, pick:()=> off ? null : this.setState({bookTime:i}), bg: on ? INK : (off ? PAPER : 'var(--t-surface)'), fg: on ? 'var(--t-surface)' : (off ? '#B7A08A' : INK), border: on ? INK : WASH }; });
+    const bookTimes = ['08:00','10:00','12:00','14:00','16:00','18:00'].map((t2,i)=>{ const off = i===2 || i===4; const on = s.bookTime===i; return { label:t2, off, pick:()=> off ? null : this.setState({bookTime:i}), bg: on ? INK : (off ? PAPER : 'var(--t-surface)'), fg: on ? 'var(--t-surface)' : (off ? 'var(--t-muted)' : INK), border: on ? INK : WASH }; });
     const booked = s.bookTime!==null;
     const sessionMsgs = [
       {me:false, text:'Tried the phone-down thing. Two nights out of three.'},

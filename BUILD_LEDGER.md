@@ -3655,3 +3655,13 @@ REVIEW-FOUND: 17, fixed: on Windows the server/api skip never matched (backslash
 **CHECKS RUN:** RED seen (module missing). `tests/unit/no-flash.test.ts` 14/14. The repo today: PASS, 47 client files (the app has no animation at all). type-ratchet unchanged.
 **FIXES:** L403 (A): `speakLines` passed a loosely typed synth (one svelte-check error; type-ratchet caught it before commit of L404).
 GUARD: `scripts/audit/no-flash.mjs`, `tests/unit/no-flash.test.ts`
+
+## L405 · A24's unavailable booking times: disabled, named, not colour alone (config/a11y-known "book" removed) — 10 Nov 2026 (session B)
+
+MODE: A (`config/a11y-known.v0.json`, `tests/unit/**`; the converter seam itself is B)
+AGENTS: 2 (Agent tool; one review read L405 and L406 together, as the operator allowed on 9 Nov for units B and D; separate commits)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 0 defects in the seam: the real booking path (`wire.js` reads `bookTime`, never `bookTimes`) is untouched; the seam fails loudly if the design changes; the accessible name contains the visible time (WCAG 2.5.3). Test weakness noted: string checks on generated source (behaviour covered by the axe run).
+**BUILT:** converter UNAVAILABLE-TIME SEAM: the two times the design marks off are `disabled`, named "<time>, not available", struck through, in the muted token instead of a fixed #B7A08A (about 2:1). The known-defect entry is removed (4 entries left, all text-spacing).
+**CHECKS RUN:** RED by HEAD evidence (0 disabled times, the "book" entry present, the old colour present). `tests/unit/book-unavailable.test.ts` 4/4. Under the lock (`scripts/dev/sb406-e2e.log`): a11y (axe on every target incl. `book`, now with no allowance), bookings, text-spacing, scan steps: green.
+GUARD: `tests/unit/book-unavailable.test.ts`, `tests/e2e/a11y.spec.ts`

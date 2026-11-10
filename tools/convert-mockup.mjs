@@ -624,6 +624,19 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
   console.log(`text-size seam: ${sized} font sizes scale with --access-text; ${grown} one-line boxes grow instead of clipping; ${kept} bars and chart boxes keep their height`);
 }
 
+// L405 UNAVAILABLE-TIME SEAM (config/a11y-known.v0.json "book"; WCAG 1.4.1, 4.1.2): the design paints two booking times
+// as unavailable in a fixed light brown (about 2:1) and only makes them do nothing. Now they are disabled controls, named
+// "not available", struck through (meaning not by colour alone), in the muted token. Generated, never hand-edited.
+{
+  const from = "return { label:t2, pick:()=> off ? null : this.setState({bookTime:i}), bg: on ? INK : (off ? PAPER : 'var(--t-surface)'), fg: on ? 'var(--t-surface)' : (off ? '#B7A08A' : INK), border: on ? INK : WASH };";
+  if (logic.split(from).length !== 2) fail('unavailable-time seam: the design\'s bookTimes line changed');
+  logic = logic.replace(from, from.replace('return { label:t2, ', 'return { label:t2, off, ').replace("'#B7A08A'", "'var(--t-muted)'"));
+  const btn = '{#each v.bookTimes as bt}<button data-action="bt.pick" onclick={bt.pick} style="';
+  if (svelte.split(btn).length !== 2) fail('unavailable-time seam: the booking time button changed');
+  svelte = svelte.replace(btn, '{#each v.bookTimes as bt}<button data-action="bt.pick" onclick={bt.pick} disabled={bt.off} aria-label={bt.off ? `${bt.label}, not available` : undefined} style="text-decoration:{bt.off ? \'line-through\' : \'none\'};');
+  console.log('unavailable-time seam: 2 booking times disabled, named "not available", struck through');
+}
+
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 

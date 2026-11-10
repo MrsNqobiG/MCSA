@@ -1010,7 +1010,7 @@
     </div>
     <div>
       <div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:10px">Time</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">{#each v.bookTimes as bt}<button data-action="bt.pick" onclick={bt.pick} style="min-height:44px;border-radius:12px;border:1.5px solid {bt.border};background:{bt.bg};color:{bt.fg};font-size:calc(14px * var(--access-text, 1));font-weight:600;cursor:pointer">{bt.label}</button>{/each}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">{#each v.bookTimes as bt}<button data-action="bt.pick" onclick={bt.pick} disabled={bt.off} aria-label={bt.off ? `${bt.label}, not available` : undefined} style="text-decoration:{bt.off ? 'line-through' : 'none'};min-height:44px;border-radius:12px;border:1.5px solid {bt.border};background:{bt.bg};color:{bt.fg};font-size:calc(14px * var(--access-text, 1));font-weight:600;cursor:pointer">{bt.label}</button>{/each}</div>
     </div>
     <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line);line-height:1.45">Miss it and nothing happens — no strike, no fee. Tell him if you can, that's all.</div>
   </div>

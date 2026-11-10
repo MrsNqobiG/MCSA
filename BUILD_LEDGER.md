@@ -3499,3 +3499,31 @@ RED: on the unfixed build, the line said "50" with 55 open (`scripts/dev/a300-re
 **TESTS:** `tests/e2e/expert-queue-paging.spec.ts` 2/2. Targeted with expert-refresh, claim-repeat, expert-onboarding and sw-proxy-errors: 24 of 24 (`scripts/dev/a301-green3-e2e.log`). An earlier run had `a11y.spec.ts` green on every screen.
 **REGRESSION:** none yet. The operator, 10 Nov: one thorough full regression after all the post-demo building.
 GUARD: `tests/e2e/expert-queue-paging.spec.ts`
+
+## L302 · The same session-check race at the post, a lesson step and the avatar: each waits, and he is told if it cannot be sent — 10 Nov 2026
+
+MODE: A (`wire.js`, `MockupApp.svelte`, by operator decision)
+AGENTS: 2 (the operator's class A rule: safety and correctness, 130,719 tokens; tests, 118,610 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e (session A, workstream 1)
+REVIEW-FOUND: no blocker. 11 acted on, 2 recorded.
+- Code, fixed:
+  - the avatar path now tells him when it cannot send;
+  - the "Not sent" panel shows at most once per page, so it never covers every lesson tap;
+  - a sign-up that already succeeded on this page is never undone by a late start-up answer (it used to set `signedIn` back to false and lose his handle);
+  - `savePost`'s type now has `rally`.
+- Tests, fixed:
+  - the room pick no longer swallows a failure, and the composer must close (the signed-out test could pass with nothing done);
+  - room, words, rally and status 200 are asserted, exactly once;
+  - the lesson step must be `done: 1`;
+  - the lesson's failed-check and signed-out cases;
+  - an avatar test through `/?screen=avatar`.
+- Recorded:
+  - after a failed check, `/api/me` is not asked again on this page until he reopens the app, and the composer has cleared his words. He is told "Not sent", but "try again when you have signal" needs a reopen. Fix later: re-run the check on `online`, and keep the text.
+  - `/api/posts` has no repeat key (not new).
+**FOUND:** continuation prompt and post-demo prompt, workstream 1 item 3: `wire.js` lesson progress (~254), the post (~501), the avatar (~519). The room message and membership buttons ask him to sign in instead of dropping anything, and his text stays: left as they are.
+RED:
+- On the unfixed build, 3 of 4 failed: the post and the lesson step were never sent, and there was no notice (`scripts/dev/a302-red-e2e.log`). The signed-out case passed both ways, as it should.
+- The avatar test: killed by putting back the old line (`scripts/dev/a302-mut-e2e.log`).
+**TESTS:** `tests/e2e/session-race-more.spec.ts` 6/6. Targeted with rally, notifications-learn, onboarding, the check-in and consent races, privacy-checkin and demo-rehearsal: 34 of 34 (`scripts/dev/a302-green2-e2e.log`).
+**REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
+GUARD: `tests/e2e/session-race-more.spec.ts`

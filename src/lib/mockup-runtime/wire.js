@@ -136,8 +136,8 @@ function bubbleStyles(logic) {
  * @param {{ signedIn: () => boolean,
  *           requestJoin: (payload: {role: string, acks: boolean[], consents: boolean[]}, resume: () => void) => void,
  *           saveAvatar: (recipe: Record<string, number>) => void,
- *           savePost: (post: {roomId: string, body: string}) => void,
- *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void,
+ *           savePost: (post: {roomId: string, body: string, rally?: boolean}) => void,
+ *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: () => void,
  *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
  *           openRoom: (roomId: string) => void, needSignIn: () => void,
@@ -254,7 +254,8 @@ export function wire(logic, host) {
       v.lessonNext = () => {
         const trackId = s.trackId, step = s.step ?? 0;
         baseNext();
-        if (host.signedIn()) host.saveLessonProgress(trackId, step + 1);
+        // L302: wait for the session check, or a step taken before it answers is never saved
+        try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveLessonProgress(trackId, step + 1); else host.choiceNotSent(); }); } catch { /* the step still moves on */ }
       };
     }
     // A12 (M5.3): a REAL rally is read from the server — its words with badges and review state
@@ -516,7 +517,11 @@ export function wire(logic, host) {
       v.share = () => {
         const body = (s.text ?? '').trim();
         const roomId = s.roomPick;
-        if (body && roomId && host.signedIn()) host.savePost({ roomId, body, rally: !!s.reqRally });
+        // L302: wait for the session check, or a post shared before it answers is silently never saved
+        const rally = !!s.reqRally;
+        if (body && roomId) {
+          try { host.whenSessionKnown(() => { if (host.signedIn()) host.savePost({ roomId, body, rally }); else host.choiceNotSent(); }); } catch { /* the composer still closes */ }
+        }
         return baseShare();
       };
     }
@@ -534,7 +539,11 @@ export function wire(logic, host) {
         );
         return;
       }
-      if (from === 'avatar' && screen === 'home' && host.signedIn()) host.saveAvatar({ ...logic.state.avSel });
+      if (from === 'avatar' && screen === 'home') {
+        // L302: the same wait (reached after sign-up, when the session is already known; guarded the same way regardless)
+        const recipe = { ...logic.state.avSel };
+        try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveAvatar(recipe); else host.choiceNotSent(); }); } catch { /* the screen still moves on */ }
+      }
       // the PROFESSIONAL path (E1 → E2): the account is created here, as an expert, with the notice
       // acknowledgements from A2; the four A2b switches are not shown to a professional and stay off
       if (from === 'pro1' && screen === 'pro2') {

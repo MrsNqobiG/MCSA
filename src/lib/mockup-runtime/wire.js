@@ -176,6 +176,9 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  */
 export function wire(logic, host) {
   { const kept = keptLang(); if (kept && logic.state.lang !== kept) logic.state = { ...logic.state, lang: kept }; }
+  // L619: the composer's default audience is the Majita wall (operator decision 25 Oct, "Default audience (A5/MJ-17)":
+  // "posts go to the Majita wall ... He can change it in place"); the design's "Room. Default." is superseded
+  logic.state = { ...logic.state, visibility: 'Public' };
   /** L165: his last move of each consent switch, waiting for the session check @type {Map<number, boolean>} */
   const consentIntent = new Map();
   const STYLE = bubbleStyles(logic);
@@ -712,11 +715,13 @@ export function wire(logic, host) {
         // L302: wait for the session check, or a post shared before it answers is silently never saved
         const rally = !!s.reqRally;
         if (body && roomId) {
-          // L609 (A5): his visibility pick goes with it (the design's default is Room); the server decides who sees it
-          const visibility = ({ Room: 'room', Public: 'public', Trusted: 'trusted' })[/** @type {'Room' | 'Public' | 'Trusted'} */ (s.visibility ?? 'Room')] ?? 'room';
+          // L609 (A5): his visibility pick goes with it (default: the wall, L619); the server decides who sees it
+          const visibility = ({ Room: 'room', Public: 'public', Trusted: 'trusted' })[/** @type {'Room' | 'Public' | 'Trusted'} */ (s.visibility ?? 'Public')] ?? 'public';
           try { host.whenSessionKnown(() => { if (host.signedIn()) host.savePost({ roomId, body, rally, visibility }); else host.choiceNotSent(); }); } catch { /* the composer still closes */ }
         }
-        return baseShare();
+        const out = baseShare();
+        logic.setState({ visibility: 'Public' }); // L619: the design resets to Room after Share; his next post starts on the wall again
+        return out;
       };
     }
     return v;

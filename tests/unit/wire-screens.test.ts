@@ -244,12 +244,16 @@ describe('A5 Composer: the visibility pick is sent with Share', () => {
       expect(calls).toContainEqual(['savePost', { roomId: 'money', body: 'Hard week, majita', rally: false, visibility: sent }]);
     });
   }
-  it('the design\'s default is Room', () => {
+  // L619: operator decision 25 Oct (OPERATOR_DECISIONS_2026-10-19.md "Default audience (A5/MJ-17)"): posts go to the
+  // Majita wall by default; he can change it in place. The design's "Room. Default." is superseded.
+  it('the default is the Majita wall (Public), and it is Public again for his next post', () => {
     const { logic, calls, v } = harness({ start: 'composer' });
+    expect(logic.state.visibility).toBe('Public');
     logic.setState({ text: 'x', roomPick: 'father' });
     calls.length = 0;
     v().share();
-    expect(calls).toContainEqual(['savePost', { roomId: 'father', body: 'x', rally: false, visibility: 'room' }]);
+    expect(calls).toContainEqual(['savePost', { roomId: 'father', body: 'x', rally: false, visibility: 'public' }]);
+    expect(logic.state.visibility).toBe('Public');
   });
 });
 

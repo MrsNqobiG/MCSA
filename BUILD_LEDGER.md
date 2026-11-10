@@ -4234,3 +4234,15 @@ SESSION: 2026-11-10/11 session C
 **FIXES:** L609, L613, L601, L607, L608 (A): the defects above.
 **CHECKS RUN:** RED proven by reverting the code with the new tests in place: 15 failing (Tier-1 and unit); restored: Tier-1 suites for visibility, room settings, Firesides (both), stickers, reactions, rally, rights, GBV, DMs 81/81; with all unit tests 512/512; type-ratchet PASS (src 220, any 18); staff-authz, two-queues, no-raw-html, log-scan PASS.
 GUARD: `tests/tier1/post-visibility.test.ts` ("L618"), `tests/tier1/room-prefs.test.ts`, `tests/tier1/firesides-community.test.ts` ("safety review of L616", "pins are capped"), `tests/unit/wire-screens.test.ts` ("handles that are object keys")
+
+## L619 · Regression sc2's three failures: the composer's default audience is the Majita wall; START ONE waits for the session check — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**FOUND BY:** full regression `sc2` at `6ffa4b1` (11 Nov 00:43–01:09, alone under the lock): audits **24/24**, Tier-1 + unit **804/804**, Chromium **330/333**. Failed: `rally.spec.ts` and `recovery-feed.spec.ts` (a post shared through the composer did not reach another man's Home) and `screens-firesides.spec.ts` (the request form never opened).
+**CAUSE 1:** L609 took the design's "Room. Default." for the composer, but the operator decided on 25 Oct (`operator/OPERATOR_DECISIONS_2026-10-19.md`, "Default audience (A5/MJ-17)"): "posts go to the Majita wall ... He can change it in place". L609 missed that decision. **FIXED:** the composer starts on Public (the wall) and returns to it after each Share; Room and Trusted stay his choice.
+**CAUSE 2:** START ONE tapped before the start-up session check answered read him as signed out ("Sign in first"). **FIXED:** it waits for the check, as the other controls do (L302 pattern).
+**FIXES:** L609 (A), L613 (A): the defects above.
+**CHECKS RUN:** RED (unit: the default test failing), then unit 49/49; under the lock on a fresh production build: rally, recovery-feed, screens-firesides, screens-search, screens-room-settings, screens-stickers, bookings, switch-role, reactions-membership: **22/22** (`scripts/dev/sc619-e2e.log`). A full regression follows.
+GUARD: `tests/unit/wire-screens.test.ts` ("the default is the Majita wall"), `tests/e2e/recovery-feed.spec.ts`, `tests/e2e/rally.spec.ts`, `tests/e2e/screens-firesides.spec.ts`

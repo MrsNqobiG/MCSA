@@ -415,6 +415,8 @@
   /** @type {null | { name: string, purpose: string, language: string, error: string, sent: boolean, mine: { name: string, status: string, reason: string | null }[] }} */
   let fsReq = $state(null);
   async function openFiresideRequest() {
+    // L619: wait for the start-up session check (as every other control does), or a tap before it answers reads "sign in"
+    if (!sessionKnown) await new Promise((r) => sessionWaiters.push(() => r(undefined)));
     if (!signedIn) { del = 'signin'; return; }
     fsReq = { name: '', purpose: '', language: 'English', error: '', sent: false, mine: [] };
     const r = await api('/api/firesides/requests').catch(() => null);

@@ -42,10 +42,12 @@ function beacon(event: 'sw_install_failed' | 'help_fetch_failed') {
  * L164: staff pages (the expert's queue, moderation, review, verification, MFA) are work pages, not a man's way in.
  * They are never replaced by the help card; with no signal they say so plainly, with the numbers one tap away.
  */
-const STAFF = /^\/(expert|moderate|review|verify|mfa)(\/|$)/;
+const STAFF = /^\/(expert|moderate|review|verify|mfa|admin)(\/|$)/; // L351: the admin pages are staff work pages too
 // ⟦COPY-UNREVIEWED⟧. Honest about what the worker knows (7 Nov "details" rules): it cannot know whether anything sent
 // just before arrived, and a server that answered "busy" is not "no connection" (step 5 review, 9 Nov).
 const staffPage = (title: string, line: string) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><body><h1>${title}</h1><p>${line} Anything you sent just before this may not have arrived: check it when the page loads.</p><p><a href="">Try again</a></p><p><a href="/help">Help numbers</a></p></body></html>`;
+// L359: the worker's own static answers (no script, no style, no image) carry the strictest policy and nosniff
+const PLAIN_HEADERS = { 'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", 'x-content-type-options': 'nosniff' };
 const STAFF_OFFLINE = staffPage('No connection', 'This page could not be loaded: there is no connection.');
 const STAFF_UNAVAILABLE = staffPage('Server not answering', 'The server is busy or down, so this page could not be loaded.');
 /** L164: a gateway, server or rate-limit answer (a proxy's 502/530/429, or a 5xx) is no answer: treat it like no signal. */
@@ -107,7 +109,7 @@ self.addEventListener('fetch', (event) => {
         if (fresh?.ok) return fresh; // L164: never a proxy's error page in place of the numbers
         return new Response(offlineFallbackText(crisisLines), {
           status: 503,
-          headers: { 'content-type': 'text/plain; charset=utf-8' }
+          headers: { 'content-type': 'text/plain; charset=utf-8', ...PLAIN_HEADERS } // L359: the worker's own answers carry a policy too
         });
       })()
     );
@@ -161,7 +163,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         } catch {
-          if (staff) return new Response(answeredBadly ? STAFF_UNAVAILABLE : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+          if (staff) return new Response(answeredBadly ? STAFF_UNAVAILABLE : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } });
           // no signal: this exact page if it was kept → the app page (opens on its first screen) → the crisis card
           const cached = await caches.match(event.request);
           if (cached) return cached;

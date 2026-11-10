@@ -3629,3 +3629,27 @@ GUARD: `tests/unit/security-anomaly.test.ts`; `tests/unit/security-iforest.test.
 - 06:01 re-run of lockdown, access-log, admin-chain, admin-decrypt and help-csp: 13 of 13.
 - The full regression runs once, at the end of the slice.
 - **The 03:00 port clash, still unexplained:** at about 03:00 this session's check found no lock file and ran, and port 4173 was held by session B's test server. Session B reports its lock was in place from 02:53 to 03:06. The likely cause is that the early lock writes (plain `echo >`, by more than one session) could overwrite each other. Since then this session takes the lock only by atomic create (`set -C`), refuses a busy port, and removes only its own lock.
+
+## L359 · /help sends the same security headers (workstream 6 item 5; continuation row "/help sends no Content-Security-Policy") — 10 Nov 2026
+
+MODE: A (`src/routes/help/**`, `src/hooks.server.ts`, `src/service-worker.ts`).
+AGENTS: 2 (the operator's class A rule: correctness and safety; tests). No skeptics.
+REVIEW-FOUND: 0 defects that stop the card or a tel: link. 4 gaps (safety) and 3 high plus 2 medium (tests), acted on:
+- Tests, fixed:
+  - The hook's and the worker's headers were untested. Now e2e covers the cross-origin 403 and the worker's own staff answer offline.
+  - The offline leg could pass on the browser's HTTP cache. It now requires the worker to control the page and checks the policy on the Cache Storage copy.
+  - Violations are caught by the browser's `securitypolicyviolation` event.
+  - Every rule written in the card's style block must apply (`cssRules` against the written rules).
+- Open: the busy page's headers have no test (it needs the load-shedder driven), and there is no negative control proving a changed style block is refused.
+- The hash now ignores line endings, as browsers do.
+- `img-src 'none'` (the card loads no image).
+- The hook's early answers (busy page, cross-origin refusal) now get every security header, through one `secure()` helper, plus a strict CSP.
+- The worker's own static answers (the plain-text numbers, "No connection", "Server not answering") get a strict CSP and nosniff.
+- The unit test now checks `style-src` is exactly the card's own blocks.
+**RED:** `tests/unit/help-csp.test.ts` failed first (no CSP).
+**BUILT:** `/help` sends `default-src 'none'; script-src 'none'; style-src 'sha256-…'` (its one style block), plus `img-src`, `form-action`, `frame-ancestors`, `base-uri` and `object-src`, all `'none'`. The card's bytes are unchanged: still under 50 KB, no JavaScript.
+**TESTS:** unit 1/1, and `crisis-card-pin` unchanged. e2e `help-csp.spec.ts`: online, JS off, and offline from the worker's copy, with no violation and the styles applied. Results in the shared run.
+**FOUND in the first browser run:** with `default-src 'none'`, twenty existing specs that use /help as a blank same-origin page to drive the API failed ("Failed to fetch"). The card itself runs no script (`script-src 'none'`), so `connect-src 'self'` lets nothing a man meets connect anywhere. It was added with that reason beside it, and the unit test pins it to our own origin. No test was loosened.
+**ALSO in this commit:** the service worker treats `/admin/*` as staff pages (L351: offline they show "No connection", never the help card), and `sw-proxy-errors.spec.ts` lists them; these lines share the file with the worker's new headers.
+**OPEN:** `static/help-card.html` (a separate static copy) has no CSP header of its own; whatever serves it must add one.
+GUARD: `tests/unit/help-csp.test.ts`; `tests/e2e/help-csp.spec.ts`

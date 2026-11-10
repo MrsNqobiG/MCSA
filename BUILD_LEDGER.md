@@ -4047,3 +4047,13 @@ SESSION: 2026-11-10 session B
 **OPEN:** a GREEN full regression needs a quieter machine (close other apps and sessions), or the operator's call on how the latency budget is measured on this laptop.
 RED: n/a (record).
 GUARD: `tests/e2e/interaction-latency.spec.ts` (unchanged)
+
+## L420 · L418's adapted avatar test still exercises the race: proven by mutation — 10 Nov 2026 (session B)
+
+MODE: C (record; no code changed: the mutation was reverted, `git diff` empty, rebuilt)
+AGENTS: 0
+SESSION: 2026-11-10 session B
+**ASKED BY:** session A (L302's author): does the describe → "That's me" path go through `whenSessionKnown` → `saveAvatar`, or does it save by another route?
+**ANSWER, by reading:** "That's me" calls `chooseAvatar` → `v.goHome()`, the same avatar→home step as the builder's Home button; `wire.js:558` holds the save until the session check answers (L302). One POST `/api/profile/avatar`, status 200, as before.
+**MUTATION CHECK (under the lock):** L302's guard removed (`saveAvatar` called directly): the adapted test FAILS (no save arrives within 15 s: `scripts/dev/sb418-mut.log`). Restored: `wire.js` identical to HEAD; the build redone.
+GUARD: `tests/e2e/session-race-more.spec.ts`

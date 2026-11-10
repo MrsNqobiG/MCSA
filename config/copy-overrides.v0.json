@@ -139,6 +139,10 @@
     "askNowNo": {
       "value": "No, just the numbers",
       "status": "L133 (N2): operator 24 Oct, decisions line 279, asked for: \"Send this to an on-call counsellor?\" Yes/No. Changed to \"the on-call team\" to match the canonical 7 Nov status line, and because the roster is verified experts of several professions, not counsellors. It promises no reply (the care thread is not built). COPY-UNREVIEWED; CLINICIAN-UNSIGNED; lawyer to confirm a Yes in the moment is valid consent."
+    },
+    "profileNoRooms": {
+      "value": "No rooms yet. Find one",
+      "status": "COPY-UNREVIEWED — L601 (session C): A14 \"Your rooms\" when he has joined none; opens the rooms list"
     }
   }
 }

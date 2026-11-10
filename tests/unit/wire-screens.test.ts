@@ -1,0 +1,86 @@
+// Session C (L601 onwards): the design's screens driven through wire.js with a fake host — what each control really does.
+import { describe, it, expect } from 'vitest';
+import { Component } from '../../src/lib/mockup/logic.js';
+import { wire } from '../../src/lib/mockup-runtime/wire.js';
+
+type Call = [string, ...unknown[]];
+export function harness(o: { signedIn?: boolean; start?: string } = {}) {
+  const calls: Call[] = [];
+  const rec = (name: string) => (...a: unknown[]) => { calls.push([name, ...a]); };
+  const host: Record<string, unknown> = new Proxy({}, {
+    get: (_t, k: string) => {
+      if (k === 'signedIn') return () => o.signedIn ?? true;
+      if (k === 'whenSessionKnown') return (fn: () => void) => fn();
+      if (k === 'hintedOffline') return () => false;
+      return rec(k);
+    }
+  });
+  const logic = wire(new Component({ startScreen: o.start ?? 'home', startOverlay: '', boardMode: true, dmUnlocked: true, rallyTiming: 'tiered' }), host as never);
+  return { logic, calls, v: () => logic.renderVals() };
+}
+
+describe('W2 A14 Profile: "Your rooms" are the rooms he joined', () => {
+  it('a man in one room sees that one room', () => {
+    const { logic, v } = harness({ start: 'profile' });
+    logic.setState({ x_myRooms: ['money'] });
+    expect(v().myRooms.map((r: { name: string }) => r.name)).toEqual(['Money & Work']);
+  });
+  it('in no room: one row says so and opens the rooms list', () => {
+    const { logic, v } = harness({ start: 'profile' });
+    logic.setState({ x_myRooms: [] });
+    const rows = v().myRooms;
+    expect(rows).toHaveLength(1);
+    expect(rows[0].name).toMatch(/no rooms yet/i);
+    rows[0].open();
+    expect(logic.state.screen).toBe('rooms');
+  });
+  it('a private Fireside he joined is never listed on his profile (Fireside privacy rule)', () => {
+    const { logic, v } = harness({ start: 'profile' });
+    logic.setState({ x_myRooms: ['father', 'fs-lgbtq'] });
+    const names = v().myRooms.map((r: { name: string }) => r.name);
+    expect(names).toEqual(['Fatherhood']);
+  });
+  it('the counts are his real ones, not the design\'s 24 / 128 / 3', () => {
+    const { logic, v } = harness({ start: 'profile' });
+    logic.setState({ x_myRooms: ['father', 'money'], x_stats: { posts: 5, respectGiven: 2 } });
+    expect(v().stats.map((s: { n: string }) => s.n)).toEqual(['5', '2', '2']);
+  });
+});
+
+describe('W3 A15 Member: Report sends his handle, never a display name', () => {
+  it('on a demo member: the demo notice, nothing filed', () => {
+    const { logic, calls, v } = harness({ start: 'member' });
+    logic.setState({ memberId: 'thabo' });
+    v().reportMember();
+    expect(calls.map((c) => c[0])).toEqual(['reportDemo']);
+  });
+  it('on a real member: his handle', () => {
+    const { logic, calls, v } = harness({ start: 'member' });
+    logic.setState({ memberId: 'u:Lindani_7' });
+    v().reportMember();
+    expect(calls).toEqual([['report', { kind: 'member', ref: 'Lindani_7', roomId: null }]]);
+  });
+  it('a real member\'s profile shows no invented words, and only his open-room posts the phone holds', () => {
+    const { logic, v } = harness({ start: 'member' });
+    logic.setState({
+      memberId: 'u:Lindani_7',
+      posts: [
+        { id: 'r:1', real: true, who: 'u:Lindani_7', room: 'Fatherhood', roomId: 'father', time: '2h', text: 'Open words', respectN: 0, solN: 0, respectAvs: [], solAvs: [] },
+        { id: 'r:2', real: true, who: 'u:Lindani_7', room: 'Better Man Journey', roomId: 'bmj', time: '1h', text: 'Hidden words', respectN: 0, solN: 0, respectAvs: [], solAvs: [] }
+        , ...logic.state.posts.filter((p: { real?: boolean }) => !p.real)
+      ]
+    });
+    const m = v().member;
+    expect(m.name).toBe('Lindani_7');
+    expect(m.bio).toBe('');
+    expect(m.meta).not.toMatch(/Soweto|March/);
+    expect(m.posts.map((p: { text: string }) => p.text)).toEqual(['Open words']);
+    expect(m.rooms).toEqual(['Fatherhood']);
+  });
+  it('Message on a real member opens (or asks for) a real thread', () => {
+    const { logic, calls, v } = harness({ start: 'member' });
+    logic.setState({ memberId: 'u:Lindani_7' });
+    v().member.message();
+    expect(calls).toEqual([['openDm', 'Lindani_7', true]]);
+  });
+});

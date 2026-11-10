@@ -65,7 +65,7 @@ import triage from '../../../config/triage.v0.json';
 import { presortWith } from '../lexicon.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
-import { searchResults } from './search.js';
+import { searchResults, SEARCH_HIDDEN_ROOMS } from './search.js';
 
 /** Screens with no Help tab, no help control and no Back in the design itself. */
 export const NEEDS_HELP_BADGE = new Set(['role', 'consent', 'avatar', 'pro3', 'expert', 'health', 'mod']);
@@ -164,6 +164,9 @@ export function wire(logic, host) {
   let pendingRally = null, pendingDm = null;
   const baseRender = logic.renderVals.bind(logic);
   logic.renderVals = () => {
+    // L602: the design's member card reads PEOPLE[memberId]; a real man reached by search or a deep link may not be there yet
+    const mid = logic.state.memberId;
+    if (typeof mid === 'string' && mid.startsWith('u:') && !PEOPLE[mid]) PEOPLE[mid] = { name: mid.slice(2), av: stockAvatar(mid.slice(2)), mood: STYLE.other.bg };
     const v = baseRender();
     const s = logic.state;
     v.screenId = s.screen;
@@ -489,8 +492,31 @@ export function wire(logic, host) {
           };
         });
       }
-      // the design's own Report buttons (A15, A20) and the demo people they point at
-      v.reportMember = () => host.report({ kind: 'member', ref: String(v.member?.name ?? s.memberId ?? ''), roomId: null });
+      // A14 (L601, W2): "Your rooms" are the rooms he joined, never the design's first three. A private Fireside is never
+      // listed on his profile (Fireside privacy rule); the counts are his own (x_stats from /api/me), not 24 / 128 / 3.
+      if (host.signedIn() && Array.isArray(s.x_myRooms) && Array.isArray(v.myRooms)) {
+        const open = s.x_myRooms.filter((/** @type {string} */ id) => !String(id).startsWith('fs-'));
+        const rows = open.map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)).filter(Boolean).map((/** @type {any} */ r) => ({ name: r.name, avs: r.avs.slice(0, 3), open: () => logic.go('room', { roomId: r.id }) }));
+        v.myRooms = rows.length ? rows : [{ name: copyOverrides.additions.profileNoRooms?.value ?? 'No rooms yet. Find one', avs: [], open: () => logic.go('rooms') }];
+        if (Array.isArray(v.stats) && s.x_stats) {
+          const n = [s.x_stats.posts, s.x_stats.respectGiven, open.length].map((x) => String(x ?? 0));
+          v.stats = v.stats.map((/** @type {any} */ st, /** @type {number} */ i) => ({ ...st, n: n[i] ?? st.n }));
+        }
+      }
+      // A15 (L602, W3): a REAL member (memberId 'u:<handle>', from a real post or a search result) shows only what the phone
+      // holds about him: his handle, his open-room posts already loaded, the rooms they sit in. No invented words.
+      const realMember = typeof s.memberId === 'string' && s.memberId.startsWith('u:') ? s.memberId.slice(2) : null;
+      if (realMember && v.member) {
+        const his = (s.posts ?? []).filter((/** @type {any} */ p) => p.real && p.who === s.memberId && !SEARCH_HIDDEN_ROOMS(p.roomId ?? ''));
+        v.member = {
+          ...v.member, name: realMember, av: PEOPLE[s.memberId]?.av ?? stockAvatar(realMember), mood: STYLE.other.bg, meta: '', bio: '',
+          rooms: [...new Set(his.map((/** @type {any} */ p) => p.room))],
+          posts: his.slice(0, 10).map((/** @type {any} */ p) => ({ room: p.room, time: p.time, text: p.text })),
+          message: () => host.openDm(realMember, true)
+        };
+      }
+      // the design's own Report buttons (A15, A20): a real member is reported by his HANDLE; a demo person files nothing
+      v.reportMember = () => (realMember ? host.report({ kind: 'member', ref: realMember, roomId: null }) : host.reportDemo());
       v.reportDm = () => host.report({ kind: 'dm', ref: String(s.dmId ?? ''), roomId: null });
       // A7 "I'm not safe right now" (operator, 23 Sep): the numbers show at once, exactly as the design
       // routes them; a signed-in man whose Crisis-features switch (consents[1]) is on ALSO raises a

@@ -4067,3 +4067,22 @@ SESSION: 2026-11-10 session C
 **NOT BUILT:** "Recent searches" stays the design's fixed chips (nothing is saved; a generator seam to drop or wire them is requested in `docs/plan/SESSION_C_NOTES_2026-11-10.md`).
 **CHECKS RUN:** RED `tests/unit/search.test.ts` (module missing), then 10/10. `tests/e2e/screens-search.spec.ts` written, NOT RUN yet (end regression).
 GUARD: `tests/unit/search.test.ts`, `tests/e2e/screens-search.spec.ts`
+
+## L601 · W2 A14 Profile: his rooms and his counts — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`, `src/routes/api/me/**`)
+AGENTS: 0 (review deferred to the end, operator 10 Nov)
+SESSION: 2026-11-10 session C
+**BUILT:** "Your rooms" lists the rooms he joined (`x_myRooms`), not `ROOMS.slice(0,3)`; a private Fireside is never listed on his profile; in no room, one row says "No rooms yet. Find one" and opens the rooms list. The three counts are his: `/api/me` now returns `stats` (posts he wrote, not deleted or demo; Respect he gave; counts only), rooms = his open rooms.
+**CHECKS RUN:** RED in `tests/unit/wire-screens.test.ts` (a new harness: the design's Component through `wire()` with a recording fake host), then green. E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("W2")
+
+## L602 · W3 A15 Member: a real man's card, and Report sends his handle — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`)
+AGENTS: 0 (review deferred to the end)
+SESSION: 2026-11-10 session C
+**BUILT:** a real member (`memberId` `u:<handle>`, from a real post or a search result) shows his handle, his open-room posts the phone already holds and their rooms; the design's invented bio and "Soweto · here since March" are blank for him. Message opens a real thread (server decides). Report sends his handle; on a demo person it shows the demo notice and files nothing (before: the demo person's display name was filed, and could match a real handle).
+**FIXES:** L33-era report wiring (PRE-POLICY): the demo display name as the report ref.
+**CHECKS RUN:** RED then green (`wire-screens.test.ts` "W3"). E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("W3")

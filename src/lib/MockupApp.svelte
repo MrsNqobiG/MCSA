@@ -404,6 +404,7 @@
     api('/api/experts').then((r) => { if (r?.ok) logic.setState({ x_experts: r.experts ?? [] }); }).catch(() => {});
     const applyMe = (me) => logic.setState({
       x_myRooms: me.rooms ?? [],
+      x_stats: me.stats ?? null, // L601: his own counts for A14
       consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
       checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn,
       x_avatar: presetSrc(me.avatarRecipe) // L150: his chosen picture, on any device he signs in on

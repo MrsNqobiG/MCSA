@@ -695,6 +695,18 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
   console.log('switch-role seam: A2b and S2 consent switches and A18 room switches are role="switch" with aria-checked; A2 tick boxes are checkboxes');
 }
 
+// L423 APPEARANCE SEAM (operator 10 Nov: "how to we get a light mode"): the design's S1 row said "Light only for now",
+// which is no longer true. It becomes a link to the choice on /access, with words that say what it does.
+{
+  const s1 = svelte.indexOf('data-screen-label="S1 Settings"');
+  const from = '<div style="display:flex;align-items:center;gap:14px;padding:14px 16px"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Appearance</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Light only for now</div></div><span style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line)">Light</span></div>';
+  const at = svelte.indexOf(from, s1);
+  if (s1 < 0 || at < 0 || at - s1 > 8000) fail('appearance seam: the S1 Appearance row changed');
+  const to = '<a href="/access#appearance" data-access-link="appearance" style="display:flex;align-items:center;gap:14px;min-height:48px;padding:14px 16px;color:var(--t-text);text-decoration:none"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Appearance</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Dark or light: your choice</div></div><span aria-hidden="true" style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line)">›</span></a>';
+  svelte = svelte.slice(0, at) + to + svelte.slice(at + from.length);
+  console.log('appearance seam: S1 Appearance row links to the dark/light choice');
+}
+
 // L405 UNAVAILABLE-TIME SEAM (config/a11y-known.v0.json "book"; WCAG 1.4.1, 4.1.2): the design paints two booking times
 // as unavailable in a fixed light brown (about 2:1) and only makes them do nothing. Now they are disabled controls, named
 // "not available", struck through (meaning not by colour alone), in the muted token. Generated, never hand-edited.

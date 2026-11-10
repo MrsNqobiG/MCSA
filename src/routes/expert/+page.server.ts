@@ -19,7 +19,9 @@ import { expertBookings, decideBooking, setOnCall, onCallState } from '$lib/serv
 const PAGE_SIZE = 50;
 const OPEN = `status IN ('open','broadcast','fallback')`;
 
-export const load: PageServerLoad = async ({ locals, url }) => {
+export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
+  // L306 (review, 10 Nov): never kept by the browser, so Back on a shared device cannot bring a man's words back
+  setHeaders({ 'cache-control': 'no-store' });
   if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
   const me = requireStaff(locals, ['expert'], 'verified expert role');
   await sweepTimeouts();
@@ -114,6 +116,7 @@ export const actions: Actions = {
     const form = await request.formData();
     const ticketId = String(form.get('ticketId') ?? '');
     const why = String(form.get('why') ?? '').trim();
+    if (!/^[0-9a-f-]{36}$/i.test(ticketId)) return fail(400, { message: 'Bad request.' });
     if (!why) return fail(400, { message: 'A reason is required to view clinical content (justification checkpoint).' });
     const { rows } = await getPool('clinical').query(
       `SELECT content_enc, claimed_by FROM clinical.crisis_tickets WHERE id = $1`,

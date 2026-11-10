@@ -60,6 +60,16 @@
             <button name="kind" value="contact" aria-label="First contact made, ticket from {new Date(m.created_at).toLocaleTimeString()}">First contact made</button>
             <button name="kind" value="still_with_him" class="ghost" aria-label="Still with him, ticket from {new Date(m.created_at).toLocaleTimeString()}">Still with him</button>
           </form>
+          <!-- L306: reading his words is for the expert who holds the ticket (the view action refuses anyone else), so the
+               View form is here, on HIS claimed tickets. It used to sit on unclaimed tickets, where it could only be refused. -->
+          <form method="POST" action="?/view" class="viewform">
+            <input type="hidden" name="ticketId" value={m.id} />
+            <label for="why-{m.id}">Why do you need to read the ticket from {new Date(m.created_at).toLocaleTimeString()}? (logged)</label>
+            <div class="viewrow">
+              <input id="why-{m.id}" name="why" required maxlength="200" />
+              <button class="ghost">Read his words</button>
+            </div>
+          </form>
         </li>
       {/each}
     </ul>
@@ -132,14 +142,6 @@
         <form method="POST" action="?/claim" onsubmit={claiming}>
           <input type="hidden" name="ticketId" value={t.id} />
           <button aria-label="Claim ticket from {new Date(t.created_at).toLocaleTimeString()}">Claim</button>
-        </form>
-        <form method="POST" action="?/view" class="viewform">
-          <input type="hidden" name="ticketId" value={t.id} />
-          <label for="why-{t.id}">Why do you need to view the ticket from {new Date(t.created_at).toLocaleTimeString()}? (logged)</label>
-          <div class="viewrow">
-            <input id="why-{t.id}" name="why" required maxlength="200" />
-            <button class="ghost">View</button>
-          </div>
         </form>
       </div>
     </li>

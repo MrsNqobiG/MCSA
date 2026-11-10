@@ -3603,3 +3603,24 @@ RED: on the old build, 3 of 3 failed: the button did not exist (`scripts/dev/a30
 **TESTS:** `tests/e2e/help-not-safe.spec.ts` 4/4 (`scripts/dev/a305-green3-e2e.log`). On the same build: crisis-ask-now, crisis-ticket and crisis-retry, 15 of 15. The earlier run (axe on every screen, help-first, heavy-tap-help, kept-help-proxy) passed 78.
 **REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
 GUARD: `tests/e2e/help-not-safe.spec.ts`
+
+## L306 · DEFECT (crisis path): an expert could never read a man's words from the page; now he reads them from his claimed tickets — 10 Nov 2026
+
+MODE: A (the expert's view of clinical content: `src/routes/expert/+page.svelte`, `+page.server.ts`)
+AGENTS: 2 (the operator's class A rule: safety, 102,973 tokens; tests, 99,976 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e (session A, workstream 1)
+REVIEW-FOUND: no blocker. 5 acted on, 3 recorded.
+- **High, tests:** nothing proved a VERIFIED expert is refused another ticket's words (the only refusal test used a pending expert, stopped earlier). Now asserted: not his ticket → 403, with no words in the answer.
+- Also asserted: an empty reason → 400; a malformed ticket id → 400 (it was a 500; the action now checks the id first); exactly one `clinical.decrypt` audit entry per reading, with no words in it.
+- **Code:** the expert page is now `cache-control: no-store`, so Back on a shared device cannot bring a man's words back from the browser's cache.
+- Recorded:
+  - the words box does not say which ticket it belongs to when he holds several;
+  - the reason's 200-character limit is enforced only in the browser;
+  - if a "close" path is added later and keeps `claimed_by`, the claimer could still read the words: the view action does not check the status.
+**FOUND:** by the WS6 session (10 Nov), reported to session A. The View form sat only on UNCLAIMED tickets, where the view action always refuses ("claim the ticket first"), and his claimed tickets had no View form. So no expert could read a help request's words from the page; WS6's own test had to post the action directly.
+RED: on the old build, `expert-view-claimed.spec.ts` failed: the unclaimed row still offered View (`scripts/dev/a306-red-e2e.log`).
+**FIXED:** the form (reason, then "Read his words", an action-named button per the 7 Nov rules) is now on HIS claimed tickets and gone from unclaimed ones. The server rule is unchanged: only the expert who holds the claim, with a logged reason. A lapsed claim clears `claimed_by` (`triage.ts`), so he is refused once it lapses.
+**TESTS:** `tests/e2e/expert-view-claimed.spec.ts` 2/2. With staff-authz and claim-repeat: 4 of 4 (`scripts/dev/a306-green2-e2e.log`). Before the review additions, with the paging, onboarding and refresh specs: 7 of 7.
+**MERGE NOTE:** WS6 (`build/post-demo-security`, L350/L352) adds `recordStaffRead` in this load and `beforeDecrypt` in this view action: expect a small conflict there.
+**REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
+GUARD: `tests/e2e/expert-view-claimed.spec.ts`

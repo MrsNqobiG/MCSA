@@ -3743,3 +3743,14 @@ REVIEW-FOUND: n/a
 **FINAL REGRESSION, first run (`sbfinal`, 05:07–05:35):** audits 23/24 (ratchet: this line), Tier-1 + unit 677/677, Chromium 290/291: `dm.spec.ts` failed on `read ECONNRESET` (the test server dropped a request; not an assertion). Alone, `--repeat-each=3`: 3/3 (`scripts/dev/sbfinal-dm.log`). The full regression is re-run after this commit.
 RED: n/a (docs-only). The ratchet now PASS (49 of 49 guards exist).
 GUARD: `scripts/audit/ratchet.mjs`
+
+## L413 · Session B final regression: GREEN — 10 Nov 2026 (session B)
+
+MODE: C (record)
+AGENTS: 0
+SESSION: 2026-11-10 session B
+**RUN:** `export DB=mcsa_sb_final_test; sh scripts/dev/regress.sh sbfinal2`, alone under the heavy lock, 05:34, on `c4ff1eb` (L400–L412). Counts read from `scripts/dev/sbfinal2-*.log`: audits **24 of 24 PASS** (incl. the new no-flash); Tier-1 + unit **677/677** (77 files); Chromium **291/291**, none flaky, none skipped (e2e-skips PASS). **REGRESSION GREEN.**
+**BEFORE IT:** `sbfinal` (05:07) was NOT GREEN: ratchet (L412's inherited L166 path) and `dm.spec.ts` on `read ECONNRESET` (3/3 alone); both explained in L412.
+**LIMITS:** Chromium only (Firefox and WebKit not run in this regression); nothing on a real phone; not with TalkBack; no load test.
+RED: n/a (record).
+GUARD: n/a (record)

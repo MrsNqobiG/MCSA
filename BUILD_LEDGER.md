@@ -3685,3 +3685,16 @@ RED: on the unchanged head (`422769a`, its own temporary worktree, removed), 7 o
 **NOT TESTED:** Firefox and the two WebKit projects (the regression runs Chromium only); a real phone.
 **REGRESSION:** one thorough full regression after both jobs (operator, 10 Nov), below in the status file and the next entry.
 GUARD: `tests/e2e/offline-session-hint.spec.ts`
+
+## L310 · The one full regression over L308–L309 (operator: "one thorough regression after building everything"), and the two type errors it found — 10 Nov 2026
+
+MODE: C (JSDoc types only; no behaviour change)
+AGENTS: 0
+SESSION: session A (second, continuing workstream 1)
+**REGRESSION `a8`, alone, at `07e6e69`: NOT GREEN as run** (`scripts/dev/a8-summary.log`).
+- Audits: 22 of 23. `type-ratchet`: svelte-check errors in src 220 → 222, both mine (L309): `onMe`'s `me` lost the type `.then()` had given it, and `rememberSignedIn(handle)` had no JSDoc. Both typed here; src back to 220 (the baseline, not lowered).
+- Tier-1 + unit: 503/503.
+- Chromium: **277 of 277**, both `interaction-latency` tests included, and `e2e-skips` PASS (none flaky, none skipped).
+**After the fix:** a fresh build, then all audits: **23 of 23 PASS** (`scripts/dev/a8b-audits.log`); `offline-session-hint.spec.ts` 9/9 on that build (`a8b-hint-e2e.log`). The e2e and unit counts above stand: the fix adds two type annotations and changes nothing that runs.
+**On latency:** "I'm not safe" passed inside this run, as it did at r8; L308's A/B showed it is over budget at the median on this machine on every build. One pass is not a fix: L308's open item stands.
+GUARD: `scripts/audit/type-ratchet.mjs` (caught both)

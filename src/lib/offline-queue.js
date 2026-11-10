@@ -116,7 +116,7 @@ async function tagOf(db, handle) {
   return Array.from(mac, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** The session check said he is signed in: remember that on this phone (as a tag, never his handle). */
+/** The session check said he is signed in: remember that on this phone (as a tag, never his handle). @param {string} handle */
 export async function rememberSignedIn(handle) {
   if (!ownerOf(handle)) return;
   const db = await open();

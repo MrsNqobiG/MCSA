@@ -206,7 +206,12 @@
     // M3.6/M3.7: a session request (A24) and the on-call switch (E4)
     requestBooking: async (b) => {
       if (!signedIn) { del = 'signin'; return; }
-      try { const r = await api('/api/bookings', b); bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : copyOverrides.additions.bookingFailed.value; }
+      try {
+        const r = await api('/api/bookings', b);
+        bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : r?.reason === 'slot_taken' ? copyOverrides.additions.bookingSlotTaken.value : copyOverrides.additions.bookingFailed.value;
+        // L611: the calendar is read again, so a time just taken (by him or another man) shows off
+        api('/api/experts/' + encodeURIComponent(b.expertHandle) + '/availability').then((a) => { if (a?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [b.expertHandle]: { days: a.days } }, bookTime: null }); }).catch(() => {});
+      }
       catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
     },
     // L607 (W6): A18's switches per room, and what another man chose to show on his profile (A15)
@@ -227,6 +232,8 @@
       api('/api/members/' + encodeURIComponent(h)).then((r) => { logic.setState({ x_memberRooms: { ...(logic.state.x_memberRooms ?? {}), [h]: r?.ok ? r.rooms : [] } }); }).catch(() => {});
     },
     info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },
+    // L611 (A24): a real expert's next five days and which times are off
+    loadAvailability: (/** @type {string} */ h) => { api('/api/experts/' + encodeURIComponent(h) + '/availability').then((r) => { if (r?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: { days: r.days } } }); }).catch(() => {}); },
     // L608 (W7): a sticker on a real post, and his recently used ones
     loadRecentStickers: () => { api('/api/stickers').then((r) => { if (r?.ok) logic.setState({ x_recentStickers: r.recent }); }).catch(() => {}); },
     sendSticker: async (/** @type {string} */ postId, /** @type {string} */ category, /** @type {number} */ number) => {

@@ -252,3 +252,40 @@ describe('A5 Composer: the visibility pick is sent with Share', () => {
     expect(calls).toContainEqual(['savePost', { roomId: 'father', body: 'x', rally: false, visibility: 'room' }]);
   });
 });
+
+describe('A24 Book a session: real days and times for a real expert', () => {
+  const avail = { days: [
+    { dow: 'Wed', d: '11', date: '2026-11-11', times: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'].map((time, i) => ({ time, at: '', off: i < 2 })) },
+    { dow: 'Thu', d: '12', date: '2026-11-12', times: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'].map((time, i) => ({ time, at: '', off: i === 3 })) }
+  ] };
+  it('asks for the expert\'s calendar once, then shows its days and which times are off', async () => {
+    const { logic, calls, v } = harness({ start: 'book' });
+    logic.setState({ expertId: 'real:Counsel_Z', bookDay: 0, bookTime: null });
+    v(); v();
+    await Promise.resolve();
+    expect(calls.filter((c) => c[0] === 'loadAvailability')).toEqual([['loadAvailability', 'Counsel_Z']]);
+    logic.setState({ x_avail: { Counsel_Z: avail } });
+    expect(v().bookDays.map((d: { dow: string; d: string }) => d.dow + ' ' + d.d)).toEqual(['Wed 11', 'Thu 12']);
+    expect(v().bookTimes.filter((t: { off: boolean }) => t.off).map((t: { label: string }) => t.label)).toEqual(['08:00', '10:00']);
+    logic.setState({ bookDay: 1 });
+    expect(v().bookTimes.filter((t: { off: boolean }) => t.off).map((t: { label: string }) => t.label)).toEqual(['14:00']);
+  });
+  it('an off time cannot be picked; Confirm sends the day and time the screen showed', () => {
+    const { logic, calls, v } = harness({ start: 'book' });
+    logic.setState({ expertId: 'real:Counsel_Z', bookDay: 1, bookTime: null, x_avail: { Counsel_Z: avail } });
+    v().bookTimes[3].pick();
+    expect(logic.state.bookTime).toBeNull();
+    v().bookTimes[4].pick();
+    calls.length = 0;
+    v().confirmBooking();
+    expect(calls).toEqual([['requestBooking', { expertHandle: 'Counsel_Z', mode: 'Call', day: 'Thu 12', time: '16:00' }]]);
+  });
+  it('a demo expert keeps the design\'s sample days, and Confirm books nothing', () => {
+    const { logic, calls, v } = harness({ start: 'book' });
+    logic.setState({ expertId: 'mokoena', bookTime: 1 });
+    expect(v().bookDays[0].dow + ' ' + v().bookDays[0].d).toBe('Mon 15');
+    calls.length = 0;
+    v().confirmBooking();
+    expect(calls.map((c) => c[0])).toEqual(['reportDemo']);
+  });
+});

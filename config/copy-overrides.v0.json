@@ -159,6 +159,10 @@
     "stickersStaff": {
       "value": "Experts and staff answer in words, not stickers. Stickers are for the majita.",
       "status": "COPY-UNREVIEWED — L608 (session C): A6 for an expert or admin (MDR: experts never send stickers)"
+    },
+    "bookingSlotTaken": {
+      "value": "That time was just taken. Pick another one.",
+      "status": "COPY-UNREVIEWED — L611 (session C): A24 when the server refuses a time another booking holds"
     }
   }
 }

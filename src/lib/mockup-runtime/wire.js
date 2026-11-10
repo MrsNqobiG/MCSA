@@ -122,6 +122,13 @@ function notifDot(logic) {
   return (probe.notifs ?? []).find((n) => n.dot && n.dot !== 'transparent')?.dot ?? 'transparent';
 }
 
+/** L611: the design's OWN booking-time styles (picked / free / off), borrowed by rendering A24 with the first time picked. */
+function bookTimeStyles(/** @type {any} */ logic) {
+  const probe = Object.getPrototypeOf(logic).renderVals.call({ state: { ...logic.state, screen: 'book', bookTime: 0 }, props: logic.props, go() {}, back() {}, setState() {} });
+  const pick = (/** @type {any} */ t) => ({ bg: t.bg, fg: t.fg, border: t.border });
+  return { on: pick(probe.bookTimes[0]), free: pick(probe.bookTimes[1]), off: pick(probe.bookTimes[2]) };
+}
+
 /** The design's OWN bubble styles, borrowed by rendering its Fatherhood room — no colour is typed here. */
 function bubbleStyles(logic) {
   const probe = Object.getPrototypeOf(logic).renderVals.call({
@@ -156,7 +163,8 @@ function bubbleStyles(logic) {
  *           setOnCall: (active: boolean) => void,
  *           loadRoomPrefs: (roomId: string) => void, saveRoomPref: (roomId: string, key: string, on: boolean) => void,
  *           loadMember: (handle: string) => void, info: (text: string, title?: string) => void,
- *           loadRecentStickers: () => void, sendSticker: (postId: string, category: string, number: number) => void }} [host]
+ *           loadRecentStickers: () => void, sendSticker: (postId: string, category: string, number: number) => void,
+ *           loadAvailability: (handle: string) => void }} [host]
  */
 /** L604 (W5, 7 Nov "don't ask twice"): his language is kept on THIS phone only (never sent), wiped at log-out with the rest. */
 const LANG_KEY = 'mcsa.lang';
@@ -170,6 +178,7 @@ export function wire(logic, host) {
   const STYLE = bubbleStyles(logic);
   const PILL = pillStyles(logic);
   const NOTIF_DOT = notifDot(logic);
+  const BOOK = bookTimeStyles(logic);
   // L48: renderVals runs inside the host's $derived — loading a rally or a thread from here must be
   // deferred (a state write during derivation throws), and asked for once, not on every render.
   let pendingRally = null, pendingDm = null;
@@ -348,10 +357,26 @@ export function wire(logic, host) {
       const ex = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
       if (host && ex) host.openDm(ex, true); else if (host) host.reportDemo();
     };
+    // A24 (L611): a REAL expert's calendar from the server: the next five real days, and the times he cannot take marked off
+    // (already booked, or too soon to reach). A demo expert keeps the design's sample days; Confirm books nothing for him.
+    const realEx = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
+    const cal = realEx ? (s.x_avail ?? {})[realEx] : null;
+    if (host && realEx && s.screen === 'book' && host.signedIn()) askOnce('avail:' + realEx, () => host.loadAvailability(realEx));
+    if (cal && Array.isArray(v.bookDays) && Array.isArray(v.bookTimes)) {
+      const di = Math.min(s.bookDay ?? 0, cal.days.length - 1);
+      const tpl = v.bookDays[0];
+      v.bookDays = cal.days.map((/** @type {any} */ d, /** @type {number} */ i) => ({ ...(v.bookDays[i] ?? tpl), dow: d.dow, d: d.d, pick: () => logic.setState({ bookDay: i, bookTime: null }) }));
+      v.bookTimes = cal.days[di].times.map((/** @type {any} */ t, /** @type {number} */ i) => ({
+        label: t.time, off: t.off, ...(t.off ? BOOK.off : s.bookTime === i ? BOOK.on : BOOK.free),
+        pick: () => { if (!t.off) logic.setState({ bookTime: i }); }
+      }));
+    }
     v.confirmBooking = () => {
       if (s.bookTime === null || s.bookTime === undefined) return; // the design's own rule: pick a time first
-      const ex = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
-      const day = ['Mon 15', 'Tue 16', 'Wed 17', 'Thu 18', 'Fri 19'][s.bookDay ?? 0];
+      const ex = realEx;
+      const cd = cal?.days[Math.min(s.bookDay ?? 0, cal.days.length - 1)];
+      if (cd && cd.times[s.bookTime]?.off) return; // never a time the calendar says he cannot take
+      const day = cd ? cd.dow + ' ' + cd.d : ['Mon 15', 'Tue 16', 'Wed 17', 'Thu 18', 'Fri 19'][s.bookDay ?? 0];
       const time = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'][s.bookTime];
       if (host && ex) host.requestBooking({ expertHandle: ex, mode: s.bookMode ?? 'Call', day, time });
       else if (host) host.reportDemo(); // a demo expert: nothing to book

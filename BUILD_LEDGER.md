@@ -4158,3 +4158,13 @@ SESSION: 2026-11-10 session C
 **FIXES:** L609 (A): the defect above.
 **CHECKS RUN:** the new assertions fail on the L609 code (1 of 5, proven by reverting the fix) and pass with it (5/5).
 GUARD: `tests/tier1/post-visibility.test.ts` ("only men he has messaged")
+
+## L611 · A22–A24: booking a real expert from his real calendar — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`; `bookings.ts` server)
+AGENTS: 0 (review at the end)
+SESSION: 2026-11-10 session C
+**BUILT:** `availability()` in `src/lib/server/bookings.ts` and `GET /api/experts/:handle/availability` (signed in; verified experts only, else "no_such_expert", never a demo calendar). A24 for a real expert shows the next five REAL days in South African time (the design's "Mon 15 … Fri 19" were sample dates) and marks a time off when the expert already holds an active session then, or when it is inside the lead time (`nextSlot` would otherwise roll it to next week). Off times use the design's own off style, cannot be picked, and Confirm refuses them; Confirm sends the day the screen showed, which books exactly the moment shown (Tier-1 proves it). After a booking the calendar is read again; a time taken meanwhile says so ("That time was just taken"). A demo expert keeps the design's sample days, and Confirm books nothing (unchanged).
+**LIMIT:** experts cannot yet set their own hours (Pro spec P23): every time that is not booked or too soon is offered.
+**CHECKS RUN:** RED (Tier-1 5/5 failing with the server code reverted; unit 2 failing), then Tier-1 `booking-availability` 5/5 with booking-times and bookings (15/15); unit 35/35 incl. L405's `book-unavailable`. E2E: end regression.
+GUARD: `tests/tier1/booking-availability.test.ts`, `tests/unit/wire-screens.test.ts` ("A24")

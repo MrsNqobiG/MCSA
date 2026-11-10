@@ -4190,3 +4190,13 @@ SESSION: 2026-11-10 session C
 **FIXES:** L604 (A): the language helpers sat between `wire()`'s JSDoc and the function, so the host lost its types (type ratchet src 220 → 231); moved above the JSDoc (src back to 220).
 **CHECKS RUN:** Tier-1 `firesides-community` 7/7 (written first; not run before the module existed) with firesides, reactions-membership, room-prefs, post-visibility, gbv (56/56); with reports and staff-authz and all unit tests: 510/510. Audits run alone: staff-authz, two-queues, no-raw-html, log-scan, secret-scan, no-typed-numbers, token-diff, type-ratchet: PASS. `tests/e2e/screens-firesides.spec.ts` written; runs in the end regression.
 GUARD: `tests/tier1/firesides-community.test.ts`, `tests/unit/wire-screens.test.ts` ("Firesides on the phone"), `tests/e2e/screens-firesides.spec.ts`
+
+## L614 · A18: "Let members message me" keeps the design's state — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`)
+AGENTS: 0
+SESSION: 2026-11-10 session C
+**FOUND BY:** reading session B's `tests/e2e/switch-role.spec.ts` ("A18: the room switches start as the design sets them": true, false, true, true) against L607 before the regression: L607 drew the DM switch OFF. Its line is true as drawn ("Only men you've talked with, always"), so it keeps the design's state; tapping it still saves nothing and says why.
+**FIXES:** L607 (A): the defect above.
+**CHECKS RUN:** unit 39/39 (two new: signed out true/false/true/true; signed in with his switches loaded, the DM switch stays as drawn).
+GUARD: `tests/unit/wire-screens.test.ts` ("A18 as the design draws it"), `tests/e2e/switch-role.spec.ts`

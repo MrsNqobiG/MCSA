@@ -640,7 +640,8 @@ export function wire(logic, host) {
         if (host.signedIn()) askOnce('prefs:' + roomId, () => host.loadRoomPrefs(roomId));
         v.roomSettings = v.roomSettings.map((/** @type {any} */ r, /** @type {number} */ i) => {
           const key = KEYS[i];
-          const on = key === null ? false : key === 'showOnProfile' && hidden ? false : p ? p[key] : i === 1 ? false : r.knobLeft === '23px';
+          // the DM switch keeps the design's own state (its line is true: only men he has talked with can message him)
+          const on = key === null ? r.knobLeft === '23px' : key === 'showOnProfile' && hidden ? false : p ? p[key] : i === 1 ? false : r.knobLeft === '23px';
           const look = { trackBg: on ? 'var(--t-text)' : 'var(--t-wash)', knobLeft: on ? '23px' : '3px' }; // the design's INK / WASH tokens
           const toggle = () => {
             if (!host.signedIn()) { host.needSignIn(); return; }

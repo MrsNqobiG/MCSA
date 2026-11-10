@@ -350,3 +350,15 @@ describe('Firesides on the phone (L613)', () => {
     expect(res.map((r: { kind: string }) => r.kind)).toEqual(['Rule']);
   });
 });
+
+describe('A18 as the design draws it before his switches load (switch-role.spec.ts)', () => {
+  it('signed out: true, false, true, true (logic.js roomToggles)', () => {
+    const { v } = harness({ start: 'roomSettings', signedIn: false });
+    expect(v().roomSettings.map((r: { knobLeft: string }) => r.knobLeft === '23px')).toEqual([true, false, true, true]);
+  });
+  it('signed in, his switches loaded: the DM switch stays as the design draws it', () => {
+    const { logic, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'money', x_roomPrefs: { money: { notify: false, moodRing: false, showOnProfile: false } } });
+    expect(v().roomSettings.map((r: { knobLeft: string }) => r.knobLeft === '23px')).toEqual([false, false, true, false]);
+  });
+});

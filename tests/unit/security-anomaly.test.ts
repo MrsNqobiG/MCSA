@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
-// @ts-expect-error plain JS core (no types), like monitor-core.js
-import { watch, syntheticDay, syntheticAttack, mulberry32 } from '../../src/lib/server/security/anomaly.js';
+import { watch, syntheticDay, syntheticAttack, mulberry32 } from '../../src/lib/server/security/anomaly';
 import cfg from '../../config/security-watch.v0.json';
 
 /**
@@ -37,7 +36,7 @@ describe('S1 anomaly watcher (synthetic traffic)', () => {
   for (const kind of ['bulk_decrypt', 'credential_stuffing', 'slow_decrypt_ramp', 'export_burst', 'tripwire'] as const) {
     it(`attack "${kind}": 20 seeds × 3 starts (one on a bucket edge) × a new account and one WITH history — flagged every time, never before it began`, () => {
       const B = cfg.bucketSeconds * 1000;
-      const limit = (cfg.flagWithinMinutes as Record<string, number>)[kind] * 60_000;
+      const limit = (cfg.flagWithinMinutes as unknown as Record<string, number>)[kind] * 60_000;
       let worst = 0;
       for (let seed = 2000; seed < 2020; seed++) for (const offset of [0, 137_000, B - 1_000]) for (const key of ['S-attacker', 'S-staff00']) {
         const rng = mulberry32(seed);
@@ -54,7 +53,7 @@ describe('S1 anomaly watcher (synthetic traffic)', () => {
   }
 
   for (const kind of ['bulk_decrypt', 'credential_stuffing', 'slow_decrypt_ramp', 'export_burst', 'tripwire'] as const) {
-    it(`attack "${kind}" on a normal day is flagged on the attacker's own series within ${(cfg.flagWithinMinutes as Record<string, number>)[kind]} minutes of starting`, () => {
+    it(`attack "${kind}" on a normal day is flagged on the attacker's own series within ${(cfg.flagWithinMinutes as unknown as Record<string, number>)[kind]} minutes of starting`, () => {
       const rng = mulberry32(42);
       const day = syntheticDay(rng, T0, { staff: 12 });
       const start = T0 + 14 * 3600_000; // 16:00 SAST
@@ -64,7 +63,7 @@ describe('S1 anomaly watcher (synthetic traffic)', () => {
       expect(mine.length, `flags: ${JSON.stringify(flags.slice(0, 5))}`).toBeGreaterThan(0);
       const first = Math.min(...mine.map((f: { at: number }) => f.at));
       console.log(`S1 ${kind}: first flag ${Math.round((first - start) / 60_000)} min after the attack began (${[...new Set(mine.map((f: { method: string }) => f.method))].join(', ')})`);
-      expect(first - start).toBeLessThanOrEqual((cfg.flagWithinMinutes as Record<string, number>)[kind] * 60_000);
+      expect(first - start).toBeLessThanOrEqual((cfg.flagWithinMinutes as unknown as Record<string, number>)[kind] * 60_000);
       // the attack does not drown the day in alarms about other accounts
       expect(flags.filter((f: { key: string }) => f.key !== 'S-attacker').length).toBeLessThanOrEqual(cfg.falseAlarmBudgetPerDay);
     });

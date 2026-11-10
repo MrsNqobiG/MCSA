@@ -3653,3 +3653,24 @@ REVIEW-FOUND: 0 defects that stop the card or a tel: link. 4 gaps (safety) and 3
 **ALSO in this commit:** the service worker treats `/admin/*` as staff pages (L351: offline they show "No connection", never the help card), and `sw-proxy-errors.spec.ts` lists them; these lines share the file with the worker's new headers.
 **OPEN:** `static/help-card.html` (a separate static copy) has no CSP header of its own; whatever serves it must add one.
 GUARD: `tests/unit/help-csp.test.ts`; `tests/e2e/help-csp.spec.ts`
+
+## L360 · DEFECT (security console, types, audits): what the WS6 slice's full regression found, fixed — 10 Nov 2026
+
+MODE: A (`scripts/audit/monitor-boundary.mjs`, security code, admin routes, `tests/e2e/**`).
+AGENTS: 0 new (fixes to findings of the slice's own regression; each is mechanical and is re-proven by the next full run).
+**FOUND by regression `ws6r1` (06:02, NOT GREEN):** audits 22 of 24; Tier-1 + unit 563/563 (+1 to-do); Chromium 269/271.
+- `monitor-boundary`: the new count key `decryptGuardBlind` was not on the monitor's whitelist of alert keys. Added; it is a count like its neighbours.
+- `type-ratchet`: svelte-check errors in src went 224 → 318, in tests 24 → 41, in tools 37 → 38; explicit `any` 18 → 19; handlers without a zod schema 11 → 14. Fixed:
+  - The four plain-JS watcher modules (`anomaly`, `iforest`, `group`, `explain`) are now TypeScript with real types, sharing `security/types.ts`.
+  - The `@ts-expect-error` directives on their imports are gone.
+  - The three admin form handlers now parse with zod.
+  - The tests' casts are typed.
+  - The verifier handles a missing script name.
+  - The one "explicit any" was a comment ("tripwire: any hit"), reworded.
+- Chromium:
+  - The lockdown spec's timeline missed "Lockdown ended". The console's overview cache served a timeline from before the end, although the same page read "Not locked down" fresh. Clearing the cache on lock and unlock was not enough under the full suite (`ws6r2` failed the same way; the exact path was not pinned down). The cache is removed: the query is bounded (an index on `audit.log(at)`, a row limit), and a security console must never lag.
+  - `text-spacing`: its user-override stylesheet was refused by /help's new CSP. Browsers apply a user's stylesheet whatever the page's policy, so the spec now bypasses the page CSP (`bypassCSP`), as a user agent does. The check itself is unchanged.
+**`ws6r2` (06:29, NOT GREEN):** audits 23 of 24 (`type-ratchet`: src 224 → 226, two typing errors in `console.ts`, fixed); Tier-1 + unit 563/563; Chromium 270/271 (the lockdown timeline again, which led to the cache's removal).
+**THEN:** `type-ratchet` alone under the lock: PASS (src 224, explicit any 18, unvalidated handlers 11: the baseline).
+**`ws6r3` (06:51):** audits 24 of 24; Tier-1 + unit 563/563 (+1 to-do); Chromium 270/271, the lockdown spec now passing. The one failure is `interaction-latency` ("I'm not safe": numbers within 200 ms at 4× CPU slowdown). It is not this slice's: session 1's regression on build/v2-next failed the same test without these changes and is A/B-testing it, and it passed in `ws6r1` and `ws6r2`. A shared flake under load, recorded; the next full run is on this commit.
+GUARD: `scripts/audit/type-ratchet.mjs`; `scripts/audit/monitor-boundary.mjs`; `tests/e2e/lockdown.spec.ts` (its timeline assertion now prints the page's text on failure)

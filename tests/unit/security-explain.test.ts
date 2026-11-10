@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
-// @ts-expect-error plain JS core (no types)
-import { explain, TEMPLATE_KEYS } from '../../src/lib/server/security/explain.js';
-// @ts-expect-error plain JS core (no types)
-import { watch, syntheticDay, syntheticAttack, mulberry32 } from '../../src/lib/server/security/anomaly.js';
+import { explain, TEMPLATE_KEYS } from '../../src/lib/server/security/explain';
+import { watch, syntheticDay, syntheticAttack, mulberry32 } from '../../src/lib/server/security/anomaly';
 import cfg from '../../config/security-watch.v0.json';
 
 /**
@@ -27,7 +25,7 @@ describe('S4 incident explainer (templates, no LLM)', () => {
     expect(t.length).toBe(flags.length + 1);
     for (let i = 1; i < t.length; i++) expect(t[i].at).toBeGreaterThanOrEqual(t[i - 1].at);
     for (const line of t) {
-      for (const part of ['what', 'touched', 'stillSafe', 'next']) expect(typeof line[part] === 'string' && line[part].length > 0, part).toBe(true);
+      for (const part of ['what', 'touched', 'stillSafe', 'next'] as const) expect(typeof line[part] === 'string' && line[part].length > 0, part).toBe(true);
       expect(line.stillSafe).toMatch(/help card|numbers/i);
     }
   });

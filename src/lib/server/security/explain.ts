@@ -6,10 +6,14 @@
  * man's words, a typed reason or a note. ⟦COPY-UNREVIEWED⟧: words for the security reviewer and the operator.
  */
 
+export type FlagIn = { at: number; key: string; kind: string; method: string; value: number; limit?: number };
+export type ResponseIn = { at: number; type: string; ref: string | null; count: number };
+export type Line = { at: number; what: string; touched: string; stillSafe: string; next: string };
+
 const SAFE = 'The help card, the numbers and "I\'m not safe" do not depend on this and keep working.';
-const KIND = { login: 'sign-ins', login_failed: 'failed sign-ins', decrypt: 'help requests read', export: 'exports and document views', tripwire: 'tripwire touches' };
-const HOW = { ceiling: 'more than the fixed limit in five minutes', ewma: 'far above this account\'s own usual level', cusum: 'creeping up steadily over the last hour', iforest: 'unlike every other session the learned model has seen (learned model, synthetic)' };
-const NEXT = {
+const KIND: Record<string, string> = { login: 'sign-ins', login_failed: 'failed sign-ins', decrypt: 'help requests read', export: 'exports and document views', tripwire: 'tripwire touches' };
+const HOW: Record<string, string> = { ceiling: 'more than the fixed limit in five minutes', ewma: 'far above this account\'s own usual level', cusum: 'creeping up steadily over the last hour', iforest: 'unlike every other session the learned model has seen (learned model, synthetic)' };
+const NEXT: Record<string, string> = {
   login: 'Check whether this person is signing in from somewhere new. If not them, reset their sign-in.',
   login_failed: 'Someone may be guessing this account\'s passphrase or code. The sign-in limit slows them; check with the person.',
   decrypt: 'Ask the person what they were doing. If they cannot explain it, lock down (two admins unlock).',
@@ -19,10 +23,12 @@ const NEXT = {
 
 // review fix: only a reference ever reaches a line, never free text a caller passed by mistake
 const REF = /^(S-[0-9a-f]{10}|system|G\d+)$/;
-const safeRef = (r) => (r != null && REF.test(String(r)) ? String(r) : 'an unknown account');
+const UNKNOWN = 'an unknown account';
+const safeRef = (r: unknown): string => (r != null && REF.test(String(r)) ? String(r) : UNKNOWN);
 
-/** @param {string} kind @param {string} method */
-const flagLine = (kind, method) => ({
+type Template = { what: (ref: string, n: number) => string; touched: string; next: string };
+
+const flagLine = (kind: string, method: string): Template => ({
   // the learned model's value is a score, not a count, so its line names no number (review fix)
   what: (ref, n) => method === 'iforest' ? `${ref}: an hour of ${KIND[kind]} ${HOW[method]}.` : `${ref}: ${n} ${KIND[kind]}, ${HOW[method]}.`,
   touched: kind === 'decrypt' ? 'Help-request words were read by this account. Which ones is in the audit log, for a person to look at.'
@@ -32,8 +38,8 @@ const flagLine = (kind, method) => ({
   next: NEXT[kind]
 });
 
-const RESPONSES = {
-  'lockdown.started': { what: (ref) => `Lockdown started${ref !== 'an unknown account' ? ` by ${ref}` : ' by the fixed rule'}. Staff can no longer read help-request words, except once for a ticket they have claimed (break-glass, logged).`, touched: 'No more help-request words can be read by any staff account until two admins unlock.', next: 'Two different admins review what happened and each unlocks with a typed reason.' },
+const RESPONSES: Record<string, Template> = {
+  'lockdown.started': { what: (ref) => `Lockdown started${ref !== UNKNOWN ? ` by ${ref}` : ' by the fixed rule'}. Staff can no longer read help-request words, except once for a ticket they have claimed (break-glass, logged).`, touched: 'No more help-request words can be read by any staff account until two admins unlock.', next: 'Two different admins review what happened and each unlocks with a typed reason.' },
   'lockdown.unlock_vote': { what: (ref) => `${ref} agreed to unlock (one of two).`, touched: 'Nothing new.', next: 'A second, different admin must also agree.' },
   'lockdown.ended': { what: () => 'Lockdown ended: two admins agreed.', touched: 'Staff can read help-request words again, one at a time, each logged.', next: 'Keep watching this account and finish the incident record.' },
   'decrypt.held': { what: (ref) => `${ref} was held after reading many help requests in a short time.`, touched: 'This account can no longer read help-request words. It can still claim and answer tickets.', next: 'An admin other than this person reviews it and releases it with a typed reason.' },
@@ -41,18 +47,13 @@ const RESPONSES = {
   'group.same_source': { what: (ref, n) => `${n} alerts look like one source (pattern ${ref}).`, touched: 'See the alerts in this group.', next: 'Treat them as one incident, not several. The grouping is a pattern, never proof of one machine or one person.' }
 };
 
-export const TEMPLATE_KEYS = [
+export const TEMPLATE_KEYS: string[] = [
   ...Object.keys(KIND).flatMap((k) => Object.keys(HOW).map((m) => `${k}/${m}`)),
   ...Object.keys(RESPONSES)
 ];
 
-/**
- * @param {{ at: number, key: string, kind: string, method: string, value: number }[]} flags
- * @param {{ at: number, type: string, ref: string | null, count: number }[]} responses
- * @returns {{ at: number, what: string, touched: string, stillSafe: string, next: string }[]}
- */
-export function explain(flags, responses) {
-  const lines = [];
+export function explain(flags: FlagIn[], responses: ResponseIn[]): Line[] {
+  const lines: Line[] = [];
   for (const f of flags) {
     const ref = safeRef(f.key), n = Number(f.value), at = Number(f.at);
     if (KIND[f.kind] && HOW[f.method]) {

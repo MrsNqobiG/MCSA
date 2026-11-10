@@ -25,7 +25,7 @@ describe('background_failures (LF2)', () => {
   it('L352: a blind decryption guard alone, past the threshold, fires it (a person must see that reads went uncounted)', async () => {
     const alerts = await runDetectors({ q, now: new Date(), cfg, only: ['background_failures'], metrics: metrics({ decrypt_guard_unavailable: 50 }) });
     expect(alerts).toHaveLength(1);
-    expect(alerts[0].summary.decryptGuardBlind).toBe(50);
+    expect((alerts[0].summary as Record<string, number>).decryptGuardBlind).toBe(50);
   });
 
   it('a quiet window fires nothing; missing counters fire nothing', async () => {

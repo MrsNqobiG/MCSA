@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
-// @ts-expect-error plain JS core (no types)
-import { group, episodesFrom, pairwiseError } from '../../src/lib/server/security/group.js';
-// @ts-expect-error plain JS core (no types)
-import { watch, mulberry32 } from '../../src/lib/server/security/anomaly.js';
+import { group, episodesFrom, pairwiseError } from '../../src/lib/server/security/group';
+import { watch, mulberry32 } from '../../src/lib/server/security/anomaly';
 import cfg from '../../config/security-watch.v0.json';
 
 /**

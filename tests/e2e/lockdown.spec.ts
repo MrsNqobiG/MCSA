@@ -115,7 +115,7 @@ test('lockdown: reading stops for staff, the help path keeps working, two admins
     // the plain timeline names the lockdown and says the help path stayed safe
     await a2.goto('/admin/security');
     const lines = a2.locator('.timeline li');
-    await expect(lines.filter({ hasText: 'Lockdown ended: two admins agreed.' })).toHaveCount(1);
+    await expect(lines.filter({ hasText: 'Lockdown ended: two admins agreed.' }), `timeline: ${(await a2.locator('main').innerText()).slice(0, 1500)}`).toHaveCount(1);
     await expect(lines.first()).toContainText('Still safe: The help card, the numbers and "I\'m not safe" do not depend on this and keep working.');
 
     // S6: the evidence file for today downloads and the plain verifier says VERIFIED

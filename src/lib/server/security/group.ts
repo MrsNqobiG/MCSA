@@ -8,15 +8,19 @@
  * so a group is never proof of one machine or one person; the explainer (S4) says so.
  * Weights and the threshold are proposals tuned on synthetic attackers only (config/security-watch.v0.json, "group").
  */
+import type { Ev, Flag, WatchCfg } from './types';
 
-const median = (xs) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0; };
+export type Episode = { key: string; kind: string; start: number; end: number; count: number; medianGapMs: number; regularity: number };
+export type Group = { group: string; episodes: Episode[] };
+
+const median = (xs: number[]): number => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0; };
 
 /** Episodes behind the burst flags (ceiling or EWMA), from the events of that account and kind around each flag. */
-export function episodesFrom(flags, events, cfg) {
+export function episodesFrom(flags: Flag[], events: Ev[], cfg: WatchCfg): Episode[] {
   const B = cfg.bucketSeconds * 1000;
   const span = (cfg.group?.episodeBuckets ?? 12) * B;
-  const seen = new Set();
-  const out = [];
+  const seen = new Set<string>();
+  const out: Episode[] = [];
   for (const f of flags) {
     if (f.method === 'cusum' && flags.some((g) => g.key === f.key && g.kind === f.kind && g.method !== 'cusum')) continue;
     const id = f.key + '|' + f.kind;
@@ -33,7 +37,7 @@ export function episodesFrom(flags, events, cfg) {
 }
 
 /** Distance between two episodes' patterns (0 = identical). */
-export function distance(a, b, cfg) {
+export function distance(a: Episode, b: Episode, cfg: WatchCfg): number {
   const w = cfg.group?.weights ?? { kind: 10, speed: 1, rhythm: 2, hours: 0.15 };
   if (a.kind !== b.kind) return w.kind;
   const speed = Math.abs(Math.log((a.medianGapMs + 1) / (b.medianGapMs + 1)));
@@ -43,18 +47,18 @@ export function distance(a, b, cfg) {
 }
 
 /** Single-linkage clusters under the threshold. */
-export function group(episodes, cfg) {
+export function group(episodes: Episode[], cfg: WatchCfg): Group[] {
   const th = cfg.group?.threshold ?? 1;
   const parent = episodes.map((_, i) => i);
-  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
   for (let i = 0; i < episodes.length; i++) for (let j = i + 1; j < episodes.length; j++) if (distance(episodes[i], episodes[j], cfg) <= th) parent[find(i)] = find(j);
-  const byRoot = new Map();
-  episodes.forEach((e, i) => { const r = find(i); if (!byRoot.has(r)) byRoot.set(r, []); byRoot.get(r).push(e); });
+  const byRoot = new Map<number, Episode[]>();
+  episodes.forEach((e, i) => { const r = find(i); const list = byRoot.get(r) ?? []; list.push(e); byRoot.set(r, list); });
   return [...byRoot.values()].map((eps, i) => ({ group: 'G' + (i + 1), episodes: eps.sort((a, b) => a.start - b.start) })).sort((a, b) => a.episodes[0].start - b.episodes[0].start);
 }
 
 /** Share of episode PAIRS put on the wrong side (together when apart in truth, or apart when together). */
-export function pairwiseError(groups, truthOf) {
+export function pairwiseError(groups: Group[], truthOf: (e: Episode) => string): number {
   const items = groups.flatMap((g) => g.episodes.map((e) => ({ g: g.group, t: truthOf(e) })));
   let wrong = 0, pairs = 0;
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) { pairs++; if ((items[i].g === items[j].g) !== (items[i].t === items[j].t)) wrong++; }

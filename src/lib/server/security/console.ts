@@ -1,14 +1,12 @@
 import cfg from '../../../../config/security-watch.v0.json';
 import { getPool } from '../db';
 import { staffRef } from './ref';
-// @ts-expect-error plain JS core (no types)
-import { watch, kindOf, syntheticDay, mulberry32 } from './anomaly.js';
-// @ts-expect-error plain JS core (no types)
-import { sessionsFrom, trainForest, scoreSessions, LABEL } from './iforest.js';
-// @ts-expect-error plain JS core (no types)
-import { episodesFrom, group } from './group.js';
-// @ts-expect-error plain JS core (no types)
-import { explain } from './explain.js';
+import { watch, kindOf, syntheticDay, mulberry32 } from './anomaly';
+import { sessionsFrom, trainForest, scoreSessions, LABEL, type Forest } from './iforest';
+import type { Ev, Flag, WatchCfg } from './types';
+import type { ResponseIn } from './explain';
+import { episodesFrom, group } from './group';
+import { explain } from './explain';
 
 /**
  * The security console's data (/admin/security): S1 flags, S2 flags (labelled "learned model, synthetic"), S3 groups
@@ -18,37 +16,33 @@ import { explain } from './explain.js';
  * S2's forest is trained on synthetic days only (no real traffic has ever trained it), and then scores today's real
  * sessions. Its flags say so.
  */
-type Flag = { at: number; key: string; kind: string; method: string; value: number; limit: number };
+const CFG = cfg as unknown as WatchCfg; // the JSON's extra notes (_why, notMeasured) are not part of the watcher's shape
 const RESPONSE_TYPES = ['lockdown.started', 'lockdown.unlock_vote', 'lockdown.ended', 'decrypt.held', 'decrypt.released'];
 
-let forest: unknown = null;
-function syntheticForest() {
+let forest: Forest | null = null;
+function syntheticForest(): Forest {
   if (!forest) {
     const T0 = Date.UTC(2026, 10, 1);
     const days = [1, 2, 3, 4, 5].flatMap((s) => syntheticDay(mulberry32(100 + s), T0 - s * 864e5, { staff: 12 }));
-    forest = trainForest(sessionsFrom(days, cfg), cfg, mulberry32(9));
+    forest = trainForest(sessionsFrom(days, CFG), CFG, mulberry32(9));
   }
   return forest;
 }
 
 const MAX_ROWS = 200_000;   // a flood is cut here and the page says so
-const CACHE_MS = 30_000;    // several admins on the page do not each scan the log
-let cached: { at: number; now: number; value: Awaited<ReturnType<typeof compute>> } | null = null;
-
+// review history: a 30 s cache here once showed a timeline from before a lockdown ended (L358). The page is rare and the
+// query is bounded (index on audit.log(at), MAX_ROWS), so every load is fresh: a security console must never lag.
 export async function securityOverview(now = Date.now()) {
-  if (cached && Date.now() - cached.at < CACHE_MS && Math.abs(cached.now - now) < CACHE_MS) return cached.value;
-  const value = await compute(now);
-  cached = { at: Date.now(), now, value };
-  return value;
+  return compute(now);
 }
 
-/** A lockdown started or ended: the next page load must not show the cached timeline from before it. */
-export function forgetOverview(): void { cached = null; }
+/** Kept for the callers that cleared the old cache; there is no cache now. */
+export function forgetOverview(): void {}
 /** Tests only. */
 export const _forgetCache = forgetOverview;
 
 async function compute(now: number) {
-  const types = Object.values(cfg.kinds).flat();
+  const types = Object.values(CFG.kinds).flat();
   const rows = (await getPool('audit').query(
     `SELECT actor, event_type, at FROM audit.log WHERE at > to_timestamp($1 / 1000.0) AND at <= to_timestamp($2 / 1000.0) AND event_type = ANY($3) LIMIT $4`,
     [now - 25 * 3600e3, now, [...types, ...RESPONSE_TYPES], MAX_ROWS + 1])).rows;
@@ -59,22 +53,22 @@ async function compute(now: number) {
   for (let i = 0; i < actors.length; i += 5000) {
     for (const r of (await getPool('operational').query(`SELECT id::text AS id FROM operational.accounts WHERE id = ANY($1::uuid[]) AND role IN ('expert', 'moderator', 'admin')`, [actors.slice(i, i + 5000)])).rows) staff.add(String(r.id).toLowerCase());
   }
-  const events = [];
-  const responses = [];
+  const events: Ev[] = [];
+  const responses: ResponseIn[] = [];
   for (const r of rows.slice(0, MAX_ROWS)) {
     const at = (r.at as Date).getTime();
     const actor = String(r.actor);
     const isSystem = actor.startsWith('system');
     if (RESPONSE_TYPES.includes(r.event_type)) { responses.push({ at, type: r.event_type, ref: isSystem ? null : staffRef(actor), count: 0 }); continue; }
     if (!staff.has(actor.toLowerCase())) continue;
-    const kind = kindOf(cfg, r.event_type);
+    const kind = kindOf(CFG, r.event_type);
     if (kind) events.push({ at, kind, key: staffRef(actor) });
   }
-  const s1: Flag[] = watch(events, cfg, now);
-  const s2: Flag[] = scoreSessions(syntheticForest(), sessionsFrom(events.filter((e) => e.at > now - 24 * 3600e3), cfg), cfg);
-  const groups = group(episodesFrom(s1, events, cfg), cfg) as { group: string; episodes: { key: string; kind: string; start: number; end: number; count: number }[] }[];
+  const s1: Flag[] = watch(events, CFG, now);
+  const s2: Flag[] = scoreSessions(syntheticForest(), sessionsFrom(events.filter((e) => e.at > now - 24 * 3600e3), CFG), CFG);
+  const groups = group(episodesFrom(s1, events, CFG), CFG);
   const sameSource = groups.filter((g) => g.episodes.length > 1).map((g) => ({ at: g.episodes[0].start, type: 'group.same_source', ref: g.group, count: g.episodes.length }));
-  const timeline = explain([...s1, ...s2], [...responses, ...sameSource]) as { at: number; what: string; touched: string; stillSafe: string; next: string }[];
+  const timeline = explain([...s1, ...s2], [...responses, ...sameSource]);
   return {
     windowHours: 24, events: events.length, truncated,
     s1: s1.map((f) => ({ ...f, at: new Date(f.at).toISOString() })),

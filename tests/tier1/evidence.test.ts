@@ -23,7 +23,6 @@ describe.skipIf(!HAVE_DB)('S6 evidence export (Tier 1)', () => {
 
   beforeAll(async () => {
     ev = await import('../../src/lib/server/security/evidence');
-    // @ts-expect-error plain JS verifier (no types), the same code the CLI runs
     verify = (await import('../../tools/verify-evidence.mjs')).verifyEvidence;
     au = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT });
     from = new Date(Date.now() - 1000);

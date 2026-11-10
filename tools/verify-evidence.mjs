@@ -40,7 +40,7 @@ export function verifyEvidence(pack) {
   return { ok: true, checked, brokenAt: null };
 }
 
-const self = process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop());
+const self = process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop() ?? '\0');
 if (self) {
   const file = process.argv[2];
   if (!file) { console.error('usage: node tools/verify-evidence.mjs <file.json>'); process.exit(2); }

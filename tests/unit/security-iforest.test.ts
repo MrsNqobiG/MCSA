@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
-// @ts-expect-error plain JS core (no types)
-import { sessionsFrom, trainForest, scoreSessions, LABEL } from '../../src/lib/server/security/iforest.js';
-// @ts-expect-error plain JS core (no types)
-import { watch, syntheticDay, syntheticAttack, mulberry32 } from '../../src/lib/server/security/anomaly.js';
+import { sessionsFrom, trainForest, scoreSessions, LABEL } from '../../src/lib/server/security/iforest';
+import { watch, syntheticDay, syntheticAttack, mulberry32 } from '../../src/lib/server/security/anomaly';
 import cfg from '../../config/security-watch.v0.json';
 
 /**

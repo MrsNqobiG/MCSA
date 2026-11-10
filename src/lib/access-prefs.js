@@ -197,7 +197,7 @@ export function speak(text, prefs, { synth = globalThis.speechSynthesis, lang = 
 export function speakLines(texts, prefs, opts = {}) {
   const first = speak(texts[0] ?? '', prefs, opts); // cancels anything already speaking
   if (!first.ok) return first;
-  const synth = opts.synth ?? globalThis.speechSynthesis;
+  const synth = /** @type {Synth | undefined} */ (opts.synth ?? globalThis.speechSynthesis);
   const Utterance = opts.Utterance ?? globalThis.SpeechSynthesisUtterance;
   const p = sanitize(prefs);
   const voices = pickVoices(synth?.getVoices?.() ?? [], opts.lang ?? 'en', { userContent: opts.userContent ?? true });

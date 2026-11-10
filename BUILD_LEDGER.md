@@ -3644,3 +3644,14 @@ REVIEW-FOUND: 15, fixed: the spoken help lines added a word the card doesn't hav
 **CHECKS RUN (before the review fixes):** under the heavy lock: `access-settings.spec.ts` 13/13 (first run 12/13: the calm-screen control showed Home has nothing that moves, so the test proved nothing; the control is now an added moving element); never-cut-off, a11y (axe, now incl. `/access`), help-first, fonts, crisis-path, text-spacing, scan-steps: 110/110 (Chromium, `scripts/dev/sb403-e2e3.log`). After the fixes: unit 35/35, type-ratchet unchanged, no-typed-numbers PASS. **The e2e re-run after the review fixes is queued for the lock**, never assumed.
 **FOR THE CLINICIAN:** the spoken form of the help lines (name, what, the number digit by digit; pending lines not read) goes on the sign-off list with the card's words.
 GUARD: `tests/e2e/access-settings.spec.ts`, `tests/unit/access-prefs.test.ts`, `/access` in `tests/e2e/targets.ts` (axe and scan steps)
+
+## L404 · No flashing for anyone: a build-failing audit (WCAG 2.3.1; canonical 24 Oct, Δ040) — 10 Nov 2026 (session B)
+
+MODE: A (`scripts/audit/**`, `tests/unit/**`)
+AGENTS: 2 (Agent tool: one on the audit's logic, one on its tests)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 17, fixed: on Windows the server/api skip never matched (backslash paths; now normalised), so server timers could have blocked the build; a comma inside a setInterval callback gave a false 5 ms; callbacks over 200 characters and named delays were missed (now bracket matching and a same-file constant lookup; an unreadable delay fails); comma lists of animations were missed after the first; var()/calc() speeds passed silently (now fail: speed unknown); longhands in different rules were missed; Svelte `style:animation=` missed; el.animate and SVG/SMIL not checked; uppercase units missed; `none` only checked first; comments were scanned; a wrong root could print PASS with 0 files (now fails on 0 files; fileURLToPath); tests asserted counts not messages, missed the 333/334 boundary, 1s vs 1000ms, fractional counts. NOT CHECKED (stated in the audit): video frames (no video today), requestAnimationFrame and setTimeout loops, animated WebP/AVIF.
+**BUILT:** `scripts/audit/no-flash.mjs`, conservative: any repeating visual change under 334 ms fails, and so does one whose speed it cannot read. Added to `run-all.mjs` (24 audits now: any "23 of 23" claim in old logs stays true for those runs; new runs print their own count).
+**CHECKS RUN:** RED seen (module missing). `tests/unit/no-flash.test.ts` 14/14. The repo today: PASS, 47 client files (the app has no animation at all). type-ratchet unchanged.
+**FIXES:** L403 (A): `speakLines` passed a loosely typed synth (one svelte-check error; type-ratchet caught it before commit of L404).
+GUARD: `scripts/audit/no-flash.mjs`, `tests/unit/no-flash.test.ts`

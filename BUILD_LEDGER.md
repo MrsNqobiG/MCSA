@@ -4025,3 +4025,13 @@ REVIEW-FOUND: 0 defects in the fixes; test gaps filled: the open-room preference
 **CHECKS RUN:** Tier-1 55/55 (`firesides` 23, notification-privacy, notifications-learn, rally, dm, reactions-membership, gbv, recovery-feed; `mcsa_sb_fs_test`). Under the lock: firesides, dm, rally e2e green (83/83 with L416's specs, incl. session A's `offline-session-hint.spec.ts` on this branch's worker).
 **FIXES:** L415 (A): the two defects above. Per the operator's policy §9, `src/lib/server/` is already class A for these files.
 GUARD: `tests/tier1/firesides.test.ts` ("L417:" tests)
+
+## L418 · Merge interaction: session A's avatar race test clicked the old A3 builder, which the new look hides — 10 Nov 2026 (session B)
+
+MODE: A (`tests/e2e/session-race-more.spec.ts`: a test of class A code; no assertion loosened, removed or skipped)
+AGENTS: 0 (a selector adaptation in a test, the assertions unchanged; reviewed by reading the diff against L150 and L302)
+SESSION: 2026-11-10 session B
+**FOUND BY:** regression `sbfinal3` on `2ca3711`: audits 24/24, Tier-1 + unit 705/705, Chromium 323/324: `session-race-more.spec.ts` "an avatar chosen before the session check answers is saved" timed out clicking `[data-action="o.pick"]`, which is hidden on this lineage (`build/ui-refresh` L150, "Describe your avatar"; session A's L302 test was written on `build/v2-next`, where the builder still shows).
+**FIXED:** the test chooses through whichever picker the screen shows (the builder, or describe → "Find my avatar" → "That's me", which saves on leaving exactly as the builder path did). Unchanged: the session check held, one POST `/api/profile/avatar` after it answers, status 200, a recipe.
+**CHECKS RUN:** under the lock, `session-race-more.spec.ts` + `avatar-describe.spec.ts`, each twice: 14/14 (`scripts/dev/sb418-e2e.log`). Session A told (its test).
+GUARD: `tests/e2e/session-race-more.spec.ts`

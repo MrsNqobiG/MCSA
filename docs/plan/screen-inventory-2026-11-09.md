@@ -12,7 +12,24 @@ Branch `build/ui-refresh` at `5afba9d` (after merging `build/v2-refresh`). Read 
 - "New look" means the colours: every screen reads the website palette through `--t-*` variables (`src/lib/generated/tokens.css`; 2 leftover hex values in `Phone.svelte` are mood colours, an allowed exception). **The website's fonts are not added on any screen**; every screen still uses the phone's own fonts. The 7 Nov details pass has not been done on any screen. A light-theme control does not exist (the CSS for it does).
 - Class: the class a change to that screen takes under `config/ultracode-classes.v0.json`. Look changes go through the generator (`tools/convert-mockup.mjs`, `tools/gen-tokens.mjs`: class B). Wiring a control goes through `wire.js` or `MockupApp.svelte`, which are **class A** and are off limits to session 2 until session 1's step 6 is committed. Any words about help, crisis support or consent are class A wherever they sit.
 
-## Summary counts
+## Session C updates (10 Nov 2026, `build/screens`, L600–L604)
+
+Counts after session C's loops (unit-tested; browser specs run in the end regression):
+
+| | Before (9 Nov) | After L604 |
+|---|---|---|
+| WORKS | 18 | **21** (+A12 real rally, +A14, +S1) |
+| PARTLY | 11 | **11** (−A12, −S1, +A15, +A16) |
+| DEMO ONLY | 11 | **8** (−A14, −A15, −A16) |
+
+- **A16 Search** → PARTLY: the box filters on the phone (rooms, verified experts, tracks, his loaded real posts and their authors); sensitive and private-Fireside posts never searched; "nothing matches" said in words. Still design copy: the "Recent searches" chips (nothing is saved). L600.
+- **A14 Profile** → WORKS: "Your rooms" are his (private Firesides never listed); counts from `/api/me` `stats`. L601.
+- **A15 Member** → PARTLY: a real man shows his handle and open-room posts only; Report sends his handle; demo people show the demo notice. L602.
+- **A12 Rally** → WORKS on a real rally: Solidarity saved; a rally outside the feed shows its own post (was another post's words). L603.
+- **S1 Settings** → WORKS: language kept on this phone, wiped at log-out. L604.
+- The "N" list below loses A12 Solidarity; A16's box now has a handler.
+
+## Summary counts (9 Nov, before session C)
 
 | | Screens |
 |---|---|

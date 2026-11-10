@@ -237,3 +237,31 @@ test.describe('the settings screen (/access)', () => {
     await expect(page.getByText(/has no voice for this language yet/)).toBeVisible();
   });
 });
+
+test.describe('L411: the way in from the app', () => {
+  test('the first screen\'s chip comes after the help button and opens the settings', async ({ page }) => {
+    await page.goto('/?screen=landing');
+    const chip = page.getByRole('link', { name: 'Make it easier to read or hear' });
+    await expect(chip).toBeVisible();
+    // never between a man and the numbers: the help button comes first in the page
+    const order = await page.evaluate(() => {
+      const all = [...document.querySelectorAll('a, button')];
+      const landing = document.querySelector('[data-screen-label^="A0 "]');
+      const first = all.findIndex((e) => e.matches('.help-first'));
+      const help = all.findIndex((e) => e.getAttribute('data-action') === 'goHelp' && landing?.contains(e));
+      const c = all.findIndex((e) => e.getAttribute('data-access-link') === 'chip');
+      return { first, help, c };
+    });
+    expect(order.first).toBe(0); // the help route is still the very first control
+    expect(order.help).toBeGreaterThan(0);
+    expect(order.c).toBeGreaterThan(order.help); // the chip comes after the landing screen's own help button
+    await chip.click();
+    await expect(page).toHaveURL(/\/access$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accessibility and read-aloud');
+  });
+  test('Settings has an Accessibility and read-aloud row that opens the settings', async ({ page }) => {
+    await page.goto('/?screen=settings');
+    await page.getByRole('link', { name: /Accessibility and read-aloud/ }).click();
+    await expect(page).toHaveURL(/\/access$/);
+  });
+});

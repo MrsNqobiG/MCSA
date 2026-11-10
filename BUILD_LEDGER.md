@@ -3723,3 +3723,12 @@ REVIEW-FOUND: 0 defects in the seam (each site is a flex child with `min-width:0
 **CHECKS RUN:** unit `text-size-seam.test.ts` 9/9; under the lock (`scripts/dev/sb411-e2e.log`): text-spacing with no allowances, never-cut-off, a11y (axe, every target), help-first, scan steps, onboarding, notifications: green (77/77 with L411's specs).
 GUARD: `tests/e2e/text-spacing.spec.ts` (now with no allowances), `tests/unit/text-size-seam.test.ts`
 
+## L411 · The way in: "Make it easier to read or hear" chip on the first screen, "Accessibility and read-aloud" row in Settings — 10 Nov 2026 (session B)
+
+MODE: B (converter seam; the links name no help) + tests
+AGENTS: 2 (shared with L410)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 3 test weaknesses, fixed: the heading check accepted either title (now exactly "Accessibility and read-aloud" and the URL); the order check took the first `goHelp` anywhere (now the landing screen's, and `.help-first` is asserted first of all). Recorded: the chip and the row are English only (the other four languages show English here; no translation is written by the build); a cold open of `/access` with no signal gives the help card (the in-app move works offline, as the route's code is precached).
+**BUILT:** converter ACCESS LINK SEAM: on A0 the chip sits after the help button and the languages (never between a man and the numbers), 44 px; in S1 an "Accessibility and read-aloud" row by Language, 48 px. Both plain links to `/access`, no `MockupApp.svelte` change.
+**CHECKS RUN:** under the lock: `access-settings.spec.ts` 15/15 after the test fixes (`scripts/dev/sb411-e2e2.log`); help-first, scan steps, a11y green (`sb411-e2e.log`). **Also in this commit:** L410's converter seam and the regenerated `Phone.svelte` (the two seams share those files; L410's commit holds its config and tests).
+GUARD: `tests/e2e/access-settings.spec.ts` ("L411: the way in from the app")

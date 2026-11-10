@@ -624,6 +624,48 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
   console.log(`text-size seam: ${sized} font sizes scale with --access-text; ${grown} one-line boxes grow instead of clipping; ${kept} bars and chart boxes keep their height`);
 }
 
+// L410 NEVER-CUT-OFF SEAM (operator 7 Nov, "never-cut-off items"; WCAG 1.4.12; config/a11y-known.v0.json text-spacing
+// entries search, dms, notifs): one-line text that the design cut off with an ellipsis now wraps, so all of it is always
+// there; A26's header and filter rows may wrap instead of running off the screen. At normal size, text that fits is
+// unchanged; text that didn't fit now shows in full on a second line instead of "…".
+{
+  const cut = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+  const n = svelte.split(cut).length - 1;
+  if (n !== 4) fail(`never-cut-off seam: expected 4 ellipsis cuts in the design, found ${n}`);
+  svelte = svelte.split(cut).join('overflow-wrap:anywhere');
+  const a26 = svelte.indexOf('data-screen-label="A26 Notifications"');
+  const rows = [
+    ['<div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px">', '<div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'],
+    ['<div style="display:flex;gap:6px;padding:4px 20px 10px">', '<div style="display:flex;gap:6px;padding:4px 20px 10px;flex-wrap:wrap">']
+  ];
+  for (const [from, to] of rows) {
+    const at = svelte.indexOf(from, a26);
+    if (a26 < 0 || at < 0 || at - a26 > 2500) fail(`never-cut-off seam: A26 row not found: ${from}`);
+    svelte = svelte.slice(0, at) + to + svelte.slice(at + from.length);
+  }
+  console.log('never-cut-off seam: 4 ellipsis cuts now wrap; A26 header and filter rows wrap');
+}
+
+// L411 ACCESS LINK SEAM (N31 / ON-08; post-demo workstream 2 item 5): the "Make it easier to read or hear" chip on the
+// first screen (ON-08: "reachable early from the A0 chip"), below the help button, never between a man and the numbers;
+// and an "Accessibility and read-aloud" row in S1 Settings, by Language (N31 sits in "Language and access"). Plain links
+// to /access (the settings screen, L403); the route's code is in the precached build, so the in-app move needs no signal.
+{
+  const a0 = svelte.indexOf('data-screen-label="A0 Landing"');
+  const note = '<div style="text-align:center;font-size:calc(12px * var(--access-text, 1));color:var(--t-muted);margin-top:2px">Help is always one tap away';
+  const at = svelte.indexOf(note, a0);
+  if (a0 < 0 || at < 0 || at - a0 > 5000) fail('access link seam: the A0 help note not found');
+  const chip = '<a href="/access" data-access-link="chip" style="align-self:center;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:22px;border:1px solid var(--t-line);color:var(--t-text);font-size:calc(14px * var(--access-text, 1));font-weight:600;text-decoration:none">Make it easier to read or hear</a>\n    ';
+  svelte = svelte.slice(0, at) + chip + svelte.slice(at);
+  const s1 = svelte.indexOf('data-screen-label="S1 Settings"');
+  const lang = '<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--t-wash)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Language</div>';
+  const li = svelte.indexOf(lang, s1);
+  if (s1 < 0 || li < 0 || li - s1 > 6000) fail('access link seam: the S1 Language row not found');
+  const row = '<a href="/access" data-access-link="settings" style="display:flex;align-items:center;gap:14px;min-height:48px;padding:14px 16px;border-bottom:1px solid var(--t-wash);color:var(--t-text);text-decoration:none"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Accessibility and read-aloud</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Text size, contrast, calm screen, read aloud</div></div><span aria-hidden="true" style="color:var(--t-line)">›</span></a>\n      ';
+  svelte = svelte.slice(0, li) + row + svelte.slice(li);
+  console.log('access link seam: A0 chip and S1 row link to /access');
+}
+
 // L405 UNAVAILABLE-TIME SEAM (config/a11y-known.v0.json "book"; WCAG 1.4.1, 4.1.2): the design paints two booking times
 // as unavailable in a fixed light brown (about 2:1) and only makes them do nothing. Now they are disabled controls, named
 // "not available", struck through (meaning not by colour alone), in the muted token. Generated, never hand-edited.

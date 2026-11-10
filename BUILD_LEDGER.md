@@ -3925,3 +3925,14 @@ SESSION: 884e6a1e (session A, workstream 1)
 **OPEN, the first job for the next session:** is "I'm not safe" really slower since L302 or L305, or is this the known load sensitivity? r8 (9 Nov, `db902a9`) passed it. Method: run the same test alternately on `d873a13` and on the current head, at least five times each, and compare the medians. If the head is slower, bisect L302 (the session waits) and L305 (the HELP button render and `crisisNotSafe`). Never loosen the budget.
 **Also:** `type-ratchet` was lower than the baseline (svelte-check errors in src 224 → 220) and is locked in with `--write` (`config/type-baseline.json`).
 GUARD: `scripts/audit/ratchet.mjs` and `scripts/audit/no-typed-numbers.mjs` (both caught these faults); `tests/e2e/interaction-latency.spec.ts` (the open item)
+
+## L414 · The settings and the calm tools open with no signal (service worker keeps a few data-free pages) — 10 Nov 2026 (session B)
+
+MODE: A (`src/service-worker.ts`; `tests/e2e/offline*`, `tests/unit/**`)
+AGENTS: 2 (Agent tool: one safety reader, one tests reader; shared with L415, separate commits)
+SESSION: 2026-11-10 session B (after merging `build/v2-next` 422769a into this branch, `dedf373`)
+REVIEW-FOUND: 7, fixed: a kept `/firesides` page would tell the next person on a shared phone that he opened the private Firesides, even empty (now never kept; a test proves it gives the help card offline); the precache ran one page at a time (now in parallel, after the card, failures kept for the next open); `?query` variants of a kept page would each be stored (now one entry per path); tests: `/access` offline could pass from the app shell's router (now the exact cache entry is proven before going offline, and no visit to it happens first), `/tools` precache could come from the `/tools/box` visit (separated), the worker's use of both lists was unchecked, near-miss addresses (`/tools/`, `/tools/Box`, `/firesides/`) unchecked.
+**BUILT:** `PRECACHED_PAGES` (`/access`, `/tools`) added at install, best effort, after the help card is safe; `KEPT_PAGE` (`/access`, `/tools`, `/tools/<id>`) kept on a good answer, like the app page. Never staff, sign-in, recovery, MFA, verify, API, `/directory` or `/firesides`. `/help` untouched.
+**CHECKS RUN:** RED seen (`scripts/dev/sb414-red.log`: `/access` with no signal did not open; the staff-page check passed). After: unit `sw-kept-pages.test.ts` 6/6, `sw-fallback` green; under the lock, `offline-pages.spec.ts` 4/4, offline-cold-open, sw-proxy-errors: green (`scripts/dev/sb416-e2e.log`).
+**NOTE:** my first RED run held the lock 07:14–08:33 because its build took 77 minutes beside a type check I ran at the same time; session B no longer runs anything else while its build holds the lock.
+GUARD: `tests/e2e/offline-pages.spec.ts`, `tests/unit/sw-kept-pages.test.ts`

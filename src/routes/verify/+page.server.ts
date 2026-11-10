@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { pendingExperts, decideVerification } from '$lib/server/experts';
 import { auditEvent } from '$lib/server/audit';
+import { recordStaffRead } from '$lib/server/staff-read';
 
 /**
  * Human verification of experts (M3.3). Moderator | admin, server-side; opening the queue is a
@@ -18,6 +19,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   if (!why) return { needsWhy: true, items: [] as Awaited<ReturnType<typeof pendingExperts>> };
   await auditEvent(me.accountId, 'verify.queue_viewed', { reason: why.slice(0, 200) });
   const items = await pendingExperts();
+  await recordStaffRead(me, items.map((i) => i.accountId as string), 'expert_file'); // L350: each waiting expert sees this read (N33)
   return { needsWhy: false, items: items.map((i) => ({ ...i, submittedAt: i.submittedAt ? new Date(i.submittedAt).toISOString() : null, documents: i.documents.map((d) => ({ ...d, uploaded_at: new Date(d.uploaded_at).toISOString() })) })) };
 };
 

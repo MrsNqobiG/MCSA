@@ -5,7 +5,8 @@ import { getPool } from '$lib/server/db';
 import { claimResult, sweepTimeouts, recordProgress, returnedFor, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
-import { expertBookings, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
+import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
+import { recordStaffRead } from '$lib/server/staff-read';
 
 /**
  * E4 Expert dashboard (M1 slice: the Tier-1 claim view).
@@ -27,7 +28,9 @@ export const load: PageServerLoad = async ({ locals }) => {
       LIMIT 50`
   );
   // M3.6/M3.7: his session requests and his on-call switch (plain forms; work without JS)
-  const bookings = (await expertBookings(me.accountId)).map((b: Record<string, any>) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
+  const booked = await expertBookingsWithMembers(me.accountId);
+  await recordStaffRead(me, booked.map((b: Record<string, any>) => b.memberId as string), 'booking'); // L350: N33; the id stays on the server
+  const bookings = booked.map(({ memberId: _m, ...b }: Record<string, any>) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
   const onCall = await onCallState(me.accountId);
   // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
   const mine = (await getPool('clinical').query(
@@ -89,7 +92,7 @@ export const actions: Actions = {
     );
     if (!rows.length) return fail(404, { message: 'no such ticket' });
     if (rows[0].claimed_by !== me.accountId) return fail(403, { message: 'claim the ticket first' });
-    await auditEvent(me.accountId, 'clinical.decrypt', { ticketId, reason: why });
+    await auditEvent(me.accountId, 'clinical.decrypt', { ticketId: ticketId.toLowerCase(), reason: why }); // L350: matched to his list by id
     await getPool('clinical').query(
       `INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`,
       [ticketId, JSON.stringify({ by: me.accountId })]

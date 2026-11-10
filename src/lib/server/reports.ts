@@ -46,20 +46,28 @@ export type OpenReport = {
 
 /** Open reports, oldest first, with the reported post's text where the target is a post. Reporter ids are never returned. */
 export async function openReports(limit = 50): Promise<OpenReport[]> {
+  return (await openReportsWithSubjects(limit)).items;
+}
+
+/** L350: the same list, plus the account ids of the men whose post or profile is shown (for his access log only; never sent to a page). */
+export async function openReportsWithSubjects(limit = 50): Promise<{ items: OpenReport[]; subjects: string[]; reporters: string[] }> {
   const op = getPool('operational');
   const { rows } = await op.query(
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.room_id, r.reason, r.is_demo_target,
-            p.body AS post_body, a.handle AS post_handle
+            p.body AS post_body, a.handle AS post_handle, COALESCE(p.account_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter
        FROM operational.reports r
        LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
        LEFT JOIN operational.accounts a ON a.id = p.account_id
+       LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref)
       WHERE r.status = 'open' ORDER BY r.created_at LIMIT $1`,
     [Math.min(limit, 200)]
   );
-  return rows.map((r: Record<string, any>) => ({
+  const items = rows.map((r: Record<string, any>) => ({
     id: r.id, createdAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, roomId: r.room_id,
     reason: r.reason, isDemo: r.is_demo_target, target: r.post_body != null ? { body: r.post_body, handle: r.post_handle } : null
   }));
+  const ids = (k: string) => rows.map((r: Record<string, any>) => r[k] as string | null).filter((x): x is string => !!x);
+  return { items, subjects: ids('subject'), reporters: ids('reporter') }; // the reporter's own words (the reason) are on the screen too
 }
 
 /** A moderator's decision. 'removed' on a post hides it from every feed and room — the ONLY writer of posts.hidden. */

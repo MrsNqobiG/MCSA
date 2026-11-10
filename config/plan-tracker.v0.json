@@ -1764,9 +1764,12 @@
       "what": "P16 C14 Tier-1 tests: no update/delete on entries; amendment keeps original; retention destroys key; legal hold blocks; access log lists every reader; unauthorised read refused + logged; AI draft unreadable until signed; EXIF stripped",
       "source": "MCSA_Pro_Experience_Spec_v1.md (Pro P16 C14)",
       "phase": "Phase 6",
-      "status": "todo",
-      "evidence": [],
-      "note": ""
+      "status": "in-progress",
+      "evidence": [
+        "tests/tier1/access-log.test.ts",
+        "tests/e2e/access-log.spec.ts"
+      ],
+      "note": "L350: \"access log lists every reader\" built for today's staff reads (help-request words, distress queue, reports and reporters, rallies, bookings, expert files) as N33 /privacy/access; the record itself (P16 entries, amendments, retention, legal hold, AI drafts, EXIF) is not built"
     },
     {
       "id": "S-321",

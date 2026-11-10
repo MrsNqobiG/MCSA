@@ -3469,3 +3469,31 @@ SESSION: 884e6a1e
 **KEPT:** L166's evidence stays valid for the build it ran on (`build/v2-refresh` at `7f1c7bd`, the current link): `tests/demo/link-proof.spec.ts` 6 of 6, and `scripts/dev/db-proof.mjs` with its logs. Neither is the new-look build the demo will run on.
 **HANDED TO SESSION 2 (by message):** the review findings that apply to any such proof: the unpadded check-in size; Playwright's `request` context inheriting the config's password; "kept" proven only by closing the page offline and seeing a `queuedBy` send; a network cut too soon after a reload being the no-signal-at-start-up case; the check-in precondition (not yet checked in today).
 GUARD: none possible — a cross-session decision recorded on another branch; the status files (`mcsa-s1-status.txt`, session 2's notes) are where the next session must look, and this entry says so.
+
+## L350 · "Who has seen my record" (N33; C14 "the access log lists every reader") — 10 Nov 2026
+
+MODE: A (staff routes `src/routes/review`, `moderate`, `verify`, `expert`; consent and privacy wording). Workstream 6, item 1 of the post-demo prompt; session A (WS6) on `build/post-demo-security`. Operator's 10 Nov pace: unit tests and touched e2e now, one full regression at the end.
+AGENTS: 2 (the operator's class A rule: safety and privacy; tests). No skeptics. The builder checked each finding against the code.
+REVIEW-FOUND: 1 major and 4 minors (safety), 4 high and 8 medium (tests), all acted on.
+- Major, fixed: staff reads that were not recorded. Now also recorded: rally posts and rally words, the reporter's own report on /moderate, and a member's session request shown to the expert.
+- Fixed: an upper-case ticket or credential id is now matched (ids lower-cased on write and compared lower-cased on read).
+- Fixed: one reader reloading a page is one line (same reader, same kind, within 10 minutes); the chain still keeps every entry.
+- Fixed, wording: no line says a post was held for a distress check or that he was reported (shared or watched phones). One neutral line per kind ⟦COPY-UNREVIEWED⟧, for the clinician and operator.
+- Tests, fixed: a self-read case (the reader exclusion is now mutation-checked: removing it fails a test); another man's ticket and credential; old entries with no role; the limit, order, folding and a 201-man queue; post and member reports; the source check strips comments; the e2e runs with JavaScript off, checks the page data (`__data.json`), and cleans up in `finally`.
+**RED:** `tests/tier1/access-log.test.ts` failed first (no module), then 3 of 7 failed until the reads were recorded. The e2e caught one real leak during the loop: the internal kind name (`distress_review`) was in the page data. Now only the time, role words and purpose words leave the server.
+**BUILT:**
+- `src/lib/server/staff-read.ts`: the write half. One `record.read` audit entry per screen, naming the men whose data was shown; kept apart so `/moderate` imports nothing clinical.
+- `src/lib/server/access-log.ts`: his list, from the hash-chained audit log: role, purpose, time. Never the reader's id or handle, the typed reason, another man, or the row id.
+- `/privacy/access`: server-rendered, works with no JavaScript, help first, `no-store`.
+**TESTS:**
+- Tier-1 `access-log.test.ts` 12/12.
+- With reports, rally, bookings and staff-authz: 23/23.
+- Targeted Chromium (access-log, reports, staff-authz, expert-refresh, claim-repeat, a11y with the new target): 54 of 55, then the one failure fixed. access-log + sw-proxy-errors: 21/21.
+- Audits: screen-parity, staff-authz, two-queues, log-scan, no-raw-html, secret-scan, monitor-boundary, ai-boundary, plan-tracker: PASS.
+**OPEN:**
+- S2 (the privacy centre in the mock-up) has no link to `/privacy/access` yet. The link belongs to the generator and `wire.js` (session B's lane). The page says "Back to your privacy settings".
+- Reads before 10 Nov of posts and profiles on staff queues were never recorded per man; the page says so.
+- The AI moderation helper's read of a reported post is covered by the moderator's own report read, not listed separately.
+- The audit write has no timeout of its own (it falls back to the queue on error, not on a hang).
+- N33's "offline (cached)" state is not built: the page is `no-store` by C13's rule.
+GUARD: `tests/tier1/access-log.test.ts`; `tests/e2e/access-log.spec.ts`

@@ -24,6 +24,7 @@ export const TARGETS: Target[] = [
   { name: '/signin', url: '/signin', group: 'native' },
   { name: '/recover', url: '/recover', group: 'native' },
   { name: '/directory', url: '/directory', group: 'native' },
+  { name: '/privacy/access (signed out)', url: '/privacy/access', group: 'native' }, // L350 N33
   { name: '/expert (signed out → 403 page)', url: '/expert', group: 'native' },
   { name: '/review (signed out → 403 page)', url: '/review', group: 'native' }
 ];

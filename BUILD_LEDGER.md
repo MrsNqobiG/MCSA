@@ -4246,3 +4246,23 @@ SESSION: 2026-11-11 session C
 **FIXES:** L609 (A), L613 (A): the defects above.
 **CHECKS RUN:** RED (unit: the default test failing), then unit 49/49; under the lock on a fresh production build: rally, recovery-feed, screens-firesides, screens-search, screens-room-settings, screens-stickers, bookings, switch-role, reactions-membership: **22/22** (`scripts/dev/sc619-e2e.log`). A full regression follows.
 GUARD: `tests/unit/wire-screens.test.ts` ("the default is the Majita wall"), `tests/e2e/recovery-feed.spec.ts`, `tests/e2e/rally.spec.ts`, `tests/e2e/screens-firesides.spec.ts`
+
+## L620 · A14 header and A18 "Held by": real values for session B's seams (L428) — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`, `src/routes/api/me/**`)
+AGENTS: 0 (session B's two reviewers read the seam contract on their side)
+SESSION: 2026-11-11 session C
+**FOUND BY:** the operator's walkthrough of the preview (11 Nov): A14 showed the design's "RiseTogether · @rise_bro · here since May 2026 · Gauteng" and A18 "Held by James · Moderator" to a signed-in man. Both are fixed design text: session C asked session B for copy seams, built as L428 (`b8d0741`, `build/showcase`: `profileName`, `profileMeta`, `roomHolderName`, `roomHolderAvatar`).
+**BUILT:** signed in, A14's name is his handle and its line "@handle · here since <Month YYYY>" (`/api/me` now returns `joinedAt`; no province: none is collected). A18 shows the room's real holder and his stock picture, or "No moderator yet", no picture (session B's review: '' drops it; never null) and "House rules apply until a moderator holds this room." Signed out the design's words stay (DEMO DATA).
+**CHECKS RUN:** RED (4 unit tests failing), then unit 53/53.
+GUARD: `tests/unit/wire-screens.test.ts` ("L620")
+
+## L621 · /moderate keeps its logged reason after a decision and confirms it; the request status reads in the page's font — 11 Nov 2026 (session C)
+
+MODE: A (`src/routes/moderate/**`, `MockupApp.svelte`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**FOUND BY:** the operator's walkthrough: after approving a Fireside request the page asked "why are you opening this queue?" again and showed nothing (every form but ?/suggest lost the reason, the older ones included); the rules box was cramped; the request status list borrowed the recovery codes' monospace.
+**FIXED:** all eight decision forms post to `?why=<the logged reason>&/<action>`, so the queue comes back with a confirmation line (new: Fireside approved/declined, rules, pin, unpin, weekly Fireside); the rules box and day picker span the card in the page's font; the status list has its own plain style.
+**CHECKS RUN:** type-ratchet PASS (src 220); unit 489/489. `screens-firesides.spec.ts` gains the moderator leg (approve → confirmation, no "why" prompt, the room open); with reports, rally, switch-role and avatar specs: in the next run.
+GUARD: `tests/e2e/screens-firesides.spec.ts` ("L621"), `tests/e2e/reports.spec.ts`

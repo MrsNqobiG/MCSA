@@ -45,3 +45,25 @@ test('a room\'s rules and this week\'s Fireside come from the server; house rule
   expect((await call(m.page, '/api/rooms/bmj/about')).status).toBe(200); // a member reads it
   await m.ctx.close();
 });
+
+test('L621: a moderator approves a request on /moderate: the queue stays open, the decision is confirmed, the room opens', async ({ browser }) => {
+  const { signInAsDemoModerator } = await import('./targets');
+  const m = await newMan(browser);
+  const name = 'Early Risers ' + Math.random().toString(36).slice(2, 5);
+  expect((await call(m.page, '/api/firesides/requests', { name, purpose: 'For men up before dawn.', language: 'English' })).status).toBe(200);
+  const mctx = await browser.newContext({ baseURL: BASE, ignoreHTTPSErrors: true });
+  const mod = await mctx.newPage();
+  test.skip(!(await signInAsDemoModerator(mod)), 'NO SEED_MOD_PASSPHRASE — this leg DID NOT RUN');
+  await mod.goto('/moderate?why=e2e%20fireside%20request');
+  const item = mod.locator('article.item', { hasText: name });
+  await item.locator('input[name="moderator"]').fill('Mod_demo');
+  await item.locator('input[name="note"]').fill('Clear purpose; opening it.');
+  await item.getByRole('button', { name: 'Approve and open ' + name }).click();
+  await expect(mod.getByRole('status').first()).toContainText('Fireside request approved');
+  await expect(mod.locator('body')).not.toContainText('Why are you opening this queue?'); // the reason was kept
+  await expect(mod.locator('article.item', { hasText: name }).getByRole('heading', { name })).toBeVisible(); // now under "Rooms you hold"
+  const mine = (await call(m.page, '/api/firesides/requests')).json.requests as { name: string; status: string }[];
+  expect(mine.find((q) => q.name === name)?.status).toBe('approved');
+  expect(((await call(m.page, '/api/rooms/community')).json.rooms as { name: string }[]).some((r) => r.name === name)).toBe(true);
+  await mctx.close(); await m.ctx.close();
+});

@@ -482,6 +482,7 @@
     const applyMe = (me) => logic.setState({
       x_myRooms: me.rooms ?? [],
       x_stats: me.stats ?? null, // L601: his own counts for A14
+      x_me: { handle: me.handle ?? '', joinedAt: me.joinedAt ?? null }, // L620: A14's header
       x_role: me.role ?? 'member', // L608: experts never send stickers (the server decides; the phone says why)
       consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
       checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn,
@@ -694,7 +695,7 @@
         <p class="head" role="status">{copyOverrides.additions.fsReqSent.value}</p>
       {/if}
       {#if fsReq.mine.length}
-        <ul class="codes" aria-label="Your requests">
+        <ul class="requests" aria-label="Your requests">
           {#each fsReq.mine as q (q.name + q.status)}<li>{q.name} · {q.status === 'requested' ? 'waiting' : q.status === 'approved' ? 'approved: it is in the rooms list' : 'not this time'}{q.reason ? ' · ' + q.reason : ''}</li>{/each}
         </ul>
       {/if}
@@ -994,6 +995,9 @@
     flex-direction: column;
     gap: 8px;
   }
+  /* L621: the Fireside request status list reads in the page's font (it borrowed the recovery codes' monospace) */
+  .requests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .requests li { font-size: 15px; padding: 12px; border-radius: 12px; background: var(--paper); overflow-wrap: anywhere; }
   .codes li {
     font-family: ui-monospace, Menlo, monospace;
     font-size: 18px;

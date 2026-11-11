@@ -619,6 +619,26 @@ export function wire(logic, host) {
           v.stats = v.stats.map((/** @type {any} */ st, /** @type {number} */ i) => ({ ...st, n: n[i] ?? st.n }));
         }
       }
+      // L620: A14's header and A18's "Held by" (generator copy seams requested from session B: profileName, profileMeta,
+      // roomHolderName). Signed in: his handle and the month he joined (no province: none is collected); the room's real
+      // holder or plainly none. Until the seams land the design's words still show; these values are ready for them.
+      if (host.signedIn() && s.x_me?.handle) {
+        v.profileName = s.x_me.handle;
+        const since = s.x_me.joinedAt ? new Date(s.x_me.joinedAt).toLocaleDateString('en-ZA', { month: 'long', year: 'numeric', timeZone: 'Africa/Johannesburg' }) : '';
+        v.profileMeta = '@' + s.x_me.handle + (since ? ' · here since ' + since : '');
+      }
+      if (s.screen === 'roomSettings' && host.signedIn()) {
+        const rk = s.roomId ?? ROOMS[0].id;
+        askOnce('about:' + rk, () => host.loadRoomAbout(rk));
+        const ab = own(s.x_roomAbout, rk);
+        if (ab) {
+          const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
+          v.roomHolderName = ab.heldBy || add.roomNoHolder.value;
+          // L428 seam contract (session B): '' drops the picture; never null (null shows the design's James)
+          v.roomHolderAvatar = ab.heldBy ? stockAvatar(ab.heldBy) : '';
+          if (!ab.heldBy) v.moderatorTag = add.roomNoHolderTag.value;
+        }
+      }
       // A15 (L602, W3): a REAL member (memberId 'u:<handle>', from a real post or a search result) shows only what the phone
       // holds about him: his handle, his open-room posts already loaded, the rooms they sit in. No invented words.
       const realMember = typeof s.memberId === 'string' && s.memberId.startsWith('u:') ? s.memberId.slice(2) : null;

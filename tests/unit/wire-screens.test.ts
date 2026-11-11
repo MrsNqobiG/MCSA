@@ -383,3 +383,41 @@ describe('safety review of L616: handles that are object keys never crash a rend
     });
   }
 });
+
+describe('L620: A14 header and A18 "Held by" carry real values (for the generator seams requested from session B)', () => {
+  it('A14: his handle and the month he joined; never the design\'s RiseTogether, @rise_bro or a province', () => {
+    const { logic, v } = harness({ start: 'profile' });
+    logic.setState({ x_me: { handle: 'ManA_demo', joinedAt: '2026-11-10T08:00:00Z' } });
+    expect(v().profileName).toBe('ManA_demo');
+    expect(v().profileMeta).toBe('@ManA_demo · here since November 2026');
+    expect(v().profileMeta).not.toMatch(/Gauteng|rise_bro/);
+  });
+  it('A14 signed out: the design\'s words (the screen carries DEMO DATA)', async () => {
+    const { v } = harness({ start: 'profile', signedIn: false });
+    const defaults = (await import('../../src/lib/mockup/copy-defaults.json')).default as Record<string, string>;
+    expect(v().profileName).toBe(defaults.profileName); // the seam's own default (the design's words), once session B adds it
+  });
+  it('A18: the real holder, or plainly none; the design\'s James never stands in for a real room', async () => {
+    const { logic, calls, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'money' });
+    v();
+    await Promise.resolve();
+    expect(calls.filter((c) => c[0] === 'loadRoomAbout')).toEqual([['loadRoomAbout', 'money']]);
+    logic.setState({ x_roomAbout: { money: { heldBy: null, rules: ['x'], pins: [], weekly: null } } });
+    expect(v().roomHolderName).toBe('No moderator yet');
+    expect(v().moderatorTag).toMatch(/house rules/i);
+    logic.setState({ x_roomAbout: { money: { heldBy: 'Mod_demo', rules: ['x'], pins: [], weekly: null } } });
+    expect(v().roomHolderName).toBe('Mod_demo');
+  });
+});
+
+describe('L620 (session B review of L428): A18 drops the design holder\'s picture when nobody holds the room', () => {
+  it('no holder: an empty picture and the name says so; a holder: his own stock picture', () => {
+    const { logic, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'money', x_roomAbout: { money: { heldBy: null, rules: ['x'], pins: [], weekly: null } } });
+    expect(v().roomHolderAvatar).toBe('');
+    expect(v().roomHolderName).toBe('No moderator yet');
+    logic.setState({ x_roomAbout: { money: { heldBy: 'Mod_demo', rules: ['x'], pins: [], weekly: null } } });
+    expect(v().roomHolderAvatar).toMatch(/^\/avatars\/a\d+\.png$/);
+  });
+});

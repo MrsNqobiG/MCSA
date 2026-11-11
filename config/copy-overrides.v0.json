@@ -191,6 +191,14 @@
     "fsReqMembersOnly": {
       "value": "Fireside requests come from members.",
       "status": "COPY-UNREVIEWED — L613 (session C): N7 staff account"
+    },
+    "roomNoHolder": {
+      "value": "No moderator yet",
+      "status": "COPY-UNREVIEWED — L620 (session C): A18 \"Held by\" when no moderator holds the room"
+    },
+    "roomNoHolderTag": {
+      "value": "House rules apply until a moderator holds this room.",
+      "status": "COPY-UNREVIEWED — L620 (session C): A18 under \"No moderator yet\""
     }
   }
 }

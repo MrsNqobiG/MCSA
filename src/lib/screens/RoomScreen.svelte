@@ -41,13 +41,20 @@
   {/if}
   {#if v.roomIs.feed}
     <div class="lk-scroll body msgs" tabindex="0">
+      <!-- a thread list (operator, 11 Nov: "looks like Twitter/Reddit"): one full-width row per message, his own rows marked
+           by the design's own "mine" colour as a quiet background, Report on every row -->
+      <div class="thread" role="list">
       {#each v.room.msgs as m}
-        <div class="msg" style:flex-direction={m.dir}>
+        <div class="msg" class:mine={m.dir === 'row-reverse'} role="listitem">
           <span class="ring sm" style:--ring={m.mood}><img src={m.av} alt="" width="32" height="32" /></span>
-          <div class="bub-wrap"><div class="who" style:text-align={m.align}>{m.name}</div><div class="bub" style:background={m.bg} style:color={m.fg}>{m.text}</div></div>
+          <div class="col">
+            <div class="who">{m.name}</div>
+            <div class="txt">{m.text}</div>
+            <div class="rep"><button class="report" data-action="m.report" onclick={m.report}><Icon name="flag" size={16} />Report</button></div>
+          </div>
         </div>
-        <div class="rep" style:flex-direction={m.dir}><button class="report" data-action="m.report" onclick={m.report}><Icon name="flag" size={16} />Report</button></div>
       {/each}
+      </div>
       <p class="lk-note">Report any message with a long press. A room moderator reads reports, not the room.</p>
     </div>
   {/if}
@@ -72,14 +79,15 @@
   .ring img { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .res { display: flex; flex-direction: column; gap: 4px; }
   .rt { font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
-  .msgs { display: flex; flex-direction: column; gap: var(--rel-xs); padding-left: 16px; padding-right: 16px; }
-  .msg { display: flex; gap: var(--rel-sm); align-items: flex-end; }
-  .bub-wrap { max-width: 78%; }
-  .who { margin: 0 6px 4px; color: var(--t-line); font-size: calc(11.5px * var(--lk-a)); }
-  .bub { padding: 11px 15px; border-radius: 18px; font-size: calc(15.5px * var(--lk-a)); line-height: 1.45; box-shadow: var(--lk-lift); overflow-wrap: anywhere; }
-  .rep { display: flex; }
-  .report { margin-left: auto; min-height: 48px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; border-radius: 3px; background: transparent; color: var(--t-muted); font-weight: 600; font-size: calc(12.5px * var(--lk-a)); }
-  .rep[style*="row-reverse"] .report { margin-left: 0; margin-right: auto; }
+  .msgs { padding-left: 0; padding-right: 0; padding-top: 0; }
+  .thread { background: var(--t-surface); border-top: 1px solid var(--lk-hair); }
+  .msg { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 0 var(--rel-sm); padding: 12px 16px 4px; border-bottom: 1px solid var(--lk-hair); }
+  .msg.mine { background: var(--t-page); }
+  .col { min-width: 0; }
+  .who { font-weight: 700; color: var(--t-text); font-size: calc(14.5px * var(--lk-a)); line-height: 1.3; }
+  .txt { margin-top: 2px; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); overflow-wrap: anywhere; }
+  .rep { display: flex; justify-content: flex-end; }
+  .report { min-height: 48px; display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: var(--t-muted); font-weight: 600; font-size: calc(12.5px * var(--lk-a)); }
   .compose { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; gap: var(--rel-xs); padding: 10px 16px calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--t-surface); box-shadow: 0 -10px 30px -18px color-mix(in srgb, var(--w-copper-deep) 40%, transparent); }
   .compose input { flex: 1; min-width: 0; min-height: 48px; padding: 0 18px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: inherit; font-size: calc(15px * var(--lk-a)); outline: none; }
   .compose input::placeholder { color: var(--t-line); }

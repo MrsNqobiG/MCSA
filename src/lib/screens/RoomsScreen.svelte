@@ -3,6 +3,7 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import Brand from '$lib/look/Brand.svelte';
   import Photo from '$lib/look/Photo.svelte';
   import { photos } from '$lib/look/mode.svelte.js';
   let { v } = $props();
@@ -11,7 +12,8 @@
 
 <div class="lk" data-screen-label="A11 Room discovery">
   <div class="lk-scroll" tabindex="0">
-    <div class="lk-bar"><div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Find your room</div><p class="lk-sub">Busier rooms carry more faces. No counts.</p></div></div>
+    <div class="brandbar"><Brand size={28} /></div>
+    <div class="lk-bar nobrand"><div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Find your room</div><p class="lk-sub">Busier rooms carry more faces. No counts.</p></div></div>
     <label class="search"><Icon name="search" size={20} /><input placeholder="Search rooms, topics, tags" /></label>
     <div class="grid">
       {#each v.roomTiles as r, i}
@@ -31,6 +33,8 @@
 </div>
 
 <style>
+  .brandbar { padding: 48px 18px 0; }
+  .lk-bar.nobrand { padding-top: 10px; }
   .search { display: flex; align-items: center; gap: var(--rel-sm); min-height: 52px; margin: 16px 16px 0; padding: 0 16px; border-radius: 3px; background: var(--t-surface); color: var(--t-line); box-shadow: var(--lk-lift); }
   .search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: inherit; font-size: calc(15px * var(--lk-a)); color: var(--t-text); }
   .search input::placeholder { color: var(--t-line); }

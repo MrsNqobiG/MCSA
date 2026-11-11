@@ -10,6 +10,7 @@
 .lk {
   --lk-a: var(--access-text, 1);
   --lk-radius-btn: 3px;
+  --lk-hair: color-mix(in srgb, var(--t-text) 16%, transparent); /* hairlines with real contrast (operator, 11 Nov: more contrast) */
   --lk-radius-card: 3px; /* operator, 11 Nov: "the cards to have the same corner rounding as buttons" */
   --lk-lift: 0 1px 2px color-mix(in srgb, var(--w-copper-deep) 8%, transparent), 0 10px 30px -14px color-mix(in srgb, var(--w-copper-deep) 30%, transparent);
   --lk-lift-hi: 0 2px 4px color-mix(in srgb, var(--w-copper-deep) 10%, transparent), 0 24px 48px -22px color-mix(in srgb, var(--w-copper-deep) 42%, transparent);
@@ -59,7 +60,7 @@ html[data-mode] .lk { --lk-hand: "Cormorant Garamond", Georgia, serif; }
 .lk-sec h2 { font: 500 calc(24px * var(--lk-a)) / 1.05 var(--lk-display); font-synthesis: none; }
 .lk-label { font: 700 calc(10.5px * var(--lk-a)) / 1.3 var(--lk-label); letter-spacing: 0.2em; text-transform: uppercase; color: var(--w-ember-text); }
 .lk-meta { color: var(--t-muted); font-size: calc(13px * var(--lk-a)); line-height: 1.4; }
-.lk-note { padding: 18px 24px 6px; text-align: center; color: var(--t-line); font-size: calc(13px * var(--lk-a)); line-height: 1.45; }
+.lk-note { padding: 18px 24px 6px; text-align: center; color: var(--t-muted); font-size: calc(13px * var(--lk-a)); line-height: 1.45; }
 
 /* round icon buttons (48px) */
 .lk-ibtn { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; padding: 0; background: var(--t-surface); color: var(--t-text); box-shadow: var(--lk-lift); }
@@ -108,12 +109,12 @@ html[data-mode] .lk { --lk-hand: "Cormorant Garamond", Georgia, serif; }
 /* rows in a card */
 .lk-rows { overflow: hidden; }
 .lk-row { display: flex; align-items: center; gap: var(--rel-md); width: 100%; min-height: 64px; padding: 12px 18px; border: 0; background: transparent; color: var(--t-text); text-align: left; }
-.lk-row + .lk-row { border-top: 1px solid var(--t-wash); }
+.lk-row + .lk-row { border-top: 1px solid var(--lk-hair); }
 .lk-row .tx { flex: 1; min-width: 0; }
 .lk-row .tx b { display: block; font-weight: 600; font-size: calc(15.5px * var(--lk-a)); line-height: 1.3; }
 .lk-row .tx small { display: block; margin-top: 2px; color: var(--t-muted); font-size: calc(13px * var(--lk-a)); line-height: 1.35; }
 .lk-row .lead { color: var(--w-ember-text); display: grid; place-items: center; }
-.lk-row .chev { color: var(--t-line); }
+.lk-row .chev { color: var(--t-muted); }
 
 /* chips (3px, filled) */
 .lk-chips { display: flex; flex-wrap: wrap; gap: var(--rel-xs); padding: 0 16px; }

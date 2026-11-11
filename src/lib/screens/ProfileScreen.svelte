@@ -5,13 +5,14 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import Brand from '$lib/look/Brand.svelte';
   import Photo from '$lib/look/Photo.svelte';
   let { v } = $props();
 </script>
 
 <div class="lk" data-screen-label="A14 Profile">
   <div class="lk-scroll" tabindex="0">
-    <div class="band"><Photo slot="profile-band" w={720} h={400} eager /></div>
+    <div class="band"><Photo slot="profile-band" w={720} h={400} eager /><span class="bmark"><Brand size={30} /></span></div>
     <div class="me">
       <span class="ring" style:--ring={v.mood.color}><img src={v.heroAv} alt="" width="104" height="104" /></span>
       <div class="lk-title" role="heading" aria-level="1">{v.profileName ?? 'RiseTogether'}</div>
@@ -42,7 +43,9 @@
 
 <style>
   .band { position: relative; isolation: isolate; height: 176px; overflow: hidden; background: var(--t-wash); background-image: var(--lk-wash); }
-  .me { position: relative; padding: 0 20px; margin-top: -56px; display: flex; flex-direction: column; gap: 4px; }
+  .bmark { position: absolute; z-index: 3; top: 48px; left: 16px; padding: 2px 10px 2px 6px; border-radius: var(--lk-radius-btn); background: color-mix(in srgb, var(--t-page) 88%, transparent); }
+  /* the avatar sits on its own layer above the band, never cut by it (the overlap the operator rejected, 11 Nov) */
+  .me { position: relative; z-index: 2; padding: 0 20px; margin-top: -56px; display: flex; flex-direction: column; gap: 4px; }
   .ring { width: 112px; height: 112px; border-radius: 50%; padding: 4px; background: var(--ring); box-shadow: 0 0 0 4px var(--t-page); margin-bottom: 10px; }
   .ring img { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .handle { margin-top: 6px; }

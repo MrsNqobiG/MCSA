@@ -3,11 +3,13 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import Brand from '$lib/look/Brand.svelte';
   let { v } = $props();
 </script>
 
 <div class="lk" data-screen-label="A19 DM list">
-  <div class="lk-bar"><div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Inbox</div></div></div>
+  <div class="brandbar"><Brand size={28} /></div>
+  <div class="lk-bar nobrand"><div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Inbox</div></div></div>
   {#if v.dmOpen}
     <div class="tools">
       <label class="search"><Icon name="search" size={20} /><input placeholder="Search messages" /></label>
@@ -39,6 +41,8 @@
 </div>
 
 <style>
+  .brandbar { padding: 48px 18px 0; }
+  .lk-bar.nobrand { padding-top: 10px; }
   .tools { display: flex; flex-direction: column; gap: var(--rel-sm); padding: 14px 16px 12px; }
   .search { display: flex; align-items: center; gap: var(--rel-sm); min-height: 52px; padding: 0 16px; border-radius: 3px; background: var(--t-surface); color: var(--t-line); box-shadow: var(--lk-lift); }
   .search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: inherit; font-size: calc(15px * var(--lk-a)); color: var(--t-text); }

@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en-ZA" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MCSA design pass</title>
+<meta name="color-scheme" content="light dark">
+<!-- Design proof only. The app self-hosts its fonts after each file's licence is read (worklist #154). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Cormorant+Garamond:wght@500;600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   TOKENS. Light is the default (operator, 11 Nov). Dark is complete.
+   Values: the website (mcsaworld DESIGN.md §2). One change, measured:
+   light cards sit LIGHTER than the page (#fffaf4), because small muted
+   and cognac text fails AA on the website's darker light card (#e6d7c4).
+   ===================================================================== */
+:root{
+  color-scheme:light;
+  --ink:#f7f0e6; --ink-2:#fffaf4; --ink-3:#efe4d6; --ink-4:#e2d2bd;
+  --paper:#1b120c; --sand:#4b3a2e; --muted:#6f5f53;
+  --ember:#85573a; --glow:#93603f; --on-ember:#fbf6ef; --ember-text:#85573a;
+  --line:#1b120c1a; --line-strong:#1b120c33;
+  --lift:0 1px 2px #3b22100f, 0 10px 30px -12px #3b22102e;
+  --lift-hi:0 2px 4px #3b221014, 0 24px 48px -20px #3b221047;
+  --glow-wash:radial-gradient(120% 80% at 100% 0%, #cf9c7433, transparent 60%);
+  --mood-heavy:#5A6478; --mood-low:#80634A; --mood-okay:#C4A484; --mood-good:#7E8B5A; --mood-strong:#4E7A63;
+  --f-display:"Cormorant Garamond",Georgia,serif; --f-hand:"Caveat Brush","Cormorant Garamond",serif;
+  --f-body:"DM Sans",system-ui,sans-serif; --f-label:"Montserrat","DM Sans",Arial,sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --r-btn:3px; --r-card:20px; --r-sheet:28px;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ink:#0c0806; --ink-2:#140e0a; --ink-3:#1d1510; --ink-4:#2a1f17;
+  --paper:#f3eadf; --sand:#d8c8b4; --muted:#a8988a;
+  --ember:#a6724e; --glow:#cf9c74; --on-ember:#0c0806; --ember-text:#cf9c74;
+  --line:#f3eadf1a; --line-strong:#f3eadf33;
+  --lift:0 1px 0 #f3eadf0a inset, 0 18px 40px -22px #000000e6;
+  --lift-hi:0 1px 0 #f3eadf0f inset, 0 24px 60px -20px #000000f2;
+  --glow-wash:radial-gradient(120% 80% at 100% 0%, #a6724e2e, transparent 60%);
+}
+/* photographs keep a dark scrim and light type in BOTH themes (website .dark-zone) */
+.dark-zone{
+  --ink:#0c0806; --ink-2:#140e0a; --ink-3:#1d1510; --paper:#f3eadf; --sand:#d8c8b4; --muted:#c2b3a5;
+  --ember:#a6724e; --glow:#cf9c74; --on-ember:#0c0806; --ember-text:#cf9c74; --line:#f3eadf26;
+}
+
+/* ===================== proof page chrome ===================== */
+*{box-sizing:border-box}
+html{background:var(--ink);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--ink);color:var(--sand);font:400 16px/1.6 var(--f-body);-webkit-font-smoothing:antialiased}
+.page{max-width:1640px;margin:0 auto;padding:40px 16px 96px}
+.page>header h1{font:500 clamp(2.5rem,8vw,4.4rem)/.95 var(--f-display);color:var(--paper);margin:0 0 .25em;letter-spacing:-.01em;text-wrap:balance}
+.page>header h1 em{display:block;font:400 .78em/1.15 var(--f-hand);color:var(--glow);font-style:normal}
+.lede{max-width:46rem;margin:0 0 1.4em;font-size:17px}
+.panel{max-width:56rem;background:var(--ink-2);border-radius:var(--r-card);padding:20px 22px;margin:0 0 24px;box-shadow:var(--lift)}
+.panel h2{font:700 12px/1.2 var(--f-label);letter-spacing:.18em;text-transform:uppercase;color:var(--ember-text);margin:0 0 10px}
+.panel ul,.panel ol{margin:0;padding-left:1.15em}
+.panel li{margin:.35em 0}
+.panel code{font-size:.9em}
+.controls{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 0;margin:0 0 28px;background:color-mix(in srgb,var(--ink) 94%,transparent)}
+.ctl{display:flex;align-items:center;gap:10px}
+.ctl>span{font:700 11px/1 var(--f-label);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.seg{display:inline-flex;background:var(--ink-3);border-radius:var(--r-btn);padding:3px}
+.seg button{all:unset;cursor:pointer;min-height:44px;padding:0 16px;border-radius:2px;font:700 11.5px/44px var(--f-label);letter-spacing:.14em;text-transform:uppercase;color:var(--sand)}
+.seg button[aria-pressed="true"]{background:var(--ember);color:var(--on-ember)}
+:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+section.screen{margin:0 0 80px;scroll-margin-top:80px}
+section.screen>h2{font:500 clamp(2rem,6vw,2.6rem)/1 var(--f-display);color:var(--paper);margin:0 0 .3em}
+section.screen>p{max-width:56rem;margin:0 0 22px}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:32px 22px;align-items:start}
+figure{margin:0;min-width:0}
+figcaption{font-size:14px;line-height:1.5;margin-top:12px;color:var(--muted);max-width:360px}
+figcaption b{display:block;font:700 11.5px/1.3 var(--f-label);letter-spacing:.15em;text-transform:uppercase;color:var(--ember-text);margin-bottom:4px}
+.shot{display:block;width:100%;max-width:360px;height:auto;border-radius:24px;background:var(--ink-3);box-shadow:var(--lift)}
+.missing{max-width:360px;aspect-ratio:360/760;border-radius:24px;background:var(--ink-3);display:grid;place-items:center;text-align:center;padding:28px;color:var(--sand)}
+.missing b{display:block;color:var(--paper);font:500 26px/1.1 var(--f-display);margin-bottom:8px}
+
+/* ===================== THE APP ===================== */
+.phone{position:relative;width:100%;max-width:360px;height:760px;border-radius:28px;overflow:hidden;background:var(--ink);color:var(--sand);
+  font:400 15px/1.55 var(--f-body);display:flex;flex-direction:column;isolation:isolate;box-shadow:0 0 0 1px var(--line),var(--lift-hi)}
+.phone *{box-sizing:border-box}
+.phone .scroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:20px}
+.phone .scroll::-webkit-scrollbar{display:none}
+.phone h1,.phone h2,.phone h3,.phone p{margin:0}
+.phone h1,.phone h2,.phone h3{color:var(--paper);font-weight:500}
+.phone button,.phone a{-webkit-tap-highlight-color:transparent;font:inherit;color:inherit}
+.phone button{all:unset;box-sizing:border-box;cursor:pointer}
+.phone a{text-decoration:none}
+.phone .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.phone .lbl{font:700 10.5px/1.3 var(--f-label);letter-spacing:.2em;text-transform:uppercase;color:var(--ember-text)}
+.phone .meta{font-size:13px;color:var(--muted);line-height:1.4}
+.phone .demo{position:absolute;z-index:6;top:10px;left:50%;transform:translateX(-50%);font:700 9.5px/1 var(--f-label);letter-spacing:.18em;text-transform:uppercase;color:var(--paper);background:var(--ink-3);padding:6px 9px;border-radius:var(--r-btn);box-shadow:var(--lift)}
+.phone .help-first{position:absolute;z-index:9;top:8px;left:8px;transform:translateY(-200%);background:var(--paper);color:var(--ink);font:700 15px/1 system-ui,sans-serif;min-height:52px;display:inline-flex;align-items:center;padding:0 18px;border-radius:var(--r-btn)}
+.phone .help-first:focus{transform:none}
+
+/* header (plain) */
+.phone .bar{display:flex;align-items:flex-end;gap:8px;padding:44px 20px 16px}
+.phone .bar .titles{margin-right:auto;min-width:0}
+.phone .bar h1{font:500 38px/.95 var(--f-display);letter-spacing:-.01em}
+.phone .bar p{margin-top:6px}
+.phone .ibtn{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:var(--ink-2);color:var(--paper);box-shadow:var(--lift);flex:none}
+.phone .ibtn.fill{background:var(--ember);color:var(--on-ember)}
+.phone .ibtn:active{transform:scale(.96)}
+.phone .dark-zone .ibtn{background:#0c080699;box-shadow:none}
+
+/* buttons: 3px corners, edge = fill, min 48 */
+.phone .cta{min-height:52px;padding:0 20px;display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:var(--r-btn);background:var(--ember);color:var(--on-ember);font:700 11.5px/1 var(--f-label);letter-spacing:.16em;text-transform:uppercase}
+.phone .cta.ghost{background:var(--ink-3);color:var(--paper)}
+.phone .cta.sm{min-height:48px;padding:0 16px}
+.phone .cta:active{transform:translateY(1px)}
+.phone .link{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--ember-text);font-weight:600;font-size:14px}
+
+/* cards */
+.phone .card{position:relative;margin:0 16px;background:var(--ink-2);border-radius:var(--r-card);box-shadow:var(--lift)}
+.phone .card+.card{margin-top:12px}
+.phone .pad{padding:18px}
+
+/* today / check-in card */
+.phone .today{display:flex;align-items:center;gap:14px;padding:16px 18px;background-image:var(--glow-wash)}
+.phone .today.photo{min-height:168px;align-items:flex-end;padding:18px;background:var(--ink);overflow:hidden;isolation:isolate}
+.phone .today.photo picture{position:absolute;inset:0;z-index:-2}
+.phone .today.photo picture img{width:100%;height:100%;object-fit:cover;display:block}
+.phone .today.photo::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0c080600 10%,#0c0806d9 100%),linear-gradient(90deg,#0c0806a6,#0c080600 75%)}
+.phone .today .who-av{width:52px;height:52px;border-radius:50%;flex:none;box-shadow:0 0 0 3px var(--mood-okay)}
+.phone{container-type:inline-size}
+.phone .today h2{font:500 clamp(21px,7.4cqi,25px)/1.05 var(--f-display)}
+.phone .bar .titles{flex:1}
+.phone .bar h1{font-size:clamp(30px,11cqi,38px);overflow-wrap:anywhere}
+@container (max-width:320px){
+  .phone .bar{padding-left:16px;padding-right:16px;gap:6px}
+  .phone .today .who-av{width:44px;height:44px}
+  .phone .learn .dots i{width:10px}
+  .phone .learn .bk{width:40px;height:40px}
+  .phone .mode{grid-template-columns:auto 1fr auto;padding:14px;gap:2px 10px}
+  .phone .mode .th{width:40px;height:40px}
+}
+.phone .today .grow{flex:1;min-width:0}
+.phone .moodtag{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12.5px/1 var(--f-body);color:var(--paper);min-width:48px}
+
+/* faces: shape + word, never colour alone */
+.phone .face{position:relative;display:block;width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #1b120c26}
+.phone .face::before,.phone .face::after{content:"";position:absolute;top:36%;width:4px;height:4px;border-radius:50%;background:#1b120c}
+.phone .face::before{left:30%}.phone .face::after{right:30%}
+.phone .face i{position:absolute;left:50%;bottom:26%;height:7px;border:2.25px solid #1b120c;border-top:0;border-radius:0 0 14px 14px}
+.phone .face.f-heavy i{width:14px;margin-left:-7px;transform:rotate(180deg) translateY(-3px)}
+.phone .face.f-low i{width:10px;margin-left:-5px;height:5px;transform:rotate(180deg) translateY(-2px)}
+.phone .face.f-okay i{width:11px;margin-left:-5.5px;height:0;border-bottom-width:2.25px;border-radius:2px}
+.phone .face.f-good i{width:11px;margin-left:-5.5px;height:5px}
+.phone .face.f-strong i{width:14px;margin-left:-7px;height:8px}
+.phone .face.big{width:48px;height:48px}
+
+/* learn strip */
+.phone .learn{display:flex;align-items:center;gap:14px;padding:14px 18px;min-height:72px}
+.phone .learn .bk{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--ink-3);color:var(--ember-text)}
+.phone .learn b{display:block;color:var(--paper);font:500 21px/1.1 var(--f-display)}
+.phone .dots{display:flex;gap:4px;margin-left:auto}
+.phone .dots i{width:16px;height:5px;border-radius:3px;background:var(--ink-4)}
+.phone .dots i.on{background:var(--ember)}
+
+/* posts */
+.phone .sec{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:28px 20px 12px}
+.phone .sec h2{font:500 24px/1 var(--f-display)}
+.phone .post{padding:18px 18px 12px}
+.phone .who{display:flex;align-items:center;gap:12px}
+.phone .av{width:42px;height:42px;border-radius:50%;flex:none;background:var(--ink-3);object-fit:cover}
+.phone .who b{display:flex;align-items:center;gap:6px;color:var(--paper);font-weight:600;font-size:15px;line-height:1.2}
+.phone .badge{font:700 9.5px/1 var(--f-label);letter-spacing:.14em;text-transform:uppercase;color:var(--ember-text);background:var(--ink-3);padding:4px 6px;border-radius:var(--r-btn)}
+.phone .post .body{margin:12px 0 14px;color:var(--paper);font-size:16.5px;line-height:1.5}
+.phone .rally{margin:-2px 0 14px;padding:12px 14px;border-radius:12px;background:var(--ink-3);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.phone .rally b{font:500 20px/1.1 var(--f-display);color:var(--paper);margin-right:auto}
+.phone .reacts{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.phone .react{min-height:48px;padding:0 12px;border-radius:var(--r-btn);background:var(--ink-3);color:var(--paper);display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.phone .react .n{margin-left:auto;color:var(--sand);font-weight:500;font-variant-numeric:tabular-nums}
+.phone .react[aria-pressed="true"]{background:var(--ember);color:var(--on-ember)}
+.phone .react[aria-pressed="true"] .n{color:var(--on-ember)}
+.phone .stack{display:flex}
+.phone .stack img{width:20px;height:20px;border-radius:50%;margin-right:-6px;box-shadow:0 0 0 2px var(--ink-3)}
+.phone .report{min-height:48px;min-width:48px;padding:0 10px;border-radius:var(--r-btn);display:flex;align-items:center;justify-content:center;gap:6px;color:var(--sand);font-size:13px;font-weight:500}
+.phone .tray{display:flex;align-items:center;gap:2px;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.phone .tray .emo{display:flex;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+.phone .tray .emo::-webkit-scrollbar{display:none}
+.phone .tray .emo button{width:44px;height:44px;flex:none;display:grid;place-items:center;font-size:20px;border-radius:50%}
+.phone .tray .emo button:active{background:var(--ink-3)}
+.phone .tray .more{min-height:44px;padding:0 10px;color:var(--ember-text);font-weight:600;font-size:13.5px;display:flex;align-items:center}
+.phone .askrally{margin-top:2px;min-height:44px;display:flex;align-items:center;gap:8px;color:var(--sand);font-size:13.5px;font-weight:500}
+.phone .foot{padding:18px 24px 8px;text-align:center}
+
+/* rooms */
+.phone .search{display:flex;align-items:center;gap:10px;min-height:52px;margin:0 16px;padding:0 16px;border-radius:var(--r-btn);background:var(--ink-2);color:var(--muted);box-shadow:var(--lift);font-size:15px}
+.phone .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 16px 0}
+.phone .room{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;min-height:212px;padding:14px;border-radius:var(--r-card);background:var(--ink-2);box-shadow:var(--lift);color:var(--sand)}
+.phone .room.alt{background:var(--ink-3);box-shadow:none}
+.phone .room picture{position:absolute;inset:0;z-index:-2}
+.phone .room picture img{width:100%;height:100%;object-fit:cover}
+.phone .room.dark-zone::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0c080614 20%,#0c0806e0 78%)}
+.phone .room .faces{display:flex;margin-bottom:auto}
+.phone .room .faces img{width:28px;height:28px;border-radius:50%;margin-right:-8px;box-shadow:0 0 0 2px var(--ink-2)}
+.phone .room.dark-zone .faces img{box-shadow:0 0 0 2px #0c0806}
+.phone .room .rt{font:500 clamp(19px,7.2cqi,23px)/1.02 var(--f-display);margin:14px 0 5px;color:var(--paper);overflow-wrap:anywhere;hyphens:auto}
+.phone .room span{font-size:12.5px;line-height:1.38}
+.phone .room.wide{grid-column:1/-1;min-height:164px}
+.phone .start{display:flex;gap:14px;align-items:center}
+.phone .start .plus{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--ink-3);color:var(--paper);flex:none}
+
+/* rows */
+.phone .rows .row{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 18px;color:var(--paper)}
+.phone .rows .row+.row{border-top:1px solid var(--line)}
+.phone .rows .row .tx{min-width:0;flex:1}
+.phone .rows .row .tx b{display:block;font-weight:600;font-size:15.5px;line-height:1.3}
+.phone .rows .row .tx small{display:block;color:var(--muted);font-size:13px;line-height:1.35;margin-top:2px}
+.phone .rows .row .chev{color:var(--muted);width:18px;height:18px}
+.phone .rows .row .lead{color:var(--ember-text)}
+
+/* better man */
+.phone .scene{position:relative;isolation:isolate;padding:54px 20px 22px;background:var(--ink)}
+.phone .scene.photo{min-height:268px;display:flex;flex-direction:column;justify-content:flex-end;background:#0c0806}
+.phone .scene.photo picture{position:absolute;inset:0;z-index:-2}
+.phone .scene.photo img{width:100%;height:100%;object-fit:cover}
+.phone .scene.photo::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0c080600 0%,#0c08064d 45%,#0c0806f0 100%)}
+.phone .two{font:500 38px/.95 var(--f-display);letter-spacing:-.01em;color:var(--paper)}
+.phone .two em{display:block;font:400 29px/1.1 var(--f-hand);color:var(--glow);font-style:normal;margin-top:4px}
+.phone .scene p{margin-top:8px;max-width:30ch}
+.phone .track{padding:18px}
+.phone .track h3{font:500 24px/1.05 var(--f-display);margin-top:4px}
+.phone .track .by{margin-top:4px}
+.phone .track p.d{margin-top:10px;color:var(--sand)}
+.phone .prog{display:flex;align-items:center;gap:12px;margin-top:14px}
+.phone .bar4{flex:1;display:flex;gap:4px}
+.phone .bar4 i{flex:1;height:6px;border-radius:3px;background:var(--ink-4)}
+.phone .bar4 i.on{background:var(--ember)}
+.phone .tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px}
+.phone .tool{padding:16px;border-radius:var(--r-card);background:var(--ink-2);box-shadow:var(--lift);min-height:150px;display:flex;flex-direction:column}
+.phone .tool .ico{color:var(--ember-text);width:26px;height:26px}
+.phone .tool small{margin-top:auto;padding-top:12px}
+.phone .tool h3{font:500 21px/1.05 var(--f-display);margin-top:6px}
+.phone .tool .ev{font-size:12.5px;color:var(--muted);margin-top:4px}
+.phone .note{padding:14px 20px 0;font-size:13px;color:var(--muted)}
+
+/* profile */
+.phone .band{position:relative;isolation:isolate;height:150px;background:var(--ink-3);background-image:var(--glow-wash)}
+.phone .band.photo{height:190px;background:#0c0806}
+.phone .band picture{position:absolute;inset:0;z-index:-2}
+.phone .band picture img{width:100%;height:100%;object-fit:cover}
+.phone .band.photo::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0c080633,#0c080600 40%,#0c080680)}
+.phone .band .fire{position:absolute;left:16px;top:44px}
+.phone .tag{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;background:var(--ink-2);color:var(--ember-text);font:700 10px/1 var(--f-label);letter-spacing:.18em;text-transform:uppercase;box-shadow:var(--lift)}
+.phone .tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.phone .me{padding:0 20px;margin-top:-52px;position:relative}
+.phone .me .big{width:104px;height:104px;border-radius:50%;box-shadow:0 0 0 4px var(--ink),0 0 0 7px var(--mood-okay)}
+.phone .me h1{font:500 36px/1 var(--f-display);margin-top:14px}
+.phone .stats{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 16px 0;background:var(--ink-2);border-radius:var(--r-card);box-shadow:var(--lift)}
+.phone .stats div{padding:14px 6px;text-align:center}
+.phone .stats div+div{border-left:1px solid var(--line)}
+.phone .stats b{display:block;font:500 30px/1 var(--f-display);color:var(--paper);font-variant-numeric:lining-nums}
+.phone .stats span{font-size:12.5px;color:var(--muted)}
+.phone .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px}
+.phone .chip{min-height:48px;padding:0 12px 0 14px;display:inline-flex;align-items:center;gap:10px;border-radius:var(--r-btn);background:var(--ink-2);color:var(--paper);box-shadow:var(--lift);font-weight:600;font-size:14px}
+
+/* settings */
+.phone .modes{display:grid;gap:10px;margin:0 16px}
+.phone .mode{display:grid;grid-template-columns:auto 1fr auto;gap:2px 14px;align-items:start;padding:16px;border-radius:var(--r-card);background:var(--ink-2);box-shadow:var(--lift);color:var(--sand)}
+.phone .mode[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--ember),var(--lift)}
+.phone .mode b{color:var(--paper);font-weight:600;font-size:16px;display:block}
+.phone .mode .gets{font-size:13.5px;line-height:1.45;display:block;margin-top:2px}
+.phone .mode .trade{grid-column:2/4;font-size:13px;line-height:1.45;color:var(--muted);margin-top:8px}
+.phone .mode .trade strong{color:var(--paper);font-weight:600}
+.phone .mode .th{width:52px;height:52px;border-radius:12px;background:var(--ink-3);display:grid;place-items:center;color:var(--ember-text);overflow:hidden}
+.phone .mode .th img{width:100%;height:100%;object-fit:cover}
+.phone .radio{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--muted);display:grid;place-items:center;margin-top:2px}
+.phone .mode[aria-checked="true"] .radio{box-shadow:inset 0 0 0 2px var(--ember)}
+.phone .mode[aria-checked="true"] .radio::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--ember)}
+.phone .promise{display:flex;gap:12px;align-items:center;margin:12px 16px 0;padding:14px 16px;border-radius:12px;background:var(--paper);color:var(--ink);font:600 15px/1.35 system-ui,sans-serif}
+.phone .seg2{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}
+.phone .seg2 button{min-height:44px;min-width:48px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-btn);background:var(--ink-3);color:var(--sand);font:700 11.5px/1 var(--f-label);letter-spacing:.1em}
+.phone .seg2 button[aria-pressed="true"]{background:var(--paper);color:var(--ink)}
+.phone .seg2 button small{font:inherit;opacity:.75;margin-left:3px}
+.phone .logout{display:flex;justify-content:center;margin-top:18px}
+
+/* check-in sheet */
+.phone .veil{position:absolute;inset:0;z-index:7;background:#0c080673}
+.phone .sheet{position:absolute;left:0;right:0;bottom:0;z-index:8;padding:12px 20px 24px;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--ink-2);box-shadow:0 -20px 60px -20px #0c080666}
+.phone .sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line-strong);margin:0 auto 18px}
+.phone .sheet h2{font:500 30px/1 var(--f-display)}
+.phone .faces5{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:20px 0 14px}
+.phone .faces5 button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;min-height:88px;border-radius:14px;font:600 13px/1 var(--f-body);color:var(--paper)}
+.phone .faces5 button[aria-pressed="true"]{background:var(--ink-3);box-shadow:inset 0 0 0 2px var(--ember)}
+.phone .sheet .row2{display:flex;align-items:center;justify-content:space-between;gap:12px}
+
+/* status line + tab bar (existing nav: Majita · Rooms · Inbox · You · Help) */
+.phone .status{display:flex;align-items:center;gap:8px;padding:7px 20px;font-size:12px;color:var(--muted);background:var(--ink);border-top:1px solid var(--line)}
+.phone .status i{width:7px;height:7px;border-radius:50%;background:var(--mood-strong)}
+.phone .status i.saver{background:var(--muted)}
+.phone nav.tabs{display:grid;grid-template-columns:repeat(5,1fr);background:var(--ink-2);padding:4px 4px calc(8px + env(safe-area-inset-bottom))}
+.phone nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;color:var(--muted);font:600 11px/1 var(--f-body);position:relative}
+.phone nav.tabs a[aria-current="page"]{color:var(--paper)}
+.phone nav.tabs a[aria-current="page"] .ico{fill:currentColor;fill-opacity:.14}
+.phone nav.tabs a[aria-current="page"]::before{content:"";position:absolute;top:0;width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--ember)}
+.phone nav.tabs .tav{width:24px;height:24px;border-radius:50%;box-shadow:0 0 0 2px var(--line-strong)}
+.phone nav.tabs a[aria-current="page"] .tav{box-shadow:0 0 0 2px var(--ember)}
+.phone nav.tabs a.help{color:var(--paper);font-family:system-ui,sans-serif}
+.phone nav.tabs a.help .hb{border:1.75px solid currentColor;border-radius:var(--r-btn);padding:4px 7px;font:800 10.5px/1 system-ui,sans-serif;letter-spacing:.08em}
+
+.phone .hand{font:400 22px/1.1 var(--f-hand);color:var(--glow);margin-top:6px}
+/* film grain: Best experience only, a static 1 KB SVG, no animation, no GPU blur */
+.phone[data-mode="best"]::after{content:"";position:absolute;inset:0;z-index:20;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* toasts: what happened, in words + a mark + colour (never colour alone) */
+.toasts{display:grid;gap:12px;max-width:380px}
+.toast{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;background:var(--paper);color:var(--ink);box-shadow:var(--lift-hi);font:500 15px/1.45 var(--f-body)}
+.toast .mk{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--paper)}
+.toast .mk svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
+.toast.warn .mk{background:var(--ember);color:var(--on-ember)}
+.toast .act{all:unset;cursor:pointer;margin-left:auto;align-self:center;min-height:44px;padding:0 12px;display:inline-flex;align-items:center;border-radius:3px;background:var(--ink);color:var(--paper);font:700 11px/1 var(--f-label);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.toast small{display:block;font-size:13px;opacity:.78;margin-top:2px}
+@media (prefers-reduced-motion:no-preference){
+  .phone .faces5 button:active .face{transform:scale(.92)}
+  .phone .face{transition:transform .15s var(--ease)}
+  .phone .react,.phone .mode,.phone .faces5 button,.phone .cta,.phone .ibtn{transition:background-color .25s var(--ease),box-shadow .25s var(--ease),transform .15s var(--ease)}
+}
+@media (forced-colors:active){.phone .face{forced-color-adjust:none}}
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>The app, dressed like the website<em>light by default, dark ready.</em></h1>
+    <p class="lede">Five screens for your yes or changes. Each row shows the website's phone view (or your Manus screens), today's app, and the new design in <b>Best experience</b> (photographs) and the plain modes. Words, order and buttons are today's app, unchanged. Only the look is new. The phones scroll; switch the theme at the top.</p>
+  </header>
+
+  <div class="panel">
+    <h2>Read first: limits</h2>
+    <ul>
+      <li>A design proof in plain HTML, not the app. Buttons press visually but do nothing; nothing is wired to the backend.</li>
+      <li>Copy, order, counts and controls are copied from today's build (build/showcase, 11 Nov). Where that build differs from a decision on record, I have <b>not</b> changed it; it is listed at the end for you to decide.</li>
+      <li>Photographs are the website's own generated images, re-cropped per slot. They show no real person. Shown in Best experience only.</li>
+      <li>Fonts load from Google Fonts on this page only; the app will carry its own files, each licence read first (worklist #154).</li>
+      <li>Every text colour pair was computed for AA (4.5:1) in both themes. Not yet checked: a real phone, TalkBack, large system font.</li>
+    </ul>
+  </div>
+
+  <div class="controls" role="group" aria-label="View options">
+    <div class="ctl"><span id="th-l">Theme</span>
+      <div class="seg" role="group" aria-labelledby="th-l"><button type="button" data-theme-set="light" aria-pressed="true">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button></div></div>
+  </div>
+
+  <section class="screen" id="home" aria-labelledby="h-home">
+    <h2 id="h-home">Majita (home) and the check-in</h2>
+    <p>Same order as today: the check-in card, the Learn strip, then posts from his rooms, newest first, each with Respect, Solidarity, Report, the sticker tray and Ask for a rally. The seven loose controls under each post become two tidy rows. In Best experience the check-in card carries a dusk photograph.</p>
+    <div class="cols">
+      <figure><img class="shot" src="ref/manus-home.webp" alt="Your Manus screen: cream page, large serif 'Good to see you, bru.', a cognac Check in button and a square-cornered check-in card." width="360" height="778" loading="lazy"><figcaption><b>Your Manus screen (light)</b>Taken from it: the cream page, the big serif greeting, the cognac button, the quiet label above.</figcaption></figure>
+      <figure><img class="shot" src="ref/cur-home.webp" alt="Today's app home in dark brown: check-in row, Learn strip, a post with Respect 47 and Solidarity 12 and seven controls below." width="360" height="778" loading="lazy"><figcaption><b>Today's app</b>The words and order kept in the new design.</figcaption></figure>
+      <figure><div class="phone" data-screen="home" data-mode="best"></div><figcaption><b>New · Best experience</b>Photo 8.7 KB (AVIF, 720 × 420) + avatars 2.7 KB each.</figcaption></figure>
+      <figure><div class="phone" data-screen="home" data-mode="offline"></div><figcaption><b>New · Offline-ready</b>No photographs. Same layout and controls.</figcaption></figure>
+      <figure><div class="phone" data-screen="checkin" data-mode="saver"></div><figcaption><b>New · Check-in sheet (Battery saver)</b>Five faces, each a different shape with its word. Heavy goes straight to help, as built.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="screen" id="rooms" aria-labelledby="h-rooms">
+    <h2 id="h-rooms">Rooms</h2>
+    <p>Today's seven rooms with their own lines, faces instead of counts, and Start a room. In Best experience each room is a photo card like the website's "A real conversation" card; in the plain modes they are warm tiles.</p>
+    <div class="cols">
+      <figure><img class="shot" src="ref/web-card.webp" alt="The website's photo card: candlelit table above the heading 'A real conversation.'" width="360" height="778" loading="lazy"><figcaption><b>Website, phone view</b>Photo-led card, rounded corners, scrim into the type.</figcaption></figure>
+      <figure><img class="shot" src="ref/cur-rooms.webp" alt="Today's app room list: two columns of plain dark tiles with avatar stacks." width="360" height="780" loading="lazy"><figcaption><b>Today's app</b></figcaption></figure>
+      <figure><div class="phone" data-screen="rooms" data-mode="best"></div><figcaption><b>New · Best experience</b>Photos 6 × ~8 KB + 6 KB, lazy: only those on screen load.</figcaption></figure>
+      <figure><div class="phone" data-screen="rooms" data-mode="saver"></div><figcaption><b>New · Battery saver</b>0 KB of photographs.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="screen" id="betterman" aria-labelledby="h-bm">
+    <h2 id="h-bm">Better Man</h2>
+    <p>Today's app has no Better Man screen. This one uses only what is built: the Learn tracks (words exactly as in Learn) and the two calm tools from /tools. Plans, the journal and Pros are decided but not built, so they are not drawn.</p>
+    <div class="cols">
+      <figure><img class="shot" src="ref/web-belief.webp" alt="The website's 'No man was built to carry it alone.' section with handwritten second line." width="360" height="778" loading="lazy"><figcaption><b>Website, phone view</b>Statement headline with the handwritten second line.</figcaption></figure>
+      <figure><div class="missing" role="img" aria-label="Today's app has no Better Man screen."><div><b>Not in today's app</b>Its pieces live in Learn and /tools.</div></div><figcaption><b>Today's app</b></figcaption></figure>
+      <figure><div class="phone" data-screen="betterman" data-mode="best"></div><figcaption><b>New · Best experience</b>Header photo 12.2 KB.</figcaption></figure>
+      <figure><div class="phone" data-screen="betterman" data-mode="offline"></div><figcaption><b>New · Offline-ready</b>Tracks and tools saved for no signal.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="screen" id="profile" aria-labelledby="h-pf">
+    <h2 id="h-pf">You (profile)</h2>
+    <p>Same content and order as today: On the fire tag, avatar, handle line, the no-streaks line, the three numbers, My rooms, then the list from My grootman to Settings.</p>
+    <div class="cols">
+      <figure><img class="shot" src="ref/manus-majita.webp" alt="Your Manus Majita screen: cream page, big serif headline 'Back-up that feels like back-up.'" width="360" height="778" loading="lazy"><figcaption><b>Your Manus screen (light)</b>The editorial headline scale and calm cream surfaces.</figcaption></figure>
+      <figure><img class="shot" src="ref/cur-profile.webp" alt="Today's app profile: purple avatar, handle, counts, room chips and a grootman row." width="360" height="780" loading="lazy"><figcaption><b>Today's app</b></figcaption></figure>
+      <figure><div class="phone" data-screen="profile" data-mode="best"></div><figcaption><b>New · Best experience</b>Band photo 13.4 KB.</figcaption></figure>
+      <figure><div class="phone" data-screen="profile" data-mode="saver"></div><figcaption><b>New · Battery saver</b>A warm tone in place of the photograph.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="screen" id="settings" aria-labelledby="h-st">
+    <h2 id="h-st">Settings, with the phone-mode switch</h2>
+    <p>Today's Settings list, in its order, plus the one thing it lacks: the three phone modes (decided 19 Oct), each with its trade-off written out and never cut off, and "Help always works, in every mode." under them. Appearance now offers Light and Dark.</p>
+    <div class="cols">
+      <figure><img class="shot" src="ref/web-hero.webp" alt="The website's header with its light and dark switch." width="360" height="780" loading="lazy"><figcaption><b>Website, phone view</b>Tracked capital labels, the theme switch.</figcaption></figure>
+      <figure><img class="shot" src="ref/cur-settings.webp" alt="Today's app settings list. No phone mode." width="360" height="780" loading="lazy"><figcaption><b>Today's app</b>No phone-mode switch.</figcaption></figure>
+      <figure><div class="phone" data-screen="settings" data-mode="best"></div><figcaption><b>New · Best experience chosen</b>One 4.4 KB thumbnail.</figcaption></figure>
+      <figure><div class="phone" data-screen="settings" data-mode="saver"></div><figcaption><b>New · Battery saver chosen</b>No photographs anywhere.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="screen" id="states" aria-labelledby="h-states">
+    <h2 id="h-states">How the app tells him what happened</h2>
+    <p>The words are the app's own, unchanged. What is new is visual-first: each message leads with a mark he can read at a glance (one tick for sent, a clock for saved on this phone, an exclamation for not sent), in high contrast on both themes, and the not-sent message carries its one next step as a button. Messages that say something failed stay until he acts; they never vanish on a timer.</p>
+    <div class="toasts" role="list">
+      <div class="toast" role="listitem"><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span>Sent to the Fireside.</span></div>
+      <div class="toast" role="listitem"><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span>Saved on this phone, not sent yet — no connection.<small>It goes through next time you open the app with signal.</small></span></div>
+      <div class="toast warn" role="listitem"><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5"/><path d="M12 16h.01"/></svg></span><span>Not sent. Your words are still in the box.</span><button type="button" class="act">Try again</button></div>
+      <div class="toast" role="listitem"><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/></svg></span><span>Light. Saved on this phone.</span></div>
+    </div>
+    <p class="lede" style="margin-top:16px;font-size:14px">"Try again" is the one word added here (the 7 Nov rule: every error gives one next step). The help path never shows these: it renders from the saved help card.</p>
+  </section>
+
+  <div class="panel" id="decide">
+    <h2>What I need from you</h2>
+    <ol>
+      <li><b>Yes, or changes,</b> on these five screens. Nothing rolls out until you say.</li>
+      <li><b>Tailwind:</b> still open. I built this with plain CSS through the tokens module (no new dependency; same look). Say if you want Tailwind added anyway.</li>
+      <li><b>A fourth typeface:</b> the website's handwritten line is Caveat Brush (OFL). Use it in the app? Never on help or crisis screens.</li>
+      <li><b>Today's build differs from decisions on record.</b> I kept the build, as you asked. Change any of these?
+        <ul>
+          <li>Tab bar: built Majita · Rooms · Inbox · You · Help; decided 19 Oct: Majita · Better Man · Help · Settings · Profile.</li>
+          <li>Rooms are called Firesides (19 Oct); the build still says rooms.</li>
+          <li>Reaction counts and profile numbers show; decided 25 Oct: hidden by default, no ranking of men.</li>
+          <li>The app opens on Majita with a Today card (25 Oct); the build's card is the check-in row.</li>
+        </ul></li>
+    </ol>
+  </div>
+</main>
+
+<script>
+(() => {
+  const I = {
+    search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
+    house:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    msg:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+    flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+    chev:'<path d="m9 18 6-6-6-6"/>', back:'<path d="m15 18-6-6 6-6"/>',
+    book:'<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+    wind:'<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>',
+    sq:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16"/><path d="M12 4v16"/>',
+    map:'<path d="M14.1 5.1a2 2 0 0 0 1.8 0l3.7-1.9A1 1 0 0 1 21 4.1v12.8a1 1 0 0 1-.6.9l-4.5 2.3a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.7 1.9A1 1 0 0 1 3 19V6.1a1 1 0 0 1 .6-.9l4.5-2.3a2 2 0 0 1 1.8 0z"/><path d="M15 5.8v15"/><path d="M9 3.2v15"/>',
+    badge:'<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',
+    bookmark:'<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+    shield:'<path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.7 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.5 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/>',
+    cog:'<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
+    user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    buoy:'<circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/><circle cx="12" cy="12" r="4"/>',
+    access:'<circle cx="16" cy="4" r="1"/><path d="m18 19 1-7-6 1"/><path d="m5 8 3-3 5.5 3-2.4 3.5"/><path d="M4.2 14.5a5 5 0 0 0 6.9 5"/><path d="M13.8 17.5a5 5 0 0 0-6.9-5"/>',
+    globe:'<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    spark:'<path d="M9.9 15.5a2 2 0 0 0-1.4-1.4l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z"/>',
+    cloud:'<path d="M12 13v8l-4-4"/><path d="m12 21 4-4"/><path d="M4.4 15.3A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.4 8.3"/>',
+    batt:'<rect width="16" height="10" x="2" y="7" rx="2"/><path d="M22 11v2"/><path d="M6 11v2"/>'
+  };
+  const ic = (n, c='') => `<svg class="ico ${c}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${I[n]}</svg>`;
+  const pic = (name, w, h, alt='') => `<picture><source srcset="img/${name}.avif?v=2" type="image/avif"><img src="img/${name}.webp?v=2" alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async"></picture>`;
+  const av = (n, cls='av', s=42) => `<img class="${cls}" src="img/${n}.webp" alt="" width="${s}" height="${s}" loading="lazy" decoding="async">`;
+  const STATUS = {best:'Best experience · up to date', offline:'Offline-ready · saved for no signal', saver:'Battery saver · updates when you open the app'};
+  const chrome = (mode, cur, name) => `
+    <div class="status" role="status"><i class="${mode==='saver'?'saver':''}" aria-hidden="true"></i>${STATUS[mode]}</div>
+    <nav class="tabs" aria-label="Main menu, ${name} ${mode}">
+      <a href="#" ${cur==='home'?'aria-current="page"':''}>${ic('house')}Majita</a>
+      <a href="#" ${cur==='rooms'?'aria-current="page"':''}>${ic('users')}Rooms</a>
+      <a href="#" ${cur==='dms'?'aria-current="page"':''}>${ic('msg')}Inbox</a>
+      <a href="#" ${cur==='profile'?'aria-current="page"':''}>${av('a2','tav',24)}You</a>
+      <a href="#" class="help"><span class="hb">HELP</span>Help</a>
+    </nav>`;
+  const top = `<a class="help-first" href="#">I need help now</a><span class="demo">Demo data</span>`;
+  const EMO = ['✊','🙏','❤️','🔥','👊','😂','💪','🤝'];
+  const post = (o) => `
+    <article class="card post">
+      <div class="who">${av(o.av)}<div><b>${o.name}${o.verified?' <span class="badge">Verified</span>':''}</b><span class="meta">${o.room} · ${o.t}</span></div></div>
+      <p class="body">${o.text}</p>
+      ${o.rally?`<div class="rally"><b>${o.rally}</b><a class="link" href="#">Words open here ${ic('chev')}</a></div>`:''}
+      <div class="reacts">
+        <button type="button" class="react" aria-pressed="false">Respect<span class="stack">${o.ra.map(a=>av(a,'',20)).join('')}</span><span class="n">${o.r}</span></button>
+        <button type="button" class="react" aria-pressed="${o.solMine?'true':'false'}">Solidarity<span class="n">${o.s}</span></button>
+        <button type="button" class="report" aria-label="Report this post">${ic('flag')}</button>
+      </div>
+      <div class="tray"><div class="emo" role="group" aria-label="Quick stickers">${EMO.map(e=>`<button type="button" aria-label="Send ${e} sticker">${e}</button>`).join('')}</div><button type="button" class="more">Sticker</button></div>
+      ${o.askRally!==false?`<button type="button" class="askrally">${ic('users')}Ask for a rally</button>`:''}
+      ${o.pending?`<p class="meta" style="padding:4px 0 6px">${o.pending}</p>`:''}
+    </article>`;
+  const faces = (cls='') => ['heavy','low','okay','good','strong'];
+  const WORD = {heavy:'Heavy',low:'Low',okay:'Okay',good:'Sharp',strong:'Strong'};
+
+  const S = {
+    home(mode){ const best = mode==='best'; return `${top}
+      <div class="scroll">
+        <div class="bar" style="padding-bottom:0;align-items:center"><div class="titles"><h1>Majita</h1></div>
+          <button type="button" class="ibtn" aria-label="Search">${ic('search')}</button>
+          <button type="button" class="ibtn" aria-label="Notifications">${ic('bell')}</button>
+          <button type="button" class="ibtn fill" aria-label="New post">${ic('plus')}</button></div>
+        <p class="hand" style="padding:2px 20px 16px">Check in first, then the rooms</p>
+        <button type="button" class="card today ${best?'photo dark-zone':''}" style="display:flex;width:calc(100% - 32px)" aria-label="Check in. Howzit today, mfethu? Today: Okay">
+          ${best?pic('today',720,420):''}
+          ${av('a2','who-av',52)}
+          <span class="grow"><h2>Howzit today, mfethu?</h2><span class="meta" style="display:block;margin-top:4px">No streaks here.</span></span>
+          <span class="moodtag"><span class="face f-okay" style="background:var(--mood-okay)"><i></i></span>Okay</span>
+        </button>
+        <a class="card learn" href="#" style="margin-top:12px"><span class="bk">${ic('book')}</span><span style="min-width:0;flex:1"><span class="meta">Learn · 3 minutes</span><b>Sleep first</b></span><span class="dots" role="img" aria-label="2 of 4 steps done"><i class="on"></i><i class="on"></i><i></i><i></i></span></a>
+        <div class="sec"><h2>From your rooms</h2></div>
+        ${post({av:'a1',name:'Thabo_Rise',room:'Fatherhood',t:'2h',text:'Three weeks sober today. My daughter noticed before I said anything.',r:47,s:12,ra:['a3','a7','a5']})}
+        <div style="height:12px"></div>
+        ${post({av:'a5',name:'Zakes',room:'Mental Health',t:'4h',text:'My son asked me why I never smile. Didn’t have an answer for him.',r:3,s:42,ra:['a7'],rally:'42 majita have his back',solMine:true,askRally:false})}
+        <div style="height:12px"></div>
+        ${post({av:'a7',name:'Dr Mokoena',verified:true,room:'Mental Health',t:'6h',text:'Sleep is the first thing to go and the first thing to fix. If you’re reading this at 2am, that isn’t a character flaw. It’s a signal.',r:88,s:5,ra:['a1','a5','a2'],pending:'2 majita asked for a rally for him · moderator reviewing'})}
+        <p class="foot meta">Your rooms first, newest first. Nothing here is ranked.</p>
+      </div>${chrome(mode,'home','home')}`; },
+
+    checkin(mode){ return S.home(mode) + `<div class="veil" aria-hidden="true"></div>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ci-${mode}">
+        <div class="grab" aria-hidden="true"></div>
+        <h2 id="ci-${mode}">Howzit today, mfethu?</h2>
+        <div class="faces5" role="group" aria-label="How you are today">${faces().map(f=>`<button type="button" aria-pressed="${f==='okay'}"><span class="face big f-${f}" style="background:var(--mood-${f})"><i></i></span>${WORD[f]}</button>`).join('')}</div>
+        <div class="row2"><span class="meta">Miss one, nothing breaks.</span><button type="button" class="cta ghost sm">Not today</button></div>
+      </div>`; },
+
+    rooms(mode){ const best = mode==='best';
+      const R = [['fs-father','Fatherhood','Where fathers talk about being fathers.',['a1','a3','a7','a5']],['fs-mind','Mental Health','The stuff we carry and don’t say.',['a5','a2','a7']],['fs-rel','Relationships','Partners, exes, the ones who left.',['a7','a1']],['fs-growth','Purpose &amp; Growth','Work, study, the next step.',['a3','a5']],['fs-money','Money &amp; Work','Rent, debt, the job hunt.',['a2','a7','a1']],['fs-faith','Faith','For men who pray. Offered, never pushed.',['a5','a3']]];
+      return `${top}<div class="scroll">
+        <div class="bar"><div class="titles"><h1>Find your room</h1><p class="meta">Busier rooms carry more faces. No counts.</p></div></div>
+        <div class="search">${ic('search')}Search rooms, topics, tags</div>
+        <div class="grid">
+          ${R.map(([img,n,d,f],k)=>`<a href="#" class="room ${best?'dark-zone':(k%3===1?'alt':'')}">${best?pic(img,340,420):''}<span class="faces">${f.map(x=>av(x,'',28)).join('')}</span><h2 class="rt">${n}</h2><span>${d}</span></a>`).join('')}
+          <a href="#" class="room wide ${best?'dark-zone':''}">${best?pic('fs-bmj',720,360):''}<span class="faces">${['a1','a3','a7'].map(x=>av(x,'',28)).join('')}</span><h2 class="rt">Better Man Journey</h2><span>For what happens at home — seeing it, or scared of your own anger. Believed first.</span></a>
+        </div>
+        <a href="#" class="card pad start" style="margin-top:12px"><span class="plus">${ic('plus')}</span><span><b style="color:var(--paper);font:500 22px/1.1 var(--f-display)">Start a room</b><span class="meta" style="display:block;margin-top:2px">New rooms open once a moderator has agreed to hold them.</span></span></a>
+      </div>${chrome(mode,'rooms','rooms')}`; },
+
+    betterman(mode){ const best = mode==='best';
+      const T = [['Sleep first','Dr Mokoena · clinical psychologist','Sleep is the first thing to go and the first thing to fix. Four short steps, no supplements, no apps.',2,'2 of 4','Continue'],['Talking to your kids about money','Nomsa Dlamini · social worker','What to say when a child asks why you don’t have a car. The truth, gently, at their size.',0,'Not started','Start'],['Anger, before it’s loud','Dr Mokoena · clinical psychologist','Anger has a warm-up. Learn yours and you get thirty seconds you didn’t have before.',4,'Done','Read again']];
+      return `${top}<div class="scroll">
+        <header class="scene ${best?'photo dark-zone':''}">${best?pic('bm-head',720,520):''}
+          <h1 class="two">Better Man</h1>
+          <p class="meta" style="color:var(--sand)">Written by verified experts. Three minutes. No tests, no scores.</p></header>
+        <div class="sec" style="padding-top:20px"><h2>Learn</h2></div>
+        ${T.map(([t,by,d,n,st,go])=>`<article class="card track"><h3>${t}</h3><p class="meta by">${by}</p><p class="d">${d}</p>
+          <div class="prog"><span class="bar4" role="img" aria-label="${st}">${[0,1,2,3].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</span><span class="meta">${st}</span></div>
+          <div style="margin-top:12px"><button type="button" class="cta sm ${n===4?'ghost':''}">${go}</button></div></article>`).join('')}
+        <div class="sec"><h2>Tools</h2></div>
+        <div class="tools">
+          <a href="#" class="tool">${ic('sq')}<h3>Box breathing</h3><span class="meta">A stressful moment</span><span class="ev">Evidence: moderate</span></a>
+          <a href="#" class="tool">${ic('wind')}<h3>Cyclic sighing</h3><span class="meta">Lift my mood, settle quickly</span><span class="ev">Evidence: early</span></a>
+        </div>
+        <p class="note">Short skills to steady yourself, 1 to 5 minutes. It is not a replacement for help.</p>
+      </div>${chrome(mode,'','betterman')}`; },
+
+    profile(mode){ const best = mode==='best';
+      const rows = [['bookmark','My grootman','James · next call Thursday',true],['map','Majita across SA',''],['badge','Find an expert','Verified, free, funded by MCSA'],['bookmark','Saved','Only you can see this'],['book','Learn','1 of 4 tracks done'],['shield','Your data. Your call.',''],['cog','Settings','']];
+      return `${top}<div class="scroll" style="padding-top:0">
+        <div class="band ${best?'photo dark-zone':''}">${best?pic('pf-band',720,400):''}<span class="fire"><span class="tag" title="Still cooking. Not live yet.">On the fire</span></span></div>
+        <div class="me">${av('a2','big',104)}<h1>RiseTogether</h1><p class="meta" style="margin-top:6px">@rise_bro · here since May 2026 · Gauteng</p><p class="meta" style="margin-top:2px">No streaks here. · Miss one, nothing breaks.</p></div>
+        <div class="stats"><div><b>24</b><span>Posts</span></div><div><b>128</b><span>Respect given</span></div><div><b>3</b><span>Rooms</span></div></div>
+        <div class="sec"><h2>My rooms</h2></div>
+        <div class="chips">${[['Fatherhood',['a1','a3','a7']],['Mental Health',['a5','a2']],['Relationships',['a7','a1']]].map(([n,f])=>`<a href="#" class="chip">${n}<span class="stack">${f.map(x=>av(x,'',20)).join('')}</span></a>`).join('')}</div>
+        <div class="card rows" style="margin-top:18px">${rows.map(([i,b,s,g])=>`<a href="#" class="row">${g?(best?`<picture><source srcset="img/pf-groot.avif" type="image/avif"><img class="av" src="img/pf-groot.webp" alt="" width="42" height="42" loading="lazy"></picture>`:`<span class="av" style="display:grid;place-items:center;color:var(--paper);font:500 20px/1 var(--f-display)" aria-hidden="true">J</span>`):`<span class="lead">${ic(i)}</span>`}<span class="tx"><b>${b}</b>${s?`<small>${s}</small>`:''}</span>${ic('chev','chev')}</a>`).join('')}</div>
+      </div>${chrome(mode,'profile','profile')}`; },
+
+    settings(mode){ const best = mode==='best';
+      const M = [['best','spark','Best experience','Photos, animations, sound and the freshest updates.','Uses more battery and data.'],['offline','cloud','Offline-ready','Saves more to the phone before signal drops; syncs the moment it returns.','Uses more storage, and more data and battery while you have signal, so you’re covered when you don’t.'],['saver','batt','Battery saver','No animations or sound; still images; syncs when you open the app.','Things may be a little out of date until you open the app. Celebrations are quiet.']];
+      const L = [['EN','',true],['ZU','',false],['XH','',false],['TN','· EN',false],['AF','· EN',false]];
+      const rows = [['user','Account','Handle, avatar, grootman'],['shield','Privacy &amp; data','Your data. Your call.'],['bell','Notifications','Once a day, batched'],['buoy','Help &amp; safety','Crisis numbers, guidelines'],['access','Accessibility and read-aloud','Text size, contrast, calm screen, read aloud']];
+      return `${top}<div class="scroll">
+        <div class="bar" style="align-items:center;padding-top:48px"><button type="button" class="ibtn" aria-label="Back">${ic('back')}</button><div class="titles"><h1>Settings</h1></div></div>
+        <div class="sec" style="padding-top:8px"><h2 id="pm-${mode}">Phone mode</h2></div>
+        <div class="modes" role="radiogroup" aria-labelledby="pm-${mode}">${M.map(([k,i,n,g,t])=>`<button type="button" class="mode" role="radio" aria-checked="${k===mode}"><span class="th">${k==='best'&&best?`<picture><source srcset="img/st-best.avif" type="image/avif"><img src="img/st-best.webp" alt="" width="52" height="52" loading="lazy"></picture>`:ic(i)}</span><span><b>${n}</b><span class="gets">${g}</span></span><span class="radio" aria-hidden="true"></span><span class="trade"><strong>Trade-off:</strong> ${t}</span></button>`).join('')}</div>
+        <div class="promise">${ic('buoy')}Help always works, in every mode.</div>
+        <div class="card rows" style="margin-top:20px">${rows.map(([i,b,s])=>`<a href="#" class="row"><span class="lead">${ic(i)}</span><span class="tx"><b>${b}</b><small>${s}</small></span>${ic('chev','chev')}</a>`).join('')}</div>
+        <div class="card rows" style="margin-top:12px">
+          <div class="row" style="flex-wrap:wrap"><span class="lead">${ic('globe')}</span><span class="tx"><b>Language</b><small>Help page always shows all three</small></span>
+            <div class="seg2" role="group" aria-label="Language" style="flex-basis:100%">${L.map(([c,s,on])=>`<button type="button" aria-pressed="${on}">${c}${s?`<small>${s}</small>`:''}</button>`).join('')}</div></div>
+          <div class="row" style="flex-wrap:wrap"><span class="lead">${ic('sun')}</span><span class="tx"><b>Appearance</b><small>Light or dark: your choice</small></span>
+            <div class="seg2 theme-mirror" role="group" aria-label="Appearance" style="flex-basis:100%"><button type="button" data-theme-set="light">Light</button><button type="button" data-theme-set="dark">Dark</button></div></div>
+        </div>
+        <div class="card rows" style="margin-top:12px"><a href="#" class="row"><span class="lead">${ic('info')}</span><span class="tx"><b>About</b><small>Version 1.0.0 · Men's Conference SA</small></span>${ic('chev','chev')}</a></div>
+        <div class="logout"><button type="button" class="cta ghost">Log out</button></div>
+      </div>${chrome(mode,'','settings')}`; }
+  };
+
+  document.querySelectorAll('.phone').forEach((el, k) => {
+    const mode = el.dataset.mode, name = el.dataset.screen;
+    el.setAttribute('role','region');
+    el.setAttribute('aria-label', `${name} screen, ${mode==='best'?'Best experience':mode==='offline'?'Offline-ready':'Battery saver'} (design proof)`);
+    el.innerHTML = S[name](mode);
+  });
+  /* pressed states: show the honest visual response, nothing more */
+  document.addEventListener('click', e => {
+    const t = e.target.closest('.phone a, .phone button'); if (!t) return;
+    e.preventDefault();
+    if (t.classList.contains('react')) { const on = t.getAttribute('aria-pressed')==='true'; t.setAttribute('aria-pressed', String(!on)); const n=t.querySelector('.n'); if(n) n.textContent = +n.textContent + (on?-1:1); }
+    if (t.closest('.faces5')) t.closest('.faces5').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b===t)));
+    if (t.classList.contains('mode')) t.parentElement.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-checked', String(b===t)));
+    if (t.closest('.seg2') && !t.dataset.themeSet) t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b===t)));
+  });
+  const setTheme = th => {
+    document.documentElement.dataset.theme = th;
+    document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === th)));
+    try { localStorage.setItem('mcsa-design-theme', th); } catch {}
+  };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-theme-set]'); if (b) setTheme(b.dataset.themeSet); });
+  let saved = null; try { saved = localStorage.getItem('mcsa-design-theme'); } catch {}
+  setTheme(saved === 'dark' ? 'dark' : 'light');
+})();
+</script>
+</body>
+</html>

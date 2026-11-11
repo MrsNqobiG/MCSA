@@ -4620,3 +4620,13 @@ SESSION: 2026-11-11 session C
 **FIXED:** the seed gives each demo expert a synthetic profile (a profession from the design's own list, a years band, languages; never a registration); A18 for a room whose details the server withholds shows no holder name or picture and "Who holds this room is shown to its members."
 **CHECKS RUN:** RED (Tier-1 `demo-experts` and one unit test failing), then green: Tier-1 demo-experts, experts, booking-availability 9/9; unit 588/588; type-ratchet PASS. Full regression sc5 follows.
 GUARD: `tests/tier1/demo-experts.test.ts`, `tests/unit/wire-screens.test.ts` ("L626")
+
+## L627 · A demo seed for session C's features — 11 Nov 2026 (session C)
+
+MODE: B (`tools/seed-screens-demo.mjs`, one line in `tools/demo-db.mjs`; demo databases only)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**WHY:** the operator, 11 Nov (relayed by session B): "I wanna demo everything". Agreed with session B: session C owns `tools/seed-demo.mjs` and its own demo seed; `tools/seed-showcase.mjs` stays session B's.
+**BUILT:** `tools/seed-screens-demo.mjs`, run by `tools/demo-db.mjs` after the other seeds (never by the test reset): the community Fireside "Night Shift" (`c-5eed0d3e00`, open, held by Mod_demo) with three rules, two pins (Thabo_demo's post and a titled resource), a weekly Fireside (Sunday 19:00, three questions); Thabo_demo's approved request for it and a waiting one ("New Dads"); his post there with Mod_demo's sticker; his room settings (shown on his profile). Synthetic words, each marked "(demo)". Idempotent.
+**CHECKS RUN:** RED (script missing), then Tier-1 `seed-screens-demo` 3/3 (two runs, counts unchanged) with the demo-db and demo-preflight unit tests: 28/28.
+GUARD: `tests/tier1/seed-screens-demo.test.ts`

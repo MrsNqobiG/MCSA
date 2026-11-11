@@ -631,7 +631,10 @@ export function wire(logic, host) {
         const rk = s.roomId ?? ROOMS[0].id;
         askOnce('about:' + rk, () => host.loadRoomAbout(rk));
         const ab = own(s.x_roomAbout, rk);
-        if (ab) {
+        if (ab?.denied) {
+          // L626: a sensitive room he is not in: the server does not say who holds it, so neither does the screen (never the design's James)
+          v.roomHolderName = ''; v.roomHolderAvatar = ''; v.moderatorTag = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions).roomHolderMembersOnly.value;
+        } else if (ab) {
           const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
           v.roomHolderName = ab.heldBy || add.roomNoHolder.value;
           // L428 seam contract (session B): '' drops the picture; never null (null shows the design's James)

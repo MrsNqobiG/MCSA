@@ -233,7 +233,7 @@
     },
     info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },
     // L613 (MJ-04, N11): a room's rules, pins and this week's Fireside
-    loadRoomAbout: (/** @type {string} */ roomId) => { api('/api/rooms/' + encodeURIComponent(roomId) + '/about').then((r) => { if (r?.ok) logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { heldBy: r.heldBy, rules: r.rules, pins: r.pins, weekly: r.weekly } } }); }).catch(() => {}); },
+    loadRoomAbout: (/** @type {string} */ roomId) => { api('/api/rooms/' + encodeURIComponent(roomId) + '/about').then((r) => { if (r?.ok) logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { heldBy: r.heldBy, rules: r.rules, pins: r.pins, weekly: r.weekly } } }); else if (r?.reason === 'bad_room') logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { denied: true } } }); }).catch(() => {}); }, // L626: members-only room
     // L612: the real staff pages (the server checks the role there), and an expert's next real session thread
     openStaffPage: (/** @type {string} */ path) => { if (['/expert', '/moderate', '/review'].includes(path)) window.location.href = path; },
     openSession: async () => {

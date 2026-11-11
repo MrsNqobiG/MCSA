@@ -439,3 +439,13 @@ describe('L625: sticker counts ride on each real feed post (p.stickers, for the 
     } finally { delete (globalThis as { window?: unknown }).window; }
   });
 });
+
+describe('L626: A18 for a sensitive room he is not in never shows the design\'s holder', () => {
+  it('the server would not say who holds it: no name, no picture, a plain line', () => {
+    const { logic, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'bmj', x_roomAbout: { bmj: { denied: true } } });
+    expect(v().roomHolderName).toBe('');
+    expect(v().roomHolderAvatar).toBe('');
+    expect(v().moderatorTag).toMatch(/members/i);
+  });
+});

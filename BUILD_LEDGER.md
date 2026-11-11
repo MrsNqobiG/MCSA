@@ -4610,3 +4610,13 @@ SESSION: 2026-11-11 session C
 **BUILT:** `/api/feed` adds `stickers: { label, n }[]` to each post (counts per category from `stickersOn()`, never who sent them; a failure gives none, never a broken feed); `applyFeed` carries it as `p.stickers` on real posts (empty when none); demo posts never have it.
 **CHECKS RUN:** RED (unit failing), then `wire-screens` 54/54; type-ratchet PASS; `screens-stickers.spec.ts` asserts the feed's count; runs in sc4.
 GUARD: `tests/unit/wire-screens.test.ts` ("L625"), `tests/e2e/screens-stickers.spec.ts`
+
+## L626 · Two gaps from the operator's screenshots: demo experts listed on A22; A18 in a sensitive room he is not in — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`, `tools/seed-demo.mjs`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**FOUND BY:** the screenshots for the operator (11 Nov, preview on `feec711`): (1) A22 showed the design's sample experts: the demo seed made Dr_Mokoena_demo and Dr_Ndlovu_demo verified but gave them no `expert_profiles` row, and `/api/experts` lists only experts with one; (2) A18 in Better Man Journey, for a man not in it, still showed the design's "Held by James" (`/about` is members-only, so the screen fell back to the design).
+**FIXED:** the seed gives each demo expert a synthetic profile (a profession from the design's own list, a years band, languages; never a registration); A18 for a room whose details the server withholds shows no holder name or picture and "Who holds this room is shown to its members."
+**CHECKS RUN:** RED (Tier-1 `demo-experts` and one unit test failing), then green: Tier-1 demo-experts, experts, booking-availability 9/9; unit 588/588; type-ratchet PASS. Full regression sc5 follows.
+GUARD: `tests/tier1/demo-experts.test.ts`, `tests/unit/wire-screens.test.ts` ("L626")

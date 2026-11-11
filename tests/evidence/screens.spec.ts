@@ -1,9 +1,12 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import index from '../../docs/extracted/screen-index.json';
 import { OUT, ORIGIN, caption, creds, keep, recorder, startServer, stopServer, tour } from './rec';
 import { MEN } from '../../tools/demo-start.mjs';
+
+const index = JSON.parse(fs.readFileSync(new URL('../../docs/extracted/screen-index.json', import.meta.url), 'utf8')) as {
+  panelIndex: [string, string, string][];
+};
 
 /**
  * L430 (b) — every one of the 40 screens in docs/plan/screen-inventory-2026-11-09.md, one video each, phone-sized, opened

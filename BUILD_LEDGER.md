@@ -3698,3 +3698,26 @@ SESSION: session A (second, continuing workstream 1)
 **After the fix:** a fresh build, then all audits: **23 of 23 PASS** (`scripts/dev/a8b-audits.log`); `offline-session-hint.spec.ts` 9/9 on that build (`a8b-hint-e2e.log`). The e2e and unit counts above stand: the fix adds two type annotations and changes nothing that runs.
 **On latency:** "I'm not safe" passed inside this run, as it did at r8; L308's A/B showed it is over budget at the median on this machine on every build. One pass is not a fix: L308's open item stands.
 GUARD: `scripts/audit/type-ratchet.mjs` (caught both)
+
+## L311 · Why "I'm not safe" was over its 200 ms budget, and the fix: HELP's text is laid out once while the phone is idle — 11 Nov 2026
+
+MODE: A (crisis path: `src/lib/MockupApp.svelte`; the latency spec)
+AGENTS: 2 (the operator's class A rule: crisis safety with ponytail-review, differential-review and sharp-edges, 124,601 tokens; tests, 116,236 tokens). The builder checked each finding against the code.
+SESSION: session A (second, continuing workstream 1)
+**FOUND (L308's open item):** a profile of the tap at 4× CPU, signed out, on an unminified build (`scripts/dev/a311-profile.log`, `a311-trace.log`):
+- Event Timing split: input delay 7–31 ms, the tap's own code **3–7 ms**, then 140–419 ms until the next paint.
+- A Chrome trace of that wait: layout, and inside it `ShapeTextIncludingFirstLine` (text shaping) 107–246 ms. No font loads, no image decodes, no unusual characters: HELP simply has more text than A7 (824 characters against 144) at sizes and weights the page has not used yet, so nothing is cached.
+- The first suspect, the C1 screen-change `shell.focus()` (198 ms in one profile), was only where that layout happened: moving the focus after the paint made nothing faster (`a311-ab1.log`). Left unchanged.
+- With HELP opened once before, the same tap fell from a 396 to a 116 ms median (`a311-warm.log`).
+**BUILT:** `warmHelpText()`: once per page, when the phone is idle (`requestIdleCallback`, no deadline; Safari, which lacks it, after 2 s) and he is not on HELP, HELP's own text (`v.lines` after the label and withdrawal overrides, the heading, the language chips, the ask-now copy), in HELP's own sizes and weights, is laid out off-screen and removed in the same task: `aria-hidden`, `inert`, `visibility:hidden`, height 0, plain divs only. It is never painted, focusable or read out, and no number is typed. The numbers never wait for it; if it never runs, HELP is as before. A marker (`data-help-warm="done"` on `<html>`) is for the tests only.
+**MEASURED (same sitting, interleaved, 10 runs each, `a311-ab3.log`):** cold 172 ms median (3/10 over 200); HELP opened first 84 (0/10); **this warm-up 100 (0/10)**. It warms the layout, not the drawing; the layout was the bulk.
+REVIEW-FOUND: no blocker. 8 acted on, 3 recorded.
+- Code: the `inert` attribute itself (the property alone proves nothing where inert is unsupported); the 3 s deadline dropped, so a phone that is never idle is never made to do it.
+- Tests: the warm-up must be proven to LAY OUT the text (every row measured while attached, width above 0) in HELP's own font; its numbers must EQUAL HELP's rows (both ways, so a stale or withdrawn number fails), not merely be contained; the HELP and once-per-page cases now hold the idle callback and run it themselves (no timing); a new latency test, same 200 ms budget, taps after the warm-up. **The original cold latency test is unchanged.**
+- Mutation check: the box set to `display:none` fails the spec ("laid out, not display:none", `a311-mut-e2e.log`).
+- Recorded: (1) a tap that lands while the warm-up runs waits for it once, up to its length (at 4× CPU, the same 100–250 ms). A tap to the numbers then reuses its work, so it is never slower than before L311; other taps can be, once per page. (2) A tap in the first moment, before the phone has been idle, still pays the cold cost: the cold test reports it. (3) The warm-up copies HELP's styles in a second place: if HELP's sizes change, the font check catches a font change but not a size change.
+RED: on the unchanged build, the spec's first test failed ("the warm-up ran", `a311-red-e2e.log`); the HELP test passed both ways, as it should.
+**TESTS:** `tests/e2e/help-warm.spec.ts` 3/3 and `interaction-latency.spec.ts` 3/3 (`a311-green2-e2e.log`); with help-not-safe, crisis-path, crisis-retry, offline-session-hint, offline-cold-open, a11y and scan-steps: 127 passed, 1 timeout (`a311-green3-e2e.log`). The one failure — offline-session-hint "the kept copy is sent as his" — hit the 120 s test timeout on its FIRST `/api/me` wait, under the whole batch plus two other sessions loading the machine; nothing the warm-up touches. Run alone it is 9/9, that test in 8.5 s (`a311-reflake-e2e.log`): a load flake, not a regression.
+**NOT TESTED:** Firefox and the WebKit projects (WebKit takes the 2 s path); a real phone, where text shaping costs differently. The figures are a lab stand-in (CLAUDE.md §7).
+**REGRESSION:** none yet for L311: one thorough full regression after the building (operator, 10 Nov).
+GUARD: `tests/e2e/help-warm.spec.ts`; `tests/e2e/interaction-latency.spec.ts` (the after-warm-up test)

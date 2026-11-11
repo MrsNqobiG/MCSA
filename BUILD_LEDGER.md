@@ -3698,3 +3698,12 @@ SESSION: session A (second, continuing workstream 1)
 **After the fix:** a fresh build, then all audits: **23 of 23 PASS** (`scripts/dev/a8b-audits.log`); `offline-session-hint.spec.ts` 9/9 on that build (`a8b-hint-e2e.log`). The e2e and unit counts above stand: the fix adds two type annotations and changes nothing that runs.
 **On latency:** "I'm not safe" passed inside this run, as it did at r8; L308's A/B showed it is over budget at the median on this machine on every build. One pass is not a fix: L308's open item stands.
 GUARD: `scripts/audit/type-ratchet.mjs` (caught both)
+
+## D-WP1 — Website design pass, 5 screens for approval (11 Nov 2026; docs only, no app code)
+**Files:** `docs/design/website-pass-2026-11-11/` (index.html, README.md, img/, ref/).
+**What:** a plain-HTML proof of Majita + check-in sheet, Rooms, Better Man, You, Settings with the phone-mode switch; each in Best experience and a plain mode; light default, dark ready; a visual-first status-message panel using the app's own strings.
+**Operator, 11 Nov (chat):** light default with a ready dark mode; look only from the Manus zip; copy, order and notifications from the existing app; use impeccable, ui-skills, ui-ux-pro-max (cloned to the session scratchpad, read only, nothing installed).
+**Checks:** contrast computed per pair, both themes; axe 0 violations light + dark at 320 px; no page overflow or clipped text at 320 px and 1600 px.
+**Defects found and fixed in the loop:** avatar stretched over the photo card (selector too broad); "Relationships" clipped at 288 px; title under icon buttons at 288 px; skip link 42 px tall.
+GUARD: none possible — design proof only, no app code; the same checks become e2e (axe + 320 px + overflow) when the look rolls into the app.
+**Open:** operator yes/changes; Tailwind (§12.3); Caveat Brush as a fourth face; four build-vs-record differences listed on the page.

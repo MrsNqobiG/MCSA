@@ -29,6 +29,8 @@ test('a member sends a sticker on a real post: saved, and listed under "Recently
   const sent = b.page.waitForResponse((r) => r.url().endsWith(`/api/posts/${postId}/sticker`));
   await b.page.locator('[data-action="s.send"]').nth(3).click();
   expect((await sent).status()).toBe(200);
+  // L623 (Feaster audit point 4, operator 7 Nov: every action gets an honest success state): he is told it was sent
+  await expect(b.page.locator('[data-host-screen="info"]')).toContainText('Sticker sent');
   expect((await call(b.page, '/api/stickers')).json.recent).toEqual(['Respect · 4']);
   await a.ctx.close(); await b.ctx.close();
 });

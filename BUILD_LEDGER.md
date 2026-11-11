@@ -4578,3 +4578,13 @@ SESSION: 2026-11-11 session C
 **ADDED:** a man whose Fireside request is on /moderate sees that read in "who has seen my record" (N33), in plain words ("read your Fireside request, to decide on it"; COPY-UNREVIEWED); the requester's id is used for the record only and stripped before the page.
 **CHECKS RUN:** type-ratchet PASS (src 220); unit 582/582; Tier-1 firesides-community, staff-authz, reports, rally, access-log, room-prefs, post-visibility 46/46. A full regression follows.
 GUARD: `tests/tier1/access-log.test.ts`, `tests/unit/wire-screens.test.ts` ("L620"); the `Record<Kind, string>` type makes a kind without words a type error
+
+## L623 · A6: an honest success state when a sticker is sent — 11 Nov 2026 (session C)
+
+MODE: B→A (`MockupApp.svelte` is class A)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**SOURCE:** the operator's resources file (11 Nov, "make use of all and only the repos and resources ... that will help"): the Feaster UX audit's point 4, decided 7 Nov ("Every action gets an honest success state"). A sticker was sent silently.
+**BUILT:** "Sticker sent." after the server accepts it (not claimed to be on the post: stickers are not drawn on the post card until session B's seam lands). Failure lines were already there.
+**CHECKS RUN:** `screens-stickers.spec.ts` asserts the line; runs in regression sc4.
+GUARD: `tests/e2e/screens-stickers.spec.ts`

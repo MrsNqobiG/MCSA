@@ -23,6 +23,8 @@
   import RallyScreen from '../screens/RallyScreen.svelte';
   import LandingScreen from '../screens/LandingScreen.svelte';
   import RoleScreen from '../screens/RoleScreen.svelte';
+  import PopiaScreen from '../screens/PopiaScreen.svelte';
+  import ConsentScreen from '../screens/ConsentScreen.svelte';
   import PrivacyScreen from '../screens/PrivacyScreen.svelte';
   import StickerSheet from '../screens/StickerSheet.svelte';
   import TabBar from '../screens/TabBar.svelte';
@@ -45,55 +47,12 @@
 
 
 {#if v.is.popia}
-<div data-screen-label="A2 Informed consent (POPIA)" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-surface)">
-  <div style="padding:64px 22px 10px">
-    <div style="font-size:calc(11px * var(--access-text, 1));letter-spacing:.12em;text-transform:uppercase;color:var(--t-line);font-weight:700">Informed consent · POPIA</div>
-    <div style="font-size:calc(26px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em;margin-top:4px" role="heading" aria-level="1">Before you come in, read this.</div>
-    <div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);margin-top:4px;line-height:1.45">{v.popiaLead}</div>
-  </div>
-  <div style="flex:1;overflow:auto;padding:4px 22px 16px;display:flex;flex-direction:column;gap:var(--rel-md)" tabindex="0">
-    {#each v.popiaSections as ps}
-      <div style="padding:14px 16px;border-radius:14px;background:var(--t-page)">
-        <div style="font-size:calc(14px * var(--access-text, 1));font-weight:700">{ps.title}</div>
-        <div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-text);line-height:1.45;margin-top:4px;text-wrap:pretty">{ps.body}</div>
-      </div>
-    {/each}
-    <div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line);line-height:1.45">{v.popiaFooter}</div>
-    <div style="display:flex;flex-direction:column;gap:var(--rel-xs);padding-top:4px">
-      {#each v.popiaChecks as pc}
-        <button data-action="pc.toggle" onclick={pc.toggle} role="checkbox" aria-checked={pc.boxBg !== 'var(--t-surface)'} style="display:flex;align-items:flex-start;gap:var(--rel-sm);padding:12px 14px;border-radius:3px;border:1.5px solid {pc.border};background:{pc.bg};text-align:left;cursor:pointer;color:var(--t-text)">
-          <div style="width:24px;height:24px;border-radius:7px;border:2px solid var(--t-text);background:{pc.boxBg};display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--t-surface)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></div>
-          <div style="font-size:calc(14px * var(--access-text, 1));line-height:1.4">{pc.label}</div>
-        </button>
-      {/each}
-    </div>
-  </div>
-  <div style="padding:10px 22px 44px;display:flex;flex-direction:column;gap:var(--rel-xs);border-top:1px solid var(--t-page);background:var(--t-surface)">
-    <button data-action="popiaContinue" onclick={v.popiaContinue} style="min-height:54px;border:0;border-radius:3px;background:{v.popiaBg};color:{v.popiaFg};font-size:calc(17px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.popiaCta}</button>
-    <button data-action="goHelp" onclick={v.goHelp} style="border:0;background:transparent;color:var(--t-muted);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;padding:4px">Not now — just show me the help numbers</button>
-  </div>
-</div>
+<PopiaScreen {v} />
 {/if}
 
 
 {#if v.is.consent}
-<div data-screen-label="A2b Your data, your call" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:72px 22px 44px;gap:var(--rel-md)">
-  <div>
-    <div style="font-size:calc(28px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Your data. Your call.</div>
-    <div style="font-size:calc(16px * var(--access-text, 1));color:var(--t-muted);margin-top:4px">You said yes to the basics. These four are extra, and each one is yours to switch.</div>
-  </div>
-  <div style="flex-shrink:0;display:flex;flex-direction:column;border-radius:18px;background:var(--t-page);overflow:hidden">
-    {#each v.consents as c}
-      <button data-action="c.toggle" onclick={c.toggle} role="switch" aria-checked={c.knobLeft === '23px'} style="display:flex;align-items:center;gap:var(--rel-md);padding:16px 18px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
-        <div aria-hidden="true" style="width:34px;height:34px;border-radius:10px;border:1.5px solid var(--t-line);display:flex;align-items:center;justify-content:center;font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);font-weight:700">{c.glyph}</div>
-        <div style="flex:1"><div style="font-size:calc(16px * var(--access-text, 1));font-weight:600">{c.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{c.sub}</div></div>
-        <div style="width:48px;height:28px;border-radius:14px;background:{c.trackBg};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{c.knobLeft};width:22px;height:22px;border-radius:50%;background:var(--t-surface)"></div></div>
-      </button>
-    {/each}
-  </div>
-  <div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);line-height:1.45">Turning everything off never closes the help pathway. <a href="#" style="color:var(--t-text);font-weight:600">What each one means</a></div>
-  <button data-action="goAvatar" onclick={v.goAvatar} style="margin-top:auto;min-height:54px;border:0;border-radius:3px;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Sharp. Let's set you up</button>
-</div>
+<ConsentScreen {v} />
 {/if}
 
 

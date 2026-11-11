@@ -857,6 +857,8 @@ const SCREENS = [
   { cond: 'v.is.rally', label: 'A12 Rally moment', component: 'RallyScreen' },
   { cond: 'v.is.landing', label: 'A0 Landing', component: 'LandingScreen' },
   { cond: 'v.is.role', label: 'A1 Role fork', component: 'RoleScreen' },
+  { cond: 'v.is.popia', label: 'A2 Informed consent (POPIA)', component: 'PopiaScreen' },
+  { cond: 'v.is.consent', label: 'A2b Your data, your call', component: 'ConsentScreen' },
   { cond: 'v.is.privacy', label: 'S2 Privacy centre', component: 'PrivacyScreen' },
   { cond: 'v.ov.sticker', label: 'A6 Sticker picker', component: 'StickerSheet' },
   { cond: 'v.is.tabs', marker: 'data-action="tb.go"', component: 'TabBar' },

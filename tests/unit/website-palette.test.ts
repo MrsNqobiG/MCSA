@@ -81,3 +81,28 @@ describe('help and crisis keep their own plain palette in both modes', () => {
     });
   }
 });
+
+// Session B's request (11 Nov): the heavy-day card on native pages (/journal: <aside data-plain>) is a plain surface by
+// CLAUDE.md §2, so [data-plain] OUTSIDE the phone gets the same L426 plain palette as A7/A8, in both themes, with the
+// phone's own fonts and the light colour scheme. Never theme-switched.
+describe('[data-plain] outside the phone: the plain palette, both themes', () => {
+  const at = css.indexOf('[data-plain]:not(.phone [data-plain]) {');
+  const b = at < 0 ? '' : css.slice(at, css.indexOf('}', at));
+  const P = (theme as unknown as { plain: Record<string, string> }).plain;
+  it('the rule exists and sets the plain values, the phone\'s fonts and the light scheme', () => {
+    expect(at).toBeGreaterThan(0);
+    for (const role of ['page', 'surface', 'text', 'muted', 'line', 'accent']) expect(val(b, `t-${role}`), role).toBe(P[role].toLowerCase());
+    expect(b).toContain('font-family: system-ui');
+    expect(b).toContain('color-scheme: light;');
+    expect(b).toContain('background: var(--t-surface);');
+    expect(b).toContain('color: var(--t-text);');
+  });
+  it('no dark-theme rule ever reaches it (it comes after the dark block and names no theme)', () => {
+    expect(at).toBeGreaterThan(css.indexOf('[data-theme="dark"] .phone {'));
+    expect(b).not.toContain('data-theme');
+  });
+  it('its text pairs are high contrast (7:1 body, 4.5:1 secondary)', () => {
+    expect(ratio(val(b, 't-text'), val(b, 't-surface'))).toBeGreaterThanOrEqual(7);
+    for (const fg of ['muted', 'line', 'accent']) expect(ratio(val(b, `t-${fg}`), val(b, 't-surface')), fg).toBeGreaterThanOrEqual(4.5);
+  });
+});

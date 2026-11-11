@@ -157,3 +157,18 @@
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
 }
+[data-plain]:not(.phone [data-plain]) {
+  --t-page: #F0E8DE;
+  --t-surface: #FFFFFF;
+  --t-text: #2B1D14;
+  --t-muted: #6C513E;
+  --t-line: #6C513E;
+  --t-accent: #6C513E;
+  --t-tint: #E8D9C6;
+  --t-wash: #DCC9B2;
+  --t-soft: #F6F1EA;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+  background: var(--t-surface);
+  color: var(--t-text);
+}

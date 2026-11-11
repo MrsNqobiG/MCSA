@@ -53,9 +53,9 @@ export async function myRequests(accountId: string) {
 export async function openRequests(staff: Staff) {
   if (!DECIDERS.has(staff.role)) return [];
   const { rows } = await getPool('operational').query(
-    `SELECT q.id, q.name, q.purpose, q.language, q.created_at AS "createdAt", a.handle FROM operational.fireside_requests q
+    `SELECT q.id, q.name, q.purpose, q.language, q.created_at AS "createdAt", a.handle, q.account_id AS author FROM operational.fireside_requests q
        JOIN operational.accounts a ON a.id = q.account_id WHERE q.status = 'requested' ORDER BY q.created_at LIMIT 50`);
-  return rows as { id: string; name: string; purpose: string; language: string; handle: string }[];
+  return rows as { id: string; name: string; purpose: string; language: string; handle: string; author: string }[];
 }
 
 export async function decideRequest(staff: Staff, requestId: string, d: { decision: 'approved' | 'declined'; note: string; moderatorHandle?: string }):

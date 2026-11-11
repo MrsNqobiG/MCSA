@@ -169,3 +169,11 @@ Limits first, then what you changed (with the path list for my yes), then your c
   > build first and build only, do a thorough regression pass at the end
 
   Read as: session C builds every unit (each unit's failing test written first, unit tests run as it goes); browser specs, the 2-agent reviews and the full regression run once, at the end, before anything is merged.
+- **10 Nov 2026, the website look (word for word, given to Cowork; recorded by session B with `WEBSITE_LOOK_PROMPT_2026-11-10.md`):**
+  > "i told you to use the manus ui and make it look like the website"
+
+  > "why does it look like this and not have all the changes I asked for (both functionally and asthetically) only some and how to we get a light mode"
+- **10 Nov 2026, the showcase (word for word, given to Cowork; recorded by session B with `SHOWCASE_PROMPT_2026-11-10.md`):**
+  > "all the stuff you said would be there isnt?"
+
+  > "i want to showcase everything we've built bro"

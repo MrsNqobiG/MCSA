@@ -1,7 +1,8 @@
 import { fail } from '@sveltejs/kit';
 import { requireStaff } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
-import { openReports, decideReport, MODERATORS } from '$lib/server/reports';
+import { openReportsWithSubjects, decideReport, MODERATORS } from '$lib/server/reports';
+import { recordStaffRead } from '$lib/server/staff-read';
 import { openRallyRequests, decideRally, wordsInReview, reviewWord } from '$lib/server/rally';
 import { auditEvent } from '$lib/server/audit';
 import { aiAssistOn, latestSuggestions, recordDecision, requestSuggestion } from '$lib/server/ai/moderation-assist';
@@ -25,14 +26,21 @@ const MODS = [...MODERATORS] as ('moderator' | 'admin')[];
 export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');
   const why = (url.searchParams.get('why') ?? '').trim();
-  if (!why) return { needsWhy: true, why: '', ai: false, suggestions: {} as Awaited<ReturnType<typeof latestSuggestions>>, items: [] as Awaited<ReturnType<typeof openReports>>, rallies: [] as Awaited<ReturnType<typeof openRallyRequests>>, words: [] as Awaited<ReturnType<typeof wordsInReview>>, requests: [] as Awaited<ReturnType<typeof openRequests>>, held: [] as Awaited<ReturnType<typeof heldRooms>> };
+  if (!why) return { needsWhy: true, why: '', ai: false, suggestions: {} as Awaited<ReturnType<typeof latestSuggestions>>, items: [] as Awaited<ReturnType<typeof openReportsWithSubjects>>['items'], rallies: [] as Awaited<ReturnType<typeof openRallyRequests>>, words: [] as Awaited<ReturnType<typeof wordsInReview>>, requests: [] as Omit<Awaited<ReturnType<typeof openRequests>>[number], 'author'>[], held: [] as Awaited<ReturnType<typeof heldRooms>> };
   await auditEvent(me.accountId, 'moderate.queue_viewed', { reason: why.slice(0, 200) });
   // M5.3: rally requests and peers' words in review sit beside the reports — a person decides each
-  const [items, rallies, words, requests, held] = await Promise.all([openReports(), openRallyRequests(), wordsInReview(), openRequests(me), heldRooms(me)]);
+  const [reports, rallies, words, requests, held] = await Promise.all([openReportsWithSubjects(), openRallyRequests(), wordsInReview(), openRequests(me), heldRooms(me)]);
+  const items = reports.items;
+  // L350: each man whose post, profile, report or rally words are on this screen sees the read (N33); the ids stay here
+  await recordStaffRead(me, reports.subjects, 'report_review');
+  await recordStaffRead(me, reports.reporters, 'report_filed');
+  await recordStaffRead(me, [...rallies.map((r) => r.author), ...words.flatMap((w) => [w.author, w.postAuthor])], 'rally_review');
+  // L622 (session C): a man whose Fireside request is on this screen sees the read too (N33)
+  await recordStaffRead(me, requests.map((q) => q.author), 'fireside_request');
   // L75: the AI assistant's suggestions, if any were asked for (a moderator presses the button; nothing runs by itself)
   const ai = aiAssistOn();
   const suggestions = ai ? await latestSuggestions(items.map((i) => i.id)) : {};
-  return { needsWhy: false, why, ai, suggestions, items, rallies: rallies.map((r) => ({ ...r, createdAt: new Date(r.createdAt).toISOString() })), words: words.map((w) => ({ ...w, createdAt: new Date(w.createdAt).toISOString() })), requests, held };
+  return { needsWhy: false, why, ai, suggestions, items, rallies: rallies.map(({ author: _a, ...r }) => ({ ...r, createdAt: new Date(r.createdAt).toISOString() })), words: words.map(({ author: _a, postAuthor: _p, ...w }) => ({ ...w, createdAt: new Date(w.createdAt).toISOString() })), requests: requests.map(({ author: _a, ...q }) => q), held };
 };
 
 export const actions: Actions = {

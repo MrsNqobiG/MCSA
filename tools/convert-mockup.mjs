@@ -75,8 +75,23 @@ const SEAMS = [
   { bind: 'moderatorTag', startsWith: 'Moderator · supervised weekly' },
   // L304 (operator, 10 Nov: the help card's lines "without hours"): A8's line under its heading claims hours and cost that
   // no person has confirmed by phone (§12.4). Optional, so an empty override drops it with no gap.
-  { bind: 'helpSubline', startsWith: 'Free. 24 hours.', optional: true }
+  { bind: 'helpSubline', startsWith: 'Free. 24 hours.', optional: true },
+  // L428 (session C, operator walkthrough 11 Nov): A14 and A18 showed the design's sample identity to a signed-in man.
+  // wire.js (build/screens L620) supplies his handle, "@<handle> · here since <Month YYYY>" and the room's real holder.
+  // fallback: until wire.js supplies a value the design's words render (signed out, demo), so nothing changes there.
+  { bind: 'profileName', startsWith: 'RiseTogether', screen: 'A14 Profile', fallback: true },
+  { bind: 'profileMeta', startsWith: '@rise_bro · here since', screen: 'A14 Profile', fallback: true },
+  { bind: 'roomHolderName', startsWith: 'James', screen: 'A18 Room settings', fallback: true }
 ];
+// A seam may be scoped to one screen (by its data-screen-label) when the same words are drawn on several screens: it
+// must then match exactly once INSIDE that screen's markup (and the screen label itself exactly once).
+const labelRange = (label) => {
+  const start = markup.indexOf(`data-screen-label="${label}"`);
+  if (start < 0 || markup.indexOf(`data-screen-label="${label}"`, start + 1) >= 0) fail(`screen "${label}" must be drawn exactly once`);
+  const next = markup.indexOf('data-screen-label="', start + 1);
+  return [start, next < 0 ? markup.length : next];
+};
+const FALLBACKS = {}; // bind -> the design's value, rendered while wire.js supplies none (undefined)
 
 // DROP SEAMS (L122, D-27) — whole controls the LOCKED rules forbid. Matched by their own visible label; the enclosing
 // <button> is removed. Each must match exactly once.
@@ -90,10 +105,13 @@ for (const label of ['Add a photo (optional)']) {
 }
 const copyDefaults = {};
 for (const seam of SEAMS) {
-  const at = markup.indexOf('>' + seam.startsWith);
-  if (at < 0 || markup.indexOf('>' + seam.startsWith, at + 1) >= 0) fail(`copy seam "${seam.bind}" must match exactly once`);
+  const [lo, hi] = seam.screen ? labelRange(seam.screen) : [0, markup.length];
+  const at = markup.indexOf('>' + seam.startsWith, lo);
+  const again = markup.indexOf('>' + seam.startsWith, at + 1);
+  if (at < 0 || at >= hi || (again >= 0 && again < hi)) fail(`copy seam "${seam.bind}"${seam.screen ? ' on ' + seam.screen : ''} must match exactly once`);
   const end = markup.indexOf('<', at + 1);
   copyDefaults[seam.bind] = markup.slice(at + 1, end);
+  if (seam.fallback) FALLBACKS[seam.bind] = copyDefaults[seam.bind];
   if (seam.optional) {
     const open = markup.lastIndexOf('<', at); // the element whose only child is this text
     const tag = markup.slice(open + 1).match(/^[A-Za-z][\w-]*/)?.[0];
@@ -104,6 +122,23 @@ for (const seam of SEAMS) {
   } else {
     markup = markup.slice(0, at + 1) + `{{ ${seam.bind} }}` + markup.slice(end);
   }
+}
+
+// L428 ATTRIBUTE SEAM (session C): A18's holder picture is the design's sample face. It becomes roomHolderAvatar: a
+// picture path from wire.js (an /avatars/… path, e.g. stockAvatar(holder)), or '' to drop the picture (no one holds the
+// room). undefined or null → the design's picture: wire.js must coerce "none" to '', never pass null through.
+{
+  const [lo, hi] = labelRange('A18 Room settings');
+  const name = markup.indexOf('{{ roomHolderName }}', lo);
+  if (name < 0 || name >= hi) fail('holder-avatar seam: roomHolderName not on A18');
+  const img = markup.lastIndexOf('<img ', name);
+  const imgEnd = markup.indexOf('>', img);
+  const tag = markup.slice(img, imgEnd + 1);
+  const m = tag.match(/^<img src="(\/avatars\/[a-z0-9_-]+\.png)"/);
+  if (img < lo || !m || markup.slice(imgEnd, name).includes('<img ')) fail('holder-avatar seam: the picture beside the holder changed');
+  FALLBACKS.roomHolderAvatar = m[1];
+  copyDefaults.roomHolderAvatar = m[1];
+  markup = markup.slice(0, img) + `<sc-if value="{{ roomHolderAvatar }}">` + tag.replace(m[1], '{{ roomHolderAvatar }}') + '</sc-if>' + markup.slice(imgEnd + 1);
 }
 
 // ACTION SEAMS — the design draws these as buttons but gives them no handler (they are
@@ -695,6 +730,76 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
   console.log('switch-role seam: A2b and S2 consent switches and A18 room switches are role="switch" with aria-checked; A2 tick boxes are checkboxes');
 }
 
+// L423 APPEARANCE SEAM (operator 10 Nov: "how to we get a light mode"): the design's S1 row said "Light only for now",
+// which is no longer true. It becomes a link to the choice on /access, with words that say what it does.
+{
+  const s1 = svelte.indexOf('data-screen-label="S1 Settings"');
+  const from = '<div style="display:flex;align-items:center;gap:14px;padding:14px 16px"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Appearance</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Light only for now</div></div><span style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line)">Light</span></div>';
+  const at = svelte.indexOf(from, s1);
+  if (s1 < 0 || at < 0 || at - s1 > 8000) fail('appearance seam: the S1 Appearance row changed');
+  const to = '<a href="/access#appearance" data-access-link="appearance" style="display:flex;align-items:center;gap:14px;min-height:48px;padding:14px 16px;color:var(--t-text);text-decoration:none"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Appearance</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Dark or light: your choice</div></div><span aria-hidden="true" style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line)">›</span></a>';
+  svelte = svelte.slice(0, at) + to + svelte.slice(at + from.length);
+  console.log('appearance seam: S1 Appearance row links to the dark/light choice');
+}
+
+// L425 WEBSITE COMPONENTS AND SPACING SEAM (operator 10 Nov: "use the manus ui and make it look like the website";
+// WEBSITE_LOOK_PROMPT steps 4–5; Projects/mcsaworld DESIGN.md §4–§5). The Manus screens keep their structure, flow and
+// copy; these visual properties come from the website:
+//  - buttons: 3px corners, no pills (icon circles stay round); the primary (ink-filled) button becomes the website's CTA:
+//    ember fill, on-ember text, a 12px uppercase tracked label (Montserrat, by the existing uppercase rule), 52px tall,
+//    22px sides; an outlined ghost becomes an ink-3 fill whose edge is its fill (outlines = fills);
+//  - touch targets: at least 48px tall (the app's floor, stricter than the website's 44);
+//  - gaps: the website's golden-ratio em scale (rel-3xs … rel-lg), snapped from the design's hand-picked pixels.
+// Never inside the help (A8) or crisis (A7) screens or a [data-plain] region: they stay plain (CLAUDE.md §2).
+{
+  /** ranges [start, end) the seam must not touch */
+  const plain = [];
+  for (const label of ['A7 Crisis routing', 'A8 Help']) {
+    const a = svelte.indexOf(`data-screen-label="${label}"`);
+    if (a < 0) fail(`website seam: ${label} not found`);
+    const b = svelte.indexOf('data-screen-label=', a + 20);
+    plain.push([a, b < 0 ? svelte.length : b]);
+  }
+  for (let at = svelte.indexOf('data-plain=""'); at >= 0; at = svelte.indexOf('data-plain=""', at + 1)) {
+    const open = svelte.lastIndexOf('<div', at);
+    let depth = 0, i = open;
+    const re = /<div\b|<\/div>/g; re.lastIndex = open;
+    for (let m; (m = re.exec(svelte)); ) { depth += m[0] === '</div>' ? -1 : 1; if (depth === 0) { i = re.lastIndex; break; } }
+    plain.push([open, i]);
+  }
+  const isPlain = (pos) => plain.some(([a, b]) => pos >= a && pos < b);
+  const counts = { corners: 0, primary: 0, ghost: 0, targets: 0, gaps: 0 };
+  svelte = svelte.replace(/<button\b([^>]*?)style="([^"]*)"/g, (whole, attrs, css, pos) => {
+    if (isPlain(pos)) return whole;
+    let s = css;
+    const fixedBox = /(^|;)\s*width:\s*\d/.test(s) && /(^|;)\s*(min-)?height:\s*\d/.test(s);
+    // no pills: 8–20px corners on a button become 3px; 50% (icon circles) and square boxes keep theirs
+    s = s.replace(/border-radius:(\d+)px/, (m, n) => (Number(n) >= 8 && Number(n) <= 20 && !fixedBox ? (counts.corners++, 'border-radius:3px') : m));
+    const mh = Number((s.match(/min-height:(\d+)px/) ?? [])[1] ?? 0);
+    const primary = /background:var\(--t-text\)/.test(s) && /color:var\(--t-surface\)/.test(s) && mh > 0 && mh <= 60 && !/text-align:left/.test(s);
+    if (primary) {
+      counts.primary++;
+      s = s.replace('background:var(--t-text)', 'background:var(--w-ember)').replace('color:var(--t-surface)', 'color:var(--w-on-ember)')
+        .replace(/font-size:calc\([^)]*\)\)?/, 'font-size:calc(12px * var(--access-text, 1))')
+        .replace(/min-height:\d+px/, `min-height:${Math.max(52, mh)}px`)
+        .replace(/font-weight:\d+/, 'font-weight:700');
+      s += ';text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px';
+    } else if (/border:1\.5px solid var\(--t-text\)/.test(s) && /background:transparent/.test(s)) {
+      counts.ghost++;
+      s = s.replace('border:1.5px solid var(--t-text)', 'border:1.5px solid var(--w-ink-3)').replace('background:transparent', 'background:var(--w-ink-3)');
+    }
+    // touch targets: 48px floor for a button that holds words (not a fixed icon box)
+    if (!primary && !fixedBox && mh > 0 && mh < 48) { counts.targets++; s = s.replace(/min-height:\d+px/, 'min-height:48px'); }
+    return `<button${attrs}style="${s}"`;
+  });
+  // the golden-ratio scale, in em (DESIGN.md §4), snapped from the design's pixels at the 16px base
+  const REL = [['rel-3xs', 0.146], ['rel-2xs', 0.236], ['rel-xs', 0.382], ['rel-sm', 0.618], ['rel-md', 1], ['rel-lg', 1.618], ['rel-xl', 2.618]];
+  const snap = (px) => REL.reduce((best, r) => (Math.abs(r[1] * 16 - px) < Math.abs(best[1] * 16 - px) ? r : best))[0];
+  svelte = svelte.replace(/(^|[;"])gap:(\d+)px/g, (m, pre, n, pos) => (isPlain(pos) ? m : (counts.gaps++, `${pre}gap:var(--${snap(Number(n))})`)));
+  if (counts.primary < 10 || counts.corners < 50 || counts.gaps < 100) fail(`website seam: the design changed (${JSON.stringify(counts)})`);
+  console.log(`website seam: ${counts.corners} pill corners → 3px; ${counts.primary} primary buttons → ember CTA; ${counts.ghost} ghost → ink-3 fill; ${counts.targets} targets → 48px; ${counts.gaps} gaps → golden-ratio em`);
+}
+
 // L405 UNAVAILABLE-TIME SEAM (config/a11y-known.v0.json "book"; WCAG 1.4.1, 4.1.2): the design paints two booking times
 // as unavailable in a fixed light brown (about 2:1) and only makes them do nothing. Now they are disabled controls, named
 // "not available", struck through (meaning not by colour alone), in the muted token. Generated, never hand-edited.
@@ -706,6 +811,16 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
   if (svelte.split(btn).length !== 2) fail('unavailable-time seam: the booking time button changed');
   svelte = svelte.replace(btn, '{#each v.bookTimes as bt}<button data-action="bt.pick" onclick={bt.pick} disabled={bt.off} aria-label={bt.off ? `${bt.label}, not available` : undefined} style="text-decoration:{bt.off ? \'line-through\' : \'none\'};');
   console.log('unavailable-time seam: 2 booking times disabled, named "not available", struck through');
+}
+
+// L428: a fallback seam renders the design's value while wire.js supplies none (undefined); '' still drops or empties
+for (const [bind, value] of Object.entries(FALLBACKS)) {
+  // '' means "none" (drops the picture, empties the line); null/undefined mean "not supplied" and show the design's value
+  const re = new RegExp(`(?<![\\w.$])v\\.${bind}\\b`, 'g');
+  const n = (svelte.match(re) || []).length;
+  if (n < 1) fail(`fallback seam "${bind}" not found in the generated screens`);
+  svelte = svelte.replace(re, () => `(v.${bind} ?? ${JSON.stringify(value)})`); // a function: no $-patterns in the value
+  console.log(`fallback seam: ${bind} (${n} use${n > 1 ? 's' : ''}), default ${JSON.stringify(value)}`);
 }
 
 fs.rmSync(OUT, { recursive: true, force: true });

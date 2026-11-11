@@ -395,7 +395,9 @@ describe('L620: A14 header and A18 "Held by" carry real values (for the generato
   it('A14 signed out: the design\'s words (the screen carries DEMO DATA)', async () => {
     const { v } = harness({ start: 'profile', signedIn: false });
     const defaults = (await import('../../src/lib/mockup/copy-defaults.json')).default as Record<string, string>;
-    expect(v().profileName).toBe(defaults.profileName); // the seam's own default (the design's words), once session B adds it
+    // L428 seam contract: undefined shows the design's value. Signed out, wire.js leaves it unset, so the screen shows the default
+    expect(v().profileName).toBeUndefined();
+    expect(defaults.profileName).toBe('RiseTogether');
   });
   it('A18: the real holder, or plainly none; the design\'s James never stands in for a real room', async () => {
     const { logic, calls, v } = harness({ start: 'roomSettings' });

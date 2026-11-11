@@ -10,6 +10,7 @@
     pickVoices, speak, speakLines, stopSpeaking, helpLinesScript
   } from './access-prefs.js';
   import { crisisLines } from './generated/crisis-lines';
+  import { readTheme, setTheme } from './theme.js';
 
   /** @type {{ onDone?: () => void, lang?: string, first?: boolean }} */
   let { onDone, lang = 'en', first = false } = $props();
@@ -33,7 +34,16 @@
     speech = voices.length ? 'ready' : 'unknown';
   }
 
+  let theme = $state('dark');
+  /** @param {'dark' | 'light'} m */
+  function chooseTheme(m) {
+    const kept = setTheme(m);
+    theme = m;
+    announce(`${m === 'light' ? 'Light' : 'Dark'}. ${kept ? 'Saved on this phone.' : "This phone won't keep it after you close the app."}`);
+  }
+
   onMount(() => {
+    theme = readTheme();
     prefs = load();
     loadVoices();
     const synth = globalThis.speechSynthesis;
@@ -83,6 +93,16 @@
   </div>
   <p class="lede">Each change works straight away. It stays on this phone and is never sent to us.</p>
   <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{said}</div>
+
+  <section id="appearance" aria-labelledby="ax-appearance">
+    <h2 id="ax-appearance">Appearance</h2>
+    <fieldset>
+      <legend>Dark or light</legend>
+      <label class="radio"><input type="radio" name="ax-theme" checked={theme === 'dark'} onchange={() => chooseTheme('dark')} /> Dark (as the website)</label>
+      <label class="radio"><input type="radio" name="ax-theme" checked={theme === 'light'} onchange={() => chooseTheme('light')} /> Light</label>
+    </fieldset>
+    <p class="small">The help and crisis screens stay plain and clear in both.</p>
+  </section>
 
   <section aria-labelledby="ax-presets">
     <h2 id="ax-presets">Quick sets</h2>

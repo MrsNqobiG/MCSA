@@ -10,29 +10,29 @@
 
 {#if v.is.landing}
 <div data-screen-label="A0 Landing" style="overflow-y:auto;position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-page)" tabindex="0">
-  <div style="padding:66px 22px 0;display:flex;align-items:center;gap:10px">
+  <div style="padding:66px 22px 0;display:flex;align-items:center;gap:var(--rel-sm)">
     <svg width="30" height="34" viewBox="0 0 30 34" fill="none" stroke="var(--t-text)" stroke-width="1.8" stroke-linejoin="round"><path d="M15 2l12 4v10c0 8-5.5 13.5-12 16C8.5 29.5 3 24 3 16V6z"></path><path d="M15 9v14M9.5 14.5h11" stroke-linecap="round"></path></svg>
     <div style="font-size:calc(12px * var(--access-text, 1));letter-spacing:.14em;text-transform:uppercase;color:var(--t-text);font-weight:700;line-height:1.2">Men's Conference<br>South Africa</div>
   </div>
-  <div style="padding:16px 22px 0;display:flex;flex-direction:column;gap:8px">
+  <div style="padding:16px 22px 0;display:flex;flex-direction:column;gap:var(--rel-xs)">
     {#each v.wallRows as row}
-      <div style="display:flex;justify-content:center;align-items:center;gap:8px">
+      <div style="display:flex;justify-content:center;align-items:center;gap:var(--rel-xs)">
         {#each row.faces as w}
           <div style="width:{w.size};height:{w.size};border-radius:50%;padding:3px;background:{w.ring};flex-shrink:0"><img src={w.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block;background:var(--t-soft)"></div>
         {/each}
       </div>
     {/each}
   </div>
-  <div style="flex:1;padding:22px 28px 0;display:flex;flex-direction:column;justify-content:center;gap:10px">
+  <div style="flex:1;padding:22px 28px 0;display:flex;flex-direction:column;justify-content:center;gap:var(--rel-sm)">
     <div style="font-size:calc(30px * var(--access-text, 1));font-weight:700;line-height:1.1;letter-spacing:-.02em;text-wrap:pretty" role="heading" aria-level="1">{v.t.headline}</div>
     <div style="font-size:calc(17px * var(--access-text, 1));color:var(--t-muted);text-wrap:pretty">{v.t.tag}</div>
   </div>
-  <div style="padding:0 22px 44px;display:flex;flex-direction:column;gap:10px">
-    <button data-action="goRole" onclick={v.goRole} style="min-height:54px;border:0;border-radius:14px;background:var(--t-text);color:var(--t-surface);font-size:calc(17px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.t.enter}</button>
-    <button data-action="goHelp" onclick={v.goHelp} style="min-height:48px;border:1.5px solid var(--t-text);border-radius:14px;background:transparent;color:var(--t-text);font-size:calc(16px * var(--access-text, 1));font-weight:500;cursor:pointer">{v.t.need}</button>
-    <div style="flex-wrap:wrap;row-gap:4px;display:flex;justify-content:center;gap:4px;margin-top:6px">
+  <div style="padding:0 22px 44px;display:flex;flex-direction:column;gap:var(--rel-sm)">
+    <button data-action="goRole" onclick={v.goRole} style="min-height:54px;border:0;border-radius:3px;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">{v.t.enter}</button>
+    <button data-action="goHelp" onclick={v.goHelp} style="min-height:48px;border:1.5px solid var(--w-ink-3);border-radius:3px;background:var(--w-ink-3);color:var(--t-text);font-size:calc(16px * var(--access-text, 1));font-weight:500;cursor:pointer">{v.t.need}</button>
+    <div style="flex-wrap:wrap;row-gap:4px;display:flex;justify-content:center;gap:var(--rel-2xs);margin-top:6px">
       {#each v.langs as l}
-        <button data-action="l.pick" onclick={l.pick} style="min-height:30px;padding:0 12px;border-radius:15px;border:1px solid {l.border};background:{l.bg};color:{l.fg};font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer">{l.label}</button>
+        <button data-action="l.pick" onclick={l.pick} style="min-height:48px;padding:0 12px;border-radius:3px;border:1px solid {l.border};background:{l.bg};color:{l.fg};font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer">{l.label}</button>
       {/each}
     </div>
     <a href="/access" data-access-link="chip" style="align-self:center;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:22px;border:1px solid var(--t-line);color:var(--t-text);font-size:calc(14px * var(--access-text, 1));font-weight:600;text-decoration:none">Make it easier to read or hear</a>
@@ -43,16 +43,16 @@
 
 
 {#if v.is.role}
-<div data-screen-label="A1 Role fork" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:72px 22px 44px;gap:22px">
+<div data-screen-label="A1 Role fork" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:72px 22px 44px;gap:var(--rel-lg)">
   <div>
     <div style="font-size:calc(28px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Hola, mfethu.</div>
     <div style="font-size:calc(17px * var(--access-text, 1));color:var(--t-muted);margin-top:4px">What brings you here?</div>
   </div>
-  <button data-action="goPopiaMember" onclick={v.goPopiaMember} style="display:flex;align-items:center;gap:16px;padding:18px;border:0;border-radius:18px;background:var(--t-page);text-align:left;cursor:pointer;color:var(--t-text)">
+  <button data-action="goPopiaMember" onclick={v.goPopiaMember} style="display:flex;align-items:center;gap:var(--rel-md);padding:18px;border:0;border-radius:3px;background:var(--t-page);text-align:left;cursor:pointer;color:var(--t-text)">
     <img src="/avatars/a1.png" alt="" style="width:64px;height:64px;border-radius:50%">
     <div style="flex:1"><div style="font-size:calc(17px * var(--access-text, 1));font-weight:600">I'm here for the majita</div><div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);margin-top:2px">Join the rooms. Talk. Listen.</div></div>
   </button>
-  <button data-action="goPopiaPro" onclick={v.goPopiaPro} style="display:flex;align-items:center;gap:16px;padding:18px;border:0;border-radius:18px;background:var(--t-page);text-align:left;cursor:pointer;color:var(--t-text)">
+  <button data-action="goPopiaPro" onclick={v.goPopiaPro} style="display:flex;align-items:center;gap:var(--rel-md);padding:18px;border:0;border-radius:3px;background:var(--t-page);text-align:left;cursor:pointer;color:var(--t-text)">
     <img src="/avatars/a6.png" alt="" style="width:64px;height:64px;border-radius:50%">
     <div style="flex:1"><div style="font-size:calc(17px * var(--access-text, 1));font-weight:600">I'm a professional</div><div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);margin-top:2px">Offer time and expertise. We verify by hand before you meet any of the guys.</div></div>
   </button>
@@ -68,7 +68,7 @@
     <div style="font-size:calc(26px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em;margin-top:4px" role="heading" aria-level="1">Before you come in, read this.</div>
     <div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);margin-top:4px;line-height:1.45">{v.popiaLead}</div>
   </div>
-  <div style="flex:1;overflow:auto;padding:4px 22px 16px;display:flex;flex-direction:column;gap:14px" tabindex="0">
+  <div style="flex:1;overflow:auto;padding:4px 22px 16px;display:flex;flex-direction:column;gap:var(--rel-md)" tabindex="0">
     {#each v.popiaSections as ps}
       <div style="padding:14px 16px;border-radius:14px;background:var(--t-page)">
         <div style="font-size:calc(14px * var(--access-text, 1));font-weight:700">{ps.title}</div>
@@ -76,17 +76,17 @@
       </div>
     {/each}
     <div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line);line-height:1.45">{v.popiaFooter}</div>
-    <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px">
+    <div style="display:flex;flex-direction:column;gap:var(--rel-xs);padding-top:4px">
       {#each v.popiaChecks as pc}
-        <button data-action="pc.toggle" onclick={pc.toggle} role="checkbox" aria-checked={pc.boxBg !== 'var(--t-surface)'} style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:14px;border:1.5px solid {pc.border};background:{pc.bg};text-align:left;cursor:pointer;color:var(--t-text)">
+        <button data-action="pc.toggle" onclick={pc.toggle} role="checkbox" aria-checked={pc.boxBg !== 'var(--t-surface)'} style="display:flex;align-items:flex-start;gap:var(--rel-sm);padding:12px 14px;border-radius:3px;border:1.5px solid {pc.border};background:{pc.bg};text-align:left;cursor:pointer;color:var(--t-text)">
           <div style="width:24px;height:24px;border-radius:7px;border:2px solid var(--t-text);background:{pc.boxBg};display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--t-surface)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></div>
           <div style="font-size:calc(14px * var(--access-text, 1));line-height:1.4">{pc.label}</div>
         </button>
       {/each}
     </div>
   </div>
-  <div style="padding:10px 22px 44px;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--t-page);background:var(--t-surface)">
-    <button data-action="popiaContinue" onclick={v.popiaContinue} style="min-height:54px;border:0;border-radius:14px;background:{v.popiaBg};color:{v.popiaFg};font-size:calc(17px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.popiaCta}</button>
+  <div style="padding:10px 22px 44px;display:flex;flex-direction:column;gap:var(--rel-xs);border-top:1px solid var(--t-page);background:var(--t-surface)">
+    <button data-action="popiaContinue" onclick={v.popiaContinue} style="min-height:54px;border:0;border-radius:3px;background:{v.popiaBg};color:{v.popiaFg};font-size:calc(17px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.popiaCta}</button>
     <button data-action="goHelp" onclick={v.goHelp} style="border:0;background:transparent;color:var(--t-muted);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;padding:4px">Not now — just show me the help numbers</button>
   </div>
 </div>
@@ -94,14 +94,14 @@
 
 
 {#if v.is.consent}
-<div data-screen-label="A2b Your data, your call" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:72px 22px 44px;gap:18px">
+<div data-screen-label="A2b Your data, your call" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:72px 22px 44px;gap:var(--rel-md)">
   <div>
     <div style="font-size:calc(28px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Your data. Your call.</div>
     <div style="font-size:calc(16px * var(--access-text, 1));color:var(--t-muted);margin-top:4px">You said yes to the basics. These four are extra, and each one is yours to switch.</div>
   </div>
   <div style="flex-shrink:0;display:flex;flex-direction:column;border-radius:18px;background:var(--t-page);overflow:hidden">
     {#each v.consents as c}
-      <button data-action="c.toggle" onclick={c.toggle} role="switch" aria-checked={c.knobLeft === '23px'} style="display:flex;align-items:center;gap:14px;padding:16px 18px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
+      <button data-action="c.toggle" onclick={c.toggle} role="switch" aria-checked={c.knobLeft === '23px'} style="display:flex;align-items:center;gap:var(--rel-md);padding:16px 18px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
         <div aria-hidden="true" style="width:34px;height:34px;border-radius:10px;border:1.5px solid var(--t-line);display:flex;align-items:center;justify-content:center;font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);font-weight:700">{c.glyph}</div>
         <div style="flex:1"><div style="font-size:calc(16px * var(--access-text, 1));font-weight:600">{c.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{c.sub}</div></div>
         <div style="width:48px;height:28px;border-radius:14px;background:{c.trackBg};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{c.knobLeft};width:22px;height:22px;border-radius:50%;background:var(--t-surface)"></div></div>
@@ -109,7 +109,7 @@
     {/each}
   </div>
   <div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);line-height:1.45">Turning everything off never closes the help pathway. <a href="#" style="color:var(--t-text);font-weight:600">What each one means</a></div>
-  <button data-action="goAvatar" onclick={v.goAvatar} style="margin-top:auto;min-height:54px;border:0;border-radius:14px;background:var(--t-text);color:var(--t-surface);font-size:calc(17px * var(--access-text, 1));font-weight:600;cursor:pointer">Sharp. Let's set you up</button>
+  <button data-action="goAvatar" onclick={v.goAvatar} style="margin-top:auto;min-height:54px;border:0;border-radius:3px;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Sharp. Let's set you up</button>
 </div>
 {/if}
 
@@ -123,21 +123,21 @@
   <div style="display:flex;justify-content:center;padding:22px 0 14px">
     <div style="width:196px;height:196px;border-radius:50%;padding:6px;background:{v.mood.color}"><img src={v.heroAv} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
   </div>
-  <div style="display:flex;justify-content:center;gap:8px;padding:0 22px">
+  <div style="display:flex;justify-content:center;gap:var(--rel-xs);padding:0 22px">
     {#each v.moods as m}
       <button data-action="m.pick" onclick={m.pick} style="width:34px;height:34px;border-radius:50%;background:{m.color};border:3px solid {m.ring};cursor:pointer;padding:0" aria-label={m.label}></button>
     {/each}
   </div>
   <div style="text-align:center;font-size:calc(13px * var(--access-text, 1));color:var(--t-line);margin-top:8px">Today's colour. It changes every time you check in.</div>
   <div style="flex:1;margin-top:16px;background:var(--t-surface);border-radius:24px 24px 0 0;display:flex;flex-direction:column;overflow:hidden">
-    <div style="display:flex;gap:6px;padding:14px 16px 8px;overflow-x:auto">
+    <div style="display:flex;gap:var(--rel-xs);padding:14px 16px 8px;overflow-x:auto">
       {#each v.avCats as c}
-        <button data-action="c.pick" onclick={c.pick} style="min-height:34px;padding:0 14px;border-radius:17px;border:0;background:{c.bg};color:{c.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;white-space:nowrap;cursor:pointer">{c.label}</button>
+        <button data-action="c.pick" onclick={c.pick} style="min-height:48px;padding:0 14px;border-radius:3px;border:0;background:{c.bg};color:{c.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;white-space:nowrap;cursor:pointer">{c.label}</button>
       {/each}
     </div>
-    <div style="flex:1;overflow:auto;padding:6px 16px 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-content:start" tabindex="0">
+    <div style="flex:1;overflow:auto;padding:6px 16px 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:var(--rel-sm);align-content:start" tabindex="0">
       {#each v.avOptions as o}
-        <button data-action="o.pick" onclick={o.pick} style="display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:transparent;padding:0;cursor:pointer;color:var(--t-text)">
+        <button data-action="o.pick" onclick={o.pick} style="display:flex;flex-direction:column;align-items:center;gap:var(--rel-xs);border:0;background:transparent;padding:0;cursor:pointer;color:var(--t-text)">
           <div style="width:100%;aspect-ratio:1;border-radius:14px;border:2px solid {o.border};background:{o.bg};overflow:hidden;display:flex;align-items:center;justify-content:center">
             {#if o.isColor}<div style="width:58%;height:58%;border-radius:50%;background:{o.color}"></div>{/if}
             {#if o.isImg}<img src={o.src} alt="" style="width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.08)">{/if}
@@ -158,7 +158,7 @@
 <div data-screen-label="A4 Home feed" style="position:absolute;inset:0;display:flex;flex-direction:column">
   <div style="padding:64px 20px 10px;display:flex;align-items:center;justify-content:space-between">
     <div><div style="font-size:calc(28px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Majita</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line);margin-top:-2px">{v.homeSub}</div></div>
-    <div style="display:flex;align-items:center;gap:12px">
+    <div style="display:flex;align-items:center;gap:var(--rel-sm)">
       <button data-action="goSearch" onclick={v.goSearch} style="width:40px;height:40px;border-radius:50%;border:1.5px solid var(--t-line);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;color:var(--t-text)" aria-label={v.a11y.search}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
       <button data-action="goNotifs" onclick={v.goNotifs} style="width:40px;height:40px;border-radius:50%;border:1.5px solid var(--t-line);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;color:var(--t-text)" aria-label={v.a11y.notifications}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></button>
       <button data-action="goComposer" onclick={v.goComposer} style="width:40px;height:40px;border-radius:50%;border:0;background:var(--t-text);color:var(--t-surface);font-size:calc(24px * var(--access-text, 1));line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 2px">+</button>
@@ -166,11 +166,11 @@
   </div>
   <div style="flex:1;overflow:auto;padding:0 0 90px" tabindex="0">
     
-    <button data-action="openCheckin" onclick={v.openCheckin} style="margin:4px 16px 8px;width:calc(100% - 32px);display:flex;align-items:center;gap:14px;padding:14px 16px;border:0;border-radius:18px;background:var(--t-page);text-align:left;cursor:pointer;color:var(--t-text)">
+    <button data-action="openCheckin" onclick={v.openCheckin} style="margin:4px 16px 8px;width:calc(100% - 32px);display:flex;align-items:center;gap:var(--rel-md);padding:14px 16px;border:0;border-radius:3px;background:var(--t-page);text-align:left;cursor:pointer;color:var(--t-text)">
       <div style="width:52px;height:52px;border-radius:50%;padding:3px;background:{v.mood.color};flex-shrink:0"><img src={v.heroAv} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
       <div style="flex:1">
         <div style="font-size:calc(16px * var(--access-text, 1));font-weight:600">{v.checkinTitle}</div>
-        <div style="display:flex;gap:5px;margin-top:7px;align-items:center">
+        <div style="display:flex;gap:var(--rel-xs);margin-top:7px;align-items:center">
           {#each v.streakMarks as s}
             <div style="width:14px;height:8px;border-radius:2px;background:{s.color}"></div>
           {/each}
@@ -179,18 +179,18 @@
       </div>
       <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line)">{v.mood.label}</div>
     </button>
-    <button data-action="goLearn" onclick={v.goLearn} style="margin:0 16px 10px;width:calc(100% - 32px);display:flex;align-items:center;gap:14px;padding:12px 16px;border:1.5px solid var(--t-page);border-radius:18px;background:var(--t-surface);text-align:left;cursor:pointer;color:var(--t-text)">
+    <button data-action="goLearn" onclick={v.goLearn} style="margin:0 16px 10px;width:calc(100% - 32px);display:flex;align-items:center;gap:var(--rel-md);padding:12px 16px;border:1.5px solid var(--t-page);border-radius:3px;background:var(--t-surface);text-align:left;cursor:pointer;color:var(--t-text)">
       <div style="width:40px;height:40px;border-radius:12px;background:var(--t-page);display:flex;align-items:center;justify-content:center;color:var(--t-text);flex-shrink:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"></path></svg></div>
       <div style="flex:1;min-width:0"><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line);font-weight:600">Learn · 3 minutes</div><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600;overflow-wrap:anywhere">{v.learnNext.title}</div></div>
-      <div style="display:flex;gap:3px">{#each v.learnNext.marks as lm}<div style="width:10px;height:6px;border-radius:2px;background:{lm}"></div>{/each}</div>
+      <div style="display:flex;gap:var(--rel-3xs)">{#each v.learnNext.marks as lm}<div style="width:10px;height:6px;border-radius:2px;background:{lm}"></div>{/each}</div>
     </button>
     
     {#each v.posts as p}
       <div style="padding:16px 20px 14px;border-top:1px solid var(--t-page)">
-        <div style="display:flex;align-items:center;gap:12px">
+        <div style="display:flex;align-items:center;gap:var(--rel-sm)">
           <div style="width:44px;height:44px;border-radius:50%;padding:2.5px;background:{p.mood};flex-shrink:0"><img src={p.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
           <div style="flex:1;min-width:0">
-            <div style="display:flex;align-items:center;gap:6px"><button data-action="p.openMember" onclick={p.openMember} style="min-height:24px;min-width:24px;border:0;background:transparent;padding:0;font-size:calc(15px * var(--access-text, 1));font-weight:600;color:var(--t-text);cursor:pointer">{p.name}</button>
+            <div style="display:flex;align-items:center;gap:var(--rel-xs)"><button data-action="p.openMember" onclick={p.openMember} style="min-height:48px;min-width:24px;border:0;background:transparent;padding:0;font-size:calc(15px * var(--access-text, 1));font-weight:600;color:var(--t-text);cursor:pointer">{p.name}</button>
               {#if p.expert}<span style="font-size:calc(10px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:1px 6px;text-transform:uppercase">Verified</span>{/if}
             </div>
             <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)"><button data-action="p.openRoom" onclick={p.openRoom} style="border:0;background:transparent;padding:0;color:var(--t-muted);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">{p.room}</button> · {p.time}</div>
@@ -198,38 +198,38 @@
         </div>
         <button data-action="p.open" onclick={p.open} style="display:block;width:100%;border:0;background:transparent;text-align:left;padding:12px 0 0;font-size:calc(17px * var(--access-text, 1));line-height:1.4;color:var(--t-text);cursor:pointer;text-wrap:pretty">{p.text}</button>
         {#if p.rally}
-          <button data-action="p.open" onclick={p.open} style="margin-top:12px;display:flex;align-items:center;gap:10px;border:1.5px solid var(--t-wash);border-radius:12px;background:var(--t-surface);padding:8px 12px;cursor:pointer;color:var(--t-text);font-size:calc(13px * var(--access-text, 1));font-weight:600;width:100%;text-align:left">
+          <button data-action="p.open" onclick={p.open} style="margin-top:12px;display:flex;align-items:center;gap:var(--rel-sm);border:1.5px solid var(--t-wash);border-radius:3px;background:var(--t-surface);padding:8px 12px;cursor:pointer;color:var(--t-text);font-size:calc(13px * var(--access-text, 1));font-weight:600;width:100%;text-align:left">
             <div style="display:flex">
               {#each p.rallyAvs as a}<img src={a} alt="" style="width:26px;height:26px;border-radius:50%;border:2px solid var(--t-surface);margin-left:-8px">{/each}
             </div>
             <span style="flex:1">{p.rallyLabel}</span><span style="color:var(--t-line)">Words open here ›</span>
           </button>
         {/if}
-        <div style="flex-wrap:wrap;row-gap:8px;display:flex;gap:8px;margin-top:14px">
-          <button data-action="p.respect" onclick={p.respect} style="flex:1;min-height:48px;border-radius:13px;border:1.5px solid {p.respectBorder};background:{p.respectBg};color:var(--t-text);display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;cursor:pointer">
+        <div style="flex-wrap:wrap;row-gap:8px;display:flex;gap:var(--rel-xs);margin-top:14px">
+          <button data-action="p.respect" onclick={p.respect} style="flex:1;min-height:48px;border-radius:3px;border:1.5px solid {p.respectBorder};background:{p.respectBg};color:var(--t-text);display:flex;align-items:center;gap:var(--rel-xs);padding:0 10px 0 12px;cursor:pointer">
             <span style="font-size:calc(14px * var(--access-text, 1));font-weight:700">Respect</span>
             <div style="display:flex;margin-left:auto">
               {#each p.respectAvs as a}<img src={a} alt="" style="width:24px;height:24px;border-radius:50%;border:2px solid var(--t-surface);margin-left:-7px;background:var(--t-soft)">{/each}
             </div>
             <span style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);font-variant-numeric:tabular-nums">{p.respectN}</span>
           </button>
-          <button data-action="p.solidarity" onclick={p.solidarity} style="flex:1;min-height:48px;border-radius:13px;border:1.5px solid {p.solBorder};background:{p.solBg};color:var(--t-text);display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;cursor:pointer">
+          <button data-action="p.solidarity" onclick={p.solidarity} style="flex:1;min-height:48px;border-radius:3px;border:1.5px solid {p.solBorder};background:{p.solBg};color:var(--t-text);display:flex;align-items:center;gap:var(--rel-xs);padding:0 10px 0 12px;cursor:pointer">
             <span style="font-size:calc(14px * var(--access-text, 1));font-weight:700">Solidarity</span>
             <div style="display:flex;margin-left:auto">
               {#each p.solAvs as a}<img src={a} alt="" style="width:24px;height:24px;border-radius:50%;border:2px solid var(--t-surface);margin-left:-7px;background:var(--t-soft)">{/each}
             </div>
             <span style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);font-variant-numeric:tabular-nums">{p.solN}</span>
-          </button><button data-action="p.report" onclick={p.report} style="min-height:48px;padding:0 10px;border-radius:8px;border:1px solid var(--t-wash);background:var(--t-surface);color:var(--t-muted);font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer;margin-left:auto">Report</button>
+          </button><button data-action="p.report" onclick={p.report} style="min-height:48px;padding:0 10px;border-radius:3px;border:1px solid var(--t-wash);background:var(--t-surface);color:var(--t-muted);font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer;margin-left:auto">Report</button>
         </div>
-        <div style="flex-wrap:wrap;row-gap:6px;display:flex;align-items:center;gap:4px;margin-top:10px">
+        <div style="flex-wrap:wrap;row-gap:6px;display:flex;align-items:center;gap:var(--rel-2xs);margin-top:10px">
           {#each v.emojis as e}
             <button style="flex-shrink:0;width:30px;height:30px;border:0;border-radius:8px;background:transparent;font-size:calc(16px * var(--access-text, 1));cursor:pointer;padding:0;opacity:.85" style-hover="background:var(--t-page)">{e}</button>
           {/each}
-          <button data-action="p.sticker" onclick={p.sticker} style="margin-left:auto;min-height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--t-wash);background:var(--t-surface);color:var(--t-muted);font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer">Sticker</button>
-          {#if p.canRequest}<button data-action="p.requestRally" onclick={p.requestRally} style="min-height:30px;padding:0 10px;border-radius:8px;border:1px solid {p.reqBorder};background:{p.reqBg};color:{p.reqFg};font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{p.reqLabel}</button>{/if}
+          <button data-action="p.sticker" onclick={p.sticker} style="margin-left:auto;min-height:48px;padding:0 10px;border-radius:3px;border:1px solid var(--t-wash);background:var(--t-surface);color:var(--t-muted);font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer">Sticker</button>
+          {#if p.canRequest}<button data-action="p.requestRally" onclick={p.requestRally} style="min-height:48px;padding:0 10px;border-radius:3px;border:1px solid {p.reqBorder};background:{p.reqBg};color:{p.reqFg};font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{p.reqLabel}</button>{/if}
         </div>
         {#if p.showReq}
-          <div style="margin-top:10px;display:flex;align-items:center;gap:8px;font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)"><div style="width:8px;height:8px;border-radius:50%;background:var(--t-accent)"></div>{p.reqStatus}</div>
+          <div style="margin-top:10px;display:flex;align-items:center;gap:var(--rel-xs);font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)"><div style="width:8px;height:8px;border-radius:50%;background:var(--t-accent)"></div>{p.reqStatus}</div>
         {/if}
       </div>
     {/each}
@@ -243,10 +243,10 @@
 <div data-screen-label="A5 Composer + routing" style="position:absolute;inset:0;display:flex;flex-direction:column">
   <div style="padding:64px 20px 6px;display:flex;align-items:center;justify-content:space-between">
     <button data-action="back" onclick={v.back} style="border:0;background:transparent;color:var(--t-muted);font-size:calc(16px * var(--access-text, 1));cursor:pointer;padding:0">Cancel</button>
-    <button data-action="share" onclick={v.share} style="min-height:38px;padding:0 18px;border:0;border-radius:19px;background:{v.shareBg};color:{v.shareFg};font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">Post &amp; route</button>
+    <button data-action="share" onclick={v.share} style="min-height:48px;padding:0 18px;border:0;border-radius:3px;background:{v.shareBg};color:{v.shareFg};font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">Post &amp; route</button>
   </div>
-  <div style="flex:1;overflow:auto;padding:8px 20px 40px;display:flex;flex-direction:column;gap:18px" tabindex="0">
-    <div style="display:flex;gap:12px">
+  <div style="flex:1;overflow:auto;padding:8px 20px 40px;display:flex;flex-direction:column;gap:var(--rel-md)" tabindex="0">
+    <div style="display:flex;gap:var(--rel-sm)">
       <div style="width:44px;height:44px;border-radius:50%;padding:2.5px;background:{v.mood.color};flex-shrink:0"><img src={v.heroAv} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
       <textarea value={v.text} oninput={v.onText} placeholder="What's on your mind, mfethu?" rows={5} style="flex:1;border:0;outline:none;resize:none;font-size:calc(18px * var(--access-text, 1));line-height:1.45;color:var(--t-text);background:transparent;padding:8px 0"></textarea>
     </div>
@@ -262,9 +262,9 @@
     {/if}
     <div>
       <div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:10px" role="heading" aria-level="1">Which room?</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--rel-xs)">
         {#each v.roomPicks as r}
-          <button data-action="r.pick" onclick={r.pick} style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1.5px solid {r.border};background:{r.bg};cursor:pointer;text-align:left;color:var(--t-text)">
+          <button data-action="r.pick" onclick={r.pick} style="display:flex;align-items:center;gap:var(--rel-sm);padding:10px 12px;border-radius:3px;border:1.5px solid {r.border};background:{r.bg};cursor:pointer;text-align:left;color:var(--t-text)">
             <div style="display:flex;flex-shrink:0">{#each r.avs as a}<img src={a} alt="" style="width:22px;height:22px;border-radius:50%;border:2px solid var(--t-surface);margin-left:-6px">{/each}</div>
             <span style="font-size:calc(13px * var(--access-text, 1));font-weight:600;line-height:1.2">{r.name}</span>
           </button>
@@ -273,22 +273,22 @@
     </div>
     <div>
       <div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:10px">How are you feeling?</div>
-      <div style="display:flex;gap:8px">
+      <div style="display:flex;gap:var(--rel-xs)">
         {#each v.feelings as f}
-          <button data-action="f.pick" onclick={f.pick} style="flex:1;min-height:44px;border-radius:12px;border:1.5px solid {f.border};background:{f.bg};color:var(--t-text);display:flex;align-items:center;justify-content:center;gap:8px;font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer"><div style="width:12px;height:12px;border-radius:50%;background:{f.color}"></div>{f.label}</button>
+          <button data-action="f.pick" onclick={f.pick} style="flex:1;min-height:48px;border-radius:3px;border:1.5px solid {f.border};background:{f.bg};color:var(--t-text);display:flex;align-items:center;justify-content:center;gap:var(--rel-xs);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer"><div style="width:12px;height:12px;border-radius:50%;background:{f.color}"></div>{f.label}</button>
         {/each}
       </div>
     </div>
     <div>
       <div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:10px">Who can see this?</div>
-      <div style="display:flex;gap:4px;padding:4px;background:var(--t-page);border-radius:12px">
+      <div style="display:flex;gap:var(--rel-2xs);padding:4px;background:var(--t-page);border-radius:12px">
         {#each v.visOpts as v}
-          <button data-action="v.pick" onclick={v.pick} style="flex:1;min-height:36px;border:0;border-radius:9px;background:{v.bg};color:{v.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.label}</button>
+          <button data-action="v.pick" onclick={v.pick} style="flex:1;min-height:48px;border:0;border-radius:3px;background:{v.bg};color:{v.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.label}</button>
         {/each}
       </div>
       <div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line);margin-top:8px">{v.visHint}</div>
     </div>
-    <button data-action="toggleReqRally" onclick={v.toggleReqRally} style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;border:1.5px solid {v.reqBorder};background:{v.reqBg};text-align:left;cursor:pointer;color:var(--t-text)">
+    <button data-action="toggleReqRally" onclick={v.toggleReqRally} style="display:flex;align-items:center;gap:var(--rel-md);padding:14px 16px;border-radius:3px;border:1.5px solid {v.reqBorder};background:{v.reqBg};text-align:left;cursor:pointer;color:var(--t-text)">
       <div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Ask for a rally on this</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);margin-top:2px;line-height:1.4">A moderator opens words under your post. Experts and grootmen answer first; the rest is read before it lands.</div></div>
       <div style="width:48px;height:28px;border-radius:14px;background:{v.reqTrack};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{v.reqKnob};width:22px;height:22px;border-radius:50%;background:var(--t-surface)"></div></div>
     </button>
@@ -340,12 +340,12 @@
 
 {#if v.is.room}
 <div data-screen-label="A10 Room" style="position:absolute;inset:0;display:flex;flex-direction:column"><div role="heading" aria-level="1" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">{v.room.name}</div>
-  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--t-page)">
+  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:var(--rel-sm);border-bottom:1px solid var(--t-page)">
     <button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
     <button data-action="goRoomSettings" onclick={v.goRoomSettings} style="flex:1;min-width:0;border:0;background:transparent;text-align:left;padding:0;cursor:pointer;color:var(--t-text)"><div style="font-size:calc(18px * var(--access-text, 1));font-weight:700">{v.room.name}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{v.room.desc}</div></button>
     <div style="display:flex">{#each v.room.avs as a}<img src={a} alt="" style="width:28px;height:28px;border-radius:50%;border:2px solid var(--t-surface);margin-left:-9px">{/each}</div>
   </div>
-  <div style="display:flex;gap:18px;padding:10px 20px 0;border-bottom:1px solid var(--t-page)">
+  <div style="display:flex;gap:var(--rel-md);padding:10px 20px 0;border-bottom:1px solid var(--t-page)">
     {#each v.roomTabs as rt}
       <button data-action="rt.pick" onclick={rt.pick} style="border:0;background:transparent;padding:6px 0 10px;font-size:calc(14px * var(--access-text, 1));font-weight:600;color:{rt.fg};border-bottom:2px solid {rt.line};margin-bottom:-1px;cursor:pointer">{rt.label}</button>
     {/each}
@@ -353,7 +353,7 @@
   {#if v.roomIs.members}
   <div style="flex:1;overflow:auto;padding:8px 20px 20px" tabindex="0">
     {#each v.roomMembers as mb}
-      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--t-page)">
+      <div style="display:flex;align-items:center;gap:var(--rel-sm);padding:10px 0;border-bottom:1px solid var(--t-page)">
         <div style="width:40px;height:40px;border-radius:50%;padding:2px;background:{mb.mood}"><img src={mb.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
         <div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{mb.name}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">{mb.role}</div></div>
       </div>
@@ -362,7 +362,7 @@
   </div>
   {/if}
   {#if v.roomIs.resources}
-  <div style="flex:1;overflow:auto;padding:12px 16px 20px;display:flex;flex-direction:column;gap:10px" tabindex="0">
+  <div style="flex:1;overflow:auto;padding:12px 16px 20px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
     {#each v.roomResources as rs}
       <div style="padding:14px 16px;border-radius:16px;background:var(--t-page)"><div style="font-size:calc(11px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">{rs.kind}</div><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600;margin-top:4px">{rs.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);margin-top:2px">{rs.by}</div></div>
     {/each}
@@ -370,17 +370,17 @@
   </div>
   {/if}
   {#if v.roomIs.feed}
-  <div style="flex:1;overflow:auto;padding:14px 16px 20px;display:flex;flex-direction:column;gap:14px" tabindex="0">
+  <div style="flex:1;overflow:auto;padding:14px 16px 20px;display:flex;flex-direction:column;gap:var(--rel-md)" tabindex="0">
     {#each v.room.msgs as m}
-      <div style="display:flex;gap:10px;align-items:flex-end;flex-direction:{m.dir}">
+      <div style="display:flex;gap:var(--rel-sm);align-items:flex-end;flex-direction:{m.dir}">
         <div style="width:32px;height:32px;border-radius:50%;padding:2px;background:{m.mood};flex-shrink:0"><img src={m.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
         <div style="max-width:78%"><div style="font-size:calc(11px * var(--access-text, 1));color:var(--t-line);margin:0 4px 3px;text-align:{m.align}">{m.name}</div><div style="padding:10px 14px;border-radius:16px;background:{m.bg};color:{m.fg};font-size:calc(15px * var(--access-text, 1));line-height:1.4">{m.text}</div></div>
       </div>
-    <div style="display:flex;flex-direction:{m.dir}"><button data-action="m.report" onclick={m.report} style="min-height:48px;padding:0 10px;border-radius:8px;border:1px solid var(--t-wash);background:var(--t-surface);color:var(--t-muted);font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer;margin-left:auto">Report</button></div>{/each}
+    <div style="display:flex;flex-direction:{m.dir}"><button data-action="m.report" onclick={m.report} style="min-height:48px;padding:0 10px;border-radius:3px;border:1px solid var(--t-wash);background:var(--t-surface);color:var(--t-muted);font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer;margin-left:auto">Report</button></div>{/each}
     <div style="text-align:center;font-size:calc(12px * var(--access-text, 1));color:var(--t-line);padding:6px 0">Report any message with a long press. A room moderator reads reports, not the room.</div>
   </div>
   {/if}
-  <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid var(--t-page)">
+  <div style="padding:10px 16px 44px;display:flex;gap:var(--rel-xs);border-top:1px solid var(--t-page)">
     <input value={v.roomText} oninput={v.onRoomText} placeholder="Say something, mfethu" style="flex:1;min-width:0;min-height:44px;border-radius:22px;border:1.5px solid var(--t-wash);padding:0 16px;font-size:calc(15px * var(--access-text, 1));outline:none;color:var(--t-text);background:var(--t-surface)">
     <button data-action="sendRoomMsg" onclick={v.sendRoomMsg} style="width:44px;height:44px;border-radius:50%;border:0;background:var(--t-text);color:var(--t-surface);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0" aria-label={v.a11y.send}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
   </div>
@@ -391,15 +391,15 @@
 {#if v.is.rooms}
 <div data-screen-label="A11 Room discovery" style="position:absolute;inset:0;display:flex;flex-direction:column">
   <div style="padding:64px 20px 8px"><div style="font-size:calc(28px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Find your room</div><div style="font-size:calc(15px * var(--access-text, 1));color:var(--t-muted)">Busier rooms carry more faces. No counts.</div></div>
-  <div style="padding:4px 16px 8px"><div style="display:flex;align-items:center;gap:10px;min-height:42px;padding:0 14px;border-radius:12px;background:var(--t-page);color:var(--t-line)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input placeholder="Search rooms, topics, tags" style="flex:1;border:0;background:transparent;outline:none;font-size:calc(15px * var(--access-text, 1));color:var(--t-text)"></div></div>
-  <div style="flex:1;overflow:auto;padding:4px 16px 100px;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start" tabindex="0">
+  <div style="padding:4px 16px 8px"><div style="display:flex;align-items:center;gap:var(--rel-sm);min-height:42px;padding:0 14px;border-radius:12px;background:var(--t-page);color:var(--t-line)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input placeholder="Search rooms, topics, tags" style="flex:1;border:0;background:transparent;outline:none;font-size:calc(15px * var(--access-text, 1));color:var(--t-text)"></div></div>
+  <div style="flex:1;overflow:auto;padding:4px 16px 100px;display:grid;grid-template-columns:1fr 1fr;gap:var(--rel-sm);align-content:start" tabindex="0">
     {#each v.roomTiles as r}
-      <button data-action="r.open" onclick={r.open} style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:140px;padding:14px;border:0;border-radius:18px;background:{r.bg};text-align:left;cursor:pointer;color:var(--t-text)">
+      <button data-action="r.open" onclick={r.open} style="display:flex;flex-direction:column;justify-content:space-between;gap:var(--rel-md);min-height:140px;padding:14px;border:0;border-radius:3px;background:{r.bg};text-align:left;cursor:pointer;color:var(--t-text)">
         <div style="display:flex">{#each r.avs as a}<img src={a} alt="" style="width:30px;height:30px;border-radius:50%;border:2px solid {r.bg};margin-left:-10px">{/each}</div>
         <div><div style="font-size:calc(16px * var(--access-text, 1));font-weight:700;line-height:1.2">{r.name}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted);margin-top:3px;line-height:1.3">{r.desc}</div></div>
       </button>
     {/each}
-    <button style="grid-column:1 / -1;min-height:50px;border:1.5px solid var(--t-text);border-radius:14px;background:var(--t-surface);color:var(--t-text);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer;margin-top:4px">Start a room</button>
+    <button style="grid-column:1 / -1;min-height:50px;border:1.5px solid var(--t-text);border-radius:3px;background:var(--t-surface);color:var(--t-text);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer;margin-top:4px">Start a room</button>
     <div style="grid-column:1 / -1;font-size:calc(12px * var(--access-text, 1));color:var(--t-line);line-height:1.45;padding:0 4px">New rooms open once a moderator has agreed to hold them.</div>
   </div>
 </div>
@@ -408,30 +408,30 @@
 
 {#if v.is.rally}
 <div data-screen-label="A12 Rally moment" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:10px">
+  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:var(--rel-sm)">
     <button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
     <div style="font-size:calc(17px * var(--access-text, 1));font-weight:700" role="heading" aria-level="1">Majita rally</div>
     <div style="margin-left:auto;text-align:right"><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line)">{v.rallyTimingLabel}</div><div style="font-size:calc(11px * var(--access-text, 1));color:var(--t-accent);font-weight:600">{v.rallyOrigin}</div></div>
   </div>
   <div style="flex:1;overflow:auto;padding:6px 20px 20px" tabindex="0">
-    <div style="display:flex;align-items:center;gap:12px">
+    <div style="display:flex;align-items:center;gap:var(--rel-sm)">
       <div style="width:48px;height:48px;border-radius:50%;padding:2.5px;background:{v.rallyPost.mood}"><img src={v.rallyPost.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
       <div><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{v.rallyPost.name}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{v.rallyPost.room} · {v.rallyPost.time}</div></div>
     </div>
     <div style="font-size:calc(21px * var(--access-text, 1));line-height:1.35;margin:14px 0 18px;letter-spacing:-.01em;text-wrap:pretty">{v.rallyPost.text}</div>
-    <div style="display:flex;flex-direction:column;gap:12px;padding:14px 16px;border-radius:16px;background:var(--t-page)">
+    <div style="display:flex;flex-direction:column;gap:var(--rel-sm);padding:14px 16px;border-radius:16px;background:var(--t-page)">
       <div style="display:flex;padding-left:8px">{#each v.rallyCluster as a}<img src={a} alt="" style="width:34px;height:34px;border-radius:50%;border:2px solid var(--t-page);margin-left:-8px">{/each}</div>
-      <div style="display:flex;align-items:center;gap:12px">
+      <div style="display:flex;align-items:center;gap:var(--rel-sm)">
         <div style="flex:1;font-size:calc(16px * var(--access-text, 1));font-weight:600;line-height:1.3">{v.rallyPost.solN} majita have his back.</div>
-        <button data-action="rallyPost.solidarity" onclick={v.rallyPost.solidarity} style="min-height:38px;padding:0 14px;border-radius:10px;border:1.5px solid var(--t-text);background:{v.rallyPost.solBg};color:var(--t-text);font-size:calc(13px * var(--access-text, 1));font-weight:700;cursor:pointer;flex-shrink:0">Solidarity</button>
+        <button data-action="rallyPost.solidarity" onclick={v.rallyPost.solidarity} style="min-height:48px;padding:0 14px;border-radius:3px;border:1.5px solid var(--t-text);background:{v.rallyPost.solBg};color:var(--t-text);font-size:calc(13px * var(--access-text, 1));font-weight:700;cursor:pointer;flex-shrink:0">Solidarity</button>
       </div>
     </div>
     <div style="margin:22px 0 10px;font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted)">Words</div>
-    <div style="display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;flex-direction:column;gap:var(--rel-md)">
       {#each v.rallyComments as c}
-        <div style="display:flex;gap:10px;opacity:{c.opacity}">
+        <div style="display:flex;gap:var(--rel-sm);opacity:{c.opacity}">
           <div style="width:34px;height:34px;border-radius:50%;padding:2px;background:{c.mood};flex-shrink:0"><img src={c.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
-          <div style="flex:1"><div style="display:flex;align-items:center;gap:6px;font-size:calc(13px * var(--access-text, 1))"><span style="font-weight:600">{c.name}</span>
+          <div style="flex:1"><div style="display:flex;align-items:center;gap:var(--rel-xs);font-size:calc(13px * var(--access-text, 1))"><span style="font-weight:600">{c.name}</span>
             {#if c.badge}<span style="font-size:calc(10px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:0 5px;text-transform:uppercase">{c.badge}</span>{/if}
             {#if c.pending}<span style="margin-left:auto;font-size:calc(11px * var(--access-text, 1));color:var(--t-line)">In review</span>{/if}
           </div><div style="font-size:calc(15px * var(--access-text, 1));line-height:1.4;margin-top:3px">{c.text}</div></div>
@@ -439,7 +439,7 @@
       {/each}
     </div>
   </div>
-  <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid var(--t-page)">
+  <div style="padding:10px 16px 44px;display:flex;gap:var(--rel-xs);border-top:1px solid var(--t-page)">
     <input value={v.comment} oninput={v.onComment} placeholder="Say something to him, bra" style="flex:1;min-width:0;min-height:44px;border-radius:22px;border:1.5px solid var(--t-wash);padding:0 16px;font-size:calc(15px * var(--access-text, 1));outline:none;color:var(--t-text);background:var(--t-surface)">
     <button data-action="sendComment" onclick={v.sendComment} style="width:44px;height:44px;border-radius:50%;border:0;background:var(--t-text);color:var(--t-surface);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0" aria-label={v.a11y.send}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
   </div>
@@ -449,18 +449,18 @@
 
 {#if v.is.map}
 <div data-screen-label="A13 Brotherhood map" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-page)">
-  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:var(--rel-sm)">
     <button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
     <div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Majita across SA</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Province-level only. Never closer.</div></div>
   </div>
   <div style="flex:1;margin:6px 16px 0;display:flex;align-items:center">
     <svg viewBox="0 0 370 380" role="img" aria-label="Majita across South Africa" style="width:100%;height:380px;display:block"><path d="M16,188.345L25.817,176.833L33.863,183.213L37.333,193.171L46.56,194.875L59.477,199.317L70.476,197.61L88.782,185.66L88.782,100.938L94.318,104.303L106.497,125.893L104.578,139.814L109.155,147.852L123.844,145.52L134.104,135.282L143.848,128.44L148.867,117.537L158.832,112.274L167.469,115L177.286,121.384L193.969,122.501L207.108,117.191L209.174,110.126L212.718,99.295L223.938,97.5L230.064,89.038L236.929,74.119L255.309,57.43L284.318,41.095L292.66,41.357L302.551,45.105L309.489,42.443L320.414,44.655L330.231,76.013L335.546,91.932L331.929,117.152L333.627,125.315L323.293,121.153L317.388,122.771L315.468,129.405L309.858,137.993L310.006,145.908L322.259,158.374L334.291,155.915L338.425,145.675L354,145.87L348.833,162.634L346.471,181.912L341.156,192.459L327.131,204.284L323.145,207.707L314.435,219.688L308.751,231.851L297.088,248.978L273.91,273.808L259.443,288.411L243.941,299.543L222.535,309.065L212.127,310.357L209.47,317.206L196.995,313.528L186.808,318.253L164.59,313.487L152.189,316.495L143.7,315.199L122.589,324.96L105.021,328.911L92.399,338.313L83.024,338.905L74.388,330.047L67.449,329.584L58.591,318.504L57.632,321.939L54.901,315.283L55.048,300.871L48.405,284.494L54.974,280.049L54.458,261.502L41.023,239.066L30.763,218.927L30.689,218.887ZM275.018,197.214L266.086,190.006L256.49,194.756L245.344,203.966L234.419,218.887L249.847,237.129L257.154,234.75L260.919,227.187L272.36,223.454L275.83,215.768L282.104,204.284Z" fill="var(--t-soft)" stroke="var(--t-text)" stroke-width="1.2" stroke-linejoin="round"></path><path d="M275.018,197.214L282.104,204.284L275.83,215.768L272.36,223.454L260.919,227.187L257.154,234.75L249.847,237.129L234.419,218.887L245.344,203.966L256.49,194.756L266.086,190.006Z" fill="var(--t-page)" stroke="var(--t-line)" stroke-width="0.8" stroke-dasharray="2 2"></path><g><circle cx="283.66" cy="81.4" r="12" fill="var(--t-accent)"></circle><text x="283.66" y="106.4" text-anchor="middle" font-size="10" font-weight="600" fill="var(--t-muted)">Limpopo</text><circle cx="205.75" cy="142.61" r="10" fill="var(--t-tint)"></circle><text x="205.75" y="165.61" text-anchor="middle" font-size="10" font-weight="600" fill="var(--t-muted)">North West</text><circle cx="257.01" cy="133.46" r="22" fill="var(--t-text)"></circle><circle cx="257.01" cy="133.46" r="27" fill="none" stroke="var(--t-text)" stroke-width="1.5"></circle><text x="257.01" y="168.46" text-anchor="middle" font-size="10" font-weight="600" fill="var(--t-muted)">Gauteng</text><circle cx="304.16" cy="126.61" r="11" fill="var(--t-tint)"></circle><text x="304.16" y="150.61" text-anchor="middle" font-size="10" font-weight="600" fill="var(--t-muted)">Mpumalanga</text><circle cx="121.68" cy="207.65" r="6" fill="var(--t-tint)"></circle><text x="121.68" y="226.65" text-anchor="middle" font-size="10" font-weight="600" fill="var(--t-muted)">Northern Cape</text><circle cx="224.2" cy="195.91" r="9" fill="var(--t-tint)"></circle><text x="224.2" y="217.91" text-anchor="middle" font-size="10" font-weight="600" fill="var(--t-muted)">Free State</text><circle cx="308.27" cy="195.91" r="18" fill="var(--t-text)"></circle><text x="308.27" y="226.91" text-anchor="middle" font-size="10" font-weight="600" fill="var(--t-muted)">KwaZulu-Natal</text><circle cx="232.4" cy="274.5" r="13" fill="var(--t-accent)"></circle><text x="232.4" y="300.5" text-anchor="middle" font-size="10" font-weight="600" fill="var(--t-muted)">Eastern Cape</text><circle cx="99.12" cy="303.77" r="16" fill="var(--t-accent)"></circle><text x="99.12" y="332.77" text-anchor="middle" font-size="10" font-weight="600" fill="var(--t-muted)">Western Cape</text></g></svg>
   </div>
-  <div style="margin:0 22px 14px;display:flex;gap:14px;font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">
-    <div style="display:flex;align-items:center;gap:6px"><div style="width:10px;height:10px;border-radius:50%;background:var(--t-text)"></div>Many</div>
-    <div style="display:flex;align-items:center;gap:6px"><div style="width:10px;height:10px;border-radius:50%;background:var(--t-accent)"></div>Some</div>
-    <div style="display:flex;align-items:center;gap:6px"><div style="width:10px;height:10px;border-radius:50%;background:var(--t-tint)"></div>A few</div>
-    <div style="display:flex;align-items:center;gap:6px;margin-left:auto"><div style="width:10px;height:10px;border-radius:50%;border:1.5px solid var(--t-text)"></div>You</div>
+  <div style="margin:0 22px 14px;display:flex;gap:var(--rel-md);font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">
+    <div style="display:flex;align-items:center;gap:var(--rel-xs)"><div style="width:10px;height:10px;border-radius:50%;background:var(--t-text)"></div>Many</div>
+    <div style="display:flex;align-items:center;gap:var(--rel-xs)"><div style="width:10px;height:10px;border-radius:50%;background:var(--t-accent)"></div>Some</div>
+    <div style="display:flex;align-items:center;gap:var(--rel-xs)"><div style="width:10px;height:10px;border-radius:50%;background:var(--t-tint)"></div>A few</div>
+    <div style="display:flex;align-items:center;gap:var(--rel-xs);margin-left:auto"><div style="width:10px;height:10px;border-radius:50%;border:1.5px solid var(--t-text)"></div>You</div>
   </div>
   <div style="padding:0 22px 44px;font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);line-height:1.45">Dot size is how many majita checked in this week. You're counted in Gauteng. Lesotho is shown for shape only.</div>
 </div>
@@ -470,10 +470,10 @@
 {#if v.is.profile}
 <div data-screen-label="A14 Profile" style="position:absolute;inset:0;display:flex;flex-direction:column">
   <div style="flex:1;overflow:auto;padding:64px 20px 100px" tabindex="0">
-    <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:var(--rel-sm)">
       <div style="width:132px;height:132px;border-radius:50%;padding:5px;background:{v.mood.color}"><img src={v.heroAv} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
-      <div style="text-align:center"><div style="font-size:calc(24px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">RiseTogether</div><div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted)">@rise_bro · here since May 2026 · Gauteng</div></div>
-      <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
+      <div style="text-align:center"><div style="font-size:calc(24px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">{(v.profileName ?? "RiseTogether")}</div><div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted)">{(v.profileMeta ?? "@rise_bro · here since May 2026 · Gauteng")}</div></div>
+      <div style="display:flex;gap:var(--rel-xs);align-items:center;margin-top:4px">
         {#each v.streakMarks as s}<div style="width:22px;height:10px;border-radius:3px;background:{s.color}"></div>{/each}
       </div>
       <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{v.streakLabel} · Miss one, nothing breaks.</div>
@@ -484,22 +484,22 @@
       {/each}
     </div>
     <div style="margin-top:28px;font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted)">My rooms</div>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <div style="display:flex;gap:var(--rel-xs);margin-top:10px;flex-wrap:wrap">
       {#each v.myRooms as r}
-        <button data-action="r.open" onclick={r.open} style="display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 16px;border-radius:20px;border:0;background:var(--t-page);color:var(--t-text);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">{r.name}<div style="display:flex">{#each r.avs as a}<img src={a} alt="" style="width:20px;height:20px;border-radius:50%;border:2px solid var(--t-page);margin-left:-6px">{/each}</div></button>
+        <button data-action="r.open" onclick={r.open} style="display:flex;align-items:center;gap:var(--rel-xs);min-height:48px;padding:0 12px 0 16px;border-radius:3px;border:0;background:var(--t-page);color:var(--t-text);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">{r.name}<div style="display:flex">{#each r.avs as a}<img src={a} alt="" style="width:20px;height:20px;border-radius:50%;border:2px solid var(--t-page);margin-left:-6px">{/each}</div></button>
       {/each}
     </div>
     <div style="flex-shrink:0;margin-top:28px;border-radius:18px;background:var(--t-page);overflow:hidden">
-      <button data-action="goBigBro" onclick={v.goBigBro} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
+      <button data-action="goBigBro" onclick={v.goBigBro} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
         <img src="/avatars/a9.png" alt="" style="width:44px;height:44px;border-radius:50%">
         <div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">My grootman</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">James · next call Thursday</div></div><span style="color:var(--t-line)">›</span>
       </button>
-      <button data-action="goMap" onclick={v.goMap} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1;font-size:calc(15px * var(--access-text, 1));font-weight:600">Majita across SA</div><span style="color:var(--t-line)">›</span></button>
-      <button data-action="goExperts" onclick={v.goExperts} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Find an expert</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Verified, free, funded by MCSA</div></div><span style="color:var(--t-line)">›</span></button>
-      <button data-action="goSaved" onclick={v.goSaved} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Saved</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Only you can see this</div></div><span style="color:var(--t-line)">›</span></button>
-      <button data-action="goLearn" onclick={v.goLearn} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Learn</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{v.learnSummary}</div></div><span style="color:var(--t-line)">›</span></button>
-      <button data-action="goPrivacy" onclick={v.goPrivacy} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1;font-size:calc(15px * var(--access-text, 1));font-weight:600">Your data. Your call.</div><span style="color:var(--t-line)">›</span></button>
-      <button data-action="goSettings" onclick={v.goSettings} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1;font-size:calc(15px * var(--access-text, 1));font-weight:600">Settings</div><span style="color:var(--t-line)">›</span></button>
+      <button data-action="goMap" onclick={v.goMap} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1;font-size:calc(15px * var(--access-text, 1));font-weight:600">Majita across SA</div><span style="color:var(--t-line)">›</span></button>
+      <button data-action="goExperts" onclick={v.goExperts} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Find an expert</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Verified, free, funded by MCSA</div></div><span style="color:var(--t-line)">›</span></button>
+      <button data-action="goSaved" onclick={v.goSaved} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Saved</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Only you can see this</div></div><span style="color:var(--t-line)">›</span></button>
+      <button data-action="goLearn" onclick={v.goLearn} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Learn</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{v.learnSummary}</div></div><span style="color:var(--t-line)">›</span></button>
+      <button data-action="goPrivacy" onclick={v.goPrivacy} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1;font-size:calc(15px * var(--access-text, 1));font-weight:600">Your data. Your call.</div><span style="color:var(--t-line)">›</span></button>
+      <button data-action="goSettings" onclick={v.goSettings} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1;font-size:calc(15px * var(--access-text, 1));font-weight:600">Settings</div><span style="color:var(--t-line)">›</span></button>
     </div>
   </div>
 </div>
@@ -510,26 +510,26 @@
 <div data-screen-label="A19 DM list" style="position:absolute;inset:0;display:flex;flex-direction:column">
   <div style="padding:64px 20px 8px"><div style="font-size:calc(28px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Inbox</div></div>
   {#if v.dmOpen}
-    <div style="padding:0 16px 6px;display:flex;flex-direction:column;gap:10px">
-      <div style="display:flex;align-items:center;gap:10px;min-height:42px;padding:0 14px;border-radius:12px;background:var(--t-page);color:var(--t-line)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input placeholder="Search messages" style="flex:1;border:0;background:transparent;outline:none;font-size:calc(15px * var(--access-text, 1));color:var(--t-text)"></div>
-      <div style="display:flex;gap:6px">
-        {#each v.dmFilters as f}<button data-action="f.pick" onclick={f.pick} style="min-height:32px;padding:0 14px;border-radius:16px;border:1px solid {f.border};background:{f.bg};color:{f.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{f.label}</button>{/each}
+    <div style="padding:0 16px 6px;display:flex;flex-direction:column;gap:var(--rel-sm)">
+      <div style="display:flex;align-items:center;gap:var(--rel-sm);min-height:42px;padding:0 14px;border-radius:12px;background:var(--t-page);color:var(--t-line)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input placeholder="Search messages" style="flex:1;border:0;background:transparent;outline:none;font-size:calc(15px * var(--access-text, 1));color:var(--t-text)"></div>
+      <div style="display:flex;gap:var(--rel-xs)">
+        {#each v.dmFilters as f}<button data-action="f.pick" onclick={f.pick} style="min-height:48px;padding:0 14px;border-radius:3px;border:1px solid {f.border};background:{f.bg};color:{f.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{f.label}</button>{/each}
       </div>
     </div>
   {/if}
   {#if v.dmLocked}
-    <div data-screen-label="A21 DM locked" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 36px 120px;text-align:center">
+    <div data-screen-label="A21 DM locked" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--rel-md);padding:0 36px 120px;text-align:center">
       <div style="display:flex">{#each v.lockedAvs as a}<img src={a} alt="" style="width:44px;height:44px;border-radius:50%;border:3px solid var(--t-surface);margin-left:-12px;filter:grayscale(1);opacity:.7">{/each}</div>
       <div style="font-size:calc(19px * var(--access-text, 1));font-weight:600;line-height:1.3;text-wrap:pretty" role="heading" aria-level="1">Inbox opens once you've been in the rooms a bit.</div>
       <div style="font-size:calc(15px * var(--access-text, 1));color:var(--t-muted);line-height:1.45">It keeps this place safe. You'll only ever message majita you've already talked with in a room.</div>
-      <div style="display:flex;gap:5px;margin-top:6px">{#each v.unlockMarks as u}<div style="width:26px;height:8px;border-radius:2px;background:{u.color}"></div>{/each}</div>
-      <button data-action="goRooms" onclick={v.goRooms} style="min-height:46px;padding:0 20px;border:0;border-radius:12px;background:var(--t-text);color:var(--t-surface);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">Find a room</button>
+      <div style="display:flex;gap:var(--rel-xs);margin-top:6px">{#each v.unlockMarks as u}<div style="width:26px;height:8px;border-radius:2px;background:{u.color}"></div>{/each}</div>
+      <button data-action="goRooms" onclick={v.goRooms} style="min-height:52px;padding:0 20px;border:0;border-radius:3px;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Find a room</button>
     </div>
   {/if}
   {#if v.dmOpen}
     <div style="flex:1;overflow:auto;padding:4px 0 100px" tabindex="0">
       {#each v.dmThreads as d}
-        <button data-action="d.open" onclick={d.open} style="display:flex;align-items:center;gap:14px;width:100%;padding:12px 20px;border:0;background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
+        <button data-action="d.open" onclick={d.open} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:12px 20px;border:0;background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
           <div style="width:50px;height:50px;border-radius:50%;padding:2.5px;background:{d.mood};flex-shrink:0"><img src={d.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
           <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:calc(16px * var(--access-text, 1));font-weight:600">{d.name}</span><span style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line)">{d.time}</span></div><div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);overflow-wrap:anywhere">{d.last}</div></div>
         </button>
@@ -543,13 +543,13 @@
 
 {#if v.is.dm}
 <div data-screen-label="A20 DM conversation" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="flex-wrap:wrap;row-gap:6px;padding:64px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--t-page)">
+  <div style="flex-wrap:wrap;row-gap:6px;padding:64px 16px 10px;display:flex;align-items:center;gap:var(--rel-sm);border-bottom:1px solid var(--t-page)">
     <button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
     <div style="width:38px;height:38px;border-radius:50%;padding:2px;background:{v.dmPerson.mood}"><img src={v.dmPerson.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
     <div style="flex:1"><div style="font-size:calc(16px * var(--access-text, 1));font-weight:700" role="heading" aria-level="1">{v.dmPerson.name}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">Met in {v.dmPerson.metIn}</div></div>
-    <button data-action="reportDm" onclick={v.reportDm} style="min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--t-wash);background:var(--t-surface);color:var(--t-muted);font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer">Report</button><button data-action="blockDm" onclick={v.blockDm} style="min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--t-wash);background:var(--t-surface);color:var(--t-muted);font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.blockDmLabel}</button>
+    <button data-action="reportDm" onclick={v.reportDm} style="min-height:48px;padding:0 10px;border-radius:3px;border:1px solid var(--t-wash);background:var(--t-surface);color:var(--t-muted);font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer">Report</button><button data-action="blockDm" onclick={v.blockDm} style="min-height:48px;padding:0 10px;border-radius:3px;border:1px solid var(--t-wash);background:var(--t-surface);color:var(--t-muted);font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.blockDmLabel}</button>
   </div>
-  <div style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px" tabindex="0">
+  <div style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
     {#each v.dmMsgs as m}
       <div style="display:flex;flex-direction:{m.dir}"><div style="max-width:78%;padding:10px 14px;border-radius:16px;background:{m.bg};color:{m.fg};font-size:calc(15px * var(--access-text, 1));line-height:1.4">{m.text}</div></div>
     {/each}
@@ -560,7 +560,7 @@
       </div>
     {/if}
   </div>
-  <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid var(--t-page)">
+  <div style="padding:10px 16px 44px;display:flex;gap:var(--rel-xs);border-top:1px solid var(--t-page)">
     <input value={v.dmText} oninput={v.onDmText} placeholder="Message" style="flex:1;min-width:0;min-height:44px;border-radius:22px;border:1.5px solid var(--t-wash);padding:0 16px;font-size:calc(15px * var(--access-text, 1));outline:none;color:var(--t-text);background:var(--t-surface)">
     <button data-action="sendDm" onclick={v.sendDm} style="width:44px;height:44px;border-radius:50%;border:0;background:var(--t-text);color:var(--t-surface);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0" aria-label={v.a11y.send}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
   </div>
@@ -571,21 +571,21 @@
 {#if v.is.bigbro}
 <div data-screen-label="A25 My grootman" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-page)">
   <div style="padding:64px 16px 0;display:flex"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
-  <div style="flex:1;overflow:auto;padding:6px 24px 40px;display:flex;flex-direction:column;align-items:center;gap:14px" tabindex="0">
+  <div style="flex:1;overflow:auto;padding:6px 24px 40px;display:flex;flex-direction:column;align-items:center;gap:var(--rel-md)" tabindex="0">
     <div style="width:168px;height:168px;border-radius:50%;padding:5px;background:#7E8B5A"><img src="/avatars/a9.png" alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
     <div style="text-align:center"><div style="font-size:calc(26px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">James</div><div style="font-size:calc(15px * var(--access-text, 1));color:var(--t-muted);margin-top:2px">Soweto · 14 years sober · father of three</div></div>
     <div style="font-size:calc(19px * var(--access-text, 1));line-height:1.35;text-align:center;text-wrap:pretty;margin-top:6px">James has been where you are. He's not a counsellor. He's a grootman who made it through and stayed.</div>
-    <div style="width:100%;margin-top:10px;border-radius:18px;background:var(--t-surface);padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div style="width:100%;margin-top:10px;border-radius:18px;background:var(--t-surface);padding:16px;display:flex;flex-direction:column;gap:var(--rel-sm)">
       <div style="font-size:calc(12px * var(--access-text, 1));font-weight:600;color:var(--t-line);letter-spacing:.06em;text-transform:uppercase">Last from James · Tuesday</div>
       <div style="font-size:calc(16px * var(--access-text, 1));line-height:1.45">"Saw you checked in heavy on Monday. No need to explain. Thursday still good? I'll call at 7."</div>
-      <div style="display:flex;gap:8px">
-        <button data-action="goDmJames" onclick={v.goDmJames} style="flex:1;min-height:46px;border:0;border-radius:12px;background:var(--t-text);color:var(--t-surface);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">Reply</button>
-        <button style="flex:1;min-height:46px;border:1.5px solid var(--t-text);border-radius:12px;background:var(--t-surface);color:var(--t-text);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">Thursday works</button>
+      <div style="display:flex;gap:var(--rel-xs)">
+        <button data-action="goDmJames" onclick={v.goDmJames} style="flex:1;min-height:52px;border:0;border-radius:3px;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Reply</button>
+        <button style="flex:1;min-height:48px;border:1.5px solid var(--t-text);border-radius:3px;background:var(--t-surface);color:var(--t-text);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">Thursday works</button>
       </div>
     </div>
-    <div style="width:100%;display:flex;gap:8px">
+    <div style="width:100%;display:flex;gap:var(--rel-xs)">
       <div style="flex:1;border-radius:14px;background:var(--t-surface);padding:12px 14px"><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line)">Together since</div><div style="font-size:calc(16px * var(--access-text, 1));font-weight:600">June</div></div>
-      <div style="flex:1;border-radius:14px;background:var(--t-surface);padding:12px 14px"><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line)">Calls</div><div style="display:flex;gap:4px;margin-top:6px">{#each v.callMarks as c}<div style="width:12px;height:12px;border-radius:50%;background:{c.color}"></div>{/each}</div></div>
+      <div style="flex:1;border-radius:14px;background:var(--t-surface);padding:12px 14px"><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line)">Calls</div><div style="display:flex;gap:var(--rel-2xs);margin-top:6px">{#each v.callMarks as c}<div style="width:12px;height:12px;border-radius:50%;background:{c.color}"></div>{/each}</div></div>
     </div>
     <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);text-align:center;line-height:1.45">James is supervised by the mentor team. If it's ever not working, ask for someone else — no explanation needed.</div>
   </div>
@@ -595,13 +595,13 @@
 
 {#if v.is.notifs}
 <div data-screen-label="A26 Notifications" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em;flex:1" role="heading" aria-level="1">Notifications</div><button data-action="markRead" onclick={v.markRead} style="border:0;background:transparent;color:var(--t-muted);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;padding:0">Mark all read</button></div>
-  <div style="display:flex;gap:6px;padding:4px 20px 10px;flex-wrap:wrap">
-    {#each v.notifFilters as f}<button data-action="f.pick" onclick={f.pick} style="min-height:32px;padding:0 14px;border-radius:16px;border:1px solid {f.border};background:{f.bg};color:{f.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{f.label}</button>{/each}
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:var(--rel-sm);flex-wrap:wrap"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em;flex:1" role="heading" aria-level="1">Notifications</div><button data-action="markRead" onclick={v.markRead} style="border:0;background:transparent;color:var(--t-muted);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;padding:0">Mark all read</button></div>
+  <div style="display:flex;gap:var(--rel-xs);padding:4px 20px 10px;flex-wrap:wrap">
+    {#each v.notifFilters as f}<button data-action="f.pick" onclick={f.pick} style="min-height:48px;padding:0 14px;border-radius:3px;border:1px solid {f.border};background:{f.bg};color:{f.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{f.label}</button>{/each}
   </div>
   <div style="flex:1;overflow:auto;padding:0 20px 100px" tabindex="0">
     {#each v.notifs as n}
-      <div style="padding:13px 0;border-bottom:1px solid var(--t-page);display:flex;gap:12px;align-items:center">
+      <div style="padding:13px 0;border-bottom:1px solid var(--t-page);display:flex;gap:var(--rel-sm);align-items:center">
         <div style="width:8px;height:8px;border-radius:50%;background:{n.dot};flex-shrink:0"></div>
         {#if n.hasAv}<img src={n.av} alt="" style="width:38px;height:38px;border-radius:50%;flex-shrink:0">{/if}
         {#if n.isSystem}<div style="width:38px;height:38px;border-radius:50%;border:1.5px solid var(--t-line);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--t-text)"><svg width="18" height="18" viewBox="0 0 30 34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M15 2l12 4v10c0 8-5.5 13.5-12 16C8.5 29.5 3 24 3 16V6z"></path></svg></div>{/if}
@@ -616,21 +616,21 @@
 
 {#if v.is.expert}
 <div data-screen-label="E4 Expert dashboard" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-wash)">
-  <div style="padding:64px 20px 10px;display:flex;align-items:center;gap:12px">
+  <div style="padding:64px 20px 10px;display:flex;align-items:center;gap:var(--rel-sm)">
     <img src="/avatars/a6.png" alt="" style="width:44px;height:44px;border-radius:50%">
-    <div style="flex:1"><div style="display:flex;align-items:center;gap:6px"><span style="font-size:calc(17px * var(--access-text, 1));font-weight:700" role="heading" aria-level="1">Dr Mokoena</span><span style="font-size:calc(10px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:1px 6px;text-transform:uppercase">VERIFIED</span></div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Clinical psychologist · isiZulu, English</div></div>
-    <button data-action="toggleOnCall" onclick={v.toggleOnCall} style="min-height:34px;padding:0 12px;border-radius:17px;border:1.5px solid var(--t-text);background:{v.onCallBg};color:{v.onCallFg};font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer">{v.onCallLabel}</button>
+    <div style="flex:1"><div style="display:flex;align-items:center;gap:var(--rel-xs)"><span style="font-size:calc(17px * var(--access-text, 1));font-weight:700" role="heading" aria-level="1">Dr Mokoena</span><span style="font-size:calc(10px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:1px 6px;text-transform:uppercase">VERIFIED</span></div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Clinical psychologist · isiZulu, English</div></div>
+    <button data-action="toggleOnCall" onclick={v.toggleOnCall} style="min-height:48px;padding:0 12px;border-radius:3px;border:1.5px solid var(--t-text);background:{v.onCallBg};color:{v.onCallFg};font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer">{v.onCallLabel}</button>
   </div>
-  <div style="flex:1;overflow:auto;padding:6px 16px 40px;display:flex;flex-direction:column;gap:10px" tabindex="0">
+  <div style="flex:1;overflow:auto;padding:6px 16px 40px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
     <div style="font-size:calc(12px * var(--access-text, 1));font-weight:600;color:var(--t-muted);letter-spacing:.06em;text-transform:uppercase;padding:6px 4px 0">Rally moments waiting for you</div>
     {#each v.expertQueue as q}
-      <button data-action="q.open" onclick={q.open} style="display:flex;gap:12px;align-items:flex-start;padding:{q.pad};border:0;border-radius:18px;background:var(--t-surface);text-align:left;cursor:pointer;color:var(--t-text)">
+      <button data-action="q.open" onclick={q.open} style="display:flex;gap:var(--rel-sm);align-items:flex-start;padding:{q.pad};border:0;border-radius:3px;background:var(--t-surface);text-align:left;cursor:pointer;color:var(--t-text)">
         <img src={q.av} alt="" style="width:{q.avSize};height:{q.avSize};border-radius:50%;flex-shrink:0">
         <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)"><span style="font-weight:600">{q.name} · {q.room}</span><span>{q.time}</span></div><div style="font-size:calc({q.fs} * var(--access-text, 1));line-height:1.35;margin-top:4px">{q.text}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line);margin-top:8px">{q.meta}</div></div>
       </button>
     {/each}
-    <button data-action="goSession" onclick={v.goSession} style="display:flex;align-items:center;gap:12px;padding:14px;border:0;border-radius:18px;background:var(--t-page);text-align:left;cursor:pointer;color:var(--t-text);margin-top:4px"><img src="/avatars/a5.png" alt="" style="width:40px;height:40px;border-radius:50%"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Session with Zakes · today 18:00</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Session 2 of 4 · your notes are ready</div></div><span style="color:var(--t-line)">›</span></button>
-    <div style="margin-top:8px;border-radius:18px;background:var(--t-page);padding:14px 16px;display:flex;gap:16px">
+    <button data-action="goSession" onclick={v.goSession} style="display:flex;align-items:center;gap:var(--rel-sm);padding:14px;border:0;border-radius:3px;background:var(--t-page);text-align:left;cursor:pointer;color:var(--t-text);margin-top:4px"><img src="/avatars/a5.png" alt="" style="width:40px;height:40px;border-radius:50%"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Session with Zakes · today 18:00</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Session 2 of 4 · your notes are ready</div></div><span style="color:var(--t-line)">›</span></button>
+    <div style="margin-top:8px;border-radius:18px;background:var(--t-page);padding:14px 16px;display:flex;gap:var(--rel-md)">
       <div style="flex:1"><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">Answered this week</div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700">14</div></div>
       <div style="flex:1"><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">Response target</div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700">2h</div></div>
       <div style="flex:1"><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">Supervision</div><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600;margin-top:4px">Fri 10:00</div></div>
@@ -644,36 +644,36 @@
 {#if v.is.mod}
 <div data-screen-label="D2 Moderator queue" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-wash)">
   <div style="padding:64px 20px 10px"><div style="font-size:calc(24px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Moderator</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Reactive only. Nothing here was read proactively.</div></div>
-  <div style="flex:1;overflow:auto;padding:6px 16px 40px;display:flex;flex-direction:column;gap:10px" tabindex="0">
-    <div style="display:flex;gap:8px">
-      {#each v.modStats as ms}<button data-action="ms.go" onclick={ms.go} style="flex:1;border:0;border-radius:14px;background:var(--t-page);padding:12px 14px;text-align:left;cursor:pointer;color:var(--t-text)"><div style="font-size:calc(20px * var(--access-text, 1));font-weight:700;font-variant-numeric:tabular-nums">{ms.n}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">{ms.label}</div></button>{/each}
+  <div style="flex:1;overflow:auto;padding:6px 16px 40px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
+    <div style="display:flex;gap:var(--rel-xs)">
+      {#each v.modStats as ms}<button data-action="ms.go" onclick={ms.go} style="flex:1;border:0;border-radius:3px;background:var(--t-page);padding:12px 14px;text-align:left;cursor:pointer;color:var(--t-text)"><div style="font-size:calc(20px * var(--access-text, 1));font-weight:700;font-variant-numeric:tabular-nums">{ms.n}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">{ms.label}</div></button>{/each}
     </div>
-    <div style="display:flex;gap:6px;padding-top:4px">
-      {#each v.modFilters as f}<button data-action="f.pick" onclick={f.pick} style="min-height:32px;padding:0 14px;border-radius:16px;border:1px solid {f.border};background:{f.bg};color:{f.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{f.label}</button>{/each}
+    <div style="display:flex;gap:var(--rel-xs);padding-top:4px">
+      {#each v.modFilters as f}<button data-action="f.pick" onclick={f.pick} style="min-height:48px;padding:0 14px;border-radius:3px;border:1px solid {f.border};background:{f.bg};color:{f.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{f.label}</button>{/each}
     </div>
     {#each v.modQueue as q}
-      <div style="padding:{q.pad};border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:10px">
+      <div style="padding:{q.pad};border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:var(--rel-sm)">
         <div style="display:flex;justify-content:space-between;font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)"><span style="font-weight:700;letter-spacing:.06em;text-transform:uppercase">{q.kind}</span><span>{q.time} · {q.where}</span></div>
         <div style="font-size:calc({q.fs} * var(--access-text, 1));line-height:1.35">{q.text}</div>
-        <div style="display:flex;gap:8px">
-          <button style="min-height:38px;padding:0 14px;border-radius:10px;border:0;background:var(--t-text);color:var(--t-surface);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">Remove</button>
-          <button style="min-height:38px;padding:0 14px;border-radius:10px;border:1.5px solid var(--t-text);background:var(--t-surface);color:var(--t-text);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">Keep</button>
-          <button data-action="goEscalation" onclick={v.goEscalation} style="min-height:38px;padding:0 14px;border-radius:10px;border:0;background:transparent;color:var(--t-muted);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;margin-left:auto">Escalate</button>
+        <div style="display:flex;gap:var(--rel-xs)">
+          <button style="min-height:52px;padding:0 14px;border-radius:3px;border:0;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Remove</button>
+          <button style="min-height:48px;padding:0 14px;border-radius:3px;border:1.5px solid var(--t-text);background:var(--t-surface);color:var(--t-text);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">Keep</button>
+          <button data-action="goEscalation" onclick={v.goEscalation} style="min-height:48px;padding:0 14px;border-radius:3px;border:0;background:transparent;color:var(--t-muted);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;margin-left:auto">Escalate</button>
         </div>
       </div>
     {/each}
     <div style="font-size:calc(12px * var(--access-text, 1));font-weight:600;color:var(--t-muted);letter-spacing:.06em;text-transform:uppercase;padding:10px 4px 0">Rally requests</div>
     {#each v.rallyRequests as rq}
-      <div style="padding:14px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:10px">
-        <div style="display:flex;gap:10px;align-items:center">
+      <div style="padding:14px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:var(--rel-sm)">
+        <div style="display:flex;gap:var(--rel-sm);align-items:center">
           <img src={rq.av} alt="" style="width:36px;height:36px;border-radius:50%">
           <div style="flex:1;min-width:0"><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)"><span style="font-weight:600;color:var(--t-text)">{rq.name}</span> · {rq.room} · {rq.time}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-accent);font-weight:600">{rq.by}</div></div>
         </div>
         <div style="font-size:calc(15px * var(--access-text, 1));line-height:1.35">{rq.text}</div>
         {#if rq.open}
-          <div style="display:flex;gap:8px">
-            <button data-action="rq.approve" onclick={rq.approve} style="min-height:38px;padding:0 14px;border-radius:10px;border:0;background:var(--t-text);color:var(--t-surface);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">Open words</button>
-            <button data-action="rq.decline" onclick={rq.decline} style="min-height:38px;padding:0 14px;border-radius:10px;border:1.5px solid var(--t-text);background:var(--t-surface);color:var(--t-text);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">Keep it to stickers</button>
+          <div style="display:flex;gap:var(--rel-xs)">
+            <button data-action="rq.approve" onclick={rq.approve} style="min-height:52px;padding:0 14px;border-radius:3px;border:0;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Open words</button>
+            <button data-action="rq.decline" onclick={rq.decline} style="min-height:48px;padding:0 14px;border-radius:3px;border:1.5px solid var(--t-text);background:var(--t-surface);color:var(--t-text);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">Keep it to stickers</button>
           </div>
         {/if}
         {#if rq.decided}<div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted)">{rq.decision}</div>{/if}
@@ -686,31 +686,31 @@
 
 
 {#if v.is.pro1}
-<div data-screen-label="E1 Professional onboarding" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:18px;background:var(--t-surface)">
+<div data-screen-label="E1 Professional onboarding" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:var(--rel-md);background:var(--t-surface)">
   <div style="display:flex"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
   <div><div style="font-size:calc(26px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Professional onboarding</div><div style="font-size:calc(15px * var(--access-text, 1));color:var(--t-muted);margin-top:4px">Tell us about your practice. A person reads this, not a model.</div></div>
-  <div style="display:flex;flex-direction:column;gap:14px">
+  <div style="display:flex;flex-direction:column;gap:var(--rel-md)">
     <div><div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:6px">Profession</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px">{#each v.professions as pf}<button data-action="pf.pick" onclick={pf.pick} style="min-height:36px;padding:0 14px;border-radius:18px;border:1px solid {pf.border};background:{pf.bg};color:{pf.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{pf.label}</button>{/each}</div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:var(--rel-xs)">{#each v.professions as pf}<button data-action="pf.pick" onclick={pf.pick} style="min-height:48px;padding:0 14px;border-radius:3px;border:1px solid {pf.border};background:{pf.bg};color:{pf.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{pf.label}</button>{/each}</div></div>
     <div><div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:6px">Years of experience</div>
-      <div style="display:flex;gap:4px;padding:4px;background:var(--t-page);border-radius:12px">{#each v.yearsOpts as y}<button data-action="y.pick" onclick={y.pick} style="flex:1;min-height:36px;border:0;border-radius:9px;background:{y.bg};color:{y.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">{y.label}</button>{/each}</div></div>
+      <div style="display:flex;gap:var(--rel-2xs);padding:4px;background:var(--t-page);border-radius:12px">{#each v.yearsOpts as y}<button data-action="y.pick" onclick={y.pick} style="flex:1;min-height:48px;border:0;border-radius:3px;background:{y.bg};color:{y.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">{y.label}</button>{/each}</div></div>
     <div><div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:6px">Registration number</div>
       <input value={v.proReg} oninput={v.onProReg} placeholder="e.g. HPCSA PS 0123456" style="width:100%;height:48px;border-radius:12px;border:1.5px solid var(--t-wash);padding:0 14px;font-size:calc(15px * var(--access-text, 1));outline:none;color:var(--t-text);background:var(--t-surface)"></div>
     <div><div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:6px">Languages you work in</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px">{#each v.proLangs as pl}<button data-action="pl.pick" onclick={pl.pick} style="min-height:36px;padding:0 14px;border-radius:18px;border:1px solid {pl.border};background:{pl.bg};color:{pl.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{pl.label}</button>{/each}</div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:var(--rel-xs)">{#each v.proLangs as pl}<button data-action="pl.pick" onclick={pl.pick} style="min-height:48px;padding:0 14px;border-radius:3px;border:1px solid {pl.border};background:{pl.bg};color:{pl.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{pl.label}</button>{/each}</div></div>
   </div>
-  <button data-action="goPro2" onclick={v.goPro2} style="margin-top:auto;min-height:54px;border:0;border-radius:14px;background:var(--t-text);color:var(--t-surface);font-size:calc(17px * var(--access-text, 1));font-weight:600;cursor:pointer">Continue</button>
+  <button data-action="goPro2" onclick={v.goPro2} style="margin-top:auto;min-height:54px;border:0;border-radius:3px;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Continue</button>
 </div>
 {/if}
 
 
 {#if v.is.pro2}
-<div data-screen-label="E2 Verify credentials" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:18px;background:var(--t-surface)">
+<div data-screen-label="E2 Verify credentials" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:var(--rel-md);background:var(--t-surface)">
   <div style="display:flex"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
   <div><div style="font-size:calc(26px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Verify your credentials</div><div style="font-size:calc(15px * var(--access-text, 1));color:var(--t-muted);margin-top:4px">{v.e2Retention}</div></div>
-  <div style="display:flex;flex-direction:column;gap:10px">
+  <div style="display:flex;flex-direction:column;gap:var(--rel-sm)">
     {#each v.verifDocs as d}
-      <button data-action="d.toggle" onclick={d.toggle} style="display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;border:1.5px solid {d.border};background:{d.bg};text-align:left;cursor:pointer;color:var(--t-text)">
+      <button data-action="d.toggle" onclick={d.toggle} style="display:flex;align-items:center;gap:var(--rel-md);padding:16px;border-radius:3px;border:1.5px solid {d.border};background:{d.bg};text-align:left;cursor:pointer;color:var(--t-text)">
         <div style="width:40px;height:40px;border-radius:12px;border:1.5px solid var(--t-line);display:flex;align-items:center;justify-content:center;color:var(--t-text);flex-shrink:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4M9 13h6M9 17h6"></path></svg></div>
         <div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{d.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{d.sub}</div></div>
         <div style="font-size:calc(13px * var(--access-text, 1));font-weight:700;color:{d.stateFg}">{d.state}</div>
@@ -718,24 +718,24 @@
     {/each}
   </div>
   <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);line-height:1.45">Only the verification team sees these. Nothing here ever reaches a room.</div>
-  <button data-action="goPro3" onclick={v.goPro3} style="margin-top:auto;min-height:54px;border:0;border-radius:14px;background:{v.pro2Bg};color:{v.pro2Fg};font-size:calc(17px * var(--access-text, 1));font-weight:600;cursor:pointer">Submit for review</button>
+  <button data-action="goPro3" onclick={v.goPro3} style="margin-top:auto;min-height:54px;border:0;border-radius:3px;background:{v.pro2Bg};color:{v.pro2Fg};font-size:calc(17px * var(--access-text, 1));font-weight:600;cursor:pointer">Submit for review</button>
 </div>
 {/if}
 
 
 {#if v.is.pro3}
-<div data-screen-label="E3 Verification status" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:18px;background:var(--t-page)">
+<div data-screen-label="E3 Verification status" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:var(--rel-md);background:var(--t-page)">
   <div><div style="font-size:calc(26px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Under review</div><div style="font-size:calc(15px * var(--access-text, 1));color:var(--t-muted);margin-top:4px">{v.e3Status}</div></div>
   <div style="border-radius:18px;background:var(--t-surface);padding:18px 16px;display:flex;flex-direction:column;gap:0">
     {#each v.verifSteps as vs}
-      <div style="display:flex;gap:14px;align-items:flex-start">
+      <div style="display:flex;gap:var(--rel-md);align-items:flex-start">
         <div style="display:flex;flex-direction:column;align-items:center"><div style="width:14px;height:14px;border-radius:50%;background:{vs.dot};border:2px solid {vs.ring}"></div><div style="width:2px;height:{vs.lineH};background:{vs.lineC}"></div></div>
         <div style="padding-bottom:16px;margin-top:-3px"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600;color:{vs.fg}">{vs.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{vs.sub}</div></div>
       </div>
     {/each}
   </div>
   <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);line-height:1.45">Verified experts appear with an outlined badge, never a colour. Your name and registration stay off the profile.</div>
-  <button data-action="goExpert" onclick={v.goExpert} style="margin-top:auto;min-height:54px;border:0;border-radius:14px;background:var(--t-text);color:var(--t-surface);font-size:calc(17px * var(--access-text, 1));font-weight:600;cursor:pointer">Preview the expert view</button>
+  <button data-action="goExpert" onclick={v.goExpert} style="margin-top:auto;min-height:54px;border:0;border-radius:3px;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Preview the expert view</button>
   <button data-action="goHome" onclick={v.goHome} style="border:0;background:transparent;color:var(--t-muted);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer;padding:4px">Read the rooms for now</button>
 </div>
 {/if}
@@ -743,12 +743,12 @@
 
 {#if v.is.session}
 <div data-screen-label="E5 Session thread" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-surface)">
-  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--t-page)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:var(--rel-sm);border-bottom:1px solid var(--t-page)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
     <div style="width:38px;height:38px;border-radius:50%;padding:2px;background:#5A6478"><img src="/avatars/a5.png" alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
     <div style="flex:1"><div style="font-size:calc(16px * var(--access-text, 1));font-weight:700" role="heading" aria-level="1">Zakes</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">Session 2 of 4 · today, 18:00</div></div>
-    <button style="min-height:32px;padding:0 12px;border-radius:8px;border:1.5px solid var(--t-text);background:var(--t-surface);color:var(--t-text);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer">Start</button>
+    <button style="min-height:48px;padding:0 12px;border-radius:3px;border:1.5px solid var(--t-text);background:var(--t-surface);color:var(--t-text);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer">Start</button>
   </div>
-  <div style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px" tabindex="0">
+  <div style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
     <div style="padding:14px 16px;border-radius:16px;background:var(--t-page)">
       <div style="font-size:calc(12px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">Private note · only you</div>
       <div style="font-size:calc(15px * var(--access-text, 1));line-height:1.45;margin-top:6px">Sleep improving. Son mentioned again. Agreed to try the 23:00 rule. Watch for the anniversary in October.</div>
@@ -758,7 +758,7 @@
     {/each}
     <div style="padding:12px 14px;border-radius:14px;border:1.5px dashed var(--t-tint);font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);line-height:1.45">Supervision: flag this thread if you need a second opinion. Your supervisor sees only what you flag.</div>
   </div>
-  <div style="padding:10px 16px 44px;display:flex;gap:8px;border-top:1px solid var(--t-page)">
+  <div style="padding:10px 16px 44px;display:flex;gap:var(--rel-xs);border-top:1px solid var(--t-page)">
     <input placeholder="Write to Zakes" style="flex:1;min-width:0;min-height:44px;border-radius:22px;border:1.5px solid var(--t-wash);padding:0 16px;font-size:calc(15px * var(--access-text, 1));outline:none;color:var(--t-text);background:var(--t-surface)">
     <button style="width:44px;height:44px;border-radius:50%;border:0;background:var(--t-text);color:var(--t-surface);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0" aria-label={v.a11y.send}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
   </div>
@@ -769,14 +769,14 @@
 {#if v.is.health}
 <div data-screen-label="D1 Room health" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-wash)">
   <div style="padding:64px 20px 10px"><div style="font-size:calc(24px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Room health</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Signals about the room, never about one man.</div></div>
-  <div style="flex:1;overflow:auto;padding:6px 16px 40px;display:flex;flex-direction:column;gap:10px" tabindex="0">
+  <div style="flex:1;overflow:auto;padding:6px 16px 40px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
     {#each v.healthRooms as hr}
-      <div style="padding:16px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:10px">
-        <div style="display:flex;align-items:baseline;gap:10px"><div style="font-size:calc(16px * var(--access-text, 1));font-weight:700">{hr.name}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">{hr.mods}</div><div style="margin-left:auto;font-size:calc(12px * var(--access-text, 1));font-weight:700;color:{hr.stateFg}">{hr.state}</div></div>
-        <div style="display:flex;gap:3px;align-items:flex-end;height:40px">
+      <div style="padding:16px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:var(--rel-sm)">
+        <div style="display:flex;align-items:baseline;gap:var(--rel-sm)"><div style="font-size:calc(16px * var(--access-text, 1));font-weight:700">{hr.name}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">{hr.mods}</div><div style="margin-left:auto;font-size:calc(12px * var(--access-text, 1));font-weight:700;color:{hr.stateFg}">{hr.state}</div></div>
+        <div style="display:flex;gap:var(--rel-3xs);align-items:flex-end;height:40px">
           {#each hr.bars as b}<div style="flex:1;height:{b.h};background:{b.c};border-radius:2px"></div>{/each}
         </div>
-        <div style="display:flex;gap:14px;font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)"><span>{hr.a}</span><span>{hr.b}</span><span style="margin-left:auto">{hr.c}</span></div>
+        <div style="display:flex;gap:var(--rel-md);font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)"><span>{hr.a}</span><span>{hr.b}</span><span style="margin-left:auto">{hr.c}</span></div>
       </div>
     {/each}
     <div style="border-radius:18px;background:var(--t-page);padding:14px 16px;font-size:calc(13px * var(--access-text, 1));line-height:1.45">A room going quiet matters more than a room going loud. Quiet rooms get a mentor visit, not a warning.</div>
@@ -787,28 +787,28 @@
 
 {#if v.is.escalation}
 <div data-screen-label="D3 Escalation" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-wash)">
-  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Escalation</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Case 2026-0914 · opened 12 minutes ago</div></div></div>
-  <div style="flex:1;overflow:auto;padding:10px 16px 40px;display:flex;flex-direction:column;gap:10px" tabindex="0">
-    <div style="padding:16px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:10px">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:var(--rel-sm)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Escalation</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Case 2026-0914 · opened 12 minutes ago</div></div></div>
+  <div style="flex:1;overflow:auto;padding:10px 16px 40px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
+    <div style="padding:16px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:var(--rel-sm)">
       <div style="font-size:calc(12px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">What was reported</div>
       <div style="font-size:calc(16px * var(--access-text, 1));line-height:1.4">"Men like you are why she left." — reply under a post about custody.</div>
       <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Relationships · reported by two men · author has one prior removal</div>
     </div>
-    <div style="padding:16px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:12px">
+    <div style="padding:16px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:var(--rel-sm)">
       <div style="font-size:calc(12px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">Where it goes</div>
       {#each v.escalationPaths as ep}
-        <button data-action="ep.pick" onclick={ep.pick} style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:14px;border:1.5px solid {ep.border};background:{ep.bg};text-align:left;cursor:pointer;color:var(--t-text)">
+        <button data-action="ep.pick" onclick={ep.pick} style="display:flex;align-items:flex-start;gap:var(--rel-sm);padding:12px 14px;border-radius:3px;border:1.5px solid {ep.border};background:{ep.bg};text-align:left;cursor:pointer;color:var(--t-text)">
           <div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{ep.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);line-height:1.4">{ep.sub}</div></div>
         </button>
       {/each}
     </div>
-    <div style="padding:16px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:10px">
+    <div style="padding:16px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:var(--rel-sm)">
       <div style="font-size:calc(12px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">Trail</div>
       {#each v.escalationTrail as et}
-        <div style="display:flex;gap:12px;font-size:calc(13px * var(--access-text, 1))"><span style="color:var(--t-line);width:56px;flex-shrink:0">{et.time}</span><span style="flex:1;line-height:1.4">{et.text}</span></div>
+        <div style="display:flex;gap:var(--rel-sm);font-size:calc(13px * var(--access-text, 1))"><span style="color:var(--t-line);width:56px;flex-shrink:0">{et.time}</span><span style="flex:1;line-height:1.4">{et.text}</span></div>
       {/each}
     </div>
-    <button style="min-height:52px;border:0;border-radius:14px;background:var(--t-text);color:var(--t-surface);font-size:calc(16px * var(--access-text, 1));font-weight:600;cursor:pointer">Record decision</button>
+    <button style="min-height:52px;border:0;border-radius:3px;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Record decision</button>
     <div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted);line-height:1.45;padding:0 4px">Every decision is written down with your name on it, and the man affected is told what was decided and why.</div>
   </div>
 </div>
@@ -817,22 +817,22 @@
 
 {#if v.is.settings}
 <div data-screen-label="S1 Settings" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Settings</div></div>
-  <div style="flex:1;overflow:auto;padding:10px 20px 40px;display:flex;flex-direction:column;gap:18px" tabindex="0">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:var(--rel-sm)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Settings</div></div>
+  <div style="flex:1;overflow:auto;padding:10px 20px 40px;display:flex;flex-direction:column;gap:var(--rel-md)" tabindex="0">
     <div style="flex-shrink:0;border-radius:18px;background:var(--t-page);overflow:hidden">
-      <button style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Account</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Handle, avatar, grootman</div></div><span style="color:var(--t-line)">›</span></button>
-      <button data-action="goPrivacy" onclick={v.goPrivacy} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Privacy &amp; data</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Your data. Your call.</div></div><span style="color:var(--t-line)">›</span></button>
-      <button style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Notifications</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Once a day, batched</div></div><span style="color:var(--t-line)">›</span></button>
-      <button data-action="goHelp" onclick={v.goHelp} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Help &amp; safety</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Crisis numbers, guidelines</div></div><span style="color:var(--t-line)">›</span></button>
+      <button style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Account</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Handle, avatar, grootman</div></div><span style="color:var(--t-line)">›</span></button>
+      <button data-action="goPrivacy" onclick={v.goPrivacy} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Privacy &amp; data</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Your data. Your call.</div></div><span style="color:var(--t-line)">›</span></button>
+      <button style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Notifications</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Once a day, batched</div></div><span style="color:var(--t-line)">›</span></button>
+      <button data-action="goHelp" onclick={v.goHelp} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Help &amp; safety</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Crisis numbers, guidelines</div></div><span style="color:var(--t-line)">›</span></button>
     </div>
     <div style="flex-shrink:0;border-radius:18px;background:var(--t-page);overflow:hidden">
-      <a href="/access" data-access-link="settings" style="display:flex;align-items:center;gap:14px;min-height:48px;padding:14px 16px;border-bottom:1px solid var(--t-wash);color:var(--t-text);text-decoration:none"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Accessibility and read-aloud</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Text size, contrast, calm screen, read aloud</div></div><span aria-hidden="true" style="color:var(--t-line)">›</span></a>
-      <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--t-wash)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Language</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Help page always shows all three</div></div>
-        <div style="flex-wrap:wrap;row-gap:4px;display:flex;gap:2px">{#each v.langs as l}<button data-action="l.pick" onclick={l.pick} style="min-height:28px;padding:0 8px;border-radius:6px;border:1px solid {l.border};background:{l.bg};color:{l.fg};font-size:calc(11px * var(--access-text, 1));font-weight:700;cursor:pointer">{l.short}</button>{/each}</div></div>
-      <div style="display:flex;align-items:center;gap:14px;padding:14px 16px"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Appearance</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Light only for now</div></div><span style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line)">Light</span></div>
+      <a href="/access" data-access-link="settings" style="display:flex;align-items:center;gap:var(--rel-md);min-height:48px;padding:14px 16px;border-bottom:1px solid var(--t-wash);color:var(--t-text);text-decoration:none"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Accessibility and read-aloud</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Text size, contrast, calm screen, read aloud</div></div><span aria-hidden="true" style="color:var(--t-line)">›</span></a>
+      <div style="display:flex;align-items:center;gap:var(--rel-md);padding:14px 16px;border-bottom:1px solid var(--t-wash)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Language</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Help page always shows all three</div></div>
+        <div style="flex-wrap:wrap;row-gap:4px;display:flex;gap:var(--rel-3xs)">{#each v.langs as l}<button data-action="l.pick" onclick={l.pick} style="min-height:48px;padding:0 8px;border-radius:6px;border:1px solid {l.border};background:{l.bg};color:{l.fg};font-size:calc(11px * var(--access-text, 1));font-weight:700;cursor:pointer">{l.short}</button>{/each}</div></div>
+      <a href="/access#appearance" data-access-link="appearance" style="display:flex;align-items:center;gap:var(--rel-md);min-height:48px;padding:14px 16px;color:var(--t-text);text-decoration:none"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Appearance</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Dark or light: your choice</div></div><span aria-hidden="true" style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line)">›</span></a>
     </div>
     <div style="flex-shrink:0;border-radius:18px;background:var(--t-page);overflow:hidden">
-      <div style="display:flex;align-items:center;gap:14px;padding:14px 16px"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">About</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Version 1.0.0 · Men's Conference SA</div></div></div>
+      <div style="display:flex;align-items:center;gap:var(--rel-md);padding:14px 16px"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">About</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Version 1.0.0 · Men's Conference SA</div></div></div>
     </div>
     <button data-action="logOut" onclick={v.logOut} style="border:0;background:transparent;color:var(--t-line);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer;padding:6px">Log out</button>
   </div>
@@ -842,20 +842,20 @@
 
 {#if v.is.privacy}
 <div data-screen-label="S2 Privacy centre" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Your data. Your call.</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Same four switches as day one.</div></div></div>
-  <div style="flex:1;overflow:auto;padding:10px 20px 40px;display:flex;flex-direction:column;gap:18px" tabindex="0">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:var(--rel-sm)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Your data. Your call.</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Same four switches as day one.</div></div></div>
+  <div style="flex:1;overflow:auto;padding:10px 20px 40px;display:flex;flex-direction:column;gap:var(--rel-md)" tabindex="0">
     <div style="flex-shrink:0;display:flex;flex-direction:column;border-radius:18px;background:var(--t-page);overflow:hidden">
       {#each v.consents as c}
-        <button data-action="c.toggle" onclick={c.toggle} role="switch" aria-checked={c.knobLeft === '23px'} style="display:flex;align-items:center;gap:14px;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
+        <button data-action="c.toggle" onclick={c.toggle} role="switch" aria-checked={c.knobLeft === '23px'} style="display:flex;align-items:center;gap:var(--rel-md);padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
           <div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{c.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{c.sub}</div></div>
           <div style="width:48px;height:28px;border-radius:14px;background:{c.trackBg};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{c.knobLeft};width:22px;height:22px;border-radius:50%;background:var(--t-surface)"></div></div>
         </button>
       {/each}
     </div>
     <div style="flex-shrink:0;border-radius:18px;background:var(--t-page);overflow:hidden">
-      <button data-action="downloadData" onclick={v.downloadData} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Download your data</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">A copy of everything, in plain files</div></div><span style="color:var(--t-line)">›</span></button>
-      <button style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Blocked</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Majita you never want to hear from</div></div><span style="color:var(--t-line)">›</span></button>
-      <button data-action="deleteData" onclick={v.deleteData} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Delete your data</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Gone in 30 days. Help page still works after.</div></div><span style="color:var(--t-line)">›</span></button>
+      <button data-action="downloadData" onclick={v.downloadData} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Download your data</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">A copy of everything, in plain files</div></div><span style="color:var(--t-line)">›</span></button>
+      <button style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Blocked</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Majita you never want to hear from</div></div><span style="color:var(--t-line)">›</span></button>
+      <button data-action="deleteData" onclick={v.deleteData} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Delete your data</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Gone in 30 days. Help page still works after.</div></div><span style="color:var(--t-line)">›</span></button>
     </div>
     <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);line-height:1.45">Every access to your data is logged and you can read that log. The map only ever sees your province.</div>
   </div>
@@ -865,17 +865,17 @@
 
 {#if v.is.member}
 <div data-screen-label="A15 Member profile" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 16px 0;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="margin-left:auto;display:flex;gap:8px"><button style="min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--t-wash);background:var(--t-surface);color:var(--t-muted);font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer">Block</button><button data-action="reportMember" onclick={v.reportMember} style="min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--t-wash);background:var(--t-surface);color:var(--t-muted);font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer">Report</button></div></div>
-  <div style="flex:1;overflow:auto;padding:6px 20px 100px;display:flex;flex-direction:column;align-items:center;gap:12px" tabindex="0">
+  <div style="padding:64px 16px 0;display:flex;align-items:center;gap:var(--rel-sm)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="margin-left:auto;display:flex;gap:var(--rel-xs)"><button style="min-height:48px;padding:0 12px;border-radius:3px;border:1px solid var(--t-wash);background:var(--t-surface);color:var(--t-muted);font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer">Block</button><button data-action="reportMember" onclick={v.reportMember} style="min-height:48px;padding:0 12px;border-radius:3px;border:1px solid var(--t-wash);background:var(--t-surface);color:var(--t-muted);font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer">Report</button></div></div>
+  <div style="flex:1;overflow:auto;padding:6px 20px 100px;display:flex;flex-direction:column;align-items:center;gap:var(--rel-sm)" tabindex="0">
     <div style="width:120px;height:120px;border-radius:50%;padding:4px;background:{v.member.mood}"><img src={v.member.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
     <div style="text-align:center"><div style="font-size:calc(23px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">{v.member.name}</div><div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted)">{v.member.meta}</div></div>
     <div style="font-size:calc(15px * var(--access-text, 1));color:var(--t-text);text-align:center;line-height:1.45;text-wrap:pretty">{v.member.bio}</div>
-    <div style="display:flex;gap:8px;width:100%;margin-top:4px">
-      <button data-action="member.message" onclick={v.member.message} style="flex:1;min-height:46px;border:0;border-radius:12px;background:{v.member.msgBg};color:{v.member.msgFg};font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.member.msgLabel}</button>
-      <button style="flex:1;min-height:46px;border:1.5px solid var(--t-text);border-radius:12px;background:var(--t-surface);color:var(--t-text);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">Give Respect</button>
+    <div style="display:flex;gap:var(--rel-xs);width:100%;margin-top:4px">
+      <button data-action="member.message" onclick={v.member.message} style="flex:1;min-height:48px;border:0;border-radius:3px;background:{v.member.msgBg};color:{v.member.msgFg};font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.member.msgLabel}</button>
+      <button style="flex:1;min-height:48px;border:1.5px solid var(--t-text);border-radius:3px;background:var(--t-surface);color:var(--t-text);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">Give Respect</button>
     </div>
     <div style="align-self:flex-start;margin-top:16px;font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted)">Rooms you share</div>
-    <div style="align-self:flex-start;display:flex;gap:8px;flex-wrap:wrap">
+    <div style="align-self:flex-start;display:flex;gap:var(--rel-xs);flex-wrap:wrap">
       {#each v.member.rooms as r}<div style="min-height:34px;padding:0 14px;border-radius:17px;background:var(--t-page);display:flex;align-items:center;font-size:calc(13px * var(--access-text, 1));font-weight:600">{r}</div>{/each}
     </div>
     <div style="align-self:flex-start;margin-top:16px;font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted)">Recent</div>
@@ -890,17 +890,17 @@
 
 {#if v.is.search}
 <div data-screen-label="A16 Search" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="flex:1"><div style="display:flex;align-items:center;gap:10px;min-height:42px;padding:0 14px;border-radius:12px;background:var(--t-page);color:var(--t-line)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input placeholder="Search rooms, majita, posts" style="flex:1;border:0;background:transparent;outline:none;font-size:calc(15px * var(--access-text, 1));color:var(--t-text)"></div></div></div>
-  <div style="display:flex;gap:6px;padding:8px 20px 8px">
-    {#each v.searchTabs as st}<button data-action="st.pick" onclick={st.pick} style="min-height:32px;padding:0 14px;border-radius:16px;border:1px solid {st.border};background:{st.bg};color:{st.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{st.label}</button>{/each}
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:var(--rel-sm)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="flex:1"><div style="display:flex;align-items:center;gap:var(--rel-sm);min-height:42px;padding:0 14px;border-radius:12px;background:var(--t-page);color:var(--t-line)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input placeholder="Search rooms, majita, posts" style="flex:1;border:0;background:transparent;outline:none;font-size:calc(15px * var(--access-text, 1));color:var(--t-text)"></div></div></div>
+  <div style="display:flex;gap:var(--rel-xs);padding:8px 20px 8px">
+    {#each v.searchTabs as st}<button data-action="st.pick" onclick={st.pick} style="min-height:48px;padding:0 14px;border-radius:3px;border:1px solid {st.border};background:{st.bg};color:{st.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{st.label}</button>{/each}
   </div>
   <div style="flex:1;overflow:auto;padding:4px 20px 100px" tabindex="0">
     <div style="font-size:calc(12px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line);padding:6px 0" role="heading" aria-level="1">Recent searches</div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;padding-bottom:14px">
+    <div style="display:flex;flex-wrap:wrap;gap:var(--rel-xs);padding-bottom:14px">
       {#each v.recentSearches as q}<div style="min-height:34px;padding:0 14px;border-radius:17px;background:var(--t-page);display:flex;align-items:center;font-size:calc(13px * var(--access-text, 1));font-weight:600">{q}</div>{/each}
     </div>
     {#each v.searchResults as r}
-      <button data-action="r.open" onclick={r.open} style="display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;border-top:1px solid var(--t-page);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
+      <button data-action="r.open" onclick={r.open} style="display:flex;align-items:center;gap:var(--rel-sm);width:100%;padding:12px 0;border:0;border-top:1px solid var(--t-page);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
         <div style="width:42px;height:42px;border-radius:{r.radius};background:var(--t-page);flex-shrink:0;overflow:hidden"><img src={r.av} alt="" style="width:100%;height:100%;display:block"></div>
         <div style="flex:1;min-width:0"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{r.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);overflow-wrap:anywhere">{r.sub}</div></div>
         <span style="font-size:calc(11px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">{r.kind}</span>
@@ -914,11 +914,11 @@
 
 {#if v.is.saved}
 <div data-screen-label="A17 Saved" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Saved</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Only you can see this. Nobody is told you saved it.</div></div></div>
-  <div style="flex:1;overflow:auto;padding:10px 16px 100px;display:flex;flex-direction:column;gap:10px" tabindex="0">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:var(--rel-sm)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Saved</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Only you can see this. Nobody is told you saved it.</div></div></div>
+  <div style="flex:1;overflow:auto;padding:10px 16px 100px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
     {#each v.saved as sv}
-      <div style="padding:14px 16px;border-radius:18px;background:var(--t-page);display:flex;flex-direction:column;gap:8px">
-        <div style="display:flex;align-items:center;gap:10px"><img src={sv.av} alt="" style="width:32px;height:32px;border-radius:50%"><div style="flex:1;font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)"><span style="font-weight:600;color:var(--t-text)">{sv.name}</span> · {sv.room}</div><span style="font-size:calc(11px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">{sv.kind}</span></div>
+      <div style="padding:14px 16px;border-radius:18px;background:var(--t-page);display:flex;flex-direction:column;gap:var(--rel-xs)">
+        <div style="display:flex;align-items:center;gap:var(--rel-sm)"><img src={sv.av} alt="" style="width:32px;height:32px;border-radius:50%"><div style="flex:1;font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)"><span style="font-weight:600;color:var(--t-text)">{sv.name}</span> · {sv.room}</div><span style="font-size:calc(11px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">{sv.kind}</span></div>
         <div style="font-size:calc(15px * var(--access-text, 1));line-height:1.4;text-wrap:pretty">{sv.text}</div>
       </div>
     {/each}
@@ -929,22 +929,22 @@
 
 {#if v.is.roomSettings}
 <div data-screen-label="A18 Room settings" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">{v.room.name}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Room settings</div></div></div>
-  <div style="flex:1;overflow:auto;padding:10px 20px 40px;display:flex;flex-direction:column;gap:18px" tabindex="0">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:var(--rel-sm)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">{v.room.name}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Room settings</div></div></div>
+  <div style="flex:1;overflow:auto;padding:10px 20px 40px;display:flex;flex-direction:column;gap:var(--rel-md)" tabindex="0">
     <div style="flex-shrink:0;border-radius:18px;background:var(--t-page);overflow:hidden">
       {#each v.roomSettings as rs}
-        <button data-action="rs.toggle" onclick={rs.toggle} role="switch" aria-checked={rs.knobLeft === '23px'} style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
+        <button data-action="rs.toggle" onclick={rs.toggle} role="switch" aria-checked={rs.knobLeft === '23px'} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
           <div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{rs.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{rs.sub}</div></div>
           <div style="width:48px;height:28px;border-radius:14px;background:{rs.trackBg};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{rs.knobLeft};width:22px;height:22px;border-radius:50%;background:var(--t-surface)"></div></div>
         </button>
       {/each}
     </div>
-    <div style="border-radius:18px;background:var(--t-page);padding:16px;display:flex;flex-direction:column;gap:8px">
+    <div style="border-radius:18px;background:var(--t-page);padding:16px;display:flex;flex-direction:column;gap:var(--rel-xs)">
       <div style="font-size:calc(12px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">Held by</div>
-      <div style="display:flex;align-items:center;gap:12px"><img src="/avatars/a9.png" alt="" style="width:40px;height:40px;border-radius:50%"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">James</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{v.moderatorTag}</div></div></div>
+      <div style="display:flex;align-items:center;gap:var(--rel-sm)">{#if (v.roomHolderAvatar ?? "/avatars/a9.png")}<img src={(v.roomHolderAvatar ?? "/avatars/a9.png")} alt="" style="width:40px;height:40px;border-radius:50%">{/if}<div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{(v.roomHolderName ?? "James")}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{v.moderatorTag}</div></div></div>
       <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);line-height:1.45">He reads reports, not the room. He can remove a message and tell you why.</div>
     </div>
-    <button data-action="toggleRoomMembership" onclick={v.toggleRoomMembership} style="min-height:50px;border:1.5px solid var(--t-text);border-radius:14px;background:var(--t-surface);color:var(--t-text);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.roomMembershipLabel}</button>
+    <button data-action="toggleRoomMembership" onclick={v.toggleRoomMembership} style="min-height:50px;border:1.5px solid var(--t-text);border-radius:3px;background:var(--t-surface);color:var(--t-text);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.roomMembershipLabel}</button>
   </div>
 </div>
 {/if}
@@ -952,16 +952,16 @@
 
 {#if v.is.experts}
 <div data-screen-label="A22 Find an expert" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Find an expert</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Verified by hand. Free sessions, funded by MCSA.</div></div></div>
-  <div style="display:flex;gap:6px;padding:8px 20px 8px;overflow-x:auto">
-    {#each v.expertFilters as f}<button data-action="f.pick" onclick={f.pick} style="min-height:32px;padding:0 14px;border-radius:16px;border:1px solid {f.border};background:{f.bg};color:{f.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{f.label}</button>{/each}
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:var(--rel-sm)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Find an expert</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Verified by hand. Free sessions, funded by MCSA.</div></div></div>
+  <div style="display:flex;gap:var(--rel-xs);padding:8px 20px 8px;overflow-x:auto">
+    {#each v.expertFilters as f}<button data-action="f.pick" onclick={f.pick} style="min-height:48px;padding:0 14px;border-radius:3px;border:1px solid {f.border};background:{f.bg};color:{f.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{f.label}</button>{/each}
   </div>
-  <div style="flex:1;overflow:auto;padding:4px 16px 100px;display:flex;flex-direction:column;gap:10px" tabindex="0">
+  <div style="flex:1;overflow:auto;padding:4px 16px 100px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
     {#each v.expertList as ex}
-      <button data-action="ex.open" onclick={ex.open} style="display:flex;gap:14px;align-items:flex-start;padding:16px;border:0;border-radius:18px;background:var(--t-page);text-align:left;cursor:pointer;color:var(--t-text)">
+      <button data-action="ex.open" onclick={ex.open} style="display:flex;gap:var(--rel-md);align-items:flex-start;padding:16px;border:0;border-radius:3px;background:var(--t-page);text-align:left;cursor:pointer;color:var(--t-text)">
         <img src={ex.av} alt="" style="width:52px;height:52px;border-radius:50%;flex-shrink:0">
         <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:center;gap:6px"><span style="font-size:calc(16px * var(--access-text, 1));font-weight:700">{ex.name}</span><span style="font-size:calc(10px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:1px 6px;text-transform:uppercase">VERIFIED</span></div>
+          <div style="display:flex;align-items:center;gap:var(--rel-xs)"><span style="font-size:calc(16px * var(--access-text, 1));font-weight:700">{ex.name}</span><span style="font-size:calc(10px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:1px 6px;text-transform:uppercase">VERIFIED</span></div>
           <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);margin-top:2px">{ex.role}</div>
           <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-text);margin-top:6px;line-height:1.4">{ex.langs}</div>
           <div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;margin-top:8px">{ex.next}</div>
@@ -977,20 +977,20 @@
 {#if v.is.expertProfile}
 <div data-screen-label="A23 Expert profile" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-page)">
   <div style="padding:64px 16px 0;display:flex"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
-  <div style="flex:1;overflow:auto;padding:6px 22px 40px;display:flex;flex-direction:column;align-items:center;gap:12px" tabindex="0">
+  <div style="flex:1;overflow:auto;padding:6px 22px 40px;display:flex;flex-direction:column;align-items:center;gap:var(--rel-sm)" tabindex="0">
     <img src={v.expert.av} alt="" style="width:132px;height:132px;border-radius:50%">
-    <div style="text-align:center"><div style="display:flex;align-items:center;justify-content:center;gap:8px"><span style="font-size:calc(24px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">{v.expert.name}</span><span style="font-size:calc(10px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:1px 6px;text-transform:uppercase">VERIFIED</span></div><div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);margin-top:2px">{v.expert.role}</div></div>
+    <div style="text-align:center"><div style="display:flex;align-items:center;justify-content:center;gap:var(--rel-xs)"><span style="font-size:calc(24px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">{v.expert.name}</span><span style="font-size:calc(10px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:1px 6px;text-transform:uppercase">VERIFIED</span></div><div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);margin-top:2px">{v.expert.role}</div></div>
     <div style="font-size:calc(16px * var(--access-text, 1));line-height:1.45;text-align:center;text-wrap:pretty">{v.expert.bio}</div>
-    <div style="width:100%;display:flex;gap:8px">
+    <div style="width:100%;display:flex;gap:var(--rel-xs)">
       {#each v.expert.facts as fc}<div style="flex:1;border-radius:14px;background:var(--t-surface);padding:12px 14px"><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line)">{fc.label}</div><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600;margin-top:2px">{fc.value}</div></div>{/each}
     </div>
-    <div style="width:100%;border-radius:18px;background:var(--t-surface);padding:16px;display:flex;flex-direction:column;gap:10px">
+    <div style="width:100%;border-radius:18px;background:var(--t-surface);padding:16px;display:flex;flex-direction:column;gap:var(--rel-sm)">
       <div style="font-size:calc(12px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">How he works</div>
       <div style="font-size:calc(15px * var(--access-text, 1));line-height:1.45">{v.expert.how}</div>
     </div>
-    <div style="width:100%;display:flex;gap:8px">
-      <button data-action="goBook" onclick={v.goBook} style="flex:1;min-height:50px;border:0;border-radius:14px;background:var(--t-text);color:var(--t-surface);font-size:calc(16px * var(--access-text, 1));font-weight:600;cursor:pointer">Book a session</button>
-      <button data-action="messageExpert" onclick={v.messageExpert} style="min-height:50px;padding:0 18px;border:1.5px solid var(--t-text);border-radius:14px;background:var(--t-surface);color:var(--t-text);font-size:calc(16px * var(--access-text, 1));font-weight:600;cursor:pointer">Message</button>
+    <div style="width:100%;display:flex;gap:var(--rel-xs)">
+      <button data-action="goBook" onclick={v.goBook} style="flex:1;min-height:52px;border:0;border-radius:3px;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Book a session</button>
+      <button data-action="messageExpert" onclick={v.messageExpert} style="min-height:50px;padding:0 18px;border:1.5px solid var(--t-text);border-radius:3px;background:var(--t-surface);color:var(--t-text);font-size:calc(16px * var(--access-text, 1));font-weight:600;cursor:pointer">Message</button>
     </div>
     <div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted);text-align:center;line-height:1.45">What you say to an expert stays between you. Nothing from a session goes back to the rooms.</div>
   </div>
@@ -1000,19 +1000,19 @@
 
 {#if v.is.book}
 <div data-screen-label="A24 Book a session" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="flex:1"><div style="font-size:calc(20px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Book with {v.expert.name}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">45 minutes · free</div></div><img src={v.expert.av} alt="" style="width:40px;height:40px;border-radius:50%"></div>
-  <div style="flex:1;overflow:auto;padding:10px 20px 20px;display:flex;flex-direction:column;gap:18px" tabindex="0">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:var(--rel-sm)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="flex:1"><div style="font-size:calc(20px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Book with {v.expert.name}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">45 minutes · free</div></div><img src={v.expert.av} alt="" style="width:40px;height:40px;border-radius:50%"></div>
+  <div style="flex:1;overflow:auto;padding:10px 20px 20px;display:flex;flex-direction:column;gap:var(--rel-md)" tabindex="0">
     <div>
       <div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:10px">How would you like to talk?</div>
-      <div style="display:flex;gap:8px">{#each v.bookModes as bm}<button data-action="bm.pick" onclick={bm.pick} style="flex:1;min-height:46px;border-radius:12px;border:1.5px solid {bm.border};background:{bm.bg};color:var(--t-text);font-size:calc(14px * var(--access-text, 1));font-weight:600;cursor:pointer">{bm.label}</button>{/each}</div>
+      <div style="display:flex;gap:var(--rel-xs)">{#each v.bookModes as bm}<button data-action="bm.pick" onclick={bm.pick} style="flex:1;min-height:48px;border-radius:3px;border:1.5px solid {bm.border};background:{bm.bg};color:var(--t-text);font-size:calc(14px * var(--access-text, 1));font-weight:600;cursor:pointer">{bm.label}</button>{/each}</div>
     </div>
     <div>
       <div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:10px">Day</div>
-      <div style="display:flex;gap:6px">{#each v.bookDays as bd}<button data-action="bd.pick" onclick={bd.pick} style="flex:1;padding:10px 0;border-radius:12px;border:1.5px solid {bd.border};background:{bd.bg};color:var(--t-text);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px"><span style="font-size:calc(11px * var(--access-text, 1));color:var(--t-muted)">{bd.dow}</span><span style="font-size:calc(16px * var(--access-text, 1));font-weight:700">{bd.d}</span></button>{/each}</div>
+      <div style="display:flex;gap:var(--rel-xs)">{#each v.bookDays as bd}<button data-action="bd.pick" onclick={bd.pick} style="flex:1;padding:10px 0;border-radius:3px;border:1.5px solid {bd.border};background:{bd.bg};color:var(--t-text);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:var(--rel-3xs)"><span style="font-size:calc(11px * var(--access-text, 1));color:var(--t-muted)">{bd.dow}</span><span style="font-size:calc(16px * var(--access-text, 1));font-weight:700">{bd.d}</span></button>{/each}</div>
     </div>
     <div>
       <div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:10px">Time</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">{#each v.bookTimes as bt}<button data-action="bt.pick" onclick={bt.pick} disabled={bt.off} aria-label={bt.off ? `${bt.label}, not available` : undefined} style="text-decoration:{bt.off ? 'line-through' : 'none'};min-height:44px;border-radius:12px;border:1.5px solid {bt.border};background:{bt.bg};color:{bt.fg};font-size:calc(14px * var(--access-text, 1));font-weight:600;cursor:pointer">{bt.label}</button>{/each}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--rel-xs)">{#each v.bookTimes as bt}<button data-action="bt.pick" onclick={bt.pick} disabled={bt.off} aria-label={bt.off ? `${bt.label}, not available` : undefined} style="text-decoration:{bt.off ? 'line-through' : 'none'};min-height:48px;border-radius:3px;border:1.5px solid {bt.border};background:{bt.bg};color:{bt.fg};font-size:calc(14px * var(--access-text, 1));font-weight:600;cursor:pointer">{bt.label}</button>{/each}</div>
     </div>
     <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line);line-height:1.45">Miss it and nothing happens — no strike, no fee. Tell him if you can, that's all.</div>
   </div>
@@ -1023,16 +1023,16 @@
 
 {#if v.is.learn}
 <div data-screen-label="L1 Learn" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-page)">
-  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Learn</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Written by verified experts. Three minutes. No tests, no scores.</div></div></div>
-  <div style="flex:1;overflow:auto;padding:10px 16px 40px;display:flex;flex-direction:column;gap:10px" tabindex="0">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:var(--rel-sm)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Learn</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Written by verified experts. Three minutes. No tests, no scores.</div></div></div>
+  <div style="flex:1;overflow:auto;padding:10px 16px 40px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
     {#each v.tracks as tr}
-      <button data-action="tr.open" onclick={tr.open} style="display:flex;flex-direction:column;gap:12px;padding:16px;border:0;border-radius:18px;background:var(--t-surface);text-align:left;cursor:pointer;color:var(--t-text)">
-        <div style="display:flex;align-items:center;gap:12px">
+      <button data-action="tr.open" onclick={tr.open} style="display:flex;flex-direction:column;gap:var(--rel-sm);padding:16px;border:0;border-radius:3px;background:var(--t-surface);text-align:left;cursor:pointer;color:var(--t-text)">
+        <div style="display:flex;align-items:center;gap:var(--rel-sm)">
           <img src={tr.av} alt="" style="width:40px;height:40px;border-radius:50%;flex-shrink:0">
           <div style="flex:1;min-width:0"><div style="font-size:calc(16px * var(--access-text, 1));font-weight:700;line-height:1.2">{tr.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);margin-top:2px">{tr.by}</div></div>
         </div>
         <div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-text);line-height:1.4;text-wrap:pretty">{tr.blurb}</div>
-        <div style="display:flex;align-items:center;gap:10px"><div style="display:flex;gap:4px">{#each tr.marks as m}<div style="width:22px;height:8px;border-radius:2px;background:{m}"></div>{/each}</div><span style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">{tr.progress}</span><span style="margin-left:auto;font-size:calc(13px * var(--access-text, 1));font-weight:600">{tr.cta} ›</span></div>
+        <div style="display:flex;align-items:center;gap:var(--rel-sm)"><div style="display:flex;gap:var(--rel-2xs)">{#each tr.marks as m}<div style="width:22px;height:8px;border-radius:2px;background:{m}"></div>{/each}</div><span style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">{tr.progress}</span><span style="margin-left:auto;font-size:calc(13px * var(--access-text, 1));font-weight:600">{tr.cta} ›</span></div>
       </button>
     {/each}
     <div style="padding:4px;font-size:calc(12px * var(--access-text, 1));color:var(--t-line);line-height:1.45">Each track is reviewed by a second expert before it goes live. Finishing one unlocks nothing — it's just yours.</div>
@@ -1043,17 +1043,17 @@
 
 {#if v.is.lesson}
 <div data-screen-label="L2 Lesson" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-surface)">
-  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="flex:1;min-width:0"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:700;overflow-wrap:anywhere">{v.lesson.title}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">{v.lesson.by}</div></div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line);font-variant-numeric:tabular-nums">{v.lesson.counter}</div></div>
-  <div style="display:flex;gap:4px;padding:6px 20px 0">{#each v.lesson.marks as m}<div style="flex:1;height:4px;border-radius:2px;background:{m}"></div>{/each}</div>
-  <div style="flex:1;overflow:auto;padding:28px 24px 20px;display:flex;flex-direction:column;gap:16px" tabindex="0">
+  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:var(--rel-sm)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="flex:1;min-width:0"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:700;overflow-wrap:anywhere">{v.lesson.title}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">{v.lesson.by}</div></div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line);font-variant-numeric:tabular-nums">{v.lesson.counter}</div></div>
+  <div style="display:flex;gap:var(--rel-2xs);padding:6px 20px 0">{#each v.lesson.marks as m}<div style="flex:1;height:4px;border-radius:2px;background:{m}"></div>{/each}</div>
+  <div style="flex:1;overflow:auto;padding:28px 24px 20px;display:flex;flex-direction:column;gap:var(--rel-md)" tabindex="0">
     <div style="font-size:calc(12px * var(--access-text, 1));font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t-accent)">{v.lesson.kicker}</div>
     <div style="font-size:calc(26px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em;line-height:1.15;text-wrap:pretty" role="heading" aria-level="1">{v.lesson.stepTitle}</div>
     <div style="font-size:calc(17px * var(--access-text, 1));line-height:1.5;text-wrap:pretty">{v.lesson.body}</div>
     {#if v.lesson.hasTry}<div style="padding:14px 16px;border-radius:14px;background:var(--t-page)"><div style="font-size:calc(12px * var(--access-text, 1));font-weight:700;color:var(--t-muted)">Try tonight</div><div style="font-size:calc(15px * var(--access-text, 1));line-height:1.45;margin-top:4px">{v.lesson.tryIt}</div></div>{/if}
   </div>
-  <div style="padding:10px 20px 44px;display:flex;gap:8px;border-top:1px solid var(--t-page)">
-    <button data-action="lessonPrev" onclick={v.lessonPrev} style="min-height:50px;padding:0 18px;border:1.5px solid var(--t-wash);border-radius:14px;background:var(--t-surface);color:var(--t-muted);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">Back</button>
-    <button data-action="lessonNext" onclick={v.lessonNext} style="flex:1;min-height:50px;border:0;border-radius:14px;background:var(--t-text);color:var(--t-surface);font-size:calc(16px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.lesson.nextLabel}</button>
+  <div style="padding:10px 20px 44px;display:flex;gap:var(--rel-xs);border-top:1px solid var(--t-page)">
+    <button data-action="lessonPrev" onclick={v.lessonPrev} style="min-height:50px;padding:0 18px;border:1.5px solid var(--t-wash);border-radius:3px;background:var(--t-surface);color:var(--t-muted);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">Back</button>
+    <button data-action="lessonNext" onclick={v.lessonNext} style="flex:1;min-height:52px;border:0;border-radius:3px;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">{v.lesson.nextLabel}</button>
   </div>
 </div>
 {/if}
@@ -1062,7 +1062,7 @@
 {#if v.is.tabs}
 <div style="position:absolute;left:0;right:0;bottom:0;background:var(--t-surface);border-top:1px solid var(--t-page);display:flex;align-items:flex-start;padding:10px 8px 30px">
   {#each v.tabs as tb}
-    <button data-action="tb.go" onclick={tb.go} style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:0;color:{tb.fg}">
+    <button data-action="tb.go" onclick={tb.go} style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:var(--rel-2xs);cursor:pointer;padding:0;color:{tb.fg}">
       <div style="width:26px;height:26px;display:flex;align-items:center;justify-content:center">
         {#if tb.isProfile}<div style="width:26px;height:26px;border-radius:50%;padding:2px;background:{tb.ring}"><img src={v.heroAv} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>{/if}
         {#if tb.isHelp}<div style="min-height:20px;padding:0 6px;border:1.5px solid var(--t-text);border-radius:4px;font-size:calc(9px * var(--access-text, 1));font-weight:800;letter-spacing:.1em;display:flex;align-items:center;color:var(--t-text)">HELP</div>{/if}
@@ -1079,18 +1079,18 @@
 
 {#if v.ov.checkin}
 <div data-screen-label="A9 Daily check-in" style="position:absolute;inset:0;background:rgba(43,29,20,.35);display:flex;flex-direction:column;justify-content:flex-end">
-  <div style="background:var(--t-surface);border-radius:28px 28px 0 0;padding:22px 22px 48px;display:flex;flex-direction:column;gap:18px">
+  <div style="background:var(--t-surface);border-radius:28px 28px 0 0;padding:22px 22px 48px;display:flex;flex-direction:column;gap:var(--rel-md)">
     <div style="display:flex;justify-content:center"><div style="width:96px;height:96px;border-radius:50%;padding:4px;background:{v.mood.color}"><img src={v.heroAv} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div></div>
     <div style="text-align:center;font-size:calc(24px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Howzit today, mfethu?</div>
-    <div style="display:flex;justify-content:space-between;gap:6px">
+    <div style="display:flex;justify-content:space-between;gap:var(--rel-xs)">
       {#each v.moods as m}
-        <button data-action="m.pickAndClose" onclick={m.pickAndClose} style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:transparent;cursor:pointer;padding:0;color:var(--t-text)">
+        <button data-action="m.pickAndClose" onclick={m.pickAndClose} style="flex:1;display:flex;flex-direction:column;align-items:center;gap:var(--rel-xs);border:0;background:transparent;cursor:pointer;padding:0;color:var(--t-text)">
           <div style="width:52px;height:52px;border-radius:50%;background:{m.color};border:3px solid {m.ring};display:flex;align-items:center;justify-content:center"><div style="width:22px;height:{m.mouthH};border-radius:0 0 11px 11px;border:2.5px solid var(--t-surface);border-top:0;transform:{m.mouthT}"></div></div>
           <span style="font-size:calc(12px * var(--access-text, 1));font-weight:600">{m.label}</span>
         </button>
       {/each}
     </div>
-    <div style="display:flex;justify-content:center;gap:6px">{#each v.streakMarks as s}<div style="width:20px;height:9px;border-radius:2px;background:{s.color}"></div>{/each}</div>
+    <div style="display:flex;justify-content:center;gap:var(--rel-xs)">{#each v.streakMarks as s}<div style="width:20px;height:9px;border-radius:2px;background:{s.color}"></div>{/each}</div>
     <div style="text-align:center;font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Miss one, nothing breaks.</div>
     <button data-action="closeOverlay" onclick={v.closeOverlay} style="border:0;background:transparent;color:var(--t-line);font-size:calc(14px * var(--access-text, 1));cursor:pointer;padding:4px">Not today</button>
   </div>
@@ -1100,18 +1100,18 @@
 
 {#if v.ov.sticker}
 <div data-screen-label="A6 Sticker picker" style="position:absolute;inset:0;background:rgba(43,29,20,.35);display:flex;flex-direction:column;justify-content:flex-end">
-  <div style="background:var(--t-surface);border-radius:28px 28px 0 0;padding:16px 0 40px;display:flex;flex-direction:column;gap:12px;min-height:520px">
+  <div style="background:var(--t-surface);border-radius:28px 28px 0 0;padding:16px 0 40px;display:flex;flex-direction:column;gap:var(--rel-sm);min-height:520px">
     <div style="display:flex;justify-content:space-between;align-items:center;padding:0 20px"><div style="font-size:calc(17px * var(--access-text, 1));font-weight:700" role="heading" aria-level="1">Answer without words</div><button data-action="closeOverlay" onclick={v.closeOverlay} style="border:0;background:transparent;color:var(--t-muted);font-size:calc(15px * var(--access-text, 1));cursor:pointer">Close</button></div>
-    <div style="display:flex;gap:6px;padding:0 16px;overflow-x:auto">
+    <div style="display:flex;gap:var(--rel-xs);padding:0 16px;overflow-x:auto">
       {#each v.stickerTabs as s}
-        <button data-action="s.pick" onclick={s.pick} style="min-height:34px;padding:0 13px;border-radius:17px;border:0;background:{s.bg};color:{s.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;white-space:nowrap;cursor:pointer">{s.label}</button>
+        <button data-action="s.pick" onclick={s.pick} style="min-height:48px;padding:0 13px;border-radius:3px;border:0;background:{s.bg};color:{s.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;white-space:nowrap;cursor:pointer">{s.label}</button>
       {/each}
     </div>
     <div style="padding:0 16px;font-size:calc(12px * var(--access-text, 1));color:var(--t-line)">Recently used</div>
-    <div style="display:flex;gap:8px;padding:0 16px">{#each v.recentStickers as r}<div style="width:56px;height:56px;border-radius:12px;background:repeating-linear-gradient(135deg,var(--t-page) 0 6px,var(--t-surface) 6px 12px);border:1px solid var(--t-wash);display:flex;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,monospace;font-size:calc(9px * var(--access-text, 1));color:var(--t-line);text-align:center;line-height:1.2">{r}</div>{/each}</div>
-    <div style="flex:1;overflow:auto;padding:4px 16px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-content:start" tabindex="0">
+    <div style="display:flex;gap:var(--rel-xs);padding:0 16px">{#each v.recentStickers as r}<div style="width:56px;height:56px;border-radius:12px;background:repeating-linear-gradient(135deg,var(--t-page) 0 6px,var(--t-surface) 6px 12px);border:1px solid var(--t-wash);display:flex;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,monospace;font-size:calc(9px * var(--access-text, 1));color:var(--t-line);text-align:center;line-height:1.2">{r}</div>{/each}</div>
+    <div style="flex:1;overflow:auto;padding:4px 16px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:var(--rel-xs);align-content:start" tabindex="0">
       {#each v.stickers as s}
-        <button data-action="s.send" onclick={s.send} style="aspect-ratio:1;border-radius:14px;background:repeating-linear-gradient(135deg,var(--t-page) 0 6px,var(--t-surface) 6px 12px);border:1px solid var(--t-wash);display:flex;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,monospace;font-size:calc(9px * var(--access-text, 1));color:var(--t-line);text-align:center;line-height:1.2;cursor:pointer;padding:6px">{s.label}</button>
+        <button data-action="s.send" onclick={s.send} style="aspect-ratio:1;border-radius:3px;background:repeating-linear-gradient(135deg,var(--t-page) 0 6px,var(--t-surface) 6px 12px);border:1px solid var(--t-wash);display:flex;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,monospace;font-size:calc(9px * var(--access-text, 1));color:var(--t-line);text-align:center;line-height:1.2;cursor:pointer;padding:6px">{s.label}</button>
       {/each}
     </div>
     <div style="padding:0 20px;font-size:calc(12px * var(--access-text, 1));color:var(--t-line);line-height:1.4">No search. Closed bank, drawn for South African men. A sticker is a full stop — nobody can react to it.</div>

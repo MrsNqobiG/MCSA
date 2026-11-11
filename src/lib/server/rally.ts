@@ -48,13 +48,13 @@ export async function requestRally(accountId: string, postId: string, on: boolea
 /** For the moderator: posts men asked a rally on, undecided. The post body is shown — the moderator decides on it. */
 export async function openRallyRequests() {
   const { rows } = await getPool('operational').query(
-    `SELECT p.id, p.body, r.name AS room, a.handle, p.created_at AS "createdAt", count(q.account_id)::int AS asked,
+    `SELECT p.id, p.body, r.name AS room, a.handle, p.account_id::text AS author, p.created_at AS "createdAt", count(q.account_id)::int AS asked,
             bool_or(q.account_id = p.account_id) AS "byAuthor"
        FROM operational.posts p JOIN operational.rally_requests q ON q.post_id = p.id
        JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id
       WHERE p.rally_opened_at IS NULL AND p.rally_declined_at IS NULL AND NOT p.hidden AND p.deleted_at IS NULL
       GROUP BY p.id, r.name, a.handle ORDER BY min(q.created_at) LIMIT 50`);
-  return rows;
+  return rows; // `author` is for the access log (L350) only; the moderator page strips it
 }
 
 export async function decideRally(mod: { accountId: string; role: string }, postId: string, decision: 'opened' | 'declined'): Promise<{ ok: true } | { ok: false; reason: string }> {
@@ -98,7 +98,7 @@ export async function rallyView(accountId: string, postId: string) {
 /** For the moderator: peers' words on open rallies not yet seen. */
 export async function wordsInReview() {
   const { rows } = await getPool('operational').query(
-    `SELECT c.id, c.body, c.created_at AS "createdAt", a.handle, p.id AS "postId", left(p.body, 80) AS "postExcerpt"
+    `SELECT c.id, c.body, c.created_at AS "createdAt", a.handle, c.account_id::text AS author, p.account_id::text AS "postAuthor", p.id AS "postId", left(p.body, 80) AS "postExcerpt"
        FROM operational.posts c JOIN operational.posts p ON p.id = c.parent_id JOIN operational.accounts a ON a.id = c.account_id
       WHERE p.rally_opened_at IS NOT NULL AND c.reviewed_at IS NULL AND NOT c.hidden AND c.deleted_at IS NULL
         AND NOT (a.role IN ('moderator', 'admin') OR (a.role = 'expert' AND a.expert_status = 'verified'))

@@ -19,7 +19,7 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 33 relations
+### `mcsa_op` (store: operational) — 30 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
@@ -34,12 +34,11 @@
 | `operational.dm_threads` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.expert_credentials` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.expert_profiles` | table | SELECT, INSERT, UPDATE, DELETE |
-| `operational.fireside_requests` | table | SELECT, INSERT, UPDATE, DELETE |
-| `operational.fireside_rituals` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.lesson_progress` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.lockdown_unlocks` | table | SELECT, INSERT |
+| `operational.lockdowns` | table | SELECT, INSERT |
 | `operational.notifications` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.on_call` | table | SELECT, INSERT, UPDATE, DELETE |
-| `operational.post_stickers` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.posts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.profiles` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rally_requests` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -48,11 +47,9 @@
 | `operational.recovery_codes` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.reports` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.room_members` | table | SELECT, INSERT, UPDATE, DELETE |
-| `operational.room_pins` | table | SELECT, INSERT, UPDATE, DELETE |
-| `operational.room_prefs` | table | SELECT, INSERT, UPDATE, DELETE |
-| `operational.room_rules` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rooms` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.sessions` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.staff_holds` | table | SELECT, INSERT |
 | `operational.verification_decisions` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.webauthn_challenges` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.webauthn_credentials` | table | SELECT, INSERT, UPDATE, DELETE |

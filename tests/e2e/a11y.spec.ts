@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
-import { TARGETS, STAFF_TARGETS, MODERATOR_TARGETS, signInAsSyntheticExpert, signInAsDemoModerator, type Target } from './targets';
+import { TARGETS, STAFF_TARGETS, MODERATOR_TARGETS, ADMIN_TARGETS, signInAsSyntheticExpert, signInAsDemoModerator, signInAsSyntheticAdmin, type Target } from './targets';
 
 /**
  * a11y audit (CLAUDE.md §6; accessibility addendum v3.4 A1 + H1): axe on EVERY screen — the 37
@@ -51,5 +51,25 @@ test('axe + 320 px overflow on the staff pages, signed in', async ({ page }) => 
   else staffRows.push('(no SEED_MOD_PASSPHRASE — /moderate not audited signed in)');
   console.log(['', 'A11Y SWEEP — staff pages (signed in)', ...staffRows, ''].join('\n'));
   expect(staffRows, 'every staff page was audited signed in').toHaveLength(STAFF_TARGETS.length + MODERATOR_TARGETS.length);
+  expect(unexpected, 'axe violations not listed in config/a11y-known.v0.json').toEqual([]);
+});
+
+// L351/L352: the admin pages, signed in as a synthetic admin (no admin is seeded; the helper makes one on the test database)
+test('axe + 320 px overflow on the admin pages, signed in', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 320, height: 640 });
+  const rows: string[] = [], unexpected: string[] = [];
+  test.skip(!(await signInAsSyntheticAdmin(page)), 'NO DATABASE — the admin pages were NOT audited');
+  // one synthetic hold, so the decryption monitor's release form is audited too, not only its empty state
+  const { default: pg } = await import('pg');
+  const c = new pg.Client({ connectionString: process.env.PG_URL_OPERATIONAL });
+  await c.connect();
+  try { await c.query(`INSERT INTO operational.staff_holds (account_id, reason, reads_in_window) VALUES (gen_random_uuid(), 'decrypt_rate', 21)`); } finally { await c.end(); }
+  for (const t of ADMIN_TARGETS) {
+    await sweep(page, [t], rows, unexpected);
+    expect(new URL(page.url()).pathname, 'the sweep audited the admin page itself, not a redirect').toBe(new URL(t.url, 'http://x').pathname);
+  }
+  console.log(['', 'A11Y SWEEP — admin pages (signed in)', ...rows, ''].join('\n'));
+  expect(rows, 'every admin page was audited signed in').toHaveLength(ADMIN_TARGETS.length);
   expect(unexpected, 'axe violations not listed in config/a11y-known.v0.json').toEqual([]);
 });

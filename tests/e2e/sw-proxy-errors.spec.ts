@@ -92,7 +92,7 @@ test('a slow staff page (over 6 s) is waited for, and our own answer arrives —
   // (this proves the wait is longer than 8 s; the 30 s figure itself is not pinned)
 });
 
-for (const path of ['/expert', '/moderate', '/review', '/verify', '/mfa', '/mfa/enrol']) {
+for (const path of ['/expert', '/moderate', '/review', '/verify', '/mfa', '/mfa/enrol', '/admin/chain', '/admin/decrypt', '/admin/security']) { // L351/L352/L358: admin pages too
   test(`staff page ${path} with no signal: "No connection" and a link to the numbers, not the help card`, async ({ context }) => {
     const page = await installWorker(context);
     const hits = await routePath(context, path, (route) => route.abort('internetdisconnected'));

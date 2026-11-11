@@ -855,6 +855,10 @@ const SCREENS = [
   { cond: 'v.is.book', label: 'A24 Book a session', component: 'BookScreen' },
   { cond: 'v.is.composer', label: 'A5 Composer + routing', component: 'ComposerScreen' },
   { cond: 'v.is.rally', label: 'A12 Rally moment', component: 'RallyScreen' },
+  { cond: 'v.is.landing', label: 'A0 Landing', component: 'LandingScreen' },
+  { cond: 'v.is.role', label: 'A1 Role fork', component: 'RoleScreen' },
+  { cond: 'v.is.privacy', label: 'S2 Privacy centre', component: 'PrivacyScreen' },
+  { cond: 'v.ov.sticker', label: 'A6 Sticker picker', component: 'StickerSheet' },
   { cond: 'v.is.tabs', marker: 'data-action="tb.go"', component: 'TabBar' },
   { cond: 'v.ov.checkin', label: 'A9 Daily check-in', component: 'CheckinSheet' }
 ];

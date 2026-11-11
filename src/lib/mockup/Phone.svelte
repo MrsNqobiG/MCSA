@@ -21,6 +21,10 @@
   import BookScreen from '../screens/BookScreen.svelte';
   import ComposerScreen from '../screens/ComposerScreen.svelte';
   import RallyScreen from '../screens/RallyScreen.svelte';
+  import LandingScreen from '../screens/LandingScreen.svelte';
+  import RoleScreen from '../screens/RoleScreen.svelte';
+  import PrivacyScreen from '../screens/PrivacyScreen.svelte';
+  import StickerSheet from '../screens/StickerSheet.svelte';
   import TabBar from '../screens/TabBar.svelte';
   import CheckinSheet from '../screens/CheckinSheet.svelte';
   /** @type {{ v: any }} */
@@ -31,55 +35,12 @@
 
 
 {#if v.is.landing}
-<div data-screen-label="A0 Landing" style="overflow-y:auto;position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-page)" tabindex="0">
-  <div style="padding:66px 22px 0;display:flex;align-items:center;gap:var(--rel-sm)">
-    <svg width="30" height="34" viewBox="0 0 30 34" fill="none" stroke="var(--t-text)" stroke-width="1.8" stroke-linejoin="round"><path d="M15 2l12 4v10c0 8-5.5 13.5-12 16C8.5 29.5 3 24 3 16V6z"></path><path d="M15 9v14M9.5 14.5h11" stroke-linecap="round"></path></svg>
-    <div style="font-size:calc(12px * var(--access-text, 1));letter-spacing:.14em;text-transform:uppercase;color:var(--t-text);font-weight:700;line-height:1.2">Men's Conference<br>South Africa</div>
-  </div>
-  <div style="padding:16px 22px 0;display:flex;flex-direction:column;gap:var(--rel-xs)">
-    {#each v.wallRows as row}
-      <div style="display:flex;justify-content:center;align-items:center;gap:var(--rel-xs)">
-        {#each row.faces as w}
-          <div style="width:{w.size};height:{w.size};border-radius:50%;padding:3px;background:{w.ring};flex-shrink:0"><img src={w.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block;background:var(--t-soft)"></div>
-        {/each}
-      </div>
-    {/each}
-  </div>
-  <div style="flex:1;padding:22px 28px 0;display:flex;flex-direction:column;justify-content:center;gap:var(--rel-sm)">
-    <div style="font-size:calc(30px * var(--access-text, 1));font-weight:700;line-height:1.1;letter-spacing:-.02em;text-wrap:pretty" role="heading" aria-level="1">{v.t.headline}</div>
-    <div style="font-size:calc(17px * var(--access-text, 1));color:var(--t-muted);text-wrap:pretty">{v.t.tag}</div>
-  </div>
-  <div style="padding:0 22px 44px;display:flex;flex-direction:column;gap:var(--rel-sm)">
-    <button data-action="goRole" onclick={v.goRole} style="min-height:54px;border:0;border-radius:3px;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">{v.t.enter}</button>
-    <button data-action="goHelp" onclick={v.goHelp} style="min-height:48px;border:1.5px solid var(--w-ink-3);border-radius:3px;background:var(--w-ink-3);color:var(--t-text);font-size:calc(16px * var(--access-text, 1));font-weight:500;cursor:pointer">{v.t.need}</button>
-    <div style="flex-wrap:wrap;row-gap:4px;display:flex;justify-content:center;gap:var(--rel-2xs);margin-top:6px">
-      {#each v.langs as l}
-        <button data-action="l.pick" onclick={l.pick} style="min-height:48px;padding:0 12px;border-radius:3px;border:1px solid {l.border};background:{l.bg};color:{l.fg};font-size:calc(12px * var(--access-text, 1));font-weight:600;cursor:pointer">{l.label}</button>
-      {/each}
-    </div>
-    <a href="/access" data-access-link="chip" style="align-self:center;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:22px;border:1px solid var(--t-line);color:var(--t-text);font-size:calc(14px * var(--access-text, 1));font-weight:600;text-decoration:none">Make it easier to read or hear</a>
-    <div style="text-align:center;font-size:calc(12px * var(--access-text, 1));color:var(--t-muted);margin-top:2px">Help is always one tap away — no account needed.</div>
-  </div>
-</div>
+<LandingScreen {v} />
 {/if}
 
 
 {#if v.is.role}
-<div data-screen-label="A1 Role fork" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:72px 22px 44px;gap:var(--rel-lg)">
-  <div>
-    <div style="font-size:calc(28px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Hola, mfethu.</div>
-    <div style="font-size:calc(17px * var(--access-text, 1));color:var(--t-muted);margin-top:4px">What brings you here?</div>
-  </div>
-  <button data-action="goPopiaMember" onclick={v.goPopiaMember} style="display:flex;align-items:center;gap:var(--rel-md);padding:18px;border:0;border-radius:3px;background:var(--t-page);text-align:left;cursor:pointer;color:var(--t-text)">
-    <img src="/avatars/a1.png" alt="" style="width:64px;height:64px;border-radius:50%">
-    <div style="flex:1"><div style="font-size:calc(17px * var(--access-text, 1));font-weight:600">I'm here for the majita</div><div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);margin-top:2px">Join the rooms. Talk. Listen.</div></div>
-  </button>
-  <button data-action="goPopiaPro" onclick={v.goPopiaPro} style="display:flex;align-items:center;gap:var(--rel-md);padding:18px;border:0;border-radius:3px;background:var(--t-page);text-align:left;cursor:pointer;color:var(--t-text)">
-    <img src="/avatars/a6.png" alt="" style="width:64px;height:64px;border-radius:50%">
-    <div style="flex:1"><div style="font-size:calc(17px * var(--access-text, 1));font-weight:600">I'm a professional</div><div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted);margin-top:2px">Offer time and expertise. We verify by hand before you meet any of the guys.</div></div>
-  </button>
-  <div style="margin-top:auto;font-size:calc(13px * var(--access-text, 1));color:var(--t-line);text-align:center">You can change this later.</div>
-</div>
+<RoleScreen {v} />
 {/if}
 
 
@@ -492,25 +453,7 @@
 
 
 {#if v.is.privacy}
-<div data-screen-label="S2 Privacy centre" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:var(--rel-sm)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Your data. Your call.</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Same four switches as day one.</div></div></div>
-  <div style="flex:1;overflow:auto;padding:10px 20px 40px;display:flex;flex-direction:column;gap:var(--rel-md)" tabindex="0">
-    <div style="flex-shrink:0;display:flex;flex-direction:column;border-radius:18px;background:var(--t-page);overflow:hidden">
-      {#each v.consents as c}
-        <button data-action="c.toggle" onclick={c.toggle} role="switch" aria-checked={c.knobLeft === '23px'} style="display:flex;align-items:center;gap:var(--rel-md);padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)">
-          <div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{c.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{c.sub}</div></div>
-          <div style="width:48px;height:28px;border-radius:14px;background:{c.trackBg};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{c.knobLeft};width:22px;height:22px;border-radius:50%;background:var(--t-surface)"></div></div>
-        </button>
-      {/each}
-    </div>
-    <div style="flex-shrink:0;border-radius:18px;background:var(--t-page);overflow:hidden">
-      <button data-action="downloadData" onclick={v.downloadData} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Download your data</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">A copy of everything, in plain files</div></div><span style="color:var(--t-line)">›</span></button>
-      <button style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--t-wash);background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Blocked</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Majita you never want to hear from</div></div><span style="color:var(--t-line)">›</span></button>
-      <button data-action="deleteData" onclick={v.deleteData} style="display:flex;align-items:center;gap:var(--rel-md);width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:var(--t-text)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Delete your data</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Gone in 30 days. Help page still works after.</div></div><span style="color:var(--t-line)">›</span></button>
-    </div>
-    <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);line-height:1.45">Every access to your data is logged and you can read that log. The map only ever sees your province.</div>
-  </div>
-</div>
+<PrivacyScreen {v} />
 {/if}
 
 
@@ -570,24 +513,7 @@
 
 
 {#if v.ov.sticker}
-<div data-screen-label="A6 Sticker picker" style="position:absolute;inset:0;background:rgba(43,29,20,.35);display:flex;flex-direction:column;justify-content:flex-end">
-  <div style="background:var(--t-surface);border-radius:28px 28px 0 0;padding:16px 0 40px;display:flex;flex-direction:column;gap:var(--rel-sm);min-height:520px">
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:0 20px"><div style="font-size:calc(17px * var(--access-text, 1));font-weight:700" role="heading" aria-level="1">Answer without words</div><button data-action="closeOverlay" onclick={v.closeOverlay} style="border:0;background:transparent;color:var(--t-muted);font-size:calc(15px * var(--access-text, 1));cursor:pointer">Close</button></div>
-    <div style="display:flex;gap:var(--rel-xs);padding:0 16px;overflow-x:auto">
-      {#each v.stickerTabs as s}
-        <button data-action="s.pick" onclick={s.pick} style="min-height:48px;padding:0 13px;border-radius:3px;border:0;background:{s.bg};color:{s.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;white-space:nowrap;cursor:pointer">{s.label}</button>
-      {/each}
-    </div>
-    <div style="padding:0 16px;font-size:calc(12px * var(--access-text, 1));color:var(--t-line)">Recently used</div>
-    <div style="display:flex;gap:var(--rel-xs);padding:0 16px">{#each v.recentStickers as r}<div style="width:56px;height:56px;border-radius:12px;background:repeating-linear-gradient(135deg,var(--t-page) 0 6px,var(--t-surface) 6px 12px);border:1px solid var(--t-wash);display:flex;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,monospace;font-size:calc(9px * var(--access-text, 1));color:var(--t-line);text-align:center;line-height:1.2">{r}</div>{/each}</div>
-    <div style="flex:1;overflow:auto;padding:4px 16px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:var(--rel-xs);align-content:start" tabindex="0">
-      {#each v.stickers as s}
-        <button data-action="s.send" onclick={s.send} style="aspect-ratio:1;border-radius:3px;background:repeating-linear-gradient(135deg,var(--t-page) 0 6px,var(--t-surface) 6px 12px);border:1px solid var(--t-wash);display:flex;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,monospace;font-size:calc(9px * var(--access-text, 1));color:var(--t-line);text-align:center;line-height:1.2;cursor:pointer;padding:6px">{s.label}</button>
-      {/each}
-    </div>
-    <div style="padding:0 20px;font-size:calc(12px * var(--access-text, 1));color:var(--t-line);line-height:1.4">No search. Closed bank, drawn for South African men. A sticker is a full stop — nobody can react to it.</div>
-  </div>
-</div>
+<StickerSheet {v} />
 {/if}
 
 </div>

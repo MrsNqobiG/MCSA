@@ -48,6 +48,12 @@ describe('buttons, as on the website', () => {
       expect(s).toContain('padding-left:22px;padding-right:22px');
     }
   });
+  it('a long primary label wraps and the button grows: never cut off (Feaster #12; L429 review)', () => {
+    const prim = buttons.filter((s) => s.includes('background:var(--w-ember)'));
+    for (const s of prim) {
+      expect(s).not.toMatch(/white-space:\s*nowrap|text-overflow|overflow:\s*hidden|(^|;)\s*height:\s*\d/);
+    }
+  });
   it('touch targets: no word-carrying button under 48px', () => {
     const small = buttons.filter((s) => Number(s.match(/min-height:(\d+)px/)?.[1] ?? 99) < 48 && !(/(^|;)\s*width:\s*\d/.test(s)));
     expect(small).toEqual([]);

@@ -75,8 +75,23 @@ const SEAMS = [
   { bind: 'moderatorTag', startsWith: 'Moderator · supervised weekly' },
   // L304 (operator, 10 Nov: the help card's lines "without hours"): A8's line under its heading claims hours and cost that
   // no person has confirmed by phone (§12.4). Optional, so an empty override drops it with no gap.
-  { bind: 'helpSubline', startsWith: 'Free. 24 hours.', optional: true }
+  { bind: 'helpSubline', startsWith: 'Free. 24 hours.', optional: true },
+  // L428 (session C, operator walkthrough 11 Nov): A14 and A18 showed the design's sample identity to a signed-in man.
+  // wire.js (build/screens L620) supplies his handle, "@<handle> · here since <Month YYYY>" and the room's real holder.
+  // fallback: until wire.js supplies a value the design's words render (signed out, demo), so nothing changes there.
+  { bind: 'profileName', startsWith: 'RiseTogether', screen: 'A14 Profile', fallback: true },
+  { bind: 'profileMeta', startsWith: '@rise_bro · here since', screen: 'A14 Profile', fallback: true },
+  { bind: 'roomHolderName', startsWith: 'James', screen: 'A18 Room settings', fallback: true }
 ];
+// A seam may be scoped to one screen (by its data-screen-label) when the same words are drawn on several screens: it
+// must then match exactly once INSIDE that screen's markup (and the screen label itself exactly once).
+const labelRange = (label) => {
+  const start = markup.indexOf(`data-screen-label="${label}"`);
+  if (start < 0 || markup.indexOf(`data-screen-label="${label}"`, start + 1) >= 0) fail(`screen "${label}" must be drawn exactly once`);
+  const next = markup.indexOf('data-screen-label="', start + 1);
+  return [start, next < 0 ? markup.length : next];
+};
+const FALLBACKS = {}; // bind -> the design's value, rendered while wire.js supplies none (undefined)
 
 // DROP SEAMS (L122, D-27) — whole controls the LOCKED rules forbid. Matched by their own visible label; the enclosing
 // <button> is removed. Each must match exactly once.
@@ -90,10 +105,13 @@ for (const label of ['Add a photo (optional)']) {
 }
 const copyDefaults = {};
 for (const seam of SEAMS) {
-  const at = markup.indexOf('>' + seam.startsWith);
-  if (at < 0 || markup.indexOf('>' + seam.startsWith, at + 1) >= 0) fail(`copy seam "${seam.bind}" must match exactly once`);
+  const [lo, hi] = seam.screen ? labelRange(seam.screen) : [0, markup.length];
+  const at = markup.indexOf('>' + seam.startsWith, lo);
+  const again = markup.indexOf('>' + seam.startsWith, at + 1);
+  if (at < 0 || at >= hi || (again >= 0 && again < hi)) fail(`copy seam "${seam.bind}"${seam.screen ? ' on ' + seam.screen : ''} must match exactly once`);
   const end = markup.indexOf('<', at + 1);
   copyDefaults[seam.bind] = markup.slice(at + 1, end);
+  if (seam.fallback) FALLBACKS[seam.bind] = copyDefaults[seam.bind];
   if (seam.optional) {
     const open = markup.lastIndexOf('<', at); // the element whose only child is this text
     const tag = markup.slice(open + 1).match(/^[A-Za-z][\w-]*/)?.[0];
@@ -104,6 +122,23 @@ for (const seam of SEAMS) {
   } else {
     markup = markup.slice(0, at + 1) + `{{ ${seam.bind} }}` + markup.slice(end);
   }
+}
+
+// L428 ATTRIBUTE SEAM (session C): A18's holder picture is the design's sample face. It becomes roomHolderAvatar: a
+// picture path from wire.js (an /avatars/… path, e.g. stockAvatar(holder)), or '' to drop the picture (no one holds the
+// room). undefined or null → the design's picture: wire.js must coerce "none" to '', never pass null through.
+{
+  const [lo, hi] = labelRange('A18 Room settings');
+  const name = markup.indexOf('{{ roomHolderName }}', lo);
+  if (name < 0 || name >= hi) fail('holder-avatar seam: roomHolderName not on A18');
+  const img = markup.lastIndexOf('<img ', name);
+  const imgEnd = markup.indexOf('>', img);
+  const tag = markup.slice(img, imgEnd + 1);
+  const m = tag.match(/^<img src="(\/avatars\/[a-z0-9_-]+\.png)"/);
+  if (img < lo || !m || markup.slice(imgEnd, name).includes('<img ')) fail('holder-avatar seam: the picture beside the holder changed');
+  FALLBACKS.roomHolderAvatar = m[1];
+  copyDefaults.roomHolderAvatar = m[1];
+  markup = markup.slice(0, img) + `<sc-if value="{{ roomHolderAvatar }}">` + tag.replace(m[1], '{{ roomHolderAvatar }}') + '</sc-if>' + markup.slice(imgEnd + 1);
 }
 
 // ACTION SEAMS — the design draws these as buttons but gives them no handler (they are
@@ -717,21 +752,25 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
 //  - gaps: the website's golden-ratio em scale (rel-3xs … rel-lg), snapped from the design's hand-picked pixels.
 // Never inside the help (A8) or crisis (A7) screens or a [data-plain] region: they stay plain (CLAUDE.md §2).
 {
-  /** ranges [start, end) the seam must not touch */
-  const plain = [];
-  for (const label of ['A7 Crisis routing', 'A8 Help']) {
-    const a = svelte.indexOf(`data-screen-label="${label}"`);
-    if (a < 0) fail(`website seam: ${label} not found`);
-    const b = svelte.indexOf('data-screen-label=', a + 20);
-    plain.push([a, b < 0 ? svelte.length : b]);
-  }
-  for (let at = svelte.indexOf('data-plain=""'); at >= 0; at = svelte.indexOf('data-plain=""', at + 1)) {
-    const open = svelte.lastIndexOf('<div', at);
-    let depth = 0, i = open;
-    const re = /<div\b|<\/div>/g; re.lastIndex = open;
-    for (let m; (m = re.exec(svelte)); ) { depth += m[0] === '</div>' ? -1 : 1; if (depth === 0) { i = re.lastIndex; break; } }
-    plain.push([open, i]);
-  }
+  /** ranges [start, end) the seam must not touch; recomputed after each pass that changes the text's length (L429 review) */
+  let plain = [];
+  const findPlain = () => {
+    plain = [];
+    for (const label of ['A7 Crisis routing', 'A8 Help']) {
+      const a = svelte.indexOf(`data-screen-label="${label}"`);
+      if (a < 0) fail(`website seam: ${label} not found`);
+      const b = svelte.indexOf('data-screen-label=', a + 20);
+      plain.push([a, b < 0 ? svelte.length : b]);
+    }
+    for (let at = svelte.indexOf('data-plain=""'); at >= 0; at = svelte.indexOf('data-plain=""', at + 1)) {
+      const open = svelte.lastIndexOf('<div', at);
+      let depth = 0, i = open;
+      const re = /<div\b|<\/div>/g; re.lastIndex = open;
+      for (let m; (m = re.exec(svelte)); ) { depth += m[0] === '</div>' ? -1 : 1; if (depth === 0) { i = re.lastIndex; break; } }
+      plain.push([open, i]);
+    }
+  };
+  findPlain();
   const isPlain = (pos) => plain.some(([a, b]) => pos >= a && pos < b);
   const counts = { corners: 0, primary: 0, ghost: 0, targets: 0, gaps: 0 };
   svelte = svelte.replace(/<button\b([^>]*?)style="([^"]*)"/g, (whole, attrs, css, pos) => {
@@ -760,6 +799,7 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
   // the golden-ratio scale, in em (DESIGN.md §4), snapped from the design's pixels at the 16px base
   const REL = [['rel-3xs', 0.146], ['rel-2xs', 0.236], ['rel-xs', 0.382], ['rel-sm', 0.618], ['rel-md', 1], ['rel-lg', 1.618], ['rel-xl', 2.618]];
   const snap = (px) => REL.reduce((best, r) => (Math.abs(r[1] * 16 - px) < Math.abs(best[1] * 16 - px) ? r : best))[0];
+  findPlain(); // the button pass lengthened the text: the positions of A7, A8 and [data-plain] moved
   svelte = svelte.replace(/(^|[;"])gap:(\d+)px/g, (m, pre, n, pos) => (isPlain(pos) ? m : (counts.gaps++, `${pre}gap:var(--${snap(Number(n))})`)));
   if (counts.primary < 10 || counts.corners < 50 || counts.gaps < 100) fail(`website seam: the design changed (${JSON.stringify(counts)})`);
   console.log(`website seam: ${counts.corners} pill corners → 3px; ${counts.primary} primary buttons → ember CTA; ${counts.ghost} ghost → ink-3 fill; ${counts.targets} targets → 48px; ${counts.gaps} gaps → golden-ratio em`);
@@ -776,6 +816,16 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
   if (svelte.split(btn).length !== 2) fail('unavailable-time seam: the booking time button changed');
   svelte = svelte.replace(btn, '{#each v.bookTimes as bt}<button data-action="bt.pick" onclick={bt.pick} disabled={bt.off} aria-label={bt.off ? `${bt.label}, not available` : undefined} style="text-decoration:{bt.off ? \'line-through\' : \'none\'};');
   console.log('unavailable-time seam: 2 booking times disabled, named "not available", struck through');
+}
+
+// L428: a fallback seam renders the design's value while wire.js supplies none (undefined); '' still drops or empties
+for (const [bind, value] of Object.entries(FALLBACKS)) {
+  // '' means "none" (drops the picture, empties the line); null/undefined mean "not supplied" and show the design's value
+  const re = new RegExp(`(?<![\\w.$])v\\.${bind}\\b`, 'g');
+  const n = (svelte.match(re) || []).length;
+  if (n < 1) fail(`fallback seam "${bind}" not found in the generated screens`);
+  svelte = svelte.replace(re, () => `(v.${bind} ?? ${JSON.stringify(value)})`); // a function: no $-patterns in the value
+  console.log(`fallback seam: ${bind} (${n} use${n > 1 ? 's' : ''}), default ${JSON.stringify(value)}`);
 }
 
 // SCREEN SEAM (R6; operator 11 Nov: "Yes, roll it out" on docs/design/website-pass-2026-11-11) — a screen that has been

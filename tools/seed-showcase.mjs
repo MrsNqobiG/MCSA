@@ -23,7 +23,8 @@ const db = vars.PG_URL_OWNER.split('/').pop();
 if (!/^mcsa_[a-z0-9_]*demo[a-z0-9_]*$/.test(db)) throw new Error(`REFUSED: ${db} is not a demo database`);
 // L426 review: the API calls and the direct writes must be the same local demo: only this laptop is ever seeded
 if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) throw new Error(`REFUSED: ${origin} is not this laptop`);
-if (!/@localhost:5432\//.test(vars.PG_URL_OWNER)) throw new Error('REFUSED: the database is not on this laptop');
+const dbHost = (() => { try { return new URL(vars.PG_URL_OWNER).hostname; } catch { return ''; } })();
+if (!['localhost', '127.0.0.1'].includes(dbHost)) throw new Error('REFUSED: the database is not on this laptop');
 const log = (line) => appendFileSync(seedLogPath(db), line + '\n');
 
 /** A man with his own cookie jar, through the app's real API. */
@@ -62,6 +63,9 @@ try {
 
   // three members (Thabo_demo is the fourth); A has Crisis features on
   const a = await join('Sipho_showcase', [true, true, false, false]);
+  // L429 review: the server at --origin must write to THIS demo database, or every later write lands somewhere else
+  const same = await op.query(`SELECT 1 FROM operational.accounts WHERE handle = 'Sipho_showcase'`);
+  if (same.rowCount !== 1) throw new Error(`REFUSED: the server at ${origin} does not use ${db}; stopped after one signup there`);
   const b = await join('Kagiso_showcase', [true, false, true, false]);
   const c = await join('Lwazi_showcase', [true, false, false, false]);
 

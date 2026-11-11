@@ -4346,6 +4346,32 @@ SESSION: 2026-11-10/11 session B
 **LIMITS:** Chromium only (Firefox and WebKit not in this run); nothing on a real phone; not with TalkBack; no load test. The two interaction-latency tests passed in this run (they failed under low memory in L419).
 RED: n/a (record).
 GUARD: n/a (record)
+
+## L428 · Identity seams on A14 and A18 for session C (converter) — 11 Nov 2026 (session B)
+
+MODE: A (generator; 2-agent review)
+AGENTS: 2 (correctness reviewer; rules and privacy reviewer)
+SESSION: 2026-11-11 session B
+**ASKED BY:** session C (requests 6-8, operator walkthrough 11 Nov): A14 and A18 show the design's sample identity ("RiseTogether", "@rise_bro · here since May 2026 · Gauteng", holder "James" and his picture) to a signed-in man. Session C does not edit generators; its wire.js (build/screens L620) supplies the values.
+**BUILT:** `tools/convert-mockup.mjs`: copy seams may be scoped to one screen (`screen`, matched exactly once inside it); three `fallback` seams `profileName`, `profileMeta` (A14) and `roomHolderName` (A18, scoped: the bigbro mentor "James" stays); an attribute seam `roomHolderAvatar` on A18's holder picture (`''` drops it). A fallback renders the design's value while wire.js supplies none (undefined or null), so the demo and this branch render byte-for-byte as before; `''` empties or drops.
+**REVIEW-FOUND: 3**, fixed: the fallback regex had no leading boundary (now `(?<![\w.$])`); a string replacement would expand `$` patterns in a value (now a function); the null rule was undocumented (now stated beside the seam). For session C (not this branch's code): its wire.js must set `roomHolderAvatar` (`stockAvatar(holder)` or `''`), or James's face stays beside "No moderator yet"; and coerce "none" to `''`, never null. NOT CHANGED, with reason: the picture path is not scheme-checked (it comes from wire.js, never user input; an img src does not run script).
+**LIMITS:** on this branch wire.js supplies none of the four, so a signed-in man still sees the sample identity until build/screens L620 is merged (A14 carries the "On the fire" tag, A18 the DEMO DATA chip). The test reads the generated file; a reviewer server-rendered A14/A18 with values and confirmed the rendering and escaping.
+**CHECKS RUN:** unit 516/516 (49 files) + identity-seams 6/6; Phone.svelte compiles (34 warnings, same as before); audits 23 of 25 PASS, 2 SKIP (store-isolation, db-grants: no database in this worktree; not green, did not run).
+RED: identity-seams failed before the seams (literal `>RiseTogether<`, two `>James<`).
+GUARD: `tests/unit/identity-seams.test.ts`
+
+## L429 · The resource list put to use (free, local), review fixes, and the look-check sheet — 11 Nov 2026 (session B)
+
+MODE: B (tools, tests, docs; one generator refactor with identical output)
+AGENTS: 1 (Trail of Bits differential-review + ponytail-review over L421–L428, plus the Feaster UX audit rules)
+SESSION: 2026-11-11 session B
+**OPERATOR:** "safely and securely and without incurring cost make use of all and only the repos and resources in this file that will help with the tasks you have been asked to do" (`Downloads/MCSA_All_Repo_and_YouTube_Links.md`).
+**USED (free, nothing installed):** the adopted review skills already in this session (trailofbits `differential-review`, ponytail `ponytail-review`, superpowers); the UX audits in the repo (Feaster: buttons, icons, never cut off; Antonio: the DM header says "Met in a Fireside" without naming it, already true at `src/lib/server/dm.ts:80`); Playwright (adopted) for the sheet; the project's dependency audit: production 0 known vulnerabilities, dev tooling 14 (6 low, 8 moderate, 0 high; the one bundled into the app is a low `cookie` advisory inside SvelteKit: upgrades are the security session's). **NOT USED:** gitleaks, osv-scanner, semgrep, chaos-maker, toxiproxy, impeccable, ui-skills: none is on this laptop, and each needs a download (§12.3 stop, the operator's yes first); the videos themselves (the audits cover them); every Consider / Study only / Don't use entry.
+**REVIEW-FOUND: 4**, fixed: (1) the showcase seed never proved the server at `--origin` writes to the demo database it checks: a dev server on that port would have taken three signups and posts. It now stops after the first signup unless that account is in the demo database, and parses the database host instead of pattern-matching it; (2) the converter's plain-region positions (A7, A8, the heavy-day card) went stale after the button pass lengthened the text: recomputed before the gap pass (output byte-identical today); (3) no guard that a 12px uppercase primary label can never be cut off: added; (4) SHOWCASE.md still said the branch had no full regression, and the hub's switch is now described as it is (it ships in every build; 404 unless two server flags are set). NOT CHANGED, with reason: A14/A18 sample identity for a signed-in man (wire.js, session C's L620, not this branch); the text "›" chevron in S1 (the design's existing pattern); "Sharp. Let's set you up" (the mock-up's words; for the operator); Admin_demo reusing Mod_demo's encrypted TOTP (demo only; field encryption without row-bound data predates this range: for the security session).
+**LOOK CHECK (step 7):** `docs/design/look-check-2026-11-10/`, six captures at 390 px (Home A4, a Fireside A10, Profile A14; dark and light) from the showcase build e76ef06. The website side is missing: `https://mcsa.space` served a parked Hostinger domain page, so those captures were deleted and the script no longer has a default site.
+**CHECKS RUN:** website-components, identity-seams, showcase, seed-showcase-guard 21/21; audits 23 of 25 PASS, 2 SKIP (store-isolation, db-grants: no database in this worktree; not green, did not run). Converter output unchanged (no diff in src/lib/mockup).
+RED: seed-showcase-guard failed on the L422 seed (no same-database check, `@localhost:5432` pattern); the no-cut-off test is a new guard on passing code.
+GUARD: `tests/unit/seed-showcase-guard.test.ts`, `tests/unit/website-components.test.ts` (never cut off)
 ## L700 · Website design pass, 5 screens for approval (11 Nov 2026; docs only, no app code)
 **Files:** `docs/design/website-pass-2026-11-11/` (index.html, README.md, img/, ref/).
 **What:** a plain-HTML proof of Majita + check-in sheet, Rooms, Better Man, You, Settings with the phone-mode switch; each in Best experience and a plain mode; light default, dark ready; a visual-first status-message panel using the app's own strings.

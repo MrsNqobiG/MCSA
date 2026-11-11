@@ -3817,3 +3817,16 @@ AGENTS: 2 (safety and correctness; tests). No skeptics. The builder checked each
 - Audits PASS: security-boundary, staff-authz, log-scan, no-raw-html, secret-scan, type-ratchet (back at its baseline), store-isolation, monitor-boundary, two-queues.
 - The new e2e cases in `help-csp.spec.ts` run in the next full regression. They are not run yet.
 GUARD: `tests/tier1/guard-blind.test.ts`; `tests/tier1/verify-view-log.test.ts`; `tests/tier1/lockdown-rows.test.ts`; `tests/unit/verify-evidence-cut.test.ts`; `tests/e2e/help-csp.spec.ts`
+
+## L366 · DEFECT (security review F6): the audit chain's hash depended on each database session's time zone — 11 Nov 2026
+
+MODE: A (migration 0038, `security/evidence.ts`). Operator 11 Nov: "for all these, recommend and assume my agreement".
+**FOUND:** the chain hashes `at::text`, and Postgres renders a timestamptz in the SESSION's TimeZone. So a writer or checker with another setting (psql, a tool with PGTZ) hashed or re-hashed different text, and an intact chain could read as BROKEN, in `verify_chain` and in an evidence export. Rows already chained cannot be re-hashed.
+**FIXED:**
+- `audit.compute_chain`, `audit.verify_chain` and a new `audit.chain_at_text` carry their own TimeZone and `DateStyle=ISO`. The zone is the migration session's, i.e. the default the app's sessions hashed under all along, so old rows still verify.
+- The export renders times through `chain_at_text`.
+- Review fix: the migration checks the chain before and after pinning, and rolls back if the pin would break rows already chained. This is the case where the migration runs under a different zone than the chain was written in.
+**REVIEW (2 agents, L366–L369 together):** fixed the before/after check; the time-zone writes now come from UTC and Pacific/Kiritimati; the export's text is the same from every zone; all three pins are identical.
+**Open (minor):** a later `CREATE OR REPLACE` of these functions drops the pin silently. Only `tests/tier1/chain-timezone.test.ts` (catalogue check, every regression) would catch it; it is not yet in an audit script.
+**RED:** 3 of 3 failed against the code before the fix (behavioural). **TESTS:** chain-timezone, chain-check, evidence, verify-evidence-cut: pass.
+GUARD: `tests/tier1/chain-timezone.test.ts`

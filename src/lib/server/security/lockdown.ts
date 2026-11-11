@@ -13,6 +13,17 @@ import { log } from '../log';
  *  - Two different admins, each with a typed reason, end it. Never an automatic end, never an automatic deletion.
  * What it is not yet: a separate key service (DSD D2); here the app itself refuses to decrypt.
  */
+let adminCountForTests: number | null = null;
+let lastTooFewAlert = 0;
+/** Tests only: how many admins the rule believes can vote (null = read the accounts); resets the alert's ten-minute quiet. */
+export function _setAdminCountForTests(n: number | null): void { adminCountForTests = n; lastTooFewAlert = 0; }
+
+/** L368: admins who could vote to end a lockdown: two-factor enrolled (the admin pages need it), not on the way to deletion. */
+export async function adminsAbleToVote(): Promise<number> {
+  return (await getPool('operational').query(
+    `SELECT count(*)::int n FROM operational.accounts WHERE role = 'admin' AND deletion_requested_at IS NULL AND mfa_enrolled_at IS NOT NULL`)).rows[0].n as number;
+}
+
 export type Lockdown = { id: string; startedAt: string; trigger: 'decrypt_volume' | 'admin'; byAdmin: boolean; readsInWindow: number | null; votes: number };
 type Staff = { accountId: string; role: string };
 
@@ -27,6 +38,19 @@ export async function activeLockdown(): Promise<Lockdown | null> {
 /** The fixed rule, called by the decryption guard with the overall count it has just read. Returns true when locked down. */
 export async function lockdownByRule(readsInWindow: number, ceiling: number): Promise<boolean> {
   if (readsInWindow < ceiling) return false;
+  // L368 (security review F2; operator 11 Nov, "recommend and assume my agreement"): a lockdown ends only when two
+  // different admins agree. With fewer than two admins able to vote, an automatic lockdown could never end and would
+  // cut every expert off from his claimed tickets' words for good. So the fixed rule does not start one: it raises an
+  // alert (logged, at most once in ten minutes) for a person to act on. An admin can still lock down by hand.
+  const admins = adminCountForTests ?? (await adminsAbleToVote());
+  if (admins < 2) {
+    if (Date.now() - lastTooFewAlert > 600_000) {
+      lastTooFewAlert = Date.now();
+      await auditEvent('system:lockdown', 'lockdown.not_started', { why: 'fewer_than_two_admins', admins, reads: readsInWindow, ceiling });
+      log.error('lockdown_not_started', { name: 'decrypt_volume', count: 1 });
+    }
+    return false;
+  }
   const ins = await getPool('operational').query(
     `INSERT INTO operational.lockdowns (trigger, reason, reads_in_window) VALUES ('decrypt_volume', 'The overall read ceiling was passed (fixed rule).', $1)
      ON CONFLICT DO NOTHING RETURNING id`, [readsInWindow]);

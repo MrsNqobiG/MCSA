@@ -2,12 +2,12 @@ import { fail, redirect } from '@sveltejs/kit';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
-import { claimResult, sweepTimeouts, recordProgress, returnedFor, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
+import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
 import { recordStaffRead } from '$lib/server/staff-read';
-import { beforeDecrypt } from '$lib/server/decrypt-guard';
+import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
 
 /**
  * E4 Expert dashboard (M1 slice: the Tier-1 claim view).
@@ -78,6 +78,11 @@ export const actions: Actions = {
     const form = await request.formData();
     const ticketId = String(form.get('ticketId') ?? '');
     if (!ticketId) return fail(400, { message: 'missing ticketId' });
+    // L368 review: a ticket handed back from him because he is held is not his to claim again while the hold stands
+    // (each loop would restart the alerts). Any other ticket he may still claim (L352). A failed check never blocks.
+    if (await isHeld(me.accountId).catch(() => false) && await heldOutOf(ticketId, me.accountId).catch(() => false)) {
+      return fail(403, { held: true, message: 'This ticket went back to the queue because your reads are held for review. Another on-call professional will take it. You can still claim other tickets.' }); // ⟦COPY-UNREVIEWED⟧
+    }
     const result = await claimResult(ticketId, me.accountId);
     return { claimed: result === 'won' || result === 'yours', already: result === 'yours', gone: result === 'gone' };
   },
@@ -97,7 +102,14 @@ export const actions: Actions = {
     // "First contact made" and the man's numbers are untouched. ⟦COPY-UNREVIEWED⟧
     const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true }); // claimed: checked just above
     if (!guard.ok && guard.lockdown) return fail(403, { held: true, message: 'Reading help-request words is paused for every staff account: a security lockdown. You have already read this claimed ticket once during it (break-glass). Two admins review the lockdown. You can still claim tickets and record first contact.' });
-    if (!guard.ok) return fail(403, { held: true, message: 'Your reads are held for review: many help requests were read from this account in a short time. An admin reviews it. You can still claim tickets and record first contact. Ask another on-call professional to read this one.' });
+    if (!guard.ok) {
+      // L368 (review F4): he cannot read it, and while his claim stood nobody else could. It goes back to the queue
+      // now, so another professional can claim and read it; the man is never left waiting on a held account.
+      const back = await handBackHeld(ticketId, me.accountId).catch(() => false);
+      return fail(403, { held: true, message: back
+        ? 'Your reads are held for review: many help requests were read from this account in a short time. An admin reviews it. This ticket has gone back to the queue so another professional can read it and reach him. You can still claim tickets and record first contact.'
+        : 'Your reads are held for review: many help requests were read from this account in a short time. An admin reviews it. You can still claim tickets and record first contact. Ask another on-call professional to read this one.' });
+    }
     // (the guard has written the clinical.decrypt audit entry, with the ticket and the reason, before saying yes)
     await getPool('clinical').query(
       `INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`,

@@ -129,6 +129,7 @@ describe.skipIf(!HAVE_DB)('decryption guard with the audit store down (Tier 1, L
 
   it("with the audit store down, the all-staff rule still starts a lockdown from this process's own count", async () => {
     guard._setOverallCeilingForTests(3);
+    lock._setAdminCountForTests(2); // L368: the rule starts a lockdown only with two admins able to end it
     try {
       const a = staff(), b = staff();
       guard._blindAuditForTests(true);
@@ -140,6 +141,21 @@ describe.skipIf(!HAVE_DB)('decryption guard with the audit store down (Tier 1, L
       expect(await guard.beforeDecrypt(a, { ticketId: randomUUID(), reason: 'synthetic', claimed: false })).toMatchObject({ ok: false, lockdown: true });
     } finally {
       guard._setOverallCeilingForTests(Number.MAX_SAFE_INTEGER);
+      lock._setAdminCountForTests(null);
+    }
+  });
+
+  it('blind, the all-staff rule counts DISTINCT help requests too: many reads of one ticket start no lockdown', async () => {
+    guard._setOverallCeilingForTests(3);
+    lock._setAdminCountForTests(2);
+    try {
+      guard._blindAuditForTests(true);
+      const ticket = randomUUID();
+      for (let i = 0; i < 6; i++) expect(await guard.beforeDecrypt(staff(), { ticketId: ticket, reason: 'synthetic', claimed: true })).toEqual({ ok: true });
+      expect(await lock.activeLockdown()).toBeNull();
+    } finally {
+      guard._setOverallCeilingForTests(Number.MAX_SAFE_INTEGER);
+      lock._setAdminCountForTests(null);
     }
   });
 

@@ -3845,3 +3845,52 @@ MODE: A (`src/lib/server/crypto.ts`). Found by semgrep 1.182.1, installed on the
 **REVIEW:** both decipher sites pass it (safety reviewer). Open nit: the guard is a source check, not a truncated-tag behaviour test.
 **TESTS:** gcm-tag-length, mcs2-format, crisis-spine: pass.
 GUARD: `tests/unit/gcm-tag-length.test.ts`
+
+## L368 · DEFECT (security review F2 + F4): the automatic lockdown counted re-reads and could start one nobody could end; a held expert's claimed ticket could be read by no one — 11 Nov 2026
+
+MODE: A (`decrypt-guard.ts`, `security/lockdown.ts`, `triage.ts`, `expert/+page.server.ts`; crisis path). Operator 11 Nov: "for all these, recommend and assume my agreement".
+
+**FOUND:**
+- **F2.** 30 help-request READS an hour across all staff started a lockdown, so an expert re-reading his own claimed ticket counted again. A lockdown ends only when two different admins agree, so with fewer than two admins it could never end, and every expert would lose his claimed tickets' words for good.
+- **F4.** A held expert kept his claim but could not read it. No one else could read it either ("claim the ticket first"), and recording contact renewed his lease.
+
+**FIXED:**
+- **F2:**
+  - The all-staff rule counts DISTINCT help requests. A read with no ticket counts on its own. While the audit store is down, this process's own count is distinct too.
+  - With fewer than two admins able to vote (two-factor enrolled, not on the way to deletion), the rule starts no lockdown. It logs `lockdown.not_started` and an error line instead, at most once in ten minutes.
+  - The ceiling itself stays the auditor's (OPEN).
+- **F4:**
+  - When the guard refuses a held expert, his claimed ticket goes back to the queue as a lapsed lease does:
+    - claim cleared, new alert round;
+    - Tier 1 goes to fallback at once (backup roster); other tiers go to open;
+    - the same audit entries as the sweep, with the reason `held`;
+    - it is shown in his own "returned" list.
+  - It never happens mid-contact: if he has already read the ticket or recorded contact on this claim, the claim stays his.
+  - While held, he cannot re-claim a ticket handed back from him. Each loop would restart the alerts. Other tickets he may still claim (L352).
+
+**REVIEW (2 agents):** safety 4 important, 4 minor, 2 nits; tests 7 important, 3 minor, 1 nit.
+- Fixed:
+  - the re-claim loop;
+  - no hand-back mid-contact;
+  - two-factor in the admin count;
+  - the sweep's audit entries;
+  - a Tier-1-only log count;
+  - the e2e asserts the hand-back's message and the database row;
+  - a non-Tier-1 hand-back;
+  - a race with the sweep (returned exactly once);
+  - the real admin-count query;
+  - reads with no ticket;
+  - the blind rule counts distinct help requests;
+  - "not started" is said again after ten minutes;
+  - test tickets closed afterwards.
+- **Open:**
+  - A held expert who claims a NEW ticket and never opens it keeps it for the lease (600 s). Recording contact still renews it. Refusing claims or progress to held accounts would change the L352 design ("the hold stops reading only"): the operator's call.
+  - A manual lockdown with fewer than two admins is still allowed and could not end.
+  - A race-only copy nit: if the sweep returned the ticket first, he is told to "ask another professional".
+
+**RED:**
+- Before the fix, 8 of 8 new tests failed. Only the source check was a behavioural RED; the rest failed on a missing function.
+- The review's added cases are behavioural: real admin count, distinct counting, mid-contact, non-Tier-1, race.
+
+**TESTS:** the 21 touched Tier-1 and unit files pass: 171 tests and 1 to-do. Audits pass: security-boundary, staff-authz, log-scan, no-raw-html, secret-scan, store-isolation, monitor-boundary, two-queues, type-ratchet. The e2e change in admin-decrypt.spec runs in the next full regression.
+GUARD: `tests/tier1/lockdown-rule.test.ts`; `tests/tier1/held-handback.test.ts`; `tests/tier1/guard-blind.test.ts`; `tests/e2e/admin-decrypt.spec.ts`

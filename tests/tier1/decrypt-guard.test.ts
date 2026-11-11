@@ -156,7 +156,7 @@ describe.skipIf(!HAVE_DB)('decryption monitor and hold (Tier 1)', () => {
   it('the expert view refuses a held read before it decrypts; only staff pages import the guard (source check)', () => {
     const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     const view = strip(fs.readFileSync('src/routes/expert/+page.server.ts', 'utf8'));
-    const g = view.search(/const guard = await beforeDecrypt\(me, \{ ticketId, reason: why, claimed: true \}\);[^\n]*\n\s*if \(!guard\.ok && guard\.lockdown\) return fail\(403[^\n]*\n\s*if \(!guard\.ok\) return fail\(403/);
+    const g = view.search(/const guard = await beforeDecrypt\(me, \{ ticketId, reason: why, claimed: true \}\);[^\n]*\n\s*if \(!guard\.ok && guard\.lockdown\) return fail\(403[^\n]*\n\s*if \(!guard\.ok\) \{[\s\S]*?return fail\(403/); // L368: the held branch hands the ticket back first, then refuses
     expect(g).toBeGreaterThan(-1);
     expect(g).toBeLessThan(view.indexOf('decryptField(rows[0].content_enc)'));
     expect(view).not.toMatch(/auditEvent\([^)]*'clinical\.decrypt'/); // logged once, by the guard, before the answer

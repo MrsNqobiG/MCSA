@@ -27,7 +27,8 @@ export async function notify(accountId: string, kind: Kind, text: string, ref: s
  * Never named: a room marked sensitive, and a room whose name states special personal information (config).
  */
 export function roomForLine(room: { id: string; name: string; sensitive: boolean }): string | null {
-  return room.sensitive || notifCfg.roomsNeverNamed.includes(room.id) ? null : room.name;
+  // L624: a room members asked for (c-…) is never named either: its name may say something about him (security review, 11 Nov)
+  return room.sensitive || notifCfg.roomsNeverNamed.includes(room.id) || String(room.id).startsWith('c-') ? null : room.name;
 }
 
 /** S-051: the only text a member's push or SMS may carry, when a sender exists. Never a notification row. */

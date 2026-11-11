@@ -55,6 +55,7 @@
           <input type="hidden" name="id" value={fr.id} />
           <label>Moderator who will hold it (handle) <input name="moderator" maxlength="24" autocomplete="off" /></label>
           <label>Note he will read <input name="note" maxlength="300" required /></label>
+          <label>If approved: the line men will see under the room's name (his purpose above stays private) <input name="description" maxlength="300" /></label>
           <div class="row">
             <button name="decision" value="approved">Approve and open {fr.name}</button>
             <button name="decision" value="declined" class="ghost">Decline {fr.name}</button>

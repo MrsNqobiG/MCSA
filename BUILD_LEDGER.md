@@ -4588,3 +4588,15 @@ SESSION: 2026-11-11 session C
 **BUILT:** "Sticker sent." after the server accepts it (not claimed to be on the post: stickers are not drawn on the post card until session B's seam lands). Failure lines were already there.
 **CHECKS RUN:** `screens-stickers.spec.ts` asserts the line; runs in regression sc4.
 GUARD: `tests/e2e/screens-stickers.spec.ts`
+
+## L624 · Security review of build/screens (trailofbits differential-review + OWASP ASVS V8): four fixes, and a timing bug — 11 Nov 2026 (session C)
+
+MODE: A (`fireside-community.ts`, `room-prefs.ts`, `notifications.ts`, `posts.ts`, `src/routes/api/**`, `src/routes/moderate/**`, `MockupApp.svelte`)
+AGENTS: 1 (Agent tool, read-only; ran the installed trailofbits `differential-review` skill, from the operator's resources file of 11 Nov)
+SESSION: 2026-11-11 session C
+**REVIEW-FOUND:** (MED) a room opened from a request (e.g. "After the Loss") was named on profiles by default and in notification lines; (LOW-MED) the requester's purpose, a note to staff, became the public description and `/api/rooms/community` needed no sign-in; (LOW) a pinned post's words outlived the author's deletion request; (LOW) the sticker, room-settings and pin write routes had no rate limit (CLAUDE.md §4). (INFO, kept: an expert's taken times are visible to signed-in men, never who booked them.)
+**FOUND WHILE FIXING:** right after an approval, posting into the new room could fail for up to 5 s in the same process (`knownRoom` re-reads at most every 5 s and the approval did not tell its own process).
+**FIXED:** community rooms are off a profile until he turns "Show this room on my profile" on, and never named in a notification line; the moderator writes the room's public line when approving (required; his purpose stays private; a new field on /moderate); `/api/rooms/community` needs a session (the phone loads it after the session check); a pinned post goes quiet once its author asks for deletion; `limited()` on the three routes (60/10 min, 120/10 min, 30/hour); an approved room is known to its process at once.
+**FIXES:** L613, L607, L608 (A): the defects above.
+**CHECKS RUN:** RED (3 new Tier-1 failing), then Tier-1 firesides-community, room-prefs, notification-privacy, notifications-learn, firesides, reactions-membership 56/56; unit all green; type-ratchet PASS. `screens-firesides.spec.ts` gains the description field and the signed-out 401.
+GUARD: `tests/tier1/firesides-community.test.ts` ("security review"), `tests/e2e/screens-firesides.spec.ts`

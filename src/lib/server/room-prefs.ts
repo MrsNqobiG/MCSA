@@ -19,13 +19,16 @@ const COLUMN: Record<PrefKey, string> = { notify: 'notify', moodRing: 'mood_ring
  */
 export const neverOnProfile = (roomId: string) => roomConfig(roomId)?.sensitive === true || (notifCfg.roomsNeverNamed as string[]).includes(roomId);
 
-const fromRow = (r: Record<string, unknown> | undefined): Prefs =>
-  r ? { notify: r.notify === true, moodRing: r.mood_ring === true, showOnProfile: r.show_on_profile === true } : { ...DEFAULT_PREFS };
+/** security review (11 Nov): a room members asked for may be named for something health-adjacent ("After the Loss"), so it is
+ *  off his profile until he turns it on; the design's own rooms keep the design's default */
+const defaultsFor = (roomId: string): Prefs => (roomId.startsWith('c-') ? { ...DEFAULT_PREFS, showOnProfile: false } : { ...DEFAULT_PREFS });
+const fromRow = (r: Record<string, unknown> | undefined, roomId: string): Prefs =>
+  r ? { notify: r.notify === true, moodRing: r.mood_ring === true, showOnProfile: r.show_on_profile === true } : defaultsFor(roomId);
 
 export async function getPrefs(accountId: string, roomId: string): Promise<Prefs> {
   const { rows } = await getPool('operational').query(
     `SELECT notify, mood_ring, show_on_profile FROM operational.room_prefs WHERE account_id = $1 AND room_id = $2`, [accountId, roomId]);
-  return fromRow(rows[0]);
+  return fromRow(rows[0], roomId);
 }
 
 export async function setPref(accountId: string, roomId: string, key: PrefKey, on: boolean):
@@ -41,14 +44,14 @@ export async function setPref(accountId: string, roomId: string, key: PrefKey, o
       WHERE r.id = $1 AND (NOT r.sensitive OR m.account_id IS NOT NULL)`, [roomId, accountId]);
   if (!ok.rowCount) return { ok: false, reason: 'bad_room' };
   const col = COLUMN[key]; // from the fixed map above, never from input
-  const d = DEFAULT_PREFS;
+  const d = defaultsFor(roomId);
   const { rows } = await getPool('operational').query(
     `INSERT INTO operational.room_prefs (account_id, room_id, notify, mood_ring, show_on_profile)
      VALUES ($1, $2, $3, $4, $5)
      ON CONFLICT (account_id, room_id) DO UPDATE SET ${col} = $6, updated_at = now(), captured_at = now()
      RETURNING notify, mood_ring, show_on_profile`,
     [accountId, roomId, key === 'notify' ? on : d.notify, key === 'moodRing' ? on : d.moodRing, key === 'showOnProfile' ? on : d.showOnProfile, on]);
-  return { ok: true, prefs: fromRow(rows[0]) };
+  return { ok: true, prefs: fromRow(rows[0], roomId) };
 }
 
 /** "Notify me": may a room-related line (a reaction on his post, a reply to it) reach him? Fails open to the default. */
@@ -72,7 +75,7 @@ export async function profileRooms(viewerId: string, handle: string): Promise<{ 
     `SELECT m.room_id FROM operational.room_members m
        JOIN operational.rooms r ON r.id = m.room_id
        LEFT JOIN operational.room_prefs p ON p.account_id = m.account_id AND p.room_id = m.room_id
-      WHERE m.account_id = $1 AND NOT r.sensitive AND COALESCE(p.show_on_profile, true) AND NOT (m.room_id = ANY($2::text[]))
+      WHERE m.account_id = $1 AND NOT r.sensitive AND COALESCE(p.show_on_profile, NOT r.community) AND NOT (m.room_id = ANY($2::text[]))
       ORDER BY m.joined_at`, [acc.id, notifCfg.roomsNeverNamed]);
   return { ok: true, rooms: rows.map((r) => r.room_id as string).filter((id) => !neverOnProfile(id)) };
 }

@@ -47,7 +47,7 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     if (!r.ok) throw new Error('request failed: ' + r.reason);
     expect(await fc.myRequests(a.accountId)).toEqual([expect.objectContaining({ name, status: 'requested', reason: null })]);
     expect((await fc.openRequests({ accountId: mod.accountId, role: 'moderator' })).some((x) => x.id === r.id)).toBe(true);
-    const ok = await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'Good name, clear purpose.' });
+    const ok = await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'Good name, clear purpose.', description: 'A room for this part of life.' });
     if (!ok.ok) throw new Error('decide failed: ' + ok.reason);
     const mine = (await fc.myRequests(a.accountId))[0];
     expect(mine.status).toBe('approved');
@@ -66,7 +66,7 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     const r = await fc.requestFireside(a.accountId, { name: 'After the Loss ' + randomBytes(2).toString('hex'), purpose: 'For men grieving.', language: 'isiZulu' });
     if (!r.ok) throw new Error('request failed');
     for (const role of ['member', 'expert']) expect(await fc.decideRequest({ accountId: b.accountId, role }, r.id, { decision: 'declined', note: 'no' })).toEqual({ ok: false, reason: 'forbidden' });
-    expect(await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: b.handle, note: 'x' })).toEqual({ ok: false, reason: 'not_a_moderator' });
+    expect(await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: b.handle, note: 'x', description: 'A room for this part of life.' })).toEqual({ ok: false, reason: 'not_a_moderator' });
     expect(await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'declined', note: '' })).toEqual({ ok: false, reason: 'note_required' });
     expect((await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'declined', note: 'A room like this already exists: Fatherhood.' })).ok).toBe(true);
     expect((await fc.myRequests(a.accountId))[0]).toMatchObject({ status: 'declined', reason: 'A room like this already exists: Fatherhood.', roomId: null });
@@ -85,7 +85,7 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     const a = await join(), mod = await moderator(), other = await moderator();
     const r = await fc.requestFireside(a.accountId, { name: 'Shift Workers ' + randomBytes(2).toString('hex'), purpose: 'Night shift men.', language: 'English' });
     if (!r.ok) throw new Error('request failed');
-    await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'ok' });
+    await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'ok', description: 'A room for this part of life.' });
     const roomId = (await fc.myRequests(a.accountId))[0].roomId!;
     const before = await fc.rulesAndPins(roomId);
     expect(before.rules).toEqual(fc.HOUSE_RULES);
@@ -141,7 +141,7 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     const a = await join(), mod = await moderator();
     const r = await fc.requestFireside(a.accountId, { name: 'Sunday Fathers ' + randomBytes(2).toString('hex'), purpose: 'Weekly.', language: 'English' });
     if (!r.ok) throw new Error('request failed');
-    await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'ok' });
+    await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'ok', description: 'A room for this part of life.' });
     const roomId = (await fc.myRequests(a.accountId))[0].roomId!;
     expect(await fc.weeklyBanner(roomId)).toBeNull(); // none set
     expect(await fc.setRitual({ accountId: mod.accountId, role: 'moderator' }, roomId, { weekday: 0, time: '19:00', questions: ['What went well?', 'What was hard?', 'What next?'] })).toEqual({ ok: true });
@@ -170,17 +170,58 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     const a = await join(), mod = await moderator();
     const r = await fc.requestFireside(a.accountId, { name: 'Pin Cap ' + randomBytes(2).toString('hex'), purpose: 'x', language: 'English' });
     if (!r.ok) throw new Error('request failed');
-    await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'ok' });
+    await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'ok', description: 'A room for this part of life.' });
     const roomId = (await fc.myRequests(a.accountId))[0].roomId!;
     for (let i = 0; i < fc.MAX_PINS; i++) expect((await fc.pin({ accountId: mod.accountId, role: 'moderator' }, roomId, { title: 'Pin ' + i })).ok).toBe(true);
     expect(await fc.pin({ accountId: mod.accountId, role: 'moderator' }, roomId, { title: 'One too many' })).toEqual({ ok: false, reason: 'too_many_pins' });
+  });
+
+  it('security review (differential, 11 Nov): the public description is the moderator\'s words, never his note to staff', async () => {
+    const a = await join(), mod = await moderator();
+    const r = await fc.requestFireside(a.accountId, { name: 'Quiet Purpose ' + randomBytes(2).toString('hex'), purpose: 'PRIVATE NOTE: I lost my brother in March.', language: 'English' });
+    if (!r.ok) throw new Error('request failed');
+    expect(await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'ok' })).toEqual({ ok: false, reason: 'description_required' });
+    expect((await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'ok', description: 'For men living with loss.' })).ok).toBe(true);
+    const roomId = (await fc.myRequests(a.accountId))[0].roomId!;
+    const room = (await fc.communityRooms()).find((x) => x.id === roomId)!;
+    expect(room.desc).toBe('For men living with loss.');
+    expect(JSON.stringify(await fc.communityRooms())).not.toContain('PRIVATE NOTE');
+  });
+
+  it('security review: a room opened from a request is never on a profile or in a notification line unless he chooses', async () => {
+    const prefs = await import('../../src/lib/server/room-prefs');
+    const notif = await import('../../src/lib/server/notifications');
+    const a = await join(), mod = await moderator(), viewer = await join();
+    const r = await fc.requestFireside(a.accountId, { name: 'After the Loss ' + randomBytes(2).toString('hex'), purpose: 'grief', language: 'English' });
+    if (!r.ok) throw new Error('request failed');
+    await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'ok', description: 'For men living with loss.' });
+    const roomId = (await fc.myRequests(a.accountId))[0].roomId!;
+    await posts.joinRoom(a.accountId, roomId);
+    expect(await prefs.getPrefs(a.accountId, roomId)).toMatchObject({ showOnProfile: false });
+    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: [] });
+    expect((await prefs.setPref(a.accountId, roomId, 'showOnProfile', true)).ok).toBe(true); // his choice
+    expect((await prefs.profileRooms(viewer.accountId, a.handle) as { rooms: string[] }).rooms).toEqual([roomId]);
+    expect(notif.roomForLine({ id: roomId, name: 'After the Loss', sensitive: false })).toBeNull();
+  });
+
+  it('security review: a pinned post goes quiet once its author asks for deletion', async () => {
+    const a = await join(), mod = await moderator();
+    const p = await posts.createPost({ accountId: a.accountId, roomId: 'father', body: 'Words of a man who will leave.' });
+    if (!p.ok) throw new Error('post failed');
+    await owner.query('UPDATE operational.rooms SET held_by = $2 WHERE id = $1', ['father', mod.accountId]);
+    try {
+      expect((await fc.pin({ accountId: mod.accountId, role: 'moderator' }, 'father', { postId: p.postId })).ok).toBe(true);
+      expect((await fc.rulesAndPins('father')).pins.some((x) => x.title.includes('man who will leave'))).toBe(true);
+      await owner.query('UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1', [a.accountId]);
+      expect((await fc.rulesAndPins('father')).pins.some((x) => x.title.includes('man who will leave'))).toBe(false);
+    } finally { await owner.query("UPDATE operational.rooms SET held_by = NULL WHERE id = 'father'"); }
   });
 
   it('join and leave are silent: nobody, the moderator included, is told', async () => {
     const a = await join(), mod = await moderator(), watcher = await join();
     const r = await fc.requestFireside(a.accountId, { name: 'Quiet Room ' + randomBytes(2).toString('hex'), purpose: 'x', language: 'English' });
     if (!r.ok) throw new Error('request failed');
-    await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'ok' });
+    await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'ok', description: 'A room for this part of life.' });
     const roomId = (await fc.myRequests(a.accountId))[0].roomId!;
     await posts.joinRoom(watcher.accountId, roomId);
     const before = await notifications(mod.accountId) + await notifications(watcher.accountId);

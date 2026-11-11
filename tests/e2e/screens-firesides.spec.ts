@@ -58,6 +58,7 @@ test('L621: a moderator approves a request on /moderate: the queue stays open, t
   const item = mod.locator('article.item', { hasText: name });
   await item.locator('input[name="moderator"]').fill('Mod_demo');
   await item.locator('input[name="note"]').fill('Clear purpose; opening it.');
+  await item.locator('input[name="description"]').fill('For men up before dawn.');
   await item.getByRole('button', { name: 'Approve and open ' + name }).click();
   await expect(mod.getByRole('status').first()).toContainText('Fireside request approved');
   await expect(mod.locator('body')).not.toContainText('Why are you opening this queue?'); // the reason was kept
@@ -65,5 +66,9 @@ test('L621: a moderator approves a request on /moderate: the queue stays open, t
   const mine = (await call(m.page, '/api/firesides/requests')).json.requests as { name: string; status: string }[];
   expect(mine.find((q) => q.name === name)?.status).toBe('approved');
   expect(((await call(m.page, '/api/rooms/community')).json.rooms as { name: string }[]).some((r) => r.name === name)).toBe(true);
+  // security review (11 Nov): the room list is for signed-in men only
+  const anon = await browser.newContext({ baseURL: BASE, ignoreHTTPSErrors: true });
+  expect((await anon.request.get('/api/rooms/community')).status()).toBe(401);
+  await anon.close();
   await mctx.close(); await m.ctx.close();
 });

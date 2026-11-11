@@ -51,6 +51,9 @@ async function loadCommunity(): Promise<void> {
   COMMUNITY.clear();
   for (const r of rows) COMMUNITY.set(r.id, { id: r.id, name: r.name, desc: r.description });
 }
+/** L624: a room this process just opened (an approval) is known at once, not after the next 5-second re-read */
+export function rememberCommunityRoom(r: { id: string; name: string; desc: string }): void { COMMUNITY.set(r.id, { ...r }); }
+
 /**
  * L613: roomConfig, but a room opened by another process since this one last looked is found too. A miss re-reads the
  * community rooms at most once every 5 seconds, so made-up room ids cannot turn into a query each.

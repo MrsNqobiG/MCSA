@@ -203,3 +203,20 @@ describe('mood never by colour alone', () => {
     expect(read(path.join(SCREENS_DIR, 'HomeScreen.svelte'))).toMatch(/<Face [^>]*\/>\{v\.mood\.label\}/);
   });
 });
+
+describe('the brand mark (operator 11 Nov via session B: "the logo everywhere")', () => {
+  const brand = read('src/lib/look/Brand.svelte');
+  it('draws both emblems from static/brand, the right one per theme, with an accessible name and the spaced wordmark', () => {
+    expect(brand).toContain('src="/brand/mcsa-emblem.webp"');
+    expect(brand).toContain('src="/brand/mcsa-emblem-light.webp"');
+    expect(brand).toMatch(/aria-label=\{label\}/);
+    expect(brand).toMatch(/letter-spacing: 0\.32em/);
+    for (const f of ['mcsa-emblem.webp', 'mcsa-emblem-light.webp']) expect(fs.existsSync(`static/brand/${f}`), f).toBe(true);
+  });
+  it.skipIf(!fs.existsSync('../../../../mcsaworld/public/brand/mcsa-emblem.webp'))('the emblem files are byte-identical to the website\'s', () => {
+    for (const f of ['mcsa-emblem.webp', 'mcsa-emblem-light.webp']) expect(fs.readFileSync(`static/brand/${f}`).equals(fs.readFileSync(`../../../../mcsaworld/public/brand/${f}`)), f).toBe(true);
+  });
+  it('never on help or crisis screens', () => {
+    expect(read('src/lib/mockup/Phone.svelte')).not.toMatch(/<Brand/);
+  });
+});

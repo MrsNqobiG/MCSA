@@ -71,6 +71,10 @@
           </button>
           <button class="report" data-action="p.report" onclick={p.report}><Icon name="flag" size={18} />Report</button>
         </div>
+        {#if p.stickers?.length}
+          <!-- session C (L625): sticker counts per category on real posts; a word and a number, never an icon alone -->
+          <ul class="stk" aria-label="Stickers on this post">{#each p.stickers as st}<li>{st.label} <b>{st.n}</b></li>{/each}</ul>
+        {/if}
         <div class="tray">
           <div class="emo">{#each v.emojis as e}<button>{e}</button>{/each}</div>
           <button class="more" data-action="p.sticker" onclick={p.sticker}>Sticker</button>
@@ -126,6 +130,9 @@
   .react.on { background: var(--w-ember); color: var(--w-on-ember); }
   .react.on .n { color: var(--w-on-ember); }
   .report { margin-left: auto; min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border: 0; border-radius: 3px; background: transparent; color: var(--t-muted); font-weight: 600; font-size: calc(12.5px * var(--lk-a)); }
+  .stk { display: flex; flex-wrap: wrap; gap: var(--rel-2xs); margin: 10px 0 0; padding: 0; list-style: none; }
+  .stk li { min-height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font-size: calc(12.5px * var(--lk-a)); }
+  .stk b { font-variant-numeric: tabular-nums; }
   .tray { display: flex; align-items: center; gap: var(--rel-3xs); margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--t-wash); }
   .emo { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; }
   .emo button { width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; padding: 0; font-size: calc(19px * var(--lk-a)); }

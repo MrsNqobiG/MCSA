@@ -92,6 +92,8 @@ describe('look only: today\'s handlers, links and words are kept', () => {
     // session B's L428 contract: '' means nobody holds the room, so no picture; only undefined falls back to the design's face
     expect(rs).toContain("{#if v.roomHolderAvatar !== ''}<img class=\"lk-av\" src={v.roomHolderAvatar ?? '/avatars/a9.png'}");
     expect(rs).not.toContain('v.roomHolderAvatar ||');
+    // session C L625: sticker counts per category on a real post (absent or empty on demo posts: nothing drawn)
+    expect(read(path.join(SCREENS_DIR, 'HomeScreen.svelte'))).toContain('{#if p.stickers?.length}');
     const se = read(path.join(SCREENS_DIR, 'SearchScreen.svelte'));
     expect(se).toMatch(/data-screen-label="A16 Search"[\s\S]*<input /); // session C's search box listens on this selector
   });

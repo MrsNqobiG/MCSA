@@ -1,0 +1,14 @@
+# For the lawyer: private Firesides and on-phone accessibility settings (session B, 10 Nov 2026)
+
+*Nothing here is signed. Each item says what the build does today, where, and the question. A reasoned engineering reading, not legal advice.*
+
+| # | What the build does | Where | Question for you |
+|---|---|---|---|
+| 1 | Four private Firesides (LGBTQ+ men; blind and partially sighted men; Deaf and hard of hearing men; men who use wheelchairs). Membership is treated as **special personal information** (health; probably sex life or sexual orientation). | `config/firesides.v0.json`; `db/migrations/0031_fireside_private_tier.sql`; `src/lib/server/firesides.ts` | Is membership special personal information under POPIA s26, and is **explicit consent (s27(1)(a))** the right basis? |
+| 2 | Before joining, he sees: "This is a private Fireside. Being in it can say something about your health, your body or who you love, which the law treats as special personal information. We keep only that you are a member, never show it to other men, and delete it when you leave. Do you agree?" and presses "Yes, join". The record keeps those exact words and a version. | `config/firesides.v0.json` → `consent`; `src/lib/server/consent-wording.ts` | Is the wording specific and informed enough (s1 "consent")? Should it name the Fireside? (We chose not to: the consent history is append-only, and naming it would leave a trace of which Fireside after he leaves.) |
+| 3 | Leaving deletes the membership row and its link to the consent; leaving the last private Fireside writes a withdrawal record (granted = false). The consent history itself stays (append-only, s11 burden of proof). | `leaveFireside` | Is keeping the generic consent history (which never names the Fireside) after he leaves acceptable under s14 retention? For how long? |
+| 4 | The audit log records that he joined or left *a* private Fireside (`fireside.joined` / `fireside.left`), never which. Privileged audit readers can therefore see that he is in one. | `src/lib/server/firesides.ts` | Acceptable, or should private joins log under the same event name as ordinary rooms? |
+| 5 | The LGBTQ+ Fireside is 18+ (operator, 10 Nov), a config switch, on by default. Under the current AGE_POLICY (18_PLUS) every member attests 18+. | `config/firesides.v0.json` | Confirm the 18+ choice is appropriate (outing risk, safeguarding). |
+| 6 | Accessibility settings (text size, contrast, calm screen, read-aloud…) are kept **only on the phone**, never sent, and wiped at log-out. Read-aloud uses the phone's own voice; for a man's own posts and messages, only voices that run on the phone. | `src/lib/access-prefs.js`; `scripts/audit/prefs-local.mjs` | Confirm that keeping these on the device only, never on the server, keeps them outside our processing of special personal information. |
+
+The operator decides who to ask; the build will change whatever you say, test first.

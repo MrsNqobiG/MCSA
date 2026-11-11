@@ -203,3 +203,29 @@ Legend for each control: **S** = server call (route → table), **L** = local on
 - **Every remaining gap is in a class A file** (`wire.js` or `MockupApp.svelte`) or needs a migration (class A), except A6 sticker art, A13, A16 and A17, which also need new tables.
 - New tables needed: saved items (A17), room settings per man (A18), stickers on posts (A6), search (A16, can read existing tables), a session thread (E5), map data (A13; needs a privacy design first), grootman (A25; §12.6 stop).
 - Defects found while reading, not yet fixed: A14's rooms, A15's report ref, A12's rally Solidarity, A16's dead search box, S1's language not kept.
+
+## Update, 10 Nov 2026 (session B, L422), read against the code on `build/showcase` (`52b7dd9`)
+
+**The 40 screens' WORKS / PARTLY / DEMO ONLY statuses are unchanged by 10 Nov's work**, with these changes inside them:
+- **Website fonts in use: now 38 of 40** (L182), not 0; A7 and A8 keep the phone's own fonts.
+- **Light mode:** the light palette is now the website's own (L421); there is no on-screen switch yet (website-look step 2, next).
+- **A0:** a "Make it easier to read or hear" chip to `/access` (L411). **S1:** an "Accessibility and read-aloud" row to `/access` (L411); Language is still not kept (W5).
+- **A2, A2b, S2, A18:** tick boxes and switches are announced as checkboxes and switches with their state (L416).
+- **A7, A8:** "I'm not safe right now" also under the numbers on HELP (session A, L305); the help card says what each organisation does (L304); kept with no signal at start-up (L309).
+- **A24:** the two unavailable times are disabled and named (L405).
+- **A9:** every mood stored at one size (session A, L303).
+- **E4 / `/expert`:** paging, and the expert reads a man's words from his claimed tickets (session A, L301, L306).
+
+**Pages outside the 40, new on 10 Nov** (statuses as the showcase hub shows them, each with its test in `config/showcase.v0.json`):
+
+| Page | What | Status | Test |
+|---|---|---|---|
+| `/access` | Accessibility settings (N31) | WORKS | `access-settings.spec.ts` |
+| `/tools`, `/tools/box`, `/tools/sigh` | Calm tools | WORKS | `tools.spec.ts` |
+| `/firesides` | Private Firesides: LGBTQ+ open; blind, Deaf, wheelchair closed until the accessibility sign-off | WORKS (LGBTQ+); ON THE FIRE (the three) | `firesides.spec.ts`, `tier1/firesides.test.ts` |
+| `/works-offline.html` | What works with no signal | WORKS | `offline-what-works.spec.ts` |
+| `/privacy/access` | Who has seen my record (N33) | WORKS | `access-log.spec.ts` |
+| `/admin/chain` | Audit-chain check (N73) | WORKS | `admin-chain.spec.ts` |
+| `/admin/decrypt` | Decryption monitor (AD-18) | WORKS | `admin-decrypt.spec.ts` |
+| `/admin/security` | Security console S1–S6 (synthetic) | PARTLY | `lockdown.spec.ts` |
+| `/showcase` | The showcase hub, demo builds only | n/a | `tests/unit/showcase.test.ts` |

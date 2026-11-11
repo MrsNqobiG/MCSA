@@ -138,8 +138,17 @@ test('an avatar chosen before the session check answers is saved (the deep link 
   const hold = await holdMe(page);
   await page.goto('/?screen=avatar');
   await hold.mounted;
-  await page.locator('[data-action="o.pick"]').nth(1).click();
-  await page.locator('[data-action="goHome"]').first().click();
+  // L418 (session B): the new look (build/ui-refresh, L150) hides the old A3 builder and asks him to describe his avatar
+  // instead. Choose through whichever the screen shows; what is checked after the choice is unchanged.
+  const builder = page.locator('[data-action="o.pick"]').nth(1);
+  if (await builder.isVisible()) {
+    await builder.click();
+    await page.locator('[data-action="goHome"]').first().click();
+  } else {
+    await page.getByLabel('What does he look like?').fill('a beard and short hair');
+    await page.getByRole('button', { name: 'Find my avatar' }).click();
+    await page.getByRole('button', { name: "That's me" }).click(); // chooses and leaves the screen, as goHome did
+  }
   const answered = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/profile/avatar', { timeout: 15_000 });
   hold.release();
   expect((await answered).status()).toBe(200);

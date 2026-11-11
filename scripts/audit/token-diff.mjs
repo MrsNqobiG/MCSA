@@ -15,7 +15,12 @@ const source = loadPalette(); // tokens.json ⊕ operator overrides — the one 
 const allowed = new Set(
   [...Object.values(source.palette), ...source.moods.map((m) => m.color), '#fff', '#ffffff',
     // L149: the website's look, recorded with its source and the operator's decision
-    ...JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8')).map.flatMap((m) => [m.dark, m.light])
+    ...JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8')).map.flatMap((m) => [m.dark, m.light]),
+    // L421 (operator 10 Nov, "make it look like the website"): the website's thirteen tokens, both modes, from the same
+    // recorded file (Projects/mcsaworld DESIGN.md §2). Still a closed list: anything else fails.
+    ...Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8')).website ?? {}).flatMap((t) => [t.dark, t.light]),
+    // L426: the help and crisis screens' own plain palette, from the same recorded file
+    ...Object.entries(JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8')).plain ?? {}).filter(([k]) => k !== 'why').map(([, v]) => v)
   ].map((c) => c.toLowerCase())
 );
 

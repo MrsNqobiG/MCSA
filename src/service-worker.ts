@@ -19,6 +19,12 @@ const HELP_URL = '/help';
 // cold open with no signal opens the APP. It holds no personal data — the page is the same for everyone
 // (+page.server.ts reads only ?screen= and the rally config); his data arrives later through /api/*.
 const APP_URL = '/';
+// L414 (post-demo workstream 2/5: the support tools "survive going offline"): pages that, like the app page, hold no
+// personal data (the same for everyone; his data comes through /api/*) and are kept for a cold open with no signal.
+// /access and /tools are kept at install (best effort, after the card); a tool page after one visit. Never /firesides.
+// Staff, sign-in and recovery pages are never kept (L164 and the operator's 10 Nov answer).
+const PRECACHED_PAGES = ['/access', '/tools'];
+const KEPT_PAGE = /^\/(access|tools|tools\/[a-z]{1,16})$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
 
 // Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
 /**
@@ -70,6 +76,7 @@ self.addEventListener('install', (event) => {
       await shell.addAll(shellAssets);
       // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on
       try { await shell.add(APP_URL); } catch { /* kept on the next successful open instead */ }
+      await Promise.allSettled(PRECACHED_PAGES.map((page) => shell.add(page))); // in parallel; a failure is kept on the next open
       await self.skipWaiting();
     })()
   );
@@ -155,17 +162,18 @@ self.addEventListener('fetch', (event) => {
           // L164: a gateway, server or rate-limit page (a proxy's 502/530/429, or our own 5xx) is treated as no signal:
           // he gets the kept app or the card, never that page. Our own 4xx pages (a wrong address, sign in) still show.
           if (failedAnswer(res.status)) { answeredBadly = true; throw new Error('failed answer'); }
-          // the app page (any ?screen=) is kept under its own address for the next open with no signal;
-          // never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
-          if (url.pathname === APP_URL && res.ok && !res.redirected && res.type === 'basic') {
+          // the app page (any ?screen=) and the few KEPT_PAGE pages are kept under their own address for the next open with
+          // no signal; never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
+          if ((url.pathname === APP_URL || KEPT_PAGE.test(url.pathname)) && res.ok && !res.redirected && res.type === 'basic') {
             const copy = res.clone();
-            event.waitUntil(caches.open(SHELL).then((c) => c.put(event.request, copy)).catch(() => {}));
+            const key = url.pathname === APP_URL ? event.request : url.pathname; // a kept page has one entry, whatever its ?query
+            event.waitUntil(caches.open(SHELL).then((c) => c.put(key, copy)).catch(() => {}));
           }
           return res;
         } catch {
           if (staff) return new Response(answeredBadly ? STAFF_UNAVAILABLE : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } });
           // no signal: this exact page if it was kept → the app page (opens on its first screen) → the crisis card
-          const cached = await caches.match(event.request);
+          const cached = await caches.match(KEPT_PAGE.test(url.pathname) ? url.pathname : event.request);
           if (cached) return cached;
           if (url.pathname === APP_URL) {
             const app = await caches.match(APP_URL, { cacheName: SHELL });

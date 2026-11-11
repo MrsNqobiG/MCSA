@@ -594,6 +594,190 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
   }
 }
 
+// L402 TEXT-SIZE SEAM (post-demo workstream 2; N31 "easier reading", WCAG 1.4.4): every fixed text size scales with
+// his on-phone setting (--access-text, set on <html> by src/lib/access-prefs.js; 1 when unset, so the design is
+// unchanged at normal size). A box with a fixed height but no fixed width holds a line of text (a pill, a button, a
+// row): its height becomes a minimum, so larger text grows the box instead of being cut off. Boxes with both a width
+// and a height (avatars, icons, dots) keep their size.
+{
+  let sized = 0;
+  let grown = 0;
+  svelte = svelte.replace(/font-size:(\d+(?:\.\d+)?)px/g, (_, n) => { sized++; return `font-size:calc(${n}px * var(--access-text, 1))`; });
+  // L402 review: a bar or divider (12 px or less) keeps its height; a box whose children size themselves in % of it
+  // (the heat-bar chart) keeps its height, or the bars collapse; a box that already has a min-height takes the larger.
+  let kept = 0;
+  svelte = svelte.replace(/style="([^"]*)"/g, (whole, css, at) => {
+    const h = css.match(/(^|;)\s*height:\s*(\d+(?:\.\d+)?)px/);
+    if (!h || /(^|;)\s*width:\s*\d/.test(css)) return whole;
+    const px = Number(h[2]);
+    const inner = svelte.slice(at + whole.length, at + whole.length + 600);
+    if (px <= 12 || /height:\s*(\{|\d+(?:\.\d+)?%)/.test(inner.split('</')[0])) { kept++; return whole; }
+    grown++;
+    // every height and min-height on the box becomes one floor, the largest of them, where the first one stood
+    const floors = [...css.matchAll(/(?:^|;)\s*(?:min-)?height:\s*(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+    let first = true;
+    const out = css.replace(/(^|;)(\s*)(?:min-)?height:\s*\d+(?:\.\d+)?px/g, (_, sep, sp) => {
+      if (!first) return '';
+      first = false;
+      return `${sep}${sp}min-height:${Math.max(...floors)}px`;
+    }).replace(/^;/, '');
+    return `style="${out}"`;
+  });
+  if (/(^|[;"])\s*font-size:\s+\d/.test(svelte) || /(^|[;"])\s*height:\s+\d/.test(svelte)) fail('text-size seam: a spaced "font-size: N" or "height: N" form appeared: extend the seam');
+  // the design computes two sizes in its logic (a post's text, '15px' or '17px'): scaled the same way where they land
+  svelte = svelte.replace(/font-size:\{([\w.]+)\}/g, (_, x) => { sized++; return `font-size:calc({${x}} * var(--access-text, 1))`; });
+  if (!sized) fail('text-size seam: no font sizes found');
+  if (/font-size:\d+(?:\.\d+)?px/.test(svelte)) fail('text-size seam: a fixed font size survived');
+  console.log(`text-size seam: ${sized} font sizes scale with --access-text; ${grown} one-line boxes grow instead of clipping; ${kept} bars and chart boxes keep their height`);
+}
+
+// L410 NEVER-CUT-OFF SEAM (operator 7 Nov, "never-cut-off items"; WCAG 1.4.12; config/a11y-known.v0.json text-spacing
+// entries search, dms, notifs): one-line text that the design cut off with an ellipsis now wraps, so all of it is always
+// there; A26's header and filter rows may wrap instead of running off the screen. At normal size, text that fits is
+// unchanged; text that didn't fit now shows in full on a second line instead of "…".
+{
+  const cut = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+  const n = svelte.split(cut).length - 1;
+  if (n !== 4) fail(`never-cut-off seam: expected 4 ellipsis cuts in the design, found ${n}`);
+  svelte = svelte.split(cut).join('overflow-wrap:anywhere');
+  const a26 = svelte.indexOf('data-screen-label="A26 Notifications"');
+  const rows = [
+    ['<div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px">', '<div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'],
+    ['<div style="display:flex;gap:6px;padding:4px 20px 10px">', '<div style="display:flex;gap:6px;padding:4px 20px 10px;flex-wrap:wrap">']
+  ];
+  for (const [from, to] of rows) {
+    const at = svelte.indexOf(from, a26);
+    if (a26 < 0 || at < 0 || at - a26 > 2500) fail(`never-cut-off seam: A26 row not found: ${from}`);
+    svelte = svelte.slice(0, at) + to + svelte.slice(at + from.length);
+  }
+  console.log('never-cut-off seam: 4 ellipsis cuts now wrap; A26 header and filter rows wrap');
+}
+
+// L411 ACCESS LINK SEAM (N31 / ON-08; post-demo workstream 2 item 5): the "Make it easier to read or hear" chip on the
+// first screen (ON-08: "reachable early from the A0 chip"), below the help button, never between a man and the numbers;
+// and an "Accessibility and read-aloud" row in S1 Settings, by Language (N31 sits in "Language and access"). Plain links
+// to /access (the settings screen, L403); the route's code is in the precached build, so the in-app move needs no signal.
+{
+  const a0 = svelte.indexOf('data-screen-label="A0 Landing"');
+  const note = '<div style="text-align:center;font-size:calc(12px * var(--access-text, 1));color:var(--t-muted);margin-top:2px">Help is always one tap away';
+  const at = svelte.indexOf(note, a0);
+  if (a0 < 0 || at < 0 || at - a0 > 5000) fail('access link seam: the A0 help note not found');
+  const chip = '<a href="/access" data-access-link="chip" style="align-self:center;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:22px;border:1px solid var(--t-line);color:var(--t-text);font-size:calc(14px * var(--access-text, 1));font-weight:600;text-decoration:none">Make it easier to read or hear</a>\n    ';
+  svelte = svelte.slice(0, at) + chip + svelte.slice(at);
+  const s1 = svelte.indexOf('data-screen-label="S1 Settings"');
+  const lang = '<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--t-wash)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Language</div>';
+  const li = svelte.indexOf(lang, s1);
+  if (s1 < 0 || li < 0 || li - s1 > 6000) fail('access link seam: the S1 Language row not found');
+  const row = '<a href="/access" data-access-link="settings" style="display:flex;align-items:center;gap:14px;min-height:48px;padding:14px 16px;border-bottom:1px solid var(--t-wash);color:var(--t-text);text-decoration:none"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Accessibility and read-aloud</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Text size, contrast, calm screen, read aloud</div></div><span aria-hidden="true" style="color:var(--t-line)">›</span></a>\n      ';
+  svelte = svelte.slice(0, li) + row + svelte.slice(li);
+  console.log('access link seam: A0 chip and S1 row link to /access');
+}
+
+// L416 SWITCH-ROLE SEAM (WCAG 4.1.2; session 1's open item 8; TalkBack plan J3): the A2b and S2 consent switches and the A18
+// room switches are buttons drawn as switches. A screen reader now hears "switch, on/off". The state is read from the
+// same knob position the screen draws (23px = on), which wire.js keeps true to the server's answer.
+{
+  for (const [action, expected] of [['c.toggle', 2], ['rs.toggle', 1]]) {
+    const v = action.split('.')[0];
+    const from = `<button data-action="${action}" onclick={${action}} style="`;
+    const n = svelte.split(from).length - 1;
+    if (n !== expected) fail(`switch-role seam: expected ${expected} ${action} button(s), found ${n}`);
+    svelte = svelte.split(from).join(`<button data-action="${action}" onclick={${action}} role="switch" aria-checked={${v}.knobLeft === '23px'} style="`);
+  }
+  // L416 review: the letter drawn beside each consent switch is decoration: hidden, so the switch is named by its title
+  const glyphs = svelte.match(/<div style="[^"]*">\{c\.glyph\}<\/div>/g) ?? [];
+  if (glyphs.length !== 1) fail(`switch-role seam: expected 1 consent glyph (A2b; S2 draws none), found ${glyphs.length}`);
+  svelte = svelte.replace(/<div style="([^"]*)">\{c\.glyph\}<\/div>/g, '<div aria-hidden="true" style="$1">{c.glyph}</div>');
+  // A2's three tick boxes are checkboxes; ticked is drawn as a filled box (boxBg), which this reads
+  const pcFrom = '<button data-action="pc.toggle" onclick={pc.toggle} style="';
+  if (svelte.split(pcFrom).length !== 2) fail('switch-role seam: the A2 tick box changed');
+  svelte = svelte.replace(pcFrom, `<button data-action="pc.toggle" onclick={pc.toggle} role="checkbox" aria-checked={pc.boxBg !== 'var(--t-surface)'} style="`);
+  console.log('switch-role seam: A2b and S2 consent switches and A18 room switches are role="switch" with aria-checked; A2 tick boxes are checkboxes');
+}
+
+// L423 APPEARANCE SEAM (operator 10 Nov: "how to we get a light mode"): the design's S1 row said "Light only for now",
+// which is no longer true. It becomes a link to the choice on /access, with words that say what it does.
+{
+  const s1 = svelte.indexOf('data-screen-label="S1 Settings"');
+  const from = '<div style="display:flex;align-items:center;gap:14px;padding:14px 16px"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Appearance</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Light only for now</div></div><span style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line)">Light</span></div>';
+  const at = svelte.indexOf(from, s1);
+  if (s1 < 0 || at < 0 || at - s1 > 8000) fail('appearance seam: the S1 Appearance row changed');
+  const to = '<a href="/access#appearance" data-access-link="appearance" style="display:flex;align-items:center;gap:14px;min-height:48px;padding:14px 16px;color:var(--t-text);text-decoration:none"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Appearance</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Dark or light: your choice</div></div><span aria-hidden="true" style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line)">›</span></a>';
+  svelte = svelte.slice(0, at) + to + svelte.slice(at + from.length);
+  console.log('appearance seam: S1 Appearance row links to the dark/light choice');
+}
+
+// L425 WEBSITE COMPONENTS AND SPACING SEAM (operator 10 Nov: "use the manus ui and make it look like the website";
+// WEBSITE_LOOK_PROMPT steps 4–5; Projects/mcsaworld DESIGN.md §4–§5). The Manus screens keep their structure, flow and
+// copy; these visual properties come from the website:
+//  - buttons: 3px corners, no pills (icon circles stay round); the primary (ink-filled) button becomes the website's CTA:
+//    ember fill, on-ember text, a 12px uppercase tracked label (Montserrat, by the existing uppercase rule), 52px tall,
+//    22px sides; an outlined ghost becomes an ink-3 fill whose edge is its fill (outlines = fills);
+//  - touch targets: at least 48px tall (the app's floor, stricter than the website's 44);
+//  - gaps: the website's golden-ratio em scale (rel-3xs … rel-lg), snapped from the design's hand-picked pixels.
+// Never inside the help (A8) or crisis (A7) screens or a [data-plain] region: they stay plain (CLAUDE.md §2).
+{
+  /** ranges [start, end) the seam must not touch */
+  const plain = [];
+  for (const label of ['A7 Crisis routing', 'A8 Help']) {
+    const a = svelte.indexOf(`data-screen-label="${label}"`);
+    if (a < 0) fail(`website seam: ${label} not found`);
+    const b = svelte.indexOf('data-screen-label=', a + 20);
+    plain.push([a, b < 0 ? svelte.length : b]);
+  }
+  for (let at = svelte.indexOf('data-plain=""'); at >= 0; at = svelte.indexOf('data-plain=""', at + 1)) {
+    const open = svelte.lastIndexOf('<div', at);
+    let depth = 0, i = open;
+    const re = /<div\b|<\/div>/g; re.lastIndex = open;
+    for (let m; (m = re.exec(svelte)); ) { depth += m[0] === '</div>' ? -1 : 1; if (depth === 0) { i = re.lastIndex; break; } }
+    plain.push([open, i]);
+  }
+  const isPlain = (pos) => plain.some(([a, b]) => pos >= a && pos < b);
+  const counts = { corners: 0, primary: 0, ghost: 0, targets: 0, gaps: 0 };
+  svelte = svelte.replace(/<button\b([^>]*?)style="([^"]*)"/g, (whole, attrs, css, pos) => {
+    if (isPlain(pos)) return whole;
+    let s = css;
+    const fixedBox = /(^|;)\s*width:\s*\d/.test(s) && /(^|;)\s*(min-)?height:\s*\d/.test(s);
+    // no pills: 8–20px corners on a button become 3px; 50% (icon circles) and square boxes keep theirs
+    s = s.replace(/border-radius:(\d+)px/, (m, n) => (Number(n) >= 8 && Number(n) <= 20 && !fixedBox ? (counts.corners++, 'border-radius:3px') : m));
+    const mh = Number((s.match(/min-height:(\d+)px/) ?? [])[1] ?? 0);
+    const primary = /background:var\(--t-text\)/.test(s) && /color:var\(--t-surface\)/.test(s) && mh > 0 && mh <= 60 && !/text-align:left/.test(s);
+    if (primary) {
+      counts.primary++;
+      s = s.replace('background:var(--t-text)', 'background:var(--w-ember)').replace('color:var(--t-surface)', 'color:var(--w-on-ember)')
+        .replace(/font-size:calc\([^)]*\)\)?/, 'font-size:calc(12px * var(--access-text, 1))')
+        .replace(/min-height:\d+px/, `min-height:${Math.max(52, mh)}px`)
+        .replace(/font-weight:\d+/, 'font-weight:700');
+      s += ';text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px';
+    } else if (/border:1\.5px solid var\(--t-text\)/.test(s) && /background:transparent/.test(s)) {
+      counts.ghost++;
+      s = s.replace('border:1.5px solid var(--t-text)', 'border:1.5px solid var(--w-ink-3)').replace('background:transparent', 'background:var(--w-ink-3)');
+    }
+    // touch targets: 48px floor for a button that holds words (not a fixed icon box)
+    if (!primary && !fixedBox && mh > 0 && mh < 48) { counts.targets++; s = s.replace(/min-height:\d+px/, 'min-height:48px'); }
+    return `<button${attrs}style="${s}"`;
+  });
+  // the golden-ratio scale, in em (DESIGN.md §4), snapped from the design's pixels at the 16px base
+  const REL = [['rel-3xs', 0.146], ['rel-2xs', 0.236], ['rel-xs', 0.382], ['rel-sm', 0.618], ['rel-md', 1], ['rel-lg', 1.618], ['rel-xl', 2.618]];
+  const snap = (px) => REL.reduce((best, r) => (Math.abs(r[1] * 16 - px) < Math.abs(best[1] * 16 - px) ? r : best))[0];
+  svelte = svelte.replace(/(^|[;"])gap:(\d+)px/g, (m, pre, n, pos) => (isPlain(pos) ? m : (counts.gaps++, `${pre}gap:var(--${snap(Number(n))})`)));
+  if (counts.primary < 10 || counts.corners < 50 || counts.gaps < 100) fail(`website seam: the design changed (${JSON.stringify(counts)})`);
+  console.log(`website seam: ${counts.corners} pill corners → 3px; ${counts.primary} primary buttons → ember CTA; ${counts.ghost} ghost → ink-3 fill; ${counts.targets} targets → 48px; ${counts.gaps} gaps → golden-ratio em`);
+}
+
+// L405 UNAVAILABLE-TIME SEAM (config/a11y-known.v0.json "book"; WCAG 1.4.1, 4.1.2): the design paints two booking times
+// as unavailable in a fixed light brown (about 2:1) and only makes them do nothing. Now they are disabled controls, named
+// "not available", struck through (meaning not by colour alone), in the muted token. Generated, never hand-edited.
+{
+  const from = "return { label:t2, pick:()=> off ? null : this.setState({bookTime:i}), bg: on ? INK : (off ? PAPER : 'var(--t-surface)'), fg: on ? 'var(--t-surface)' : (off ? '#B7A08A' : INK), border: on ? INK : WASH };";
+  if (logic.split(from).length !== 2) fail('unavailable-time seam: the design\'s bookTimes line changed');
+  logic = logic.replace(from, from.replace('return { label:t2, ', 'return { label:t2, off, ').replace("'#B7A08A'", "'var(--t-muted)'"));
+  const btn = '{#each v.bookTimes as bt}<button data-action="bt.pick" onclick={bt.pick} style="';
+  if (svelte.split(btn).length !== 2) fail('unavailable-time seam: the booking time button changed');
+  svelte = svelte.replace(btn, '{#each v.bookTimes as bt}<button data-action="bt.pick" onclick={bt.pick} disabled={bt.off} aria-label={bt.off ? `${bt.label}, not available` : undefined} style="text-decoration:{bt.off ? \'line-through\' : \'none\'};');
+  console.log('unavailable-time seam: 2 booking times disabled, named "not available", struck through');
+}
+
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 

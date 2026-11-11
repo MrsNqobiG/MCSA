@@ -328,6 +328,8 @@
 
   // Ground rule 3: demo data is always labelled. These screens show no seeded people/posts.
   const NO_DEMO_CONTENT = new Set(['landing', 'role', 'popia', 'consent', 'avatar', 'crisis', 'help']);
+  // L425: DEMO ONLY in the screen inventory (10 Nov): built as a design, nothing saved yet
+  const ON_THE_FIRE = new Set(['sticker', 'map', 'profile', 'member', 'search', 'saved', 'bigbro', 'session', 'health', 'mod', 'escalation']);
   let tick = $state(0);
   logic.onChange = () => tick++;
   const v = $derived.by(() => {
@@ -684,7 +686,11 @@
     </div>
   {/if}
 
-  {#if !NO_DEMO_CONTENT.has(v.screenId)}
+  {#if ON_THE_FIRE.has(v.screenId)}
+    <!-- L425 (WEBSITE_LOOK step 5): the website's StatusTag on every screen the inventory marks DEMO ONLY, so a demo
+         screen is never mistaken for a live one (docs/plan/screen-inventory-2026-11-09.md) -->
+    <div class="status-tag" role="note" title="Still cooking. Not live yet."><b>On the fire</b><span class="sr-only"> Still cooking. Not live yet.</span></div>
+  {:else if !NO_DEMO_CONTENT.has(v.screenId)}
     <div class="demo-chip" aria-label="This screen shows demo data">DEMO DATA</div>
   {/if}
 
@@ -941,6 +947,25 @@
     background: var(--white);
   }
   /* non-interactive label in the empty status-bar zone, mirroring the HELP badge */
+  .status-tag {
+    position: absolute;
+    z-index: 1;
+    top: 22px;
+    left: 22px;
+    display: flex;
+    align-items: center;
+    font-size: calc(11px * var(--access-text, 1));
+    color: var(--t-accent); /* AA on ink-3 in both modes (L426 review): the website's light ember-text is 4.35:1 there */
+    pointer-events: none;
+  }
+  .status-tag b {
+    font-family: 'Montserrat', 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--w-ink-3);
+  }
   .demo-chip {
     position: absolute;
     z-index: 1;

@@ -5,6 +5,7 @@ import { getPool } from './db';
 import { hasConsent } from './identity';
 import { auditEvent } from './audit';
 import { notify, lines, roomForLine } from './notifications';
+import { FIRESIDES, isFireside, firesideRoomsOnce } from './firesides';
 // @ts-expect-error generated JS module without types
 import { ROOMS } from '../mockup/logic.js';
 
@@ -26,6 +27,10 @@ export const presort = (text: string) => presortWith(lexicon as never, text);
 interface RoomCfg { id: string; name: string; desc: string; minors: boolean; sensitive: boolean; stickers: string[] | null }
 
 export function roomConfig(roomId: string): RoomCfg | null {
+  // L415: a private Fireside is a room for posting and reading by its members (sensitive, so never on another man's feed);
+  // joining and leaving go only through firesides.ts, which asks for and records his consent
+  const fs = FIRESIDES.find((f) => f.id === roomId);
+  if (fs) return { id: fs.id, name: fs.name, desc: fs.desc, minors: !fs.adultsOnly, sensitive: true, stickers: null };
   if (roomId === gbv.room.id) {
     return { id: gbv.room.id, name: gbv.room.name, desc: gbv.room.desc, minors: gbv.room.minors, sensitive: gbv.room.sensitive === true, stickers: gbv.room.allowedStickerCategories };
   }
@@ -53,7 +58,7 @@ let roomsReady: Promise<void> | null = null;
 const rooms = () => (roomsReady ??= ensureRooms().catch((e) => { roomsReady = null; throw e; }));
 
 export async function joinRoom(accountId: string, roomId: string): Promise<boolean> {
-  if (!roomConfig(roomId)) return false;
+  if (!roomConfig(roomId) || isFireside(roomId)) return false; // L415: a Fireside is joined only with his consent (firesides.ts)
   await rooms();
   await getPool('operational').query(
     `INSERT INTO operational.room_members (room_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
@@ -66,7 +71,7 @@ export async function joinRoom(accountId: string, roomId: string): Promise<boole
 }
 
 export async function leaveRoom(accountId: string, roomId: string): Promise<boolean> {
-  if (!roomConfig(roomId)) return false;
+  if (!roomConfig(roomId) || isFireside(roomId)) return false; // L415: leaving a Fireside records the withdrawal (firesides.ts)
   await getPool('operational').query(`DELETE FROM operational.room_members WHERE room_id = $1 AND account_id = $2`, [roomId, accountId]);
   await auditEvent(accountId, 'room.left', {}); // no room id — membership can imply health status
   return true;
@@ -74,7 +79,8 @@ export async function leaveRoom(accountId: string, roomId: string): Promise<bool
 
 export async function myRooms(accountId: string): Promise<string[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT room_id FROM operational.room_members WHERE account_id = $1 ORDER BY joined_at`, [accountId]);
+    // L415: never a private Fireside: this list reaches the app's own screens (his profile, the room list)
+    `SELECT m.room_id FROM operational.room_members m JOIN operational.rooms r ON r.id = m.room_id WHERE m.account_id = $1 AND r.tier <> 'private' ORDER BY m.joined_at`, [accountId]);
   return rows.map((r) => r.room_id as string);
 }
 
@@ -85,6 +91,23 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   if (!body) return { ok: false, reason: 'empty' };
   if (!roomConfig(input.roomId)) return { ok: false, reason: 'bad_room' };
   await rooms();
+  // L417 (security review of L415): a reply must answer a visible top-level post in the SAME room, or nothing is written
+  if (input.parentId) {
+    const par = await getPool('operational').query(
+      `SELECT 1 FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id
+         LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $3
+        WHERE p.id = $1 AND p.room_id = $2 AND p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL
+          AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $3)`,
+      [input.parentId, input.roomId, input.accountId]);
+    if (!par.rowCount) return { ok: false, reason: 'bad_room' };
+  }
+  // L415: only a member may post in a private Fireside, and posting never makes him one (that needs his consent)
+  const fireside = isFireside(input.roomId);
+  if (fireside) {
+    await firesideRoomsOnce();
+    const member = await getPool('operational').query(`SELECT 1 FROM operational.room_members WHERE room_id = $1 AND account_id = $2`, [input.roomId, input.accountId]);
+    if (!member.rowCount) return { ok: false, reason: 'bad_room' };
+  }
 
   // 1. publish — always, first.
   const { rows } = await getPool('operational').query(
@@ -107,8 +130,8 @@ export async function createPost(input: { accountId: string; roomId: string; bod
       if (p && p.account_id !== input.accountId) await notify(p.account_id, 'Mentions', lines.reply(p.replier, roomForLine({ id: p.room_id, name: p.room, sensitive: p.sensitive })), postId);
     })().catch(() => {});
   }
-  // the design has no join button: posting in a room is what makes it one of "his" rooms
-  await getPool('operational').query(
+  // the design has no join button: posting in a room is what makes it one of "his" rooms (never a private Fireside)
+  if (!fireside) await getPool('operational').query(
     `INSERT INTO operational.room_members (room_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
     [input.roomId, input.accountId]
   );

@@ -1,0 +1,176 @@
+<script lang="ts">
+  // L407 — private Firesides: discover, join only after his explicit yes, leave. The tab title never names a Fireside.
+  // No member counts. L415: members read and write the conversation here.
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import cfg from '../../../config/firesides.v0.json';
+
+  type F = { id: string; name: string; desc: string; rules: string[]; welcome: string };
+  let list = $state<F[]>([]);
+  let mine = $state<string[]>([]);
+  let phase = $state<'loading' | 'ready' | 'signed_out' | 'error'>('loading');
+  let asking = $state<F | null>(null);
+  let said = $state('');
+  let busy = $state(false);
+
+  async function load() {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 8000);
+      const r = await fetch('/api/firesides', { signal: ctrl.signal });
+      clearTimeout(t);
+      if (r.status === 401) { phase = 'signed_out'; return; }
+      const j = await r.json();
+      list = j.firesides; mine = j.mine; phase = 'ready';
+    } catch { phase = 'error'; }
+  }
+  onMount(load);
+
+  async function post(path: string, body: unknown) {
+    busy = true;
+    try {
+      const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      return (await r.json().catch(() => ({ ok: false }))) as { ok: boolean; reason?: string };
+    } catch { return { ok: false, reason: 'offline' }; } finally { busy = false; }
+  }
+  async function join(f: F) {
+    const r = await post('/api/firesides/join', { roomId: f.id, consented: true });
+    asking = null;
+    said = r.ok ? 'You joined. No member outside it can see that you are here.' : r.reason === 'offline' ? 'No connection. Nothing was sent; try again when you have signal.' : 'That did not work. Nothing was saved.';
+    await load();
+  }
+  // L415: the conversation, for members only (the server refuses anyone else). Sent means the server said so; nothing
+  // is kept on the phone yet, so with no signal it says "not sent" and the words stay in the box.
+  type P = { id: string; body: string; handle: string; mine: boolean };
+  let open = $state('');
+  let posts = $state<P[]>([]);
+  let threadPhase = $state<'loading' | 'ready' | 'error'>('loading');
+  let draft = $state('');
+  async function openThread(f: F) {
+    open = f.id; threadPhase = 'loading';
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 8000);
+      const r = await fetch(`/api/rooms/${encodeURIComponent(f.id)}/posts`, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!r.ok) throw new Error(String(r.status));
+      posts = (await r.json()).posts; threadPhase = 'ready';
+    } catch { threadPhase = 'error'; }
+  }
+  async function send(f: F) {
+    const body = draft.trim();
+    if (!body) return;
+    const r = await post('/api/posts', { roomId: f.id, body });
+    if (r.ok) { draft = ''; said = 'Sent to the Fireside.'; await openThread(f); }
+    else said = r.reason === 'offline' ? 'Not sent: no connection. Your words are still in the box.' : 'Not sent. Your words are still in the box.';
+  }
+  async function report(postId: string, roomId: string) {
+    const r = await post('/api/reports', { kind: 'post', ref: postId, roomId });
+    said = r.ok ? 'Reported. A moderator will look at it.' : 'The report did not go through. Try again.';
+  }
+  async function leave(f: F) {
+    const r = await post('/api/firesides/leave', { roomId: f.id });
+    said = r.ok ? 'You left. Your membership is deleted.' : 'That did not work. You are still in it.';
+    await load();
+  }
+</script>
+
+<svelte:head><title>Firesides · Men's Conference SA</title></svelte:head>
+
+<HelpLink />
+<main class="fs">
+  <h1>Private Firesides</h1>
+  <p class="lede">Talk freely with men who share something with you. No other member outside a private Fireside can see that you are in it, and it never shows on your profile.</p>
+  <p class="sr" role="status" aria-live="polite">{said}</p>
+  {#if said}<p class="said" aria-hidden="true">{said}</p>{/if}
+
+  {#if phase === 'loading'}
+    <p role="status">Loading…</p>
+  {:else if phase === 'signed_out'}
+    <p>Sign in to see the private Firesides. <a href="/signin">Sign in</a></p>
+  {:else if phase === 'error'}
+    <p role="alert">No connection, so the Firesides can't load. <button type="button" onclick={load}>Try again</button></p>
+  {:else if list.length === 0}
+    <p class="empty">No private Fireside is open yet. Each one opens once a moderator from that community holds it. The help card is always there: <a href="/help" data-sveltekit-reload>help numbers</a>.</p>
+  {:else}
+    <ul>
+      {#each list as f (f.id)}
+        <li>
+          <h2>{f.name}</h2>
+          <p>{f.desc}</p>
+          <details><summary>The rules</summary><ul class="rules">{#each f.rules as r (r)}<li>{r}</li>{/each}</ul></details>
+          {#if mine.includes(f.id)}
+            {#if open !== f.id}
+              <button type="button" class="primary" onclick={() => openThread(f)}>Open the conversation</button>
+            {:else}
+              <section class="thread" aria-labelledby="fs-thread-{f.id}">
+                <h3 id="fs-thread-{f.id}">The conversation</h3>
+                {#if threadPhase === 'loading'}<p role="status">Loading…</p>
+                {:else if threadPhase === 'error'}<p role="alert">No connection, so the conversation can't load. <button type="button" onclick={() => openThread(f)}>Try again</button></p>
+                {:else}
+                  {#if posts.length === 0}<p class="empty">{f.welcome} Be the first to say howzit.</p>{/if}
+                  <ol class="posts">
+                    {#each posts as p (p.id)}
+                      <li>
+                        <p class="who">{p.mine ? 'You' : p.handle}</p>
+                        <p class="body">{p.body}</p>
+                        {#if !p.mine}<button type="button" class="report" onclick={() => report(p.id, f.id)}>Report this post</button>{/if}
+                      </li>
+                    {/each}
+                  </ol>
+                  <form onsubmit={(e) => { e.preventDefault(); send(f); }}>
+                    <label for="fs-write-{f.id}">Write to the Fireside</label>
+                    <textarea id="fs-write-{f.id}" rows="3" maxlength="5000" bind:value={draft}></textarea>
+                    <button type="submit" class="primary" disabled={busy || !draft.trim()}>Send</button>
+                  </form>
+                {/if}
+              </section>
+            {/if}
+            <button type="button" class="secondary" disabled={busy} onclick={() => leave(f)}>Leave this Fireside</button>
+          {:else}
+            <button type="button" class="primary" disabled={busy} onclick={() => (asking = f)}>Join this Fireside</button>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  {/if}
+
+  {#if asking}
+    <div class="ask" role="dialog" aria-modal="true" aria-labelledby="fs-ask">
+      <h2 id="fs-ask">Before you join</h2>
+      <p>{cfg.consent.wording}</p>
+      <div class="row">
+        <button type="button" class="primary" disabled={busy} onclick={() => asking && join(asking)}>{cfg.consent.yes}</button>
+        <button type="button" class="secondary" onclick={() => (asking = null)}>{cfg.consent.no}</button>
+      </div>
+    </div>
+  {/if}
+</main>
+
+<style>
+  .fs { max-width: 560px; margin: 0 auto; padding: 12px 16px 32px; display: flex; flex-direction: column; gap: 10px; }
+  h1 { font-size: 26px; margin: 8px 0 0; }
+  h2 { font-size: 18px; margin: 0; }
+  .lede, .empty { color: var(--muted); }
+  ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+  ul > li { border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--white); display: flex; flex-direction: column; gap: 8px; }
+  .rules { list-style: disc; padding-left: 20px; gap: 4px; }
+  .rules li { border: 0; padding: 0; background: none; }
+  summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+  .primary, .secondary, button { min-height: 48px; padding: 0 16px; border-radius: 14px; font: inherit; font-weight: 700; }
+  .primary { background: var(--ink); color: var(--white); border: 0; }
+  .secondary, button:not(.primary) { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }
+  .ask { border: 2px solid var(--ink); border-radius: 16px; padding: 14px; background: var(--white); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .said { margin: 0; font-weight: 600; }
+  .thread { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
+  h3 { font-size: 16px; margin: 0; }
+  .posts { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .posts li { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+  .who { margin: 0; font-weight: 700; font-size: 14px; }
+  .body { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  textarea { width: 100%; font: inherit; padding: 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--wash); color: var(--ink); box-sizing: border-box; }
+  form { display: flex; flex-direction: column; gap: 6px; }
+  label { font-weight: 600; }
+</style>

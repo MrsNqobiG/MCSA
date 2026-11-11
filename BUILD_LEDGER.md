@@ -4666,3 +4666,78 @@ AGENTS: 2 (safety and correctness; tests). No skeptics. The builder checked each
 - Audits PASS: security-boundary, staff-authz, log-scan, no-raw-html, secret-scan, type-ratchet (back at its baseline), store-isolation, monitor-boundary, two-queues.
 - The new e2e cases in `help-csp.spec.ts` run in the next full regression. They are not run yet.
 GUARD: `tests/tier1/guard-blind.test.ts`; `tests/tier1/verify-view-log.test.ts`; `tests/tier1/lockdown-rows.test.ts`; `tests/unit/verify-evidence-cut.test.ts`; `tests/e2e/help-csp.spec.ts`
+
+## L620 · A14 header and A18 "Held by": real values for session B's seams (L428) — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`, `src/routes/api/me/**`)
+AGENTS: 0 (session B's two reviewers read the seam contract on their side)
+SESSION: 2026-11-11 session C
+**FOUND BY:** the operator's walkthrough of the preview (11 Nov): A14 showed the design's "RiseTogether · @rise_bro · here since May 2026 · Gauteng" and A18 "Held by James · Moderator" to a signed-in man. Both are fixed design text: session C asked session B for copy seams, built as L428 (`b8d0741`, `build/showcase`: `profileName`, `profileMeta`, `roomHolderName`, `roomHolderAvatar`).
+**BUILT:** signed in, A14's name is his handle and its line "@handle · here since <Month YYYY>" (`/api/me` now returns `joinedAt`; no province: none is collected). A18 shows the room's real holder and his stock picture, or "No moderator yet", no picture (session B's review: '' drops it; never null) and "House rules apply until a moderator holds this room." Signed out the design's words stay (DEMO DATA).
+**CHECKS RUN:** RED (4 unit tests failing), then unit 53/53.
+GUARD: `tests/unit/wire-screens.test.ts` ("L620")
+
+## L621 · /moderate keeps its logged reason after a decision and confirms it; the request status reads in the page's font — 11 Nov 2026 (session C)
+
+MODE: A (`src/routes/moderate/**`, `MockupApp.svelte`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**FOUND BY:** the operator's walkthrough: after approving a Fireside request the page asked "why are you opening this queue?" again and showed nothing (every form but ?/suggest lost the reason, the older ones included); the rules box was cramped; the request status list borrowed the recovery codes' monospace.
+**FIXED:** all eight decision forms post to `?why=<the logged reason>&/<action>`, so the queue comes back with a confirmation line (new: Fireside approved/declined, rules, pin, unpin, weekly Fireside); the rules box and day picker span the card in the page's font; the status list has its own plain style.
+**CHECKS RUN:** type-ratchet PASS (src 220); unit 489/489. `screens-firesides.spec.ts` gains the moderator leg (approve → confirmation, no "why" prompt, the room open); with reports, rally, switch-role and avatar specs: in the next run.
+GUARD: `tests/e2e/screens-firesides.spec.ts` ("L621"), `tests/e2e/reports.spec.ts`
+## L428 · Identity seams on A14 and A18 for session C (converter) — 11 Nov 2026 (session B)
+
+MODE: A (generator; 2-agent review)
+AGENTS: 2 (correctness reviewer; rules and privacy reviewer)
+SESSION: 2026-11-11 session B
+**ASKED BY:** session C (requests 6-8, operator walkthrough 11 Nov): A14 and A18 show the design's sample identity ("RiseTogether", "@rise_bro · here since May 2026 · Gauteng", holder "James" and his picture) to a signed-in man. Session C does not edit generators; its wire.js (build/screens L620) supplies the values.
+**BUILT:** `tools/convert-mockup.mjs`: copy seams may be scoped to one screen (`screen`, matched exactly once inside it); three `fallback` seams `profileName`, `profileMeta` (A14) and `roomHolderName` (A18, scoped: the bigbro mentor "James" stays); an attribute seam `roomHolderAvatar` on A18's holder picture (`''` drops it). A fallback renders the design's value while wire.js supplies none (undefined or null), so the demo and this branch render byte-for-byte as before; `''` empties or drops.
+**REVIEW-FOUND: 3**, fixed: the fallback regex had no leading boundary (now `(?<![\w.$])`); a string replacement would expand `$` patterns in a value (now a function); the null rule was undocumented (now stated beside the seam). For session C (not this branch's code): its wire.js must set `roomHolderAvatar` (`stockAvatar(holder)` or `''`), or James's face stays beside "No moderator yet"; and coerce "none" to `''`, never null. NOT CHANGED, with reason: the picture path is not scheme-checked (it comes from wire.js, never user input; an img src does not run script).
+**LIMITS:** on this branch wire.js supplies none of the four, so a signed-in man still sees the sample identity until build/screens L620 is merged (A14 carries the "On the fire" tag, A18 the DEMO DATA chip). The test reads the generated file; a reviewer server-rendered A14/A18 with values and confirmed the rendering and escaping.
+**CHECKS RUN:** unit 516/516 (49 files) + identity-seams 6/6; Phone.svelte compiles (34 warnings, same as before); audits 23 of 25 PASS, 2 SKIP (store-isolation, db-grants: no database in this worktree; not green, did not run).
+RED: identity-seams failed before the seams (literal `>RiseTogether<`, two `>James<`).
+GUARD: `tests/unit/identity-seams.test.ts`
+
+## L622 · Merge build/showcase (session B, to b8d0741) into build/screens; Fireside requests join "who has seen my record" — 11 Nov 2026 (session C)
+
+MODE: A (merge; `src/routes/moderate/**`, `staff-read.ts`, `access-log.ts`, `fireside-community.ts`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**WHY:** session B built session C's A14/A18 identity seams (L428) on `build/showcase`; the merge also brings the website look (L421–L427) and the security branch's L350 staff-read records already merged there.
+**CONFLICTS:** `BUILD_LEDGER.md`, `operator/OPERATOR_ANSWERS_2026-11-08.md`: both sides kept (append-only records). `docs/audit/U4-db-grants.md`: generated, theirs (the audit regenerates it). `src/routes/moderate/+page.server.ts`: theirs (L350 staff reads) plus session C's Fireside requests and held rooms. `Phone.svelte` merged cleanly and `npm run convert:mockup` reproduces it exactly.
+**ADDED:** a man whose Fireside request is on /moderate sees that read in "who has seen my record" (N33), in plain words ("read your Fireside request, to decide on it"; COPY-UNREVIEWED); the requester's id is used for the record only and stripped before the page.
+**CHECKS RUN:** type-ratchet PASS (src 220); unit 582/582; Tier-1 firesides-community, staff-authz, reports, rally, access-log, room-prefs, post-visibility 46/46. A full regression follows.
+GUARD: `tests/tier1/access-log.test.ts`, `tests/unit/wire-screens.test.ts` ("L620"); the `Record<Kind, string>` type makes a kind without words a type error
+
+## L623 · A6: an honest success state when a sticker is sent — 11 Nov 2026 (session C)
+
+MODE: B→A (`MockupApp.svelte` is class A)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**SOURCE:** the operator's resources file (11 Nov, "make use of all and only the repos and resources ... that will help"): the Feaster UX audit's point 4, decided 7 Nov ("Every action gets an honest success state"). A sticker was sent silently.
+**BUILT:** "Sticker sent." after the server accepts it (not claimed to be on the post: stickers are not drawn on the post card until session B's seam lands). Failure lines were already there.
+**CHECKS RUN:** `screens-stickers.spec.ts` asserts the line; runs in regression sc4.
+GUARD: `tests/e2e/screens-stickers.spec.ts`
+
+## L624 · Security review of build/screens (trailofbits differential-review + OWASP ASVS V8): four fixes, and a timing bug — 11 Nov 2026 (session C)
+
+MODE: A (`fireside-community.ts`, `room-prefs.ts`, `notifications.ts`, `posts.ts`, `src/routes/api/**`, `src/routes/moderate/**`, `MockupApp.svelte`)
+AGENTS: 1 (Agent tool, read-only; ran the installed trailofbits `differential-review` skill, from the operator's resources file of 11 Nov)
+SESSION: 2026-11-11 session C
+**REVIEW-FOUND:** (MED) a room opened from a request (e.g. "After the Loss") was named on profiles by default and in notification lines; (LOW-MED) the requester's purpose, a note to staff, became the public description and `/api/rooms/community` needed no sign-in; (LOW) a pinned post's words outlived the author's deletion request; (LOW) the sticker, room-settings and pin write routes had no rate limit (CLAUDE.md §4). (INFO, kept: an expert's taken times are visible to signed-in men, never who booked them.)
+**FOUND WHILE FIXING:** right after an approval, posting into the new room could fail for up to 5 s in the same process (`knownRoom` re-reads at most every 5 s and the approval did not tell its own process).
+**FIXED:** community rooms are off a profile until he turns "Show this room on my profile" on, and never named in a notification line; the moderator writes the room's public line when approving (required; his purpose stays private; a new field on /moderate); `/api/rooms/community` needs a session (the phone loads it after the session check); a pinned post goes quiet once its author asks for deletion; `limited()` on the three routes (60/10 min, 120/10 min, 30/hour); an approved room is known to its process at once.
+**FIXES:** L613, L607, L608 (A): the defects above.
+**CHECKS RUN:** RED (3 new Tier-1 failing), then Tier-1 firesides-community, room-prefs, notification-privacy, notifications-learn, firesides, reactions-membership 56/56; unit all green; type-ratchet PASS. `screens-firesides.spec.ts` gains the description field and the signed-out 401.
+GUARD: `tests/tier1/firesides-community.test.ts` ("security review"), `tests/e2e/screens-firesides.spec.ts`
+
+## L625 · Sticker counts on each feed post (`p.stickers`), for the redesign session's A4 card — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `src/routes/api/feed/**`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**WHY:** agreed with the redesign session (it owns the converter now): it draws stickers on the A4 post card once the view-model carries them.
+**BUILT:** `/api/feed` adds `stickers: { label, n }[]` to each post (counts per category from `stickersOn()`, never who sent them; a failure gives none, never a broken feed); `applyFeed` carries it as `p.stickers` on real posts (empty when none); demo posts never have it.
+**CHECKS RUN:** RED (unit failing), then `wire-screens` 54/54; type-ratchet PASS; `screens-stickers.spec.ts` asserts the feed's count; runs in sc4.
+GUARD: `tests/unit/wire-screens.test.ts` ("L625"), `tests/e2e/screens-stickers.spec.ts`

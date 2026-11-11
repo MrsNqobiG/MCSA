@@ -9,7 +9,7 @@ export const GET: RequestHandler = async ({ locals }) => {
   if (!locals.session) return json({ signedIn: false });
   const id = locals.session.accountId;
   const acc = (await getPool('operational').query(
-    `SELECT a.deletion_requested_at, p.avatar_recipe FROM operational.accounts a
+    `SELECT a.deletion_requested_at, a.created_at, p.avatar_recipe FROM operational.accounts a
        LEFT JOIN operational.profiles p ON p.account_id = a.id WHERE a.id = $1`, [id])).rows[0];
   // only WHETHER he checked in today — the value stays encrypted and is not read here
   const checkedInToday = ((await getPool('clinical').query(
@@ -33,6 +33,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     avatarRecipe: acc?.avatar_recipe ?? {},
     rooms: await myRooms(id),
     checkedInToday,
+    joinedAt: acc?.created_at ?? null, // L620: A14's "here since"
     deletionRequestedAt: acc?.deletion_requested_at ?? null
   });
 };

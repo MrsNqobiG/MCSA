@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notify } from './notifications';
+import { rememberCommunityRoom } from './posts';
 import cfg from '../../../config/firesides.v0.json';
 import timeCfg from '../../../config/bookings.v0.json';
 
@@ -53,17 +54,21 @@ export async function myRequests(accountId: string) {
 export async function openRequests(staff: Staff) {
   if (!DECIDERS.has(staff.role)) return [];
   const { rows } = await getPool('operational').query(
-    `SELECT q.id, q.name, q.purpose, q.language, q.created_at AS "createdAt", a.handle FROM operational.fireside_requests q
+    `SELECT q.id, q.name, q.purpose, q.language, q.created_at AS "createdAt", a.handle, q.account_id AS author FROM operational.fireside_requests q
        JOIN operational.accounts a ON a.id = q.account_id WHERE q.status = 'requested' ORDER BY q.created_at LIMIT 50`);
-  return rows as { id: string; name: string; purpose: string; language: string; handle: string }[];
+  return rows as { id: string; name: string; purpose: string; language: string; handle: string; author: string }[];
 }
 
-export async function decideRequest(staff: Staff, requestId: string, d: { decision: 'approved' | 'declined'; note: string; moderatorHandle?: string }):
-  Promise<{ ok: true; roomId?: string } | { ok: false; reason: 'forbidden' | 'not_found' | 'note_required' | 'not_a_moderator' }> {
+export async function decideRequest(staff: Staff, requestId: string, d: { decision: 'approved' | 'declined'; note: string; moderatorHandle?: string; description?: string }):
+  Promise<{ ok: true; roomId?: string } | { ok: false; reason: 'forbidden' | 'not_found' | 'note_required' | 'not_a_moderator' | 'description_required' }> {
   if (!DECIDERS.has(staff.role)) return { ok: false, reason: 'forbidden' };
   const note = String(d.note ?? '').trim();
   if (!note || note.length > 300) return { ok: false, reason: 'note_required' };
   if (!UUID.test(requestId)) return { ok: false, reason: 'not_found' };
+  // security review (differential, 11 Nov): his purpose was a note to staff, never public; the room's public description is
+  // the moderator's own words, written when he approves
+  const description = String(d.description ?? '').trim();
+  if (d.decision === 'approved' && (!description || description.length > 300)) return { ok: false, reason: 'description_required' };
   const op = getPool('operational');
   let holder: string | null = null;
   if (d.decision === 'approved') {
@@ -82,13 +87,14 @@ export async function decideRequest(staff: Staff, requestId: string, d: { decisi
       roomId = 'c-' + randomBytes(5).toString('hex');
       await client.query(
         `INSERT INTO operational.rooms (id, name, description, minors, sticker_categories, sensitive, tier, adults_only, held_by, community)
-         VALUES ($1, $2, $3, true, NULL, false, 'open', false, $4, true)`, [roomId, q.name, q.purpose, holder]);
+         VALUES ($1, $2, $3, true, NULL, false, 'open', false, $4, true)`, [roomId, q.name, description, holder]);
     }
     await client.query(
       `UPDATE operational.fireside_requests SET status = $2, reason = $3, decided_by = $4, decided_at = now(), room_id = $5 WHERE id = $1`,
       [requestId, d.decision, note, staff.accountId, roomId ?? null]);
     await client.query('COMMIT');
   } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
+  if (roomId) rememberCommunityRoom({ id: roomId, name: (await getPool('operational').query(`SELECT name FROM operational.rooms WHERE id = $1`, [roomId])).rows[0]?.name ?? '', desc: description }); // L624
   await auditEvent(staff.accountId, 'fireside.request_decided', { requestId, decision: d.decision });
   void notify(requester, 'System', d.decision === 'approved' ? 'Your Fireside request was approved. It is open now.' : 'Your Fireside request was not approved this time. The reason is on the request.', requestId);
   return { ok: true, ...(roomId ? { roomId } : {}) };
@@ -167,6 +173,7 @@ export async function rulesAndPins(roomId: string) {
     `SELECT p.id, COALESCE(p.title, left(x.body, 120)) AS title, p.url, p.post_id AS "postId", a.role AS "byRole"
        FROM operational.room_pins p
        LEFT JOIN operational.posts x ON x.id = p.post_id AND NOT x.hidden AND x.deleted_at IS NULL AND x.visibility <> 'trusted'
+         AND NOT EXISTS (SELECT 1 FROM operational.accounts xa WHERE xa.id = x.account_id AND xa.deletion_requested_at IS NOT NULL)
        LEFT JOIN operational.accounts a ON a.id = p.pinned_by
       WHERE p.room_id = $1 AND (p.post_id IS NULL OR x.id IS NOT NULL) ORDER BY p.created_at`, [roomId])).rows;
   return { heldBy: (room?.handle as string | undefined) ?? null, rules: rules ?? [...HOUSE_RULES], pins: pins as { id: string; title: string; url: string | null; postId: string | null; byRole: string }[] };

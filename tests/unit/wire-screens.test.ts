@@ -383,3 +383,59 @@ describe('safety review of L616: handles that are object keys never crash a rend
     });
   }
 });
+
+describe('L620: A14 header and A18 "Held by" carry real values (for the generator seams requested from session B)', () => {
+  it('A14: his handle and the month he joined; never the design\'s RiseTogether, @rise_bro or a province', () => {
+    const { logic, v } = harness({ start: 'profile' });
+    logic.setState({ x_me: { handle: 'ManA_demo', joinedAt: '2026-11-10T08:00:00Z' } });
+    expect(v().profileName).toBe('ManA_demo');
+    expect(v().profileMeta).toBe('@ManA_demo · here since November 2026');
+    expect(v().profileMeta).not.toMatch(/Gauteng|rise_bro/);
+  });
+  it('A14 signed out: the design\'s words (the screen carries DEMO DATA)', async () => {
+    const { v } = harness({ start: 'profile', signedIn: false });
+    const defaults = (await import('../../src/lib/mockup/copy-defaults.json')).default as Record<string, string>;
+    // L428 seam contract: undefined shows the design's value. Signed out, wire.js leaves it unset, so the screen shows the default
+    expect(v().profileName).toBeUndefined();
+    expect(defaults.profileName).toBe('RiseTogether');
+  });
+  it('A18: the real holder, or plainly none; the design\'s James never stands in for a real room', async () => {
+    const { logic, calls, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'money' });
+    v();
+    await Promise.resolve();
+    expect(calls.filter((c) => c[0] === 'loadRoomAbout')).toEqual([['loadRoomAbout', 'money']]);
+    logic.setState({ x_roomAbout: { money: { heldBy: null, rules: ['x'], pins: [], weekly: null } } });
+    expect(v().roomHolderName).toBe('No moderator yet');
+    expect(v().moderatorTag).toMatch(/house rules/i);
+    logic.setState({ x_roomAbout: { money: { heldBy: 'Mod_demo', rules: ['x'], pins: [], weekly: null } } });
+    expect(v().roomHolderName).toBe('Mod_demo');
+  });
+});
+
+describe('L620 (session B review of L428): A18 drops the design holder\'s picture when nobody holds the room', () => {
+  it('no holder: an empty picture and the name says so; a holder: his own stock picture', () => {
+    const { logic, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'money', x_roomAbout: { money: { heldBy: null, rules: ['x'], pins: [], weekly: null } } });
+    expect(v().roomHolderAvatar).toBe('');
+    expect(v().roomHolderName).toBe('No moderator yet');
+    logic.setState({ x_roomAbout: { money: { heldBy: 'Mod_demo', rules: ['x'], pins: [], weekly: null } } });
+    expect(v().roomHolderAvatar).toMatch(/^\/avatars\/a\d+\.png$/);
+  });
+});
+
+describe('L625: sticker counts ride on each real feed post (p.stickers, for the redesign session to draw)', () => {
+  it('applyFeed carries the server\'s counts; a post with none gets an empty list; demo posts never have it', async () => {
+    const { applyFeed } = await import('../../src/lib/mockup-runtime/wire.js');
+    (globalThis as { window?: unknown }).window = globalThis;
+    try {
+      const { logic } = harness({ start: 'home' });
+      const base = { handle: 'Lindani_7', roomId: 'father', roomName: 'Fatherhood', body: 'x', createdAt: new Date().toISOString(), mine: false, respectN: 0, solidarityN: 0, myRespect: false, mySolidarity: false, respectBy: [], solidarityBy: [], rallyOpenedAt: null, rallyAsked: 0, myRallyRequest: false };
+      applyFeed(logic, [{ ...base, id: 'p1', stickers: [{ label: 'Respect', n: 2 }] }, { ...base, id: 'p2' }], 'Me_1');
+      const real = logic.state.posts.filter((p: { real?: boolean }) => p.real);
+      expect(real.find((p: { id: string }) => p.id === 'r:p1').stickers).toEqual([{ label: 'Respect', n: 2 }]);
+      expect(real.find((p: { id: string }) => p.id === 'r:p2').stickers).toEqual([]);
+      expect(logic.state.posts.filter((p: { real?: boolean }) => !p.real).every((p: { stickers?: unknown }) => p.stickers === undefined)).toBe(true);
+    } finally { delete (globalThis as { window?: unknown }).window; }
+  });
+});

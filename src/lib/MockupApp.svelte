@@ -256,7 +256,12 @@
     sendSticker: async (/** @type {string} */ postId, /** @type {string} */ category, /** @type {number} */ number) => {
       try {
         const r = await api('/api/posts/' + encodeURIComponent(postId) + '/sticker', { category, number });
-        if (r?.ok) { const label = category + ' · ' + number; logic.setState({ x_recentStickers: [label, ...(logic.state.x_recentStickers ?? []).filter((/** @type {string} */ x) => x !== label)].slice(0, 4) }); return; }
+        if (r?.ok) {
+          const label = category + ' · ' + number;
+          logic.setState({ x_recentStickers: [label, ...(logic.state.x_recentStickers ?? []).filter((/** @type {string} */ x) => x !== label)].slice(0, 4) });
+          infoTitle = 'Stickers'; infoNotice = copyOverrides.additions.stickerSent.value; // L623: an honest success state (Feaster audit point 4, 7 Nov)
+          return;
+        }
         infoTitle = 'Stickers'; infoNotice = r?.reason === 'experts_never' ? copyOverrides.additions.stickersStaff.value : copyOverrides.additions.bookingFailed.value;
       } catch { infoTitle = 'Stickers'; infoNotice = copyOverrides.additions.bookingFailed.value; }
     },
@@ -477,13 +482,12 @@
     // the same validation as the server (a screen of the design's own index, never an overlay).
     const wanted = new URL(location.href).searchParams.get('screen');
     if (wanted && wanted !== startScreen && SCREEN_NAME.has(wanted) && wanted !== 'checkin' && wanted !== 'sticker') logic.go(wanted, { hist: [] });
-    // L613 (N7): rooms opened from approved Fireside requests join the room list (names and descriptions only)
-    api('/api/rooms/community').then((r) => { if (r?.ok) { addCommunityRooms(r.rooms ?? []); logic.setState({}); } }).catch(() => {});
     // A22: verified experts are public information (handle, profession, languages) — loaded for everyone
     api('/api/experts').then((r) => { if (r?.ok) logic.setState({ x_experts: r.experts ?? [] }); }).catch(() => {});
     const applyMe = (me) => logic.setState({
       x_myRooms: me.rooms ?? [],
       x_stats: me.stats ?? null, // L601: his own counts for A14
+      x_me: { handle: me.handle ?? '', joinedAt: me.joinedAt ?? null }, // L620: A14's header
       x_role: me.role ?? 'member', // L608: experts never send stickers (the server decides; the phone says why)
       consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
       checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn,
@@ -544,6 +548,8 @@
       window.addEventListener('online', () => { flushQueue(); }); // the browser's own event; no polling
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
       loadDms(); // M5.4
+      // L613/L624 (N7): rooms opened from approved Fireside requests join the room list, for signed-in men only
+      api('/api/rooms/community').then((r) => { if (r?.ok) { addCommunityRooms(r.rooms ?? []); logic.setState({}); } }).catch(() => {});
       // M5.1/M5.2: his notifications (server-composed lines) and how far he got in Learn
       api('/api/notifications').then((r) => { if (r?.ok) logic.setState({ x_notifs: (r.notifications ?? []).map((n) => ({ ...n, time: sinceLabel(n.createdAt) })) }); }).catch(() => {});
       api('/api/learn/progress').then((r) => { if (r?.ok && r.progress && Object.keys(r.progress).length) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
@@ -696,7 +702,7 @@
         <p class="head" role="status">{copyOverrides.additions.fsReqSent.value}</p>
       {/if}
       {#if fsReq.mine.length}
-        <ul class="codes" aria-label="Your requests">
+        <ul class="requests" aria-label="Your requests">
           {#each fsReq.mine as q (q.name + q.status)}<li>{q.name} · {q.status === 'requested' ? 'waiting' : q.status === 'approved' ? 'approved: it is in the rooms list' : 'not this time'}{q.reason ? ' · ' + q.reason : ''}</li>{/each}
         </ul>
       {/if}
@@ -1000,6 +1006,9 @@
     flex-direction: column;
     gap: 8px;
   }
+  /* L621: the Fireside request status list reads in the page's font (it borrowed the recovery codes' monospace) */
+  .requests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .requests li { font-size: 15px; padding: 12px; border-radius: 12px; background: var(--paper); overflow-wrap: anywhere; }
   .codes li {
     font-family: ui-monospace, Menlo, monospace;
     font-size: 18px;

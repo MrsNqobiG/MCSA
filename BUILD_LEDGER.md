@@ -3830,3 +3830,18 @@ MODE: A (migration 0038, `security/evidence.ts`). Operator 11 Nov: "for all thes
 **Open (minor):** a later `CREATE OR REPLACE` of these functions drops the pin silently. Only `tests/tier1/chain-timezone.test.ts` (catalogue check, every regression) would catch it; it is not yet in an audit script.
 **RED:** 3 of 3 failed against the code before the fix (behavioural). **TESTS:** chain-timezone, chain-check, evidence, verify-evidence-cut: pass.
 GUARD: `tests/tier1/chain-timezone.test.ts`
+
+## L367 · HARDENING (semgrep p/nodejs gcm-no-tag-length): one AES-GCM decipher did not state its tag length — 11 Nov 2026
+
+MODE: A (`src/lib/server/crypto.ts`). Found by semgrep 1.182.1, installed on the operator's go-ahead (11 Nov). The scanners on the WS6 branch found:
+- semgrep: this one finding in 195 files.
+- gitleaks: no real secret.
+- osv-scanner: 15 advisories, all in dev dependencies. Two of them sit in the built server:
+  - SvelteKit's redirect via enhanced forms is fixed only in Kit 3.0.0. That is a major upgrade, a §12.3 stop, and the operator's call.
+  - cookie 0.6.0: the app's cookie names are fixed constants.
+- Triage is in `side-session-notes/.../SECURITY-SCANNERS-installed-11Nov.md`.
+**FOUND:** `openV2` called `createDecipheriv('aes-256-gcm', ...)` with no `authTagLength`. The code sliced exactly 16 bytes, so a short tag could not pass today.
+**FIXED:** `{ authTagLength: TAG_BYTES }`. Node now refuses any other tag length itself.
+**REVIEW:** both decipher sites pass it (safety reviewer). Open nit: the guard is a source check, not a truncated-tag behaviour test.
+**TESTS:** gcm-tag-length, mcs2-format, crisis-spine: pass.
+GUARD: `tests/unit/gcm-tag-length.test.ts`

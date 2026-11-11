@@ -1,0 +1,23 @@
+{
+  "coldOpen": {
+    "passed": true,
+    "at": "2026-11-09T23:04:17.869Z",
+    "where": "the demo link"
+  },
+  "helpCard": {
+    "passed": true,
+    "at": "2026-11-09T23:04:20.467Z",
+    "where": "the demo link"
+  },
+  "notSafeKeptAndSent": {
+    "passed": true,
+    "at": "2026-11-09T23:04:28.499Z",
+    "where": "the demo link"
+  },
+  "checkinKeptAndSent": {
+    "passed": true,
+    "at": "2026-11-09T23:04:35.246Z",
+    "where": "the demo link",
+    "handle": "link_00aime7"
+  }
+}

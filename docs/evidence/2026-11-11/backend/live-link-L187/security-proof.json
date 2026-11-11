@@ -1,0 +1,37 @@
+[
+  {
+    "ok": true,
+    "what": "(1) check-in ciphertext",
+    "detail": "his row at 2026-11-09T23:04:35.187Z: mood_enc = b439f785… (AES-256-GCM; the server holds the key)"
+  },
+  {
+    "ok": true,
+    "what": "(2) the login under test is the monitoring role",
+    "detail": "connected as mcsa_mon"
+  },
+  {
+    "ok": true,
+    "what": "(2) monitoring login reading a post",
+    "detail": "refused by the database: 42501 permission denied for table posts"
+  },
+  {
+    "ok": true,
+    "what": "(2) monitoring login reading a check-in",
+    "detail": "refused by the database: 42501 permission denied for table checkins"
+  },
+  {
+    "ok": true,
+    "what": "(2) control: the same login may read ticket status (counts, no content)",
+    "detail": "allowed, as granted"
+  },
+  {
+    "ok": true,
+    "what": "(3pre) Mod_demo has a second factor (staff are delayed, never locked)",
+    "detail": ""
+  },
+  {
+    "ok": true,
+    "what": "(4) audit run",
+    "detail": "23 of 23 PASS (the suite has 23), 0 FAIL, 0 SKIP — scripts/dev/s2p-audits.log, written 2026-11-09T21:58:12.581Z; the repo is now at 0b7d418 (not necessarily the commit the run was on)"
+  }
+]

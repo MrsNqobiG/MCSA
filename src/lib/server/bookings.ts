@@ -119,3 +119,41 @@ export async function onCallState(expertId: string): Promise<{ active: boolean; 
   const { rows } = await getPool('operational').query(`SELECT active, is_backup AS "isBackup" FROM operational.on_call WHERE account_id = $1`, [expertId]);
   return rows[0] ?? null;
 }
+
+/** the design's six session times (src/lib/mockup/logic.js `bookTimes`) */
+export const BOOK_TIMES: readonly string[] = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'];
+export type AvailDay = { dow: string; d: string; date: string; times: { time: string; at: string; off: boolean }[] };
+
+/**
+ * L610 (A24 "real availability"): the next five real days in South African time, the design's six times each. A time is
+ * off when this expert already holds an active session then, or when it is inside the lead time (nextSlot would roll it
+ * to next week, so the screen must not offer it). Expert-set hours are not modelled yet (Pro spec P23): every other time
+ * is offered. Only a verified expert has a calendar; anything else is "no_such_expert", never a demo calendar.
+ */
+export async function availability(expertHandle: string, now: Date = new Date()): Promise<{ ok: true; days: AvailDay[] } | { ok: false; reason: 'no_such_expert' }> {
+  const op = getPool('operational');
+  const ex = (await op.query(`SELECT id FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [expertHandle])).rows[0];
+  if (!ex) return { ok: false, reason: 'no_such_expert' };
+  const off = timeCfg.utcOffsetMinutes * 60_000;
+  const local = new Date(now.getTime() + off);
+  const earliest = now.getTime() + timeCfg.leadMinutes * 60_000;
+  const from = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - off);
+  const until = new Date(from.getTime() + 5 * 86_400_000);
+  const taken = new Set((await op.query(
+    `SELECT starts_at FROM operational.bookings WHERE expert_account_id = $1 AND status IN ('requested', 'confirmed') AND starts_at >= $2 AND starts_at < $3`,
+    [ex.id, from, until])).rows.map((r) => (r.starts_at as Date).getTime()));
+  const days: AvailDay[] = [];
+  for (let i = 0; i < 5; i++) {
+    const day = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + i));
+    const dow = WEEKDAYS[day.getUTCDay()];
+    days.push({
+      dow: dow.charAt(0).toUpperCase() + dow.slice(1), d: String(day.getUTCDate()), date: day.toISOString().slice(0, 10),
+      times: BOOK_TIMES.map((time) => {
+        const [h, m] = time.split(':').map(Number);
+        const at = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), h, m) - off;
+        return { time, at: new Date(at).toISOString(), off: at < earliest || taken.has(at) };
+      })
+    });
+  }
+  return { ok: true, days };
+}

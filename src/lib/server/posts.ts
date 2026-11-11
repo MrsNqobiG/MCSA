@@ -8,6 +8,8 @@ import { notify, lines, roomForLine } from './notifications';
 import { FIRESIDES, isFireside, firesideRoomsOnce } from './firesides';
 // @ts-expect-error generated JS module without types
 import { ROOMS } from '../mockup/logic.js';
+import { notifyAllowed } from './room-prefs';
+import { trustedSees } from './post-access';
 
 /**
  * Posts + the human-review queue (NODE A6; GBV addendum G1–G2).
@@ -35,7 +37,29 @@ export function roomConfig(roomId: string): RoomCfg | null {
     return { id: gbv.room.id, name: gbv.room.name, desc: gbv.room.desc, minors: gbv.room.minors, sensitive: gbv.room.sensitive === true, stickers: gbv.room.allowedStickerCategories };
   }
   const r = (ROOMS as { id: string; name: string; desc: string }[]).find((x) => x.id === roomId);
-  return r ? { id: r.id, name: r.name, desc: r.desc, minors: true, sensitive: false, stickers: null } : null;
+  if (r) return { id: r.id, name: r.name, desc: r.desc, minors: true, sensitive: false, stickers: null };
+  const c = COMMUNITY.get(roomId); // L613: a room opened from an approved Fireside request (open tier)
+  return c ? { id: c.id, name: c.name, desc: c.desc, minors: true, sensitive: false, stickers: null } : null;
+}
+
+/** L613: community rooms (approved Fireside requests) live in the database; this process's copy of them */
+const COMMUNITY = new Map<string, { id: string; name: string; desc: string }>();
+let communityAt = 0;
+async function loadCommunity(): Promise<void> {
+  communityAt = Date.now();
+  const { rows } = await getPool('operational').query(`SELECT id, name, description FROM operational.rooms WHERE community AND tier = 'open'`);
+  COMMUNITY.clear();
+  for (const r of rows) COMMUNITY.set(r.id, { id: r.id, name: r.name, desc: r.description });
+}
+/**
+ * L613: roomConfig, but a room opened by another process since this one last looked is found too. A miss re-reads the
+ * community rooms at most once every 5 seconds, so made-up room ids cannot turn into a query each.
+ */
+export async function knownRoom(roomId: string): Promise<RoomCfg | null> {
+  const hit = roomConfig(roomId);
+  if (hit || !/^c-[0-9a-f]{10}$/.test(roomId) || Date.now() - communityAt < 5000) return hit;
+  await loadCommunity();
+  return roomConfig(roomId);
 }
 
 /** Rooms come from the mock-up's own ROOMS list plus the operator-approved GBV room. Idempotent. */
@@ -58,7 +82,7 @@ let roomsReady: Promise<void> | null = null;
 const rooms = () => (roomsReady ??= ensureRooms().catch((e) => { roomsReady = null; throw e; }));
 
 export async function joinRoom(accountId: string, roomId: string): Promise<boolean> {
-  if (!roomConfig(roomId) || isFireside(roomId)) return false; // L415: a Fireside is joined only with his consent (firesides.ts)
+  if (!(await knownRoom(roomId)) || isFireside(roomId)) return false; // L415: a Fireside is joined only with his consent (firesides.ts)
   await rooms();
   await getPool('operational').query(
     `INSERT INTO operational.room_members (room_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
@@ -71,8 +95,9 @@ export async function joinRoom(accountId: string, roomId: string): Promise<boole
 }
 
 export async function leaveRoom(accountId: string, roomId: string): Promise<boolean> {
-  if (!roomConfig(roomId) || isFireside(roomId)) return false; // L415: leaving a Fireside records the withdrawal (firesides.ts)
+  if (!(await knownRoom(roomId)) || isFireside(roomId)) return false; // L415: leaving a Fireside records the withdrawal (firesides.ts)
   await getPool('operational').query(`DELETE FROM operational.room_members WHERE room_id = $1 AND account_id = $2`, [roomId, accountId]);
+  await getPool('operational').query(`DELETE FROM operational.room_prefs WHERE room_id = $1 AND account_id = $2`, [roomId, accountId]); // L618
   await auditEvent(accountId, 'room.left', {}); // no room id — membership can imply health status
   return true;
 }
@@ -84,12 +109,17 @@ export async function myRooms(accountId: string): Promise<string[]> {
   return rows.map((r) => r.room_id as string);
 }
 
-export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' };
+export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' | 'bad_visibility' };
 
-export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean }): Promise<CreatePostResult> {
+/** L609 (A5): the composer's three picks; none sent = public, as every post was before */
+export const VISIBILITIES: readonly string[] = ['room', 'public', 'trusted'];
+export type Visibility = 'room' | 'public' | 'trusted';
+
+export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean; visibility?: Visibility }): Promise<CreatePostResult> {
   const body = input.body.trim();
   if (!body) return { ok: false, reason: 'empty' };
-  if (!roomConfig(input.roomId)) return { ok: false, reason: 'bad_room' };
+  if (input.visibility !== undefined && !VISIBILITIES.includes(input.visibility)) return { ok: false, reason: 'bad_visibility' };
+  if (!(await knownRoom(input.roomId))) return { ok: false, reason: 'bad_room' };
   await rooms();
   // L417 (security review of L415): a reply must answer a visible top-level post in the SAME room, or nothing is written
   if (input.parentId) {
@@ -97,7 +127,7 @@ export async function createPost(input: { accountId: string; roomId: string; bod
       `SELECT 1 FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id
          LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $3
         WHERE p.id = $1 AND p.room_id = $2 AND p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL
-          AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $3)`,
+          AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $3) AND ${trustedSees('$3')}`, // L618
       [input.parentId, input.roomId, input.accountId]);
     if (!par.rowCount) return { ok: false, reason: 'bad_room' };
   }
@@ -111,8 +141,8 @@ export async function createPost(input: { accountId: string; roomId: string; bod
 
   // 1. publish — always, first.
   const { rows } = await getPool('operational').query(
-    `INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-    [input.accountId, input.roomId, input.parentId ?? null, body.slice(0, 5000), input.isDemo === true]
+    `INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo, visibility) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    [input.accountId, input.roomId, input.parentId ?? null, body.slice(0, 5000), input.isDemo === true, input.parentId ? 'public' : (input.visibility ?? 'public')]
   );
   const postId: string = rows[0].id;
   await auditEvent(input.accountId, 'post.created', { postId }); // no body, no room
@@ -127,7 +157,8 @@ export async function createPost(input: { accountId: string; roomId: string; bod
       const p = (await getPool('operational').query(
         `SELECT p.account_id, a.handle AS author, r.id AS room_id, r.name AS room, r.sensitive, (SELECT handle FROM operational.accounts WHERE id = $2) AS replier
            FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [input.parentId, input.accountId])).rows[0];
-      if (p && p.account_id !== input.accountId) await notify(p.account_id, 'Mentions', lines.reply(p.replier, roomForLine({ id: p.room_id, name: p.room, sensitive: p.sensitive })), postId);
+      if (p && p.account_id !== input.accountId && (await notifyAllowed(p.account_id, p.room_id))) await notify( // L607: his "Notify me"
+        p.account_id, 'Mentions', lines.reply(p.replier, roomForLine({ id: p.room_id, name: p.room, sensitive: p.sensitive })), postId);
     })().catch(() => {});
   }
   // the design has no join button: posting in a room is what makes it one of "his" rooms (never a private Fireside)

@@ -1,0 +1,78 @@
+import { getPool } from './db';
+import notifCfg from '../../../config/notifications.v0.json';
+import { roomConfig, knownRoom } from './posts';
+
+/**
+ * L607 (W6, A18 Room settings): his switches per room. Operational store; no health content (the colour switch says only
+ * WHETHER he would show his colour in a room, never a mood). No row = the defaults. The design's fourth switch ("Let
+ * members message me") is not here: DMs follow their own safety design (MDR), and the switch says so on the phone.
+ */
+export type Prefs = { notify: boolean; moodRing: boolean; showOnProfile: boolean };
+export type PrefKey = keyof Prefs;
+// operator, 10 Nov 2026: the mood ring is "Hidden by default", per room
+export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({ notify: true, moodRing: false, showOnProfile: true });
+const COLUMN: Record<PrefKey, string> = { notify: 'notify', moodRing: 'mood_ring', showOnProfile: 'show_on_profile' };
+
+/**
+ * Never named on a profile, whatever his switch says: a private Fireside, a sensitive room, and the rooms whose names state
+ * special personal information (config/notifications.v0.json roomsNeverNamed: Mental Health, Faith). Safety review of L616.
+ */
+export const neverOnProfile = (roomId: string) => roomConfig(roomId)?.sensitive === true || (notifCfg.roomsNeverNamed as string[]).includes(roomId);
+
+const fromRow = (r: Record<string, unknown> | undefined): Prefs =>
+  r ? { notify: r.notify === true, moodRing: r.mood_ring === true, showOnProfile: r.show_on_profile === true } : { ...DEFAULT_PREFS };
+
+export async function getPrefs(accountId: string, roomId: string): Promise<Prefs> {
+  const { rows } = await getPool('operational').query(
+    `SELECT notify, mood_ring, show_on_profile FROM operational.room_prefs WHERE account_id = $1 AND room_id = $2`, [accountId, roomId]);
+  return fromRow(rows[0]);
+}
+
+export async function setPref(accountId: string, roomId: string, key: PrefKey, on: boolean):
+  Promise<{ ok: true; prefs: Prefs } | { ok: false; reason: 'bad_room' | 'bad_switch' }> {
+  if (!Object.hasOwn(COLUMN, key)) return { ok: false, reason: 'bad_switch' };
+  const cfg = await knownRoom(roomId);
+  if (!cfg) return { ok: false, reason: 'bad_room' };
+  // safety review of L616: a sensitive room or a private Fireside has settings only for its members (never a row that says
+  // he looked at one), and a room that has no row yet is refused cleanly, never a database error
+  const op0 = getPool('operational');
+  const ok = await op0.query(
+    `SELECT 1 FROM operational.rooms r LEFT JOIN operational.room_members m ON m.room_id = r.id AND m.account_id = $2
+      WHERE r.id = $1 AND (NOT r.sensitive OR m.account_id IS NOT NULL)`, [roomId, accountId]);
+  if (!ok.rowCount) return { ok: false, reason: 'bad_room' };
+  const col = COLUMN[key]; // from the fixed map above, never from input
+  const d = DEFAULT_PREFS;
+  const { rows } = await getPool('operational').query(
+    `INSERT INTO operational.room_prefs (account_id, room_id, notify, mood_ring, show_on_profile)
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (account_id, room_id) DO UPDATE SET ${col} = $6, updated_at = now(), captured_at = now()
+     RETURNING notify, mood_ring, show_on_profile`,
+    [accountId, roomId, key === 'notify' ? on : d.notify, key === 'moodRing' ? on : d.moodRing, key === 'showOnProfile' ? on : d.showOnProfile, on]);
+  return { ok: true, prefs: fromRow(rows[0]) };
+}
+
+/** "Notify me": may a room-related line (a reaction on his post, a reply to it) reach him? Fails open to the default. */
+export async function notifyAllowed(accountId: string, roomId: string): Promise<boolean> {
+  try { return (await getPrefs(accountId, roomId)).notify; } catch { return DEFAULT_PREFS.notify; }
+}
+
+/**
+ * What another man sees of him on A15: the open rooms he is in and shows. Never a sensitive room or a private Fireside.
+ * A man who blocked the viewer, or who asked for deletion, is not found (the design: "men who blocked you never appear").
+ */
+export async function profileRooms(viewerId: string, handle: string): Promise<{ ok: true; rooms: string[] } | { ok: false; reason: 'not_found' }> {
+  if (!/^[A-Za-z0-9_]{3,24}$/.test(handle)) return { ok: false, reason: 'not_found' };
+  const op = getPool('operational');
+  const acc = (await op.query(
+    `SELECT a.id FROM operational.accounts a
+      WHERE lower(a.handle) = lower($1) AND a.deletion_requested_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE b.blocker_id = a.id AND b.blocked_id = $2)`, [handle, viewerId])).rows[0];
+  if (!acc) return { ok: false, reason: 'not_found' };
+  const { rows } = await op.query(
+    `SELECT m.room_id FROM operational.room_members m
+       JOIN operational.rooms r ON r.id = m.room_id
+       LEFT JOIN operational.room_prefs p ON p.account_id = m.account_id AND p.room_id = m.room_id
+      WHERE m.account_id = $1 AND NOT r.sensitive AND COALESCE(p.show_on_profile, true) AND NOT (m.room_id = ANY($2::text[]))
+      ORDER BY m.joined_at`, [acc.id, notifCfg.roomsNeverNamed]);
+  return { ok: true, rooms: rows.map((r) => r.room_id as string).filter((id) => !neverOnProfile(id)) };
+}

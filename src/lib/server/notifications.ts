@@ -1,6 +1,7 @@
 import { getPool } from './db';
 import { log } from './log';
 import notifCfg from '../../../config/notifications.v0.json';
+import { notifyAllowed } from './room-prefs';
 
 /**
  * M5.1 — notifications (A26). OPERATIONAL store. Every line is composed HERE from ids and counts in
@@ -52,6 +53,7 @@ export async function notifyReaction(postId: string): Promise<void> {
       `SELECT p.account_id, r.id AS room_id, r.name AS room, r.sensitive, (SELECT count(DISTINCT account_id)::int FROM operational.reactions x WHERE x.post_id = p.id) AS n
          FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [postId]);
     if (!rows.length || rows[0].n === 0) return;
+    if (!(await notifyAllowed(rows[0].account_id, rows[0].room_id))) return; // L607: his "Notify me" for this room is off
     const text = lines.respect(rows[0].n, roomForLine({ id: rows[0].room_id, name: rows[0].room, sensitive: rows[0].sensitive }));
     const upd = await op.query(`UPDATE operational.notifications SET text = $2, created_at = now(), read_at = NULL WHERE account_id = $1 AND kind = 'Rooms' AND ref = $3 RETURNING id`, [rows[0].account_id, text, postId]);
     if (!upd.rowCount) await notify(rows[0].account_id, 'Rooms', text, postId);

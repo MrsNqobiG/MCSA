@@ -6,6 +6,16 @@ import { recordStaffRead } from '$lib/server/staff-read';
 import { openRallyRequests, decideRally, wordsInReview, reviewWord } from '$lib/server/rally';
 import { auditEvent } from '$lib/server/audit';
 import { aiAssistOn, latestSuggestions, recordDecision, requestSuggestion } from '$lib/server/ai/moderation-assist';
+import { openRequests, decideRequest, rulesAndPins, setRules, pin, unpin, setRitual, weeklyBanner } from '$lib/server/fireside-community';
+import { getPool } from '$lib/server/db';
+
+/** L613: the rooms this moderator holds (an admin sees every held room), with their rules, pins and weekly Fireside */
+async function heldRooms(me: { accountId: string; role: string }) {
+  const { rows } = await getPool('operational').query(
+    `SELECT id, name FROM operational.rooms WHERE tier <> 'private' AND held_by IS NOT NULL AND ($2 = 'admin' OR held_by = $1) ORDER BY name LIMIT 50`, [me.accountId, me.role]);
+  return Promise.all(rows.map(async (r) => ({ id: r.id as string, name: r.name as string, ...(await rulesAndPins(r.id)), weekly: await weeklyBanner(r.id) })));
+}
+const MODS = [...MODERATORS] as ('moderator' | 'admin')[];
 
 /**
  * The ENFORCEMENT queue (M6): reports men filed, in the operational store. Separate from the
@@ -16,10 +26,11 @@ import { aiAssistOn, latestSuggestions, recordDecision, requestSuggestion } from
 export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');
   const why = (url.searchParams.get('why') ?? '').trim();
-  if (!why) return { needsWhy: true, why: '', ai: false, suggestions: {} as Awaited<ReturnType<typeof latestSuggestions>>, items: [] as Awaited<ReturnType<typeof openReportsWithSubjects>>['items'], rallies: [] as Awaited<ReturnType<typeof openRallyRequests>>, words: [] as Awaited<ReturnType<typeof wordsInReview>> };
+  if (!why) return { needsWhy: true, why: '', ai: false, suggestions: {} as Awaited<ReturnType<typeof latestSuggestions>>, items: [] as Awaited<ReturnType<typeof openReportsWithSubjects>>['items'], rallies: [] as Awaited<ReturnType<typeof openRallyRequests>>, words: [] as Awaited<ReturnType<typeof wordsInReview>>, requests: [] as Awaited<ReturnType<typeof openRequests>>, held: [] as Awaited<ReturnType<typeof heldRooms>> };
   await auditEvent(me.accountId, 'moderate.queue_viewed', { reason: why.slice(0, 200) });
   // M5.3: rally requests and peers' words in review sit beside the reports — a person decides each
-  const [reports, rallies, words] = await Promise.all([openReportsWithSubjects(), openRallyRequests(), wordsInReview()]);
+  // L613: Fireside requests and the rooms this moderator holds
+  const [reports, rallies, words, requests, held] = await Promise.all([openReportsWithSubjects(), openRallyRequests(), wordsInReview(), openRequests(me), heldRooms(me)]);
   const items = reports.items;
   // L350: each man whose post, profile, report or rally words are on this screen sees the read (N33); the ids stay here
   await recordStaffRead(me, reports.subjects, 'report_review');
@@ -28,10 +39,48 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   // L75: the AI assistant's suggestions, if any were asked for (a moderator presses the button; nothing runs by itself)
   const ai = aiAssistOn();
   const suggestions = ai ? await latestSuggestions(items.map((i) => i.id)) : {};
-  return { needsWhy: false, why, ai, suggestions, items, rallies: rallies.map(({ author: _a, ...r }) => ({ ...r, createdAt: new Date(r.createdAt).toISOString() })), words: words.map(({ author: _a, postAuthor: _p, ...w }) => ({ ...w, createdAt: new Date(w.createdAt).toISOString() })) };
+  return { needsWhy: false, why, ai, suggestions, items, rallies: rallies.map(({ author: _a, ...r }) => ({ ...r, createdAt: new Date(r.createdAt).toISOString() })), words: words.map(({ author: _a, postAuthor: _p, ...w }) => ({ ...w, createdAt: new Date(w.createdAt).toISOString() })), requests, held };
 };
 
 export const actions: Actions = {
+  // L613 (N7): a Fireside request decided with a note; an approval names the moderator who will hold it (Δ077)
+  fireside: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role');
+    const f = await request.formData();
+    const decision = String(f.get('decision') ?? '');
+    if (decision !== 'approved' && decision !== 'declined') return fail(400, { message: 'Approve or decline — nothing else exists here.' });
+    const res = await decideRequest({ accountId: me.accountId, role: me.role }, String(f.get('id') ?? ''), { decision, note: String(f.get('note') ?? ''), moderatorHandle: String(f.get('moderator') ?? '') });
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'note_required' ? 'A decision needs a note he can read (up to 300 characters).' : res.reason === 'not_a_moderator' ? 'Name a moderator to hold it (his handle).' : 'That request is no longer open.' });
+    return { fireside: decision };
+  },
+  // L613 (MJ-04, N11): rules, pins and the weekly Fireside, only for a room he holds (checked again in the module)
+  rules: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role');
+    const f = await request.formData();
+    const res = await setRules({ accountId: me.accountId, role: me.role }, String(f.get('roomId') ?? ''), String(f.get('rules') ?? '').split('\n'));
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'forbidden' ? 'Only the moderator who holds this room can change its rules.' : 'One rule per line, up to 10 lines of 200 characters.' });
+    return { rules: 'saved' };
+  },
+  pin: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role');
+    const f = await request.formData();
+    const res = await pin({ accountId: me.accountId, role: me.role }, String(f.get('roomId') ?? ''), { title: String(f.get('title') ?? ''), url: String(f.get('url') ?? '') });
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'forbidden' ? 'Only the moderator who holds this room can pin here.' : res.reason === 'too_many_pins' ? 'This room has 20 pins. Unpin one first.' : 'A pin needs a title; a link must start with https:// or http://.' });
+    return { pinned: true };
+  },
+  unpin: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role');
+    const res = await unpin({ accountId: me.accountId, role: me.role }, String((await request.formData()).get('id') ?? ''));
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: 'That pin is gone, or not yours to remove.' });
+    return { unpinned: true };
+  },
+  ritual: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role');
+    const f = await request.formData();
+    const res = await setRitual({ accountId: me.accountId, role: me.role }, String(f.get('roomId') ?? ''), { weekday: Number(f.get('weekday')), time: String(f.get('time') ?? ''), questions: [f.get('q1'), f.get('q2'), f.get('q3')].map((x) => String(x ?? '')) });
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'forbidden' ? 'Only the moderator who holds this room can set its weekly Fireside.' : 'A day, a time (HH:MM) and three questions.' });
+    return { ritual: 'saved' };
+  },
   rally: async ({ locals, request }) => {
     const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');
     const form = await request.formData();

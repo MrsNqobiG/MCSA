@@ -169,3 +169,12 @@ Limits first, then what you changed (with the path list for my yes), then your c
   > "all the stuff you said would be there isnt?"
 
   > "i want to showcase everything we've built bro"
+
+- **10 Nov 2026, session C's screens work (word for word, given to Cowork):**
+  > "what about all the firesides and the different screens and accounts and all their functionalities"
+
+  Earlier he asked for "full screens, full operation". Session C (`build/screens`, ledger L600 onwards) builds it per `SESSION_C_SCREENS_PROMPT_2026-11-10.md`.
+- **10 Nov 2026, about 12:30 SAST, to session C, the pace (word for word):**
+  > build first and build only, do a thorough regression pass at the end
+
+  Read as: session C builds every unit (each unit's failing test written first, unit tests run as it goes); browser specs, the 2-agent reviews and the full regression run once, at the end, before anything is merged.

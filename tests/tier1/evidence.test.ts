@@ -78,7 +78,7 @@ describe.skipIf(!HAVE_DB)('S6 evidence export (Tier 1)', () => {
       prev = e.hash;
       return e;
     });
-    expect(verify({ format: 'mcsa-audit-evidence/v1', entries }).ok).toBe(true);
+    expect(verify({ format: 'mcsa-audit-evidence/v1', count: entries.length, entries }).ok).toBe(true); // L365: a stated count is required; an inventor writes one too
   });
 
   it('the command-line verifier gives the same answer on a file', async () => {

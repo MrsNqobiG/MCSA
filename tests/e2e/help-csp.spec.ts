@@ -89,3 +89,42 @@ test.describe('offline, from the worker', () => {
     }
   });
 });
+
+// L365 (ASVS 5.0 V3.4.6 and V14.3.2, mapped in docs/security/ws6-asvs-map.md): every answer, the JSON API too, says no
+// site may frame it (CSP frame-ancestors, not only the obsolete X-Frame-Options); and a staff page that can show a
+// registration number or a man's words tells the browser not to keep it (Cache-Control: no-store).
+test('an API answer carries frame-ancestors \'none\' in a policy of its own', async ({ request }) => {
+  const res = await request.get('/api/health');
+  expect(res.headers()['content-security-policy'] ?? '').toContain("frame-ancestors 'none'");
+});
+
+test('the verification queue and its page data are never kept by the browser', async ({ page }) => {
+  const { signInAsDemoModerator } = await import('./targets');
+  test.skip(!process.env.SEED_MOD_PASSPHRASE, 'no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  expect(await signInAsDemoModerator(page)).toBe(true);
+  const res = await page.goto('/verify?why=' + encodeURIComponent('e2e header check'));
+  expect(res?.headers()['cache-control'] ?? '').toContain('no-store');
+  const data = await page.request.get('/verify/__data.json?x-sveltekit-invalidated=01&why=' + encodeURIComponent('e2e header check'));
+  expect(data.headers()['cache-control'] ?? '').toContain('no-store');
+});
+
+// L365 review: signed out, so this always runs: every staff and privacy path says no-store, even on its redirect to sign
+// in, and its page data too; a lookalike path and /help do not (the card keeps its own policy and long public cache)
+test('no-store on every staff and privacy path and its page data, never on /help or a lookalike', async ({ request }) => {
+  for (const p of ['/verify', '/admin', '/admin/security', '/expert', '/moderate', '/review', '/privacy', '/admin/__data.json']) {
+    const res = await request.get(p, { maxRedirects: 0 });
+    expect(res.headers()['cache-control'] ?? '', p).toContain('no-store');
+  }
+  const help = await request.get('/help');
+  expect(help.headers()['cache-control'] ?? '').not.toContain('no-store');
+  expect(help.headers()['content-security-policy'] ?? '').toContain("script-src 'none'");
+  const look = await request.get('/privacyx', { maxRedirects: 0 });
+  expect(look.headers()['cache-control'] ?? '').not.toContain('no-store');
+});
+
+test('an API refusal or a missing API address still carries frame-ancestors \'none\'', async ({ request }) => {
+  for (const res of [await request.get('/api/does-not-exist'), await request.post('/api/posts', { data: {} })]) {
+    expect(res.status()).toBeGreaterThanOrEqual(400);
+    expect(res.headers()['content-security-policy'] ?? '').toContain("frame-ancestors 'none'");
+  }
+});

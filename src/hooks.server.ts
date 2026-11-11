@@ -84,8 +84,14 @@ function secure(response: Response): Response {
   response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   response.headers.set('X-Frame-Options', 'DENY');
+  // L365 (ASVS 5.0 V3.4.6): an answer with no policy of its own (the JSON API) still says no site may frame it.
+  // Pages keep SvelteKit's nonce policy and /help its own; neither is touched here.
+  if (!response.headers.has('Content-Security-Policy')) response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
   return response;
 }
+// L365 (ASVS 5.0 V14.3.2): staff pages and the privacy centre can show a registration number, a man's words or his own
+// access list; the browser must not keep them. Their page data (__data.json) sits under the same paths.
+const NO_STORE = /^\/(verify|admin|expert|moderate|review|privacy)(\/|$)/;
 // the busy page and the cross-origin refusal hold no script, style or image, so they get the strictest policy
 const PLAIN_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
@@ -126,5 +132,6 @@ export const handle: Handle = async ({ event, resolve }) => {
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});
   if (event.request.method === 'POST' && event.url.pathname === '/api/crisis/tickets') recordTicketEndpoint(response.status);
+  if (NO_STORE.test(event.url.pathname)) response.headers.set('Cache-Control', 'private, no-store');
   return secure(response);
 };

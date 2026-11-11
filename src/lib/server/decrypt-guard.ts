@@ -22,8 +22,10 @@ export { staffRef };
  *    time per account in this process; so ten reads fired at once cannot all see the same count. The count is the
  *    larger of the audit log's and this process's own (which covers entries still queued in an audit outage).
  *    Limit: with several app instances, two instances can each grant one read at the edge; the log is the shared count.
- *  - A blind guard (a store down) lets the read go ahead, logged by the caller, and is COUNTED as a fail-open so the
+ *  - A blind guard (a store down) lets a help request's read go ahead, logged, and is COUNTED as a fail-open so the
  *    monitor's background-failures detector and a person see it. An expert's read is care for a man waiting (§2).
+ *    L365: a known hold still refuses, this process's own count still holds past the rate, break-glass stays once per
+ *    ticket, and a registration number (not the care path) waits until the guard can count.
  *  - Once a hold is known, the answer is "held" whatever happens to the audit write.
  *  - The staff reference is keyed (HMAC with the server's session secret), so the audit log alone cannot link it.
  *
@@ -33,7 +35,8 @@ export { staffRef };
  */
 const dv = (monitorCfg as unknown as { detectors: { decrypt_volume: { hardCeilingPerActor: number; hardCeiling: number; windowSeconds: number } } }).detectors.decrypt_volume;
 
-export type Decision = { ok: true; breakGlass?: boolean } | { ok: false; held: true; lockdown?: false } | { ok: false; held: false; lockdown: true };
+export type Decision = { ok: true; breakGlass?: boolean } | { ok: false; held: true; lockdown?: false } | { ok: false; held: false; lockdown: true }
+  | { ok: false; held: false; lockdown: false; unavailable: true }; // L365: a registration read while the guard is blind
 // L362: two kinds of staff field read share one guard and one rate: a help request's words (clinical), and an expert's
 // registration number (operational, read by a verifier). Both are personal information decrypted for a person.
 type ReadKind = 'help_request' | 'registration';
@@ -51,6 +54,16 @@ type Staff = { accountId: string; role: string };
 const granted = new Map<string, number[]>();
 const queue = new Map<string, Promise<unknown>>();
 const lastRefusalLogged = new Map<string, number>();
+// L365: break-glass reads this process granted (lockdown|account|ticket), so "once per ticket" holds in an audit outage
+const glassGranted = new Set<string>();
+// L365 review: accounts this process has seen held, so a hold is still honoured while the operational store is down
+const knownHeld = new Set<string>();
+let auditFailsForTests = false;
+let opFailsForTests = false;
+function auditDb() {
+  if (auditFailsForTests) throw new Error('audit store unavailable (test switch)');
+  return getPool('audit');
+}
 
 function serial<T>(key: string, f: () => Promise<T>): Promise<T> {
   const prev = queue.get(key) ?? Promise.resolve();
@@ -71,55 +84,85 @@ export function beforeDecrypt(staff: Staff, read: Read = {}): Promise<Decision> 
 async function decide(staff: Staff, read: Read): Promise<Decision> {
   const key = staff.accountId.toLowerCase();
   const { perWindow, windowSeconds } = decryptRate();
-  let held: boolean;
-  let since: Date | null;
-  let fromLog: number;
+  const care = (read.kind ?? 'help_request') === 'help_request';
+  let held = false;
+  let since: Date | null = null;
+  let fromLog = 0;
   let lockdownId: string | null = null;
-  let glassUsed = false;
+  // L365 (security review F1): the hold and the lockdown live in the OPERATIONAL store and are read first, on their own.
+  // A known hold refuses whatever happens to the audit store; before, one try around every query meant an audit outage
+  // skipped the hold, the overall rule and the break-glass limit all at once.
+  try {
+    if (opFailsForTests) throw new Error('operational store unavailable (test switch)');
+    lockdownId = (await activeLockdown())?.id ?? null;
+    const h = (await getPool('operational').query(
+      `SELECT bool_or(released_at IS NULL) AS open, max(released_at) AS since FROM operational.staff_holds WHERE account_id = $1`, [staff.accountId])).rows[0];
+    held = h?.open === true;
+    since = (h?.since as Date | null) ?? null;
+  } catch {
+    return blind(staff, read, care, key); // the operational store is down: nothing is known
+  }
+  if (held) return refuseHeld(staff, key);
+  knownHeld.delete(key); // released since: the operational store says so
+  let auditBlind = false;
   try {
     // S5: past the overall ceiling (all staff together) the fixed rule starts a lockdown. Reads before the last lockdown
     // ENDED never count again (review fix: otherwise two admins unlock and the very next read locks it again).
-    const active = await activeLockdown();
-    if (active) lockdownId = active.id;
-    else {
+    if (!lockdownId) {
       const lastEnd = (await getPool('operational').query(`SELECT max(ended_at) AS e FROM operational.lockdowns`)).rows[0]?.e as Date | null;
-      const overall = (await getPool('audit').query(
+      const overall = (await auditDb().query(
         // help-request reads only (L362 review): a verifier clearing the queue must never lock experts out of crisis reads.
         // Registration reads still count in the per-account hold and on the monitor.
         `SELECT count(*)::int n FROM audit.log WHERE event_type = 'clinical.decrypt'
             AND at > greatest(now() - make_interval(secs => $1), coalesce($2::timestamptz, '-infinity'::timestamptz))`, [windowSeconds, lastEnd])).rows[0].n as number;
       if (await lockdownByRule(overall, overallCeiling ?? dv.hardCeiling)) lockdownId = (await activeLockdown())?.id ?? null;
     }
-    // Break-glass (DSD D6: "except break-glass for the help and care path"; "never ... a lockdown that blocks a claimed
-    // crisis ticket"): during a lockdown, an expert may still read the words of a ticket HE HAS CLAIMED, once per ticket,
-    // logged as break-glass. Any other read, or a second read of the same ticket, is refused until two admins unlock.
-    if (lockdownId) {
-      // break-glass is for the care path only: a registration number is never read during a lockdown (L362)
-      if ((read.kind ?? 'help_request') !== 'help_request' || !read.claimed || !read.ticketId) return { ok: false, held: false, lockdown: true };
-      glassUsed = ((await getPool('audit').query(
-        `SELECT count(*)::int n FROM audit.log WHERE actor = $1 AND event_type = 'clinical.decrypt' AND meta->>'breakGlass' = 'true'
-            AND meta->>'lockdownId' = $2 AND meta->>'ticketId' = $3`, [staff.accountId, lockdownId, read.ticketId.toLowerCase()])).rows[0].n as number) > 0;
-      if (glassUsed) return { ok: false, held: false, lockdown: true };
-    }
-    const h = (await getPool('operational').query(
-      `SELECT bool_or(released_at IS NULL) AS open, max(released_at) AS since FROM operational.staff_holds WHERE account_id = $1`, [staff.accountId])).rows[0];
-    held = h?.open === true;
-    since = (h?.since as Date | null) ?? null;
-    fromLog = held ? 0 : ((await getPool('audit').query(
-      `SELECT count(*)::int n FROM audit.log WHERE actor = $1 AND ${FIELD_READS}
-          AND at > greatest(now() - make_interval(secs => $2), coalesce($3::timestamptz, '-infinity'::timestamptz))`,
-      [staff.accountId, windowSeconds, since])).rows[0].n as number);
   } catch {
-    log.error('decrypt_guard_unavailable', { count: 1 });
-    recordFailOpen('decrypt_guard_unavailable');
-    await logRead(staff, read);
-    return { ok: true };
+    auditBlind = true;
   }
-  if (held) {
-    // logged at most once a minute per account, so refused retries do not flood the log
-    const t = Date.now();
-    if (t - (lastRefusalLogged.get(key) ?? 0) > 60_000) { lastRefusalLogged.set(key, t); await auditEvent(staff.accountId, 'decrypt.refused_held', { role: staff.role }); }
-    return { ok: false, held: true };
+  // Break-glass (DSD D6: "except break-glass for the help and care path"; "never ... a lockdown that blocks a claimed
+  // crisis ticket"): during a lockdown, an expert may still read the words of a ticket HE HAS CLAIMED, once per ticket,
+  // logged as break-glass. Any other read, or a second read of the same ticket, is refused until two admins unlock.
+  if (lockdownId) {
+    // break-glass is for the care path only: a registration number is never read during a lockdown (L362)
+    if (!care || !read.claimed || !read.ticketId) return { ok: false, held: false, lockdown: true };
+    // L365: this process's own record first, so "once per ticket" holds while the audit store is down
+    if (glassGranted.has(glassKey(lockdownId, key, read.ticketId))) return { ok: false, held: false, lockdown: true };
+    if (!auditBlind) {
+      try {
+        const used = ((await auditDb().query(
+          `SELECT count(*)::int n FROM audit.log WHERE actor = $1 AND event_type = 'clinical.decrypt' AND meta->>'breakGlass' = 'true'
+              AND meta->>'lockdownId' = $2 AND meta->>'ticketId' = $3`, [staff.accountId, lockdownId, read.ticketId.toLowerCase()])).rows[0].n as number) > 0;
+        if (used) return { ok: false, held: false, lockdown: true };
+      } catch {
+        auditBlind = true;
+      }
+    }
+  }
+  if (!auditBlind) {
+    try {
+      fromLog = (await auditDb().query(
+        `SELECT count(*)::int n FROM audit.log WHERE actor = $1 AND ${FIELD_READS}
+            AND at > greatest(now() - make_interval(secs => $2), coalesce($3::timestamptz, '-infinity'::timestamptz))`,
+        [staff.accountId, windowSeconds, since])).rows[0].n as number;
+    } catch {
+      auditBlind = true;
+    }
+  }
+  if (auditBlind && care && !lockdownId) {
+    // L365 review: the all-staff rule from this process's own grants, so several accounts each under the rate are
+    // still caught while the audit store is down (best effort: the lockdown is written to the operational store)
+    const floor = Date.now() - windowSeconds * 1000;
+    let total = 0;
+    for (const ts of granted.values()) total += ts.filter((t) => t > floor).length;
+    try { if (await lockdownByRule(total, overallCeiling ?? dv.hardCeiling)) lockdownId = (await activeLockdown())?.id ?? null; } catch { /* counted below */ }
+    if (lockdownId && (!read.claimed || !read.ticketId)) { countBlind(); return { ok: false, held: false, lockdown: true }; }
+  }
+  if (auditBlind) {
+    countBlind();
+    // L365: a registration number is not the care path; with the guard blind it waits. A help request's words go ahead
+    // (CLAUDE.md §2), but this process's own count below still holds the account past the rate.
+    if (!care) return { ok: false, held: false, lockdown: false, unavailable: true };
   }
   const now = Date.now();
   const floorSince = Math.max(now - windowSeconds * 1000, since ? since.getTime() : 0);
@@ -128,6 +171,10 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
   if (n + 1 <= perWindow) {
     mine.push(now);
     granted.set(key, mine);
+    if (lockdownId && read.ticketId) {
+      for (const k of glassGranted) if (!k.startsWith(lockdownId + '|')) glassGranted.delete(k); // only the current lockdown's reads matter
+      glassGranted.add(glassKey(lockdownId, key, read.ticketId));
+    }
     await logRead(staff, read, lockdownId); // logged before the answer, so the next decision for this account counts it
     if (lockdownId) {
       await auditEvent(staff.accountId, 'lockdown.break_glass', { lockdownId, role: staff.role });
@@ -136,6 +183,7 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
     return { ok: true };
   }
   granted.set(key, mine);
+  knownHeld.add(key);
   try {
     const ins = await getPool('operational').query(
       `INSERT INTO operational.staff_holds (account_id, reason, reads_in_window) VALUES ($1, 'decrypt_rate', $2) ON CONFLICT DO NOTHING RETURNING id`,
@@ -145,10 +193,40 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
       log.warn('decrypt_held', { count: 1 });
     }
   } catch {
-    log.error('decrypt_guard_unavailable', { count: 1 });
-    recordFailOpen('decrypt_guard_unavailable');
+    countBlind();
   }
   return { ok: false, held: true }; // past the rate: refused even if the hold could not be written
+}
+
+const glassKey = (lockdownId: string, key: string, ticketId: string) => `${lockdownId}|${key}|${ticketId.toLowerCase()}`;
+
+function countBlind(): void {
+  log.error('decrypt_guard_unavailable', { count: 1 });
+  recordFailOpen('decrypt_guard_unavailable');
+}
+
+/** Nothing could be read (the operational store is down). A help request's words go ahead, logged and counted (§2); a registration number waits. */
+async function blind(staff: Staff, read: Read, care: boolean, key: string): Promise<Decision> {
+  countBlind();
+  if (!care) return { ok: false, held: false, lockdown: false, unavailable: true };
+  if (knownHeld.has(key)) return { ok: false, held: true };
+  // L365 review: this process's own count still applies; past it the read is refused (the hold cannot be written now)
+  const { perWindow, windowSeconds } = decryptRate();
+  const now = Date.now();
+  const mine = (granted.get(key) ?? []).filter((t) => t > now - windowSeconds * 1000);
+  if (mine.length + 1 > perWindow) { granted.set(key, mine); return { ok: false, held: true }; }
+  mine.push(now);
+  granted.set(key, mine);
+  await logRead(staff, read);
+  return { ok: true };
+}
+
+async function refuseHeld(staff: Staff, key: string): Promise<Decision> {
+  knownHeld.add(key);
+  // logged at most once a minute per account, so refused retries do not flood the log
+  const t = Date.now();
+  if (t - (lastRefusalLogged.get(key) ?? 0) > 60_000) { lastRefusalLogged.set(key, t); await auditEvent(staff.accountId, 'decrypt.refused_held', { role: staff.role }); }
+  return { ok: false, held: true };
 }
 
 async function logRead(staff: Staff, read: Read, breakGlass: string | null = null): Promise<void> {
@@ -201,4 +279,10 @@ let overallCeiling: number | null = null;
 export function _setOverallCeilingForTests(n: number | null): void { overallCeiling = n; }
 
 /** Tests only: forget this process's floor counts (as a restart would). */
-export function _resetForTests(): void { granted.clear(); lastRefusalLogged.clear(); }
+export function _resetForTests(): void { granted.clear(); lastRefusalLogged.clear(); glassGranted.clear(); knownHeld.clear(); }
+
+/** Tests only: make the guard's own audit-store reads fail, as in an audit outage (L365). Writes are not affected. */
+export function _blindAuditForTests(on: boolean): void { auditFailsForTests = on; }
+
+/** Tests only: make the guard's first operational read (lockdown and hold) fail, as in an operational outage (L365 review). */
+export function _blindOperationalForTests(on: boolean): void { opFailsForTests = on; }

@@ -19,6 +19,8 @@
   import ExpertsScreen from '../screens/ExpertsScreen.svelte';
   import ExpertProfileScreen from '../screens/ExpertProfileScreen.svelte';
   import BookScreen from '../screens/BookScreen.svelte';
+  import ComposerScreen from '../screens/ComposerScreen.svelte';
+  import RallyScreen from '../screens/RallyScreen.svelte';
   import TabBar from '../screens/TabBar.svelte';
   import CheckinSheet from '../screens/CheckinSheet.svelte';
   /** @type {{ v: any }} */
@@ -180,62 +182,7 @@
 
 
 {#if v.is.composer}
-<div data-screen-label="A5 Composer + routing" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 20px 6px;display:flex;align-items:center;justify-content:space-between">
-    <button data-action="back" onclick={v.back} style="border:0;background:transparent;color:var(--t-muted);font-size:calc(16px * var(--access-text, 1));cursor:pointer;padding:0">Cancel</button>
-    <button data-action="share" onclick={v.share} style="min-height:48px;padding:0 18px;border:0;border-radius:3px;background:{v.shareBg};color:{v.shareFg};font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">Post &amp; route</button>
-  </div>
-  <div style="flex:1;overflow:auto;padding:8px 20px 40px;display:flex;flex-direction:column;gap:var(--rel-md)" tabindex="0">
-    <div style="display:flex;gap:var(--rel-sm)">
-      <div style="width:44px;height:44px;border-radius:50%;padding:2.5px;background:{v.mood.color};flex-shrink:0"><img src={v.heroAv} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
-      <textarea value={v.text} oninput={v.onText} placeholder="What's on your mind, mfethu?" rows={5} style="flex:1;border:0;outline:none;resize:none;font-size:calc(18px * var(--access-text, 1));line-height:1.45;color:var(--t-text);background:transparent;padding:8px 0"></textarea>
-    </div>
-    {#if v.distress}
-      <div data-plain="" style="margin-left:56px;border-radius:16px;background:var(--t-page);padding:14px 16px;display:flex;flex-direction:column;gap:10px">
-        <div style="font-size:calc(15px * var(--access-text, 1));line-height:1.45;text-wrap:pretty">{v.routeBody}</div>
-        <div style="display:flex;gap:8px">
-          <button data-action="goCrisis" onclick={v.goCrisis} style="min-height:38px;padding:0 14px;border:0;border-radius:10px;background:var(--t-text);color:var(--t-surface);font-size:calc(14px * var(--access-text, 1));font-weight:600;cursor:pointer">Talk to someone</button>
-          <button style="min-height:38px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--t-muted);font-size:calc(14px * var(--access-text, 1));font-weight:600;cursor:pointer">Not now</button>
-        </div>
-        {#if v.routeNote}<div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line)">{v.routeNote}</div>{/if}
-      </div>
-    {/if}
-    <div>
-      <div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:10px" role="heading" aria-level="1">Which room?</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--rel-xs)">
-        {#each v.roomPicks as r}
-          <button data-action="r.pick" onclick={r.pick} style="display:flex;align-items:center;gap:var(--rel-sm);padding:10px 12px;border-radius:3px;border:1.5px solid {r.border};background:{r.bg};cursor:pointer;text-align:left;color:var(--t-text)">
-            <div style="display:flex;flex-shrink:0">{#each r.avs as a}<img src={a} alt="" style="width:22px;height:22px;border-radius:50%;border:2px solid var(--t-surface);margin-left:-6px">{/each}</div>
-            <span style="font-size:calc(13px * var(--access-text, 1));font-weight:600;line-height:1.2">{r.name}</span>
-          </button>
-        {/each}
-      </div>
-    </div>
-    <div>
-      <div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:10px">How are you feeling?</div>
-      <div style="display:flex;gap:var(--rel-xs)">
-        {#each v.feelings as f}
-          <button data-action="f.pick" onclick={f.pick} style="flex:1;min-height:48px;border-radius:3px;border:1.5px solid {f.border};background:{f.bg};color:var(--t-text);display:flex;align-items:center;justify-content:center;gap:var(--rel-xs);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer"><div style="width:12px;height:12px;border-radius:50%;background:{f.color}"></div>{f.label}</button>
-        {/each}
-      </div>
-    </div>
-    <div>
-      <div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:10px">Who can see this?</div>
-      <div style="display:flex;gap:var(--rel-2xs);padding:4px;background:var(--t-page);border-radius:12px">
-        {#each v.visOpts as v}
-          <button data-action="v.pick" onclick={v.pick} style="flex:1;min-height:48px;border:0;border-radius:3px;background:{v.bg};color:{v.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.label}</button>
-        {/each}
-      </div>
-      <div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line);margin-top:8px">{v.visHint}</div>
-    </div>
-    <button data-action="toggleReqRally" onclick={v.toggleReqRally} style="display:flex;align-items:center;gap:var(--rel-md);padding:14px 16px;border-radius:3px;border:1.5px solid {v.reqBorder};background:{v.reqBg};text-align:left;cursor:pointer;color:var(--t-text)">
-      <div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Ask for a rally on this</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);margin-top:2px;line-height:1.4">A moderator opens words under your post. Experts and grootmen answer first; the rest is read before it lands.</div></div>
-      <div style="width:48px;height:28px;border-radius:14px;background:{v.reqTrack};position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:{v.reqKnob};width:22px;height:22px;border-radius:50%;background:var(--t-surface)"></div></div>
-    </button>
-    
-    <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line);line-height:1.45">The majita answer with Respect, Solidarity and stickers. Words open up if it's a hard one.</div>
-  </div>
-</div>
+<ComposerScreen {v} />
 {/if}
 
 
@@ -289,43 +236,7 @@
 
 
 {#if v.is.rally}
-<div data-screen-label="A12 Rally moment" style="position:absolute;inset:0;display:flex;flex-direction:column">
-  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:var(--rel-sm)">
-    <button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
-    <div style="font-size:calc(17px * var(--access-text, 1));font-weight:700" role="heading" aria-level="1">Majita rally</div>
-    <div style="margin-left:auto;text-align:right"><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line)">{v.rallyTimingLabel}</div><div style="font-size:calc(11px * var(--access-text, 1));color:var(--t-accent);font-weight:600">{v.rallyOrigin}</div></div>
-  </div>
-  <div style="flex:1;overflow:auto;padding:6px 20px 20px" tabindex="0">
-    <div style="display:flex;align-items:center;gap:var(--rel-sm)">
-      <div style="width:48px;height:48px;border-radius:50%;padding:2.5px;background:{v.rallyPost.mood}"><img src={v.rallyPost.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
-      <div><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{v.rallyPost.name}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{v.rallyPost.room} · {v.rallyPost.time}</div></div>
-    </div>
-    <div style="font-size:calc(21px * var(--access-text, 1));line-height:1.35;margin:14px 0 18px;letter-spacing:-.01em;text-wrap:pretty">{v.rallyPost.text}</div>
-    <div style="display:flex;flex-direction:column;gap:var(--rel-sm);padding:14px 16px;border-radius:16px;background:var(--t-page)">
-      <div style="display:flex;padding-left:8px">{#each v.rallyCluster as a}<img src={a} alt="" style="width:34px;height:34px;border-radius:50%;border:2px solid var(--t-page);margin-left:-8px">{/each}</div>
-      <div style="display:flex;align-items:center;gap:var(--rel-sm)">
-        <div style="flex:1;font-size:calc(16px * var(--access-text, 1));font-weight:600;line-height:1.3">{v.rallyPost.solN} majita have his back.</div>
-        <button data-action="rallyPost.solidarity" onclick={v.rallyPost.solidarity} style="min-height:48px;padding:0 14px;border-radius:3px;border:1.5px solid var(--t-text);background:{v.rallyPost.solBg};color:var(--t-text);font-size:calc(13px * var(--access-text, 1));font-weight:700;cursor:pointer;flex-shrink:0">Solidarity</button>
-      </div>
-    </div>
-    <div style="margin:22px 0 10px;font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted)">Words</div>
-    <div style="display:flex;flex-direction:column;gap:var(--rel-md)">
-      {#each v.rallyComments as c}
-        <div style="display:flex;gap:var(--rel-sm);opacity:{c.opacity}">
-          <div style="width:34px;height:34px;border-radius:50%;padding:2px;background:{c.mood};flex-shrink:0"><img src={c.av} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
-          <div style="flex:1"><div style="display:flex;align-items:center;gap:var(--rel-xs);font-size:calc(13px * var(--access-text, 1))"><span style="font-weight:600">{c.name}</span>
-            {#if c.badge}<span style="font-size:calc(10px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:0 5px;text-transform:uppercase">{c.badge}</span>{/if}
-            {#if c.pending}<span style="margin-left:auto;font-size:calc(11px * var(--access-text, 1));color:var(--t-line)">In review</span>{/if}
-          </div><div style="font-size:calc(15px * var(--access-text, 1));line-height:1.4;margin-top:3px">{c.text}</div></div>
-        </div>
-      {/each}
-    </div>
-  </div>
-  <div style="padding:10px 16px 44px;display:flex;gap:var(--rel-xs);border-top:1px solid var(--t-page)">
-    <input value={v.comment} oninput={v.onComment} placeholder="Say something to him, bra" style="flex:1;min-width:0;min-height:44px;border-radius:22px;border:1.5px solid var(--t-wash);padding:0 16px;font-size:calc(15px * var(--access-text, 1));outline:none;color:var(--t-text);background:var(--t-surface)">
-    <button data-action="sendComment" onclick={v.sendComment} style="width:44px;height:44px;border-radius:50%;border:0;background:var(--t-text);color:var(--t-surface);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0" aria-label={v.a11y.send}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
-  </div>
-</div>
+<RallyScreen {v} />
 {/if}
 
 

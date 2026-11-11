@@ -853,6 +853,8 @@ const SCREENS = [
   { cond: 'v.is.experts', label: 'A22 Find an expert', component: 'ExpertsScreen' },
   { cond: 'v.is.expertProfile', label: 'A23 Expert profile', component: 'ExpertProfileScreen' },
   { cond: 'v.is.book', label: 'A24 Book a session', component: 'BookScreen' },
+  { cond: 'v.is.composer', label: 'A5 Composer + routing', component: 'ComposerScreen' },
+  { cond: 'v.is.rally', label: 'A12 Rally moment', component: 'RallyScreen' },
   { cond: 'v.is.tabs', marker: 'data-action="tb.go"', component: 'TabBar' },
   { cond: 'v.ov.checkin', label: 'A9 Daily check-in', component: 'CheckinSheet' }
 ];

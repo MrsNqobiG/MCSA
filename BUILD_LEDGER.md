@@ -3746,3 +3746,74 @@ AGENTS: 0 new. Found by the automated security review of L363's commit. The fix 
 GREEN is the full regression run next on this commit.
 **PROCESS, this session's own fault:** regression `ws6r7` was killed at 22:24 on 10 Nov when the session ended (mid Tier-1; audits 24/24 had passed). Its lock stayed in `mcsa-heavy.lock` until 00:08 on 11 Nov and blocked the other sessions overnight. Removed at once on resume; session B was told. The guard below covers the code only; the lock helper has no way to notice its own death.
 GUARD: `tests/e2e/verify-reveal.spec.ts`
+
+## L365 · DEFECT (security review of the WS6 branch): guard blind to holds in an outage, unlogged queue views, a cut evidence file called complete, forgeable "already over" rows; two ASVS header gaps — 11 Nov 2026
+
+MODE: A (`decrypt-guard.ts`, `experts.ts`, verify page, new `verify-log.ts`, `tools/verify-evidence.mjs`, `hooks.server.ts`, migration 0037). The operator asked to use the resources in `MCSA_All_Repo_and_YouTube_Links.md` that help this workstream, safely and at no cost. Two were used, both read-only and free:
+- the Trail of Bits differential-review method: one fresh agent read `3906e55..7a7b0c9` and changed nothing;
+- OWASP ASVS 5.0.0 (V3, V8, V11, V14 and V16 read): mapped in `docs/security/ws6-asvs-map.md`.
+The three scanners on the list (gitleaks, osv-scanner, semgrep) are not installed; installing them is a download, so it waits for the operator.
+AGENTS: 2 (safety and correctness; tests). No skeptics. The builder checked each finding against the code.
+
+**FOUND (differential review, 11 Nov):**
+- **F1, medium.** One `try` wrapped every query in the decryption guard. When the audit store failed, the guard said yes to everything: a held account, a second break-glass read of the same ticket during a lockdown, any registration number.
+- **F3, low-medium.** After a successful reveal, `/verify` re-rendered the whole queue and logged nothing for it. A reveal posted with no GET first showed every waiting expert, and their "Who has seen my record" stayed empty.
+- **F5, low.** `tools/verify-evidence.mjs` ignored `count` and `truncated`, and said "no entry removed" for a file cut at either end.
+- **F7, low.** The app's role could INSERT a lockdown that had already ended, or a hold that was already released, skipping the two-admin trigger.
+
+**FOUND (ASVS map):**
+- V3.4.6: the JSON API sent no `frame-ancestors`, only the obsolete X-Frame-Options.
+- V14.3.2: staff pages, including a revealed registration number, had no `no-store`.
+
+**FIXED:**
+- **Guard.** The hold and the lockdown are read from the operational store first, and a known hold refuses whatever the audit store does.
+  - Audit store down:
+    - a registration number is refused as `unavailable` (503 on /verify);
+    - a help request's words still go ahead (CLAUDE.md §2), counted as a fail-open, but this process's own count still holds the account past the rate;
+    - this process's own total across accounts still starts the all-staff lockdown;
+    - break-glass stays once per ticket per lockdown, from an in-process record.
+  - Operational store down: registration is refused; help requests stop at this process's rate; a hold this process has already seen is still honoured.
+- **Verify queue.** Every render writes `record.read` for every expert shown. `verify.queue_viewed` is skipped after a successful reveal only when the same verifier opened the queue in the last ten minutes with the same reason.
+- **Evidence checker.** It refuses a stated count that does not match the entries, says PARTIAL for a capped export, and prints the first and last chain position and hash. The "removed" claim is gone.
+- **Migration 0037.** Triggers make every new lockdown and hold start open.
+- **Headers (`hooks.server.ts`).** An answer with no CSP of its own gets `frame-ancestors 'none'`. `/verify`, `/admin`, `/expert`, `/moderate`, `/review` and `/privacy`, and their page data, get `Cache-Control: private, no-store`. /help keeps its own policy and cache.
+
+**REVIEW-FOUND:**
+- Safety: 1 important, 4 minor, 2 nits.
+  - **Important, fixed:** the operational-down path still had no rate.
+  - Fixed: the blind all-staff rule; the reason now has to match in verify-log; the break-glass record is trimmed to the current lockdown.
+- Tests: 6 important, 4 minor, 2 nits.
+  - Fixed:
+    - operational-down cases;
+    - "audit back" now resets the process first;
+    - registration during a lockdown;
+    - break-glass across two lockdowns;
+    - a source check that every deciding audit read goes through the test switch;
+    - exact `/starts open/` errors and each column on its own;
+    - signed-out no-store on every path, with /help and a lookalike as negatives;
+    - API 404 and refusals carry frame-ancestors;
+    - another verifier, or another reason;
+    - the `afterReveal` source pin;
+    - a text count;
+    - the pinned limit that a cut with the count edited still verifies.
+- **Open:**
+  - Safety minor 3: in an audit outage each care read still pays one failed query of up to about 8 s inside the per-account queue. No "blind for 10 s" cache yet.
+  - Safety nit 6: an operational failure on the `lastEnd` query is counted under the audit label.
+  - The in-process records (count, break-glass, known holds) are lost on a restart during an outage.
+  - Whether an unlock vote's or a release's admin id is a real admin stays the app's check. Someone who can write SQL as the app role can still forge two votes from made-up ids. This is stated in 0037's header.
+  - A file alone cannot show entries cut from its ends.
+  - Separate from this unit:
+    - The review's F2 (30 help-request reads an hour across all staff starts the lockdown; with fewer than two admins it can never end) is the auditor's ceiling, still OPEN, and needs an operator decision.
+    - F4 (a held expert keeps his claims, which nobody else can read) needs a design decision.
+    - F6 (the chain hash depends on each session's TimeZone/DateStyle; rows already chained cannot be re-hashed) needs a design decision.
+**RED:**
+- Run against the code before the fix: 14 failed of 15 (guard-blind, verify-view-log, lockdown-rows, verify-evidence-cut).
+- The guard's RED was only "no test switch". Behavioural RED came from three mutations of the fixed guard, each turning its own test red:
+  - drop the break-glass record: 1 failed;
+  - drop the registration refusal while blind: 1 failed;
+  - ignore the operational hold: 2 failed.
+**TESTS:**
+- Tier-1 and unit, 13 files (guard-blind, verify-view-log, lockdown-rows, verify-evidence-cut, evidence, decrypt-guard, lockdown, verify-reveal, experts, access-log, help-csp, security-console, background-failures): 84 passed, 1 to-do.
+- Audits PASS: security-boundary, staff-authz, log-scan, no-raw-html, secret-scan, type-ratchet (back at its baseline), store-isolation, monitor-boundary, two-queues.
+- The new e2e cases in `help-csp.spec.ts` run in the next full regression. They are not run yet.
+GUARD: `tests/tier1/guard-blind.test.ts`; `tests/tier1/verify-view-log.test.ts`; `tests/tier1/lockdown-rows.test.ts`; `tests/unit/verify-evidence-cut.test.ts`; `tests/e2e/help-csp.spec.ts`

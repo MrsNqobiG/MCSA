@@ -131,7 +131,7 @@ export async function pendingExperts() {
  * stops it), refused during a lockdown (no break-glass: this is not the care path). Only verification staff, only an
  * expert waiting for review.
  */
-export async function revealRegistration(staff: { accountId: string; role: string }, accountId: string, why: string): Promise<{ ok: true; registration: string } | { ok: false; reason: 'forbidden' | 'reason_required' | 'not_found' | 'held' | 'lockdown' }> {
+export async function revealRegistration(staff: { accountId: string; role: string }, accountId: string, why: string): Promise<{ ok: true; registration: string } | { ok: false; reason: 'forbidden' | 'reason_required' | 'not_found' | 'held' | 'lockdown' | 'unavailable' }> {
   if (staff.role !== 'moderator' && staff.role !== 'admin') return { ok: false, reason: 'forbidden' };
   const reason = (why ?? '').trim();
   if (!reason) return { ok: false, reason: 'reason_required' };
@@ -141,7 +141,7 @@ export async function revealRegistration(staff: { accountId: string; role: strin
       WHERE a.id = $1 AND a.role = 'expert' AND a.expert_status IN ('pending', 'declined') AND p.submitted_at IS NOT NULL`, [accountId])).rows[0];
   if (!row?.registration_number_enc) return { ok: false, reason: 'not_found' };
   const guard = await beforeDecrypt(staff, { kind: 'registration', subject: accountId, reason: reason.slice(0, 200) });
-  if (!guard.ok) return { ok: false, reason: guard.lockdown ? 'lockdown' : 'held' };
+  if (!guard.ok) return { ok: false, reason: guard.lockdown ? 'lockdown' : guard.held ? 'held' : 'unavailable' }; // L365: 'unavailable' = the guard cannot count
   return { ok: true, registration: decryptField(row.registration_number_enc) };
 }
 

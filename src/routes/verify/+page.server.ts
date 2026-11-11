@@ -3,8 +3,7 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { pendingExperts, decideVerification, revealRegistration } from '$lib/server/experts';
-import { auditEvent } from '$lib/server/audit';
-import { recordStaffRead } from '$lib/server/staff-read';
+import { recordQueueView } from '$lib/server/verify-log';
 
 /**
  * Human verification of experts (M3.3). Moderator | admin, server-side; opening the queue is a
@@ -21,14 +20,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const why = (url.searchParams.get('why') ?? '').trim().slice(0, 200);
   if (!why) return { needsWhy: true, why: '', items: [] as Awaited<ReturnType<typeof pendingExperts>> };
   const items = await pendingExperts();
-  // L362 review: the page re-rendered after a reveal is the same view, not a new opening of the queue — logged once.
-  // Security review fixes (L363): never decided by the address or the method. Only a reveal that SUCCEEDED in this same
-  // request (marked server-side by the action, and itself logged as registration.decrypt) skips the view entry. A GET,
-  // a failed reveal, the decide action, or a POST to any other action is a logged opening of the queue.
-  if (!locals.verifyRevealed) {
-    await auditEvent(me.accountId, 'verify.queue_viewed', { reason: why });
-    await recordStaffRead(me, items.map((i) => i.accountId as string), 'expert_file'); // L350: each waiting expert sees this read (N33)
-  }
+  // L362 review, L363, L365 (security review F3): every render of the queue is a read of each expert on it, always
+  // logged; the opening entry is skipped only after a successful reveal (marked server-side by the action) by a verifier
+  // who opened the queue in the last ten minutes. Never decided by the address or the method.
+  await recordQueueView(me, why, items.map((i) => i.accountId as string), { afterReveal: locals.verifyRevealed === true });
   return { needsWhy: false, why, items: items.map((i) => ({ ...i, submittedAt: i.submittedAt ? new Date(i.submittedAt).toISOString() : null, documents: i.documents.map((d) => ({ ...d, uploaded_at: new Date(d.uploaded_at).toISOString() })) })) };
 };
 
@@ -48,9 +43,10 @@ export const actions: Actions = {
       reason_required: 'Open the queue with a reason first; the reason is logged with each number you reveal.',
       not_found: 'That expert is no longer waiting for review, or gave no registration number.',
       held: 'Your reads are held for review: many numbers or help requests were read from this account in a short time. An admin reviews it.',
-      lockdown: 'Reading numbers is paused for every staff account: a security lockdown. Two admins review it.'
+      lockdown: 'Reading numbers is paused for every staff account: a security lockdown. Two admins review it.',
+      unavailable: 'Numbers cannot be shown right now: the record of who read what is not reachable. Try again in a few minutes.'
     }[res.reason];
-    return fail(res.reason === 'not_found' ? 404 : res.reason === 'reason_required' ? 400 : 403, { message });
+    return fail(res.reason === 'not_found' ? 404 : res.reason === 'reason_required' ? 400 : res.reason === 'unavailable' ? 503 : 403, { message });
   },
   decide: async ({ locals, request }) => {
     const me = requireStaff(locals, STAFF, 'verification staff role');

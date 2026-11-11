@@ -105,6 +105,7 @@ export async function leaveFireside(accountId: string, roomId: string): Promise<
     await client.query(`SELECT pg_advisory_xact_lock(hashtext('fireside:' || $1::text))`, [accountId]);
     const gone = await client.query(`DELETE FROM operational.room_members WHERE room_id = $1 AND account_id = $2`, [roomId, accountId]);
     if (!gone.rowCount) { await client.query('ROLLBACK'); return false; }
+    await client.query(`DELETE FROM operational.room_prefs WHERE room_id = $1 AND account_id = $2`, [roomId, accountId]); // L618 (session C): his settings for it go too
     const left = await client.query(
       `SELECT 1 FROM operational.room_members m JOIN operational.rooms r ON r.id = m.room_id WHERE m.account_id = $1 AND r.tier = 'private' LIMIT 1`, [accountId]);
     if (!left.rowCount) {

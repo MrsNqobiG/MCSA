@@ -1,0 +1,441 @@
+// Session C (L601 onwards): the design's screens driven through wire.js with a fake host — what each control really does.
+import { describe, it, expect } from 'vitest';
+import { Component, PEOPLE } from '../../src/lib/mockup/logic.js';
+import { wire } from '../../src/lib/mockup-runtime/wire.js';
+
+type Call = [string, ...unknown[]];
+export function harness(o: { signedIn?: boolean; start?: string } = {}) {
+  const calls: Call[] = [];
+  const rec = (name: string) => (...a: unknown[]) => { calls.push([name, ...a]); };
+  const host: Record<string, unknown> = new Proxy({}, {
+    get: (_t, k: string) => {
+      if (k === 'signedIn') return () => o.signedIn ?? true;
+      if (k === 'whenSessionKnown') return (fn: () => void) => fn();
+      if (k === 'hintedOffline') return () => false;
+      return rec(k);
+    }
+  });
+  const logic = wire(new Component({ startScreen: o.start ?? 'home', startOverlay: '', boardMode: true, dmUnlocked: true, rallyTiming: 'tiered' }), host as never);
+  return { logic, calls, v: () => logic.renderVals() };
+}
+
+describe('W2 A14 Profile: "Your rooms" are the rooms he joined', () => {
+  it('a man in one room sees that one room', () => {
+    const { logic, v } = harness({ start: 'profile' });
+    logic.setState({ x_myRooms: ['money'] });
+    expect(v().myRooms.map((r: { name: string }) => r.name)).toEqual(['Money & Work']);
+  });
+  it('in no room: one row says so and opens the rooms list', () => {
+    const { logic, v } = harness({ start: 'profile' });
+    logic.setState({ x_myRooms: [] });
+    const rows = v().myRooms;
+    expect(rows).toHaveLength(1);
+    expect(rows[0].name).toMatch(/no rooms yet/i);
+    rows[0].open();
+    expect(logic.state.screen).toBe('rooms');
+  });
+  it('a private Fireside he joined is never listed on his profile (Fireside privacy rule)', () => {
+    const { logic, v } = harness({ start: 'profile' });
+    logic.setState({ x_myRooms: ['father', 'fs-lgbtq'] });
+    const names = v().myRooms.map((r: { name: string }) => r.name);
+    expect(names).toEqual(['Fatherhood']);
+  });
+  it('the counts are his real ones, not the design\'s 24 / 128 / 3', () => {
+    const { logic, v } = harness({ start: 'profile' });
+    logic.setState({ x_myRooms: ['father', 'money', 'fs-lgbtq', 'bmj', 'not-a-room'], x_stats: { posts: 5, respectGiven: 2 } });
+    expect(v().stats.map((s: { n: string }) => s.n)).toEqual(['5', '2', '2']); // the count is the rows shown
+    expect(v().myRooms.map((r: { name: string }) => r.name)).toEqual(['Fatherhood', 'Money & Work']);
+  });
+  it("counts not known (the server could not count): a dash, never the design's invented numbers", () => {
+    const { logic, v } = harness({ start: 'profile' });
+    logic.setState({ x_myRooms: ['father'], x_stats: null });
+    expect(v().stats.map((s: { n: string }) => s.n)).toEqual(['—', '—', '1']);
+  });
+  it("signed out: the design's own rows stay (the screen carries DEMO DATA)", () => {
+    const { logic, v } = harness({ start: 'profile', signedIn: false });
+    logic.setState({ x_myRooms: ['money'] });
+    expect(v().myRooms.map((r: { name: string }) => r.name)).toEqual(['Fatherhood', 'Mental Health', 'Relationships']);
+  });
+});
+
+describe('W3 A15 Member: Report sends his handle, never a display name', () => {
+  it('on a demo member: the demo notice, nothing filed', () => {
+    const { logic, calls, v } = harness({ start: 'member' });
+    logic.setState({ memberId: 'thabo' });
+    v().reportMember();
+    expect(calls.map((c) => c[0])).toEqual(['reportDemo']);
+  });
+  it('on a real member: his handle, even where the phone holds a different display name for him', () => {
+    const { logic, calls, v } = harness({ start: 'member' });
+    logic.setState({ memberId: 'u:Lindani_7' });
+    (PEOPLE as unknown as Record<string, { name: string; av: string; mood: string }>)['u:Lindani_7'] = { name: 'Lindani the Display Name', av: '/avatars/a4.png', mood: '' };
+    v().reportMember();
+    expect(calls).toEqual([['report', { kind: 'member', ref: 'Lindani_7', roomId: null }]]);
+  });
+  it('a real member\'s profile shows no invented words, and only his open-room posts the phone holds', () => {
+    const { logic, v } = harness({ start: 'member' });
+    logic.setState({
+      memberId: 'u:Lindani_7',
+      posts: [
+        { id: 'r:1', real: true, who: 'u:Lindani_7', room: 'Fatherhood', roomId: 'father', time: '2h', text: 'Open words', respectN: 0, solN: 0, respectAvs: [], solAvs: [] },
+        { id: 'r:2', real: true, who: 'u:Lindani_7', room: 'Better Man Journey', roomId: 'bmj', time: '1h', text: 'Hidden words', respectN: 0, solN: 0, respectAvs: [], solAvs: [] }
+        , ...logic.state.posts.filter((p: { real?: boolean }) => !p.real)
+      ]
+    });
+    const m = v().member;
+    expect(m.name).toBe('Lindani_7');
+    expect(m.bio).toBe('');
+    expect(m.meta).not.toMatch(/Soweto|March/);
+    expect(m.posts.map((p: { text: string }) => p.text)).toEqual(['Open words']);
+    expect(m.rooms).toEqual([]); // L607: rooms come from the server (what he chose to show), none until it answers
+  });
+  it('Message on a real member opens (or asks for) a real thread', () => {
+    const { logic, calls, v } = harness({ start: 'member' });
+    logic.setState({ memberId: 'u:Lindani_7' });
+    v().member.message();
+    expect(calls).toEqual([['openDm', 'Lindani_7', true]]);
+  });
+});
+
+describe('W4 A12 Rally: Solidarity on a real rally is saved', () => {
+  const rally = { post: { id: 'p9', handle: 'Lindani_7', room: 'Fatherhood', roomId: 'father', body: 'Server words', createdAt: new Date().toISOString(), asked: 2, byAuthor: false, solidarityN: 3, solidarityBy: [] }, timing: {}, words: [] };
+  const feedPost = { id: 'r:p9', real: true, who: 'u:Lindani_7', room: 'Fatherhood', roomId: 'father', time: '2h', text: 'Feed words', respectN: 0, solN: 3, respectAvs: [], solAvs: [], rally: true };
+  it('the rally post from the feed: the design toggles, and the save goes to the server', () => {
+    const { logic, calls, v } = harness({ start: 'rally' });
+    logic.setState({ rallyId: 'r:p9', x_rallyFor: 'p9', x_rally: rally, posts: [feedPost, ...logic.state.posts] });
+    calls.length = 0;
+    v().rallyPost.solidarity();
+    expect(calls).toContainEqual(['react', 'p9', 'solidarity', true]);
+    expect(logic.state.reacted['r:p9'].sol).toBe(true);
+  });
+  it('a rally whose post is not in the feed shows the SERVER\'s post, never the design\'s fallback, and saves', () => {
+    const { logic, calls, v } = harness({ start: 'rally' });
+    logic.setState({ rallyId: 'r:p9', x_rallyFor: 'p9', x_rally: rally });
+    const rp = v().rallyPost;
+    expect(rp.text).toBe('Server words');
+    expect(rp.name).toBe('Lindani_7');
+    calls.length = 0;
+    rp.solidarity();
+    expect(calls).toContainEqual(['react', 'p9', 'solidarity', true]);
+  });
+});
+
+describe('W5 S1 Settings: the language is kept on this phone', () => {
+  it('a picked language is stored, and a fresh start reads it back; an unknown value is ignored', () => {
+    const store = new Map<string, string>();
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, x: string) => store.set(k, x), removeItem: (k: string) => store.delete(k), clear: () => store.clear() };
+    try {
+    const a = harness({ start: 'settings' });
+    a.v().langs.find((l: { label: string }) => l.label.startsWith('isiZulu')).pick();
+    expect(store.get('mcsa.lang')).toBe('isiZulu');
+    expect(harness({ start: 'settings' }).logic.state.lang).toBe('isiZulu');
+    store.set('mcsa.lang', '<script>');
+    expect(harness({ start: 'settings' }).logic.state.lang).toBe('EN');
+    store.clear(); // log-out clears storage (MockupApp wipeDevice): English again
+    expect(harness({ start: 'settings' }).logic.state.lang).toBe('EN');
+    store.set('mcsa.lang', 'xx');
+    expect(harness({ start: 'settings' }).logic.state.lang).toBe('EN');
+    } finally { delete (globalThis as { localStorage?: unknown }).localStorage; }
+  });
+});
+
+describe('W6 A18 Room settings: the switches are his, saved per room', () => {
+  const at = (v: { roomSettings: { title: string }[] }, t: RegExp) => v.roomSettings.find((r) => t.test(r.title)) as unknown as { toggle: () => void; knobLeft: string };
+  it('opening the screen asks for his switches for this room, once', async () => {
+    const { logic, calls, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'money' });
+    v(); v();
+    await Promise.resolve();
+    expect(calls.filter((c) => c[0] === 'loadRoomPrefs')).toEqual([['loadRoomPrefs', 'money']]);
+  });
+  it('the switches show what the server holds (colour off by default) and a tap saves that switch', () => {
+    const { logic, calls, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'money', x_roomPrefs: { money: { notify: true, moodRing: false, showOnProfile: true } } });
+    expect(at(v(), /colour/).knobLeft).toBe('3px');
+    expect(at(v(), /Notify/).knobLeft).toBe('23px');
+    calls.length = 0;
+    at(v(), /Notify/).toggle();
+    at(v(), /colour/).toggle();
+    at(v(), /profile/).toggle();
+    expect(calls).toEqual([['saveRoomPref', 'money', 'notify', false], ['saveRoomPref', 'money', 'moodRing', true], ['saveRoomPref', 'money', 'showOnProfile', false]]);
+  });
+  it('"Let members message me" saves nothing and says why', () => {
+    const { logic, calls, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'money', x_roomPrefs: { money: { notify: true, moodRing: false, showOnProfile: true } } });
+    calls.length = 0;
+    at(v(), /message me/).toggle();
+    expect(calls.map((c) => c[0])).toEqual(['info']);
+  });
+  it('in the sensitive room "Show on my profile" stays off and cannot be turned on', () => {
+    const { logic, calls, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'bmj', x_roomPrefs: { bmj: { notify: true, moodRing: false, showOnProfile: true } } });
+    expect(at(v(), /profile/).knobLeft).toBe('3px');
+    calls.length = 0;
+    at(v(), /profile/).toggle();
+    expect(calls.map((c) => c[0])).toEqual(['info']);
+  });
+  it('signed out: a switch asks him to sign in', () => {
+    const { logic, calls, v } = harness({ start: 'roomSettings', signedIn: false });
+    logic.setState({ roomId: 'money' });
+    calls.length = 0;
+    at(v(), /Notify/).toggle();
+    expect(calls.map((c) => c[0])).toEqual(['needSignIn']);
+  });
+});
+
+describe('W6 A15: a real member\'s rooms come from the server (what he chose to show)', () => {
+  it('asks once, then lists the rooms the server gave', async () => {
+    const { logic, calls, v } = harness({ start: 'member' });
+    logic.setState({ memberId: 'u:Lindani_7' });
+    v(); v();
+    await Promise.resolve();
+    expect(calls.filter((c) => c[0] === 'loadMember')).toEqual([['loadMember', 'Lindani_7']]);
+    logic.setState({ x_memberRooms: { Lindani_7: ['money'] } });
+    expect(v().member.rooms).toEqual(['Money & Work']);
+  });
+});
+
+describe('W7 A6 Stickers: a sent sticker is saved on a real post', () => {
+  const realPost = { id: 'r:p7', real: true, who: 'u:Lindani_7', room: 'Fatherhood', roomId: 'father', time: '2h', text: 'Words', respectN: 0, solN: 0, respectAvs: [], solAvs: [] };
+  it('on a real post: the tab\'s category and the sticker\'s number go to the server, and the sheet closes', () => {
+    const { logic, calls, v } = harness({ start: 'home' });
+    logic.setState({ posts: [realPost, ...logic.state.posts], overlay: 'sticker', stickerFor: 'r:p7', stickerTab: 2 });
+    calls.length = 0;
+    v().stickers[3].send();
+    expect(calls).toEqual([['sendSticker', 'p7', 'Respect', 4]]);
+    expect(logic.state.overlay).toBeNull();
+  });
+  it('on a demo post: nothing is sent', () => {
+    const { logic, calls, v } = harness({ start: 'home' });
+    const demo = logic.state.posts.find((p: { real?: boolean }) => !p.real);
+    logic.setState({ overlay: 'sticker', stickerFor: demo.id, stickerTab: 0 });
+    calls.length = 0;
+    v().stickers[0].send();
+    expect(calls).toEqual([]);
+  });
+  it('an expert is told experts answer in words, and nothing is sent', () => {
+    const { logic, calls, v } = harness({ start: 'home' });
+    logic.setState({ posts: [realPost, ...logic.state.posts], overlay: 'sticker', stickerFor: 'r:p7', stickerTab: 0, x_role: 'expert' });
+    calls.length = 0;
+    v().stickers[0].send();
+    expect(calls.map((c) => c[0])).toEqual(['info']);
+  });
+  it('"Recently used" is his own, once known', () => {
+    const { logic, v } = harness({ start: 'home' });
+    logic.setState({ overlay: 'sticker', x_recentStickers: ['Light · 2'] });
+    expect(v().recentStickers).toEqual(['Light · 2']);
+  });
+  it('in the Better Man Journey room the sent category is the allowed tab\'s, not the hidden one', () => {
+    const { logic, calls, v } = harness({ start: 'home' });
+    logic.setState({ posts: [{ ...realPost, roomId: 'bmj', room: 'Better Man Journey' }, ...logic.state.posts], overlay: 'sticker', stickerFor: 'r:p7', stickerTab: 4 }); // 'Celebrate' is not allowed there
+    calls.length = 0;
+    v().stickers[0].send();
+    expect(calls).toEqual([['sendSticker', 'p7', 'I hear you', 1]]);
+  });
+});
+
+describe('A5 Composer: the visibility pick is sent with Share', () => {
+  for (const [pick, sent] of [['Room', 'room'], ['Public', 'public'], ['Trusted', 'trusted']] as const) {
+    it(`${pick} → ${sent}`, () => {
+      const { logic, calls, v } = harness({ start: 'composer' });
+      logic.setState({ text: 'Hard week, majita', roomPick: 'money', visibility: pick, reqRally: false });
+      calls.length = 0;
+      v().share();
+      expect(calls).toContainEqual(['savePost', { roomId: 'money', body: 'Hard week, majita', rally: false, visibility: sent }]);
+    });
+  }
+  // L619: operator decision 25 Oct (OPERATOR_DECISIONS_2026-10-19.md "Default audience (A5/MJ-17)"): posts go to the
+  // Majita wall by default; he can change it in place. The design's "Room. Default." is superseded.
+  it('the default is the Majita wall (Public), and it is Public again for his next post', () => {
+    const { logic, calls, v } = harness({ start: 'composer' });
+    expect(logic.state.visibility).toBe('Public');
+    logic.setState({ text: 'x', roomPick: 'father' });
+    calls.length = 0;
+    v().share();
+    expect(calls).toContainEqual(['savePost', { roomId: 'father', body: 'x', rally: false, visibility: 'public' }]);
+    expect(logic.state.visibility).toBe('Public');
+  });
+});
+
+describe('A24 Book a session: real days and times for a real expert', () => {
+  const avail = { days: [
+    { dow: 'Wed', d: '11', date: '2026-11-11', times: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'].map((time, i) => ({ time, at: '', off: i < 2 })) },
+    { dow: 'Thu', d: '12', date: '2026-11-12', times: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'].map((time, i) => ({ time, at: '', off: i === 3 })) }
+  ] };
+  it('asks for the expert\'s calendar once, then shows its days and which times are off', async () => {
+    const { logic, calls, v } = harness({ start: 'book' });
+    logic.setState({ expertId: 'real:Counsel_Z', bookDay: 0, bookTime: null });
+    v(); v();
+    await Promise.resolve();
+    expect(calls.filter((c) => c[0] === 'loadAvailability')).toEqual([['loadAvailability', 'Counsel_Z']]);
+    logic.setState({ x_avail: { Counsel_Z: avail } });
+    expect(v().bookDays.map((d: { dow: string; d: string }) => d.dow + ' ' + d.d)).toEqual(['Wed 11', 'Thu 12']);
+    expect(v().bookTimes.filter((t: { off: boolean }) => t.off).map((t: { label: string }) => t.label)).toEqual(['08:00', '10:00']);
+    logic.setState({ bookDay: 1 });
+    expect(v().bookTimes.filter((t: { off: boolean }) => t.off).map((t: { label: string }) => t.label)).toEqual(['14:00']);
+  });
+  it('an off time cannot be picked; Confirm sends the day and time the screen showed', () => {
+    const { logic, calls, v } = harness({ start: 'book' });
+    logic.setState({ expertId: 'real:Counsel_Z', bookDay: 1, bookTime: null, x_avail: { Counsel_Z: avail } });
+    v().bookTimes[3].pick();
+    expect(logic.state.bookTime).toBeNull();
+    v().bookTimes[4].pick();
+    calls.length = 0;
+    v().confirmBooking();
+    expect(calls).toEqual([['requestBooking', { expertHandle: 'Counsel_Z', mode: 'Call', day: 'Thu 12', time: '16:00' }]]);
+  });
+  it('a demo expert keeps the design\'s sample days, and Confirm books nothing', () => {
+    const { logic, calls, v } = harness({ start: 'book' });
+    logic.setState({ expertId: 'mokoena', bookTime: 1 });
+    expect(v().bookDays[0].dow + ' ' + v().bookDays[0].d).toBe('Mon 15');
+    calls.length = 0;
+    v().confirmBooking();
+    expect(calls.map((c) => c[0])).toEqual(['reportDemo']);
+  });
+});
+
+describe('Staff views in the phone point at the real staff pages (E4, E5, D1–D3)', () => {
+  it('a signed-in expert: E4 "Session" opens his next real session thread; a queue item opens /expert', () => {
+    const { logic, calls, v } = harness({ start: 'expert' });
+    logic.setState({ x_role: 'expert' });
+    calls.length = 0;
+    v().goSession();
+    v().expertQueue[0].open();
+    expect(calls).toEqual([['openSession'], ['openStaffPage', '/expert']]);
+  });
+  it('a signed-in moderator: D2 decisions and counts open /moderate; D3 escalation opens /review', () => {
+    const { logic, calls, v } = harness({ start: 'mod' });
+    logic.setState({ x_role: 'moderator' });
+    calls.length = 0;
+    v().modStats[1].go();
+    const rq = v().rallyRequests.find((r: { open: boolean }) => r.open);
+    rq.approve();
+    v().goEscalation();
+    expect(calls).toEqual([['openStaffPage', '/moderate'], ['openStaffPage', '/moderate'], ['openStaffPage', '/review']]);
+  });
+  it('a member (or signed out) keeps the design\'s labelled demo of these views', () => {
+    const { logic, calls, v } = harness({ start: 'expert' });
+    logic.setState({ x_role: 'member' });
+    calls.length = 0;
+    v().goSession();
+    expect(calls.filter((c) => c[0] === 'openSession' || c[0] === 'openStaffPage')).toEqual([]);
+    expect(logic.state.screen).toBe('session');
+  });
+});
+
+describe('Firesides on the phone (L613)', () => {
+  it('a room opened from an approved request joins the design\'s room list, once', async () => {
+    const { addCommunityRooms } = await import('../../src/lib/mockup-runtime/wire.js');
+    const { logic, v } = harness({ start: 'rooms' });
+    addCommunityRooms([{ id: 'c-0123456789', name: 'New Dads', desc: 'For men with a baby under one.' }]);
+    addCommunityRooms([{ id: 'c-0123456789', name: 'New Dads', desc: 'For men with a baby under one.' }]);
+    logic.setState({});
+    expect(v().roomTiles.filter((r: { name: string }) => r.name === 'New Dads')).toHaveLength(1);
+    addCommunityRooms([{ id: 'fs-x', name: 'Never', desc: 'x' }, { id: 'father', name: 'Dup', desc: 'x' }]); // only c- ids, never a clash
+    expect(v().roomTiles.some((r: { name: string }) => r.name === 'Never' || r.name === 'Dup')).toBe(false);
+  });
+  it('the Resources tab shows this week\'s Fireside, the rules and the pins from the server', async () => {
+    const { logic, calls, v } = harness({ start: 'room' });
+    logic.setState({ roomId: 'money' });
+    v(); v();
+    await Promise.resolve();
+    expect(calls.filter((c) => c[0] === 'loadRoomAbout')).toEqual([['loadRoomAbout', 'money']]);
+    logic.setState({ x_roomAbout: { money: { heldBy: 'Mod_Sizwe', rules: ['Be kind.'], pins: [{ id: 'p1', title: 'Debt counselling explained', url: null, postId: null, byRole: 'expert' }], weekly: { state: 'live', day: 'Sunday', time: '19:00', questions: ['a', 'b', 'c'], startsAt: '' } } } });
+    const res = v().roomResources;
+    expect(res[0]).toMatchObject({ kind: 'This week', title: 'Weekly Fireside · live now' });
+    expect(res.some((r: { kind: string; title: string }) => r.kind === 'Rule' && r.title === 'Be kind.')).toBe(true);
+    expect(res.some((r: { kind: string; title: string; by: string }) => r.kind === 'Pinned' && r.title === 'Debt counselling explained' && /expert/i.test(r.by))).toBe(true);
+    expect(res.some((r: { title: string }) => /Fathers 4 Justice/.test(r.title))).toBe(false); // never the design's invented helpline row once real data is in
+  });
+  it('no rules written yet: the house rules show, held by his handle', () => {
+    const { logic, v } = harness({ start: 'room' });
+    logic.setState({ roomId: 'money', x_roomAbout: { money: { heldBy: null, rules: ['No hate speech.'], pins: [], weekly: null } } });
+    const res = v().roomResources;
+    expect(res.map((r: { kind: string }) => r.kind)).toEqual(['Rule']);
+  });
+});
+
+describe('A18 as the design draws it before his switches load (switch-role.spec.ts)', () => {
+  it('signed out: true, false, true, true (logic.js roomToggles)', () => {
+    const { v } = harness({ start: 'roomSettings', signedIn: false });
+    expect(v().roomSettings.map((r: { knobLeft: string }) => r.knobLeft === '23px')).toEqual([true, false, true, true]);
+  });
+  it('signed in, his switches loaded: the DM switch stays as the design draws it', () => {
+    const { logic, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'money', x_roomPrefs: { money: { notify: false, moodRing: false, showOnProfile: false } } });
+    expect(v().roomSettings.map((r: { knobLeft: string }) => r.knobLeft === '23px')).toEqual([false, false, true, false]);
+  });
+});
+
+
+describe('safety review of L616: handles that are object keys never crash a render', () => {
+  for (const h of ['constructor', '__proto__', 'toString', 'valueOf', 'hasOwnProperty']) {
+    it(`a member called ${h}`, () => {
+      const { logic, v } = harness({ start: 'member' });
+      logic.setState({ memberId: 'u:' + h });
+      expect(() => v()).not.toThrow();
+      expect(v().member.rooms).toEqual([]);
+    });
+    it(`an expert called ${h} on A24`, () => {
+      const { logic, v } = harness({ start: 'book' });
+      logic.setState({ expertId: 'real:' + h });
+      expect(() => v()).not.toThrow();
+    });
+  }
+});
+
+describe('L620: A14 header and A18 "Held by" carry real values (for the generator seams requested from session B)', () => {
+  it('A14: his handle and the month he joined; never the design\'s RiseTogether, @rise_bro or a province', () => {
+    const { logic, v } = harness({ start: 'profile' });
+    logic.setState({ x_me: { handle: 'ManA_demo', joinedAt: '2026-11-10T08:00:00Z' } });
+    expect(v().profileName).toBe('ManA_demo');
+    expect(v().profileMeta).toBe('@ManA_demo · here since November 2026');
+    expect(v().profileMeta).not.toMatch(/Gauteng|rise_bro/);
+  });
+  it('A14 signed out: the design\'s words (the screen carries DEMO DATA)', async () => {
+    const { v } = harness({ start: 'profile', signedIn: false });
+    const defaults = (await import('../../src/lib/mockup/copy-defaults.json')).default as Record<string, string>;
+    // L428 seam contract: undefined shows the design's value. Signed out, wire.js leaves it unset, so the screen shows the default
+    expect(v().profileName).toBeUndefined();
+    expect(defaults.profileName).toBe('RiseTogether');
+  });
+  it('A18: the real holder, or plainly none; the design\'s James never stands in for a real room', async () => {
+    const { logic, calls, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'money' });
+    v();
+    await Promise.resolve();
+    expect(calls.filter((c) => c[0] === 'loadRoomAbout')).toEqual([['loadRoomAbout', 'money']]);
+    logic.setState({ x_roomAbout: { money: { heldBy: null, rules: ['x'], pins: [], weekly: null } } });
+    expect(v().roomHolderName).toBe('No moderator yet');
+    expect(v().moderatorTag).toMatch(/house rules/i);
+    logic.setState({ x_roomAbout: { money: { heldBy: 'Mod_demo', rules: ['x'], pins: [], weekly: null } } });
+    expect(v().roomHolderName).toBe('Mod_demo');
+  });
+});
+
+describe('L620 (session B review of L428): A18 drops the design holder\'s picture when nobody holds the room', () => {
+  it('no holder: an empty picture and the name says so; a holder: his own stock picture', () => {
+    const { logic, v } = harness({ start: 'roomSettings' });
+    logic.setState({ roomId: 'money', x_roomAbout: { money: { heldBy: null, rules: ['x'], pins: [], weekly: null } } });
+    expect(v().roomHolderAvatar).toBe('');
+    expect(v().roomHolderName).toBe('No moderator yet');
+    logic.setState({ x_roomAbout: { money: { heldBy: 'Mod_demo', rules: ['x'], pins: [], weekly: null } } });
+    expect(v().roomHolderAvatar).toMatch(/^\/avatars\/a\d+\.png$/);
+  });
+});
+
+describe('L625: sticker counts ride on each real feed post (p.stickers, for the redesign session to draw)', () => {
+  it('applyFeed carries the server\'s counts; a post with none gets an empty list; demo posts never have it', async () => {
+    const { applyFeed } = await import('../../src/lib/mockup-runtime/wire.js');
+    (globalThis as { window?: unknown }).window = globalThis;
+    try {
+      const { logic } = harness({ start: 'home' });
+      const base = { handle: 'Lindani_7', roomId: 'father', roomName: 'Fatherhood', body: 'x', createdAt: new Date().toISOString(), mine: false, respectN: 0, solidarityN: 0, myRespect: false, mySolidarity: false, respectBy: [], solidarityBy: [], rallyOpenedAt: null, rallyAsked: 0, myRallyRequest: false };
+      applyFeed(logic, [{ ...base, id: 'p1', stickers: [{ label: 'Respect', n: 2 }] }, { ...base, id: 'p2' }], 'Me_1');
+      const real = logic.state.posts.filter((p: { real?: boolean }) => p.real);
+      expect(real.find((p: { id: string }) => p.id === 'r:p1').stickers).toEqual([{ label: 'Respect', n: 2 }]);
+      expect(real.find((p: { id: string }) => p.id === 'r:p2').stickers).toEqual([]);
+      expect(logic.state.posts.filter((p: { real?: boolean }) => !p.real).every((p: { stickers?: unknown }) => p.stickers === undefined)).toBe(true);
+    } finally { delete (globalThis as { window?: unknown }).window; }
+  });
+});

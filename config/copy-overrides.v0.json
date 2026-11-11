@@ -139,6 +139,70 @@
     "askNowNo": {
       "value": "No, just the numbers",
       "status": "L133 (N2): operator 24 Oct, decisions line 279, asked for: \"Send this to an on-call counsellor?\" Yes/No. Changed to \"the on-call team\" to match the canonical 7 Nov status line, and because the roster is verified experts of several professions, not counsellors. It promises no reply (the care thread is not built). COPY-UNREVIEWED; CLINICIAN-UNSIGNED; lawyer to confirm a Yes in the moment is valid consent."
+    },
+    "profileNoRooms": {
+      "value": "No rooms yet. Find one",
+      "status": "COPY-UNREVIEWED — L601 (session C): A14 \"Your rooms\" when he has joined none; opens the rooms list"
+    },
+    "roomDmSwitch": {
+      "value": "Messages aren't set per room. Only men you've talked with can message you, and you can block anyone from the chat itself.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 \"Let members message me\" is not a per-room setting; DMs follow their own safety design (MDR)"
+    },
+    "roomNeverOnProfile": {
+      "value": "This room never shows on your profile. Nobody outside it can see you are here.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 in a sensitive room or a private Fireside"
+    },
+    "moodRingSaved": {
+      "value": "Saved for this room. Other men do not see anyone's colour yet; when that is switched on, yours shows only in rooms where this is on.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 colour switch turned on; no man's colour is shown to others anywhere yet (Appendix #3)"
+    },
+    "stickersStaff": {
+      "value": "Experts and staff answer in words, not stickers. Stickers are for the majita.",
+      "status": "COPY-UNREVIEWED — L608 (session C): A6 for an expert or admin (MDR: experts never send stickers)"
+    },
+    "bookingSlotTaken": {
+      "value": "That time was just taken. Pick another one.",
+      "status": "COPY-UNREVIEWED — L611 (session C): A24 when the server refuses a time another booking holds"
+    },
+    "sessionNone": {
+      "value": "No sessions booked yet. Requests show on your expert page.",
+      "status": "COPY-UNREVIEWED — L612 (session C): E4 \"Session\" for an expert with no booking"
+    },
+    "sessionNotYet": {
+      "value": "{handle} has not written yet. Staff never message first: the thread opens when he does, and it shows in your inbox.",
+      "status": "COPY-UNREVIEWED — L612 (session C): E4 \"Session\" before the member has opened a thread (MDR: staff never initiate)"
+    },
+    "fsReqLead": {
+      "value": "Ask for a new Fireside. A moderator reads it, and if it opens, one of them holds it. Name it for a part of life, never a diagnosis.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 lead line"
+    },
+    "fsReqSent": {
+      "value": "Sent. A moderator decides; you will see the answer here and in your notifications.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 after sending"
+    },
+    "fsReqBadName": {
+      "value": "Use 3 to 40 letters and spaces for the name.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 name refused"
+    },
+    "fsReqTooMany": {
+      "value": "You have three requests waiting already. Give the moderators a little time.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 three open"
+    },
+    "fsReqMembersOnly": {
+      "value": "Fireside requests come from members.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 staff account"
+    },
+    "roomNoHolder": {
+      "value": "No moderator yet",
+      "status": "COPY-UNREVIEWED — L620 (session C): A18 \"Held by\" when no moderator holds the room"
+    },
+    "roomNoHolderTag": {
+      "value": "House rules apply until a moderator holds this room.",
+      "status": "COPY-UNREVIEWED — L620 (session C): A18 under \"No moderator yet\""
+    },
+    "stickerSent": {
+      "value": "Sticker sent.",
+      "status": "COPY-UNREVIEWED — L623 (session C): A6 success line (Feaster audit point 4, operator 7 Nov: every action gets an honest success state)"
     }
   }
 }

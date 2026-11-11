@@ -4058,6 +4058,214 @@ SESSION: 2026-11-10 session B
 **MUTATION CHECK (under the lock):** L302's guard removed (`saveAvatar` called directly): the adapted test FAILS (no save arrives within 15 s: `scripts/dev/sb418-mut.log`). Restored: `wire.js` identical to HEAD; the build redone.
 GUARD: `tests/e2e/session-race-more.spec.ts`
 
+## L600 · W1 A16 Search: the box filters on the phone — 10 Nov 2026 (session C)
+
+MODE: A (`src/lib/mockup-runtime/**`, `src/lib/MockupApp.svelte`)
+AGENTS: 0 so far (the 2-agent review runs once at the end: operator, 10 Nov, "build first and build only, do a thorough regression pass at the end")
+SESSION: 2026-11-10 session C
+**BUILT:** `src/lib/mockup-runtime/search.js`: results from what the phone already holds (the design's rooms, verified experts, Learn tracks, real posts already loaded, the men who wrote them). No route; nothing new leaves the server. The design's promise "Search never reaches private rooms or messages" is kept: Better Man Journey and private Fireside posts are never searched, a man is listed only from open-room posts, a private Fireside is never named. Nothing found says so in words. The box has no handler in the design: the host listens by event delegation on the phone (no generator change) and puts his words back on returning; the box gets an accessible name. Signed out: the design's demo rows filter the same way.
+**NOT BUILT:** "Recent searches" stays the design's fixed chips (nothing is saved; a generator seam to drop or wire them is requested in `docs/plan/SESSION_C_NOTES_2026-11-10.md`).
+**CHECKS RUN:** RED `tests/unit/search.test.ts` (module missing), then 10/10. `tests/e2e/screens-search.spec.ts` written, NOT RUN yet (end regression).
+GUARD: `tests/unit/search.test.ts`, `tests/e2e/screens-search.spec.ts`
+
+## L601 · W2 A14 Profile: his rooms and his counts — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`, `src/routes/api/me/**`)
+AGENTS: 0 (review deferred to the end, operator 10 Nov)
+SESSION: 2026-11-10 session C
+**BUILT:** "Your rooms" lists the rooms he joined (`x_myRooms`), not `ROOMS.slice(0,3)`; a private Fireside is never listed on his profile; in no room, one row says "No rooms yet. Find one" and opens the rooms list. The three counts are his: `/api/me` now returns `stats` (posts he wrote, not deleted or demo; Respect he gave; counts only), rooms = his open rooms.
+**CHECKS RUN:** RED in `tests/unit/wire-screens.test.ts` (a new harness: the design's Component through `wire()` with a recording fake host), then green. E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("W2")
+
+## L602 · W3 A15 Member: a real man's card, and Report sends his handle — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`)
+AGENTS: 0 (review deferred to the end)
+SESSION: 2026-11-10 session C
+**BUILT:** a real member (`memberId` `u:<handle>`, from a real post or a search result) shows his handle, his open-room posts the phone already holds and their rooms; the design's invented bio and "Soweto · here since March" are blank for him. Message opens a real thread (server decides). Report sends his handle; on a demo person it shows the demo notice and files nothing (before: the demo person's display name was filed, and could match a real handle).
+**FIXES:** L33-era report wiring (PRE-POLICY): the demo display name as the report ref.
+**CHECKS RUN:** RED then green (`wire-screens.test.ts` "W3"). E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("W3")
+
+## L603 · W4 A12 Rally: Solidarity on a real rally is saved — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (review deferred to the end)
+SESSION: 2026-11-10 session C
+**BUILT:** Solidarity on a real rally goes through `/api/posts/:id/react`, as on the feed. Found while building: a real rally whose post is not in the phone's feed (a deep link, an older post) showed the design's FALLBACK post (another post's words) on the card; it now shows the server's post (handle, room, words, count), and its Solidarity saves and re-reads the count from the server. A re-read of the same rally keeps the card (no flash).
+**LIMIT:** for a rally outside his feed, whether HE already gave Solidarity is not known on the phone until he taps (the server's list carries 8 handles); the count is the server's.
+**CHECKS RUN:** tests written after the code; RED proven by reverting the code (2 of 10 fail), then 10/10. E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("W4")
+
+## L604 · W5 S1 Settings: the language is kept on this phone — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`)
+AGENTS: 0 (review deferred to the end)
+SESSION: 2026-11-10 session C
+**BUILT:** a picked language is stored on this phone (`localStorage` `mcsa.lang`, try/catch, never sent) and read back on the next open; only one of the five known locales is accepted. Log-out already clears storage (`wipeDevice`), so English returns.
+**CHECKS RUN:** RED (1 of 11), then 21/21 with search. E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("W5")
+
+## L606 · Review fixes for L600–L604, and the type ratchet — 10 Nov 2026 (session C)
+
+MODE: A
+AGENTS: 2 (Agent tool: one safety/correctness reader, one tests reader; read-only)
+SESSION: 2026-11-10 session C
+**FOUND BY:** the 2-agent review, and the interrupted regression `sc1` (audits 23/24: type-ratchet, src errors 220 → 244, explicit any 18 → 19; Tier-1 did not finish: the session ended).
+**REVIEW-FOUND:** (HIGH) search named the sensitive Better Man Journey room; (MED) A14 listed it on his profile and counted it; (LOW) the room count could differ from the rows shown; `/api/me` counted posts in hidden rooms; a failed count query took down `/api/me` (he would read as signed out); a post with no room opened Fatherhood. Tests: no `fs-*` room in the fixture, display name equal to handle (a mutant reporting the name survived), the cap asserted loosely, the storage stub not restored on failure, no signed-out profile test.
+**FIXED:** all of the above. Search and profile use `SEARCH_HIDDEN_ROOMS` (bmj and `fs-*`); the count is the rows shown; `/api/me` counts exclude hidden rooms, and a failed count returns `stats: null` (the profile shows "—", never a false 0 or the design's 24/128); posts with no room are not listed. Types: the rest parameter typed, `any[]` replaced by a `Result` typedef, a typed view of PEOPLE, `logic.go`'s parameters typed, the search-box effect's cast.
+**FIXES:** L600, L601, L602 (A): the defects above.
+**CHECKS RUN:** `search.test.ts` + `wire-screens.test.ts` 25/25. Type ratchet and the browser specs: in the end regression.
+GUARD: `tests/unit/search.test.ts` ("never named as rooms", "open room AND the sensitive room"), `tests/unit/wire-screens.test.ts` ("dash", "display name")
+
+## L607 · W6 A18 Room settings: his switches per room, saved and doing what they say — 10 Nov 2026 (session C)
+
+MODE: A (migration 0040, `src/lib/server/posts.ts`, `notifications.ts`, `rights.ts`, `wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (review at the end, operator 10 Nov)
+SESSION: 2026-11-10 session C
+**BUILT:** migration `0040_room_prefs.sql` (`operational.room_prefs`, provenance columns, FK cascade, rollback noted); `src/lib/server/room-prefs.ts`; `GET/POST /api/rooms/prefs` (zod); `GET /api/members/:handle`. "Notify me" off: a reaction on his post or a reply to it in that room makes no notification (other rooms unchanged). "Show this room on my profile" off: other men's view of him (A15, now from the server) leaves it out; a sensitive room or a private Fireside is never shown whatever the switch says. "Show my check-in colour here": saved, OFF by default (operator 10 Nov "Hidden by default"); when he turns it on he is told plainly that nobody's colour is shown to other men yet. "Let members message me": saves nothing and says why (DMs follow their own safety design). A man who blocked the viewer is not found. Export (s23) carries `roomSettings`. A switch that fails to save goes back and he is told.
+**LIMIT:** no man's colour is shown to other men anywhere (that needs the clinical store read across, a separate class A design); the switch only records his choice.
+**CHECKS RUN:** RED (module missing), then Tier-1 `room-prefs` 7/7 with reactions-membership, notifications-learn, notification-privacy, rights-checkin (25/25 together); unit 19/19 (+6 for A18/A15); svelte-check: no errors in the new files. `tests/e2e/screens-room-settings.spec.ts` written; runs in the end regression.
+GUARD: `tests/tier1/room-prefs.test.ts`, `tests/unit/wire-screens.test.ts` ("W6"), `tests/e2e/screens-room-settings.spec.ts`
+
+## L608 · W7 A6 Stickers: saved on posts; members and moderators only — 10 Nov 2026 (session C)
+
+MODE: A (migration 0041, `rights.ts`, `wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (review at the end)
+SESSION: 2026-11-10 session C
+**BUILT:** migration `0041_post_stickers.sql` (one per man per post: a new one replaces his last; FK cascade; provenance; rollback noted); `src/lib/server/stickers.ts`; `POST /api/posts/:id/sticker` (zod), `GET /api/stickers`. The server refuses experts and admins (MDR: experts never send stickers), refuses a category the Better Man Journey room does not allow, and refuses a post he may not see. The phone sends the tab's category and the sticker's number on a real post, closes the sheet as designed, and shows his own "Recently used"; a demo post sends nothing; an expert is told why. Export (s23) carries `stickers` (post id, never the post's words). The server's categories are pinned to the design's (`tests/unit/stickers-cats.test.ts`).
+**NOT BUILT:** stickers shown ON the post card: the design draws no place for them. Requested from session B as a generator seam (`docs/plan/SESSION_C_NOTES_2026-11-10.md`); `stickersOn()` is ready for the feed when it lands. Art stays placeholder (Appendix #7).
+**CHECKS RUN:** RED (module missing; 4 phone tests failing), then Tier-1 `stickers` 6/6 with gbv and rights-checkin (22/22); unit 37/37. `tests/e2e/screens-stickers.spec.ts` written; runs in the end regression.
+GUARD: `tests/tier1/stickers.test.ts`, `tests/unit/stickers-cats.test.ts`, `tests/unit/wire-screens.test.ts` ("W7"), `tests/e2e/screens-stickers.spec.ts`
+
+## L609 · A5 Composer: the visibility pick decides who sees the post — 10 Nov 2026 (session C)
+
+MODE: A (migration 0042, `posts.ts`, `feed.ts`, `wire.js`)
+AGENTS: 0 (review at the end)
+SESSION: 2026-11-10 session C
+**BUILT:** migration `0042_post_visibility.sql` (`posts.visibility` room/public/trusted, default public, so every earlier post and every writer that sends none keeps today's behaviour). Rules in `feed.ts`, in the design's own words: Room ("Only the room you pick") reaches Home only for the room's members, and the room itself for whoever opens it; Public ("Every room's feed") as before; Trusted ("majita you've messaged") only men he has a thread with and neither has blocked, on Home and in the room. His own posts always. The composer sends his pick (the design's default, Room). Replies are public within their thread, as before.
+**NOT BUILT (asked):** the composer's feeling pick ("Struggling / Okay / Sharp") is health information (the design's own consent text says so). Recommended: save it as a check-in (consent-gated, field-encrypted, clinical store); "Struggling" would then follow the heavy-face rule, which changes crisis behaviour, so it waits for the operator's yes. Until then the pick stays on the phone and is never sent. "Trusted" names the grootman, who is not built (A25, §12.6): only threads count today.
+**CHECKS RUN:** RED (Tier-1 4/5 failing; unit 4 failing), then Tier-1 `post-visibility` 5/5 with reactions-membership, firesides, gbv, rally, recovery-feed, dm (54/54); unit 41/41. E2E: end regression.
+GUARD: `tests/tier1/post-visibility.test.ts`, `tests/unit/wire-screens.test.ts` ("A5")
+
+## L610 · Security review of L609: "Trusted" means men HE has messaged — 10 Nov 2026 (session C)
+
+MODE: A (`src/lib/server/feed.ts`)
+AGENTS: 0 (the finding came from the automatic security review of the L609 commit)
+SESSION: 2026-11-10 session C
+**FOUND BY:** automatic security review of `efdd525` (HIGH): a "Trusted" post was shown to anyone with a DM thread with the author, so a man who opened a thread with him (where the author never wrote) could read his Trusted posts.
+**FIXED:** trusted requires a message the AUTHOR sent in a thread with the viewer (the design's words: "majita you've messaged"), and neither has blocked the other.
+**FIXES:** L609 (A): the defect above.
+**CHECKS RUN:** the new assertions fail on the L609 code (1 of 5, proven by reverting the fix) and pass with it (5/5).
+GUARD: `tests/tier1/post-visibility.test.ts` ("only men he has messaged")
+
+## L611 · A22–A24: booking a real expert from his real calendar — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`; `bookings.ts` server)
+AGENTS: 0 (review at the end)
+SESSION: 2026-11-10 session C
+**BUILT:** `availability()` in `src/lib/server/bookings.ts` and `GET /api/experts/:handle/availability` (signed in; verified experts only, else "no_such_expert", never a demo calendar). A24 for a real expert shows the next five REAL days in South African time (the design's "Mon 15 … Fri 19" were sample dates) and marks a time off when the expert already holds an active session then, or when it is inside the lead time (`nextSlot` would otherwise roll it to next week). Off times use the design's own off style, cannot be picked, and Confirm refuses them; Confirm sends the day the screen showed, which books exactly the moment shown (Tier-1 proves it). After a booking the calendar is read again; a time taken meanwhile says so ("That time was just taken"). A demo expert keeps the design's sample days, and Confirm books nothing (unchanged).
+**LIMIT:** experts cannot yet set their own hours (Pro spec P23): every time that is not booked or too soon is offered.
+**CHECKS RUN:** RED (Tier-1 5/5 failing with the server code reverted; unit 2 failing), then Tier-1 `booking-availability` 5/5 with booking-times and bookings (15/15); unit 35/35 incl. L405's `book-unavailable`. E2E: end regression.
+GUARD: `tests/tier1/booking-availability.test.ts`, `tests/unit/wire-screens.test.ts` ("A24")
+
+## L612 · E4, E5, D1–D3: the in-phone staff views point at the real staff pages — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (review at the end)
+SESSION: 2026-11-10 session C
+**BUILT:** a signed-in expert: E4's queue items open `/expert` (the real claim view); E4 "Session" opens the real DM thread of his next confirmed booking (A20: send, block, report are real), or says plainly that the member has not written yet (staff never message first, MDR) or that nothing is booked. A signed-in moderator or admin: D1's counts, D2's queue and its rally approve/decline open `/moderate` (where the decision is made and recorded); D3's escalation opens `/review`. The pages check the role on the server (UI is never access control). Anyone else keeps the design's labelled demo.
+**NOT BUILT:** E5's own screen stays the design's sample (its name, time, private note and input are fixed design text: a generator seam, requested from session B). The private session note has no store: it would be clinical-adjacent and needs a design decision.
+**CHECKS RUN:** RED (2 failing), then unit 34/34. E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("Staff views")
+
+## L613 · Firesides: Start a Fireside (N7), rules and pins (MJ-04), the weekly Fireside (N11), silent join and leave — 10 Nov 2026 (session C)
+
+MODE: A (migration 0043, `posts.ts`, `feed.ts`, `room-prefs.ts`, `src/routes/moderate/**`, `wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (review at the end)
+SESSION: 2026-11-10 session C
+**SOURCE:** Screens List v1 N7, MJ-04, N11, A10; operator decisions Δ077 (staff assign a room moderator), Δ138 (life-and-interest names; moderators approve them), H7/H14 (leaving is silent).
+**BUILT:** migration `0043_fireside_community.sql` (`fireside_requests`, `room_rules`, `room_pins`, `fireside_rituals`, `rooms.community`; provenance; rollback noted). `src/lib/server/fireside-community.ts`. N7: a member asks (name, purpose, language; the server checks only a name's shape, three open at most); `/moderate` lists requests; a moderator or admin approves (naming the moderator who will hold it, who must have the moderator role) or declines with a note he reads; approval opens a real open room (`c-…`) held by that moderator; he is notified of the decision. The phone: a START ONE pill on the rooms list opens the request form and his requests' status; approved rooms join the design's room list (search, A10, A11, A18, composer). MJ-04: house rules until the room's moderator writes his own; pins (a post of the room or a titled resource, http/https only) by the room's moderator, an admin or a verified expert; `/moderate` "Rooms you hold" edits rules, pins and the weekly Fireside; A10's Resources tab shows them. N11: a weekday, a time (South African time) and three questions; upcoming / live (its hour) / ended; "waits for its moderator" when nobody holds the room. Join and leave notify nobody (Tier-1 proves it). `knownRoom()` finds a community room opened by another process (re-read at most every 5 s).
+**NOT BUILT (wait for the operator):** challenges (MJ-25–MJ-29: who may start one is undecided), crews and huddles. The ritual's live thread, "Did that help?" (N11) and the first-join "Got it" (MJ-04) are not built: A10's Resources tab carries the banner and rules.
+**FIXES:** L604 (A): the language helpers sat between `wire()`'s JSDoc and the function, so the host lost its types (type ratchet src 220 → 231); moved above the JSDoc (src back to 220).
+**CHECKS RUN:** Tier-1 `firesides-community` 7/7 (written first; not run before the module existed) with firesides, reactions-membership, room-prefs, post-visibility, gbv (56/56); with reports and staff-authz and all unit tests: 510/510. Audits run alone: staff-authz, two-queues, no-raw-html, log-scan, secret-scan, no-typed-numbers, token-diff, type-ratchet: PASS. `tests/e2e/screens-firesides.spec.ts` written; runs in the end regression.
+GUARD: `tests/tier1/firesides-community.test.ts`, `tests/unit/wire-screens.test.ts` ("Firesides on the phone"), `tests/e2e/screens-firesides.spec.ts`
+
+## L614 · A18: "Let members message me" keeps the design's state — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`)
+AGENTS: 0
+SESSION: 2026-11-10 session C
+**FOUND BY:** reading session B's `tests/e2e/switch-role.spec.ts` ("A18: the room switches start as the design sets them": true, false, true, true) against L607 before the regression: L607 drew the DM switch OFF. Its line is true as drawn ("Only men you've talked with, always"), so it keeps the design's state; tapping it still saves nothing and says why.
+**FIXES:** L607 (A): the defect above.
+**CHECKS RUN:** unit 39/39 (two new: signed out true/false/true/true; signed in with his switches loaded, the DM switch stays as drawn).
+GUARD: `tests/unit/wire-screens.test.ts` ("A18 as the design draws it"), `tests/e2e/switch-role.spec.ts`
+
+## L615 · The booking spec follows L611's real calendar — 10 Nov 2026 (session C)
+
+MODE: A (`tests/e2e/bookings.spec.ts`, a test of class A code)
+AGENTS: 0
+SESSION: 2026-11-10 session C
+**FOUND BY:** reading the specs L611 touches before the regression: `bookings.spec.ts` expected the design's sample day "Thu 18", which L611 replaced with the expert's real next five days.
+**CHANGED (not loosened):** the spec reads the fourth day as the screen shows it, checks its shape (a weekday and a date) and asserts the booking carries exactly that day. The same strictness: the day he saw is the day booked. Everything else unchanged.
+**FIXES:** L611 (A): the spec it left stale.
+GUARD: `tests/e2e/bookings.spec.ts`
+
+## L616 · Security review of L613: no Trusted post as a pin; experts pin only in open rooms — 10 Nov 2026 (session C)
+
+MODE: A (`src/lib/server/fireside-community.ts`)
+AGENTS: 0 (the findings came from the automatic security review of the L613 commit)
+SESSION: 2026-11-10 session C
+**FOUND BY:** automatic security review of `c41fe8e`: (MEDIUM) a pinned post showed its words to everyone who reads the room, so a Trusted post (L609) could reach men it was not for; (MEDIUM) a verified expert could pin into any room, a sensitive room or a private Fireside included.
+**FIXED:** a Trusted post (or a reply) cannot be pinned, and a pin whose post later became Trusted shows nothing; a verified expert pins only in an open-tier room (the room's moderator and admins are unchanged).
+**FIXES:** L613 (A): the defects above.
+**CHECKS RUN:** the new test fails on the L613 code (1 of 8, proven by reverting the fix) and passes with it (8/8).
+GUARD: `tests/tier1/firesides-community.test.ts` ("security review of L613")
+
+## L618 · The class A review of L600–L616: one rule for Trusted posts, and eight fixes — 11 Nov 2026 (session C)
+
+MODE: A
+AGENTS: 2 (Agent tool, read-only: one safety and correctness reader, one tests reader)
+SESSION: 2026-11-10/11 session C
+**REVIEW-FOUND (safety):** (HIGH) migration 0043's CHECK required `decided_by` while the column is ON DELETE SET NULL, so deleting a staff account that had decided a Fireside request failed (s24); (MED) the export (s23) left out his Fireside requests; (MED) a handle such as "constructor" or "__proto__" crashed another man's view of that profile, and A24 for such an expert (lookups by handle read the prototype); (MED) "Mental Health" and "Faith" showed on a man's profile by default, though `config/notifications.v0.json` already never names them; (LOW) room settings could be written for a sensitive room or a Fireside he is not in (and a missing room row was a 500), and stayed after he left; (LOW) an expert-pin rule written for tier only; (LOW) pins unbounded; (LOW) stickers ignored the Trusted rule.
+**REVIEW-FOUND (tests):** a Trusted post was guarded on the feed and the room only (reactions, stickers, replies and the rally read it by id); the block was tested one way; the silence tests (notify off, silent join/leave) had no positive control; `held_by` on shared rooms was reset only on the happy path; staff-only decisions tested for members only; `communityRooms` never asserted to exclude Firesides; the sensitive room's `about` untested.
+**FIXED:** `src/lib/server/post-access.ts` `trustedSees()`, the ONE Trusted rule, now used by the feed, the room, reactions, stickers, replies and the rally. 0043's CHECK keeps "when and why" (who decided is kept until that staff account is deleted); not yet applied anywhere but test databases, so edited in place. Export carries `firesideRequests`. Own-property lookups in `wire.js`. `neverOnProfile` and `profileRooms` leave out `roomsNeverNamed`. Settings for a sensitive room or a Fireside only for members (else "bad_room", never a 500), removed when he leaves a room or a Fireside. Experts pin only in an open, non-sensitive room. Pins capped at 20. Tests: positive controls with `expect.poll`, `finally` resets, the block both ways, every path by id, expert decisions refused, `communityRooms` and `about` checked.
+**NOT CHANGED, flagged:** `operational.reports` (migration 0013) has the same CHECK + SET NULL pattern: deleting a moderator who decided a report should fail the same way. Older code, not session C's; listed for the operator.
+**FIXES:** L609, L613, L601, L607, L608 (A): the defects above.
+**CHECKS RUN:** RED proven by reverting the code with the new tests in place: 15 failing (Tier-1 and unit); restored: Tier-1 suites for visibility, room settings, Firesides (both), stickers, reactions, rally, rights, GBV, DMs 81/81; with all unit tests 512/512; type-ratchet PASS (src 220, any 18); staff-authz, two-queues, no-raw-html, log-scan PASS.
+GUARD: `tests/tier1/post-visibility.test.ts` ("L618"), `tests/tier1/room-prefs.test.ts`, `tests/tier1/firesides-community.test.ts` ("safety review of L616", "pins are capped"), `tests/unit/wire-screens.test.ts` ("handles that are object keys")
+
+## L619 · Regression sc2's three failures: the composer's default audience is the Majita wall; START ONE waits for the session check — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**FOUND BY:** full regression `sc2` at `6ffa4b1` (11 Nov 00:43–01:09, alone under the lock): audits **24/24**, Tier-1 + unit **804/804**, Chromium **330/333**. Failed: `rally.spec.ts` and `recovery-feed.spec.ts` (a post shared through the composer did not reach another man's Home) and `screens-firesides.spec.ts` (the request form never opened).
+**CAUSE 1:** L609 took the design's "Room. Default." for the composer, but the operator decided on 25 Oct (`operator/OPERATOR_DECISIONS_2026-10-19.md`, "Default audience (A5/MJ-17)"): "posts go to the Majita wall ... He can change it in place". L609 missed that decision. **FIXED:** the composer starts on Public (the wall) and returns to it after each Share; Room and Trusted stay his choice.
+**CAUSE 2:** START ONE tapped before the start-up session check answered read him as signed out ("Sign in first"). **FIXED:** it waits for the check, as the other controls do (L302 pattern).
+**FIXES:** L609 (A), L613 (A): the defects above.
+**CHECKS RUN:** RED (unit: the default test failing), then unit 49/49; under the lock on a fresh production build: rally, recovery-feed, screens-firesides, screens-search, screens-room-settings, screens-stickers, bookings, switch-role, reactions-membership: **22/22** (`scripts/dev/sc619-e2e.log`). A full regression follows.
+GUARD: `tests/unit/wire-screens.test.ts` ("the default is the Majita wall"), `tests/e2e/recovery-feed.spec.ts`, `tests/e2e/rally.spec.ts`, `tests/e2e/screens-firesides.spec.ts`
+
+## L620 · A14 header and A18 "Held by": real values for session B's seams (L428) — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`, `src/routes/api/me/**`)
+AGENTS: 0 (session B's two reviewers read the seam contract on their side)
+SESSION: 2026-11-11 session C
+**FOUND BY:** the operator's walkthrough of the preview (11 Nov): A14 showed the design's "RiseTogether · @rise_bro · here since May 2026 · Gauteng" and A18 "Held by James · Moderator" to a signed-in man. Both are fixed design text: session C asked session B for copy seams, built as L428 (`b8d0741`, `build/showcase`: `profileName`, `profileMeta`, `roomHolderName`, `roomHolderAvatar`).
+**BUILT:** signed in, A14's name is his handle and its line "@handle · here since <Month YYYY>" (`/api/me` now returns `joinedAt`; no province: none is collected). A18 shows the room's real holder and his stock picture, or "No moderator yet", no picture (session B's review: '' drops it; never null) and "House rules apply until a moderator holds this room." Signed out the design's words stay (DEMO DATA).
+**CHECKS RUN:** RED (4 unit tests failing), then unit 53/53.
+GUARD: `tests/unit/wire-screens.test.ts` ("L620")
+
+## L621 · /moderate keeps its logged reason after a decision and confirms it; the request status reads in the page's font — 11 Nov 2026 (session C)
+
+MODE: A (`src/routes/moderate/**`, `MockupApp.svelte`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**FOUND BY:** the operator's walkthrough: after approving a Fireside request the page asked "why are you opening this queue?" again and showed nothing (every form but ?/suggest lost the reason, the older ones included); the rules box was cramped; the request status list borrowed the recovery codes' monospace.
+**FIXED:** all eight decision forms post to `?why=<the logged reason>&/<action>`, so the queue comes back with a confirmation line (new: Fireside approved/declined, rules, pin, unpin, weekly Fireside); the rules box and day picker span the card in the page's font; the status list has its own plain style.
+**CHECKS RUN:** type-ratchet PASS (src 220); unit 489/489. `screens-firesides.spec.ts` gains the moderator leg (approve → confirmation, no "why" prompt, the room open); with reports, rally, switch-role and avatar specs: in the next run.
+GUARD: `tests/e2e/screens-firesides.spec.ts` ("L621"), `tests/e2e/reports.spec.ts`
 ## L421 · The website's full palette, both modes (WEBSITE_LOOK_PROMPT step 1) — 10 Nov 2026 (session B)
 
 MODE: B (generators: `docs/extracted/overrides/theme.website.json`, `tools/gen-tokens.mjs`, generated `tokens.css`) + A (`scripts/audit/token-diff.mjs`, `tests/unit/**`, `operator/**`)
@@ -4380,3 +4588,45 @@ GUARD: `tests/unit/seed-showcase-guard.test.ts`, `tests/unit/website-components.
 **Defects found and fixed in the loop:** avatar stretched over the photo card (selector too broad); "Relationships" clipped at 288 px; title under icon buttons at 288 px; skip link 42 px tall.
 GUARD: none possible — design proof only, no app code; the same checks become e2e (axe + 320 px + overflow) when the look rolls into the app.
 **Open:** operator yes/changes; Tailwind (§12.3); Caveat Brush as a fourth face; four build-vs-record differences listed on the page.
+## L622 · Merge build/showcase (session B, to b8d0741) into build/screens; Fireside requests join "who has seen my record" — 11 Nov 2026 (session C)
+
+MODE: A (merge; `src/routes/moderate/**`, `staff-read.ts`, `access-log.ts`, `fireside-community.ts`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**WHY:** session B built session C's A14/A18 identity seams (L428) on `build/showcase`; the merge also brings the website look (L421–L427) and the security branch's L350 staff-read records already merged there.
+**CONFLICTS:** `BUILD_LEDGER.md`, `operator/OPERATOR_ANSWERS_2026-11-08.md`: both sides kept (append-only records). `docs/audit/U4-db-grants.md`: generated, theirs (the audit regenerates it). `src/routes/moderate/+page.server.ts`: theirs (L350 staff reads) plus session C's Fireside requests and held rooms. `Phone.svelte` merged cleanly and `npm run convert:mockup` reproduces it exactly.
+**ADDED:** a man whose Fireside request is on /moderate sees that read in "who has seen my record" (N33), in plain words ("read your Fireside request, to decide on it"; COPY-UNREVIEWED); the requester's id is used for the record only and stripped before the page.
+**CHECKS RUN:** type-ratchet PASS (src 220); unit 582/582; Tier-1 firesides-community, staff-authz, reports, rally, access-log, room-prefs, post-visibility 46/46. A full regression follows.
+GUARD: `tests/tier1/access-log.test.ts`, `tests/unit/wire-screens.test.ts` ("L620"); the `Record<Kind, string>` type makes a kind without words a type error
+
+## L623 · A6: an honest success state when a sticker is sent — 11 Nov 2026 (session C)
+
+MODE: B→A (`MockupApp.svelte` is class A)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**SOURCE:** the operator's resources file (11 Nov, "make use of all and only the repos and resources ... that will help"): the Feaster UX audit's point 4, decided 7 Nov ("Every action gets an honest success state"). A sticker was sent silently.
+**BUILT:** "Sticker sent." after the server accepts it (not claimed to be on the post: stickers are not drawn on the post card until session B's seam lands). Failure lines were already there.
+**CHECKS RUN:** `screens-stickers.spec.ts` asserts the line; runs in regression sc4.
+GUARD: `tests/e2e/screens-stickers.spec.ts`
+
+## L624 · Security review of build/screens (trailofbits differential-review + OWASP ASVS V8): four fixes, and a timing bug — 11 Nov 2026 (session C)
+
+MODE: A (`fireside-community.ts`, `room-prefs.ts`, `notifications.ts`, `posts.ts`, `src/routes/api/**`, `src/routes/moderate/**`, `MockupApp.svelte`)
+AGENTS: 1 (Agent tool, read-only; ran the installed trailofbits `differential-review` skill, from the operator's resources file of 11 Nov)
+SESSION: 2026-11-11 session C
+**REVIEW-FOUND:** (MED) a room opened from a request (e.g. "After the Loss") was named on profiles by default and in notification lines; (LOW-MED) the requester's purpose, a note to staff, became the public description and `/api/rooms/community` needed no sign-in; (LOW) a pinned post's words outlived the author's deletion request; (LOW) the sticker, room-settings and pin write routes had no rate limit (CLAUDE.md §4). (INFO, kept: an expert's taken times are visible to signed-in men, never who booked them.)
+**FOUND WHILE FIXING:** right after an approval, posting into the new room could fail for up to 5 s in the same process (`knownRoom` re-reads at most every 5 s and the approval did not tell its own process).
+**FIXED:** community rooms are off a profile until he turns "Show this room on my profile" on, and never named in a notification line; the moderator writes the room's public line when approving (required; his purpose stays private; a new field on /moderate); `/api/rooms/community` needs a session (the phone loads it after the session check); a pinned post goes quiet once its author asks for deletion; `limited()` on the three routes (60/10 min, 120/10 min, 30/hour); an approved room is known to its process at once.
+**FIXES:** L613, L607, L608 (A): the defects above.
+**CHECKS RUN:** RED (3 new Tier-1 failing), then Tier-1 firesides-community, room-prefs, notification-privacy, notifications-learn, firesides, reactions-membership 56/56; unit all green; type-ratchet PASS. `screens-firesides.spec.ts` gains the description field and the signed-out 401.
+GUARD: `tests/tier1/firesides-community.test.ts` ("security review"), `tests/e2e/screens-firesides.spec.ts`
+
+## L625 · Sticker counts on each feed post (`p.stickers`), for the redesign session's A4 card — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `src/routes/api/feed/**`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**WHY:** agreed with the redesign session (it owns the converter now): it draws stickers on the A4 post card once the view-model carries them.
+**BUILT:** `/api/feed` adds `stickers: { label, n }[]` to each post (counts per category from `stickersOn()`, never who sent them; a failure gives none, never a broken feed); `applyFeed` carries it as `p.stickers` on real posts (empty when none); demo posts never have it.
+**CHECKS RUN:** RED (unit failing), then `wire-screens` 54/54; type-ratchet PASS; `screens-stickers.spec.ts` asserts the feed's count; runs in sc4.
+GUARD: `tests/unit/wire-screens.test.ts` ("L625"), `tests/e2e/screens-stickers.spec.ts`

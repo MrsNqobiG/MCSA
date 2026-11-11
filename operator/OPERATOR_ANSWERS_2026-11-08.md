@@ -161,6 +161,14 @@ Limits first, then what you changed (with the path list for my yes), then your c
 - **10 Nov 2026, about 01:45 SAST, to session A (workstream 1), regressions for the post-demo build (word for word):**
   > only do one thorough regression at the after building everything
   Read as: each loop still gets its failing test first, its targeted tests and its 2-agent review; the full regression runs once, after the post-demo building is done, and before any merge into `build/v2-refresh`.
+- **10 Nov 2026, session C's screens work (word for word, given to Cowork):**
+  > "what about all the firesides and the different screens and accounts and all their functionalities"
+
+  Earlier he asked for "full screens, full operation". Session C (`build/screens`, ledger L600 onwards) builds it per `SESSION_C_SCREENS_PROMPT_2026-11-10.md`.
+- **10 Nov 2026, about 12:30 SAST, to session C, the pace (word for word):**
+  > build first and build only, do a thorough regression pass at the end
+
+  Read as: session C builds every unit (each unit's failing test written first, unit tests run as it goes); browser specs, the 2-agent reviews and the full regression run once, at the end, before anything is merged.
 - **10 Nov 2026, the website look (word for word, given to Cowork; recorded by session B with `WEBSITE_LOOK_PROMPT_2026-11-10.md`):**
   > "i told you to use the manus ui and make it look like the website"
 

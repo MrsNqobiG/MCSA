@@ -7,7 +7,7 @@
   import { onMount } from 'svelte';
   import { Component, INDEX } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
-  import { wire, applyFeed } from './mockup-runtime/wire.js';
+  import { wire, applyFeed, addCommunityRooms } from './mockup-runtime/wire.js';
   import { matchAvatars, presetSrc, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint } from './offline-queue.js';
@@ -42,6 +42,21 @@
       shell?.focus({ preventScroll: true });
     }
     lastScreen = id;
+  });
+  // L600 (W1): the design draws A16's box with no handler. The host listens on the phone (event delegation, so the generated
+  // markup stays untouched) and keeps the words in x_searchQ; wire.js filters on the phone. Coming back to A16 (Back from
+  // a result) puts his words back in the box, so the box and the list never disagree. Nothing is sent anywhere.
+  const SEARCH_BOX = '[data-screen-label="A16 Search"] input';
+  function onPhoneInput(/** @type {Event} */ e) {
+    const t = /** @type {HTMLElement | null} */ (e.target);
+    if (t instanceof HTMLInputElement && t.matches(SEARCH_BOX)) logic.setState({ x_searchQ: t.value });
+  }
+  $effect(() => {
+    if (v.screenId !== 'search') return;
+    const box = /** @type {HTMLInputElement | null} */ ((/** @type {HTMLElement | null} */ (shell))?.querySelector(SEARCH_BOX) ?? null);
+    const q = logic.state.x_searchQ ?? '';
+    if (box && box.value !== q) box.value = q;
+    if (box && !box.getAttribute('aria-label')) box.setAttribute('aria-label', 'Search rooms, majita, posts');
   });
   // M6 report control: what he is reporting, his optional words, and the outcome shown to him
   let rep = $state(null);
@@ -191,8 +206,64 @@
     // M3.6/M3.7: a session request (A24) and the on-call switch (E4)
     requestBooking: async (b) => {
       if (!signedIn) { del = 'signin'; return; }
-      try { const r = await api('/api/bookings', b); bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : copyOverrides.additions.bookingFailed.value; }
+      try {
+        const r = await api('/api/bookings', b);
+        bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : r?.reason === 'slot_taken' ? copyOverrides.additions.bookingSlotTaken.value : copyOverrides.additions.bookingFailed.value;
+        // L611: the calendar is read again, so a time just taken (by him or another man) shows off
+        api('/api/experts/' + encodeURIComponent(b.expertHandle) + '/availability').then((a) => { if (a?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [b.expertHandle]: { days: a.days } }, bookTime: null }); }).catch(() => {});
+      }
       catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
+    },
+    // L607 (W6): A18's switches per room, and what another man chose to show on his profile (A15)
+    loadRoomPrefs: (/** @type {string} */ roomId) => {
+      api('/api/rooms/prefs?roomId=' + encodeURIComponent(roomId)).then((r) => { if (r?.ok) logic.setState({ x_roomPrefs: { ...(logic.state.x_roomPrefs ?? {}), [roomId]: r.prefs } }); }).catch(() => {});
+    },
+    saveRoomPref: async (/** @type {string} */ roomId, /** @type {string} */ key, /** @type {boolean} */ on) => {
+      const before = logic.state.x_roomPrefs?.[roomId];
+      if (before) logic.setState({ x_roomPrefs: { ...logic.state.x_roomPrefs, [roomId]: { ...before, [key]: on } } }); // shown at once
+      try {
+        const r = await api('/api/rooms/prefs', { roomId, key, on });
+        if (r?.ok) { logic.setState({ x_roomPrefs: { ...logic.state.x_roomPrefs, [roomId]: r.prefs } }); if (key === 'moodRing' && on) infoNotice = copyOverrides.additions.moodRingSaved.value; return; }
+      } catch { /* falls through: put it back */ }
+      if (before) logic.setState({ x_roomPrefs: { ...logic.state.x_roomPrefs, [roomId]: before } }); // not saved: the switch goes back, and he is told
+      infoNotice = copyOverrides.additions.bookingFailed.value;
+    },
+    loadMember: (/** @type {string} */ h) => {
+      api('/api/members/' + encodeURIComponent(h)).then((r) => { logic.setState({ x_memberRooms: { ...(logic.state.x_memberRooms ?? {}), [h]: r?.ok ? r.rooms : [] } }); }).catch(() => {});
+    },
+    info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },
+    // L613 (MJ-04, N11): a room's rules, pins and this week's Fireside
+    loadRoomAbout: (/** @type {string} */ roomId) => { api('/api/rooms/' + encodeURIComponent(roomId) + '/about').then((r) => { if (r?.ok) logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { heldBy: r.heldBy, rules: r.rules, pins: r.pins, weekly: r.weekly } } }); }).catch(() => {}); },
+    // L612: the real staff pages (the server checks the role there), and an expert's next real session thread
+    openStaffPage: (/** @type {string} */ path) => { if (['/expert', '/moderate', '/review'].includes(path)) window.location.href = path; },
+    openSession: async () => {
+      try {
+        const r = await api('/api/expert/bookings');
+        const list = /** @type {{ memberHandle: string, status: string, startsAt: string | null }[]} */ (r?.ok ? r.bookings : []);
+        const now = Date.now();
+        const next = list.filter((b) => b.status === 'confirmed' && b.startsAt && Date.parse(b.startsAt) > now - 3600_000).sort((a, b) => Date.parse(a.startsAt ?? '') - Date.parse(b.startsAt ?? ''))[0] ?? list[0];
+        if (!next) { infoTitle = 'Session'; infoNotice = copyOverrides.additions.sessionNone.value; return; }
+        await loadDms();
+        const thread = (logic.state.x_dm?.threads ?? []).find((/** @type {{ handle: string }} */ t) => t.handle.toLowerCase() === next.memberHandle.toLowerCase());
+        if (!thread) { infoTitle = 'Session'; infoNotice = copyOverrides.additions.sessionNotYet.value.replace('{handle}', next.memberHandle); return; }
+        logic.go('dm', { dmId: 'u:' + thread.handle });
+      } catch { infoTitle = 'Session'; infoNotice = copyOverrides.additions.bookingFailed.value; }
+    },
+    // L611 (A24): a real expert's next five days and which times are off
+    loadAvailability: (/** @type {string} */ h) => { api('/api/experts/' + encodeURIComponent(h) + '/availability').then((r) => { if (r?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: { days: r.days } } }); }).catch(() => {}); },
+    // L608 (W7): a sticker on a real post, and his recently used ones
+    loadRecentStickers: () => { api('/api/stickers').then((r) => { if (r?.ok) logic.setState({ x_recentStickers: r.recent }); }).catch(() => {}); },
+    sendSticker: async (/** @type {string} */ postId, /** @type {string} */ category, /** @type {number} */ number) => {
+      try {
+        const r = await api('/api/posts/' + encodeURIComponent(postId) + '/sticker', { category, number });
+        if (r?.ok) {
+          const label = category + ' · ' + number;
+          logic.setState({ x_recentStickers: [label, ...(logic.state.x_recentStickers ?? []).filter((/** @type {string} */ x) => x !== label)].slice(0, 4) });
+          infoTitle = 'Stickers'; infoNotice = copyOverrides.additions.stickerSent.value; // L623: an honest success state (Feaster audit point 4, 7 Nov)
+          return;
+        }
+        infoTitle = 'Stickers'; infoNotice = r?.reason === 'experts_never' ? copyOverrides.additions.stickersStaff.value : copyOverrides.additions.bookingFailed.value;
+      } catch { infoTitle = 'Stickers'; infoNotice = copyOverrides.additions.bookingFailed.value; }
     },
     markNotificationsRead: () => { api('/api/notifications', {}).catch(() => {}); },
     // M5.4: DMs with the safety design — the server decides who may open a thread; the host only shows why not
@@ -220,7 +291,7 @@
     // M5.3: the majita rally — ask, read, write a word (words are ordinary replies: same path, same pre-sort)
     requestRally: (postId, on) => { if (!signedIn) { del = 'signin'; return; } api('/api/rally/' + encodeURIComponent(postId), { on }).catch(() => {}); },
     openRally: (postId) => {
-      logic.setState({ x_rallyFor: postId, x_rally: null });
+      logic.setState(logic.state.x_rallyFor === postId ? {} : { x_rallyFor: postId, x_rally: null }); // L603: a re-read of the same rally keeps the card
       api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (r?.ok) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); }).catch(() => {});
     },
     sendRallyWord: async (postId, roomId, body) => {
@@ -287,7 +358,7 @@
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
     raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, // L133: opts.askedNow — he said Yes in the moment
     openRoom: (roomId) => { loadRoom(roomId); },
-    react: (postId, kind, on) => { api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).catch(() => {}); },
+    react: (postId, kind, on) => api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).catch(() => {}), // L603: returns the save, so a rally can re-read its count after it
     setMembership: async (roomId, member) => {
       try {
         const res = await api(member ? '/api/rooms/join' : '/api/rooms/leave', { roomId });
@@ -345,6 +416,30 @@
   }
 
   let bookNotice = $state('');
+  let infoNotice = $state(''); // L607: one plain line about a switch
+  let infoTitle = $state('Room settings');
+  // L613 (N7): "Start a Fireside" is a request. His words go to staff; he sees each request's status (and why, if declined).
+  /** @type {null | { name: string, purpose: string, language: string, error: string, sent: boolean, mine: { name: string, status: string, reason: string | null }[] }} */
+  let fsReq = $state(null);
+  async function openFiresideRequest() {
+    // L619: wait for the start-up session check (as every other control does), or a tap before it answers reads "sign in"
+    if (!sessionKnown) await new Promise((r) => sessionWaiters.push(() => r(undefined)));
+    if (!signedIn) { del = 'signin'; return; }
+    fsReq = { name: '', purpose: '', language: 'English', error: '', sent: false, mine: [] };
+    const r = await api('/api/firesides/requests').catch(() => null);
+    if (r?.ok && fsReq) fsReq.mine = r.requests;
+  }
+  async function sendFiresideRequest(/** @type {SubmitEvent} */ e) {
+    e.preventDefault();
+    if (!fsReq || busy) return;
+    busy = true; fsReq.error = '';
+    try {
+      const r = await api('/api/firesides/requests', { name: fsReq.name, purpose: fsReq.purpose, language: fsReq.language });
+      if (r?.ok) { const again = await api('/api/firesides/requests').catch(() => null); fsReq = { ...fsReq, sent: true, mine: again?.ok ? again.requests : fsReq.mine }; }
+      else fsReq.error = copyOverrides.additions[r?.reason === 'bad_name' ? 'fsReqBadName' : r?.reason === 'too_many_open' ? 'fsReqTooMany' : r?.reason === 'members_only' ? 'fsReqMembersOnly' : 'bookingFailed'].value;
+    } catch { if (fsReq) fsReq.error = copyOverrides.additions.bookingFailed.value; }
+    finally { busy = false; }
+  }
   async function loadDms() {
     const r = await api('/api/dm').catch(() => null);
     if (r?.ok) logic.setState({ x_dm: { unlocked: r.unlocked, marks: r.marks, threads: r.threads ?? [] } });
@@ -391,6 +486,9 @@
     api('/api/experts').then((r) => { if (r?.ok) logic.setState({ x_experts: r.experts ?? [] }); }).catch(() => {});
     const applyMe = (me) => logic.setState({
       x_myRooms: me.rooms ?? [],
+      x_stats: me.stats ?? null, // L601: his own counts for A14
+      x_me: { handle: me.handle ?? '', joinedAt: me.joinedAt ?? null }, // L620: A14's header
+      x_role: me.role ?? 'member', // L608: experts never send stickers (the server decides; the phone says why)
       consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
       checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn,
       x_avatar: presetSrc(me.avatarRecipe) // L150: his chosen picture, on any device he signs in on
@@ -450,6 +548,8 @@
       window.addEventListener('online', () => { flushQueue(); }); // the browser's own event; no polling
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
       loadDms(); // M5.4
+      // L613/L624 (N7): rooms opened from approved Fireside requests join the room list, for signed-in men only
+      api('/api/rooms/community').then((r) => { if (r?.ok) { addCommunityRooms(r.rooms ?? []); logic.setState({}); } }).catch(() => {});
       // M5.1/M5.2: his notifications (server-composed lines) and how far he got in Learn
       api('/api/notifications').then((r) => { if (r?.ok) logic.setState({ x_notifs: (r.notifications ?? []).map((n) => ({ ...n, time: sinceLabel(n.createdAt) })) }); }).catch(() => {});
       api('/api/learn/progress').then((r) => { if (r?.ok && r.progress && Object.keys(r.progress).length) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
@@ -506,7 +606,7 @@
   <a class="nojs-help" href="/help">I need help now</a>
 </noscript>
 
-<main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} tabindex="-1" bind:this={shell}>
+<main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>
   <div class="sr-only" aria-live="polite" aria-atomic="true">{announce}</div>
   <!-- E1 (accessibility addendum v3.4, 23 Sep): the help route is the FIRST focusable element on
        every screen — one Tab, one switch activation, from anywhere. Invisible until it has focus
@@ -522,6 +622,11 @@
     <button class="join-pill" data-action="joinRoom" onclick={v.joinRoom} aria-label="Join this room">
       <span>{v.joinPillLabel}</span>
     </button>
+  {/if}
+
+  {#if v.screenId === 'rooms' && !del && !fsReq}
+    <!-- L613 (N7): the request button, in the JOIN pill's idiom, top right of the rooms list -->
+    <button class="join-pill" data-action="startFireside" onclick={openFiresideRequest} aria-label="Start a Fireside"><span>START ONE</span></button>
   {/if}
 
   {#if v.showHelpBadge || del}
@@ -578,6 +683,41 @@
     <div class="panel" data-host-screen="booking">
       <div class="head" role="status"><h1>Session</h1><p>{bookNotice}</p></div>
       <div class="foot"><button class="primary" onclick={() => { bookNotice = ''; }}>Sharp</button></div>
+    </div>
+  {/if}
+
+  {#if fsReq}
+    <!-- L613 (N7): name → purpose → language → Send request → status. Staff decide and assign the moderator who holds it. -->
+    <form class="panel" data-host-screen="fireside-request" onsubmit={sendFiresideRequest}>
+      <div class="head">
+        <h1>Start a Fireside</h1>
+        <p>{copyOverrides.additions.fsReqLead.value}</p>
+      </div>
+      {#if !fsReq.sent}
+        <label class="field">Name <input name="name" bind:value={fsReq.name} maxlength="40" required placeholder="New Dads, After the Loss" /></label>
+        <label class="field">What it is for <input name="purpose" bind:value={fsReq.purpose} maxlength="300" required /></label>
+        <label class="field">Language <input name="language" bind:value={fsReq.language} maxlength="20" required /></label>
+        {#if fsReq.error}<p class="error" role="alert">{fsReq.error}</p>{/if}
+      {:else}
+        <p class="head" role="status">{copyOverrides.additions.fsReqSent.value}</p>
+      {/if}
+      {#if fsReq.mine.length}
+        <ul class="requests" aria-label="Your requests">
+          {#each fsReq.mine as q (q.name + q.status)}<li>{q.name} · {q.status === 'requested' ? 'waiting' : q.status === 'approved' ? 'approved: it is in the rooms list' : 'not this time'}{q.reason ? ' · ' + q.reason : ''}</li>{/each}
+        </ul>
+      {/if}
+      <div class="foot">
+        {#if !fsReq.sent}<button class="primary" disabled={busy}>{busy ? 'One moment…' : 'Send request'}</button>{/if}
+        <button type="button" class="ghost" onclick={() => { fsReq = null; }}>{fsReq.sent ? 'Sharp' : 'Not now'}</button>
+      </div>
+    </form>
+  {/if}
+
+  {#if infoNotice}
+    <!-- L607: a switch that is not a setting, or a saved one that needs a word -->
+    <div class="panel" data-host-screen="info">
+      <div class="head" role="status"><h1>{infoTitle}</h1><p>{infoNotice}</p></div>
+      <div class="foot"><button class="primary" onclick={() => { infoNotice = ''; }}>Sharp</button></div>
     </div>
   {/if}
 
@@ -866,6 +1006,9 @@
     flex-direction: column;
     gap: 8px;
   }
+  /* L621: the Fireside request status list reads in the page's font (it borrowed the recovery codes' monospace) */
+  .requests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .requests li { font-size: 15px; padding: 12px; border-radius: 12px; background: var(--paper); overflow-wrap: anywhere; }
   .codes li {
     font-family: ui-monospace, Menlo, monospace;
     font-size: 18px;

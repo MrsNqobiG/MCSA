@@ -85,7 +85,11 @@
       "name": "surface",
       "token": "ink-2",
       "dark": "#140e0a",
-      "light": "#efe4d6"
+      "light": "#fffaf4",
+      "lightDeparture": {
+        "why": "Cards sit lighter than the page in light mode, so small secondary and cognac text on a card stays above 4.5:1 (the website's light card #efe4d6 holds it, but #fffaf4 gives more headroom and reads as raised paper). Shown in the approved design pass, docs/design/website-pass-2026-11-11 (contrast per pair in its README).",
+        "approved": "operator, 11 Nov 2026, in chat: \"Yes, roll it out\" (the design pass)"
+      }
     },
     {
       "from": "#2B1D14",
@@ -152,5 +156,7 @@
     "tint": "#E8D9C6",
     "wash": "#DCC9B2",
     "soft": "#F6F1EA"
-  }
+  },
+  "decidedOn2": "2026-11-11",
+  "r1": "Operator, 11 Nov: light is the default, dark the option; surface light #fffaf4 (approved design pass)."
 }

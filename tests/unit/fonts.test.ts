@@ -15,8 +15,10 @@ const rules = css.split('}').map((r) => r.trim()).filter(Boolean);
 const PLAIN = ['crisis', 'help'];
 
 describe('every font file is recorded, licensed and unchanged', () => {
-  it('the record lists the three website families', () => {
-    expect(new Set(record.files.map((f) => f.family))).toEqual(new Set(['DM Sans', 'Cormorant Garamond', 'Montserrat']));
+  it('the record lists the website families: three everywhere, Caveat Brush in Best experience only (operator, 11 Nov)', () => {
+    expect(new Set(record.files.map((f) => f.family))).toEqual(new Set(['DM Sans', 'Cormorant Garamond', 'Montserrat', 'Caveat Brush']));
+    const best = record.files.filter((f) => (f as { onlyInMode?: string }).onlyInMode === 'best').map((f) => f.family);
+    expect(best).toEqual(['Caveat Brush']);
   });
   for (const f of record.files) {
     it(`${f.file}: present, the bytes recorded, its licence beside it`, () => {
@@ -36,10 +38,24 @@ describe('every font file is recorded, licensed and unchanged', () => {
     const shipped = fs.readdirSync(path.join('static', 'fonts')).filter((n) => n.endsWith('.woff2'));
     expect(shipped.sort()).toEqual(record.files.map((f) => f.file).sort());
   });
+  // Operator, 11 Nov (in chat): "raise budget for best experience but keep 80 for the modes that would benefit most from
+  // it". The 80 KB budget now covers every font a phone in Offline-ready or Battery saver can ever download (unchanged,
+  // same ceiling); Best experience may add its own faces up to 100 KB in all.
   it('the fonts together stay inside their byte budget (prepaid data)', () => {
-    const total = record.files.reduce((n, f) => n + fs.statSync(path.join('static', 'fonts', f.file)).size, 0);
-    expect(total).toBeLessThanOrEqual(record.budgetBytes);
+    const size = (f: { file: string }) => fs.statSync(path.join('static', 'fonts', f.file)).size;
+    const everyMode = record.files.filter((f) => !(f as { onlyInMode?: string }).onlyInMode);
+    expect(everyMode.reduce((n, f) => n + size(f), 0)).toBeLessThanOrEqual(record.budgetBytes);
     expect(record.budgetBytes).toBeLessThanOrEqual(90 * 1024);
+    const best = (record as { bestBudgetBytes?: number }).bestBudgetBytes ?? 0;
+    expect(record.files.reduce((n, f) => n + size(f), 0)).toBeLessThanOrEqual(best);
+    expect(best).toBeLessThanOrEqual(100 * 1024);
+  });
+  it('a Best-experience-only face is never requested in Offline-ready or Battery saver (the kit swaps it out by mode)', () => {
+    const kit = fs.readFileSync('src/lib/look/look.css', 'utf8');
+    expect(kit).toMatch(/--lk-hand: "Caveat Brush"/);
+    expect(kit).toContain('html[data-mode] .lk { --lk-hand: "Cormorant Garamond"');
+    for (const f of fs.readdirSync('src/lib/screens')) expect(fs.readFileSync(`src/lib/screens/${f}`, 'utf8'), f).not.toContain('Caveat Brush');
+    expect(css.match(/"Caveat Brush"/g)?.length ?? 0).toBe(1); // only its @font-face; no generated rule names it
   });
 });
 
@@ -89,7 +105,9 @@ describe('the generated CSS uses them, and never on help or crisis', () => {
     }
   });
   it('crisis wording inside a themed screen stays plain: the composer and DM distress cards are marked and reset', () => {
-    const phone = fs.readFileSync('src/lib/mockup/Phone.svelte', 'utf8');
+    // R8: screens rebuilt in the approved look live in src/lib/screens (the screen seam); the DM card moved there. The
+    // same assertions run over the generated file AND the rebuilt screens, so nothing is checked less.
+    const phone = [fs.readFileSync('src/lib/mockup/Phone.svelte', 'utf8'), ...fs.readdirSync('src/lib/screens').filter((f) => f.endsWith('.svelte')).map((f) => fs.readFileSync(`src/lib/screens/${f}`, 'utf8'))].join('\n');
     for (const cond of ['{#if v.distress}', '{#if v.dmDistress}']) {
       const at3 = phone.indexOf(cond);
       expect(at3, cond).toBeGreaterThan(0);

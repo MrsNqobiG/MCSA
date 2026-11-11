@@ -90,3 +90,11 @@ html[data-access-contrast='high'] button:focus-visible {
 html[data-access-focus] [data-access-secondary]:not(:is(.phone[data-screen='help'], .phone[data-screen='crisis']) *):not(.help-first) {
   display: none !important;
 }
+/* R3: Battery saver — no animation or movement, like the calm screen (the 19 Oct record: "No animations or sound") */
+html[data-mode='saver'] *,
+html[data-mode='saver'] *::before,
+html[data-mode='saver'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

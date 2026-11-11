@@ -27,7 +27,19 @@ describe('buttons, as on the website', () => {
   });
   it('the primary button: ember fill, on-ember text, 12px uppercase tracked label, 52px tall, 22px sides', () => {
     const prim = buttons.filter((s) => s.includes('background:var(--w-ember)'));
-    expect(prim.length).toBeGreaterThanOrEqual(10);
+    // R8: rebuilt screens (src/lib/screens) draw their primary buttons with the kit's .lk-btn; counted with the generated
+    // ones (same floor of 10), and the .lk-btn rule itself is held to the same five properties.
+    const screens = fs.readdirSync('src/lib/screens').filter((f) => f.endsWith('.svelte')).map((f) => fs.readFileSync(`src/lib/screens/${f}`, 'utf8')).join('\n');
+    const kitPrim = (screens.match(/class="lk-btn(?: (?:sm|wide|grow))*"/g) ?? []).length;
+    expect(prim.length + kitPrim).toBeGreaterThanOrEqual(10);
+    const kit = fs.readFileSync('src/lib/look/look.css', 'utf8');
+    const lkBtn = kit.slice(kit.indexOf('.lk-btn {'), kit.indexOf('}', kit.indexOf('.lk-btn {')));
+    expect(lkBtn).toContain('background: var(--w-ember)');
+    expect(lkBtn).toContain('color: var(--w-on-ember)');
+    expect(lkBtn).toContain('text-transform: uppercase');
+    expect(lkBtn).toContain('calc(12px * var(--lk-a))');
+    expect(lkBtn).toContain('min-height: 52px');
+    expect(lkBtn).toContain('padding: 0 22px');
     for (const s of prim) {
       expect(s).toContain('color:var(--w-on-ember)');
       expect(s).toContain('text-transform:uppercase');

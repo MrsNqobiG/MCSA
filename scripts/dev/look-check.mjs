@@ -36,7 +36,7 @@ try {
     const w = await ctx.newPage();
     try {
       await w.goto(site, { waitUntil: 'networkidle', timeout: 45_000 });
-      if (mode === 'light') await w.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+      if (mode === 'dark') await w.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       await w.waitForTimeout(1500);
       await w.screenshot({ path: path.join(out, `website-home-${mode}.png`) });
       rows.push(['website home', mode, `website-home-${mode}.png`]);

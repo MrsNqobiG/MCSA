@@ -1,0 +1,139 @@
+/* R2 — the approved look (operator, 11 Nov: "Yes, roll it out" on docs/design/website-pass-2026-11-11).
+   The website's language (Projects/mcsaworld DESIGN.md): Cormorant display, the handwritten Caveat Brush line, DM Sans
+   body, Montserrat tracked labels, 3px buttons whose edge is their fill, rounded photo-led cards, soft warm lift.
+   Rules this file keeps (each has a test in tests/unit/look-kit.test.ts):
+   - colours only through the tokens module (--t-*, --w-*, --mood-*); no colour values typed here (token-diff audit);
+   - every font size scales with his text-size setting: calc(Npx * var(--access-text, 1));
+   - every control is at least 48px tall; no blur; motion only on his action, and none in Battery saver or calm screen;
+   - never used inside the help or crisis screens (they keep their own plain styles). */
+
+.lk {
+  --lk-a: var(--access-text, 1);
+  --lk-radius-btn: 3px;
+  --lk-radius-card: 3px; /* operator, 11 Nov: "the cards to have the same corner rounding as buttons" */
+  --lk-lift: 0 1px 2px color-mix(in srgb, var(--w-copper-deep) 8%, transparent), 0 10px 30px -14px color-mix(in srgb, var(--w-copper-deep) 30%, transparent);
+  --lk-lift-hi: 0 2px 4px color-mix(in srgb, var(--w-copper-deep) 10%, transparent), 0 24px 48px -22px color-mix(in srgb, var(--w-copper-deep) 42%, transparent);
+  --lk-wash: radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--w-glow) 22%, transparent), transparent 60%);
+  --lk-display: "Cormorant Garamond", Georgia, serif;
+  --lk-hand: "Caveat Brush", "Cormorant Garamond", Georgia, serif;
+  --lk-label: "Montserrat", "DM Sans", sans-serif;
+  position: absolute;
+  inset: 0;
+  /* each rebuilt screen is its own stacking context, so its photo layers never rise above the app's panels or overlays
+     (quality-gate review: the sticker sheet and the host panels were painted under screen layers) */
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  background: var(--t-page);
+  color: var(--t-text);
+  font-size: calc(15px * var(--lk-a));
+  line-height: 1.55;
+}
+/* operator, 11 Nov: the handwritten face is Best experience only; in Offline-ready and Battery saver the line falls back to
+   the display serif, so the browser never requests the Caveat Brush file there (the 80 KB font budget holds). */
+html[data-mode] .lk { --lk-hand: "Cormorant Garamond", Georgia, serif; }
+[data-theme="dark"] .lk {
+  --lk-lift: inset 0 1px 0 color-mix(in srgb, var(--w-paper) 4%, transparent), 0 18px 40px -22px color-mix(in srgb, var(--w-ink) 90%, transparent);
+  --lk-lift-hi: inset 0 1px 0 color-mix(in srgb, var(--w-paper) 6%, transparent), 0 24px 60px -20px color-mix(in srgb, var(--w-ink) 95%, transparent);
+}
+/* resets carry zero specificity (:where), so every kit class and screen style wins over them (review: ".lk button" was
+   overriding the primary button's on-ember text colour and its label font) */
+:where(.lk) * { box-sizing: border-box; }
+:where(.lk) :where(h1, h2, h3, p) { margin: 0; }
+:where(.lk) :where(h1, h2, h3) { color: var(--t-text); font-weight: 500; }
+:where(.lk) :where(button) { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+:where(.lk) :where(a) { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.lk :focus-visible { outline: 3px solid var(--w-glow); outline-offset: 2px; }
+
+/* scroll area: the tab bar and status line never cover the last item */
+.lk-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding-bottom: calc(112px * var(--lk-a)); }
+
+/* page header */
+.lk-bar { display: flex; align-items: center; gap: var(--rel-sm); padding: 58px 20px 0; }
+.lk-bar.back { padding-left: 12px; }
+.lk-bar .lk-titles { flex: 1; min-width: 0; }
+.lk-title { font: 500 calc(38px * var(--lk-a)) / 0.98 var(--lk-display); letter-spacing: -0.01em; overflow-wrap: anywhere; font-synthesis: none; }
+.lk-sub { margin-top: 6px; color: var(--t-muted); font-size: calc(14px * var(--lk-a)); line-height: 1.4; }
+.lk-hand { font: 400 calc(22px * var(--lk-a)) / 1.15 var(--lk-hand); color: var(--w-ember-text); }
+.lk-sec { display: flex; align-items: baseline; justify-content: space-between; gap: var(--rel-sm); padding: 26px 20px 12px; }
+.lk-sec h2 { font: 500 calc(24px * var(--lk-a)) / 1.05 var(--lk-display); font-synthesis: none; }
+.lk-label { font: 700 calc(10.5px * var(--lk-a)) / 1.3 var(--lk-label); letter-spacing: 0.2em; text-transform: uppercase; color: var(--w-ember-text); }
+.lk-meta { color: var(--t-muted); font-size: calc(13px * var(--lk-a)); line-height: 1.4; }
+.lk-note { padding: 18px 24px 6px; text-align: center; color: var(--t-line); font-size: calc(13px * var(--lk-a)); line-height: 1.45; }
+
+/* round icon buttons (48px) */
+.lk-ibtn { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; padding: 0; background: var(--t-surface); color: var(--t-text); box-shadow: var(--lk-lift); }
+.lk-ibtn.fill { background: var(--w-ember); color: var(--w-on-ember); }
+.lk-ibtn.flat { background: transparent; box-shadow: none; }
+
+/* buttons: 3px corners, edge = fill, at least 48px */
+.lk-btn { min-height: 52px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; gap: var(--rel-sm); border: 0; border-radius: var(--lk-radius-btn);
+  background: var(--w-ember); color: var(--w-on-ember); font: 700 calc(12px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.16em; text-transform: uppercase; text-align: center; }
+.lk-btn.ghost { background: var(--t-wash); color: var(--t-text); }
+.lk-btn.sm { min-height: 48px; padding: 0 16px; }
+.lk-btn.wide { width: 100%; }
+
+/* cards */
+.lk-card { position: relative; margin: 0 16px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); color: var(--t-text); box-shadow: var(--lk-lift); text-align: left; }
+.lk-card + .lk-card { margin-top: 12px; }
+.lk-pad { padding: 18px; }
+
+/* photographs (Best experience only; the plain tone underneath is what the other modes show) */
+.lk-photo { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; }
+.lk-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lk-scrim { position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: linear-gradient(180deg, color-mix(in srgb, var(--z-ink) 0%, transparent) 10%, color-mix(in srgb, var(--z-ink) 30%, transparent) 45%, color-mix(in srgb, var(--z-ink) 92%, transparent) 100%), linear-gradient(90deg, color-mix(in srgb, var(--z-ink) 55%, transparent), transparent 75%); }
+.lk-on-photo { position: relative; z-index: 2; }
+/* type on a photograph is light on a dark scrim in BOTH themes (the website's .dark-zone): --z-* never change */
+.lk-dark-zone { --t-text: var(--z-paper); --t-muted: var(--z-sand); --t-surface: var(--z-ink-2); --w-ember-text: var(--z-ember-text); background: var(--z-ink); color: var(--z-paper); }
+
+/* mood faces: a shape AND a word, never colour alone */
+.lk-face { position: relative; display: block; flex: none; width: calc(36px * var(--lk-a)); height: calc(36px * var(--lk-a)); border-radius: 50%; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--z-ink) 18%, transparent); }
+.lk-face::before, .lk-face::after { content: ""; position: absolute; top: 36%; width: 11%; height: 11%; border-radius: 50%; background: var(--lk-face-ink); }
+.lk-face::before { left: 30%; }
+.lk-face::after { right: 30%; }
+.lk-face i { position: absolute; left: 50%; bottom: 25%; width: 34%; height: 18%; translate: -50% 0; border: 2.25px solid var(--lk-face-ink); border-top: 0; border-radius: 0 0 999px 999px; }
+.lk { --lk-face-ink: var(--z-ink); } /* mood colours are mid-tones: near-black features read on all five, both themes */
+.lk-face.heavy i { width: 40%; rotate: 180deg; translate: -50% -40%; }
+.lk-face.low i { width: 28%; height: 12%; rotate: 180deg; translate: -50% -30%; }
+.lk-face.okay i { width: 32%; height: 0; border-bottom-width: 2.25px; border-radius: 2px; }
+.lk-face.good i { width: 32%; height: 14%; }
+.lk-face.strong i { width: 42%; height: 24%; }
+.lk-face.big { width: calc(52px * var(--lk-a)); height: calc(52px * var(--lk-a)); }
+
+/* avatars */
+.lk-av { width: 42px; height: 42px; flex: none; border-radius: 50%; display: block; object-fit: cover; background: var(--t-wash); }
+.lk-stack { display: flex; }
+.lk-stack img { width: 22px; height: 22px; border-radius: 50%; margin-right: -7px; box-shadow: 0 0 0 2px var(--t-surface); background: var(--t-wash); }
+
+/* rows in a card */
+.lk-rows { overflow: hidden; }
+.lk-row { display: flex; align-items: center; gap: var(--rel-md); width: 100%; min-height: 64px; padding: 12px 18px; border: 0; background: transparent; color: var(--t-text); text-align: left; }
+.lk-row + .lk-row { border-top: 1px solid var(--t-wash); }
+.lk-row .tx { flex: 1; min-width: 0; }
+.lk-row .tx b { display: block; font-weight: 600; font-size: calc(15.5px * var(--lk-a)); line-height: 1.3; }
+.lk-row .tx small { display: block; margin-top: 2px; color: var(--t-muted); font-size: calc(13px * var(--lk-a)); line-height: 1.35; }
+.lk-row .lead { color: var(--w-ember-text); display: grid; place-items: center; }
+.lk-row .chev { color: var(--t-line); }
+
+/* chips (3px, filled) */
+.lk-chips { display: flex; flex-wrap: wrap; gap: var(--rel-xs); padding: 0 16px; }
+.lk-chip { min-height: 48px; padding: 0 12px 0 14px; display: inline-flex; align-items: center; gap: var(--rel-sm); border: 0; border-radius: var(--lk-radius-btn); background: var(--t-surface); color: var(--t-text); box-shadow: var(--lk-lift); font-weight: 600; font-size: calc(14px * var(--lk-a)); }
+
+/* segmented choice */
+.lk-seg { display: flex; flex-wrap: wrap; gap: var(--rel-2xs); }
+.lk-seg button { min-height: 48px; min-width: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 700 calc(11.5px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.1em; }
+.lk-seg button[aria-pressed="true"] { background: var(--t-text); color: var(--t-surface); }
+
+/* status line (what the phone mode means right now) */
+.lk-status { position: absolute; left: 0; right: 0; bottom: calc(72px * var(--lk-a)); z-index: 3; display: flex; align-items: center; gap: var(--rel-xs); padding: 6px 20px; background: var(--t-page); border-top: 1px solid var(--t-wash); color: var(--t-muted); font-size: calc(12px * var(--lk-a)); line-height: 1.35; }
+.lk-status i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--mood-strong); }
+.lk-status i.quiet { background: var(--t-line); }
+
+@media (hover: hover) {
+  .lk-card:is(a, button):hover, .lk-chip:hover { box-shadow: var(--lk-lift-hi); }
+  .lk-btn:hover { filter: brightness(1.06); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lk :is(.lk-btn, .lk-ibtn, .lk-chip, .lk-card, .lk-seg button) { transition: box-shadow 0.25s var(--w-ease-house), transform 0.15s var(--w-ease-house), background-color 0.25s var(--w-ease-house); }
+  .lk :is(.lk-btn, .lk-ibtn, .lk-chip, .lk-seg button):active { transform: translateY(1px) scale(0.98); }
+}

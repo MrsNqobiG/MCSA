@@ -59,7 +59,8 @@ const STAFF_UNAVAILABLE = staffPage('Server not answering', 'The server is busy 
 /** L164: a gateway, server or rate-limit answer (a proxy's 502/530/429, or a 5xx) is no answer: treat it like no signal. */
 const failedAnswer = (status: number) => status >= 500 || status === 429 || status === 408;
 
-const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/'))];
+// R5: Best experience photographs (/look/) are never precached: Offline-ready and Battery saver never pay for them.
+const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/look/'))];
 const ART = 'mcsa-art-v1';
 
 self.addEventListener('install', (event) => {
@@ -118,6 +119,28 @@ self.addEventListener('fetch', (event) => {
           status: 503,
           headers: { 'content-type': 'text/plain; charset=utf-8', ...PLAIN_HEADERS } // L359: the worker's own answers carry a policy too
         });
+      })()
+    );
+    return;
+  }
+
+  // R5: Best experience photographs: cache-first on demand, kept after the first download, like avatar art. Only a page
+  // in Best experience ever asks for one. No signal and not kept: an honest empty answer (the screen shows its plain
+  // tone instead), never a stand-in picture.
+  if (url.pathname.startsWith('/look/')) {
+    event.respondWith(
+      (async () => {
+        const hit = await caches.match(event.request);
+        if (hit) return hit;
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 8000); // explicit timeout (CLAUDE.md §4); a photo is never worth a hang
+        const res = await fetch(event.request, { signal: ctrl.signal }).catch(() => null);
+        clearTimeout(t);
+        if (res?.ok) {
+          (await caches.open(ART)).put(event.request, res.clone()).catch(() => {});
+          return res;
+        }
+        return new Response(null, { status: 504, headers: PLAIN_HEADERS });
       })()
     );
     return;

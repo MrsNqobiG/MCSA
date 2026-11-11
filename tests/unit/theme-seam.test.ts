@@ -37,15 +37,19 @@ describe('the generator writes theme variables, not fixed colours', () => {
   });
 });
 
-describe('dark by default, with a light option', () => {
-  it('the default is the website\'s palette, each value cited to it', () => {
+describe('light by default (operator, 11 Nov), with a ready dark option', () => {
+  it('the default is the light column, the dark option the website\'s dark palette, each dark value cited to it', () => {
     const web = fs.existsSync('../../../../mcsaworld/src/app/globals.css') ? fs.readFileSync('../../../../mcsaworld/src/app/globals.css', 'utf8').toLowerCase() : null;
-    for (const { name, dark } of theme.map) {
-      expect(read(block('.phone'), name)).toBe(dark);
+    for (const { name, dark, light } of theme.map) {
+      expect(read(block('.phone'), name)).toBe(light);
+      expect(read(block('[data-theme="dark"] .phone'), name)).toBe(dark);
       if (web) expect(web, `${dark} comes from the website`).toContain(dark.toLowerCase());
     }
   });
-  it('a light option exists', () => { expect(css).toContain('[data-theme="light"] .phone'); });
+  it('a dark option exists, and the old light-only selector is gone', () => {
+    expect(css).toContain('[data-theme="dark"] .phone');
+    expect(css).not.toContain('[data-theme="light"] .phone');
+  });
 });
 
 describe('help and crisis screens stay plain', () => {
@@ -63,7 +67,7 @@ describe('help and crisis screens stay plain', () => {
 
 describe('contrast, computed, at least 4.5:1 wherever words sit', () => {
   const PAIRS = [['text', 'page'], ['text', 'surface'], ['text', 'wash'], ['text', 'tint'], ['muted', 'page'], ['muted', 'surface'], ['muted', 'wash'], ['line', 'page'], ['line', 'surface'], ['accent', 'page'], ['accent', 'surface'], ['surface', 'text'], ['surface', 'muted']];
-  for (const [selector, label] of [['.phone', 'dark'], ['[data-theme="light"] .phone', 'light']]) {
+  for (const [selector, label] of [['.phone', 'light'], ['[data-theme="dark"] .phone', 'dark']]) {
     for (const [fg, bg] of PAIRS) {
       it(`${label}: ${fg} on ${bg}`, () => {
         const b = block(selector);

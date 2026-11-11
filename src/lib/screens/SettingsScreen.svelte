@@ -1,0 +1,83 @@
+<!-- R6: S1 Settings in the approved look, with the one thing it lacked: the phone-mode switch (operator 19 Oct: "his
+     choice, with the trade-off shown on every switch. Help always works, in every mode."). Today's list, words, order,
+     links and handlers are kept as they were. Each mode shows its trade-off in full, never cut off (7 Nov). Switching
+     says what happened, in words, and is announced; it never asks him to confirm. -->
+<script>
+  import '$lib/look/look.css';
+  import Icon from '$lib/look/Icon.svelte';
+  import Photo from '$lib/look/Photo.svelte';
+  import { MODES } from '$lib/phone-mode.js';
+  import { look, chooseMode } from '$lib/look/mode.svelte.js';
+  let { v } = $props();
+  let said = $state('');
+  const ICON = { best: 'spark', offline: 'cloud', saver: 'battery' };
+  /** @param {'best' | 'offline' | 'saver'} id */
+  function pick(id) { if (look.mode !== id) said = chooseMode(id); }
+</script>
+
+<div class="lk" data-screen-label="S1 Settings">
+  <div class="lk-bar back">
+    <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
+    <div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Settings</div></div>
+  </div>
+  <div class="lk-scroll" tabindex="0">
+    <div class="lk-sec"><h2 id="phone-mode">Phone mode</h2></div>
+    <div class="modes" role="radiogroup" aria-labelledby="phone-mode">
+      {#each MODES as m}
+        <button class="mode" role="radio" aria-checked={look.mode === m.id} data-mode-pick={m.id} onclick={() => pick(m.id)}>
+          <span class="th">{#if m.id === 'best'}<Photo slot="mode-best" w={56} h={56} />{/if}<span class="lk-on-photo"><Icon name={ICON[m.id]} /></span></span>
+          <span class="what"><b>{m.name}</b><span class="gets">{m.gets}</span></span>
+          <span class="radio" aria-hidden="true"></span>
+          <span class="trade"><strong>Trade-off:</strong> {m.tradeOff}</span>
+          {#if m.coming}<span class="coming">{m.coming}</span>{/if}
+        </button>
+      {/each}
+    </div>
+    <p class="promise"><Icon name="buoy" />Help always works, in every mode.</p>
+    <p class="said" role="status" aria-live="polite">{#if said}<span class="tick"><Icon name="check" size={16} /></span>{said}{/if}</p>
+
+    <div class="lk-card lk-rows">
+      <button class="lk-row"><span class="lead"><Icon name="user" /></span><span class="tx"><b>Account</b><small>Handle, avatar, grootman</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      <button class="lk-row" data-action="goPrivacy" onclick={v.goPrivacy}><span class="lead"><Icon name="shield" /></span><span class="tx"><b>Privacy &amp; data</b><small>Your data. Your call.</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      <button class="lk-row"><span class="lead"><Icon name="bell" /></span><span class="tx"><b>Notifications</b><small>Once a day, batched</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      <button class="lk-row" data-action="goHelp" onclick={v.goHelp}><span class="lead"><Icon name="buoy" /></span><span class="tx"><b>Help &amp; safety</b><small>Crisis numbers, guidelines</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+    </div>
+    <div class="lk-card lk-rows">
+      <a class="lk-row" href="/access" data-access-link="settings"><span class="lead"><Icon name="access" /></span><span class="tx"><b>Accessibility and read-aloud</b><small>Text size, contrast, calm screen, read aloud</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
+      <div class="lk-row wrap"><span class="lead"><Icon name="globe" /></span><span class="tx"><b>Language</b><small>Help page always shows all three</small></span>
+        <div class="lk-seg langs">{#each v.langs as l}<button data-action="l.pick" onclick={l.pick} aria-pressed={l.bg === 'var(--t-text)'}>{l.short}</button>{/each}</div></div>
+      <a class="lk-row" href="/access#appearance" data-access-link="appearance"><span class="lead"><Icon name="sun" /></span><span class="tx"><b>Appearance</b><small>Dark or light: your choice</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
+    </div>
+    <div class="lk-card lk-rows">
+      <div class="lk-row"><span class="lead"><Icon name="info" /></span><span class="tx"><b>About</b><small>Version 1.0.0 · Men's Conference SA</small></span></div>
+    </div>
+    <div class="out"><button class="lk-btn ghost" data-action="logOut" onclick={v.logOut}><Icon name="logout" size={18} />Log out</button></div>
+  </div>
+</div>
+
+<style>
+  .modes { display: grid; gap: var(--rel-sm); margin: 0 16px; }
+  .mode { display: grid; grid-template-columns: auto 1fr auto; gap: 2px var(--rel-md); align-items: start; padding: 16px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); color: var(--t-text); text-align: left; box-shadow: var(--lk-lift); }
+  .mode[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--w-ember), var(--lk-lift); }
+  .th { position: relative; width: 52px; height: 52px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: var(--lk-radius-card); color: var(--w-ember-text); } /* a photograph in Best; otherwise the bare icon (7 Nov: no tinted blobs behind icons) */
+  .th :global(.lk-photo) { border-radius: var(--lk-radius-card); }
+  .th :global(.lk-photo ~ .lk-on-photo) { color: var(--z-paper); }
+  .what { min-width: 0; }
+  .what b { display: block; font-weight: 600; font-size: calc(16px * var(--lk-a)); }
+  .gets { display: block; margin-top: 2px; color: var(--t-muted); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .radio { width: 24px; height: 24px; margin-top: 2px; display: grid; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--t-line); }
+  .mode[aria-checked="true"] .radio { box-shadow: inset 0 0 0 2px var(--w-ember); }
+  .mode[aria-checked="true"] .radio::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--w-ember); }
+  .trade { grid-column: 2 / 4; margin-top: 8px; color: var(--t-muted); font-size: calc(13px * var(--lk-a)); line-height: 1.45; }
+  .trade strong { color: var(--t-text); font-weight: 600; }
+  /* operator, 11 Nov: planned behaviour is shown, but marked, never presented as working */
+  .coming { grid-column: 2 / 4; margin-top: 6px; padding-left: 10px; border-left: 2px dashed var(--t-line); color: var(--t-muted); font-size: calc(12.5px * var(--lk-a)); line-height: 1.45; font-style: italic; }
+  .promise { display: flex; align-items: center; gap: var(--rel-sm); margin: 12px 16px 0; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-text); color: var(--t-surface); font: 600 calc(15px * var(--lk-a)) / 1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .said { display: flex; align-items: flex-start; gap: var(--rel-xs); min-height: 1px; margin: 10px 20px 0; color: var(--t-text); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .said:empty { margin: 0; }
+  .tick { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--t-text); color: var(--t-surface); }
+  .lk-card.lk-rows { margin-top: 16px; }
+  .wrap { flex-wrap: wrap; }
+  .langs { flex-basis: 100%; padding-left: calc(22px + var(--rel-md)); }
+  .out { display: flex; justify-content: center; margin-top: 20px; }
+</style>

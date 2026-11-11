@@ -4346,7 +4346,7 @@ SESSION: 2026-11-10/11 session B
 **LIMITS:** Chromium only (Firefox and WebKit not in this run); nothing on a real phone; not with TalkBack; no load test. The two interaction-latency tests passed in this run (they failed under low memory in L419).
 RED: n/a (record).
 GUARD: n/a (record)
-## D-WP1 — Website design pass, 5 screens for approval (11 Nov 2026; docs only, no app code)
+## L700 · Website design pass, 5 screens for approval (11 Nov 2026; docs only, no app code)
 **Files:** `docs/design/website-pass-2026-11-11/` (index.html, README.md, img/, ref/).
 **What:** a plain-HTML proof of Majita + check-in sheet, Rooms, Better Man, You, Settings with the phone-mode switch; each in Best experience and a plain mode; light default, dark ready; a visual-first status-message panel using the app's own strings.
 **Operator, 11 Nov (chat):** light default with a ready dark mode; look only from the Manus zip; copy, order and notifications from the existing app; use impeccable, ui-skills, ui-ux-pro-max (cloned to the session scratchpad, read only, nothing installed).

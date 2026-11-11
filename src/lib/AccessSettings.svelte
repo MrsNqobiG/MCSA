@@ -34,7 +34,7 @@
     speech = voices.length ? 'ready' : 'unknown';
   }
 
-  let theme = $state('dark');
+  let theme = $state('light'); // R1: light is the default (operator, 11 Nov)
   /** @param {'dark' | 'light'} m */
   function chooseTheme(m) {
     const kept = setTheme(m);
@@ -97,9 +97,9 @@
   <section id="appearance" aria-labelledby="ax-appearance">
     <h2 id="ax-appearance">Appearance</h2>
     <fieldset>
-      <legend>Dark or light</legend>
-      <label class="radio"><input type="radio" name="ax-theme" checked={theme === 'dark'} onchange={() => chooseTheme('dark')} /> Dark (as the website)</label>
+      <legend>Light or dark</legend>
       <label class="radio"><input type="radio" name="ax-theme" checked={theme === 'light'} onchange={() => chooseTheme('light')} /> Light</label>
+      <label class="radio"><input type="radio" name="ax-theme" checked={theme === 'dark'} onchange={() => chooseTheme('dark')} /> Dark</label>
     </fieldset>
     <p class="small">The help and crisis screens stay plain and clear in both.</p>
   </section>

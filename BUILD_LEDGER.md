@@ -4346,3 +4346,16 @@ SESSION: 2026-11-10/11 session B
 **LIMITS:** Chromium only (Firefox and WebKit not in this run); nothing on a real phone; not with TalkBack; no load test. The two interaction-latency tests passed in this run (they failed under low memory in L419).
 RED: n/a (record).
 GUARD: n/a (record)
+
+## L428 · Identity seams on A14 and A18 for session C (converter) — 11 Nov 2026 (session B)
+
+MODE: A (generator; 2-agent review)
+AGENTS: 2 (correctness reviewer; rules and privacy reviewer)
+SESSION: 2026-11-11 session B
+**ASKED BY:** session C (requests 6-8, operator walkthrough 11 Nov): A14 and A18 show the design's sample identity ("RiseTogether", "@rise_bro · here since May 2026 · Gauteng", holder "James" and his picture) to a signed-in man. Session C does not edit generators; its wire.js (build/screens L620) supplies the values.
+**BUILT:** `tools/convert-mockup.mjs`: copy seams may be scoped to one screen (`screen`, matched exactly once inside it); three `fallback` seams `profileName`, `profileMeta` (A14) and `roomHolderName` (A18, scoped: the bigbro mentor "James" stays); an attribute seam `roomHolderAvatar` on A18's holder picture (`''` drops it). A fallback renders the design's value while wire.js supplies none (undefined or null), so the demo and this branch render byte-for-byte as before; `''` empties or drops.
+**REVIEW-FOUND: 3**, fixed: the fallback regex had no leading boundary (now `(?<![\w.$])`); a string replacement would expand `$` patterns in a value (now a function); the null rule was undocumented (now stated beside the seam). For session C (not this branch's code): its wire.js must set `roomHolderAvatar` (`stockAvatar(holder)` or `''`), or James's face stays beside "No moderator yet"; and coerce "none" to `''`, never null. NOT CHANGED, with reason: the picture path is not scheme-checked (it comes from wire.js, never user input; an img src does not run script).
+**LIMITS:** on this branch wire.js supplies none of the four, so a signed-in man still sees the sample identity until build/screens L620 is merged (A14 carries the "On the fire" tag, A18 the DEMO DATA chip). The test reads the generated file; a reviewer server-rendered A14/A18 with values and confirmed the rendering and escaping.
+**CHECKS RUN:** unit 516/516 (49 files) + identity-seams 6/6; Phone.svelte compiles (34 warnings, same as before); audits 23 of 25 PASS, 2 SKIP (store-isolation, db-grants: no database in this worktree; not green, did not run).
+RED: identity-seams failed before the seams (literal `>RiseTogether<`, two `>James<`).
+GUARD: `tests/unit/identity-seams.test.ts`

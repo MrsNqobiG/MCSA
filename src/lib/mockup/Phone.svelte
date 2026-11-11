@@ -472,7 +472,7 @@
   <div style="flex:1;overflow:auto;padding:64px 20px 100px" tabindex="0">
     <div style="display:flex;flex-direction:column;align-items:center;gap:var(--rel-sm)">
       <div style="width:132px;height:132px;border-radius:50%;padding:5px;background:{v.mood.color}"><img src={v.heroAv} alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
-      <div style="text-align:center"><div style="font-size:calc(24px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">RiseTogether</div><div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted)">@rise_bro · here since May 2026 · Gauteng</div></div>
+      <div style="text-align:center"><div style="font-size:calc(24px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">{(v.profileName ?? "RiseTogether")}</div><div style="font-size:calc(14px * var(--access-text, 1));color:var(--t-muted)">{(v.profileMeta ?? "@rise_bro · here since May 2026 · Gauteng")}</div></div>
       <div style="display:flex;gap:var(--rel-xs);align-items:center;margin-top:4px">
         {#each v.streakMarks as s}<div style="width:22px;height:10px;border-radius:3px;background:{s.color}"></div>{/each}
       </div>
@@ -941,7 +941,7 @@
     </div>
     <div style="border-radius:18px;background:var(--t-page);padding:16px;display:flex;flex-direction:column;gap:var(--rel-xs)">
       <div style="font-size:calc(12px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">Held by</div>
-      <div style="display:flex;align-items:center;gap:var(--rel-sm)"><img src="/avatars/a9.png" alt="" style="width:40px;height:40px;border-radius:50%"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">James</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{v.moderatorTag}</div></div></div>
+      <div style="display:flex;align-items:center;gap:var(--rel-sm)">{#if (v.roomHolderAvatar ?? "/avatars/a9.png")}<img src={(v.roomHolderAvatar ?? "/avatars/a9.png")} alt="" style="width:40px;height:40px;border-radius:50%">{/if}<div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{(v.roomHolderName ?? "James")}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{v.moderatorTag}</div></div></div>
       <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);line-height:1.45">He reads reports, not the room. He can remove a message and tell you why.</div>
     </div>
     <button data-action="toggleRoomMembership" onclick={v.toggleRoomMembership} style="min-height:50px;border:1.5px solid var(--t-text);border-radius:3px;background:var(--t-surface);color:var(--t-text);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer">{v.roomMembershipLabel}</button>

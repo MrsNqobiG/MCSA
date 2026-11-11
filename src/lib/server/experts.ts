@@ -5,6 +5,7 @@ import { getPool } from './db';
 import { encryptField, decryptField } from './crypto';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
+import { beforeDecrypt } from './decrypt-guard';
 
 /**
  * M3 — experts (E1–E3 + human verification). OPERATIONAL store only.
@@ -106,7 +107,7 @@ export async function myStatus(accountId: string) {
   return { status: acc.expert_status as 'none' | 'pending' | 'verified' | 'declined', hasProfile: !!prof, submittedAt: prof?.submitted_at ?? null, attached: docs, decidedAt: last?.decided_at ?? null };
 }
 
-/** For the verification staff page: who is waiting, with a profile summary and the documents' metadata. Registration is decrypted here — for the verifier, who must phone the council with it — and audited by the caller. */
+/** For the verification staff page: who is waiting, with a profile summary and the documents' metadata. Nothing is decrypted here (L362): the verifier reveals one registration number at a time with revealRegistration(). */
 export async function pendingExperts() {
   const op = getPool('operational');
   const rows = (await op.query(
@@ -118,12 +119,32 @@ export async function pendingExperts() {
   for (const r of rows) {
     const docs = (await op.query(`SELECT id, kind, mime, bytes, uploaded_at FROM operational.expert_credentials WHERE account_id = $1 ORDER BY kind`, [r.id])).rows;
     out.push({ accountId: r.id, handle: r.handle, status: r.expert_status, profession: r.profession, years: r.years_band, languages: r.languages,
-      registration: r.registration_number_enc ? decryptField(r.registration_number_enc) : null, submittedAt: r.submitted_at, documents: docs });
+      hasRegistration: r.registration_number_enc != null, submittedAt: r.submitted_at, documents: docs }); // L362: nothing decrypted here
   }
   return out;
 }
 
 /** Streams one credential file to verification staff. The caller has already authorised and audits the read. */
+/**
+ * L362 — the verifier reveals ONE expert's registration number (to phone the council), through the decryption guard:
+ * logged before the answer with the queue's reason, counted in the same per-account rate as help-request reads (a hold
+ * stops it), refused during a lockdown (no break-glass: this is not the care path). Only verification staff, only an
+ * expert waiting for review.
+ */
+export async function revealRegistration(staff: { accountId: string; role: string }, accountId: string, why: string): Promise<{ ok: true; registration: string } | { ok: false; reason: 'forbidden' | 'reason_required' | 'not_found' | 'held' | 'lockdown' }> {
+  if (staff.role !== 'moderator' && staff.role !== 'admin') return { ok: false, reason: 'forbidden' };
+  const reason = (why ?? '').trim();
+  if (!reason) return { ok: false, reason: 'reason_required' };
+  if (!/^[0-9a-f-]{36}$/i.test(accountId)) return { ok: false, reason: 'not_found' };
+  const row = (await getPool('operational').query(
+    `SELECT p.registration_number_enc FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
+      WHERE a.id = $1 AND a.role = 'expert' AND a.expert_status IN ('pending', 'declined') AND p.submitted_at IS NOT NULL`, [accountId])).rows[0];
+  if (!row?.registration_number_enc) return { ok: false, reason: 'not_found' };
+  const guard = await beforeDecrypt(staff, { kind: 'registration', subject: accountId, reason: reason.slice(0, 200) });
+  if (!guard.ok) return { ok: false, reason: guard.lockdown ? 'lockdown' : 'held' };
+  return { ok: true, registration: decryptField(row.registration_number_enc) };
+}
+
 export async function credentialFile(id: string): Promise<{ mime: string; bytes: Buffer } | null> {
   const row = (await getPool('operational').query(`SELECT mime, storage_path FROM operational.expert_credentials WHERE id = $1`, [id])).rows[0];
   if (!row) return null;

@@ -31,7 +31,18 @@
         <h2>{item.handle}{item.status === 'declined' ? ' (resubmitted after a decline)' : ''}</h2>
         <p class="meta">Submitted {item.submittedAt ? new Date(item.submittedAt).toLocaleString() : '—'}</p>
         <p class="body">{item.profession} · {item.years} years · {item.languages.join(', ') || 'no languages listed'}</p>
-        <p class="body">Registration number given: <span class="reg">{item.registration || '(none)'}</span> — phone the council, not a website.</p>
+        {#if !item.hasRegistration}
+          <p class="body">No registration number given.</p>
+        {:else if form?.revealed?.accountId === item.accountId}
+          <p class="body">Registration number given: <span class="reg">{form?.revealed?.registration}</span> — phone the council, not a website. (This read is logged.)</p>
+        {:else}
+          <!-- L362: one number at a time, on request, logged with the queue's reason; never all of them on opening the queue -->
+          <form method="POST" action={`?/reveal&why=${encodeURIComponent(data.why)}`} class="reveal">
+            <input type="hidden" name="accountId" value={item.accountId} />
+            <input type="hidden" name="why" value={data.why} />
+            <button class="ghost">Show registration number for {item.handle}</button>
+          </form>
+        {/if}
         <ul class="docs">
           {#each item.documents as d (d.id)}
             <li><a href={`/api/verify/credentials/${d.id}`} target="_blank" rel="noopener noreferrer">{kindLabel(d.kind)}</a> <span class="meta">({d.mime.replace('application/', '').replace('image/', '')}, {Math.round(d.bytes / 1024)} KB)</span></li>

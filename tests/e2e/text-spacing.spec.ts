@@ -10,6 +10,10 @@ import { TARGETS } from './targets';
  * listed, with a reason, in config/a11y-known.v0.json under rule "text-spacing".
  */
 const OVERRIDE = `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }`;
+// L359: /help now sends a strict Content-Security-Policy (its own style block by hash), which refuses a style tag the
+// PAGE adds. The 1.4.12 override is a USER's stylesheet (an extension, a reader setting), which browsers apply
+// whatever the page's policy says; bypassing the page CSP here is how a user agent behaves, not a weaker check.
+test.use({ bypassCSP: true });
 const known: { target: string; rule: string }[] = JSON.parse(fs.readFileSync(new URL('../../config/a11y-known.v0.json', import.meta.url), 'utf8')).known;
 
 test('text spacing override clips nothing on any screen at 320 px', async ({ page }) => {

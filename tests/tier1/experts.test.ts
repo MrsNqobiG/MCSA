@@ -38,7 +38,12 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
     await owner.connect();
     au = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT });
-    return async () => { await owner.end(); await au.end(); };
+    // L362: the verifier's reveal goes through the decryption guard. Earlier files leave many reads in this shared test
+    // database's window, which would trip S5's overall lockdown rule here; that rule is tested in lockdown.test.ts.
+    const guard = await import('../../src/lib/server/decrypt-guard');
+    guard._setOverallCeilingForTests(Number.MAX_SAFE_INTEGER);
+    await owner.query(`INSERT INTO operational.lockdown_unlocks (lockdown_id, admin_id, reason) SELECT id, gen_random_uuid(), 'test cleanup (synthetic)' FROM operational.lockdowns l CROSS JOIN generate_series(1, 2) WHERE l.ended_at IS NULL; UPDATE operational.lockdowns SET ended_at = now() WHERE ended_at IS NULL`);
+    return async () => { guard._setOverallCeilingForTests(null); await owner.end(); await au.end(); };
   });
 
   async function newExpert() {
@@ -96,7 +101,8 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     for (const k of ex.CREDENTIAL_KINDS) expect((await ex.addCredential(e.accountId, k, `${k}.png`, PNG)).ok).toBe(true);
     expect(await ex.submitForReview(e.accountId)).toEqual({ ok: true });
     expect((await ex.myStatus(e.accountId))!).toMatchObject({ status: 'pending', hasProfile: true, attached: expect.arrayContaining([...ex.CREDENTIAL_KINDS]) });
-    expect((await ex.pendingExperts()).some((p) => p.accountId === e.accountId && p.registration === REG && p.documents.length === 3)).toBe(true);
+    // L362: the queue says a number was given but decrypts nothing; the verifier reveals it, one at a time, through the guard
+    expect((await ex.pendingExperts()).some((p) => p.accountId === e.accountId && p.hasRegistration === true && p.documents.length === 3)).toBe(true);
 
     // a member cannot decide; a moderator can — with a note
     const member = await id.signUp({ handle: handle(), passphrase: 'correct horse battery', role: 'member', acks: ALL, consents: [true, true, false, false] });
@@ -104,6 +110,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     expect(await ex.decideVerification({ accountId: ms.accountId, role: ms.role }, e.accountId, 'verified', 'x')).toEqual({ ok: false, reason: 'forbidden' });
     const mod = (await owner.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0];
     expect(mod, 'a seeded moderator').toBeTruthy();
+    expect(await ex.revealRegistration({ accountId: mod.id, role: 'moderator' }, e.accountId, 'council check (synthetic)')).toEqual({ ok: true, registration: REG });
     expect(await ex.decideVerification({ accountId: mod.id, role: 'moderator' }, e.accountId, 'verified', '')).toEqual({ ok: false, reason: 'note_required' });
     expect(await ex.decideVerification({ accountId: mod.id, role: 'moderator' }, e.accountId, 'verified', 'Council confirmed by phone (synthetic).')).toEqual({ ok: true });
 

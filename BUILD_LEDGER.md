@@ -3828,3 +3828,280 @@ SESSION: session A (second, continuing workstream 1)
 **After the fix:** a fresh build, then all audits: **23 of 23 PASS** (`scripts/dev/a8b-audits.log`); `offline-session-hint.spec.ts` 9/9 on that build (`a8b-hint-e2e.log`). The e2e and unit counts above stand: the fix adds two type annotations and changes nothing that runs.
 **On latency:** "I'm not safe" passed inside this run, as it did at r8; L308's A/B showed it is over budget at the median on this machine on every build. One pass is not a fix: L308's open item stands.
 GUARD: `scripts/audit/type-ratchet.mjs` (caught both)
+
+## L350 · "Who has seen my record" (N33; C14 "the access log lists every reader") — 10 Nov 2026
+
+MODE: A (staff routes `src/routes/review`, `moderate`, `verify`, `expert`; consent and privacy wording). Workstream 6, item 1 of the post-demo prompt; session A (WS6) on `build/post-demo-security`. Operator's 10 Nov pace: unit tests and touched e2e now, one full regression at the end.
+AGENTS: 2 (the operator's class A rule: safety and privacy; tests). No skeptics. The builder checked each finding against the code.
+REVIEW-FOUND: 1 major and 4 minors (safety), 4 high and 8 medium (tests), all acted on.
+- Major, fixed: staff reads that were not recorded. Now also recorded: rally posts and rally words, the reporter's own report on /moderate, and a member's session request shown to the expert.
+- Fixed: an upper-case ticket or credential id is now matched (ids lower-cased on write and compared lower-cased on read).
+- Fixed: one reader reloading a page is one line (same reader, same kind, within 10 minutes); the chain still keeps every entry.
+- Fixed, wording: no line says a post was held for a distress check or that he was reported (shared or watched phones). One neutral line per kind ⟦COPY-UNREVIEWED⟧, for the clinician and operator.
+- Tests, fixed: a self-read case (the reader exclusion is now mutation-checked: removing it fails a test); another man's ticket and credential; old entries with no role; the limit, order, folding and a 201-man queue; post and member reports; the source check strips comments; the e2e runs with JavaScript off, checks the page data (`__data.json`), and cleans up in `finally`.
+**RED:** `tests/tier1/access-log.test.ts` failed first (no module), then 3 of 7 failed until the reads were recorded. The e2e caught one real leak during the loop: the internal kind name (`distress_review`) was in the page data. Now only the time, role words and purpose words leave the server.
+**BUILT:**
+- `src/lib/server/staff-read.ts`: the write half. One `record.read` audit entry per screen, naming the men whose data was shown; kept apart so `/moderate` imports nothing clinical.
+- `src/lib/server/access-log.ts`: his list, from the hash-chained audit log: role, purpose, time. Never the reader's id or handle, the typed reason, another man, or the row id.
+- `/privacy/access`: server-rendered, works with no JavaScript, help first, `no-store`.
+**TESTS:**
+- Tier-1 `access-log.test.ts` 12/12.
+- With reports, rally, bookings and staff-authz: 23/23.
+- Targeted Chromium (access-log, reports, staff-authz, expert-refresh, claim-repeat, a11y with the new target): 54 of 55, then the one failure fixed. access-log + sw-proxy-errors: 21/21.
+- Audits: screen-parity, staff-authz, two-queues, log-scan, no-raw-html, secret-scan, monitor-boundary, ai-boundary, plan-tracker: PASS.
+**OPEN:**
+- S2 (the privacy centre in the mock-up) has no link to `/privacy/access` yet. The link belongs to the generator and `wire.js` (session B's lane). The page says "Back to your privacy settings".
+- Reads before 10 Nov of posts and profiles on staff queues were never recorded per man; the page says so.
+- The AI moderation helper's read of a reported post is covered by the moderator's own report read, not listed separately.
+- The audit write has no timeout of its own (it falls back to the queue on error, not on a hang).
+- N33's "offline (cached)" state is not built: the page is `no-store` by C13's rule.
+GUARD: `tests/tier1/access-log.test.ts`; `tests/e2e/access-log.spec.ts`
+
+## L351 · Audit-chain check for admins (N73) — 10 Nov 2026
+
+MODE: A (`src/service-worker.ts`, `scripts/audit/staff-authz.mjs`, audit-chain code). Workstream 6, item 2. Committed together with L352 (one commit, two entries): the two units share the test helpers (`signInAsSyntheticAdmin`, `ADMIN_TARGETS`), so neither commit would pass its own tests alone.
+AGENTS: 2 (the operator's class A rule: safety and correctness; tests). No skeptics. The builder checked each finding against the code.
+REVIEW-FOUND: 2 important and 3 minor (safety), 2 high and 6 medium or low (tests), all acted on.
+- Fixed:
+  - "Entries checked" was the broken row's own `chain_seq`, which is wrong when the chain has a gap. It now counts the entries walked, in the walk's own order. Covered by a new gap test.
+  - The walk and its count now run in one repeatable-read snapshot with a statement timeout, so entries written meanwhile are never counted as checked.
+  - Each admin who presses is logged, even when two presses share one walk (`shared: true`).
+  - A walk that finished under 30 s ago is reused, so the button cannot load the database.
+  - The page now says "Last recorded check".
+- Tests, fixed:
+  - The single-flight test was vacuous. It now proves one walk, one entry per admin, the cooldown and a fresh walk after it.
+  - The tamper tests refuse a chain that is already broken, restore the guard trigger in `afterAll`, and never swallow a failed restore.
+  - The non-admin POST of `?/check` is tested signed out and as a fully signed-in moderator, with the CSRF origin set, and no check is logged.
+  - The admin helper proves it reached `/admin/chain`.
+  - The a11y sweep asserts it audited the page itself, not a redirect.
+**RED:** `tests/tier1/chain-check.test.ts` failed first (no module). The gap test then failed for the builder's own fault: a check logged itself while `chain_seq` was moved, which broke the test database's chain for real. The gap case now walks without logging, and the database was rebuilt.
+**BUILT:** `src/lib/server/chain-check.ts`; `/admin/chain` (admin only, server-side; a POST button, never a GET); `admin` added to the service worker's staff pages (offline: "No connection", never the help card) and to `staff-authz`'s staff prefixes.
+**ALSO (L350 follow-ups after the automated security review):**
+- One wording for every post or profile check ("read something of yours, while checking posts and profiles"). Different words per queue still told whoever holds his phone which queue his post was on.
+- A member report now matches only an account created before the report, never a later account that took the same handle. Storing the target's account id at filing time is the full fix: open.
+**TESTS:** Tier-1 `chain-check.test.ts` 5/5. e2e in the shared run below.
+**OPEN:**
+- `lastCheck()` scans the log backwards with no index on `event_type`.
+- The broken state is proven in Tier-1 (the result) but not rendered in a browser.
+- "Intact" never means "complete": entries lost while the audit store was down are counted by the monitor, not found by the walk.
+GUARD: `tests/tier1/chain-check.test.ts`; `tests/e2e/admin-chain.spec.ts`
+
+## L352 · Decryption monitor and hold (AD-18; DSD D6, first step) — 10 Nov 2026
+
+MODE: A (migration 0035, `src/routes/expert/**`, `src/lib/server/monitor-core.js`, `metrics.ts`). Workstream 6, item 3. Migration claimed as "WS6: migration 0035" in `mcsa-sA-status.txt`.
+AGENTS: 2 (the operator's class A rule: safety and correctness; tests). No skeptics. The builder checked each finding against the code.
+REVIEW-FOUND: 1 high, 1 medium and 5 low (safety), 2 high, 5 medium and 5 low (tests), acted on except where marked open.
+- **High, fixed: the hold could be bypassed by parallel reads.** The count was read from the audit log, but the read was logged by the caller after the guard answered, so N reads fired at once all passed. Now the guard writes the `clinical.decrypt` entry itself, with the ticket and the typed reason, BEFORE it says yes, one decision at a time per account. Proven: 5 parallel reads at the limit minus 2 give exactly 2 yes and 1 hold. Limit: across several app instances, each instance can grant one read at the edge.
+- Fixed:
+  - Reads whose audit entry is queued in an outage still count: a per-process floor.
+  - A blind guard is now a counted fail-open (`decrypt_guard_unavailable`), added to the background-failures detector.
+  - Once a hold is known, the answer is "held" whatever the audit write does.
+  - Refused reads are logged at most once a minute.
+- Fixed, database: no DELETE on `staff_holds`, and UPDATE only on the release columns; tested. The staff reference is now keyed (HMAC with the session secret, `src/lib/server/security/ref.ts`), so the audit log alone cannot link it.
+- Tests, fixed:
+  - The e2e asserts the page's words, not just a 200: shown when allowed, not shown and not logged when held.
+  - It finds the expert's own hold by his reference, not the oldest one.
+  - Claiming still works while held (e2e).
+  - Tier-1 adds: the window edge, the restart after a release (a second hold), a second release refused, the fail-open path (a query that fails), and concurrency.
+  - The source check is strict, and the importer list is checked across all of `src`.
+  - The a11y sweep audits the release form with a hold present.
+**RED:** `tests/tier1/decrypt-guard.test.ts` failed first (no module), then on the source check (the expert view had no guard).
+**BUILT:**
+- `db/migrations/0035_staff_holds.sql`.
+- `src/lib/server/decrypt-guard.ts` (the rate is the monitor's existing per-actor ceiling, `decrypt_volume.hardCeilingPerActor` per `windowSeconds`, until the auditor sets one).
+- `/admin/decrypt`: counts and staff references only, the design's own lines, and "Rate threshold still to be set by the auditor".
+- A different admin releases a hold with a typed reason (app and database).
+- The hold stops reading only: claiming, first contact and the man's numbers are untouched.
+**TESTS:** Tier-1 `decrypt-guard.test.ts` 10/10. With access-log, chain-check and monitor: 26/26. Unit: 265/266 before the background-failures expectation gained the new count, then the full unit folder passed. Shared targeted Chromium run for L350–L352: 37 of 38, then the one failure fixed and re-run (counts below).
+**FOUND, handed to session 1:** the expert page shows the View form only on unclaimed tickets, while the view needs a claim, so from the page an expert can never read a help request's words. The e2e posts `?/view` as the form would.
+**PROCESS, this session's own fault:** at 03:03 one run started after session 1 had taken the heavy lock (the lock helper printed "busy" but did not stop). It built in this folder and failed while loading tests, before any server or port was used. The helper (scratchpad `run-locked.sh`) now refuses to run, and refuses a busy port 4173. At about 03:00 a locked run found port 4173 held by session B's preview, so Playwright ran this session's specs against session B's server. That run was void, and session B was told.
+**OPEN:**
+- The verify queue still decrypts registration numbers without the guard.
+- The hold does not page the admins (an audit entry and a warning log only).
+- The real rate is the auditor's.
+- The keyed reference reuses the session secret (DSD D4 not built).
+GUARD: `tests/tier1/decrypt-guard.test.ts`; `tests/e2e/admin-decrypt.spec.ts`; `tests/unit/background-failures.test.ts`
+
+## L353–L358 · Security showcase S1–S6 (Amendment 01 §4b; the operator, 10 Nov: "Approve all, incl. S2") — 10 Nov 2026
+
+MODE: A (migration 0036, `decrypt-guard.ts`, `src/routes/expert/**`, `scripts/audit/**`, security code). Workstream 6, item 4. Migration claimed as "WS6: migration 0036" in `mcsa-sA-status.txt`. No new dependency: every method is hand-written (no §12.3 question arose). Synthetic data only.
+UNITS: L353 S1 anomaly watcher (`security/anomaly.js`); L354 S4 incident explainer (`explain.js`); L355 S3 attacker grouping (`group.js`); L356 S2 unusual-session detector (`iforest.js`, "learned model, synthetic"); L357 S6 evidence export and verifier (`evidence.ts`, `tools/verify-evidence.mjs`, `docs/legal/s22-breach-notice-template.md` ⟦LAWYER-UNSIGNED⟧); L358 S5 lockdown (`lockdown.ts`, migration 0036) and the console (`/admin/security`, `console.ts`, `scripts/audit/security-boundary.mjs`). Committed together: they share one console, one config and one boundary audit.
+AGENTS: 4 (the operator's class A rule, two per group: S1–S4 safety and tests; S5–S6 safety and tests). No skeptics. The builder checked each finding against the code.
+REVIEW-FOUND:
+- **Critical, fixed: a lockdown blocked the words of a claimed crisis ticket.** DSD D6 asks for a logged break-glass, and "never build" bans a lockdown that blocks a claimed crisis ticket. Now, during a lockdown, an expert may read a ticket HE HAS CLAIMED once, logged as `clinical.decrypt` with `breakGlass` and the lockdown id, plus `lockdown.break_glass`. A second read of it, or any other read, is refused. The per-account hold still applies. Tier-1 and e2e.
+- High, fixed:
+  - An unlock was undone at once: the overall count ignored when the last lockdown ended. Now only reads after the last unlock count. Tier-1.
+  - Members were watched: a man's own sign-ins and his own data download were in the series. The console now keeps STAFF accounts only, and "export" no longer includes his own download. Tier-1.
+  - S2 flagged every night hour: the synthetic training had no night shifts. Night-shift staff are now in the synthetic days, and an ordinary night sign-in is tested as not unusual.
+  - S2's line showed its score as a count. It now names no number.
+- Medium or low, fixed:
+  - The database now refuses to end a lockdown with fewer than two different voters (a trigger). An ended lockdown stays ended.
+  - The audit log is indexed on `at`; the console has a row limit and a 30 s cache.
+  - Evidence is taken as one unbroken stretch of the chain (no false gaps).
+  - An empty evidence file never "verifies".
+  - The verifier says plainly that it proves internal consistency, not origin.
+  - References are validated before they reach a timeline line.
+  - Response lines carry no made-up counts.
+  - The boundary audit now follows relative and dynamic imports, bans `SELECT *`, allows only the audit and operational stores, and checks that nothing that acts can reach the learned model through the import graph.
+- **Found by the widened tests, fixed:** a burst split across a five-minute bucket edge slipped under the ceiling. Eight exports, four in each bucket, were flagged only after 28 minutes. The ceiling now also checks the last two buckets together.
+**RED:** each module's test failed first (no module), and the lockdown and evidence tests on the missing route and verifier. The widened S1 test then failed on the bucket edge.
+**RESULTS (synthetic traffic only; config `config/security-watch.v0.json` marked PROPOSAL):**
+- **S1:**
+  - 0 false alarms on 10 tuning days, and 0 on 50 held-out days.
+  - Each attack ran 120 times: 20 seeds × 3 starts (one on a bucket edge) × a new account and one with history.
+  - Slowest first flag: bulk reads 3 min, credential stuffing 0 min, export burst 3 min, tripwire 0 min, slow ramp 48 min (allowed 60).
+- **S2:**
+  - 0 false alarms on 10 days, and 0 on 30 held-out days.
+  - It flags the bursts S1 flags.
+  - It adds the low-volume night session S1 misses on 10 of 10 seeds.
+- **S3:**
+  - 0.0% pairwise error on the hand-built 3-source case, and a 0.0% mean over 20 seeds with drawn habits.
+  - The reported hard case: two different sources with the same habit are merged, at 100% pairwise error. A group is a pattern, never proof of one source, and the console says so.
+- **S4:** every kind × method (the learned model too) has a template; free text never reaches a line.
+- **S5:**
+  - The rule starts at the configured overall ceiling (`decrypt_volume.hardCeiling`), proven at the boundary (one under, at).
+  - Two different admins unlock, in the app and the database.
+  - Break-glass works as described above.
+- **S6:** an export verifies in JS against the database's own hashes. A changed time, event, actor or meta, a removed entry, a reordered file and a forged hash pair all fail. A whole invented self-consistent file verifies: a pinned known limit.
+**TESTS:**
+- Unit: `security-{anomaly,iforest,group,explain}` 31/31, and the unit folder 267/267.
+- Tier-1: `lockdown` 15 plus 1 to-do (care threads, not built), `evidence` 7, `security-console` 1, `decrypt-guard` 10.
+- Full Tier-1 + unit before the e2e run: 562 of 563, the one failure this builder's own test fault (a mutation that changed nothing in a shared database), fixed: 7/7.
+- e2e in the shared run below.
+**OPEN:**
+- Care threads during a lockdown are not built (A2-P1-11): `it.todo`, not claimed.
+- The ceilings and the S2 threshold are proposals for the security reviewer and the auditor.
+- The rule can still be pushed on purpose by someone with staff access. The mitigations are break-glass, the per-account hold, and a two-admin unlock that sticks.
+- A lockdown fails open if the operational store is down (counted as `decrypt_guard_unavailable`).
+- `at::text` depends on the database session's time zone; the chain was hashed and is verified under the same default. Do not change the pools' TimeZone without re-reading this.
+- No real tripwires exist (DSD D5).
+- Request counts per route are not watched.
+- The verify queue's registration decrypts are not guarded.
+GUARD: `tests/unit/security-anomaly.test.ts`; `tests/unit/security-iforest.test.ts`; `tests/unit/security-group.test.ts`; `tests/unit/security-explain.test.ts`; `tests/tier1/lockdown.test.ts`; `tests/tier1/evidence.test.ts`; `tests/tier1/security-console.test.ts`; `tests/e2e/lockdown.spec.ts`; `scripts/audit/security-boundary.mjs`
+
+**SHARED E2E (L351–L359, Chromium, one worker, each run alone under the heavy lock, logs in the WS6 scratchpad):**
+- 04:13, 43 specs: 37 passed, 6 failed. All six were one cause: "Failed to fetch" from test helpers that drive the API from /help, under L359's new `default-src 'none'` (see L359).
+- 04:28: 41 passed, 2 failed.
+  - Lockdown: the console's 30 s cache showed the timeline from before the unlock. A real defect: the lock and unlock actions now clear it.
+  - Access-log: /review answered as "Server not answering" after 56 s under machine load. It passed in the two earlier runs and in the re-run.
+- The a11y sweep of the admin and staff pages: 4 of 4.
+- 06:01 re-run of lockdown, access-log, admin-chain, admin-decrypt and help-csp: 13 of 13.
+- The full regression runs once, at the end of the slice.
+- **The 03:00 port clash, still unexplained:** at about 03:00 this session's check found no lock file and ran, and port 4173 was held by session B's test server. Session B reports its lock was in place from 02:53 to 03:06. The likely cause is that the early lock writes (plain `echo >`, by more than one session) could overwrite each other. Since then this session takes the lock only by atomic create (`set -C`), refuses a busy port, and removes only its own lock.
+
+## L359 · /help sends the same security headers (workstream 6 item 5; continuation row "/help sends no Content-Security-Policy") — 10 Nov 2026
+
+MODE: A (`src/routes/help/**`, `src/hooks.server.ts`, `src/service-worker.ts`).
+AGENTS: 2 (the operator's class A rule: correctness and safety; tests). No skeptics.
+REVIEW-FOUND: 0 defects that stop the card or a tel: link. 4 gaps (safety) and 3 high plus 2 medium (tests), acted on:
+- Tests, fixed:
+  - The hook's and the worker's headers were untested. Now e2e covers the cross-origin 403 and the worker's own staff answer offline.
+  - The offline leg could pass on the browser's HTTP cache. It now requires the worker to control the page and checks the policy on the Cache Storage copy.
+  - Violations are caught by the browser's `securitypolicyviolation` event.
+  - Every rule written in the card's style block must apply (`cssRules` against the written rules).
+- Open: the busy page's headers have no test (it needs the load-shedder driven), and there is no negative control proving a changed style block is refused.
+- The hash now ignores line endings, as browsers do.
+- `img-src 'none'` (the card loads no image).
+- The hook's early answers (busy page, cross-origin refusal) now get every security header, through one `secure()` helper, plus a strict CSP.
+- The worker's own static answers (the plain-text numbers, "No connection", "Server not answering") get a strict CSP and nosniff.
+- The unit test now checks `style-src` is exactly the card's own blocks.
+**RED:** `tests/unit/help-csp.test.ts` failed first (no CSP).
+**BUILT:** `/help` sends `default-src 'none'; script-src 'none'; style-src 'sha256-…'` (its one style block), plus `img-src`, `form-action`, `frame-ancestors`, `base-uri` and `object-src`, all `'none'`. The card's bytes are unchanged: still under 50 KB, no JavaScript.
+**TESTS:** unit 1/1, and `crisis-card-pin` unchanged. e2e `help-csp.spec.ts`: online, JS off, and offline from the worker's copy, with no violation and the styles applied. Results in the shared run.
+**FOUND in the first browser run:** with `default-src 'none'`, twenty existing specs that use /help as a blank same-origin page to drive the API failed ("Failed to fetch"). The card itself runs no script (`script-src 'none'`), so `connect-src 'self'` lets nothing a man meets connect anywhere. It was added with that reason beside it, and the unit test pins it to our own origin. No test was loosened.
+**ALSO in this commit:** the service worker treats `/admin/*` as staff pages (L351: offline they show "No connection", never the help card), and `sw-proxy-errors.spec.ts` lists them; these lines share the file with the worker's new headers.
+**OPEN:** `static/help-card.html` (a separate static copy) has no CSP header of its own; whatever serves it must add one.
+GUARD: `tests/unit/help-csp.test.ts`; `tests/e2e/help-csp.spec.ts`
+
+## L360 · DEFECT (security console, types, audits): what the WS6 slice's full regression found, fixed — 10 Nov 2026
+
+MODE: A (`scripts/audit/monitor-boundary.mjs`, security code, admin routes, `tests/e2e/**`).
+AGENTS: 0 new (fixes to findings of the slice's own regression; each is mechanical and is re-proven by the next full run).
+**FOUND by regression `ws6r1` (06:02, NOT GREEN):** audits 22 of 24; Tier-1 + unit 563/563 (+1 to-do); Chromium 269/271.
+- `monitor-boundary`: the new count key `decryptGuardBlind` was not on the monitor's whitelist of alert keys. Added; it is a count like its neighbours.
+- `type-ratchet`: svelte-check errors in src went 224 → 318, in tests 24 → 41, in tools 37 → 38; explicit `any` 18 → 19; handlers without a zod schema 11 → 14. Fixed:
+  - The four plain-JS watcher modules (`anomaly`, `iforest`, `group`, `explain`) are now TypeScript with real types, sharing `security/types.ts`.
+  - The `@ts-expect-error` directives on their imports are gone.
+  - The three admin form handlers now parse with zod.
+  - The tests' casts are typed.
+  - The verifier handles a missing script name.
+  - The one "explicit any" was a comment ("tripwire: any hit"), reworded.
+- Chromium:
+  - The lockdown spec's timeline missed "Lockdown ended". The console's overview cache served a timeline from before the end, although the same page read "Not locked down" fresh. Clearing the cache on lock and unlock was not enough under the full suite (`ws6r2` failed the same way; the exact path was not pinned down). The cache is removed: the query is bounded (an index on `audit.log(at)`, a row limit), and a security console must never lag.
+  - `text-spacing`: its user-override stylesheet was refused by /help's new CSP. Browsers apply a user's stylesheet whatever the page's policy, so the spec now bypasses the page CSP (`bypassCSP`), as a user agent does. The check itself is unchanged.
+**`ws6r2` (06:29, NOT GREEN):** audits 23 of 24 (`type-ratchet`: src 224 → 226, two typing errors in `console.ts`, fixed); Tier-1 + unit 563/563; Chromium 270/271 (the lockdown timeline again, which led to the cache's removal).
+**THEN:** `type-ratchet` alone under the lock: PASS (src 224, explicit any 18, unvalidated handlers 11: the baseline).
+**`ws6r3` (06:51):** audits 24 of 24; Tier-1 + unit 563/563 (+1 to-do); Chromium 270/271, the lockdown spec now passing. The one failure is `interaction-latency` ("I'm not safe": numbers within 200 ms at 4× CPU slowdown). It is not this slice's: session 1's regression on build/v2-next failed the same test without these changes and is A/B-testing it, and it passed in `ws6r1` and `ws6r2`. A shared flake under load, recorded; the next full run is on this commit.
+GUARD: `scripts/audit/type-ratchet.mjs`; `scripts/audit/monitor-boundary.mjs`; `tests/e2e/lockdown.spec.ts` (its timeline assertion now prints the page's text on failure)
+
+## L361 · The WS6 slice's one full regression: GREEN — 10 Nov 2026
+
+MODE: C (records only; no code changed since `dd41f22`).
+**`ws6r4` (08:33, NOT GREEN) at `dd41f22`:** audits 24/24; Tier-1 + unit 562/563 (`signin-step`'s staff-burst test timed out at 20 s with about 750 MB of RAM free; alone afterwards 7/7, twice); Chromium 270/271 (`interaction-latency`, "I'm not safe" 232 ms against 200). Alone at 09:09, both latency tests failed 6 of 6 (264–384 ms).
+**The latency question, answered by WS1's A/B (its L308; v2-next `scripts/dev/a308-ab-table.log`):** three builds, interleaved, 6 runs each, one sitting, nothing else running. "I'm not safe" medians: `d873a13` 264, v2-next head 220, this branch 216 ms; over budget 5/6, 4/6, 3/6. The oldest build is the slowest, and the spread within a build is wider than the gap between builds. Read: this machine's load today, not either branch's code. Budget unchanged, no bisect.
+**`ws6r5` (10:23–10:43, alone under the heavy lock, `mcsa_sa6_test`) at `dd41f22`: REGRESSION GREEN.**
+- Audits: 24 of 24, `security-boundary` included.
+- Tier-1 + unit: 563/563, plus 1 to-do (care threads during a lockdown, not built).
+- Chromium: 271/271, none flaky, none skipped (`e2e-skips` PASS).
+- Logs: `scripts/dev/ws6r5-*.log`.
+GUARD: none possible — a record of a run, not a defect; the regression itself is the guard (`scripts/dev/regress.sh`).
+
+## L362 · DEFECT (decryption): the verify queue decrypted every expert's registration number at once, outside the guard — 10 Nov 2026
+
+MODE: A (`decrypt-guard.ts`, `experts.ts`, `src/routes/verify/**`, Tier-1 tests). The operator chose "Guard verify decrypts" (WS6's open item from L352).
+AGENTS: 2 (the operator's class A rule: safety and correctness; tests). No skeptics. The builder checked each finding against the code.
+**FOUND (L352 open item):** opening `/verify` ran `pendingExperts()`, which decrypted EVERY waiting expert's registration number (up to 50) at once. Nothing counted those reads, nothing could hold them, and the expert never saw them. AD-18: "Bulk decryption is never silent."
+**FIXED:**
+- The queue decrypts nothing: it says only whether a number was given.
+- The verifier presses "Show registration number for <handle>" and sees ONE number. `revealRegistration` sends each reveal through the decryption guard:
+  - logged as `registration.decrypt` with the expert, the queue's reason and the role, BEFORE the answer;
+  - counted in the same per-account rate as help-request reads (a hold stops it);
+  - refused during a lockdown, with no break-glass (it is not the care path);
+  - counted on the decryption monitor as a field read;
+  - listed in the expert's own "Who has seen my record" ("read your registration number, to verify you").
+- Only moderators and admins can reveal, only for an expert still in review, and never without a reason.
+REVIEW-FOUND: 1 important, 2 minor and 1 nit (safety); 4 important and 3 missing cases (tests); all acted on.
+- **Important, fixed (safety):** registration reads counted toward the OVERALL lockdown rule. Two verifiers clearing a full queue could lock every expert out of crisis reads. The overall rule now counts help-request reads only; registration reads stay in the per-account hold and on the monitor. Tier-1 proves ten registration reads past the ceiling start no lockdown.
+- Fixed (safety):
+  - A reveal re-rendering the page no longer logs a new queue view, nor 50 more "read your professional details" lines.
+  - The queue's reason is capped at 200 characters.
+  - A missing reason is a 400, not a 403.
+  - Stale comments updated.
+- Tests, fixed:
+  - The lockdown case now calls the guard directly with a registration read dressed as a claimed ticket.
+  - A verified expert cannot be revealed.
+  - Two reveals are two logged reads.
+  - The monitor test sums both kinds.
+  - The e2e has a second waiting expert, so "only one number" is real, and it checks the page data's status and content.
+- **Open (safety, minor):** the reason is the one the verifier typed to open the queue; it is not cross-checked against the `verify.queue_viewed` entry.
+**RED:** `tests/tier1/verify-reveal.test.ts` failed 7 of 7 first (no `revealRegistration`, the list still carried the number). `tests/tier1/experts.test.ts` then failed on its old assertion (the list carried the number). It now asserts the same value through the reveal. The full-suite run then showed the shared test database trips S5's overall rule there, so that file sets the rule aside as the other guard tests do. `expert-onboarding.spec.ts` expected the number on load and now presses the reveal first: the same check, on the guarded path.
+**TESTS:**
+- Tier-1, five files (verify-reveal, experts, decrypt-guard, lockdown, access-log): 45 passed, plus 1 to-do.
+- Chromium (verify-reveal, expert-onboarding, admin-decrypt, access-log, staff-authz, lockdown, a11y staff and admin pages): 14/14.
+- Audits: security-boundary, staff-authz, two-queues, log-scan, no-raw-html, secret-scan PASS. type-ratchet PASS, and LOWER than its baseline: handlers without a zod schema 11 → 10 (`src/routes/verify/+page.server.ts` now parses with zod), locked in with `--write`.
+GUARD: `tests/tier1/verify-reveal.test.ts`; `tests/e2e/verify-reveal.spec.ts`
+
+## L363 · DEFECT (audit): a GET with "?/reveal" in the address opened the verify queue unlogged — 10 Nov 2026
+
+MODE: A (`src/routes/verify/**`, `tests/e2e/verify-reveal.spec.ts`).
+AGENTS: 0 new. Found by the automated security review of L362 (twice: on the working tree, then on the commit). The fix is the one it named.
+**FOUND:** L362 skipped the `verify.queue_viewed` entry and the staff-read lines whenever the address held `/reveal`, to avoid logging the page re-rendered after a reveal twice. A verifier could open `/verify?/reveal&why=x` with a plain GET and see the whole queue (handles, documents) with nothing logged.
+**FIXED:** the decision comes from the request itself. SvelteKit runs `load` inside the reveal POST's own request, so only a POST skips the second entry. A GET, whatever its address, is a logged opening of the queue.
+**RED:** regression `ws6r6` (21:59–22:22, at `51d08b7`, the old code) ran the new assertion and failed on it: "a GET with ?/reveal in the address is logged as a queue view", expected 16, received 15. The rest of that run: audits 24/24; Tier-1 + unit 573/573 (+1 to-do); Chromium 271 of 272, the one failure being this test.
+GUARD: `tests/e2e/verify-reveal.spec.ts`
+
+## L364 · DEFECT (audit): after L363, a failed reveal or any other POST still opened the verify queue unlogged — 11 Nov 2026
+
+MODE: A (`src/routes/verify/**`, `src/app.d.ts`, `tests/e2e/verify-reveal.spec.ts`).
+AGENTS: 0 new. Found by the automated security review of L363's commit. The fix is the one it named.
+**FOUND:** L363 skipped the queue-view entry on any POST, so as not to log the page re-rendered after a reveal twice. But a FAILED reveal, the decide action, or a POST to an action that does not exist also re-renders the whole queue (handles, documents), and none of them was logged as a view.
+**FIXED:** only a reveal that SUCCEEDED, in this same request, skips the view entry. The action sets `locals.verifyRevealed` server-side, and that read is logged as its own `registration.decrypt`. Neither the address nor the method can switch the log off.
+**RED:** on the `601867c` build (L363's code), the extended spec failed: "a failed reveal is logged as a queue view", expected 4, received 3 (11 Nov 00:43). The first attempt at 00:10 never reached the assertion: the server was shedding load (`app_shed`) with 309 MB of RAM free.
+**TESTS:** `verify-reveal.spec.ts` now checks four cases:
+- a GET with `?/reveal` in the address is a logged view;
+- a failed reveal is a logged view;
+- a successful reveal is not a second view;
+- only one number is ever revealed.
+GREEN is the full regression run next on this commit.
+**PROCESS, this session's own fault:** regression `ws6r7` was killed at 22:24 on 10 Nov when the session ended (mid Tier-1; audits 24/24 had passed). Its lock stayed in `mcsa-heavy.lock` until 00:08 on 11 Nov and blocked the other sessions overnight. Removed at once on resume; session B was told. The guard below covers the code only; the lock helper has no way to notice its own death.
+GUARD: `tests/e2e/verify-reveal.spec.ts`

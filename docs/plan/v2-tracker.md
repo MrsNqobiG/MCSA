@@ -10,7 +10,7 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | Phase 3 | 33 | 2 | 0 | 0 | 0 |
 | Phase 4 | 24 | 4 | 6 | 0 | 0 |
 | Phase 5 | 14 | 0 | 0 | 0 | 0 |
-| Phase 6 | 69 | 0 | 0 | 0 | 0 |
+| Phase 6 | 68 | 1 | 0 | 0 | 0 |
 | Phase 7 | 6 | 0 | 0 | 0 | 0 |
 | Phase 8 | 23 | 0 | 0 | 0 | 0 |
 | Phase 9 | 54 | 0 | 0 | 0 | 0 |
@@ -244,7 +244,7 @@ Rows: 378 (Amendment 02 Phase 1 items: 41; Annex B rows: 337).
 | S-311 | todo | P16 C6 correction/restriction workflow (s24, s14(6)); notify prior recipients | MCSA_Pro_Experience_Spec_v1.md (Pro P16 C6) |  |
 | S-312 | todo | P16 C7 man's view of his record incl. "who has seen my record" (s23(1)) | MCSA_Pro_Experience_Spec_v1.md (Pro P16 C7) |  |
 | S-314 | todo | P16 C9 uploads: PDF/JPEG/PNG with limits, EXIF/GPS stripped, malware scanning, encrypted, never public URL | MCSA_Pro_Experience_Spec_v1.md (Pro P16 C9) |  |
-| S-318 | todo | P16 C14 Tier-1 tests: no update/delete on entries; amendment keeps original; retention destroys key; legal hold blocks; access log lists every reader; unauthorised read refused + logged; AI draft unreadable until signed; EXIF stripped | MCSA_Pro_Experience_Spec_v1.md (Pro P16 C14) |  |
+| S-318 | in-progress | P16 C14 Tier-1 tests: no update/delete on entries; amendment keeps original; retention destroys key; legal hold blocks; access log lists every reader; unauthorised read refused + logged; AI draft unreadable until signed; EXIF stripped | MCSA_Pro_Experience_Spec_v1.md (Pro P16 C14) | `tests/tier1/access-log.test.ts`; `tests/e2e/access-log.spec.ts`; L350: "access log lists every reader" built for today's staff reads (help-request words, distress queue, reports and reporters, rallies, bookings, expert files) as N33 /privacy/access; the record itself (P16 entries, amendments, retention, legal hold, AI drafts, EXIF) is not built |
 | S-333 | todo | M12 practice shifts on synthetic items, policy library, calibration exercises | MCSA_Moderator_Experience_Spec_v1.md (Mod M12) |  |
 | S-338 | todo | Tests: no sanction row without `decided_by`; every reviewed distress item records an outcome; pre-sort-flagged item never enters AI input | MCSA_Moderator_Experience_Spec_v1.md (Mod Risk register 1–4) |  |
 | S-344 | todo | G3 training ~40–60 h benchmark, assessed completion (scenario questions), no mentee until finished; low-data modules | MCSA_Grootman_Experience_Spec_v1.md (Groot G3; Probe G patch) |  |

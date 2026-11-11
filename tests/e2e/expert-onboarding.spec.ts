@@ -63,7 +63,12 @@ test('professional onboarding: E1 details → E2 documents → E3 wall → human
   await mod.goto('/verify?why=e2e%20verification');
   const item = mod.locator('li.item', { hasText: handle });
   await expect(item).toBeVisible();
-  await expect(item).toContainText('HPCSA PS 0000000 SYNTHETIC'); // the verifier sees it; members never do
+  // L362: the number is not in the queue until the verifier asks for it, one expert at a time (logged)
+  await expect(item).not.toContainText('HPCSA PS 0000000 SYNTHETIC');
+  const revealed = mod.waitForEvent('load');
+  await item.getByRole('button', { name: `Show registration number for ${handle}` }).click();
+  await revealed;
+  await expect(mod.locator('li.item', { hasText: handle })).toContainText('HPCSA PS 0000000 SYNTHETIC'); // the verifier sees it; members never do
   await expect(item.locator('a[href^="/api/verify/credentials/"]')).toHaveCount(3);
   const doc = await mod.request.get(await item.locator('a[href^="/api/verify/credentials/"]').first().getAttribute('href') as string);
   expect(doc.status()).toBe(200);

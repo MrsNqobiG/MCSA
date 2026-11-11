@@ -1,0 +1,20 @@
+{
+  "version": "0.1.0",
+  "source": "handoff/docs/claude/MCSA_Better_Me_Journal_SMART_v1.md §4 (19 Oct 2026); screen N119",
+  "status": "⟦COPY-UNREVIEWED⟧ plain wording from the spec; the heavy-day card's words wait for the clinician, like the composer's card",
+  "prompts": ["One win today?", "What's on your mind?", "Who had your back?"],
+  "privacyNote": "Private. It stays on this phone, stored encrypted. Nobody else ever reads it: no person, no AI, no research.",
+  "checkNote": "If you write heavy words, this phone may show you a help card. Nothing is sent, flagged or read by anyone.",
+  "heavyCard": {
+    "title": "Heavy day? Help is here.",
+    "note": "This stays on your phone. Nothing is sent, flagged or read by anyone.",
+    "helpLabel": "Open the help card"
+  },
+  "homeCard": {
+    "title": "If things are hard at home, you can talk to someone now. It's free and private.",
+    "note": "This stays on your phone. Nothing is sent, flagged or read by anyone.",
+    "helpLabel": "Open the help card"
+  },
+  "backupDefault": "off",
+  "backupNote": "Backup: off. Your journal lives only on this phone. Logging out or deleting your account removes it."
+}

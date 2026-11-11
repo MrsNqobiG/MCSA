@@ -27,6 +27,8 @@ export const TARGETS: Target[] = [
   { name: '/access', url: '/access', group: 'native' }, // L403: the accessibility settings (N31)
   { name: '/tools', url: '/tools', group: 'native' }, // L406: Better Man tools
   { name: '/tools/box', url: '/tools/box', group: 'native' },
+  { name: '/journal', url: '/journal', group: 'native' }, // L430: Better Man journal (N119)
+  { name: '/goals', url: '/goals', group: 'native' }, // L431: Better Man goals (N91/N92)
   { name: '/privacy/access (signed out)', url: '/privacy/access', group: 'native' }, // L350 N33
   { name: '/expert (signed out → 403 page)', url: '/expert', group: 'native' },
   { name: '/review (signed out → 403 page)', url: '/review', group: 'native' }

@@ -4630,3 +4630,34 @@ SESSION: 2026-11-11 session C
 **BUILT:** `/api/feed` adds `stickers: { label, n }[]` to each post (counts per category from `stickersOn()`, never who sent them; a failure gives none, never a broken feed); `applyFeed` carries it as `p.stickers` on real posts (empty when none); demo posts never have it.
 **CHECKS RUN:** RED (unit failing), then `wire-screens` 54/54; type-ratchet PASS; `screens-stickers.spec.ts` asserts the feed's count; runs in sc4.
 GUARD: `tests/unit/wire-screens.test.ts` ("L625"), `tests/e2e/screens-stickers.spec.ts`
+
+## L701 · The website look rolled out: light default, phone modes, Best-only photos and handwriting, 20 rebuilt screens — 11 Nov 2026 (website-look session)
+**MODE: A** (theme boot script, service worker, crisis-adjacent DM card and tokens are class A; screens are B). Branch claude/website-look; merged build/showcase (L428–L429) and build/screens (L600–L625) before the final regression.
+**Operator decisions (11 Nov, in chat; recorded in OPERATOR_DECISIONS "11 Nov — The website look, rolled out" and CLAUDE.md line 72):** light by default with a ready dark mode; design pass approved ("Yes, roll it out"); look only (words, order, notifications, logic as built); cards take the buttons' 3px corners; Caveat Brush in Best experience only (fonts 100 KB in Best, 80 KB kept for the other modes); phone-mode words "true today + Coming"; per-screen text-size rule replaces the 300 floor; installs go-ahead (Caveat Brush file; fontTools in a scratch venv; impeccable installer and Tailwind NOT installed).
+**What:** R1 theme flip (theme.js, theme-boot.js, gen-tokens, AccessSettings default/order). R3 phone modes (src/lib/phone-mode.js with BUILT flags; Settings radio group with trade-off and "Coming" lines; status line; Battery saver stills motion). R4 photographs (tools/gen-look-images.mjs with the website's own sharp; 11 slots, 90 KB AVIF; never in server HTML; content-versioned URLs). R5 service worker never precaches /look/; cache-first on demand with an 8 s timeout. R6–R8 converter SCREEN SEAM (A7/A8 refused; fails if a rebuilt screen loses any handler, link or text box) and 20 rebuilt screens in src/lib/screens on a shared kit (src/lib/look). Session C's fields read first (profileName, profileMeta, roomHolderName, roomHolderAvatar with the '' contract, p.stickers). Session B's request: [data-plain] outside the phone takes the plain palette.
+**Defects found (quality-gate review BLOCK, regression wl1, own look-check) and fixed:**
+- Phone-mode words promised unbuilt saving, sync, freshness and sound.
+  GUARD: `tests/unit/phone-mode.test.ts`
+- Tab bar (z-index) covered host panels' buttons and the sticker sheet; check-in veil covered the focused help link.
+  GUARD: `tests/e2e/look-modes.spec.ts`
+- Reset rule `.lk button` overrode the primary button's on-ember text (axe contrast on A25, L2).
+  GUARD: `tests/unit/look-kit.test.ts`
+- VERIFIED badge and "Words open here" cognac on tan at 4.35:1 in light.
+  GUARD: `tests/e2e/look-modes.spec.ts`
+- Room's hidden heading moved to a class the text-spacing e2e did not recognise.
+  GUARD: `tests/e2e/text-spacing.spec.ts`
+- Seam could drop a control silently.
+  GUARD: `tools/convert-mockup.mjs`
+- Worker test passed on the avatar branch; photo fetch had no timeout; photos could never refresh.
+  GUARD: `tests/unit/sw-look-photos.test.ts`
+- Help/crisis block inherited the dark colour scheme.
+  GUARD: `tests/unit/look-kit.test.ts`
+- Reaction buttons squeezed so counts were hidden; "Relationships" clipped at 288 px; title under icon buttons.
+  GUARD: `tests/e2e/look-modes.spec.ts`
+- A18 avatar `||` would show the design face beside "No moderator yet" (session C).
+  GUARD: `tests/unit/look-kit.test.ts`
+- Ledger entry D-WP1 not an L-number, so the ratchet folded it into L427.
+  GUARD: `scripts/audit/ratchet.mjs`
+- Lock left held 09:36–14:05 after a session restart; two unit runs overlapped another session's lock.
+  GUARD: none possible — the heavy lock lives outside the repo; process fix: the lock is now taken only inside a wrapper that removes it on exit (scratch scripts wl-vitest.sh / wl-regress-queued.sh); reported to sessions A, B, C and the evidence pack.
+**Not built / not claimed:** Offline-ready's wider saving and Battery saver's sync-on-open (shown as "Coming"); 19 screens still generated (A0–A3, A5, A6, A12, A13, S2, E1–E5, D1–D3, map); native and staff pages not restyled; the full gallery; real-phone, TalkBack and large-font checks.

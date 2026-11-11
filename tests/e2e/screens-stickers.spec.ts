@@ -32,6 +32,9 @@ test('a member sends a sticker on a real post: saved, and listed under "Recently
   // L623 (Feaster audit point 4, operator 7 Nov: every action gets an honest success state): he is told it was sent
   await expect(b.page.locator('[data-host-screen="info"]')).toContainText('Sticker sent');
   expect((await call(b.page, '/api/stickers')).json.recent).toEqual(['Respect · 4']);
+  // L625: the feed carries the count per category (never who sent it)
+  const fp = ((await call(a.page, '/api/feed')).json.posts as { id: string; stickers: { label: string; n: number }[] }[]).find((x) => x.id === postId)!;
+  expect(fp.stickers).toEqual([{ label: 'Respect', n: 1 }]);
   await a.ctx.close(); await b.ctx.close();
 });
 

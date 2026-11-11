@@ -816,6 +816,8 @@ export function applyFeed(logic, posts, myHandle) {
       respectN: p.respectN - (p.myRespect ? 1 : 0), solN: p.solidarityN - (p.mySolidarity ? 1 : 0),
       respectAvs: faces(p.respectBy ?? []), solAvs: faces(p.solidarityBy ?? []),
       // M5.3: the design's rally fields from the server's state
+      // L625: sticker counts per category (label, n) for the redesign session's A4 card; never who sent them
+      stickers: Array.isArray(p.stickers) ? p.stickers.map((/** @type {{ label: string, n: number }} */ x) => ({ label: String(x.label), n: Number(x.n) })) : [],
       rally: !!p.rallyOpenedAt, rallyRequested: p.mine && p.myRallyRequest && !p.rallyOpenedAt,
       requestedBy: p.rallyOpenedAt ? (p.myRallyRequest && p.mine ? 'You asked for this rally' : p.rallyAsked ? `${p.rallyAsked} majita asked for this rally` : 'Opened by a moderator') : ''
     };

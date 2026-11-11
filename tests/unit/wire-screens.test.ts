@@ -423,3 +423,19 @@ describe('L620 (session B review of L428): A18 drops the design holder\'s pictur
     expect(v().roomHolderAvatar).toMatch(/^\/avatars\/a\d+\.png$/);
   });
 });
+
+describe('L625: sticker counts ride on each real feed post (p.stickers, for the redesign session to draw)', () => {
+  it('applyFeed carries the server\'s counts; a post with none gets an empty list; demo posts never have it', async () => {
+    const { applyFeed } = await import('../../src/lib/mockup-runtime/wire.js');
+    (globalThis as { window?: unknown }).window = globalThis;
+    try {
+      const { logic } = harness({ start: 'home' });
+      const base = { handle: 'Lindani_7', roomId: 'father', roomName: 'Fatherhood', body: 'x', createdAt: new Date().toISOString(), mine: false, respectN: 0, solidarityN: 0, myRespect: false, mySolidarity: false, respectBy: [], solidarityBy: [], rallyOpenedAt: null, rallyAsked: 0, myRallyRequest: false };
+      applyFeed(logic, [{ ...base, id: 'p1', stickers: [{ label: 'Respect', n: 2 }] }, { ...base, id: 'p2' }], 'Me_1');
+      const real = logic.state.posts.filter((p: { real?: boolean }) => p.real);
+      expect(real.find((p: { id: string }) => p.id === 'r:p1').stickers).toEqual([{ label: 'Respect', n: 2 }]);
+      expect(real.find((p: { id: string }) => p.id === 'r:p2').stickers).toEqual([]);
+      expect(logic.state.posts.filter((p: { real?: boolean }) => !p.real).every((p: { stickers?: unknown }) => p.stickers === undefined)).toBe(true);
+    } finally { delete (globalThis as { window?: unknown }).window; }
+  });
+});

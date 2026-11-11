@@ -4600,3 +4600,13 @@ SESSION: 2026-11-11 session C
 **FIXES:** L613, L607, L608 (A): the defects above.
 **CHECKS RUN:** RED (3 new Tier-1 failing), then Tier-1 firesides-community, room-prefs, notification-privacy, notifications-learn, firesides, reactions-membership 56/56; unit all green; type-ratchet PASS. `screens-firesides.spec.ts` gains the description field and the signed-out 401.
 GUARD: `tests/tier1/firesides-community.test.ts` ("security review"), `tests/e2e/screens-firesides.spec.ts`
+
+## L625 · Sticker counts on each feed post (`p.stickers`), for the redesign session's A4 card — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `src/routes/api/feed/**`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**WHY:** agreed with the redesign session (it owns the converter now): it draws stickers on the A4 post card once the view-model carries them.
+**BUILT:** `/api/feed` adds `stickers: { label, n }[]` to each post (counts per category from `stickersOn()`, never who sent them; a failure gives none, never a broken feed); `applyFeed` carries it as `p.stickers` on real posts (empty when none); demo posts never have it.
+**CHECKS RUN:** RED (unit failing), then `wire-screens` 54/54; type-ratchet PASS; `screens-stickers.spec.ts` asserts the feed's count; runs in sc4.
+GUARD: `tests/unit/wire-screens.test.ts` ("L625"), `tests/e2e/screens-stickers.spec.ts`

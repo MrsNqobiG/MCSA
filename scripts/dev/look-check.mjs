@@ -4,7 +4,7 @@
  * operator approves before the rollout (Home A4, a Fireside A10, Profile A14), next to the website's own mobile view.
  * Read-only: the app on this laptop (synthetic data) and the public website. Writes PNGs and an index to --out.
  *
- *   node scripts/dev/look-check.mjs --app http://localhost:4182 --site https://mcsa.space --out docs/design/look-check-2026-11-10
+ *   node scripts/dev/look-check.mjs --app http://localhost:4182 [--site <the website, once confirmed>] --out docs/design/look-check-2026-11-10
  */
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,9 @@ import path from 'node:path';
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
 const app = arg('--app', 'http://localhost:4182');
-const site = arg('--site', 'https://mcsa.space');
+// L429: no default site. mcsa.space served a parked domain page on 11 Nov, not the website; pass the live address
+// only once the operator confirms it
+const site = arg('--site', '');
 const out = arg('--out', 'docs/design/look-check-2026-11-10');
 if (!/^http:\/\/localhost:\d+$/.test(app)) throw new Error('REFUSED: the app must be this laptop');
 mkdirSync(out, { recursive: true });
@@ -34,6 +36,7 @@ try {
     }
     // the website's mobile view, same width; its light mode is its own remembered toggle
     const w = await ctx.newPage();
+    if (!site) { await ctx.close(); continue; }
     try {
       await w.goto(site, { waitUntil: 'networkidle', timeout: 45_000 });
       if (mode === 'light') await w.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));

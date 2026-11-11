@@ -4630,3 +4630,13 @@ SESSION: 2026-11-11 session C
 **BUILT:** `tools/seed-screens-demo.mjs`, run by `tools/demo-db.mjs` after the other seeds (never by the test reset): the community Fireside "Night Shift" (`c-5eed0d3e00`, open, held by Mod_demo) with three rules, two pins (Thabo_demo's post and a titled resource), a weekly Fireside (Sunday 19:00, three questions); Thabo_demo's approved request for it and a waiting one ("New Dads"); his post there with Mod_demo's sticker; his room settings (shown on his profile). Synthetic words, each marked "(demo)". Idempotent.
 **CHECKS RUN:** RED (script missing), then Tier-1 `seed-screens-demo` 3/3 (two runs, counts unchanged) with the demo-db and demo-preflight unit tests: 28/28.
 GUARD: `tests/tier1/seed-screens-demo.test.ts`
+
+## L628 · View-model fields for the redesign session's MJ-04 rules sheet and N11 weekly Fireside — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (pure view-model wiring; unit-proven. Batched 2-agent class-A review at the day's end per the 11 Nov "one regression at the end" pace.)
+SESSION: 2026-11-11 session C
+**WHY:** agreed with session B (operator "I wanna demo everything"): the mock-up screens (the first-join rules sheet MJ-04, the weekly Fireside N11) belong to the redesign session's screens; session C supplies the wiring they read.
+**BUILT:** `v.weeklyFireside` ({ state, day, time, questions, join }) on the room screen when the room has a ritual; `join()` opens the room's own feed. `v.rulesSheet` ({ heldBy, rules, pins, gotIt }) shown once after a successful join (`x_rulesSheetFor`, set by the host in `setMembership`); `gotIt()` closes it. Both read `x_roomAbout` (loaded by the existing `askOnce`); undefined when nothing is set, so there is nothing to draw.
+**CHECKS RUN:** RED (2 unit failing), then `wire-screens` L628 3/3. Fast audits token-diff, no-raw-html, log-scan, secret-scan PASS; type-ratchet PASS (src 220). No generated-screen markup changed, so axe is unchanged. Final regression at the end.
+GUARD: `tests/unit/wire-screens.test.ts` ("L628")

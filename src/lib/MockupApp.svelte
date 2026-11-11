@@ -363,7 +363,8 @@
       try {
         const res = await api(member ? '/api/rooms/join' : '/api/rooms/leave', { roomId });
         if (!res?.ok) return;
-        logic.setState({ x_myRooms: res.rooms });
+        // L628 (MJ-04): on a JOIN, show the room's rules sheet once (who holds it, the rules, the pins)
+        logic.setState({ x_myRooms: res.rooms, ...(member ? { x_rulesSheetFor: roomId } : { x_rulesSheetFor: null }) });
         await loadRoom(roomId); // joining reveals a sensitive room's posts; leaving hides them again
         api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
       } catch { /* unchanged on failure */ }

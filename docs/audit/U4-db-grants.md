@@ -50,7 +50,7 @@
 | `operational.rooms` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.sessions` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_holds` | table | SELECT, INSERT |
-| `operational.verification_decisions` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.verification_decisions` | table | SELECT, INSERT |
 | `operational.webauthn_challenges` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.webauthn_credentials` | table | SELECT, INSERT, UPDATE, DELETE |
 

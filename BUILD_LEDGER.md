@@ -3894,3 +3894,19 @@ MODE: A (`decrypt-guard.ts`, `security/lockdown.ts`, `triage.ts`, `expert/+page.
 
 **TESTS:** the 21 touched Tier-1 and unit files pass: 171 tests and 1 to-do. Audits pass: security-boundary, staff-authz, log-scan, no-raw-html, secret-scan, store-isolation, monitor-boundary, two-queues, type-ratchet. The e2e change in admin-decrypt.spec runs in the next full regression.
 GUARD: `tests/tier1/lockdown-rule.test.ts`; `tests/tier1/held-handback.test.ts`; `tests/tier1/guard-blind.test.ts`; `tests/e2e/admin-decrypt.spec.ts`
+
+## L369 · DEFECT (found by session C): a staff account that had decided a report or verified an expert could not be deleted (POPIA s24) — 11 Nov 2026
+
+MODE: A (migration 0039; deletion path). Operator 11 Nov: "for all these, recommend and assume my agreement".
+**FOUND:**
+- `operational.reports.decided_by` (0013) is `ON DELETE SET NULL`, but a CHECK required it once decided.
+- `operational.verification_decisions.decided_by` (0015) is `ON DELETE SET NULL` and `NOT NULL`. WS6 found this one while checking session C's report.
+- Either way, the deletion sweep's DELETE of such a moderator failed, and his identity link stayed.
+**FIXED (0039):**
+- A decision keeps what, when and why.
+- WHO is required when the decision is MADE: on INSERT, and on any change of status or decision time, by trigger. It becomes empty only when that person is deleted.
+- Review fix: the app role may no longer UPDATE or DELETE a verification decision. It could have blanked out who decided, and the app only inserts and reads them. The cascades run as the table owner and still work.
+- No other SET NULL plus NOT NULL pair remains (the safety reviewer checked 0019 and 0023).
+**REVIEW:** fixed the re-decide hole (a report whose decider was deleted could be changed with no one named) and the reopen-then-decide case. Cleanup is asserted.
+**RED:** 2 of 2 failed before the fix (behavioural: the sweep could not delete him). **TESTS:** staff-deletion (4), experts, rights-checkin: pass. U4 grants matrix regenerated.
+GUARD: `tests/tier1/staff-deletion.test.ts`

@@ -4650,3 +4650,14 @@ SESSION: 2026-11-20 session C
 **BUILT:** `profileRooms` adds `AND r.tier = 'open'`; `/about` re-reads the tier and walls any non-open room to members. A Tier-1 test forces the pathological case (bmj wrongly flagged show_on_profile) and proves it never reaches a profile.
 **CHECKS RUN:** Tier-1 room-prefs + firesides-community 23/23; type-ratchet PASS (src 220); no-raw-html, log-scan, secret-scan PASS. Final regression at the end.
 GUARD: `tests/tier1/room-prefs.test.ts` ("L629 (belt-and-braces)")
+
+## L631 · L629's /about guard walled open design rooms that had no row yet — 20 Nov 2026 (session C)
+
+MODE: A (`src/routes/api/rooms/[id]/about/+server.ts`, new `src/lib/server/room-access.ts`)
+AGENTS: 1 (the advisor's review of the session, read-only)
+SESSION: 2026-11-20 session C
+**FOUND BY:** advisor review: design rooms get their `operational.rooms` row lazily (on the first post or join), so L629's `cfg.sensitive || tier !== 'open'` treated an unknown tier as non-open: `GET /api/rooms/money/about` returned 404 to everyone on a fresh database, and A18 then said "shown to its members" for an open room (`screens-firesides.spec.ts` would have failed in the final regression).
+**FIXED:** `membersOnly(cfg, tier)`: members only when sensitive, or when the tier is known and not open.
+**FIXES:** L629 (A): the defect above.
+**CHECKS RUN:** RED (module missing), then `tests/unit/about-access.test.ts` 4/4 (unknown tier on an open room is not walled; sensitive always; a known non-open tier always); type-ratchet, no-raw-html, log-scan, secret-scan, staff-authz PASS. E2E in the final regression.
+GUARD: `tests/unit/about-access.test.ts`, `tests/e2e/screens-firesides.spec.ts`

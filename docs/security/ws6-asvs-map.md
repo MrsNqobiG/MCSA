@@ -34,7 +34,7 @@ The rate itself is the auditor's to set (still OPEN). ASVS's rate-limit requirem
 
 | ASVS | Level | What WS6 does | Evidence |
 |---|---|---|---|
-| V16.4.3: logs sent to a logically separate system | L2 | Partly: an admin exports a range of the chain as a file that can be checked without the app (`tools/verify-evidence.mjs`). Since L365 the checker refuses a file whose stated count does not match, says PARTIAL for a capped export, and prints both ends to compare with the live chain; a file alone still cannot show entries cut from its ends. There is no continuous shipping to a separate system. **Gap.** | `tests/tier1/evidence.test.ts`; `tests/unit/verify-evidence-cut.test.ts` |
+| V16.4.3: logs sent to a logically separate system | L2 | Partly: an admin exports a range of the chain as a file that can be checked with no server or database — on the command line (`tools/verify-evidence.mjs`) or, since L370, in the admin's own browser (`/admin/security/verify`); both share one rule module. Since L365 the checker refuses a file whose stated count does not match, says PARTIAL for a capped export, and prints both ends to compare with the live chain; a file alone still cannot show entries cut from its ends. There is no continuous shipping to a separate system. **Gap.** | `tests/tier1/evidence.test.ts`; `tests/unit/verify-evidence-cut.test.ts` |
 | V16.1.1: a log inventory (storage, access, retention) | L2 | **Gap:** retention is OPEN for the lawyer (`docs/legal/s22-breach-notice-template.md`). | — |
 
 ## 5. Watchers S1–S4 (`/admin/security`)

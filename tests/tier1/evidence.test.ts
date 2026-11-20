@@ -16,7 +16,7 @@ if (!HAVE_DB) console.error('TIER-1 evidence SKIPPED: database not configured. N
 
 describe.skipIf(!HAVE_DB)('S6 evidence export (Tier 1)', () => {
   let ev: typeof import('../../src/lib/server/security/evidence');
-  let verify: (pack: unknown) => { ok: boolean; checked: number; brokenAt: number | null; why?: string };
+  let verify: typeof import('../../tools/verify-evidence.mjs').verifyEvidence;
   let au: pg.Pool;
   const admin = { accountId: randomUUID(), role: 'admin' };
   let from: Date, to: Date;

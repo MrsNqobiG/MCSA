@@ -6,7 +6,9 @@
  * Each entry's hash is recomputed exactly as the database computes it (db/migrations/0002_audit_chain.sql and
  * 0029_audit_chain_seq.sql): sha256(previous hash bytes ‖ UTF-8 of "actor|event_type|meta|at"), with meta and at as
  * the database's own text forms, which the export carries verbatim. Every link is checked: each entry names the hash
- * of the one before it, and the chain positions are consecutive. Node's own crypto; no dependency.
+ * of the one before it, and the chain positions are consecutive. Node's own crypto, no npm dependency; the check RULES
+ * live in src/lib/evidence-check.js and are shared with the admin page's in-browser checker (tests/unit/evidence-check.test.ts
+ * holds the two to the same answer). It still runs with no server and no database.
  *
  * What VERIFIED means: no entry in the file was changed, reordered or removed from between its first and last entry
  * since the database chained it, and the file holds as many entries as it says. It does not prove the file covers
@@ -19,32 +21,24 @@
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { preCheck, linkCheck, entryText, changed, verified } from '../src/lib/evidence-check.js';
 
-/** @param {any} pack @returns {{ ok: boolean, checked: number, brokenAt: number | null, why?: string, truncated?: boolean, first?: { chainSeq: string, hash: string }, last?: { chainSeq: string, hash: string } }} */
+/** @param {any} pack @returns {import('../src/lib/evidence-check.js').EvidenceResult} */
 export function verifyEvidence(pack) {
-  if (!pack || pack.format !== 'mcsa-audit-evidence/v1' || !Array.isArray(pack.entries)) return { ok: false, checked: 0, brokenAt: null, why: 'not an mcsa-audit-evidence/v1 file' };
-  if (pack.entries.length === 0) return { ok: false, checked: 0, brokenAt: null, why: 'the file holds no entries, so there is nothing to verify' };
-  // L365: the stated count must match the entries, so cutting entries means editing the count too (it is not proof, but
-  // a careless cut is caught, and the count is in the admin's own audit entry for the export)
-  if (typeof pack.count !== 'number' || pack.count !== pack.entries.length) return { ok: false, checked: 0, brokenAt: null, why: `the stated count (${pack.count ?? 'none'}) does not match the ${pack.entries.length} entries in the file: entries were cut or added` };
+  // L370: the rules are shared with the admin page's in-browser check (src/lib/evidence-check.js); only the hashing differs
+  const refused = preCheck(pack);
+  if (refused) return refused;
   let prev = null;
   let checked = 0;
   for (const e of pack.entries) {
-    const at = e.chainSeq;
-    if (prev) {
-      if (e.prevHash !== prev.hash) return { ok: false, checked, brokenAt: at, why: 'this entry does not name the hash of the entry before it' };
-      if (Number(e.chainSeq) !== Number(prev.chainSeq) + 1) return { ok: false, checked, brokenAt: at, why: 'a chain position is missing or out of order' };
-    }
-    const h = createHash('sha256')
-      .update(Buffer.from(String(e.prevHash), 'hex'))
-      .update(Buffer.from(`${e.actor}|${e.eventType}|${e.meta}|${e.at}`, 'utf8'))
-      .digest('hex');
-    if (h !== e.hash) return { ok: false, checked, brokenAt: at, why: 'this entry was changed after it was chained' };
+    const broken = linkCheck(prev, e, checked);
+    if (broken) return broken;
+    const h = createHash('sha256').update(Buffer.from(String(e.prevHash), 'hex')).update(Buffer.from(entryText(e), 'utf8')).digest('hex');
+    if (h !== e.hash) return changed(e, checked);
     prev = e;
     checked++;
   }
-  const end = (/** @type {any} */ e) => ({ chainSeq: String(e.chainSeq), hash: String(e.hash) });
-  return { ok: true, checked, brokenAt: null, truncated: pack.truncated === true, first: end(pack.entries[0]), last: end(pack.entries[pack.entries.length - 1]) };
+  return verified(pack, checked);
 }
 
 const self = process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop() ?? '\0');

@@ -24,6 +24,18 @@ export async function adminsAbleToVote(): Promise<number> {
     `SELECT count(*)::int n FROM operational.accounts WHERE role = 'admin' AND deletion_requested_at IS NULL AND mfa_enrolled_at IS NOT NULL`)).rows[0].n as number;
 }
 
+/**
+ * L370 (operator: "demo everything"): what the security console shows about the automatic rule's readiness. How many
+ * admins could vote to end a lockdown, and when the rule last did NOT start one because fewer than two could (L368).
+ * Counts and a time only.
+ */
+export async function lockdownReadiness(): Promise<{ admins: number; notStartedAt: string | null }> {
+  const admins = adminCountForTests ?? (await adminsAbleToVote());
+  const r = (await getPool('audit').query(
+    `SELECT max(at) AS at FROM audit.log WHERE event_type = 'lockdown.not_started' AND at > now() - interval '24 hours'`)).rows[0];
+  return { admins, notStartedAt: r?.at ? (r.at as Date).toISOString() : null };
+}
+
 export type Lockdown = { id: string; startedAt: string; trigger: 'decrypt_volume' | 'admin'; byAdmin: boolean; readsInWindow: number | null; votes: number };
 type Staff = { accountId: string; role: string };
 

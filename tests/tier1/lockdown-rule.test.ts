@@ -100,4 +100,15 @@ describe.skipIf(!HAVE_DB)('the automatic lockdown rule (Tier 1, L368)', () => {
       expect((await owner.query(`DELETE FROM operational.accounts WHERE id = ANY($1::uuid[])`, [[a, m]])).rowCount).toBe(2);
     }
   });
+
+  it('the console readiness: how many admins could vote, and when the rule last declined to start a lockdown (L370)', async () => {
+    lock._setAdminCountForTests(1);
+    await lock.lockdownByRule(5000, 30); // declined: fewer than two admins
+    const r = await lock.lockdownReadiness();
+    expect(r.admins).toBe(1);
+    expect(r.notStartedAt).not.toBeNull();
+    expect(Date.now() - Date.parse(r.notStartedAt!)).toBeLessThan(5 * 60_000);
+    lock._setAdminCountForTests(3);
+    expect((await lock.lockdownReadiness()).admins).toBe(3);
+  });
 });

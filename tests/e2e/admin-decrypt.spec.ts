@@ -77,10 +77,12 @@ test('many reads: the expert is held (claiming still works), an admin sees it, a
     expect(held.status()).toBe(403);
     const heldBody = await held.text();
     expect(heldBody).toContain('Your reads are held for review');
-    // L368 (review F4): the ticket he cannot read went back to the queue, so another professional can read it and reach him
-    expect(heldBody).toContain('This ticket has gone back to the queue');
+    // L368 review (mid-contact): he already read this ticket once ("first contact") on this claim, so the hand-back does
+    // NOT fire — the claim stays his and the refusal just stops his next read. The hand-back-to-queue path (a held expert
+    // who never read the ticket) is covered directly in tests/tier1/held-handback.test.ts.
+    expect(heldBody).not.toContain('This ticket has gone back to the queue');
     expect(await db(process.env.PG_URL_CLINICAL, async (c) => (await c.query(`SELECT status, claimed_by FROM clinical.crisis_tickets WHERE id = $1`, [ticketId])).rows[0]))
-      .toEqual({ status: 'fallback', claimed_by: null });
+      .toEqual({ status: 'claimed', claimed_by: expertId });
     expect(heldBody).not.toContain('Ticket content');
     expect(await decryptsBy(expertId), 'a refused read is not logged as a read').toBe(before);
     // claiming still works while held: a second help request, claimed by the held expert

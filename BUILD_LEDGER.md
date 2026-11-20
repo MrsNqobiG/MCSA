@@ -3910,3 +3910,22 @@ MODE: A (migration 0039; deletion path). Operator 11 Nov: "for all these, recomm
 **REVIEW:** fixed the re-decide hole (a report whose decider was deleted could be changed with no one named) and the reopen-then-decide case. Cleanup is asserted.
 **RED:** 2 of 2 failed before the fix (behavioural: the sweep could not delete him). **TESTS:** staff-deletion (4), experts, rights-checkin: pass. U4 grants matrix regenerated.
 GUARD: `tests/tier1/staff-deletion.test.ts`
+
+## L370 · DEMO SCREENS (operator "demo everything", relayed by session B): two security features that had no UI — 11 Nov 2026
+
+MODE: additive UI (new `src/lib/evidence-check.js`, `src/routes/admin/security/verify/`, `+page.svelte`/`+page.server.ts` on /admin/security, `tools/verify-evidence.mjs`). Operator wants every built feature demoable. HONESTY: no 2-agent review and no behavioural RED on this unit — it adds screens over logic already guarded by L365–L369; it got the advisor review (20 Nov, below), the fast audits, the equivalence unit test, and the deferred e2e+axe.
+**BUILT:**
+- **"Check an evidence file"** (/admin/security/verify, admins only, second factor first): the exported audit evidence file is checked IN THE ADMIN'S BROWSER with Web Crypto — it is never uploaded (it holds pseudonymous ids and staff's typed reasons). A whole file says Verified with both chain ends; a changed entry says Broken at its position; a cut count or a wrong format is refused.
+- **Lockdown readiness** on /admin/security: when fewer than two admins could end a lockdown, a notice says the fixed rule will not start one and a hand-started one could not be ended (L368); and it shows when the rule last declined to start one.
+**SHARED RULES:** `src/lib/evidence-check.js` holds the check rules once; the command line (`tools/verify-evidence.mjs`, Node crypto) and the browser page (Web Crypto) both use them, so they can never drift. Neither hashes its own way — each uses its platform's SHA-256 (CLAUDE.md §4).
+**TESTS:**
+- `tests/unit/evidence-check.test.ts`: the command line and the browser give the SAME answer on nine kinds of file (whole, capped, changed, cut-middle, reordered, count-edited, empty, wrong-format, bad-hex). Equivalence, not two copies.
+- `tests/tier1/lockdown-rule.test.ts`: `lockdownReadiness` returns the admin count and the last "not started" time.
+- Fast audits PASS: no-raw-html, token-diff, log-scan, secret-scan, security-boundary, staff-authz (now 20 staff routes).
+**DEFERRED to the single final regression (RAM-critical, browser needed):** `tests/e2e/admin-evidence-ui.spec.ts` (export → check in browser → tamper → broken) and axe at 320 px on /admin/security/verify (it is in ADMIN_TARGETS, so the a11y spec covers it).
+
+**ADVISOR REVIEW (20 Nov) — corrections made before the tip was cited:**
+- **L368 e2e was wrong (correctness):** `tests/e2e/admin-decrypt.spec.ts` asserted the ticket was handed back after a refused *second* read. But the expert had already read it once on that claim ("first contact"), so the L368 mid-contact guard correctly KEEPS his claim. Assertions corrected: the claim stays his (`status 'claimed'`, `claimed_by` = him), and the body does not say "gone back to the queue". The hand-back-to-queue path (held before any read) stays covered by `tests/tier1/held-handback.test.ts`.
+- **Stale wording:** `tools/verify-evidence.mjs` header and the ASVS map said "without the app / no dependency"; now that the tool shares `src/lib/evidence-check.js`, both say "no npm dependency; shares one rule module; still runs with no server or database".
+- **Author email:** L370 re-committed under uchirai.govere@gmail.com to match L365–L369 (the branch already mixes earlier emails).
+GUARD: `tests/unit/evidence-check.test.ts`; `tests/e2e/admin-evidence-ui.spec.ts`; `tests/tier1/held-handback.test.ts`

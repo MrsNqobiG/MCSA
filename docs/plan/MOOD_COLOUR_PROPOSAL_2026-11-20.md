@@ -29,9 +29,17 @@
 
 ## What it needs from people
 - **The operator:** approve C (or choose D).
-- **WS6 (security):** confirm that a consented, non-encrypted band in the clinical store, read without decryption, sits correctly with the decrypt guard and the four-store rule.
+- **WS6 (security):** reviewed 20 Nov; see the WS6 section below (the band is sealed).
 - **A clinician:** the band labels, and whether Heavy is ever shown (default no).
 - **The redesign session:** draw `ring: { color, word }`.
 
 ## Build order once approved
 Migration (`clinical.shared_rings`, plus a consent purpose) → Tier-1 first (consent before publish; withdrawal deletes; expiry; Heavy never shown by default; no ring in a room where it's off; never readable for a sensitive room or a Fireside unless he's a member, just as for posts) → the server function and route → `wire.js` → the redesign session draws it → e2e.
+
+## WS6 (security) review, 20 Nov: folded in; these points change option C
+- **Seal the band too (replaces point 6's "plain enum").** A plaintext health band would break the LOCKED field-level AES-256-GCM rule for the clinical store. The band is sealed under its own field purpose (`shared_ring`). `ringsFor` opens only that room's rows, which is a system render to a consenting audience, not a staff read. A database dump then never shows who is struggling. It never decrypts check-ins.
+- **No inference leak (Tier-1).** No viewer ever sees anyone's switch state. A hidden band (Heavy by default) renders exactly like "switch off" and "no check-in today". Tier-1 test: the view model for each of the three cases is byte-identical.
+- **`ringsFor(roomId)` takes the room id only.** It finds the members on the server (membership plus prefs), never from refs the caller sends. Only today's rows (`expires_at > now()`). It is never used in staff or admin views or in analytics.
+- **Grants:** the clinical role gets DELETE on `shared_rings` only (withdrawal and the expiry sweep). No FK to operational. Run `store-isolation` after the migration.
+- **Audit:** `ring.published` and `ring.withdrawn`, ids only. Nothing per view.
+- **Clinician (added):** besides Heavy, is any other band (e.g. "struggling") itself a distress signal that should also stay hidden?

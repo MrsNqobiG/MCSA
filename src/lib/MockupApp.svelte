@@ -386,7 +386,7 @@
     }
     add(String(v.askNowQuestion ?? ''), 'font-size:13px;line-height:1.5;font-weight:600');
     add(String(v.askNowYesLabel ?? ''), 'font-size:16px;font-weight:600');
-    shell.appendChild(box);
+    /** @type {HTMLElement} */ (shell).appendChild(box); // shell is $state(null), so TS types it never
     // one layout lays out every row; the per-row reads cost nothing more and let the test see each row was laid out
     try { box.getBoundingClientRect(); for (const c of box.children) c.getBoundingClientRect(); } finally { box.remove(); }
     document.documentElement.dataset.helpWarm = 'done'; // a marker only (nothing reads it but the tests)

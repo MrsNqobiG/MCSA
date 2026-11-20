@@ -42,6 +42,7 @@ Decide each value, in writing, with the date.
 2. With no signal when the app opens (L309, the offline session hint, operator 10 Nov): if he was signed in on this phone, "I'm not safe" shows the numbers first, then asks him the in-the-moment question (the phone cannot know his Crisis-features switch offline). A Yes keeps the request, encrypted, and sends it when signal returns. If the server then says he is signed out, he sees: "Not sent: you're signed out on this phone. Please use a number above now." (`ticketSignedOut`, new, unsigned). Is asking him again offline right, even when his switch was on? Are the words right?
 3. Unassessed tickets (no tier) sort after Tier 2 and 3 in the expert's queue and are not counted on its line (L301). Should they count, or sort higher?
 4. Whether checking the queue by hand (no phone is alerted until a paid provider is approved) is acceptable beyond a synthetic demo.
+5. **#44 the care thread (A1-13).** A man's own consented Tier-1 "I'm not safe" opens a thread; the claiming expert reads it (with a reason, logged) and answers. Loop 1 is server-only, with NO member-facing copy yet, and no AI or lexicon on any message. 'Seen by a counsellor' is NOT built. For you: is a one-to-one thread with the on-call expert the right shape for a man in a Tier-1 moment, what opening/holding/closing words should it carry, and should the expert see his earlier check-ins or ticket text in it? All of its wording, when written, is unsigned until you sign it.
 
 ## 4. Privacy facts for the clinician and the lawyer together
 

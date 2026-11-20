@@ -52,7 +52,8 @@ export const MODERATOR_TARGETS: Target[] = [
 export const ADMIN_TARGETS: Target[] = [
   { name: '/admin/chain (signed in)', url: '/admin/chain', group: 'staff' },
   { name: '/admin/decrypt (signed in)', url: '/admin/decrypt', group: 'staff' },
-  { name: '/admin/security (signed in)', url: '/admin/security', group: 'staff' }
+  { name: '/admin/security (signed in)', url: '/admin/security', group: 'staff' },
+  { name: '/admin (signed in)', url: '/admin', group: 'staff' } // L432: admin home
 ];
 /**
  * L77: submit a plain (non-enhanced) form and wait for the NEW page it leads to. Two earlier waits raced:

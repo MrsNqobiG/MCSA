@@ -4,10 +4,15 @@
   // "days you showed up"; pause with one tap; the Sunday look-back. Help first. States: loading, empty, saving, saved,
   // a specific error; focus never falls to the page body when a button removes itself. Every change is made to the goal
   // as stored NOW (changeGoal), so another tab's answers are never undone (L431 review).
+  // L433: a goal stays on this phone UNLESS he explicitly shares it with his grootman (the one network call here).
   import { onMount, tick as settle } from 'svelte';
+  import { enhance } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import { THEMES, LOOK_BACK, NOT_BUILT_ON_PAGE, newGoal, ifThen, tick, changeStep, setPaused, daysShowedUp, dayOf, lookBackDue, recordLookBack } from '$lib/goals.js';
   import { loadGoals, addGoal, changeGoal, deleteGoal, addLookBack } from '$lib/goals-store.js';
+  // L433: the ONE thing a goal can do off the phone — a man may opt to share ONE goal with his grootman to co-sign it.
+  // Nothing else is ever sent. The share needs his explicit yes (the consent wording below); the server records it.
+  import grootman from '../../../config/grootman.v0.json';
 
   type Goal = ReturnType<typeof newGoal>;
   type Row = { id: number; goal: Goal };
@@ -27,6 +32,11 @@
   let confirming = $state<number | null>(null);
   let lb = $state({ worked: '', next: '' });
   let lbError = $state('');
+  // L433: the goals he has shared with his grootman come from the server (they survive a reload); sharing and stopping
+  // are form actions below. `actionResult` carries the server's message after a share or a stop.
+  let { data, form: actionResult } = $props();
+  type Share = { shareId: string; title: string; cosignedAt: string | null; tweak: string | null };
+  const sharedByTitle = $derived(new Map<string, Share>((data.shares as Share[]).map((s) => [s.title, s])));
   const showedUp = $derived(daysShowedUp(rows.map((r) => r.goal)));
   const theme = (id: string) => THEMES.find((t) => t.id === id);
 
@@ -135,9 +145,9 @@
 <HelpLink />
 <main class="goals">
   <h1>My goals</h1>
-  <p class="lede">Private. Your goals stay on this phone, stored encrypted on this phone. Nothing is sent. No points to keep up, nothing to lose.</p>
+  <p class="lede">Private. Your goals stay on this phone, stored encrypted — nothing is sent, unless you choose to share one with your grootman. No points to keep up, nothing to lose.</p>
 
-  <p class="status" role="status" aria-live="polite">{status}</p>
+  <p class="status" role="status" aria-live="polite">{actionResult?.message ?? status}</p>
 
   {#if view === 'loading'}
     <p>Opening your goals on this phone…</p>
@@ -202,6 +212,29 @@
                     <button type="button" id="delete-{r.id}" aria-label="Delete the goal: {r.goal.title}" onclick={() => ask(r.id)}>Delete</button>
                   {/if}
                 </div>
+              {/if}
+              {#if sharedByTitle.has(r.goal.title)}
+                {@const sh = sharedByTitle.get(r.goal.title)!}
+                <div class="shared-note">
+                  <p>Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{/if}</p>
+                  {#if sh.tweak}<p class="share-tweak">He suggested: {sh.tweak}</p>{/if}
+                  <form method="POST" action="?/stopShare" use:enhance>
+                    <input type="hidden" name="shareId" value={sh.shareId} />
+                    <button class="share-stop">Stop sharing</button>
+                  </form>
+                </div>
+              {:else if r.goal.status === 'active' && data.signedIn}
+                <details class="share">
+                  <summary>Share with my grootman</summary>
+                  <form method="POST" action="?/share" use:enhance class="share-form">
+                    <p class="share-word">{grootman.consent.wording}</p>
+                    <input type="hidden" name="title" value={r.goal.title} />
+                    <input type="hidden" name="step" value={ifThen(r.goal.step)} />
+                    <input type="hidden" name="days" value={daysShowedUp([r.goal])} />
+                    <label class="share-agree"><input type="checkbox" name="consented" required /> {grootman.consent.yes}</label>
+                    <button class="share-go">Share this goal</button>
+                  </form>
+                </details>
               {/if}
             </li>
           {/each}
@@ -271,4 +304,15 @@
   .error { min-height: 1.2em; font-weight: 600; }
   .links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
   .links a, .small a { display: inline-flex; align-items: center; min-height: 48px; color: var(--ink); }
+  .share { margin-top: 8px; }
+  .share summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .share-form { margin-top: 8px; border: 1.5px solid var(--line); border-radius: 3px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .share-word { font-size: 15px; line-height: 1.5; margin: 0; }
+  .share-agree { display: flex; align-items: flex-start; gap: 10px; font-weight: 600; font-size: 15px; }
+  .share-agree input { min-width: 24px; min-height: 24px; margin-top: 2px; }
+  .share-go { background: var(--ink); color: var(--white); align-self: flex-start; }
+  .shared-note { margin-top: 8px; color: var(--muted); }
+  .shared-note p { margin: 2px 0; font-weight: 600; }
+  .share-tweak { color: var(--ink); font-weight: 400 !important; }
+  .share-stop { background: var(--white); color: var(--ink); min-height: 48px; margin-top: 6px; }
 </style>

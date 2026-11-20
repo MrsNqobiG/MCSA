@@ -65,7 +65,7 @@ test('a heavy word: the help card shows on his phone only, and nothing is sent',
   await page.getByLabel('Write what you want').fill(`Today ${heavyTerm}.`);
   await page.getByRole('button', { name: 'Save to this phone' }).click();
   await expect(page.getByText('Heavy day? Help is here.')).toBeVisible();
-  await expect(page.getByText('Nothing is sent, flagged or read by anyone.')).toBeVisible();
+  await expect(page.locator('aside.card').getByText('Nothing is sent, flagged or read by anyone.')).toBeVisible(); // the card, not the page's own note
   await expect(page.getByRole('link', { name: 'Open the help card' })).toHaveAttribute('href', '/help');
   expect(sent).toEqual([]);
 });

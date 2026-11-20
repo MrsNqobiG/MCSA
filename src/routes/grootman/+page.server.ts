@@ -1,0 +1,15 @@
+import { redirect } from '@sveltejs/kit';
+import type { PageServerLoad } from './$types';
+import { myMen } from '$lib/server/grootman';
+import grootman from '../../../config/grootman.v0.json';
+
+/**
+ * L433 — Grootman home. A grootman is a man who mentors others; he is authorised by a mentorship row, never by a role.
+ * If he mentors no one, he is not set up as a grootman (the roster is an operations task). He sees his men by handle,
+ * and how many of their shared goals still need co-signing — never a journal, a check-in, or anything else.
+ */
+export const load: PageServerLoad = async ({ locals, setHeaders }) => {
+  if (!locals.session) throw redirect(303, '/signin');
+  setHeaders({ 'cache-control': 'no-store' });
+  return { men: await myMen(locals.session.accountId), onCall: grootman.onCallCard };
+};

@@ -53,14 +53,25 @@ describe('prompts and export', () => {
   });
 });
 
-describe('nothing leaves the phone (journal and goals, L430-L431)', () => {
-  const FILES = ['src/lib/private-store.js', 'src/lib/journal-store.js', 'src/lib/journal.js', 'src/routes/journal/+page.svelte', 'src/lib/goals-store.js', 'src/lib/goals.js', 'src/routes/goals/+page.svelte'];
-  const src = FILES.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
-  it('no network call anywhere in the journal or goals', () => {
-    expect(src).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\/api\//);
+describe('nothing leaves the phone (journal and goals, L430-L431; L433 one share exception)', () => {
+  // the journal and every store/logic file make NO network call at all
+  const SILENT = ['src/lib/private-store.js', 'src/lib/journal-store.js', 'src/lib/journal.js', 'src/routes/journal/+page.svelte', 'src/lib/goals-store.js', 'src/lib/goals.js'];
+  const silent = SILENT.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  const goalsPage = fs.readFileSync('src/routes/goals/+page.svelte', 'utf8');
+  it('no network call in the journal, the stores, or the goals logic', () => {
+    expect(silent).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\/api\//);
+  });
+  it('a goal leaves the phone ONLY by sharing it with his grootman — a form action, with his explicit consent (L433)', () => {
+    // no ad-hoc network: no fetch/XHR/beacon/socket, and no /api/ call anywhere in the page
+    expect(goalsPage).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\/api\//);
+    // the only off-phone paths are the two form actions, and the share carries an explicit consent checkbox + the wording
+    expect(goalsPage).toContain('action="?/share"');
+    expect(goalsPage).toContain('action="?/stopShare"');
+    expect(goalsPage).toContain('name="consented"');
+    expect(goalsPage).toContain('grootman.consent.wording');
   });
   it('his words are rendered as text only', () => {
-    expect(src).not.toContain('{@html');
+    expect(silent + goalsPage).not.toContain('{@html');
   });
   it('encrypted with a key the page cannot export', () => {
     const store = fs.readFileSync('src/lib/private-store.js', 'utf8');

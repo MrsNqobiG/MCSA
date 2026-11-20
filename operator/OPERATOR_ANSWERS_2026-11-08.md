@@ -177,3 +177,10 @@ Limits first, then what you changed (with the path list for my yes), then your c
   > "all the stuff you said would be there isnt?"
 
   > "i want to showcase everything we've built bro"
+- **20 Nov 2026, ~22:05 SAST, four screen decisions (RELAYED, not heard directly: given in the operator's chat with the "Session supervision and quality management" session, which relayed them word for word to session C; recorded by session C):**
+  - Grootman "Bring in the on-call team": **"Open /help for now"**.
+  - A17 Saved: **"Yes, private to him"** (a save control on posts and a Saved list only he sees).
+  - A5 feeling pick: **"Yes, pending clinician"**: it saves as a check-in; "Struggling" follows the heavy-face rule; the routing is marked CLINICIAN-UNSIGNED. Tier-1, test first.
+  - Mood colour shown to others: **"Yes, opt-in"**: he chooses to show it; always with a word or face, never colour alone.
+  - A13 map: not asked; deferred past the demo by default.
+  - **Provenance note (session C):** A5 changes crisis behaviour ("Struggling" → the heavy-face rule) and mood colour reads the clinical store. Both are relayed through a peer session, not confirmed in the building session's own chat. Per CLAUDE.md §2 and the post-demo rule "ask the operator before any change to crisis behaviour", the session that builds A5 and mood colour confirms these two with the operator directly before building. A17 and the grootman /help routing change no crisis behaviour.

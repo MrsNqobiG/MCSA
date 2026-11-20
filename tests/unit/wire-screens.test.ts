@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { Component, PEOPLE } from '../../src/lib/mockup/logic.js';
 import { wire } from '../../src/lib/mockup-runtime/wire.js';
+import triageCfg from '../../config/triage.v0.json';
 
 type Call = [string, ...unknown[]];
 export function harness(o: { signedIn?: boolean; start?: string } = {}) {
@@ -488,6 +489,7 @@ describe('L632 (A5): the composer feeling is saved as a check-in; Struggling bri
     expect(h.calls).toContainEqual(['saveCheckin', 'heavy', 'composer']);
     expect(h.logic.state.screen).toBe('help');
     expect(h.logic.state.checkedIn).toBe(true);
+    expect(h.logic.state.moodId).toBe('heavy');
   });
   it('Okay: a check-in, no help card', () => {
     const h = harness({ start: 'composer' });
@@ -496,6 +498,8 @@ describe('L632 (A5): the composer feeling is saved as a check-in; Struggling bri
     h.v().share();
     expect(h.calls).toContainEqual(['saveCheckin', 'okay', 'composer']);
     expect(h.logic.state.screen).toBe('home');
+    expect(h.logic.state.checkedIn).toBe(true);
+    expect(h.logic.state.moodId).toBe('okay');
   });
   it('no feeling picked: no check-in', () => {
     const h = harness({ start: 'composer' });
@@ -510,7 +514,9 @@ describe('L632 (A5): the composer feeling is saved as a check-in; Struggling bri
     h.calls.length = 0;
     h.v().share();
     expect(h.calls.filter((c) => c[0] === 'saveCheckin')).toEqual([]);
+    expect(h.calls).toContainEqual(['checkinNotSent']);
     expect(h.logic.state.screen).toBe('help');
+    expect(h.logic.state.checkedIn).not.toBe(true);
   });
   it('the design will not share (no room picked): no check-in, no help card', () => {
     const h = harness({ start: 'composer' });
@@ -519,5 +525,27 @@ describe('L632 (A5): the composer feeling is saved as a check-in; Struggling bri
     h.v().share();
     expect(h.calls.filter((c) => c[0] === 'saveCheckin')).toEqual([]);
     expect(h.logic.state.screen).toBe('composer');
+  });
+  it('empty text with a feeling: the design will not share, so no check-in and no help card', () => {
+    const h = harness({ start: 'composer' });
+    ready(h, 'heavy');
+    h.logic.setState({ text: '' });
+    h.calls.length = 0;
+    h.v().share();
+    expect(h.calls.filter((c) => c[0] === 'saveCheckin')).toEqual([]);
+    expect(h.logic.state.screen).not.toBe('help');
+  });
+  it('the config switch off (composerFeelingIsCheckin false): the feeling is not a check-in, and nothing routes', () => {
+    const cfg = triageCfg as { composerFeelingIsCheckin: boolean };
+    const was = cfg.composerFeelingIsCheckin;
+    cfg.composerFeelingIsCheckin = false;
+    try {
+      const h = harness({ start: 'composer' });
+      ready(h, 'heavy');
+      h.calls.length = 0;
+      h.v().share();
+      expect(h.calls.filter((c) => c[0] === 'saveCheckin')).toEqual([]);
+      expect(h.logic.state.screen).not.toBe('help');
+    } finally { cfg.composerFeelingIsCheckin = was; }
   });
 });

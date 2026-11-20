@@ -1,5 +1,7 @@
 # Mood colour shown to others, opt-in: design proposal (session C, 20 Nov 2026; §12.5 stop, for the operator and WS6)
 
+**APPROVED: option C (operator, asked directly, 20 Nov ~22:56: "Approve option C"). Clinician sign-off on bands still open.**
+
 **Decision already made (operator, 20 Nov, asked directly: "Yes, build them"):** a man may choose to show his check-in colour to other men, per room; never colour alone, always with a word or face. **Not yet decided: how**, because every obvious way bends a LOCKED rule. No code is written until the operator approves an option below.
 
 ## What the rules say (sources)

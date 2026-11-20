@@ -3741,3 +3741,16 @@ RED: with `participantRole` forced to null, the spec failed 4 of 8 (`scripts/dev
 **NOT IN THIS LOOP:** the ask-first invite nudge (behind `inviteEnabled`, F-008), routes and UI, read receipts, 'Seen by a counsellor'. **MERGE NOTES:** `crypto.ts` (WS6 L367 edits it), `triage.ts` (one meta key), the s23 export (session B also adds to it: additive), migration 0044 (session B renumbers its own).
 **REGRESSION:** none yet; one thorough regression at the end (operator).
 GUARD: `tests/tier1/care-thread.test.ts`; `tests/tier1/rights-checkin.test.ts` (s23/s24 care thread); `tests/tier1/mcs2-format.test.ts` (purpose list, v1 carve-out); `docs/safety/stpa-crisis-path.md` UCA-25/26 via `scripts/audit/stpa-trace.mjs`
+
+## L314 · INCIDENT (process): a heavy run while another session held the shared lock, by a prefix match — 20 Nov 2026
+
+MODE: C (a dev helper and its test; no app code)
+AGENTS: 0
+SESSION: session A (continuing workstream 1)
+**WHAT HAPPENED:** during L313, my lock wait decided it held `mcsa-heavy.lock` by comparing only the prefix "session A". WS6's lock text ("session A (WS6), … FINAL REGRESSION") starts the same, so at ~23:07–23:08:30 my script ran `reset_db` on `mcsa_r1_test` and one Tier-1 file twice during WS6's final regression. WS6's lock file was not touched. WS6 reports its regression uses `mcsa_sa6_test`, so its schema was never touched; the effect was extra CPU and RAM during its Tier-1 phase, which passed (632). Reported to WS6 and the supervisor at once.
+**EARLIER, SAME SESSION (21:57):** a lock wait that fell through after its timeout and ran a 2-second vitest unlocked, during session L's lock (different database). Same class of fault: running heavy work without proving the lock is ours.
+**ALSO:** the new helper's own unit test ran twice without the lock (about 1 s each, no database).
+**FIXED:**
+- `scripts/dev/heavy-lock.sh`: ownership is an exact, unique token written into the lock. `lock_acquire` returns non-zero and runs nothing when it cannot take the lock (no fall-through). `lock_release` removes only a lock carrying our token.
+- My runs move to a database of my own, `mcsa_sa1_test` (supervisor, 20 Nov), so no other session's reset can touch mine, and mine can touch no one's.
+GUARD: `tests/unit/heavy-lock.test.ts` (a lock whose text shares the prefix is not ours: not acquired, not held, not released; a second acquirer never takes or releases a held lock)

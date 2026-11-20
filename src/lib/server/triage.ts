@@ -35,7 +35,7 @@ export type RaiseOpts = {
   text?: string;
   /** extra routing facts for the human, kept in the clinical store's event (never the audit log) — e.g. G1's queuedSeconds */
   /** L95 floodGroup: a burst from one source, labelled for the humans (src/lib/server/flood.ts); it never changes routing */
-  meta?: { queuedSeconds?: number; attemptedSeconds?: number; floodGroup?: string };
+  meta?: { queuedSeconds?: number; attemptedSeconds?: number; floodGroup?: string; origin?: 'composer' }; // L632: origin (A5)
   /** L91 DG1: a one-time uuid from the phone; the same ref sent twice is one ticket (absent: never de-duplicated) */
   clientRef?: string;
 };

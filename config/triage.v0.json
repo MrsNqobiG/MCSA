@@ -29,5 +29,7 @@
   "checkinEscalates": [
     "heavy"
   ],
-  "checkinEscalatesNote": "NODE A10: 'IF the mood indicates acute distress THEN GOTO NODE A7'. WHICH mood indicates that is a clinician decision — 'heavy' is a placeholder. The ticket carries no content and is never Tier 1 from a mood tap alone."
+  "checkinEscalatesNote": "NODE A10: 'IF the mood indicates acute distress THEN GOTO NODE A7'. WHICH mood indicates that is a clinician decision — 'heavy' is a placeholder. The ticket carries no content and is never Tier 1 from a mood tap alone.",
+  "composerFeelingIsCheckin": true,
+  "composerFeelingIsCheckinNote": "⟦CLINICIAN-UNSIGNED⟧ L632 (A5; operator 20 Nov, asked directly: \"Yes, build them\"): the composer's feeling pick (Struggling / Okay / Sharp = the mood ids heavy / okay / good) is saved as a check-in through the same path, with origin \"composer\"; a feeling listed in checkinEscalates follows the heavy-face rule (help card first; one ticket per check-in, as a heavy tap). Set false to keep the pick on the phone only."
 }

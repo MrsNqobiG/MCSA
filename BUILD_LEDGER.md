@@ -4661,3 +4661,13 @@ SESSION: 2026-11-20 session C
 **FIXES:** L629 (A): the defect above.
 **CHECKS RUN:** RED (module missing), then `tests/unit/about-access.test.ts` 4/4 (unknown tier on an open room is not walled; sensitive always; a known non-open tier always); type-ratchet, no-raw-html, log-scan, secret-scan, staff-authz PASS. E2E in the final regression.
 GUARD: `tests/unit/about-access.test.ts`, `tests/e2e/screens-firesides.spec.ts`
+
+## L632 · A5: the composer's feeling pick is saved as a check-in; Struggling follows the heavy-face rule — 20 Nov 2026 (session C)
+
+MODE: A (crisis path: `src/lib/server/checkin.ts`, `triage.ts` (one type), `src/routes/api/checkin/**`, `wire.js`, `MockupApp.svelte`, `config/triage.v0.json`)
+AGENTS: see the review entry
+SESSION: 2026-11-20 session C
+**DECISION:** operator, 20 Nov ~22:05 (relayed by the supervisor session), then asked directly by session C at ~22:25 and answered "Yes, build them" (`operator/OPERATOR_ANSWERS_2026-11-08.md`). Routing ⟦CLINICIAN-UNSIGNED⟧.
+**BUILT:** on a Share the design really makes, his feeling pick (Struggling / Okay / Sharp = the mood ids heavy / okay / good) goes through the EXISTING check-in path (`host.saveCheckin` → `/api/checkin` → `storeCheckin`): consent-gated live, field-encrypted, queued offline with one clientRef, one transaction with its ticket. No new route, and never on the post row. `origin: 'composer'` marks the check-in (`derived_from`) and the ticket's created-event meta, so the on-call person can tell. A feeling listed in `checkinEscalates` brings the help card at once, never gated on sign-in, consent or the save. Signed out: help only, nothing saved. Once signed in, Home counts him checked in, so he isn't asked again (a second heavy tap would raise a second ticket). Config switch `composerFeelingIsCheckin` (true; ⟦CLINICIAN-UNSIGNED⟧). The routing card's "Nobody was notified" line was already dropped (operator, 22 Sep), so no false wording remains.
+**CHECKS RUN:** unit RED (3 failing), then `wire-screens` 63/63; type-ratchet PASS (src 220); no-raw-html, log-scan, secret-scan, crisis-override, two-queues PASS. **Tier-1 `tests/tier1/composer-feeling.test.ts` written first and NOT YET RUN** (it needs the database under the lock; the queue ran past the 20 Nov cutoff). Kept on branch `wip/a5-composer-checkin` until it passes.
+GUARD: `tests/tier1/composer-feeling.test.ts`, `tests/unit/wire-screens.test.ts` ("L632")

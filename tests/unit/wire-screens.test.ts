@@ -476,3 +476,48 @@ describe('L628: fields for the redesign session\'s MJ-04 rules sheet and N11 wee
     expect(v().weeklyFireside).toBeUndefined();
   });
 });
+
+describe('L632 (A5): the composer feeling is saved as a check-in; Struggling brings the help card first', () => {
+  const ready = (h: ReturnType<typeof harness>, feeling: string | null, roomPick: string | null = 'money') =>
+    h.logic.setState({ screen: 'composer', text: 'Hard week, majita', roomPick, feeling, visibility: 'Public', reqRally: false });
+  it('Struggling, signed in: the check-in is sent as the composer\'s, the help card comes at once, Home counts him checked in', () => {
+    const h = harness({ start: 'composer' });
+    ready(h, 'heavy');
+    h.calls.length = 0;
+    h.v().share();
+    expect(h.calls).toContainEqual(['saveCheckin', 'heavy', 'composer']);
+    expect(h.logic.state.screen).toBe('help');
+    expect(h.logic.state.checkedIn).toBe(true);
+  });
+  it('Okay: a check-in, no help card', () => {
+    const h = harness({ start: 'composer' });
+    ready(h, 'okay');
+    h.calls.length = 0;
+    h.v().share();
+    expect(h.calls).toContainEqual(['saveCheckin', 'okay', 'composer']);
+    expect(h.logic.state.screen).toBe('home');
+  });
+  it('no feeling picked: no check-in', () => {
+    const h = harness({ start: 'composer' });
+    ready(h, null);
+    h.calls.length = 0;
+    h.v().share();
+    expect(h.calls.filter((c) => c[0] === 'saveCheckin')).toEqual([]);
+  });
+  it('signed out and Struggling: the help card still comes first; nothing is saved', () => {
+    const h = harness({ start: 'composer', signedIn: false });
+    ready(h, 'heavy');
+    h.calls.length = 0;
+    h.v().share();
+    expect(h.calls.filter((c) => c[0] === 'saveCheckin')).toEqual([]);
+    expect(h.logic.state.screen).toBe('help');
+  });
+  it('the design will not share (no room picked): no check-in, no help card', () => {
+    const h = harness({ start: 'composer' });
+    ready(h, 'heavy', null);
+    h.calls.length = 0;
+    h.v().share();
+    expect(h.calls.filter((c) => c[0] === 'saveCheckin')).toEqual([]);
+    expect(h.logic.state.screen).toBe('composer');
+  });
+});

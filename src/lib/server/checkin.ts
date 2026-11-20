@@ -15,7 +15,7 @@ import { Component } from '../mockup/logic.js';
  */
 const MOOD_IDS: string[] = new Component({}).renderVals().moods.map((m: { id: string }) => m.id);
 
-export async function storeCheckin(accountId: string, moodId: string, queuedSeconds?: number, clientRef?: string): Promise<{ ok: true } | { ok: false; reason: 'consent_required' | 'bad_mood' }> {
+export async function storeCheckin(accountId: string, moodId: string, queuedSeconds?: number, clientRef?: string, origin?: 'composer'): Promise<{ ok: true } | { ok: false; reason: 'consent_required' | 'bad_mood' }> {
   if (!MOOD_IDS.includes(moodId)) return { ok: false, reason: 'bad_mood' };
   // consent is asked live, at arrival: a check-in queued offline and withdrawn since is refused here
   if (!(await hasConsent(accountId, 'special_info_feelings'))) return { ok: false, reason: 'consent_required' };
@@ -32,7 +32,8 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
     const ins = await client.query(
       `INSERT INTO clinical.checkins (account_ref, mood_enc, source, derived_from, client_ref) VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
-      [accountId, sealMood(moodId), queued ? 'offline_queue' : 'app', queued ? `queued on device ${queuedSeconds}s` : null, clientRef ?? null]
+      // L632 (A5): derived_from says where the feeling was picked, so a reader can tell the composer from the check-in card
+      [accountId, sealMood(moodId), queued ? 'offline_queue' : 'app', [origin === 'composer' ? 'composer feeling' : null, queued ? `queued on device ${queuedSeconds}s` : null].filter(Boolean).join('; ') || null, clientRef ?? null]
     );
     fresh = ins.rows.length > 0; // a repeat (same clientRef) was already stored, with its ticket, by the first copy
     // NODE A10 → A7: a mood the (unsigned) config lists reaches the human queue. No content,
@@ -41,7 +42,9 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
     // nobody mistakes an hours-old check-in for a live one. Whether a late one should still reach
     // the queue at all is a clinician question (ledger L61) — the build does not decide it.
     if (fresh && (triageCfg.checkinEscalates as string[]).includes(moodId)) {
-      raised = await insertTicket(client, { raisedBy: accountId, source: 'checkin', hint: moodId, ...(queued ? { meta: { queuedSeconds } } : {}) });
+      // L632: the on-call person sees it came from the composer (origin), with the same tier as a heavy tap
+      const meta = { ...(queued ? { queuedSeconds } : {}), ...(origin === 'composer' ? { origin } : {}) };
+      raised = await insertTicket(client, { raisedBy: accountId, source: 'checkin', hint: moodId, ...(Object.keys(meta).length ? { meta } : {}) });
     }
     await client.query('COMMIT');
   } catch (e) {

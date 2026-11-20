@@ -1,0 +1,88 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import pg from 'pg';
+import { randomBytes, randomUUID } from 'node:crypto';
+
+/**
+ * L632 (A5; operator 20 Nov, asked directly: "Yes, build them"): the composer's feeling pick is saved as a CHECK-IN through
+ * the check-in path (consent-gated, field-encrypted, one transaction with its ticket). "Struggling" (the heavy face) follows
+ * the heavy-face rule exactly as a heavy tap does today; the routing stays ⟦CLINICIAN-UNSIGNED⟧ (config/triage.v0.json).
+ * The origin is recorded so the on-call person can tell it came from the composer. Never on the post row. Real DB; first.
+ */
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT);
+if (!HAVE_DB) console.error('TIER-1 composer-feeling SKIPPED: database not configured. Not closable on a skip.');
+
+describe.skipIf(!HAVE_DB)('A5: a composer feeling is a check-in (Tier 1)', () => {
+  let id: typeof import('../../src/lib/server/identity');
+  let checkin: typeof import('../../src/lib/server/checkin');
+  let cl: pg.Pool, op: pg.Pool;
+  const join = async () => {
+    const res = await id.signUp({ handle: 'CF_' + randomBytes(5).toString('hex'), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
+    if (!res.ok) throw new Error('signup failed');
+    return res.accountId;
+  };
+  const n = async (sql: string, args: unknown[]) => (await cl.query(sql, args)).rows[0].n as number;
+  beforeAll(async () => {
+    id = await import('../../src/lib/server/identity');
+    checkin = await import('../../src/lib/server/checkin');
+    cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
+    op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
+    return async () => { await cl.end(); await op.end(); };
+  });
+
+  it('Struggling from the composer: one sealed check-in marked composer, one ticket at the same tier as a heavy tap', async () => {
+    const me = await join(), tap = await join();
+    expect(await checkin.storeCheckin(me, 'heavy', undefined, randomUUID(), 'composer')).toEqual({ ok: true });
+    expect(await checkin.storeCheckin(tap, 'heavy', undefined, randomUUID())).toEqual({ ok: true });
+    const c = (await cl.query(`SELECT mood_enc, derived_from FROM clinical.checkins WHERE account_ref = $1`, [me])).rows;
+    expect(c).toHaveLength(1);
+    expect(String(c[0].mood_enc)).not.toContain('heavy'); // sealed, never the word
+    expect(c[0].derived_from).toMatch(/composer/);
+    const tiers = async (who: string) => (await cl.query(`SELECT severity_tier FROM clinical.crisis_tickets WHERE raised_by = $1`, [who])).rows.map((r) => r.severity_tier);
+    expect(await tiers(me)).toEqual(await tiers(tap)); // the heavy-face rule, unchanged
+    expect(await tiers(me)).toHaveLength(1);
+    const meta = (await cl.query(`SELECT e.meta FROM clinical.ticket_events e JOIN clinical.crisis_tickets t ON t.id = e.ticket_id WHERE t.raised_by = $1 AND e.kind = 'created'`, [me])).rows[0].meta;
+    expect(meta).toMatchObject({ source: 'checkin', origin: 'composer' });
+  });
+
+  it('Okay or Sharp from the composer: a check-in, no ticket', async () => {
+    for (const mood of ['okay', 'good']) {
+      const me = await join();
+      expect(await checkin.storeCheckin(me, mood, undefined, randomUUID(), 'composer')).toEqual({ ok: true });
+      expect(await n(`SELECT count(*)::int n FROM clinical.checkins WHERE account_ref = $1`, [me])).toBe(1);
+      expect(await n(`SELECT count(*)::int n FROM clinical.crisis_tickets WHERE raised_by = $1`, [me])).toBe(0);
+    }
+  });
+
+  it('feelings consent withdrawn: refused, nothing stored, no ticket', async () => {
+    const me = await join();
+    await id.recordConsent(me, 'special_info_feelings', false);
+    expect(await checkin.storeCheckin(me, 'heavy', undefined, randomUUID(), 'composer')).toEqual({ ok: false, reason: 'consent_required' });
+    expect(await n(`SELECT count(*)::int n FROM clinical.checkins WHERE account_ref = $1`, [me])).toBe(0);
+    expect(await n(`SELECT count(*)::int n FROM clinical.crisis_tickets WHERE raised_by = $1`, [me])).toBe(0);
+  });
+
+  it('the same share sent twice (one clientRef) lands once, with one ticket', async () => {
+    const me = await join(), ref = randomUUID();
+    await checkin.storeCheckin(me, 'heavy', undefined, ref, 'composer');
+    await checkin.storeCheckin(me, 'heavy', undefined, ref, 'composer');
+    expect(await n(`SELECT count(*)::int n FROM clinical.checkins WHERE account_ref = $1`, [me])).toBe(1);
+    expect(await n(`SELECT count(*)::int n FROM clinical.crisis_tickets WHERE raised_by = $1`, [me])).toBe(1);
+  });
+
+  it('two Struggling shares behave exactly as two heavy taps do today', async () => {
+    const me = await join(), tap = await join();
+    for (let i = 0; i < 2; i++) {
+      await checkin.storeCheckin(me, 'heavy', undefined, randomUUID(), 'composer');
+      await checkin.storeCheckin(tap, 'heavy', undefined, randomUUID());
+    }
+    expect(await n(`SELECT count(*)::int n FROM clinical.crisis_tickets WHERE raised_by = $1`, [me]))
+      .toBe(await n(`SELECT count(*)::int n FROM clinical.crisis_tickets WHERE raised_by = $1`, [tap]));
+  });
+
+  it('an unknown origin is refused at the route (zod), and the feeling never reaches the post row', async () => {
+    const fs = await import('node:fs');
+    expect(fs.readFileSync('src/routes/api/checkin/+server.ts', 'utf8')).toMatch(/origin: z\.enum\(\['composer'\]\)\.optional\(\)/);
+    const cols = (await op.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'operational' AND table_name = 'posts'`)).rows.map((r) => r.column_name);
+    expect(cols.some((c) => /feeling|mood/.test(c))).toBe(false);
+  });
+});

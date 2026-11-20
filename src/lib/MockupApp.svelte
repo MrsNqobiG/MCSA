@@ -317,7 +317,8 @@
       cleared.then(() => saveOrQueue('/api/consent', { purpose, granted }));
     },
     // L91 DG1: one ref per check-in; the queued copy keeps it, so a lost reply + retry lands once
-    saveCheckin: (moodId) => { saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }); },
+    // L632: origin 'composer' when the feeling came from the composer (A5); the kept copy carries it too
+    saveCheckin: (moodId, origin) => { saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef(), ...(origin === 'composer' ? { origin } : {}) }); },
     checkinNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // N7 keeps the tap itself
     consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // L165: a consent move is never lost silently
     // L302: a post, a lesson step or the avatar, the same; once per page, so it never covers every tap (review, 10 Nov)

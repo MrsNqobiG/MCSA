@@ -4640,3 +4640,13 @@ SESSION: 2026-11-11 session C
 **BUILT:** `v.weeklyFireside` ({ state, day, time, questions, join }) on the room screen when the room has a ritual; `join()` opens the room's own feed. `v.rulesSheet` ({ heldBy, rules, pins, gotIt }) shown once after a successful join (`x_rulesSheetFor`, set by the host in `setMembership`); `gotIt()` closes it. Both read `x_roomAbout` (loaded by the existing `askOnce`); undefined when nothing is set, so there is nothing to draw.
 **CHECKS RUN:** RED (2 unit failing), then `wire-screens` L628 3/3. Fast audits token-diff, no-raw-html, log-scan, secret-scan PASS; type-ratchet PASS (src 220). No generated-screen markup changed, so axe is unchanged. Final regression at the end.
 GUARD: `tests/unit/wire-screens.test.ts` ("L628")
+
+## L629 · Belt-and-braces: profile rooms and /about require open tier — 20 Nov 2026 (session C)
+
+MODE: A (`src/lib/server/room-prefs.ts`, `src/routes/api/rooms/[id]/about/+server.ts`)
+AGENTS: 0
+SESSION: 2026-11-20 session C
+**WHY:** the redesign session's automated review flagged that `/about` and `profileRooms` relied on `sensitive` alone. They are already safe (migration 0031 CHECK makes `(tier='open') = (NOT sensitive)`), but an explicit tier guard future-proofs against a non-sensitive non-open tier.
+**BUILT:** `profileRooms` adds `AND r.tier = 'open'`; `/about` re-reads the tier and walls any non-open room to members. A Tier-1 test forces the pathological case (bmj wrongly flagged show_on_profile) and proves it never reaches a profile.
+**CHECKS RUN:** Tier-1 room-prefs + firesides-community 23/23; type-ratchet PASS (src 220); no-raw-html, log-scan, secret-scan PASS. Final regression at the end.
+GUARD: `tests/tier1/room-prefs.test.ts` ("L629 (belt-and-braces)")

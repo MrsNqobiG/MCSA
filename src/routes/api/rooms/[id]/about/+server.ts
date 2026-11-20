@@ -9,7 +9,10 @@ export const GET: RequestHandler = async ({ params, locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
   const cfg = await knownRoom(params.id ?? '');
   if (!cfg) return json({ ok: false, reason: 'bad_room' }, { status: 404 });
-  if (cfg.sensitive) {
+  // L629: a non-open room (sensitive or any future non-open tier) is members-only. cfg.sensitive == non-open today
+  // (migration 0031 CHECK), and the tier is re-read here so a future non-sensitive non-open tier stays walled too.
+  const tier = (await getPool('operational').query(`SELECT tier FROM operational.rooms WHERE id = $1`, [cfg.id])).rows[0]?.tier;
+  if (cfg.sensitive || tier !== 'open') {
     const m = await getPool('operational').query(`SELECT 1 FROM operational.room_members WHERE room_id = $1 AND account_id = $2`, [cfg.id, locals.session.accountId]);
     if (!m.rowCount) return json({ ok: false, reason: 'bad_room' }, { status: 404 });
   }

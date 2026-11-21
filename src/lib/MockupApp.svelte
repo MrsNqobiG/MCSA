@@ -233,7 +233,7 @@
     },
     info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },
     // L613 (MJ-04, N11): a room's rules, pins and this week's Fireside
-    loadRoomAbout: (/** @type {string} */ roomId) => { api('/api/rooms/' + encodeURIComponent(roomId) + '/about').then((r) => { if (r?.ok) logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { heldBy: r.heldBy, rules: r.rules, pins: r.pins, weekly: r.weekly } } }); }).catch(() => {}); },
+    loadRoomAbout: (/** @type {string} */ roomId) => { api('/api/rooms/' + encodeURIComponent(roomId) + '/about').then((r) => { if (r?.ok) logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { heldBy: r.heldBy, rules: r.rules, pins: r.pins, weekly: r.weekly } } }); else if (r?.reason === 'bad_room') logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { denied: true } } }); }).catch(() => {}); }, // L626: members-only room
     // L612: the real staff pages (the server checks the role there), and an expert's next real session thread
     openStaffPage: (/** @type {string} */ path) => { if (['/expert', '/moderate', '/review'].includes(path)) window.location.href = path; },
     openSession: async () => {
@@ -363,7 +363,8 @@
       try {
         const res = await api(member ? '/api/rooms/join' : '/api/rooms/leave', { roomId });
         if (!res?.ok) return;
-        logic.setState({ x_myRooms: res.rooms });
+        // L628 (MJ-04): on a JOIN, show the room's rules sheet once (who holds it, the rules, the pins)
+        logic.setState({ x_myRooms: res.rooms, ...(member ? { x_rulesSheetFor: roomId } : { x_rulesSheetFor: null }) });
         await loadRoom(roomId); // joining reveals a sensitive room's posts; leaving hides them again
         api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
       } catch { /* unchanged on failure */ }

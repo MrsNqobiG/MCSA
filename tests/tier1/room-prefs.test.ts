@@ -130,4 +130,18 @@ describe.skipIf(!HAVE_DB)('room settings (A18)', () => {
       expect((await owner.query(`SELECT 1 FROM operational.room_prefs WHERE account_id = $1`, [a.accountId])).rowCount).toBe(0);
     } finally { await owner.end(); }
   });
+
+  it('L629 (belt-and-braces): profileRooms lists only open-tier rooms, never a private or sensitive tier whatever a flag says', async () => {
+    const a = await join(), viewer = await join();
+    await posts.joinRoom(a.accountId, 'father');
+    // force the pathological case the reviewer raised: a sensitive room wrongly marked show_on_profile and not sensitive-by-flag
+    const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    try {
+      await owner.query(`INSERT INTO operational.room_members (room_id, account_id) VALUES ('bmj', $1) ON CONFLICT DO NOTHING`, [a.accountId]);
+      await owner.query(`INSERT INTO operational.room_prefs (account_id, room_id, notify, mood_ring, show_on_profile) VALUES ($1, 'bmj', true, false, true) ON CONFLICT (account_id, room_id) DO UPDATE SET show_on_profile = true`, [a.accountId]);
+      const r = await prefs.profileRooms(viewer.accountId, a.handle);
+      expect(r.ok && r.rooms).toEqual(['father']); // bmj (sensitive/private tier) never appears
+    } finally { await owner.end(); }
+  });
+
 });

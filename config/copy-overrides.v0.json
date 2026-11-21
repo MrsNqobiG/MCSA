@@ -203,6 +203,10 @@
     "stickerSent": {
       "value": "Sticker sent.",
       "status": "COPY-UNREVIEWED — L623 (session C): A6 success line (Feaster audit point 4, operator 7 Nov: every action gets an honest success state)"
+    },
+    "roomHolderMembersOnly": {
+      "value": "Who holds this room is shown to its members.",
+      "status": "COPY-UNREVIEWED — L626 (session C): A18 in a sensitive room he is not in"
     }
   }
 }

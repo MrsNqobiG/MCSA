@@ -125,6 +125,7 @@ async function main() {
     writeFileSync(seedLogPath(db), seedOut + `authenticator key for demo staff: ${vars.SEED_MFA_SECRET}\n`);
     console.log(`demo accounts and their passphrases: ${seedLogPath(db)} (git-ignored)`);
     run(envFile, env, 'tools/seed-gbv-demo.mjs', quiet);
+    run(envFile, env, 'tools/seed-screens-demo.mjs'); // L627 (session C): Night Shift, requests, rules, pins, weekly Fireside, a sticker (synthetic)
   }
   run(envFile, env, 'tools/demo-preflight.mjs');
 }

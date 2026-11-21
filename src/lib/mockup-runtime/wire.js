@@ -447,6 +447,10 @@ export function wire(logic, host) {
           ...ab.rules.map((/** @type {string} */ r) => ({ kind: 'Rule', title: r, by: held })),
           ...ab.pins.map((/** @type {{ title: string, byRole: string }} */ pn) => ({ kind: 'Pinned', title: pn.title, by: pn.byRole === 'expert' ? 'Pinned by a verified expert' : 'Pinned by the room moderator' }))
         ];
+        // L628 (N11): the weekly Fireside banner for the redesign session's Resources screen; Join opens the room's own feed
+        if (ab.weekly) v.weeklyFireside = { state: ab.weekly.state, day: ab.weekly.day, time: ab.weekly.time, questions: ab.weekly.questions, join: () => logic.setState({ roomTab: 'feed' }) };
+        // L628 (MJ-04): the first-join rules sheet (who holds it, the rules, the pins), shown once after a join succeeds; "Got it" closes it
+        if (s.x_rulesSheetFor === rk) v.rulesSheet = { heldBy: ab.heldBy, rules: ab.rules, pins: ab.pins, gotIt: () => logic.setState({ x_rulesSheetFor: null }) };
       }
     }
 
@@ -631,7 +635,10 @@ export function wire(logic, host) {
         const rk = s.roomId ?? ROOMS[0].id;
         askOnce('about:' + rk, () => host.loadRoomAbout(rk));
         const ab = own(s.x_roomAbout, rk);
-        if (ab) {
+        if (ab?.denied) {
+          // L626: a sensitive room he is not in: the server does not say who holds it, so neither does the screen (never the design's James)
+          v.roomHolderName = ''; v.roomHolderAvatar = ''; v.moderatorTag = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions).roomHolderMembersOnly.value;
+        } else if (ab) {
           const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
           v.roomHolderName = ab.heldBy || add.roomNoHolder.value;
           // L428 seam contract (session B): '' drops the picture; never null (null shows the design's James)

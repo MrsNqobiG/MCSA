@@ -4716,3 +4716,53 @@ SESSION: session A (continuing workstream 1)
 - `scripts/dev/heavy-lock.sh`: ownership is an exact, unique token written into the lock. `lock_acquire` returns non-zero and runs nothing when it cannot take the lock (no fall-through). `lock_release` removes only a lock carrying our token.
 - My runs move to a database of my own, `mcsa_sa1_test` (supervisor, 20 Nov), so no other session's reset can touch mine, and mine can touch no one's.
 GUARD: `tests/unit/heavy-lock.test.ts` (a lock whose text shares the prefix is not ours: not acquired, not held, not released; a second acquirer never takes or releases a held lock)
+## L626 · Two gaps from the operator's screenshots: demo experts listed on A22; A18 in a sensitive room he is not in — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`, `tools/seed-demo.mjs`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**FOUND BY:** the screenshots for the operator (11 Nov, preview on `feec711`): (1) A22 showed the design's sample experts: the demo seed made Dr_Mokoena_demo and Dr_Ndlovu_demo verified but gave them no `expert_profiles` row, and `/api/experts` lists only experts with one; (2) A18 in Better Man Journey, for a man not in it, still showed the design's "Held by James" (`/about` is members-only, so the screen fell back to the design).
+**FIXED:** the seed gives each demo expert a synthetic profile (a profession from the design's own list, a years band, languages; never a registration); A18 for a room whose details the server withholds shows no holder name or picture and "Who holds this room is shown to its members."
+**CHECKS RUN:** RED (Tier-1 `demo-experts` and one unit test failing), then green: Tier-1 demo-experts, experts, booking-availability 9/9; unit 588/588; type-ratchet PASS. Full regression sc5 follows.
+GUARD: `tests/tier1/demo-experts.test.ts`, `tests/unit/wire-screens.test.ts` ("L626")
+
+## L627 · A demo seed for session C's features — 11 Nov 2026 (session C)
+
+MODE: B (`tools/seed-screens-demo.mjs`, one line in `tools/demo-db.mjs`; demo databases only)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**WHY:** the operator, 11 Nov (relayed by session B): "I wanna demo everything". Agreed with session B: session C owns `tools/seed-demo.mjs` and its own demo seed; `tools/seed-showcase.mjs` stays session B's.
+**BUILT:** `tools/seed-screens-demo.mjs`, run by `tools/demo-db.mjs` after the other seeds (never by the test reset): the community Fireside "Night Shift" (`c-5eed0d3e00`, open, held by Mod_demo) with three rules, two pins (Thabo_demo's post and a titled resource), a weekly Fireside (Sunday 19:00, three questions); Thabo_demo's approved request for it and a waiting one ("New Dads"); his post there with Mod_demo's sticker; his room settings (shown on his profile). Synthetic words, each marked "(demo)". Idempotent.
+**CHECKS RUN:** RED (script missing), then Tier-1 `seed-screens-demo` 3/3 (two runs, counts unchanged) with the demo-db and demo-preflight unit tests: 28/28.
+GUARD: `tests/tier1/seed-screens-demo.test.ts`
+
+## L628 · View-model fields for the redesign session's MJ-04 rules sheet and N11 weekly Fireside — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (pure view-model wiring; unit-proven. Batched 2-agent class-A review at the day's end per the 11 Nov "one regression at the end" pace.)
+SESSION: 2026-11-11 session C
+**WHY:** agreed with session B (operator "I wanna demo everything"): the mock-up screens (the first-join rules sheet MJ-04, the weekly Fireside N11) belong to the redesign session's screens; session C supplies the wiring they read.
+**BUILT:** `v.weeklyFireside` ({ state, day, time, questions, join }) on the room screen when the room has a ritual; `join()` opens the room's own feed. `v.rulesSheet` ({ heldBy, rules, pins, gotIt }) shown once after a successful join (`x_rulesSheetFor`, set by the host in `setMembership`); `gotIt()` closes it. Both read `x_roomAbout` (loaded by the existing `askOnce`); undefined when nothing is set, so there is nothing to draw.
+**CHECKS RUN:** RED (2 unit failing), then `wire-screens` L628 3/3. Fast audits token-diff, no-raw-html, log-scan, secret-scan PASS; type-ratchet PASS (src 220). No generated-screen markup changed, so axe is unchanged. Final regression at the end.
+GUARD: `tests/unit/wire-screens.test.ts` ("L628")
+
+## L629 · Belt-and-braces: profile rooms and /about require open tier — 20 Nov 2026 (session C)
+
+MODE: A (`src/lib/server/room-prefs.ts`, `src/routes/api/rooms/[id]/about/+server.ts`)
+AGENTS: 0
+SESSION: 2026-11-20 session C
+**WHY:** the redesign session's automated review flagged that `/about` and `profileRooms` relied on `sensitive` alone. They are already safe (migration 0031 CHECK makes `(tier='open') = (NOT sensitive)`), but an explicit tier guard future-proofs against a non-sensitive non-open tier.
+**BUILT:** `profileRooms` adds `AND r.tier = 'open'`; `/about` re-reads the tier and walls any non-open room to members. A Tier-1 test forces the pathological case (bmj wrongly flagged show_on_profile) and proves it never reaches a profile.
+**CHECKS RUN:** Tier-1 room-prefs + firesides-community 23/23; type-ratchet PASS (src 220); no-raw-html, log-scan, secret-scan PASS. Final regression at the end.
+GUARD: `tests/tier1/room-prefs.test.ts` ("L629 (belt-and-braces)")
+
+## L631 · L629's /about guard walled open design rooms that had no row yet — 20 Nov 2026 (session C)
+
+MODE: A (`src/routes/api/rooms/[id]/about/+server.ts`, new `src/lib/server/room-access.ts`)
+AGENTS: 1 (the advisor's review of the session, read-only)
+SESSION: 2026-11-20 session C
+**FOUND BY:** advisor review: design rooms get their `operational.rooms` row lazily (on the first post or join), so L629's `cfg.sensitive || tier !== 'open'` treated an unknown tier as non-open: `GET /api/rooms/money/about` returned 404 to everyone on a fresh database, and A18 then said "shown to its members" for an open room (`screens-firesides.spec.ts` would have failed in the final regression).
+**FIXED:** `membersOnly(cfg, tier)`: members only when sensitive, or when the tier is known and not open.
+**FIXES:** L629 (A): the defect above.
+**CHECKS RUN:** RED (module missing), then `tests/unit/about-access.test.ts` 4/4 (unknown tier on an open room is not walled; sensitive always; a known non-open tier always); type-ratchet, no-raw-html, log-scan, secret-scan, staff-authz PASS. E2E in the final regression.
+GUARD: `tests/unit/about-access.test.ts`, `tests/e2e/screens-firesides.spec.ts`

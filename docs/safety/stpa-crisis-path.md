@@ -79,6 +79,7 @@ UCA types:
 | UCA-20 | Expert | Close the ticket | N: no code path closes or resolves a ticket ('closed' exists in the schema, nothing sets it) | H2 | OPEN: config/crisis-ticket-lifecycle.v0.json knownGap (what "resolved" means is a clinical decision) |
 | UCA-25 | Expert | Answer him in the care thread (#44) | P: a reply lands while his claim has lapsed, or another expert answers; or the reply does not count as contact, so the sweep hands him to the backup mid-conversation | H1, H2 | GUARD: tests/tier1/care-thread.test.ts (live claimed_by only; a reply renews the lease as 'still_with_him' progress ⟦CLINICIAN-UNSIGNED⟧) |
 | UCA-26 | Server | Open a care thread | P: a thread opens for a ticket he did not raise about himself (someone else in danger, anonymous), or staff open one first | H2 | GUARD: tests/tier1/care-thread.test.ts (only his own consented Tier-1 not_safe; staff never initiate, F-008) |
+| UCA-27 | Server | Tell the on-screen expert a request is waiting (L313) | N: a new or returned ticket is not announced while the page looks live; P: telling leaks when crisis tickets arrive to a non-clinical role, or a signed-out session keeps hearing | H2 | GUARD: tests/tier1/expert-live.test.ts, tests/e2e/expert-live-banner.spec.ts, tests/unit/no-db-notify.test.ts |
 
 ## 5. Loss scenarios that the guards do not cover (stated, not hidden)
 - **No one on call.** Every guard here assumes a roster exists. The roster is demo-configured (constitution appendix #11). Contact itself happens outside the app.

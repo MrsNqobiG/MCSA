@@ -263,6 +263,35 @@ export async function flush(send, owner) {
 }
 
 /**
+ * O4 loop 2: how many writes of each kind are still kept on this phone (read only; unreadable items are not counted).
+ * @returns {Promise<Record<string, number>>}
+ */
+export async function keptByPath() {
+  /** @type {Record<string, number>} */
+  const out = {};
+  // review: no database means nothing kept ONLY if none was ever made; any other failure throws, so "Sent." can never
+  // stand on a queue that could not be read (the caller treats a throw as "try again")
+  const list = indexedDB.databases ? await indexedDB.databases() : null;
+  if (list && !list.some((d) => d.name === DB)) return out;
+  const db = await openExisting();
+  try {
+    const k = await key(db);
+    /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
+    const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    for (const it of items) {
+      try {
+        const iv = /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)), ct = /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct));
+        const msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, k, ct)));
+        out[msg.path] = (out[msg.path] ?? 0) + 1;
+      } catch { out['?'] = (out['?'] ?? 0) + 1; /* unreadable: counted, never taken as sent */ }
+    }
+    return out;
+  } finally {
+    db.close();
+  }
+}
+
+/**
  * L93: drop the kept copies that match (e.g. the help request the in-app attempts already delivered, by its ref).
  * @param {(path: string, body: any) => boolean} pred
  */

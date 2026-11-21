@@ -10,7 +10,8 @@
   import { wire, applyFeed, addCommunityRooms } from './mockup-runtime/wire.js';
   import { matchAvatars, presetSrc, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
-  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint } from './offline-queue.js';
+  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
+  import { createSyncManager } from './sync-manager.js';
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
@@ -118,7 +119,11 @@
       if (res.status >= 500) throw new Error('server');
       return await res.json().catch(() => null);
     } catch {
-      try { await enqueue(path, body, myHandle); queuedNotice = QUEUED_LINE; } catch { queuedNotice = NOT_SAVED_LINE; }
+      try {
+        await enqueue(path, body, myHandle);
+        queuedNotice = QUEUED_LINE;
+        if (path === '/api/checkin' || path === '/api/consent') sync.add({ key: `${path}:${++syncSeq}`, path }); // O4 loop 2
+      } catch { queuedNotice = NOT_SAVED_LINE; }
       return null;
     } finally {
       clearTimeout(t);
@@ -139,6 +144,7 @@
       const answered = outcome !== 'retry';
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
       if (answered && path === '/api/crisis/tickets') helpRequester.settledByQueue(body?.clientRef, outcome === 'sent');
+      if (outcome === 'refused') refusedKinds.add(path); // O4 loop 2: the honest line says it was not taken
       return answered ? 'sent' : 'retry';
     } catch {
       return 'retry';
@@ -174,20 +180,69 @@
     v.goHome();
   }
 
-  let flushing = false;
+  /** @type {Promise<{ sent: number, left: number }> | null} O4: one flush at a time; a second caller joins the running one */
+  let flushRun = null;
   /** L165: settles once every older kept move of a switch he has just moved is removed (local IndexedDB only) */
   let consentCleared = Promise.resolve();
-  async function flushQueue() {
-    if (!signedIn || flushing) return { sent: 0, left: 0 };
-    await consentCleared; // never the network: only the local removal, so a kept help request is not held back
-    flushing = true;
-    try {
-      const r = await flush(sendQueued, myHandle); // L94: only his own items
-      if (r.sent && !r.left && queuedNotice === QUEUED_LINE) queuedNotice = '';
-      return r;
-    } catch { return { sent: 0, left: 0 }; }
-    finally { flushing = false; }
+  function flushQueue() {
+    if (!signedIn) return Promise.resolve({ sent: 0, left: 0 });
+    if (flushRun) return flushRun;
+    flushRun = (async () => {
+      refusedKinds.clear(); // review: a refusal counts only for the flush that saw it
+      await consentCleared; // never the network: only the local removal, so a kept help request is not held back
+      try {
+        const r = await flush(sendQueued, myHandle); // L94: only his own items
+        if (r.sent && !r.left && queuedNotice === QUEUED_LINE) queuedNotice = '';
+        return r;
+      } catch { return { sent: 0, left: 0 }; }
+    })().finally(() => { flushRun = null; });
+    return flushRun;
   }
+
+  /**
+   * O4 loop 2 (operator, 21 Nov: "the UI shows the honest state everywhere"): the sync manager (sync-manager.js) tracks
+   * each check-in and consent move kept on this phone. Its send runs the one flush (crisis first, L94 owner, L165 order,
+   * all unchanged), then asks whether that kind is still kept: none left → 'sent'; refused by OUR server → 'failed';
+   * still kept → try again on a bounded schedule, then on the next open or 'online'. The help request keeps its own
+   * line until loop 3. Nothing here changes what is sent or when the help request goes.
+   */
+  /** @type {Set<string>} */
+  const refusedKinds = new Set();
+  let syncSeq = 0;
+  /** @type {Record<string, 'waiting' | 'sending' | 'sent' | 'failed'>} */
+  let syncStates = $state({});
+  const sync = createSyncManager({
+    send: async (item) => {
+      await flushQueue();
+      if (refusedKinds.delete(item.path)) return 'refused';
+      let kept;
+      try { kept = await keptByPath(); } catch { return 'retry'; } // a queue that cannot be read is never "sent"
+      return (kept[item.path] ?? 0) > 0 || (kept['?'] ?? 0) > 0 ? 'retry' : 'sent';
+    },
+    now: () => Date.now(),
+    schedule: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
+    backoffMs: [10_000, 60_000, 300_000] // then nothing until the app opens or comes online (§9)
+  });
+  let settleTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
+  sync.subscribe((s) => {
+    syncStates = s;
+    // review: once everything kept has settled, the line is said, then cleared, so an old "Sent." never reads as current
+    const all = Object.values(s);
+    if (settleTimer) { clearTimeout(settleTimer); settleTimer = null; }
+    if (all.length && all.every((x) => x === 'sent' || x === 'failed')) settleTimer = setTimeout(() => { settleTimer = null; sync.clearSettled(); }, 8000);
+  });
+  const SYNC_LINE = /** @type {const} */ ({
+    sending: 'Sending…',
+    waiting: 'Saved on this phone, not sent yet. It goes when there is signal.',
+    failed: 'Not sent: it was not taken. Try again when you can.',
+    sent: 'Sent.'
+  }); // ⟦COPY-UNREVIEWED⟧
+  const syncLine = $derived.by(() => {
+    const all = Object.values(syncStates);
+    if (!all.length) return '';
+    for (const k of /** @type {const} */ (['sending', 'waiting', 'failed'])) if (all.includes(k)) return SYNC_LINE[k];
+    return SYNC_LINE.sent;
+  });
 
   const logic = wire(new Component({ startScreen, startOverlay, boardMode: true, dmUnlocked, rallyTiming }), {
     signedIn: () => signedIn,
@@ -388,6 +443,8 @@
   // the crisis card + app shell (they hold no personal data); account deletion wipes the lot.
   async function wipeDevice({ keepCrisisCard }) {
     helpRequester.cancel(); // L93: sign-out and deletion stop any help request still being retried
+    sync.cancelAll(); // O4: and every kept write's timers and lines
+    refusedKinds.clear();
     try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage may be blocked */ }
     await hintWrite; // L309 review: a hint still being written must land before the wipe, not after it
     await wipeQueue(); // G1: unsent consent changes and check-ins, and their key, go too
@@ -589,6 +646,7 @@
         }
         return;
       }
+      if (myHandle && myHandle.toLowerCase() !== String(me.handle ?? '').toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
       myHandle = me.handle ?? '';
       hintWrite = rememberSignedIn(myHandle).catch(() => {}); // a tag of his handle on this phone, never the handle or the session
       // L66: his switches are restored AT ONCE — the A7 "I'm not safe" button reads the Crisis-features
@@ -602,7 +660,7 @@
       // A deep link (?screen=) is always honoured.
       if (logic.state.screen === 'landing' && !new URL(location.href).searchParams.has('screen')) logic.go('home', { hist: [] });
       flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
-      window.addEventListener('online', () => { flushQueue(); }); // the browser's own event; no polling
+      window.addEventListener('online', () => { flushQueue(); void sync.drain(); }); // the browser's own event; no polling
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
       loadDms(); // M5.4
       // L613/L624 (N7): rooms opened from approved Fireside requests join the room list, for signed-in men only
@@ -633,6 +691,7 @@
       const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
       if (res?.ok) {
         signedIn = true; sessionFailed = false; hinted = false; passphrase = ''; saved = false;
+        if (myHandle && myHandle.toLowerCase() !== handle.trim().toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
         myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
         hintWrite = rememberSignedIn(myHandle).catch(() => {});
         codes = res.recoveryCodes;
@@ -727,6 +786,8 @@
 
   <Phone {v} />
 
+  <!-- O4 loop 2: the honest line for kept check-ins and consent moves; in the page before any text, never over HELP or A7 -->
+  <p class="sync-status" class:shown={!!syncLine && !v.is?.help && !v.is?.crisis} data-host="sync-status" role="status" aria-live="polite">{!v.is?.help && !v.is?.crisis ? syncLine : ''}</p>
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
@@ -935,6 +996,9 @@
     overflow: hidden;
   }
   /* host panels follow the mock-up's onboarding idiom: white sheet, 66px top, 22px gutters */
+  /* O4 loop 2: one honest line for kept writes; empty and borderless until it has something to say */
+  .sync-status { position: absolute; left: 16px; right: 16px; bottom: 88px; z-index: 1; margin: 0; pointer-events: none; }
+  .sync-status.shown { padding: 8px 12px; border: 1px solid var(--ink); border-radius: 8px; background: var(--white); color: var(--ink); font-size: 14px; }
   .panel {
     position: absolute;
     inset: 0;

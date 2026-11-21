@@ -3800,3 +3800,14 @@ SESSION: session A (continuing workstream 1)
 **NOTE (O4 next):** the help request still has two senders after a failure: the in-app attempts (no `queuedBy`) and the kept copy (with `queuedBy`); the server keeps one ticket per clientRef. One sender per item belongs to O4's loop 3.
 **TESTS:** `tests/e2e/one-request-per-action.spec.ts` 2/2 (DB `mcsa_sa1_test`, under the lock; `scripts/dev/o5-e2e.log`).
 GUARD: `tests/e2e/one-request-per-action.spec.ts`
+
+## L317 · O4 loop 1: one sync manager — the state machine, tested whole, not wired in yet — 21 Nov 2026
+
+MODE: B (a new pure module and its unit test; no behaviour change, nothing imports it yet)
+AGENTS: 0 (loop 3, which moves the help request onto it, gets the class A two-agent review)
+SESSION: session A (continuing workstream 1)
+**OPERATOR:** 21 Nov, O4 ("one sync manager over every queued item… honest state everywhere"); started at "Yes, start O4". Plan from the advisor: loop 1 the pure machine; loop 2 consent moves and check-ins on it with honest lines; loop 3 the help request on it, with crisis-retry, kept-help-proxy, offline-session-hint, help-not-safe, crisis-ask-now and kept-help-consent-order unedited.
+**BUILT:** `src/lib/sync-manager.js`: clock, timers and send injected. States waiting → sending → sent | failed (a definite refusal) | waiting (try again). Canonical order (help, consent, check-in; `PRIORITY` imported from offline-queue.js, not copied). A waiting consent move holds the check-ins; nothing holds a help request, and a help request that must try again holds nothing. Retries on a bounded schedule, then nothing until drain() (app open, online): never a loop. One drain at a time. cancelAll() for log-out and wipe. Sent and failed in memory only (the storage policy purges on the server's answer). No IndexedDB version change; Background Sync left out (it needs the worker to know who is signed in): recorded for loop 3.
+RED: the spec failed on the missing module. Mutation: removing the "check-ins wait behind a waiting consent" rule fails 1 of 9.
+**TESTS:** `tests/unit/sync-manager.test.ts` 9/9 (under the lock). type-ratchet PASS.
+GUARD: `tests/unit/sync-manager.test.ts`

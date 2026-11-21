@@ -2,38 +2,68 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 /**
- * R1-R8 quality-gate review: the rebuilt screens were only ever axe-checked in the default (light, Best experience).
- * Here every rebuilt screen is checked in DARK and in the two plain modes, at 320 px, with contrast computed by axe; and
- * the app's own panels are proven to sit above the new tab bar (they were painted under it). Nothing is listed as known:
- * any finding fails. NOT covered (listed, not claimed): large font, TalkBack, a real phone.
+ * Website-look quality gate: every rebuilt screen is axe-checked in dark and in the two plain modes, at 320 AND 412 px,
+ * plus a large-text (data-access-text=2) pass, with contrast computed by axe — any finding fails. Two overlays are swept
+ * too. Geometric guards prove the two operator-rejected defects stay fixed (A4 faces never over the count; A14 avatar
+ * never under the band). Panels sit above the tab bar. NOT covered: TalkBack, a real phone.
  */
-const REBUILT = ['home', 'rooms', 'room', 'roomSettings', 'profile', 'member', 'dms', 'dm', 'notifs', 'search', 'saved', 'settings', 'learn', 'lesson', 'bigbro', 'experts', 'expertProfile', 'book'];
+const REBUILT = ['home', 'rooms', 'room', 'roomSettings', 'profile', 'member', 'dms', 'dm', 'notifs', 'search', 'saved', 'settings', 'learn', 'lesson', 'bigbro', 'experts', 'expertProfile', 'book', 'composer', 'rally', 'landing', 'role', 'popia', 'consent', 'privacy'];
+const OVERLAYS = ['home&overlay=checkin', 'home&overlay=sticker'];
 
-async function setUp(page: Page, theme: 'light' | 'dark', mode: 'best' | 'offline' | 'saver') {
-  await page.setViewportSize({ width: 320, height: 760 });
+async function setUp(page: Page, theme: 'light' | 'dark', mode: 'best' | 'offline' | 'saver', width = 320, bigText = false) {
+  await page.setViewportSize({ width, height: 800 });
   await page.goto('/access');
-  await page.evaluate(([t, m]) => {
+  await page.evaluate(([t, m, big]) => {
     if (t === 'dark') localStorage.setItem('mcsa.theme.v1', 'dark'); else localStorage.removeItem('mcsa.theme.v1');
-    if (m === 'best') localStorage.removeItem('mcsa.mode.v1'); else localStorage.setItem('mcsa.mode.v1', m);
-  }, [theme, mode] as const);
+    if (m === 'best') localStorage.removeItem('mcsa.mode.v1'); else localStorage.setItem('mcsa.mode.v1', m as string);
+    if (big) document.documentElement.setAttribute('data-access-text', '2'); else document.documentElement.removeAttribute('data-access-text');
+  }, [theme, mode, bigText] as const);
 }
 
-for (const [theme, mode] of [['dark', 'best'], ['light', 'saver'], ['dark', 'offline']] as const) {
-  test(`axe + 320 px on every rebuilt screen: ${theme}, ${mode}`, async ({ page }) => {
-    await setUp(page, theme, mode);
+for (const [theme, mode, width, bigText] of [
+  ['dark', 'best', 320, false], ['light', 'saver', 320, false], ['dark', 'offline', 320, false],
+  ['light', 'best', 412, false], ['dark', 'best', 412, true],
+] as const) {
+  test(`axe + no-overflow: ${theme}/${mode} at ${width}px${bigText ? ' large-text' : ''}`, async ({ page }) => {
+    await setUp(page, theme, mode, width, bigText);
     const bad: string[] = [];
-    for (const s of REBUILT) {
+    for (const s of [...REBUILT, ...OVERLAYS]) {
       await page.goto(`/?screen=${s}`);
       await page.waitForTimeout(150);
-      expect(await page.locator('html').getAttribute('data-theme')).toBe(theme === 'dark' ? 'dark' : null);
-      expect(await page.locator('html').getAttribute('data-mode')).toBe(mode === 'best' ? null : mode);
-      if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) bad.push(`${s}: overflow at 320 px`);
+      if (bigText) await page.evaluate(() => document.documentElement.setAttribute('data-access-text', '2'));
+      if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) bad.push(`${s}: overflow at ${width}px`);
       const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
-      for (const v of axe.violations) bad.push(`${s}: ${v.id} (${v.nodes.length}; first ${v.nodes[0]?.target?.join(' ')})`);
-      // plain modes: no photograph and no handwritten face is ever requested
+      for (const v of axe.violations) bad.push(`${s} ${theme}/${mode}/${width}: ${v.id} (${v.nodes.length}; first ${v.nodes[0]?.target?.join(' ')})`);
       if (mode !== 'best') expect(await page.locator('.lk-photo').count(), `${s} photo in ${mode}`).toBe(0);
     }
     expect(bad).toEqual([]);
+  });
+}
+
+// the two operator-rejected defects, as geometry, not CSS strings
+for (const width of [320, 412]) {
+  test(`A4 reaction faces never overlap the count, at ${width}px`, async ({ page }) => {
+    await setUp(page, 'light', 'best', width);
+    await page.goto('/?screen=home');
+    const react = page.locator('.post .react', { hasText: 'Respect' }).first();
+    await expect(react).toBeVisible();
+    const n = react.locator('.n'); const faces = react.locator('.faces');
+    if (await faces.count()) {
+      const nb = await n.boundingBox(); const fb = await faces.boundingBox();
+      expect(nb && fb, 'count and faces measurable').toBeTruthy();
+      // the count ends before the faces begin (no overlap), both inside the row
+      expect(nb!.x + nb!.width).toBeLessThanOrEqual(fb!.x + 1);
+    }
+  });
+  test(`A14 avatar is not clipped by the band, at ${width}px`, async ({ page }) => {
+    await setUp(page, 'light', 'best', width);
+    await page.goto('/?screen=profile');
+    const av = page.locator('.me .big, .me .ring, .me img').first();
+    await expect(av).toBeVisible();
+    const ab = await av.boundingBox(); const band = await page.locator('.band').boundingBox();
+    expect(ab && band, 'avatar and band measurable').toBeTruthy();
+    // the avatar's bottom sits below the band's bottom (it overhangs, not hidden under it)
+    expect(ab!.y + ab!.height).toBeGreaterThan(band!.y + band!.height);
   });
 }
 

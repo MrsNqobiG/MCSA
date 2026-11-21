@@ -4833,8 +4833,12 @@ SESSION: 2026-11-21 website-look
 **RESULT — no app-screen regeneration needed:**
 - Palette: all 13 role colours in BOTH columns are byte-identical to `docs/extracted/overrides/theme.website.json` (dark ink #0c0806 … ember #a6724e … on-ember #0c0806; light ink #f7f0e6 … ember #85573a … on-ember #fbf6ef). No change.
 - Type: `--font-sans` DM Sans, `--font-display` Cormorant Garamond, `--font-label` Montserrat, `--font-caveat` Caveat — exactly `config/fonts.v0.json` (Caveat = the Best-experience handwriting font). No change.
-- Design tokens since 10 Nov: the source grep found NO new token definition. The `@theme` palette/type block my app mirrors is untouched. Every CSS change since 10 Nov is a component rule that *references* existing tokens.
-- Those component changes are marketing-only surfaces with no app counterpart: the hero slideshow (`mobile.css`), the marketing bottom nav bar (`.mb-item`/`.mb-cta`, radius 14px, at `--mb-h: 64px`), the menu sheet (`border-radius:24px 24px 0 0`), podcast copy, byte-budget, a11y exceptions. The app has no hero/worlds/menu-sheet; its own TabBar is a separate component and `--mb-h` is the *marketing* bar's height, not the app's.
+- Design tokens since 10 Nov: a source grep for *definition* lines only (`--color-*:`/`--font-*:`/`@theme`, no `| head`) found NO new token value — the only matches restate the existing dark/light values. The `@theme` palette/type block my app mirrors is untouched. Every CSS change since 10 Nov is a component rule that *references* existing tokens.
+- Component deltas on the deploy, listed per the supervisor (NOT regressions in the built app, and NOT restyled unasked — for the operator/supervisor to decide):
+  1. **Mobile bottom bar vs my TabBar.** The website's `.mb-item` active state is a TOP pill (20×3px, 4px offset, rounded all corners, `currentColor`) with the active label in `--color-ember-text` (cognac); my `.tab.on` is a top:0 pill (28×3px, rounded bottom only) in `--w-ember` with the active label in `--t-text` (full-strength). Different indicator placement/shape and active colour. The website bar also has a distinct ember-filled `.mb-cta` (a "Join" action); my bar is five equal app tabs — a deliberate IA difference (app tabs, not a marketing nav), and `--mb-h: 64px` is the *marketing* bar's height, not my TabBar's.
+  2. **Sheets.** The website menu sheet (`.mb-sheet`/`.mb-panel`) is a `<dialog>` with a `.62` ink `::backdrop` and calm-aware slide; my check-in/sticker sheets are in-phone overlays with the SAME `border-radius:24px 24px 0 0` top — matching radius, comparable (not identical) backdrop/motion mechanism.
+  3. **Photography.** The website added new marketing-slot photos since 10 Nov (`600cb82` + `118732e`,`a4c01c2`,`fa160e7`: life coach, new dad, podcast set, fireside seat, cricket mentor, rugby living-room, …). My Best-mode photo set (`static/look/`: room/profile/learn heads) is app-purpose-built from the website art and does not track the marketing slots — so no stale app photo, but the operator may want some of the new photography reflected in Best mode.
+  - Other changes since 10 Nov are marketing-only with no app counterpart: the hero slideshow (`mobile.css`), podcast copy, byte-budget, public a11y exceptions.
 - Radius: button 3px confirmed on the deploy; app cards keep the buttons' 3px per the operator's 11 Nov sidebar decision. (The earlier draft of this entry guessed "marketing feature cards are 24px" from one selector whose first match was transparent/zero-padding — removed as unverified; the only verified 24px is the menu-sheet top corners, marketing chrome.)
 - New hairline tokens on the deploy: `--color-line` (paper @ ~12% alpha), `--color-line-strong` (@ ~24%). The build's `--lk-hair` is text @ 16% — deliberately stronger, per the operator's 11 Nov "more contrast". Kept; not a regression.
 **LOCKED/plain-help check:** nothing in the new deploy conflicts with a LOCKED rule or the plain help/crisis screens (those keep their own high-contrast plain palette regardless).
@@ -4868,3 +4872,27 @@ SESSION: 2026-11-21 session B
 **CHECKS:** Tier-1 staff-summary 6/6 (real DB); type ratchet at baseline (src 220); no-raw-html, token-diff, log-scan, secret-scan PASS.
 RED: tests/tier1/staff-summary.test.ts written before staff-summary.ts.
 GUARD: `tests/tier1/staff-summary.test.ts`
+
+## L704 · Merged v2-next (L313 expert live banner) and showcase (L434 staff-summary) into claude/website-look — 21 Nov 2026 (website-look session)
+
+MODE: A (resolved a conflict in a crisis-path file: src/routes/expert/+page.server.ts)
+SESSION: 2026-11-21 website-look
+**WHY:** the in-phone staff shells need B's `/api/staff/summary` (showcase `d6dd66f`, L434) and the app must carry session A's expert live banner (v2-next `ced9cb1`, L313). Supervisor asked both merges be recorded.
+**MERGES:** `git merge ced9cb1` then `git merge d6dd66f`. Merge commits `3e9d5f1` and `abc5df4`.
+**CONFLICTS RESOLVED:**
+- `src/routes/expert/+page.server.ts` (CRISIS PATH, class A) — only the import block conflicted. HEAD imported `expertBookingsWithMembers` + `recordStaffRead` (the §2 staff-read justification) + `beforeDecrypt` (the decrypt gate); ced9cb1 imported `expertBookings` + `queueMark`/`QueueMark` (the live banner). The auto-merged body (unconflicted) calls `expertBookingsWithMembers` (line 71), `recordStaffRead` (72), `beforeDecrypt` (141) AND `queueMark`/`QueueMark` (38/47) — every symbol from both sides except plain `expertBookings` (unused; `bookings.ts` exports both). Resolution = the union of imports, dropping the unused `expertBookings`. No crisis control lost: the justification checkpoint, the decrypt gate and the live banner all survive.
+- `BUILD_LEDGER.md` ×2 — both branches appended entries at EOF; kept both sides (L313 and L434 alongside my L700–L703).
+**VERIFICATION:** type-ratchet PASS after `svelte-kit sync` (src 217 < baseline 219; the resolved expert file has zero svelte-check errors). The crisis-path BEHAVIOUR (expert-live Tier-1, staff-read/decrypt on /expert, staff-summary Tier-1) is re-run under the lock in the evidence regression — type-clean is necessary, not sufficient; not claimed as behaviour-passing until that run.
+GUARD: `tests/tier1/expert-live.test.ts`, `tests/tier1/staff-summary.test.ts`, `tests/unit/no-db-notify.test.ts` (all merged in); the union import is covered by the expert page's own Tier-1 (any dropped symbol would fail compile/behaviour).
+
+## L705 · Quality-gate BLOCK on the restyled A2/A2b consent screens, fixed (class A) — 21 Nov 2026 (website-look session)
+
+MODE: A (consent screens; 6-lens quality gate = BLOCK, both findings fixed to the gate's own prescription)
+SESSION: 2026-11-21 website-look
+**GATE:** BLOCK, two majors.
+**F1 (correctness):** the A2 POPIA continue button, restyled to `lk-btn wide`, became an unconditional solid primary that LOOKED enabled and played its press animation on a dead tap until all three consent boxes were ticked — the restyle dropped the generated original's `v.popiaBg`/`v.popiaFg` greyed state. Against the 7 Nov "leave no doubt" rule (applies to every screen).
+**FIX:** exposed `v.popiaOk` (already computed in `logic.js:396`); the CTA now carries `class:inactive={!v.popiaOk}` (WASH/MUTED, the original greyed look) + `aria-disabled` and no press animation until `popiaOk`. The click gate `popiaContinue(){ if(popiaOk)… }` is unchanged — consent still enforced, no POPIA bypass.
+**F2 (crisis-safety):** `consent-words.test.ts` asserted wording with `toContain` on raw source, but each screen's header comment repeats the guarded strings verbatim — so the guard for the LOCKED "Not now — just show me the help numbers" help line (CLAUDE.md §2) and "Turning everything off never closes the help pathway." was tautological: deleting the real control would still pass.
+**FIX:** strip `<!-- … -->` comments before every assertion; 13/13 still pass on the rendered markup, and a deleted help line now fails.
+RED: the F1 e2e assertion fails against the pre-fix button (no aria-disabled); the F2 strip makes a comment-only match fail.
+GUARD: `tests/unit/consent-words.test.ts` (comment-stripped), `tests/e2e/onboarding.spec.ts` (A2 CTA `aria-disabled=true` until all three ticked, `false` after).

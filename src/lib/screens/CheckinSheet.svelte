@@ -8,7 +8,7 @@
 </script>
 
 <div class="lk veil" data-screen-label="A9 Daily check-in">
-  <div class="sheet">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="checkin-title">
     <span class="grab" aria-hidden="true"></span>
     <span class="hero" style:--ring={v.mood.color}><img src={v.heroAv} alt="" width="88" height="88" /></span>
     <div class="lk-title t" id="checkin-title" role="heading" aria-level="1">Howzit today, mfethu?</div>

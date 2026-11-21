@@ -138,3 +138,7 @@ html[data-mode] .lk { --lk-hand: "Cormorant Garamond", Georgia, serif; }
   .lk :is(.lk-btn, .lk-ibtn, .lk-chip, .lk-card, .lk-seg button) { transition: box-shadow 0.25s var(--w-ease-house), transform 0.15s var(--w-ease-house), background-color 0.25s var(--w-ease-house); }
   .lk :is(.lk-btn, .lk-ibtn, .lk-chip, .lk-seg button):active { transform: translateY(1px) scale(0.98); }
 }
+
+/* Brand on a photo scrim (quality-gate review): the dark-zone is dark in both themes, so the cream emblem shows there even in light theme */
+.lk-dark-zone .on-light { display: none !important; }
+.lk-dark-zone .on-dark { display: block !important; }

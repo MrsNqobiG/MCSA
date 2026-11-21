@@ -14,7 +14,7 @@
   <div class="lk-scroll" tabindex="0">
     <header class="hero" class:lk-dark-zone={photos()}>
       <Photo slot="today" w={720} h={420} eager />
-      <div class="lk-on-photo top"><Brand size={34} /></div>
+      <div class="lk-on-photo top"><Brand size={34} wordmark={false} /><span class="fullname">Men’s Conference<br>South Africa</span></div>
       <div class="lk-on-photo wall" aria-hidden="true">
         {#each v.wallRows as row}
           <div class="row">{#each row.faces as w}<img src={w.av} alt="" width="34" height="34" />{/each}</div>
@@ -39,7 +39,8 @@
   .landing .lk-scroll { padding-bottom: calc(40px * var(--lk-a)); }
   .hero { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-height: 420px; padding: 44px 20px 28px; background: var(--t-page); background-image: var(--lk-wash); }
   .hero.lk-dark-zone { background-image: none; }
-  .top { margin-bottom: auto; }
+  .top { display: flex; align-items: center; gap: 12px; margin-bottom: auto; }
+  .fullname { font: 700 calc(13px * var(--lk-a)) / 1.15 var(--lk-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--t-text); }
   .wall { display: flex; flex-direction: column; gap: 5px; margin: 24px 0 20px; opacity: 0.9; }
   .wall .row { display: flex; gap: 5px; justify-content: center; }
   .wall img { width: 34px; height: 34px; border-radius: 50%; box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-page) 60%, transparent); }

@@ -3788,3 +3788,15 @@ RED: on the unfixed code the spec failed — "his kept request reached the team"
 **TESTS (DB `mcsa_sa1_test`, under the lock):** the spec plus crisis-retry, kept-help-proxy, offline-session-hint, help-not-safe, crisis-ask-now, offline-queue and consent-session-race: 41/41 with the first fix (`a315-green.log`) and 41/41 after the review fixes (`a315-green2.log`), none of the existing specs edited. Audits: type-ratchet PASS (src 220 → 218, baseline lowered), log-scan, secret-scan, no-raw-html, no-typed-numbers, ai-boundary.
 **REGRESSION:** none yet; one thorough regression at the end (operator).
 GUARD: `tests/e2e/kept-help-consent-order.spec.ts`
+
+## L316 · O5 "one request per action": already true; now guarded — 21 Nov 2026
+
+MODE: C (a test only; no app code)
+AGENTS: 0
+SESSION: session A (continuing workstream 1)
+**OPERATOR:** 21 Nov, O1–O9 approved; O5 started at the operator's "Yes, start O5".
+**FOUND:** with signal, one "I'm not safe" tap sends exactly one write (`POST /api/crisis/tickets`) and one check-in tap exactly one (`POST /api/checkin`); nothing else is written from the phone. The fan-out is already the server's, with its own retries: the ticket, its events and the Tier-1 broadcast in one call; audit writes buffered and replayed (AD1, `tests/tier1/audit-failopen.test.ts`); alerts through the outbox's rounds (`tests/tier1/alert-outbox.test.ts`). A lost request is retried on the phone's bounded schedule (`crisis-retry.spec.ts`).
+**NOT A RED:** the spec passed first time, so it guards existing behaviour; it was not written against a defect, and no mutation was run on it.
+**NOTE (O4 next):** the help request still has two senders after a failure: the in-app attempts (no `queuedBy`) and the kept copy (with `queuedBy`); the server keeps one ticket per clientRef. One sender per item belongs to O4's loop 3.
+**TESTS:** `tests/e2e/one-request-per-action.spec.ts` 2/2 (DB `mcsa_sa1_test`, under the lock; `scripts/dev/o5-e2e.log`).
+GUARD: `tests/e2e/one-request-per-action.spec.ts`

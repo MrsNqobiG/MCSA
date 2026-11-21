@@ -4,8 +4,13 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 
-const popia = fs.readFileSync('src/lib/screens/PopiaScreen.svelte', 'utf8');
-const consent = fs.readFileSync('src/lib/screens/ConsentScreen.svelte', 'utf8');
+// Strip the screens' own header comments BEFORE asserting: each comment repeats the guarded strings verbatim, so without
+// this the guard is tautological — it would pass even if the real control (e.g. the goHelp help-escape button) were deleted,
+// as long as the descriptive comment stayed. Stripping `<!-- … -->` leaves only the rendered markup, so a deleted LOCKED
+// help line or wording now fails the test. (quality-gate F2, 21 Nov.)
+const stripComments = (s: string) => s.replace(/<!--[\s\S]*?-->/g, '');
+const popia = stripComments(fs.readFileSync('src/lib/screens/PopiaScreen.svelte', 'utf8'));
+const consent = stripComments(fs.readFileSync('src/lib/screens/ConsentScreen.svelte', 'utf8'));
 const phone = fs.readFileSync('src/lib/mockup/Phone.svelte', 'utf8');
 
 describe('A2 informed consent: wording and the help escape, unchanged', () => {

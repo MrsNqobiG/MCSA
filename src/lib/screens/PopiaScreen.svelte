@@ -29,7 +29,7 @@
     </div>
   </div>
   <div class="foota">
-    <button class="lk-btn wide" data-action="popiaContinue" onclick={v.popiaContinue}>{v.popiaCta}</button>
+    <button class="lk-btn wide" class:inactive={!v.popiaOk} aria-disabled={!v.popiaOk} data-action="popiaContinue" onclick={v.popiaContinue}>{v.popiaCta}</button>
     <button class="help" data-action="goHelp" onclick={v.goHelp}>Not now — just show me the help numbers</button>
   </div>
 </div>
@@ -49,4 +49,9 @@
   .cl { font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
   .foota { display: flex; flex-direction: column; gap: 10px; padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--t-page); border-top: 1px solid var(--lk-hair); }
   .help { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--t-text); font-weight: 600; font-size: calc(14px * var(--lk-a)); }
+  /* CLASS A (7 Nov "leave no doubt"): until all three consent boxes are ticked the CTA is visibly inactive — the greyed
+     WASH/MUTED state the generated original showed via v.popiaBg/v.popiaFg — and never plays the press animation on a dead
+     tap. The click gate (v.popiaContinue → if(popiaOk)) is unchanged; consent is still enforced. Guarded by consent-gate e2e. */
+  .lk-btn.inactive { background: var(--t-wash); color: var(--t-muted); }
+  .lk-btn.inactive:active { transform: none; }
 </style>

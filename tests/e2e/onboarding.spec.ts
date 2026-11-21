@@ -19,15 +19,15 @@ test('a man can join: consent is recorded as chosen, codes shown once, avatar sa
 
   // the CTA does nothing until all three acknowledgements are ticked — AND it must LOOK inactive while so
   // (quality-gate F1, 21 Nov: the website-look restyle must not make the dead-tap button look enabled).
-  const cta = page.locator('[data-action="popiaContinue"]');
-  await expect(cta).toHaveAttribute('aria-disabled', 'true');
-  await cta.click();
+  const popiaCta = page.locator('[data-action="popiaContinue"]');
+  await expect(popiaCta).toHaveAttribute('aria-disabled', 'true');
+  await popiaCta.click();
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'popia');
   const checks = page.locator('[data-action="pc.toggle"]');
   await expect(checks).toHaveCount(3);
   for (let i = 0; i < 3; i++) await checks.nth(i).click();
-  await expect(cta).toHaveAttribute('aria-disabled', 'false'); // now visibly active
-  await cta.click();
+  await expect(popiaCta).toHaveAttribute('aria-disabled', 'false'); // now visibly active
+  await popiaCta.click();
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'consent');
 
   // A2b defaults: app + crisis ON, research + messages OFF. Turn research ON (3rd switch).

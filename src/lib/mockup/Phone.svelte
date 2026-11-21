@@ -26,6 +26,9 @@
   import PopiaScreen from '../screens/PopiaScreen.svelte';
   import ConsentScreen from '../screens/ConsentScreen.svelte';
   import PrivacyScreen from '../screens/PrivacyScreen.svelte';
+  import ProOnboardScreen from '../screens/ProOnboardScreen.svelte';
+  import ProVerifyScreen from '../screens/ProVerifyScreen.svelte';
+  import ProStatusScreen from '../screens/ProStatusScreen.svelte';
   import StickerSheet from '../screens/StickerSheet.svelte';
   import TabBar from '../screens/TabBar.svelte';
   import CheckinSheet from '../screens/CheckinSheet.svelte';
@@ -277,58 +280,17 @@
 
 
 {#if v.is.pro1}
-<div data-screen-label="E1 Professional onboarding" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:var(--rel-md);background:var(--t-surface)">
-  <div style="display:flex"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
-  <div><div style="font-size:calc(26px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Professional onboarding</div><div style="font-size:calc(15px * var(--access-text, 1));color:var(--t-muted);margin-top:4px">Tell us about your practice. A person reads this, not a model.</div></div>
-  <div style="display:flex;flex-direction:column;gap:var(--rel-md)">
-    <div><div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:6px">Profession</div>
-      <div style="display:flex;flex-wrap:wrap;gap:var(--rel-xs)">{#each v.professions as pf}<button data-action="pf.pick" onclick={pf.pick} style="min-height:48px;padding:0 14px;border-radius:3px;border:1px solid {pf.border};background:{pf.bg};color:{pf.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{pf.label}</button>{/each}</div></div>
-    <div><div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:6px">Years of experience</div>
-      <div style="display:flex;gap:var(--rel-2xs);padding:4px;background:var(--t-page);border-radius:12px">{#each v.yearsOpts as y}<button data-action="y.pick" onclick={y.pick} style="flex:1;min-height:48px;border:0;border-radius:3px;background:{y.bg};color:{y.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">{y.label}</button>{/each}</div></div>
-    <div><div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:6px">Registration number</div>
-      <input value={v.proReg} oninput={v.onProReg} placeholder="e.g. HPCSA PS 0123456" style="width:100%;height:48px;border-radius:12px;border:1.5px solid var(--t-wash);padding:0 14px;font-size:calc(15px * var(--access-text, 1));outline:none;color:var(--t-text);background:var(--t-surface)"></div>
-    <div><div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted);margin-bottom:6px">Languages you work in</div>
-      <div style="display:flex;flex-wrap:wrap;gap:var(--rel-xs)">{#each v.proLangs as pl}<button data-action="pl.pick" onclick={pl.pick} style="min-height:48px;padding:0 14px;border-radius:3px;border:1px solid {pl.border};background:{pl.bg};color:{pl.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{pl.label}</button>{/each}</div></div>
-  </div>
-  <button data-action="goPro2" onclick={v.goPro2} style="margin-top:auto;min-height:54px;border:0;border-radius:3px;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Continue</button>
-</div>
+<ProOnboardScreen {v} />
 {/if}
 
 
 {#if v.is.pro2}
-<div data-screen-label="E2 Verify credentials" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:var(--rel-md);background:var(--t-surface)">
-  <div style="display:flex"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
-  <div><div style="font-size:calc(26px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Verify your credentials</div><div style="font-size:calc(15px * var(--access-text, 1));color:var(--t-muted);margin-top:4px">{v.e2Retention}</div></div>
-  <div style="display:flex;flex-direction:column;gap:var(--rel-sm)">
-    {#each v.verifDocs as d}
-      <button data-action="d.toggle" onclick={d.toggle} style="display:flex;align-items:center;gap:var(--rel-md);padding:16px;border-radius:3px;border:1.5px solid {d.border};background:{d.bg};text-align:left;cursor:pointer;color:var(--t-text)">
-        <div style="width:40px;height:40px;border-radius:12px;border:1.5px solid var(--t-line);display:flex;align-items:center;justify-content:center;color:var(--t-text);flex-shrink:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4M9 13h6M9 17h6"></path></svg></div>
-        <div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{d.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{d.sub}</div></div>
-        <div style="font-size:calc(13px * var(--access-text, 1));font-weight:700;color:{d.stateFg}">{d.state}</div>
-      </button>
-    {/each}
-  </div>
-  <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);line-height:1.45">Only the verification team sees these. Nothing here ever reaches a room.</div>
-  <button data-action="goPro3" onclick={v.goPro3} style="margin-top:auto;min-height:54px;border:0;border-radius:3px;background:{v.pro2Bg};color:{v.pro2Fg};font-size:calc(17px * var(--access-text, 1));font-weight:600;cursor:pointer">Submit for review</button>
-</div>
+<ProVerifyScreen {v} />
 {/if}
 
 
 {#if v.is.pro3}
-<div data-screen-label="E3 Verification status" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 22px 44px;gap:var(--rel-md);background:var(--t-page)">
-  <div><div style="font-size:calc(26px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Under review</div><div style="font-size:calc(15px * var(--access-text, 1));color:var(--t-muted);margin-top:4px">{v.e3Status}</div></div>
-  <div style="border-radius:18px;background:var(--t-surface);padding:18px 16px;display:flex;flex-direction:column;gap:0">
-    {#each v.verifSteps as vs}
-      <div style="display:flex;gap:var(--rel-md);align-items:flex-start">
-        <div style="display:flex;flex-direction:column;align-items:center"><div style="width:14px;height:14px;border-radius:50%;background:{vs.dot};border:2px solid {vs.ring}"></div><div style="width:2px;height:{vs.lineH};background:{vs.lineC}"></div></div>
-        <div style="padding-bottom:16px;margin-top:-3px"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600;color:{vs.fg}">{vs.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">{vs.sub}</div></div>
-      </div>
-    {/each}
-  </div>
-  <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);line-height:1.45">Verified experts appear with an outlined badge, never a colour. Your name and registration stay off the profile.</div>
-  <button data-action="goExpert" onclick={v.goExpert} style="margin-top:auto;min-height:54px;border:0;border-radius:3px;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Preview the expert view</button>
-  <button data-action="goHome" onclick={v.goHome} style="border:0;background:transparent;color:var(--t-muted);font-size:calc(15px * var(--access-text, 1));font-weight:600;cursor:pointer;padding:4px">Read the rooms for now</button>
-</div>
+<ProStatusScreen {v} />
 {/if}
 
 

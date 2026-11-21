@@ -860,6 +860,9 @@ const SCREENS = [
   { cond: 'v.is.popia', label: 'A2 Informed consent (POPIA)', component: 'PopiaScreen' },
   { cond: 'v.is.consent', label: 'A2b Your data, your call', component: 'ConsentScreen' },
   { cond: 'v.is.privacy', label: 'S2 Privacy centre', component: 'PrivacyScreen' },
+  { cond: 'v.is.pro1', label: 'E1 Professional onboarding', component: 'ProOnboardScreen' },
+  { cond: 'v.is.pro2', label: 'E2 Verify credentials', component: 'ProVerifyScreen' },
+  { cond: 'v.is.pro3', label: 'E3 Verification status', component: 'ProStatusScreen' },
   { cond: 'v.ov.sticker', label: 'A6 Sticker picker', component: 'StickerSheet' },
   { cond: 'v.is.tabs', marker: 'data-action="tb.go"', component: 'TabBar' },
   { cond: 'v.ov.checkin', label: 'A9 Daily check-in', component: 'CheckinSheet' }

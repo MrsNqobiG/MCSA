@@ -410,7 +410,7 @@ class Component extends DCLogic {
       dmLocked, dmOpen: !dmLocked, lockedAvs:[A(1),A(3),A(9),A(6)], unlockMarks: [INK,INK,WASH,WASH,WASH].map(c=>({color:c})), dmThreads, dmPerson, dmMsgs, dmDistress, dmText: s.dmText, onDmText: e=>this.setState({dmText:e.target.value}), sendDm,
       callMarks: [INK,INK,INK,ACCENT,WASH,WASH].map(c=>({color:c})), notifs, tabs, stickerTabs, stickers, recentStickers,
       expertQueue, modQueue, onCallLabel: s.onCall ? 'On call' : 'Off', onCallBg: s.onCall ? INK : 'transparent', onCallFg: s.onCall ? 'var(--t-surface)' : INK, toggleOnCall: ()=>this.setState(st=>({onCall:!st.onCall})),
-      popiaSections, popiaChecks, popiaOk, popiaBg: popiaOk ? INK : WASH, popiaFg: popiaOk ? 'var(--t-surface)' : MUTED, popiaCta: s.consentFor==='pro' ? 'I agree — verify me' : 'I agree — take me in',
+      popiaSections, popiaChecks, popiaBg: popiaOk ? INK : WASH, popiaFg: popiaOk ? 'var(--t-surface)' : MUTED, popiaCta: s.consentFor==='pro' ? 'I agree — verify me' : 'I agree — take me in',
       popiaContinue: ()=>{ if(popiaOk) this.go(s.consentFor==='pro' ? 'pro1' : 'consent'); },
       goPopiaMember: ()=>this.go('popia',{consentFor:'member'}), goPopiaPro: ()=>this.go('popia',{consentFor:'pro', role:'expert'}),
       toggleReqRally: ()=>this.setState(st=>({reqRally:!st.reqRally})), reqBorder: s.reqRally ? INK : WASH, reqBg: s.reqRally ? PAPER : 'var(--t-surface)', reqTrack: s.reqRally ? INK : WASH, reqKnob: s.reqRally ? '23px' : '3px',

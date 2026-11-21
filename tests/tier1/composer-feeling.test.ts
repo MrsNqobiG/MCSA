@@ -6,7 +6,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
  * L632 (A5; operator 20 Nov, asked directly: "Yes, build them"): the composer's feeling pick is saved as a CHECK-IN through
  * the check-in path (consent-gated, field-encrypted, one transaction with its ticket). "Struggling" (the heavy face) follows
  * the heavy-face rule exactly as a heavy tap does today; the routing stays ⟦CLINICIAN-UNSIGNED⟧ (config/triage.v0.json).
- * The origin is recorded so the on-call person can tell it came from the composer. Never on the post row. Real DB; first.
+ * The origin is recorded in the database; no staff screen shows it yet (L633 open item). Never on the post row. Real DB; first.
  */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT);
 if (!HAVE_DB) console.error('TIER-1 composer-feeling SKIPPED: database not configured. Not closable on a skip.');

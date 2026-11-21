@@ -750,15 +750,18 @@ export function wire(logic, host) {
         // CHECK-IN through the check-in path (consent-gated, encrypted, queued offline, one ticket per check-in), never on the
         // post. Only when the design really shares. A feeling the config escalates brings the help card first, never gated on
         // sign-in, consent or the save (the heavy-face rule, as #30 on the check-in overlay).
-        const feeling = body && roomId && triage.composerFeelingIsCheckin ? s.feeling : null;
-        const escalates = Boolean(feeling) && triage.checkinEscalates.includes(/** @type {string} */ (feeling));
+        // Gate fix (L633): the help card follows the PICK, never the storage switch (consent gates data, never help); Home is
+        // marked checked in only when the check-in is really sent, inside the same session wait.
+        const picked = body && roomId ? s.feeling : null;
+        const escalates = Boolean(picked) && triage.checkinEscalates.includes(/** @type {string} */ (picked));
+        const feeling = triage.composerFeelingIsCheckin ? picked : null;
         if (feeling) {
-          try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveCheckin(feeling, 'composer'); else host.checkinNotSent(); }); } catch { /* the post still goes */ }
+          try { host.whenSessionKnown(() => { if (host.signedIn()) { host.saveCheckin(feeling, 'composer'); logic.setState({ checkedIn: true, moodId: feeling }); } else host.checkinNotSent(); }); } catch { /* the post still goes */ }
         }
         const out = baseShare();
         // L619: the design resets to Room after Share; his next post starts on the wall again. L632: once signed in, Home
         // counts him checked in (it would otherwise ask again and a second heavy tap would raise a second ticket).
-        logic.setState({ visibility: 'Public', ...(feeling && host.signedIn() ? { checkedIn: true, moodId: feeling } : {}) });
+        logic.setState({ visibility: 'Public' });
         if (escalates) logic.go('help');
         return out;
       };

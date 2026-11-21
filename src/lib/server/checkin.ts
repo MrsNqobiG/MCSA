@@ -32,7 +32,7 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
     const ins = await client.query(
       `INSERT INTO clinical.checkins (account_ref, mood_enc, source, derived_from, client_ref) VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
-      // L632 (A5): derived_from says where the feeling was picked, so a reader can tell the composer from the check-in card
+      // L632 (A5): derived_from says where the feeling was picked, for the record and a future reader; NO staff screen reads it yet (L633)
       [accountId, sealMood(moodId), queued ? 'offline_queue' : 'app', [origin === 'composer' ? 'composer feeling' : null, queued ? `queued on device ${queuedSeconds}s` : null].filter(Boolean).join('; ') || null, clientRef ?? null]
     );
     fresh = ins.rows.length > 0; // a repeat (same clientRef) was already stored, with its ticket, by the first copy
@@ -42,7 +42,7 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
     // nobody mistakes an hours-old check-in for a live one. Whether a late one should still reach
     // the queue at all is a clinician question (ledger L61) — the build does not decide it.
     if (fresh && (triageCfg.checkinEscalates as string[]).includes(moodId)) {
-      // L632: the on-call person sees it came from the composer (origin), with the same tier as a heavy tap
+      // L632: origin is recorded in the ticket meta, same tier as a heavy tap. NO staff screen shows it yet (L633: open item)
       const meta = { ...(queued ? { queuedSeconds } : {}), ...(origin === 'composer' ? { origin } : {}) };
       raised = await insertTicket(client, { raisedBy: accountId, source: 'checkin', hint: moodId, ...(Object.keys(meta).length ? { meta } : {}) });
     }

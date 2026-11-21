@@ -526,6 +526,25 @@ describe('L632 (A5): the composer feeling is saved as a check-in; Struggling bri
     expect(h.calls.filter((c) => c[0] === 'saveCheckin')).toEqual([]);
     expect(h.logic.state.screen).toBe('composer');
   });
+  it('session not yet known at Share (L633): the check-in waits, and Home counts him checked in only once it is really sent', () => {
+    const calls: [string, ...unknown[]][] = [];
+    let known = false, signed = false; const waiting: (() => void)[] = [];
+    const host = new Proxy({}, { get: (_t, k: string) => {
+      if (k === 'signedIn') return () => signed;
+      if (k === 'whenSessionKnown') return (fn: () => void) => { if (known) fn(); else waiting.push(fn); };
+      if (k === 'hintedOffline') return () => false;
+      return (...a: unknown[]) => { calls.push([k, ...a]); };
+    } });
+    const logic = wire(new Component({ startScreen: 'composer', startOverlay: '', boardMode: true, dmUnlocked: true, rallyTiming: 'tiered' }), host as never);
+    logic.setState({ screen: 'composer', text: 'Hard week, majita', roomPick: 'money', feeling: 'heavy', visibility: 'Public', reqRally: false });
+    logic.renderVals().share();
+    expect(logic.state.screen).toBe('help'); // help first, never waits on the session
+    expect(calls.filter((c) => c[0] === 'saveCheckin')).toEqual([]);
+    expect(logic.state.checkedIn).not.toBe(true);
+    known = true; signed = true; waiting.splice(0).forEach((f) => f());
+    expect(calls.filter((c) => c[0] === 'saveCheckin')).toEqual([['saveCheckin', 'heavy', 'composer']]);
+    expect(logic.state.checkedIn).toBe(true);
+  });
   it('empty text with a feeling: the design will not share, so no check-in and no help card', () => {
     const h = harness({ start: 'composer' });
     ready(h, 'heavy');
@@ -535,7 +554,7 @@ describe('L632 (A5): the composer feeling is saved as a check-in; Struggling bri
     expect(h.calls.filter((c) => c[0] === 'saveCheckin')).toEqual([]);
     expect(h.logic.state.screen).not.toBe('help');
   });
-  it('the config switch off (composerFeelingIsCheckin false): the feeling is not a check-in, and nothing routes', () => {
+  it('the config switch off (composerFeelingIsCheckin false): the feeling is not a check-in, but Struggling still brings the help card (L633)', () => {
     const cfg = triageCfg as { composerFeelingIsCheckin: boolean };
     const was = cfg.composerFeelingIsCheckin;
     cfg.composerFeelingIsCheckin = false;
@@ -545,7 +564,8 @@ describe('L632 (A5): the composer feeling is saved as a check-in; Struggling bri
       h.calls.length = 0;
       h.v().share();
       expect(h.calls.filter((c) => c[0] === 'saveCheckin')).toEqual([]);
-      expect(h.logic.state.screen).not.toBe('help');
+      expect(h.logic.state.screen).toBe('help');
+      expect(h.logic.state.checkedIn).not.toBe(true);
     } finally { cfg.composerFeelingIsCheckin = was; }
   });
 });

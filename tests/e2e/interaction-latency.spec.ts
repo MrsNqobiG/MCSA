@@ -79,7 +79,7 @@ test(`"I'm not safe right now" after the idle warm-up: tap to numbers within ${B
   await expect(page.locator(`a[href="${FIRST_TEL}"]`).first()).toBeVisible();
   await page.waitForTimeout(300);
   const ms = await worst(page);
-  rows.push({ interaction: 'A7 not-safe → numbers, after warm-up', worstEventMs: Math.round(ms) });
+  record({ interaction: 'A7 not-safe → numbers, after warm-up', worstEventMs: Math.round(ms) });
   expect(ms, 'Event Timing reported the tap').toBeGreaterThan(0);
   expect(ms).toBeLessThanOrEqual(BUDGET_MS);
 });

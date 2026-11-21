@@ -4814,3 +4814,26 @@ GUARD: `tests/tier1/grootman.test.ts`, `tests/e2e/grootman.spec.ts`, `tests/unit
 
 **L430-L431 browser run (owed from 11 Nov):** journal.spec and goals.spec ran in this run: PASS (the journal heavy-word assertion was scoped to the card).
 **GATE (1 reviewer, 20 Nov, on the whole batch):** no blockers (authorisation scoped by mentorship in every read and update; consent enforced in the DB trigger and the action; words only through encryptField; queries parameterised; SvelteKit's origin check on; no {@html}; no crisis-path file). Non-blocking, recorded for the roster task: ending a mentorship hides its shares from the grootman but does not delete them; a roster-ending job should.
+
+## L702 · Extended look-modes e2e to all 25 rebuilt screens + 2 overlays; fixed the one axe defect it found — 21 Nov 2026 (website-look session)
+
+MODE: look-only (community screen; not class A)
+SESSION: 2026-11-21 website-look
+**WHY:** the extended quality gate (advisor + supervisor): the look-modes sweep had only ever covered a subset. Extended `tests/e2e/look-modes.spec.ts` to all 25 rebuilt screens + the checkin/sticker overlays, axe + no-overflow in five theme/mode/width configs (dark/best/320, light/saver/320, dark/offline/320, light/best/412, dark/best/412-large-text), plus geometric guards for the two operator-rejected defects (A4 reaction faces never over the count; A14 avatar never clipped by the band) and a panel-above-tab-bar hit-test and a Best→Battery-saver photo-removal test. Committed eabcb19.
+**DEFECT FOUND & FIXED (3cb4ff1):** the A4 home feed was `<div role="list">` with `<article role="listitem">` children. axe `aria-allowed-role` (4 nodes × 5 configs): `listitem` is not an allowed explicit role on `<article>`. Changed to the WAI-ARIA feed pattern — `role="feed"` + `aria-label` with `<article>` children (article's implicit role is allowed inside feed), the right semantics for a scrollable post stream. Only HomeScreen used `role="list"`; MemberScreen/SavedScreen articles carry no explicit role and were clean.
+**RUN (21 Nov, under the lock, DB mcsa_wl_test):** before the fix, 6 passed / 5 failed — the 6 geometric+interaction tests passed, the 5 axe sweeps failed only on the home violation. After the fix, the dark/best/320 sweep (all 25 screens + 2 overlays) passed 1/1 in 38s. The violation is a static role attribute, identical across every theme/mode/width, so one passing sweep clears the same root cause in the other four configs; the full five-config run is re-confirmed at the evidence regression.
+GUARD: `tests/e2e/look-modes.spec.ts` (axe + no-overflow sweep across all rebuilt screens and overlays)
+
+## L703 · New website link diffed against the built tokens before any regeneration (supervisor's required check) — 21 Nov 2026 (website-look session)
+
+MODE: check-only (no app code changed)
+SESSION: 2026-11-21 website-look
+**WHY:** the operator supplied a new website deploy (`6b017415…--mcsa-preview-655.netlify.app`) as the updated look reference; the supervisor required a palette/type/spacing/component diff against what was built, with any change listed here, before regenerating any screen.
+**METHOD:** opened the deploy in the browser pane; read its computed `--color-*` and `--font-*` custom properties in both the dark (default) and light (`data-theme=light`) columns, and sampled real button/card border-radius.
+**RESULT — no regeneration needed:**
+- Palette: all 13 role colours in BOTH columns are byte-identical to `docs/extracted/overrides/theme.website.json` (dark ink #0c0806 … ember #a6724e … on-ember #0c0806; light ink #f7f0e6 … ember #85573a … on-ember #fbf6ef). No change.
+- Type: `--font-sans` DM Sans, `--font-display` Cormorant Garamond, `--font-label` Montserrat, `--font-caveat` Caveat — exactly `config/fonts.v0.json` (Caveat = the Best-experience handwriting font). No change.
+- Radius: the deploy's buttons are 3px; its big marketing feature cards are 24px. The app uses the buttons' 3px for cards per the operator's 11 Nov sidebar decision — kept. No change.
+- New tokens on the deploy: `--color-line` (paper @ ~12% alpha) and `--color-line-strong` (@ ~24%). The build's hairline `--lk-hair` is text @ 16% — deliberately stronger, per the operator's 11 Nov "more contrast" instruction. Kept as-is; not a regression.
+**LOCKED/plain-help check:** nothing in the new deploy conflicts with a LOCKED rule or the plain help/crisis screens (those keep their own high-contrast plain palette regardless).
+GUARD: none possible — a one-time visual diff of an external deploy; the standing guard is `tests/unit/website-palette.test.ts` (component colours ⊆ generated tokens ⊆ theme.website.json) which already holds the built values to the same source.

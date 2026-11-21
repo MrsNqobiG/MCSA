@@ -203,6 +203,11 @@
       catch { notice = 'Could not reach us. Try again — the help button still works.'; }
     },
     openExpertView: () => { window.location.href = '/expert'; },
+    // L706: the in-phone staff shells (E4/D2) show COUNTS ONLY from /api/staff/summary (B's L434, requireStaff). Fetched
+    // on screen open (askOnce in wire.js) and on a manual refresh — never on a timer (§9). A failure or 401/403 leaves the
+    // shell with no numbers; the native route still opens. Never a man's words, a handle or a decision on the phone.
+    loadStaffSummary: () => loadStaffSummary(),
+    refreshStaffSummary: () => loadStaffSummary(),
     // M3.6/M3.7: a session request (A24) and the on-call switch (E4)
     requestBooking: async (b) => {
       if (!signedIn) { del = 'signin'; return; }
@@ -458,6 +463,15 @@
   async function loadExpertStatus() {
     const r = await api('/api/expert/status').catch(() => null);
     if (r?.ok) logic.setState({ x_expert: { status: r.status, hasProfile: r.hasProfile, submittedAt: r.submittedAt, attached: r.attached ?? [] }, verif: ['certificate', 'id_document', 'proof_of_practice'].map((k) => (r.attached ?? []).includes(k)) });
+  }
+  // L706: counts for the in-phone staff shells. 'loading' while in flight, 'ok' with the fields B returns (expert?, verify?,
+  // review?, moderate?, mfaEnrolled), 'error' on a non-ok body or no signal. A count is shown only when it is a real number
+  // (the shell renders nothing for null — never 0); `at` stamps "as of HH:MM".
+  async function loadStaffSummary() {
+    logic.setState({ x_staff: { state: 'loading', at: logic.state.x_staff?.at } });
+    const r = await api('/api/staff/summary').catch(() => null);
+    if (r?.ok) logic.setState({ x_staff: { state: 'ok', at: Date.now(), mfaEnrolled: r.mfaEnrolled, expert: r.expert, verify: r.verify, review: r.review, moderate: r.moderate } });
+    else logic.setState({ x_staff: { state: 'error', reason: r?.reason ?? 'network', at: logic.state.x_staff?.at } });
   }
   async function uploadCredential(e) {
     const file = e.target.files?.[0];

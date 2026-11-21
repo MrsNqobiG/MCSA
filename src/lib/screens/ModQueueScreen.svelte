@@ -8,11 +8,30 @@
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
+  const num = (/** @type {unknown} */ n) => (Number.isFinite(n) ? n : null); // a count shows only when it is a real number — null, never 0
+  const hhmm = (/** @type {number | undefined} */ t) => (t ? new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
 </script>
 
 <div class="lk" data-screen-label="D2 Moderator queue">
   <div class="head"><div class="lk-title" role="heading" aria-level="1">Moderator</div><p class="lk-sub">Reactive only. Nothing here was read proactively.</p></div>
   <div class="lk-scroll body" tabindex="0">
+    {#if v.staff?.state === 'ok' && v.staff.mfaEnrolled === false}
+      <a class="mfa" href="/mfa/enrol" data-sveltekit-reload>Turn on your second factor to use your moderator tools <Icon name="chevron" size={16} /></a>
+    {:else if v.staff}
+      <div class="counts" role="status" aria-live="polite">
+        {#if v.staff.state === 'ok'}
+          {#if num(v.staff.moderate?.reports) !== null}<span class="c"><b>{v.staff.moderate.reports}</b> reports</span>{/if}
+          {#if num(v.staff.moderate?.rallies) !== null}<span class="c"><b>{v.staff.moderate.rallies}</b> rally requests</span>{/if}
+          {#if num(v.staff.moderate?.words) !== null}<span class="c"><b>{v.staff.moderate.words}</b> words</span>{/if}
+          {#if num(v.staff.review?.open) !== null}<span class="c"><b>{v.staff.review.open}</b> to review</span>{/if}
+          <span class="asof">as of {hhmm(v.staff.at)} · <button class="refresh" data-action="staffRefresh" onclick={v.staffRefresh}>Refresh</button></span>
+        {:else if v.staff.state === 'loading'}
+          <span class="asof">Checking the queue…</span>
+        {:else if v.staff.state === 'error'}
+          <span class="asof">Couldn't load the counts. <button class="refresh" data-action="staffRefresh" onclick={v.staffRefresh}>Try again</button></span>
+        {/if}
+      </div>
+    {/if}
     <div class="lk-card lk-pad grp">
       <div class="lk-label">Reports and rooms</div>
       <p class="lk-sub">Reports are read and decided on the moderation page, where the reason for every action is recorded.</p>
@@ -41,6 +60,12 @@
 <style>
   .head { padding: 52px 20px 12px; display: flex; flex-direction: column; gap: 6px; }
   .body { display: flex; flex-direction: column; gap: var(--rel-sm); padding: 8px 16px calc(40px * var(--lk-a)); }
+  .counts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 2px 4px; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .counts .c { color: var(--t-text); }
+  .counts .c b { font-size: calc(19px * var(--lk-a)); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .asof { color: var(--t-muted); }
+  .refresh { min-height: 44px; border: 0; background: transparent; color: var(--t-accent); font-weight: 600; font-size: calc(13px * var(--lk-a)); padding: 0; }
+  .mfa { display: flex; align-items: center; gap: var(--rel-xs); min-height: 48px; padding: 12px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); font-weight: 600; font-size: calc(14px * var(--lk-a)); text-decoration: none; }
   .grp { display: flex; flex-direction: column; gap: 10px; }
   .acts { display: flex; gap: var(--rel-xs); }
   .acts .lk-btn { flex: 1; }

@@ -8,6 +8,8 @@
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
+  const num = (/** @type {unknown} */ n) => (Number.isFinite(n) ? n : null); // a count shows only when it is a real number — null, never 0
+  const hhmm = (/** @type {number | undefined} */ t) => (t ? new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
 </script>
 
 <div class="lk" data-screen-label="E4 Expert dashboard">
@@ -17,6 +19,22 @@
     <button class="oncall" class:on={v.onCallBg === 'var(--t-text)'} style:background={v.onCallBg} style:color={v.onCallFg} data-action="toggleOnCall" onclick={v.toggleOnCall}>{v.onCallLabel}</button>
   </div>
   <div class="lk-scroll body" tabindex="0">
+    {#if v.staff?.state === 'ok' && v.staff.mfaEnrolled === false}
+      <a class="mfa" href="/mfa/enrol" data-sveltekit-reload>Turn on your second factor to use your expert tools <Icon name="chevron" size={16} /></a>
+    {:else if v.staff}
+      <div class="counts" role="status" aria-live="polite">
+        {#if v.staff.state === 'ok' && v.staff.expert}
+          {#if num(v.staff.expert.tier1Open) !== null}<span class="c"><b>{v.staff.expert.tier1Open}</b> waiting</span>{/if}
+          {#if num(v.staff.expert.mineClaimed) !== null}<span class="c"><b>{v.staff.expert.mineClaimed}</b> yours</span>{/if}
+          {#if num(v.staff.expert.bookingsToday) !== null}<span class="c"><b>{v.staff.expert.bookingsToday}</b> today</span>{/if}
+          <span class="asof">as of {hhmm(v.staff.at)} · <button class="refresh" data-action="staffRefresh" onclick={v.staffRefresh}>Refresh</button></span>
+        {:else if v.staff.state === 'loading'}
+          <span class="asof">Checking the queue…</span>
+        {:else if v.staff.state === 'error'}
+          <span class="asof">Couldn't load the counts. <button class="refresh" data-action="staffRefresh" onclick={v.staffRefresh}>Try again</button></span>
+        {/if}
+      </div>
+    {/if}
     <div class="lk-card lk-pad q">
       <div class="lk-label">Help requests waiting</div>
       <p class="lk-sub">A request is claimed, read and answered on the real expert view — never on this phone screen.</p>
@@ -40,6 +58,12 @@
   .badge { font: 700 calc(10px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.06em; text-transform: uppercase; border: 1.5px solid var(--t-text); border-radius: 3px; padding: 2px 6px; }
   .oncall { min-height: 48px; padding: 0 14px; flex: none; border: 1.5px solid var(--t-text); border-radius: 3px; background: transparent; color: var(--t-text); font-weight: 700; font-size: calc(12px * var(--lk-a)); }
   .body { display: flex; flex-direction: column; gap: var(--rel-sm); padding: 8px 16px calc(40px * var(--lk-a)); }
+  .counts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 2px 4px; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .counts .c { color: var(--t-text); }
+  .counts .c b { font-size: calc(19px * var(--lk-a)); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .asof { color: var(--t-muted); }
+  .refresh { min-height: 44px; border: 0; background: transparent; color: var(--t-accent); font-weight: 600; font-size: calc(13px * var(--lk-a)); padding: 0; }
+  .mfa { display: flex; align-items: center; gap: var(--rel-xs); min-height: 48px; padding: 12px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); font-weight: 600; font-size: calc(14px * var(--lk-a)); text-decoration: none; }
   .q { display: flex; flex-direction: column; gap: 10px; }
   .q .lk-btn { margin-top: 2px; }
   .row { display: flex; align-items: center; gap: var(--rel-md); text-align: left; color: var(--t-text); }

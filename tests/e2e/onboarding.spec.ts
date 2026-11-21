@@ -21,7 +21,9 @@ test('a man can join: consent is recorded as chosen, codes shown once, avatar sa
   // (quality-gate F1, 21 Nov: the website-look restyle must not make the dead-tap button look enabled).
   const popiaCta = page.locator('[data-action="popiaContinue"]');
   await expect(popiaCta).toHaveAttribute('aria-disabled', 'true');
-  await popiaCta.click();
+  // the user CAN physically tap the inactive CTA (force past Playwright's aria-disabled actionability gate);
+  // the click gate (if(popiaOk)) must no-op — no navigation off A2, no error.
+  await popiaCta.click({ force: true });
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'popia');
   const checks = page.locator('[data-action="pc.toggle"]');
   await expect(checks).toHaveCount(3);

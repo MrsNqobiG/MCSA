@@ -10,79 +10,79 @@
       "from": "window-mountain.webp",
       "width": 720,
       "height": 420,
-      "avifBytes": 8671,
-      "webpBytes": 12084
+      "avifBytes": 4011,
+      "webpBytes": 4896
     },
     "room-father": {
       "from": "laughing-white-shirt.webp",
       "width": 340,
       "height": 420,
-      "avifBytes": 11007,
-      "webpBytes": 18268
+      "avifBytes": 10627,
+      "webpBytes": 17760
     },
     "room-mind": {
       "from": "listening-face.webp",
       "width": 340,
       "height": 420,
-      "avifBytes": 7735,
-      "webpBytes": 11776
+      "avifBytes": 5980,
+      "webpBytes": 9324
     },
     "room-rel": {
       "from": "flight-conversation-sm.webp",
       "width": 340,
       "height": 420,
-      "avifBytes": 8017,
-      "webpBytes": 12352
+      "avifBytes": 7130,
+      "webpBytes": 11398
     },
     "room-growth": {
       "from": "hardhat-thinking.webp",
       "width": 340,
       "height": 420,
-      "avifBytes": 9482,
-      "webpBytes": 14744
+      "avifBytes": 8540,
+      "webpBytes": 14482
     },
     "room-money": {
       "from": "hands-blueprint.webp",
       "width": 340,
       "height": 420,
-      "avifBytes": 7425,
-      "webpBytes": 11272
+      "avifBytes": 7773,
+      "webpBytes": 11764
     },
     "room-faith": {
       "from": "sunrise.webp",
       "width": 340,
       "height": 420,
-      "avifBytes": 4796,
-      "webpBytes": 6038
+      "avifBytes": 2867,
+      "webpBytes": 3762
     },
     "room-bmj": {
       "from": "open-hand.webp",
       "width": 720,
       "height": 360,
-      "avifBytes": 6150,
-      "webpBytes": 8478
+      "avifBytes": 6942,
+      "webpBytes": 10494
     },
     "learn-head": {
       "from": "mountain-dusk.webp",
       "width": 720,
       "height": 520,
-      "avifBytes": 12164,
-      "webpBytes": 17246
+      "avifBytes": 12796,
+      "webpBytes": 19030
     },
     "profile-band": {
       "from": "candle-table.webp",
       "width": 720,
       "height": 400,
-      "avifBytes": 13388,
-      "webpBytes": 20620
+      "avifBytes": 18206,
+      "webpBytes": 30580
     },
     "mode-best": {
       "from": "flight-rooftop-sm.webp",
       "width": 112,
       "height": 112,
-      "avifBytes": 1356,
-      "webpBytes": 1914
+      "avifBytes": 1425,
+      "webpBytes": 1958
     }
   },
-  "version": "95cfb74836"
+  "version": "254843cca4"
 }

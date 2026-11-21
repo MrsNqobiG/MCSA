@@ -57,6 +57,24 @@ test(`"I'm not safe right now": tap to numbers within ${BUDGET_MS} ms of interac
   expect(ms).toBeLessThanOrEqual(BUDGET_MS);
 });
 
+// L311: the same tap and the same budget, after the phone has had one idle moment on A7 (the warm-up has laid out HELP's
+// text). The test above stays as it was: a tap in the first idle-less moment still pays the cold layout, and is reported.
+test(`"I'm not safe right now" after the idle warm-up: tap to numbers within ${BUDGET_MS} ms at ${CPU_SLOWDOWN}× CPU slowdown`, async ({ page }) => {
+  await page.goto('/?screen=crisis');
+  const button = page.locator('[data-action="crisisNotSafe"]');
+  await expect(button).toBeVisible();
+  await expect(page.locator('html[data-help-warm="done"]'), 'the warm-up has run').toHaveCount(1, { timeout: 15_000 });
+  await page.waitForTimeout(300);
+  await observe(page);
+  await button.click();
+  await expect(page.locator(`a[href="${FIRST_TEL}"]`).first()).toBeVisible();
+  await page.waitForTimeout(300);
+  const ms = await worst(page);
+  rows.push({ interaction: 'A7 not-safe → numbers, after warm-up', worstEventMs: Math.round(ms) });
+  expect(ms, 'Event Timing reported the tap').toBeGreaterThan(0);
+  expect(ms).toBeLessThanOrEqual(BUDGET_MS);
+});
+
 test(`help from the home screen within ${BUDGET_MS} ms of interaction latency at ${CPU_SLOWDOWN}× CPU slowdown`, async ({ page }) => {
   await page.goto('/?screen=home');
   const help = page.locator('[data-action="goHelp"], [data-action="tb.go"]:has-text("Help")').first();

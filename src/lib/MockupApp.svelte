@@ -476,7 +476,46 @@
 
   // restore what the server holds: his four switches and whether he checked in today
   const SWITCHES = ['app_experience', 'crisis_features', 'research', 'messages'];
+  /**
+   * L311: the tap to the numbers was slow because HELP's text was laid out for the first time ON the tap (its sizes and
+   * weights are new to the page: `ShapeTextIncludingFirstLine`, 107–246 ms at 4x CPU; the tap's own code is 3–7 ms).
+   * Once per page, when the phone is idle and he is not on HELP, lay out HELP's text once, off-screen, and remove it in
+   * the same task: never painted, never focusable, never read out, nothing to tap. The text is HELP's own rows (`v.lines`,
+   * after the label and withdrawal overrides), so no number is typed here. It can only make the tap cheaper: the numbers
+   * never wait for it, and if it never runs, HELP is exactly as before.
+   */
+  function warmHelpText() {
+    if (!shell || v.screenId === 'help' || !Array.isArray(v.lines)) return;
+    const box = document.createElement('div');
+    box.dataset.warm = 'help';
+    box.setAttribute('aria-hidden', 'true');
+    box.setAttribute('inert', ''); // the attribute, so it holds wherever inert is supported
+    box.style.cssText = 'position:absolute;left:0;top:0;width:100%;visibility:hidden;pointer-events:none;overflow:hidden;height:0';
+    /** @param {string} text @param {string} css */
+    const add = (text, css) => { const d = document.createElement('div'); d.style.cssText = css; d.textContent = text; box.appendChild(d); };
+    add(String(v.t?.help ?? ''), 'font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.15');
+    if (v.helpSubline) add(String(v.helpSubline), 'font-size:16px;font-weight:400');
+    for (const l of v.langs ?? []) add(String(l.short ?? ''), 'font-size:11px;font-weight:700');
+    for (const h of v.lines) {
+      add(String(h.name ?? ''), 'font-size:16px;font-weight:600');
+      add(String(h.what ?? ''), 'font-size:13px');
+      add(String(h.number ?? ''), 'font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em');
+    }
+    add(String(v.askNowQuestion ?? ''), 'font-size:13px;line-height:1.5;font-weight:600');
+    add(String(v.askNowYesLabel ?? ''), 'font-size:16px;font-weight:600');
+    /** @type {HTMLElement} */ (shell).appendChild(box); // shell is $state(null), so TS types it never
+    // one layout lays out every row; the per-row reads cost nothing more and let the test see each row was laid out
+    try { box.getBoundingClientRect(); for (const c of box.children) c.getBoundingClientRect(); } finally { box.remove(); }
+    document.documentElement.dataset.helpWarm = 'done'; // a marker only (nothing reads it but the tests)
+  }
+
   onMount(() => {
+    // L311: once, and only when the phone is idle (no deadline: a phone that is never idle is never made to do it); a
+    // browser without requestIdleCallback (Safari) waits 2 s instead. Never on the critical path. A tap that lands while
+    // it runs waits for it once (a tap to the numbers then reuses its work, so it is never slower than before L311).
+    const ric = /** @type {any} */ (window).requestIdleCallback;
+    if (typeof ric === 'function') ric(() => warmHelpText());
+    else setTimeout(warmHelpText, 2000);
     // L131 (N3): with no signal the service worker answers ANY address with the one cached app page, which the
     // server built for its own address (usually plain "/", so Landing). Honour the address he actually opened:
     // the same validation as the server (a screen of the design's own index, never an overlay).

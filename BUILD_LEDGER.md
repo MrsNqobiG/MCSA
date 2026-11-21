@@ -4661,3 +4661,58 @@ GUARD: `tests/unit/wire-screens.test.ts` ("L625"), `tests/e2e/screens-stickers.s
 - Lock left held 09:36–14:05 after a session restart; two unit runs overlapped another session's lock.
   GUARD: none possible — the heavy lock lives outside the repo; process fix: the lock is now taken only inside a wrapper that removes it on exit (scratch scripts wl-vitest.sh / wl-regress-queued.sh); reported to sessions A, B, C and the evidence pack.
 **Not built / not claimed:** Offline-ready's wider saving and Battery saver's sync-on-open (shown as "Coming"); 19 screens still generated (A0–A3, A5, A6, A12, A13, S2, E1–E5, D1–D3, map); native and staff pages not restyled; the full gallery; real-phone, TalkBack and large-font checks.
+## L311 · Why "I'm not safe" was over its 200 ms budget, and the fix: HELP's text is laid out once while the phone is idle — 11 Nov 2026
+
+MODE: A (crisis path: `src/lib/MockupApp.svelte`; the latency spec)
+AGENTS: 2 (the operator's class A rule: crisis safety with ponytail-review, differential-review and sharp-edges, 124,601 tokens; tests, 116,236 tokens). The builder checked each finding against the code.
+SESSION: session A (second, continuing workstream 1)
+**FOUND (L308's open item):** a profile of the tap at 4× CPU, signed out, on an unminified build (`scripts/dev/a311-profile.log`, `a311-trace.log`):
+- Event Timing split: input delay 7–31 ms, the tap's own code **3–7 ms**, then 140–419 ms until the next paint.
+- A Chrome trace of that wait: layout, and inside it `ShapeTextIncludingFirstLine` (text shaping) 107–246 ms. No font loads, no image decodes, no unusual characters: HELP simply has more text than A7 (824 characters against 144) at sizes and weights the page has not used yet, so nothing is cached.
+- The first suspect, the C1 screen-change `shell.focus()` (198 ms in one profile), was only where that layout happened: moving the focus after the paint made nothing faster (`a311-ab1.log`). Left unchanged.
+- With HELP opened once before, the same tap fell from a 396 to a 116 ms median (`a311-warm.log`).
+**BUILT:** `warmHelpText()`: once per page, when the phone is idle (`requestIdleCallback`, no deadline; Safari, which lacks it, after 2 s) and he is not on HELP, HELP's own text (`v.lines` after the label and withdrawal overrides, the heading, the language chips, the ask-now copy), in HELP's own sizes and weights, is laid out off-screen and removed in the same task: `aria-hidden`, `inert`, `visibility:hidden`, height 0, plain divs only. It is never painted, focusable or read out, and no number is typed. The numbers never wait for it; if it never runs, HELP is as before. A marker (`data-help-warm="done"` on `<html>`) is for the tests only.
+**MEASURED (same sitting, interleaved, 10 runs each, `a311-ab3.log`):** cold 172 ms median (3/10 over 200); HELP opened first 84 (0/10); **this warm-up 100 (0/10)**. It warms the layout, not the drawing; the layout was the bulk.
+REVIEW-FOUND: no blocker. 8 acted on, 3 recorded.
+- Code: the `inert` attribute itself (the property alone proves nothing where inert is unsupported); the 3 s deadline dropped, so a phone that is never idle is never made to do it.
+- Tests: the warm-up must be proven to LAY OUT the text (every row measured while attached, width above 0) in HELP's own font; its numbers must EQUAL HELP's rows (both ways, so a stale or withdrawn number fails), not merely be contained; the HELP and once-per-page cases now hold the idle callback and run it themselves (no timing); a new latency test, same 200 ms budget, taps after the warm-up. **The original cold latency test is unchanged.**
+- Mutation check: the box set to `display:none` fails the spec ("laid out, not display:none", `a311-mut-e2e.log`).
+- Recorded: (1) a tap that lands while the warm-up runs waits for it once, up to its length (at 4× CPU, the same 100–250 ms). A tap to the numbers then reuses its work, so it is never slower than before L311; other taps can be, once per page. (2) A tap in the first moment, before the phone has been idle, still pays the cold cost: the cold test reports it. (3) The warm-up copies HELP's styles in a second place: if HELP's sizes change, the font check catches a font change but not a size change.
+RED: on the unchanged build, the spec's first test failed ("the warm-up ran", `a311-red-e2e.log`); the HELP test passed both ways, as it should.
+**TESTS:** `tests/e2e/help-warm.spec.ts` 3/3 and `interaction-latency.spec.ts` 3/3 (`a311-green2-e2e.log`); with help-not-safe, crisis-path, crisis-retry, offline-session-hint, offline-cold-open, a11y and scan-steps: 127 passed, 1 timeout (`a311-green3-e2e.log`). The one failure — offline-session-hint "the kept copy is sent as his" — hit the 120 s test timeout on its FIRST `/api/me` wait, under the whole batch plus two other sessions loading the machine; nothing the warm-up touches. Run alone it is 9/9, that test in 8.5 s (`a311-reflake-e2e.log`): a load flake, not a regression.
+**NOT TESTED:** Firefox and the WebKit projects (WebKit takes the 2 s path); a real phone, where text shaping costs differently. The figures are a lab stand-in (CLAUDE.md §7).
+**REGRESSION:** none yet for L311: one thorough full regression after the building (operator, 10 Nov).
+GUARD: `tests/e2e/help-warm.spec.ts`; `tests/e2e/interaction-latency.spec.ts` (the after-warm-up test)
+
+## L312 · #44 the care thread, loop 1 (server): his own consented "I'm not safe" opens a thread; the live claiming expert reads and answers it, sealed — 20 Nov 2026
+
+MODE: A (crisis path, clinical store: migration 0044, `src/lib/server/care.ts`, `crypto.ts`, `triage.ts`, `rights.ts`)
+AGENTS: quality-gate (light: 3 lenses, a skeptic per finding; 6 agents). Gate result: BLOCK; every finding fixed below, then re-verified.
+SESSION: session A (continuing workstream 1)
+**SOURCE:** worklist #44 / A1-13 / AMENDMENT_02 item 11; F-008 brief ("staff never initiate"). Advisor-reviewed before build. Operator's pick in this chat (20 Nov).
+**SHAPE:**
+- A thread opens ONLY for his own consented Tier-1 "I'm not safe": source 'help', hint 'not_safe' (now kept on the ticket's 'created' event meta), raised_by him. Not for "someone else is in danger" (also Tier 1), not for an anonymous ticket, not for a malformed id. Staff never initiate.
+- The expert is the ticket's LIVE `claimed_by`, read every time: a lapsed lease is refused, a backup who claims is allowed (ST5 reused). His reply renews his lease as 'still_with_him' progress, so the man is never handed on mid-conversation ⟦CLINICIAN-UNSIGNED: whether a reply counts as contact⟧.
+- Bodies sealed app-side with a new v2-only purpose `care.message.content` (rowRef = the message id, made before the insert). open() never tries the unbound v1 reader for it (crypto.ts's own rule for a new purpose).
+- A post and a read each write exactly one audit event (ids, role, count; a read also its reason, the §2 checkpoint); never a body. Over 2000 characters is refused, never cut. An optional clientRef makes a repeat one message.
+**BUILT:** `0044_care_thread.sql` (`clinical.care_messages`, FK `ON DELETE CASCADE` from the ticket, provenance columns, unique client_ref; 0044 clears every sibling branch); `care.ts`; one purpose in `crypto.ts` + the v2-only set; one key (`hint`) in `triage.ts`'s created meta; `rights.ts` s23 export = the whole thread of each ticket he raised, by role ('you' / 'the on-call expert'), never the expert's identity ⟦LAWYER: s23 scope of a counsellor's replies⟧; retention `care: null` (OPEN); clinician file §3.5; STPA UCA-25/UCA-26.
+**GATE FINDINGS → FIXED:** (blocker) the pinned purpose-list test not updated → updated deliberately, plus a test that a v1 value never opens under the new purpose; (blocker) the new purpose still fell back to v1 → v2-only set; silent truncation → refused 'too_long'; export held only his lines while promising "everything" → whole thread by role; no s23/s24 test for the thread → both added (s24 by direct DB read, the expert's reply included); no reason-required test → added, with the reason in the audit; post unaudited → `clinical.care_posted`; any Tier-1 opened a thread → own not_safe only; reply did not renew the lease → renews; no UUID guard → added; no repeat key → clientRef; missing tests (he reads his own thread, empty refused) → added.
+**ALSO FIXED HERE (L311 defect, found by `type-ratchet`):** L311's `warmHelpText` added one svelte-check error (`shell.appendChild` on a `$state(null)` typed never); cast added, src back to 220. L311's commit had not run the type audit. GUARD: `scripts/audit/type-ratchet.mjs`.
+RED: with `participantRole` forced to null, the spec failed 4 of 8 (`scripts/dev/a312-red-mut.log`).
+**TESTS / AUDITS (after the gate fixes, under the lock, 22:35):** care-thread + mcs2-format + rights-checkin 62/62 (`a312-green2.log`); two more mutations caught — the own-not_safe gate dropped, and the v1 carve-out emptied — 2 failed (`a312-mut2.log`); full Tier-1 + unit **516/516** (`a312-tier1b.log`); audits PASS: store-isolation, db-grants (U4 regenerated: `clinical.care_messages` for the clinical role only), log-scan, secret-scan, no-raw-html, no-typed-numbers, ai-boundary, staff-authz, type-ratchet (src 220), stpa-trace (26 UCAs), ratchet. No e2e: server-only loop. The first GREEN (21:57) overlapped session L's lock (my wait loop fell through); every result above is from runs under the lock.
+**NOT IN THIS LOOP:** the ask-first invite nudge (behind `inviteEnabled`, F-008), routes and UI, read receipts, 'Seen by a counsellor'. **MERGE NOTES:** `crypto.ts` (WS6 L367 edits it), `triage.ts` (one meta key), the s23 export (session B also adds to it: additive), migration 0044 (session B renumbers its own).
+**REGRESSION:** none yet; one thorough regression at the end (operator).
+GUARD: `tests/tier1/care-thread.test.ts`; `tests/tier1/rights-checkin.test.ts` (s23/s24 care thread); `tests/tier1/mcs2-format.test.ts` (purpose list, v1 carve-out); `docs/safety/stpa-crisis-path.md` UCA-25/26 via `scripts/audit/stpa-trace.mjs`
+
+## L314 · INCIDENT (process): a heavy run while another session held the shared lock, by a prefix match — 20 Nov 2026
+
+MODE: C (a dev helper and its test; no app code)
+AGENTS: 0
+SESSION: session A (continuing workstream 1)
+**WHAT HAPPENED:** during L313, my lock wait decided it held `mcsa-heavy.lock` by comparing only the prefix "session A". WS6's lock text ("session A (WS6), … FINAL REGRESSION") starts the same, so at ~23:07–23:08:30 my script ran `reset_db` on `mcsa_r1_test` and one Tier-1 file twice during WS6's final regression. WS6's lock file was not touched. WS6 reports its regression uses `mcsa_sa6_test`, so its schema was never touched; the effect was extra CPU and RAM during its Tier-1 phase, which passed (632). Reported to WS6 and the supervisor at once.
+**EARLIER, SAME SESSION (21:57):** a lock wait that fell through after its timeout and ran a 2-second vitest unlocked, during session L's lock (different database). Same class of fault: running heavy work without proving the lock is ours.
+**ALSO:** the new helper's own unit test ran twice without the lock (about 1 s each, no database).
+**FIXED:**
+- `scripts/dev/heavy-lock.sh`: ownership is an exact, unique token written into the lock. `lock_acquire` returns non-zero and runs nothing when it cannot take the lock (no fall-through). `lock_release` removes only a lock carrying our token.
+- My runs move to a database of my own, `mcsa_sa1_test` (supervisor, 20 Nov), so no other session's reset can touch mine, and mine can touch no one's.
+GUARD: `tests/unit/heavy-lock.test.ts` (a lock whose text shares the prefix is not ours: not acquired, not held, not released; a second acquirer never takes or releases a held lock)

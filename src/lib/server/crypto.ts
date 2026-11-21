@@ -26,12 +26,15 @@ import { env, parseFieldKeys } from './env';
  */
 export const FIELD_PURPOSES = Object.freeze([
   'crisis.ticket.content',
+  'care.message.content', // #44: a care-thread message body, sealed to its message id
   'clinical.checkin.mood',
   'expert.registration',
   'auth.totp_secret',
   'auth.mfa_pending'
 ] as const);
 export type FieldPurpose = (typeof FIELD_PURPOSES)[number];
+/** Purposes born after v2: no legitimate v1 row exists, so open() never tries the unbound v1 reader for them (#44). */
+const V2_ONLY: ReadonlySet<FieldPurpose> = new Set<FieldPurpose>(['care.message.content']);
 
 const MAGIC = Buffer.from('MCS2', 'latin1');
 const IV_BYTES = 12;
@@ -84,7 +87,7 @@ export function open(purpose: FieldPurpose, rowRef: string, blob: Buffer): strin
   if (!Buffer.isBuffer(blob)) throw new Error('field could not be opened');
   const v2 = openV2(purpose, rowRef, blob);
   if (v2 !== null) return v2;
-  if (env().ALLOW_LEGACY_FIELD_FORMAT !== 'false') {
+  if (env().ALLOW_LEGACY_FIELD_FORMAT !== 'false' && !V2_ONLY.has(purpose)) {
     try {
       return decryptField(blob);
     } catch {

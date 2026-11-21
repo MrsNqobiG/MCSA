@@ -26,7 +26,7 @@ describe.skipIf(!HAVE_DB)('S5 lockdown by fixed rules, two admins to unlock (Tie
   const endAll = async () => { await owner.query(`INSERT INTO operational.lockdown_unlocks (lockdown_id, admin_id, reason) SELECT id, gen_random_uuid(), 'test cleanup (synthetic)' FROM operational.lockdowns l CROSS JOIN generate_series(1, 2) WHERE l.ended_at IS NULL; UPDATE operational.lockdowns SET ended_at = now() WHERE ended_at IS NULL`); };
   // the shared test database already holds earlier tests' reads in the window, so the overall ceiling is measured from
   // the count now: "past the ceiling" means hardCeiling MORE reads than there are at the start of each test
-  const overallNow = async () => (await owner.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'clinical.decrypt' AND at > greatest(now() - make_interval(secs => $1), coalesce((SELECT max(ended_at) FROM operational.lockdowns), '-infinity'::timestamptz))`, [dv.windowSeconds])).rows[0].n as number; // as the guard counts: since the last unlock
+  const overallNow = async () => (await owner.query(`SELECT count(DISTINCT coalesce(meta->>'ticketId', id::text))::int n FROM audit.log WHERE event_type = 'clinical.decrypt' AND at > greatest(now() - make_interval(secs => $1), coalesce((SELECT max(ended_at) FROM operational.lockdowns), '-infinity'::timestamptz))`, [dv.windowSeconds])).rows[0].n as number; // as the guard counts (L368: distinct help requests): since the last unlock
 
   beforeAll(async () => {
     lock = await import('../../src/lib/server/security/lockdown');
@@ -34,9 +34,10 @@ describe.skipIf(!HAVE_DB)('S5 lockdown by fixed rules, two admins to unlock (Tie
     op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
     cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
     owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    lock._setAdminCountForTests(2); // L368: the rule needs two admins able to vote; the shared test database's count is not this file's
     await endAll();
   });
-  afterAll(async () => { await endAll(); guard._setOverallCeilingForTests(null); await Promise.all([op.end(), cl.end(), owner.end()]); });
+  afterAll(async () => { await endAll(); lock._setAdminCountForTests(null); guard._setOverallCeilingForTests(null); await Promise.all([op.end(), cl.end(), owner.end()]); });
   beforeEach(async () => { await endAll(); guard._resetForTests(); guard._setOverallCeilingForTests((await overallNow()) + dv.hardCeiling); });
 
   it('past the overall ceiling, the fixed rule locks down: every staff read is refused, not just the reader', async () => {

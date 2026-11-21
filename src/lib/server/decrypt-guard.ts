@@ -52,6 +52,13 @@ type Staff = { accountId: string; role: string };
 
 // this process's own record of reads it granted, per account (timestamps, ms), and a per-account queue
 const granted = new Map<string, number[]>();
+// L368 review: help requests this process let staff read (ticket -> last time), for the all-staff rule while blind: distinct
+// help requests, as the audit-log rule counts them. A read with no ticket counts on its own.
+const readTickets = new Map<string, number>();
+function noteTicket(read: Read, now: number): void {
+  if ((read.kind ?? 'help_request') !== 'help_request') return;
+  readTickets.set(read.ticketId?.toLowerCase() ?? `none:${now}:${Math.random()}`, now);
+}
 const queue = new Map<string, Promise<unknown>>();
 const lastRefusalLogged = new Map<string, number>();
 // L365: break-glass reads this process granted (lockdown|account|ticket), so "once per ticket" holds in an audit outage
@@ -113,7 +120,9 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
       const overall = (await auditDb().query(
         // help-request reads only (L362 review): a verifier clearing the queue must never lock experts out of crisis reads.
         // Registration reads still count in the per-account hold and on the monitor.
-        `SELECT count(*)::int n FROM audit.log WHERE event_type = 'clinical.decrypt'
+        // L368 (review F2): DISTINCT help requests read, not reads: an expert reading his own claimed ticket again is
+        // not more data leaving. An entry with no ticket counts on its own.
+        `SELECT count(DISTINCT coalesce(meta->>'ticketId', id::text))::int n FROM audit.log WHERE event_type = 'clinical.decrypt'
             AND at > greatest(now() - make_interval(secs => $1), coalesce($2::timestamptz, '-infinity'::timestamptz))`, [windowSeconds, lastEnd])).rows[0].n as number;
       if (await lockdownByRule(overall, overallCeiling ?? dv.hardCeiling)) lockdownId = (await activeLockdown())?.id ?? null;
     }
@@ -154,7 +163,7 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
     // still caught while the audit store is down (best effort: the lockdown is written to the operational store)
     const floor = Date.now() - windowSeconds * 1000;
     let total = 0;
-    for (const ts of granted.values()) total += ts.filter((t) => t > floor).length;
+    for (const [t, at] of readTickets) { if (at > floor) total++; else readTickets.delete(t); }
     try { if (await lockdownByRule(total, overallCeiling ?? dv.hardCeiling)) lockdownId = (await activeLockdown())?.id ?? null; } catch { /* counted below */ }
     if (lockdownId && (!read.claimed || !read.ticketId)) { countBlind(); return { ok: false, held: false, lockdown: true }; }
   }
@@ -171,6 +180,7 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
   if (n + 1 <= perWindow) {
     mine.push(now);
     granted.set(key, mine);
+    noteTicket(read, now);
     if (lockdownId && read.ticketId) {
       for (const k of glassGranted) if (!k.startsWith(lockdownId + '|')) glassGranted.delete(k); // only the current lockdown's reads matter
       glassGranted.add(glassKey(lockdownId, key, read.ticketId));
@@ -217,6 +227,7 @@ async function blind(staff: Staff, read: Read, care: boolean, key: string): Prom
   if (mine.length + 1 > perWindow) { granted.set(key, mine); return { ok: false, held: true }; }
   mine.push(now);
   granted.set(key, mine);
+  noteTicket(read, now);
   await logRead(staff, read);
   return { ok: true };
 }
@@ -233,6 +244,12 @@ async function logRead(staff: Staff, read: Read, breakGlass: string | null = nul
   const kind = read.kind ?? 'help_request';
   const which = kind === 'registration' ? { accountId: read.subject?.toLowerCase() ?? null } : { ticketId: read.ticketId?.toLowerCase() ?? null };
   await auditEvent(staff.accountId, EVENT[kind], { ...which, reason: read.reason ?? null, role: staff.role, ...(breakGlass ? { breakGlass: true, lockdownId: breakGlass } : {}) });
+}
+
+/** L368 review: is this account held now (an open hold)? Operational store only; reads no content. */
+export async function isHeld(accountId: string): Promise<boolean> {
+  return ((await getPool('operational').query(
+    `SELECT 1 FROM operational.staff_holds WHERE account_id = $1 AND released_at IS NULL LIMIT 1`, [accountId])).rowCount ?? 0) > 0;
 }
 
 /** A different admin releases a hold, with a typed reason. Logged. */
@@ -279,7 +296,7 @@ let overallCeiling: number | null = null;
 export function _setOverallCeilingForTests(n: number | null): void { overallCeiling = n; }
 
 /** Tests only: forget this process's floor counts (as a restart would). */
-export function _resetForTests(): void { granted.clear(); lastRefusalLogged.clear(); glassGranted.clear(); knownHeld.clear(); }
+export function _resetForTests(): void { granted.clear(); readTickets.clear(); lastRefusalLogged.clear(); glassGranted.clear(); knownHeld.clear(); }
 
 /** Tests only: make the guard's own audit-store reads fail, as in an audit outage (L365). Writes are not affected. */
 export function _blindAuditForTests(on: boolean): void { auditFailsForTests = on; }

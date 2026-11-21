@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { securityOverview, forgetOverview } from '$lib/server/security/console';
-import { activeLockdown, startLockdown, unlockVote } from '$lib/server/security/lockdown';
+import { activeLockdown, startLockdown, unlockVote, lockdownReadiness } from '$lib/server/security/lockdown';
 
 /**
  * S1–S6 — the security console, for admins only (server-side, authz.ts; second factor first). Watchers flag (S1, S2),
@@ -17,8 +17,8 @@ const Unlock = z.object({ lockdownId: z.string().uuid(), reason: z.string().max(
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   requireStaff(locals, ['admin'], 'admin role');
   setHeaders({ 'cache-control': 'no-store' });
-  const [overview, lockdown] = await Promise.all([securityOverview(), activeLockdown()]);
-  return { overview, lockdown };
+  const [overview, lockdown, readiness] = await Promise.all([securityOverview(), activeLockdown(), lockdownReadiness()]);
+  return { overview, lockdown, readiness };
 };
 
 export const actions: Actions = {

@@ -4741,3 +4741,114 @@ SESSION: 2026-11-11 session C
 **BUILT:** `/api/feed` adds `stickers: { label, n }[]` to each post (counts per category from `stickersOn()`, never who sent them; a failure gives none, never a broken feed); `applyFeed` carries it as `p.stickers` on real posts (empty when none); demo posts never have it.
 **CHECKS RUN:** RED (unit failing), then `wire-screens` 54/54; type-ratchet PASS; `screens-stickers.spec.ts` asserts the feed's count; runs in sc4.
 GUARD: `tests/unit/wire-screens.test.ts` ("L625"), `tests/e2e/screens-stickers.spec.ts`
+## L366 · DEFECT (security review F6): the audit chain's hash depended on each database session's time zone — 11 Nov 2026
+
+MODE: A (migration 0038, `security/evidence.ts`). Operator 11 Nov: "for all these, recommend and assume my agreement".
+**FOUND:** the chain hashes `at::text`, and Postgres renders a timestamptz in the SESSION's TimeZone. So a writer or checker with another setting (psql, a tool with PGTZ) hashed or re-hashed different text, and an intact chain could read as BROKEN, in `verify_chain` and in an evidence export. Rows already chained cannot be re-hashed.
+**FIXED:**
+- `audit.compute_chain`, `audit.verify_chain` and a new `audit.chain_at_text` carry their own TimeZone and `DateStyle=ISO`. The zone is the migration session's, i.e. the default the app's sessions hashed under all along, so old rows still verify.
+- The export renders times through `chain_at_text`.
+- Review fix: the migration checks the chain before and after pinning, and rolls back if the pin would break rows already chained. This is the case where the migration runs under a different zone than the chain was written in.
+**REVIEW (2 agents, L366–L369 together):** fixed the before/after check; the time-zone writes now come from UTC and Pacific/Kiritimati; the export's text is the same from every zone; all three pins are identical.
+**Open (minor):** a later `CREATE OR REPLACE` of these functions drops the pin silently. Only `tests/tier1/chain-timezone.test.ts` (catalogue check, every regression) would catch it; it is not yet in an audit script.
+**RED:** 3 of 3 failed against the code before the fix (behavioural). **TESTS:** chain-timezone, chain-check, evidence, verify-evidence-cut: pass.
+GUARD: `tests/tier1/chain-timezone.test.ts`
+
+## L367 · HARDENING (semgrep p/nodejs gcm-no-tag-length): one AES-GCM decipher did not state its tag length — 11 Nov 2026
+
+MODE: A (`src/lib/server/crypto.ts`). Found by semgrep 1.182.1, installed on the operator's go-ahead (11 Nov). The scanners on the WS6 branch found:
+- semgrep: this one finding in 195 files.
+- gitleaks: no real secret.
+- osv-scanner: 15 advisories, all in dev dependencies. Two of them sit in the built server:
+  - SvelteKit's redirect via enhanced forms is fixed only in Kit 3.0.0. That is a major upgrade, a §12.3 stop, and the operator's call.
+  - cookie 0.6.0: the app's cookie names are fixed constants.
+- Triage is in `side-session-notes/.../SECURITY-SCANNERS-installed-11Nov.md`.
+**FOUND:** `openV2` called `createDecipheriv('aes-256-gcm', ...)` with no `authTagLength`. The code sliced exactly 16 bytes, so a short tag could not pass today.
+**FIXED:** `{ authTagLength: TAG_BYTES }`. Node now refuses any other tag length itself.
+**REVIEW:** both decipher sites pass it (safety reviewer). Open nit: the guard is a source check, not a truncated-tag behaviour test.
+**TESTS:** gcm-tag-length, mcs2-format, crisis-spine: pass.
+GUARD: `tests/unit/gcm-tag-length.test.ts`
+
+## L368 · DEFECT (security review F2 + F4): the automatic lockdown counted re-reads and could start one nobody could end; a held expert's claimed ticket could be read by no one — 11 Nov 2026
+
+MODE: A (`decrypt-guard.ts`, `security/lockdown.ts`, `triage.ts`, `expert/+page.server.ts`; crisis path). Operator 11 Nov: "for all these, recommend and assume my agreement".
+
+**FOUND:**
+- **F2.** 30 help-request READS an hour across all staff started a lockdown, so an expert re-reading his own claimed ticket counted again. A lockdown ends only when two different admins agree, so with fewer than two admins it could never end, and every expert would lose his claimed tickets' words for good.
+- **F4.** A held expert kept his claim but could not read it. No one else could read it either ("claim the ticket first"), and recording contact renewed his lease.
+
+**FIXED:**
+- **F2:**
+  - The all-staff rule counts DISTINCT help requests. A read with no ticket counts on its own. While the audit store is down, this process's own count is distinct too.
+  - With fewer than two admins able to vote (two-factor enrolled, not on the way to deletion), the rule starts no lockdown. It logs `lockdown.not_started` and an error line instead, at most once in ten minutes.
+  - The ceiling itself stays the auditor's (OPEN).
+- **F4:**
+  - When the guard refuses a held expert, his claimed ticket goes back to the queue as a lapsed lease does:
+    - claim cleared, new alert round;
+    - Tier 1 goes to fallback at once (backup roster); other tiers go to open;
+    - the same audit entries as the sweep, with the reason `held`;
+    - it is shown in his own "returned" list.
+  - It never happens mid-contact: if he has already read the ticket or recorded contact on this claim, the claim stays his.
+  - While held, he cannot re-claim a ticket handed back from him. Each loop would restart the alerts. Other tickets he may still claim (L352).
+
+**REVIEW (2 agents):** safety 4 important, 4 minor, 2 nits; tests 7 important, 3 minor, 1 nit.
+- Fixed:
+  - the re-claim loop;
+  - no hand-back mid-contact;
+  - two-factor in the admin count;
+  - the sweep's audit entries;
+  - a Tier-1-only log count;
+  - the e2e asserts the hand-back's message and the database row;
+  - a non-Tier-1 hand-back;
+  - a race with the sweep (returned exactly once);
+  - the real admin-count query;
+  - reads with no ticket;
+  - the blind rule counts distinct help requests;
+  - "not started" is said again after ten minutes;
+  - test tickets closed afterwards.
+- **Open:**
+  - A held expert who claims a NEW ticket and never opens it keeps it for the lease (600 s). Recording contact still renews it. Refusing claims or progress to held accounts would change the L352 design ("the hold stops reading only"): the operator's call.
+  - A manual lockdown with fewer than two admins is still allowed and could not end.
+  - A race-only copy nit: if the sweep returned the ticket first, he is told to "ask another professional".
+
+**RED:**
+- Before the fix, 8 of 8 new tests failed. Only the source check was a behavioural RED; the rest failed on a missing function.
+- The review's added cases are behavioural: real admin count, distinct counting, mid-contact, non-Tier-1, race.
+
+**TESTS:** the 21 touched Tier-1 and unit files pass: 171 tests and 1 to-do. Audits pass: security-boundary, staff-authz, log-scan, no-raw-html, secret-scan, store-isolation, monitor-boundary, two-queues, type-ratchet. The e2e change in admin-decrypt.spec runs in the next full regression.
+GUARD: `tests/tier1/lockdown-rule.test.ts`; `tests/tier1/held-handback.test.ts`; `tests/tier1/guard-blind.test.ts`; `tests/e2e/admin-decrypt.spec.ts`
+
+## L369 · DEFECT (found by session C): a staff account that had decided a report or verified an expert could not be deleted (POPIA s24) — 11 Nov 2026
+
+MODE: A (migration 0039; deletion path). Operator 11 Nov: "for all these, recommend and assume my agreement".
+**FOUND:**
+- `operational.reports.decided_by` (0013) is `ON DELETE SET NULL`, but a CHECK required it once decided.
+- `operational.verification_decisions.decided_by` (0015) is `ON DELETE SET NULL` and `NOT NULL`. WS6 found this one while checking session C's report.
+- Either way, the deletion sweep's DELETE of such a moderator failed, and his identity link stayed.
+**FIXED (0039):**
+- A decision keeps what, when and why.
+- WHO is required when the decision is MADE: on INSERT, and on any change of status or decision time, by trigger. It becomes empty only when that person is deleted.
+- Review fix: the app role may no longer UPDATE or DELETE a verification decision. It could have blanked out who decided, and the app only inserts and reads them. The cascades run as the table owner and still work.
+- No other SET NULL plus NOT NULL pair remains (the safety reviewer checked 0019 and 0023).
+**REVIEW:** fixed the re-decide hole (a report whose decider was deleted could be changed with no one named) and the reopen-then-decide case. Cleanup is asserted.
+**RED:** 2 of 2 failed before the fix (behavioural: the sweep could not delete him). **TESTS:** staff-deletion (4), experts, rights-checkin: pass. U4 grants matrix regenerated.
+GUARD: `tests/tier1/staff-deletion.test.ts`
+
+## L370 · DEMO SCREENS (operator "demo everything", relayed by session B): two security features that had no UI — 11 Nov 2026
+
+MODE: additive UI (new `src/lib/evidence-check.js`, `src/routes/admin/security/verify/`, `+page.svelte`/`+page.server.ts` on /admin/security, `tools/verify-evidence.mjs`). Operator wants every built feature demoable. HONESTY: no 2-agent review and no behavioural RED on this unit — it adds screens over logic already guarded by L365–L369; it got the advisor review (20 Nov, below), the fast audits, the equivalence unit test, and the deferred e2e+axe.
+**BUILT:**
+- **"Check an evidence file"** (/admin/security/verify, admins only, second factor first): the exported audit evidence file is checked IN THE ADMIN'S BROWSER with Web Crypto — it is never uploaded (it holds pseudonymous ids and staff's typed reasons). A whole file says Verified with both chain ends; a changed entry says Broken at its position; a cut count or a wrong format is refused.
+- **Lockdown readiness** on /admin/security: when fewer than two admins could end a lockdown, a notice says the fixed rule will not start one and a hand-started one could not be ended (L368); and it shows when the rule last declined to start one.
+**SHARED RULES:** `src/lib/evidence-check.js` holds the check rules once; the command line (`tools/verify-evidence.mjs`, Node crypto) and the browser page (Web Crypto) both use them, so they can never drift. Neither hashes its own way — each uses its platform's SHA-256 (CLAUDE.md §4).
+**TESTS:**
+- `tests/unit/evidence-check.test.ts`: the command line and the browser give the SAME answer on nine kinds of file (whole, capped, changed, cut-middle, reordered, count-edited, empty, wrong-format, bad-hex). Equivalence, not two copies.
+- `tests/tier1/lockdown-rule.test.ts`: `lockdownReadiness` returns the admin count and the last "not started" time.
+- Fast audits PASS: no-raw-html, token-diff, log-scan, secret-scan, security-boundary, staff-authz (now 20 staff routes).
+**DEFERRED to the single final regression (RAM-critical, browser needed):** `tests/e2e/admin-evidence-ui.spec.ts` (export → check in browser → tamper → broken) and axe at 320 px on /admin/security/verify (it is in ADMIN_TARGETS, so the a11y spec covers it).
+
+**ADVISOR REVIEW (20 Nov) — corrections made before the tip was cited:**
+- **L368 e2e was wrong (correctness):** `tests/e2e/admin-decrypt.spec.ts` asserted the ticket was handed back after a refused *second* read. But the expert had already read it once on that claim ("first contact"), so the L368 mid-contact guard correctly KEEPS his claim. Assertions corrected: the claim stays his (`status 'claimed'`, `claimed_by` = him), and the body does not say "gone back to the queue". The hand-back-to-queue path (held before any read) stays covered by `tests/tier1/held-handback.test.ts`.
+- **Stale wording:** `tools/verify-evidence.mjs` header and the ASVS map said "without the app / no dependency"; now that the tool shares `src/lib/evidence-check.js`, both say "no npm dependency; shares one rule module; still runs with no server or database".
+- **Author email:** L370 re-committed under uchirai.govere@gmail.com to match L365–L369 (the branch already mixes earlier emails).
+GUARD: `tests/unit/evidence-check.test.ts`; `tests/e2e/admin-evidence-ui.spec.ts`; `tests/tier1/held-handback.test.ts`

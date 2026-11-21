@@ -111,12 +111,14 @@ describe.skipIf(!HAVE_DB)('verify queue: one registration number at a time, thro
     const e = await pendingExpert();
     const now = (await owner.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'clinical.decrypt' AND at > greatest(now() - interval '1 hour', coalesce((SELECT max(ended_at) FROM operational.lockdowns), '-infinity'::timestamptz))`)).rows[0].n as number;
     guard._setOverallCeilingForTests(now + 3);
+    lock._setAdminCountForTests(2); // L368: so the rule COULD lock down; it must not, for registration reads
     try {
       for (let i = 0; i < 10; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta) VALUES ($1, 'registration.decrypt', '{}')`, [randomUUID()]);
       expect((await ex.revealRegistration(mod(), e, 'after many registration reads (synthetic)')).ok).toBe(true);
       expect(await lock.activeLockdown()).toBeNull();
     } finally {
       guard._setOverallCeilingForTests(Number.MAX_SAFE_INTEGER);
+      lock._setAdminCountForTests(null);
       await endLockdowns();
     }
   });

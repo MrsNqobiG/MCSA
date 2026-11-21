@@ -69,7 +69,7 @@ function openV2(purpose: FieldPurpose, rowRef: string, blob: Buffer): string | n
   const master = keyRing().keys.get(blob[MAGIC.length]);
   if (!master) return null;
   try {
-    const decipher = createDecipheriv('aes-256-gcm', subkey(master, purpose), blob.subarray(MAGIC.length + 1, V2_BODY));
+    const decipher = createDecipheriv('aes-256-gcm', subkey(master, purpose), blob.subarray(MAGIC.length + 1, V2_BODY), { authTagLength: TAG_BYTES }); // L367 (semgrep gcm-no-tag-length): Node refuses any other tag length itself
     decipher.setAAD(associatedData(purpose, rowRef));
     decipher.setAuthTag(blob.subarray(V2_BODY, V2_BODY + TAG_BYTES));
     return Buffer.concat([decipher.update(blob.subarray(V2_BODY + TAG_BYTES)), decipher.final()]).toString('utf8');

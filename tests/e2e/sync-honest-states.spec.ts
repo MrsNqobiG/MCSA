@@ -69,6 +69,9 @@ test('the line is never on HELP, and log-out clears it', async ({ page, context 
   await page.locator('[data-action="openCheckin"]').click();
   await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
   await expect(page.locator(STATUS)).toContainText('not sent yet');
+  // the designed "no connection" panel (G1) covers the screen until he answers it; one tap clears it
+  const panel = page.locator('[data-host-screen="queued"] button').first();
+  if (await panel.isVisible()) await panel.click();
   await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click();
   await expect(page.locator(STATUS)).toHaveText(''); // the numbers come first; nothing over them
   await context.setOffline(false);

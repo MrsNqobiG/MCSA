@@ -43,9 +43,9 @@
       <span class="marks" aria-hidden="true">{#each v.learnNext.marks as lm}<i style:background={lm}></i>{/each}</span>
     </button>
 
-    <div class="thread" role="feed" aria-label="Majita feed">
+    <div class="thread" role="list">
     {#each v.posts as p}
-      <article class="post">
+      <div class="post" role="listitem">
         <span class="ring" style:--ring={p.mood}><img class="lk-av" src={p.av} alt="" width="40" height="40" /></span>
         <div class="col">
           <div class="meta">
@@ -87,7 +87,7 @@
           {/if}
           {#if p.showReq}<div class="req lk-meta"><i></i>{p.reqStatus}</div>{/if}
         </div>
-      </article>
+      </div>
     {/each}
     </div>
     <p class="lk-note">Your rooms first, newest first. Nothing here is ranked.</p>

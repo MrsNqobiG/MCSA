@@ -29,6 +29,8 @@
   import ProOnboardScreen from '../screens/ProOnboardScreen.svelte';
   import ProVerifyScreen from '../screens/ProVerifyScreen.svelte';
   import ProStatusScreen from '../screens/ProStatusScreen.svelte';
+  import ExpertDashScreen from '../screens/ExpertDashScreen.svelte';
+  import ModQueueScreen from '../screens/ModQueueScreen.svelte';
   import StickerSheet from '../screens/StickerSheet.svelte';
   import TabBar from '../screens/TabBar.svelte';
   import CheckinSheet from '../screens/CheckinSheet.svelte';
@@ -209,73 +211,12 @@
 
 
 {#if v.is.expert}
-<div data-screen-label="E4 Expert dashboard" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-wash)">
-  <div style="padding:64px 20px 10px;display:flex;align-items:center;gap:var(--rel-sm)">
-    <img src="/avatars/a6.png" alt="" style="width:44px;height:44px;border-radius:50%">
-    <div style="flex:1"><div style="display:flex;align-items:center;gap:var(--rel-xs)"><span style="font-size:calc(17px * var(--access-text, 1));font-weight:700" role="heading" aria-level="1">Dr Mokoena</span><span style="font-size:calc(10px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;border:1.5px solid var(--t-text);border-radius:6px;padding:1px 6px;text-transform:uppercase">VERIFIED</span></div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Clinical psychologist · isiZulu, English</div></div>
-    <button data-action="toggleOnCall" onclick={v.toggleOnCall} style="min-height:48px;padding:0 12px;border-radius:3px;border:1.5px solid var(--t-text);background:{v.onCallBg};color:{v.onCallFg};font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer">{v.onCallLabel}</button>
-  </div>
-  <div style="flex:1;overflow:auto;padding:6px 16px 40px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
-    <div style="font-size:calc(12px * var(--access-text, 1));font-weight:600;color:var(--t-muted);letter-spacing:.06em;text-transform:uppercase;padding:6px 4px 0">Rally moments waiting for you</div>
-    {#each v.expertQueue as q}
-      <button data-action="q.open" onclick={q.open} style="display:flex;gap:var(--rel-sm);align-items:flex-start;padding:{q.pad};border:0;border-radius:3px;background:var(--t-surface);text-align:left;cursor:pointer;color:var(--t-text)">
-        <img src={q.av} alt="" style="width:{q.avSize};height:{q.avSize};border-radius:50%;flex-shrink:0">
-        <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)"><span style="font-weight:600">{q.name} · {q.room}</span><span>{q.time}</span></div><div style="font-size:calc({q.fs} * var(--access-text, 1));line-height:1.35;margin-top:4px">{q.text}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-line);margin-top:8px">{q.meta}</div></div>
-      </button>
-    {/each}
-    <button data-action="goSession" onclick={v.goSession} style="display:flex;align-items:center;gap:var(--rel-sm);padding:14px;border:0;border-radius:3px;background:var(--t-page);text-align:left;cursor:pointer;color:var(--t-text);margin-top:4px"><img src="/avatars/a5.png" alt="" style="width:40px;height:40px;border-radius:50%"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Session with Zakes · today 18:00</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Session 2 of 4 · your notes are ready</div></div><span style="color:var(--t-line)">›</span></button>
-    <div style="margin-top:8px;border-radius:18px;background:var(--t-page);padding:14px 16px;display:flex;gap:var(--rel-md)">
-      <div style="flex:1"><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">Answered this week</div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700">14</div></div>
-      <div style="flex:1"><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">Response target</div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700">2h</div></div>
-      <div style="flex:1"><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">Supervision</div><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600;margin-top:4px">Fri 10:00</div></div>
-    </div>
-    <div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted);line-height:1.45;padding:4px">Order and size reflect how long a man has waited and how the post was flagged. No triage colours. Targets are set against this roster, not hospital bands.</div>
-  </div>
-</div>
+<ExpertDashScreen {v} />
 {/if}
 
 
 {#if v.is.mod}
-<div data-screen-label="D2 Moderator queue" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-wash)">
-  <div style="padding:64px 20px 10px"><div style="font-size:calc(24px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Moderator</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Reactive only. Nothing here was read proactively.</div></div>
-  <div style="flex:1;overflow:auto;padding:6px 16px 40px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
-    <div style="display:flex;gap:var(--rel-xs)">
-      {#each v.modStats as ms}<button data-action="ms.go" onclick={ms.go} style="flex:1;border:0;border-radius:3px;background:var(--t-page);padding:12px 14px;text-align:left;cursor:pointer;color:var(--t-text)"><div style="font-size:calc(20px * var(--access-text, 1));font-weight:700;font-variant-numeric:tabular-nums">{ms.n}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">{ms.label}</div></button>{/each}
-    </div>
-    <div style="display:flex;gap:var(--rel-xs);padding-top:4px">
-      {#each v.modFilters as f}<button data-action="f.pick" onclick={f.pick} style="min-height:48px;padding:0 14px;border-radius:3px;border:1px solid {f.border};background:{f.bg};color:{f.fg};font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;white-space:nowrap">{f.label}</button>{/each}
-    </div>
-    {#each v.modQueue as q}
-      <div style="padding:{q.pad};border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:var(--rel-sm)">
-        <div style="display:flex;justify-content:space-between;font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)"><span style="font-weight:700;letter-spacing:.06em;text-transform:uppercase">{q.kind}</span><span>{q.time} · {q.where}</span></div>
-        <div style="font-size:calc({q.fs} * var(--access-text, 1));line-height:1.35">{q.text}</div>
-        <div style="display:flex;gap:var(--rel-xs)">
-          <button style="min-height:52px;padding:0 14px;border-radius:3px;border:0;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Remove</button>
-          <button style="min-height:48px;padding:0 14px;border-radius:3px;border:1.5px solid var(--t-text);background:var(--t-surface);color:var(--t-text);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">Keep</button>
-          <button data-action="goEscalation" onclick={v.goEscalation} style="min-height:48px;padding:0 14px;border-radius:3px;border:0;background:transparent;color:var(--t-muted);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer;margin-left:auto">Escalate</button>
-        </div>
-      </div>
-    {/each}
-    <div style="font-size:calc(12px * var(--access-text, 1));font-weight:600;color:var(--t-muted);letter-spacing:.06em;text-transform:uppercase;padding:10px 4px 0">Rally requests</div>
-    {#each v.rallyRequests as rq}
-      <div style="padding:14px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:var(--rel-sm)">
-        <div style="display:flex;gap:var(--rel-sm);align-items:center">
-          <img src={rq.av} alt="" style="width:36px;height:36px;border-radius:50%">
-          <div style="flex:1;min-width:0"><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)"><span style="font-weight:600;color:var(--t-text)">{rq.name}</span> · {rq.room} · {rq.time}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-accent);font-weight:600">{rq.by}</div></div>
-        </div>
-        <div style="font-size:calc(15px * var(--access-text, 1));line-height:1.35">{rq.text}</div>
-        {#if rq.open}
-          <div style="display:flex;gap:var(--rel-xs)">
-            <button data-action="rq.approve" onclick={rq.approve} style="min-height:52px;padding:0 14px;border-radius:3px;border:0;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Open words</button>
-            <button data-action="rq.decline" onclick={rq.decline} style="min-height:48px;padding:0 14px;border-radius:3px;border:1.5px solid var(--t-text);background:var(--t-surface);color:var(--t-text);font-size:calc(13px * var(--access-text, 1));font-weight:600;cursor:pointer">Keep it to stickers</button>
-          </div>
-        {/if}
-        {#if rq.decided}<div style="font-size:calc(13px * var(--access-text, 1));font-weight:600;color:var(--t-muted)">{rq.decision}</div>{/if}
-      </div>
-    {/each}
-    <div style="border-radius:18px;background:var(--t-page);padding:14px 16px;font-size:calc(13px * var(--access-text, 1));line-height:1.45;color:var(--t-text)">You've been on for 1h 40m. Your check-in with the supervisor is Wednesday. Step away any time — the queue holds.</div>
-  </div>
-</div>
+<ModQueueScreen {v} />
 {/if}
 
 

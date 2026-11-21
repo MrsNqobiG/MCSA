@@ -863,6 +863,8 @@ const SCREENS = [
   { cond: 'v.is.pro1', label: 'E1 Professional onboarding', component: 'ProOnboardScreen' },
   { cond: 'v.is.pro2', label: 'E2 Verify credentials', component: 'ProVerifyScreen' },
   { cond: 'v.is.pro3', label: 'E3 Verification status', component: 'ProStatusScreen' },
+  { cond: 'v.is.expert', label: 'E4 Expert dashboard', component: 'ExpertDashScreen' },
+  { cond: 'v.is.mod', label: 'D2 Moderator queue', component: 'ModQueueScreen', dropped: [{ action: 'f.pick', why: 'a filter over a demo queue; the real queue is filtered on the native /moderate page' }] },
   { cond: 'v.ov.sticker', label: 'A6 Sticker picker', component: 'StickerSheet' },
   { cond: 'v.is.tabs', marker: 'data-action="tb.go"', component: 'TabBar' },
   { cond: 'v.ov.checkin', label: 'A9 Daily check-in', component: 'CheckinSheet' }
@@ -882,11 +884,19 @@ const NEVER = ['v.is.crisis', 'v.is.help'];
     // drift is never silent (quality-gate review): every handler, link and input the design's block has must also be in
     // the rebuilt component, or the conversion fails and names what is missing
     const comp = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'screens', s.component + '.svelte'), 'utf8');
+    // A screen may intentionally DROP a design data-action, but only one that the honest seam replaces with a native route
+    // (21 Nov: in-phone staff decisions open /expert, /moderate, /review — never a phone-only copy). Each dropped action
+    // MUST be stated with a reason, MUST actually be in the design block (so the list can never go stale), and is the only
+    // thing the drift check is allowed to skip. Everything else the design has must still be in the rebuilt component.
+    const dropped = new Map((s.dropped ?? []).map((d) => [`data-action="${d.action}"`, d.why]));
+    for (const token of dropped.keys()) if (!block.includes(token)) fail(`screen seam: ${s.component} declares dropping ${token}, but the design's ${s.label ?? s.cond} block has no such action`);
     const need = [...new Set([...block.matchAll(/data-action="([^"]+)"/g)].map((m) => 'data-action="' + m[1] + '"')),
       ...new Set([...block.matchAll(/ href="([^"]+)"/g)].map((m) => 'href="' + m[1] + '"')),
-      ...new Set([...block.matchAll(/placeholder="([^"]+)"/g)].map((m) => 'placeholder="' + m[1] + '"'))];
+      ...new Set([...block.matchAll(/placeholder="([^"]+)"/g)].map((m) => 'placeholder="' + m[1] + '"'))]
+      .filter((n) => !dropped.has(n));
     const lost = need.filter((n) => !comp.includes(n));
     if (lost.length) fail(`screen seam: ${s.component} is missing what the design's ${s.label ?? s.cond} block has: ${lost.join(', ')}`);
+    if (dropped.size) console.log(`screen seam: ${s.component} intentionally drops ${[...dropped.entries()].map(([t, w]) => `${t} (${w})`).join(', ')}`);
     svelte = svelte.slice(0, at + head.length) + `<${s.component} {v} />` + svelte.slice(end);
     imports.push(`  import ${s.component} from '../screens/${s.component}.svelte';`);
   }

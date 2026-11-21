@@ -4896,3 +4896,13 @@ SESSION: 2026-11-21 website-look
 **FIX:** strip `<!-- … -->` comments before every assertion; 13/13 still pass on the rendered markup, and a deleted help line now fails.
 RED: the F1 e2e assertion fails against the pre-fix button (no aria-disabled); the F2 strip makes a comment-only match fail.
 GUARD: `tests/unit/consent-words.test.ts` (comment-stripped), `tests/e2e/onboarding.spec.ts` (A2 CTA `aria-disabled=true` until all three ticked, `false` after).
+
+## L706 · Real /api/staff/summary counts wired into the in-phone E4/D2 shells (honest states) — 21 Nov 2026 (website-look session)
+
+MODE: A (new host glue over a staff endpoint; counts only, no man's words)
+SESSION: 2026-11-21 website-look
+**WHY:** the operator wants the in-phone staff screens to show real numbers (B's /api/staff/summary, L434), not the demo placeholders the honest shells first shipped with. Seam agreed with B: counts only, requireStaff, fetched on screen open, never polled.
+**BUILT:** `MockupApp.loadStaffSummary()` / `refreshStaffSummary()` over `GET /api/staff/summary`; `wire.js` fetches once when E4 (expert) or D2 (mod) opens (`askOnce`, deferred, no timer — §9) and on the shell's Refresh, threading `s.x_staff` → `v.staff` ({ state:'loading'|'ok'|'error', at, mfaEnrolled, expert?, verify?, review?, moderate? }). E4 shows waiting / yours / today from `v.staff.expert`; D2 shows reports / rallies / words / to-review. The components stay v-only (fetch is in the host). Honest states: a count renders ONLY when it is a real number (`num()` = Number.isFinite ? n : null — **null shows nothing, never 0**); a loading and an error state each carry a Refresh; `mfaEnrolled:false` routes the shell to `/mfa/enrol`, never into counts; an "as of HH:MM" freshness stamp (no polling). The counts never change what opens: the queue, every decision and every man's words stay on the native route (/expert, /moderate, /review).
+**VERIFICATION:** crisis-merge Tier-1 18/18 (expert-live + staff-summary + no-db-notify) under the lock; type-ratchet PASS (src 217, after `svelte-kit sync`); staff-summary-shell 10/10; consent-words 13/13; token-diff, no-raw-html, no-typed-numbers PASS. look-modes (5 configs, 30 screens, incl. E4/D2 with the counts block) + onboarding (consent F1, inactive-CTA force-tap) re-run under the lock — see the run result.
+RED: staff-summary-shell.test.ts asserts the finite-guard, the loading/error+Refresh states, the /mfa/enrol route and the freshness stamp; it fails against a shell that renders a bare count or 0.
+GUARD: `tests/unit/staff-summary-shell.test.ts`, `tests/tier1/staff-summary.test.ts` (B's endpoint)

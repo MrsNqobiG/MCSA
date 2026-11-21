@@ -6,6 +6,7 @@ import { claimResult, sweepTimeouts, recordProgress, returnedFor, RETURNED_LINE,
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
 import { expertBookings, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
+import { queueMark, type QueueMark } from '$lib/server/queue-watch';
 
 /**
  * E4 Expert dashboard (M1 slice: the Tier-1 claim view).
@@ -28,6 +29,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   // the count and the page come from ONE snapshot (review, 10 Nov), so the line and the list never disagree
   const client = await getPool('clinical').connect();
   let counts: { total: number; tier1: number };
+  let mark: QueueMark; // L313: the live banner's baseline, from this snapshot (one definition: queue-watch.ts)
   let rows: Record<string, any>[];
   let page: number;
   let pages: number;
@@ -36,6 +38,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     counts = (await client.query(
       `SELECT count(*)::int AS total, (count(*) FILTER (WHERE severity_tier = 1))::int AS tier1 FROM clinical.crisis_tickets WHERE ${OPEN}`
     )).rows[0] as { total: number; tier1: number };
+    mark = await queueMark(client);
     pages = Math.max(1, Math.ceil(counts.total / PAGE_SIZE));
     // any page number he types or keeps from an old link lands on a real page (never an empty queue, never an error)
     const asked = Number.parseInt(url.searchParams.get('page') ?? '1', 10);
@@ -67,6 +70,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
       WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId])).rows;
   const returned = await returnedFor(me.accountId);
   return {
+    mark,
     tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     returned, returnedLine: RETURNED_LINE, bookings, onCall,

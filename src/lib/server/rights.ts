@@ -6,6 +6,7 @@ import { decryptField, open as openField } from './crypto';
 import { openMood } from './mood-cipher';
 import { auditEvent } from './audit';
 import { log } from './log';
+import { grootmanExport } from './grootman';
 
 /**
  * Data-subject rights (POPIA s23 access, s24 deletion; NODE C3). A reasoned engineering
@@ -74,12 +75,14 @@ export async function exportData(accountId: string) {
       WHERE actor = $1 OR meta->>'ticketId' = ANY($2) OR meta->>'accountRef' = $1
       ORDER BY id DESC LIMIT 500`, [accountId, refs])).rows;
 
+  const grootman = await grootmanExport(accountId); // L433 — his mentorship and the goals he chose to share (s23)
+
   await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length });
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there.',
     account, profile, consentHistory, rooms, roomSettings, posts, reactions, stickers, firesideRequests, checkIns, helpRequests, careMessages,
-    postsShownToAReviewer: reviewed,
+    postsShownToAReviewer: reviewed, grootman,
     accessLog
   };
 }

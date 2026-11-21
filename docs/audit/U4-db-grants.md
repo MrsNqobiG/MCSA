@@ -19,7 +19,7 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 27 relations
+### `mcsa_op` (store: operational) — 32 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
@@ -34,7 +34,11 @@
 | `operational.dm_threads` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.expert_credentials` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.expert_profiles` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.goal_shares` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.lesson_progress` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.lockdown_unlocks` | table | SELECT, INSERT |
+| `operational.lockdowns` | table | SELECT, INSERT |
+| `operational.mentorship` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.notifications` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.on_call` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.posts` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -47,16 +51,16 @@
 | `operational.room_members` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rooms` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.sessions` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.staff_holds` | table | SELECT, INSERT |
 | `operational.verification_decisions` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.webauthn_challenges` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.webauthn_credentials` | table | SELECT, INSERT, UPDATE, DELETE |
 
-### `mcsa_cl` (store: clinical) — 6 relations
+### `mcsa_cl` (store: clinical) — 5 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
 | `clinical.alert_outbox` | table | SELECT, INSERT, UPDATE, DELETE |
-| `clinical.care_messages` | table | SELECT, INSERT, UPDATE, DELETE |
 | `clinical.checkins` | table | SELECT, INSERT, UPDATE, DELETE |
 | `clinical.crisis_tickets` | table | SELECT, INSERT, UPDATE, DELETE |
 | `clinical.review_items` | table | SELECT, INSERT, UPDATE, DELETE |

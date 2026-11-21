@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCSA UI proposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Montserrat:wght@500;700&family=Caveat+Brush&display=swap" rel="stylesheet">
+<style>
+  /* Tokens: mcsaworld DESIGN.md §2 (dark), §3 type, §4 golden-ratio em spacing, §5 components. */
+  :root {
+    --ink:#0c0806; --ink-2:#140e0a; --ink-3:#1d1510; --ink-4:#2a1f17;
+    --paper:#f3eadf; --sand:#d8c8b4; --muted:#a8988a;
+    --ember:#a6724e; --glow:#cf9c74; --copper:#8a5b3b; --on-ember:#0c0806; --ember-text:#cf9c74;
+    --rule: rgb(138 91 59 / .32);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --display:'Cormorant Garamond', Georgia, serif; --body:'DM Sans', system-ui, sans-serif;
+    --label:'Montserrat','DM Sans',sans-serif; --hand:'Caveat Brush', cursive;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#050302; color:var(--paper); font-family:var(--body); }
+  .board { padding:40px 24px 80px; max-width:1500px; margin:0 auto; }
+  .board > header { max-width:760px; margin-bottom:36px; }
+  .board h1 { font-family:var(--display); font-weight:500; font-size:44px; line-height:1; margin:0; }
+  .board h1 em { display:block; font-family:var(--hand); font-style:normal; color:var(--ember); font-size:34px; margin-top:.2em; }
+  .board > header p { color:var(--sand); font-size:16px; line-height:1.6; }
+  .grid { display:flex; flex-wrap:wrap; gap:44px 36px; }
+  figure { margin:0; width:390px; }
+  figcaption { margin-top:14px; color:var(--sand); font-size:14px; line-height:1.5; }
+  figcaption b { color:var(--paper); display:block; font-size:15px; margin-bottom:2px; }
+  .owner { display:block; margin-top:6px; font-family:var(--label); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ember-text); }
+
+  /* the phone */
+  .phone { width:390px; height:844px; background:var(--ink); border-radius:34px; overflow:hidden; position:relative;
+    box-shadow: 0 20px 60px -20px rgb(0 0 0 / .9), 0 0 0 1px rgb(255 255 255 / .06); display:flex; flex-direction:column; }
+  .phone::after { content:''; position:absolute; inset:0; pointer-events:none; opacity:.07;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .scroll { flex:1; overflow:hidden; }
+
+  /* top bar: the website's Brand (Shell.tsx): emblem + spaced MCSA */
+  .top { display:flex; align-items:center; gap:12px; padding:16px 18px 12px; }
+  .brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--paper); }
+  .brand img { width:34px; height:34px; }
+  .brand span { font-family:var(--label); font-weight:700; font-size:14px; letter-spacing:.32em; }
+  .top .sp { flex:1; }
+  .ib { width:44px; height:44px; border-radius:50%; background:var(--ink-3); display:grid; place-items:center; color:var(--paper); border:0; }
+  .ib svg, .act svg, .tab svg, .row svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+  .help { height:36px; padding:0 14px; border-radius:3px; background:var(--paper); color:var(--ink); font-family:var(--label); font-weight:700; font-size:11px; letter-spacing:.18em; display:inline-flex; align-items:center; }
+  .demo { font-family:var(--label); font-size:10px; letter-spacing:.16em; color:var(--muted); padding:0 18px 6px; text-transform:uppercase; }
+
+  /* headings: two beats, plain then handwritten (DESIGN §3) */
+  .hd { padding:6px 18px 0; }
+  .hd h2 { font-family:var(--display); font-weight:500; font-size:34px; line-height:.98; margin:0; }
+  .hd h2 em { display:block; font-family:var(--hand); font-style:normal; font-size:26px; color:var(--ember); margin-top:.18em; }
+  .hd p { color:var(--sand); font-size:15px; line-height:1.55; margin:.618em 0 0; }
+
+  /* the feed: a thread list, Twitter/Reddit structure, website dress */
+  .seg { display:flex; gap:22px; padding:14px 18px 0; border-bottom:1px solid var(--rule); }
+  .seg a { padding:10px 0 12px; font-weight:600; font-size:15px; color:var(--muted); text-decoration:none; position:relative; }
+  .seg a.on { color:var(--paper); }
+  .seg a.on::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--ember); }
+  .compose { display:flex; gap:12px; align-items:center; padding:12px 18px; border-bottom:1px solid var(--rule); }
+  .compose .say { flex:1; height:44px; border-radius:3px; background:var(--ink-3); color:var(--muted); display:flex; align-items:center; padding:0 14px; font-size:15px; }
+  .av { width:40px; height:40px; border-radius:50%; background:var(--ink-3); flex:none; object-fit:cover; }
+  .post { display:grid; grid-template-columns:40px 1fr; gap:0 12px; padding:14px 18px 6px; border-bottom:1px solid var(--rule); }
+  .who { display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; font-size:15px; }
+  .who b { color:var(--paper); }
+  .who .room { color:var(--ember-text); font-weight:600; font-size:14px; }
+  .who .t { color:var(--muted); font-size:14px; }
+  .body { color:var(--paper); font-size:16px; line-height:1.5; margin:4px 0 6px; }
+  .acts { display:flex; gap:4px; margin-left:-10px; }
+  .act { display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0 10px; color:var(--muted); font-size:14px; font-weight:600; border-radius:3px; }
+  .act.on { color:var(--glow); }
+  .act .sp { flex:1; }
+  .stack { display:inline-flex; }
+  .stack img { width:22px; height:22px; border-radius:50%; border:2px solid var(--ink); margin-left:-7px; }
+  .stack img:first-child { margin-left:0; }
+  .stack + .n { margin-left:4px; }   /* the count always sits clear of the faces (the A4 defect) */
+  .reply { grid-column:2; display:flex; gap:10px; align-items:center; padding:2px 0 10px; color:var(--muted); font-size:14px; }
+  .reply::before { content:''; width:18px; height:1px; background:var(--rule); }
+
+  /* tab bar */
+  .tabs { display:flex; border-top:1px solid var(--rule); background:var(--ink); padding:6px 4px 22px; }
+  .tab { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--muted); font-size:11px; font-weight:600; padding-top:6px; }
+  .tab.on { color:var(--paper); }
+  .tab.on svg { stroke:var(--glow); }
+
+  /* rows (admin, pro, grootman): content as rows on the page, not card soup */
+  .sec { padding:18px 18px 0; }
+  .lab { font-family:var(--label); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin:0 0 6px; }
+  .row { display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--rule); }
+  .row .tx { flex:1; min-width:0; }
+  .row .tx b { display:block; font-size:16px; color:var(--paper); }
+  .row .tx span { display:block; font-size:14px; color:var(--sand); margin-top:2px; }
+  .row .chev { color:var(--muted); }
+  .dot { width:10px; height:10px; border-radius:50%; flex:none; }
+  .ok { background:#7fa36b; } .warn { background:var(--glow); }
+  .state { font-family:var(--label); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--ember-text); }
+  .cta { display:flex; align-items:center; justify-content:center; min-height:52px; padding:0 22px; border-radius:3px; background:var(--ember); color:var(--on-ember); font-family:var(--label); font-weight:700; font-size:12px; letter-spacing:.14em; text-transform:uppercase; border:0; }
+  .cta.ghost { background:var(--ink-3); color:var(--paper); }
+  .band { position:relative; height:150px; overflow:hidden; }
+  .band > img { width:100%; height:100%; object-fit:cover; }
+  .band::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg, rgb(12 8 6 / .15), var(--ink) 96%); }
+  .band .over { position:absolute; left:18px; right:18px; bottom:12px; z-index:1; }
+  .alarm { margin:16px 18px 0; padding:14px 16px; border-radius:3px; background:#f0e8de; color:#2b1d14; font-family:system-ui, sans-serif; }
+  .alarm b { display:block; font-size:16px; }
+  .alarm p { margin:4px 0 10px; font-size:14px; line-height:1.45; }
+  .alarm .go { display:flex; align-items:center; justify-content:center; min-height:48px; border-radius:3px; background:#2b1d14; color:#f0e8de; font-weight:700; font-size:15px; }
+  .ticket { margin-top:8px; padding:14px 16px; border-radius:3px; background:var(--ink-2); }
+  .ticket b { font-size:16px; } .ticket .why { color:var(--sand); font-size:14px; display:block; margin:3px 0 12px; }
+  .bubble { max-width:82%; padding:10px 14px; border-radius:16px; font-size:15px; line-height:1.45; margin:8px 18px; }
+  .them { background:var(--ink-3); color:var(--paper); border-bottom-left-radius:4px; }
+  .me { background:var(--ember); color:var(--on-ember); margin-left:auto; border-bottom-right-radius:4px; }
+  .tick { font-size:12px; color:var(--muted); text-align:right; margin:-4px 18px 0; }
+  .input { display:flex; gap:10px; padding:10px 14px 24px; border-top:1px solid var(--rule); }
+  .input .say { flex:1; height:48px; border-radius:3px; background:var(--ink-3); color:var(--muted); display:flex; align-items:center; padding:0 14px; font-size:15px; }
+  .proposal { display:inline-block; margin:0 18px 6px; padding:5px 10px; border-radius:3px; background:rgb(166 114 78 / .16); font-family:var(--label); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--ember-text); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-fist" viewBox="0 0 24 24"><path d="M7 11V8.5a1.5 1.5 0 0 1 3 0V11m0-3a1.5 1.5 0 0 1 3 0v3m0-2.5a1.5 1.5 0 0 1 3 0V12m0-1a1.5 1.5 0 0 1 3 0v3a7 7 0 0 1-7 7h-1a6 6 0 0 1-6-6v-2.5A1.5 1.5 0 0 1 7 11"/></symbol>
+  <symbol id="i-hands" viewBox="0 0 24 24"><path d="M12 7 9.5 4.5a2.1 2.1 0 0 0-3 3L12 13l5.5-5.5a2.1 2.1 0 0 0-3-3Z"/><path d="M4 14l4 4h8l4-4"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.6A8 8 0 1 1 21 12Z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4Z"/></symbol>
+  <symbol id="i-rooms" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M14 20a4.5 4.5 0 0 1 7 0"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4Z"/></symbol>
+  <symbol id="i-man" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-chain" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><path d="m11 11 9-9m-3 3 3 3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 5 3 8.5 7 10 4-1.5 7-5 7-10V6Z"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol>
+  <symbol id="i-badge" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="m9 13.5-1 7 4-2 4 2-1-7"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22v-6M7 4h10l-1.5 6L18 14H6l2.5-4Z"/></symbol>
+</svg>
+
+<div class="board">
+  <header>
+    <h1>The app, in the website's language <em>for your yes first.</em></h1>
+    <p>Six screens at phone size, drawn with the website's own colours, fonts, spacing, buttons and logo (mcsaworld DESIGN.md). Synthetic people and numbers throughout. Under each screen: what it is, what is real behind it, and which session builds it. Nothing here is built yet; the grootman screens are a §12.6 design stop and wait for your yes.</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- 1 FEED -->
+    <figure>
+      <div class="phone">
+        <div class="top">
+          <a class="brand" href="#"><img src="mcsa-emblem-light.webp" alt=""><span>MCSA</span></a>
+          <span class="sp"></span>
+          <span class="ib"><svg><use href="#i-search"/></svg></span>
+          <span class="ib"><svg><use href="#i-bell"/></svg></span>
+          <span class="help">Help</span>
+        </div>
+        <nav class="seg"><a class="on" href="#">For you</a><a href="#">My Firesides</a><a href="#">Latest</a></nav>
+        <div class="compose"><img class="av" src="a9.png" alt=""><span class="say">What's on your mind, mfethu?</span></div>
+        <div class="scroll">
+          <article class="post">
+            <img class="av" src="a3.png" alt="">
+            <div>
+              <div class="who"><b>Thabo_Rise</b><span class="room">Fatherhood</span><span class="t">2h</span></div>
+              <p class="body">Three weeks sober today. My daughter noticed before I said anything.</p>
+              <div class="acts">
+                <span class="act on"><svg><use href="#i-fist"/></svg><span class="stack"><img src="a1.png" alt=""><img src="a5.png" alt=""><img src="a7.png" alt=""></span><span class="n">47</span></span>
+                <span class="act"><svg><use href="#i-hands"/></svg><span class="n">12</span></span>
+                <span class="act"><svg><use href="#i-reply"/></svg>4</span>
+                <span class="act" style="margin-left:auto"><svg><use href="#i-flag"/></svg></span>
+              </div>
+            </div>
+            <div class="reply">Kagiso and 3 others replied</div>
+          </article>
+          <article class="post">
+            <img class="av" src="a7.png" alt="">
+            <div>
+              <div class="who"><b>Zakes</b><span class="room">Mental Health</span><span class="t">4h</span></div>
+              <p class="body">Rough week at work. Did the breathing thing in the taxi this morning. Helped more than I thought.</p>
+              <div class="acts">
+                <span class="act"><svg><use href="#i-fist"/></svg>18</span>
+                <span class="act"><svg><use href="#i-hands"/></svg>9</span>
+                <span class="act"><svg><use href="#i-reply"/></svg>2</span>
+                <span class="act" style="margin-left:auto"><svg><use href="#i-flag"/></svg></span>
+              </div>
+            </div>
+          </article>
+          <article class="post">
+            <img class="av" src="a5.png" alt="">
+            <div>
+              <div class="who"><b>Lwazi</b><span class="room">Money &amp; hustle</span><span class="t">6h</span></div>
+              <p class="body">Made a budget for the month. First time ever. Small win.</p>
+            </div>
+          </article>
+        </div>
+        <nav class="tabs">
+          <span class="tab on"><svg><use href="#i-home"/></svg>Majita</span><span class="tab"><svg><use href="#i-rooms"/></svg>Firesides</span><span class="tab"><svg><use href="#i-chat"/></svg>Inbox</span><span class="tab"><svg><use href="#i-man"/></svg>You</span>
+        </nav>
+      </div>
+      <figcaption><b>Home feed as a thread list</b>Rows on the page with hairline dividers instead of a card per post. The reaction faces sit before the count with clear space, so they never overlap it again. Report stays on every post. Real behind it: posts, Respect, Solidarity, replies, Report (all built).<span class="owner">Builds it: redesign session</span></figcaption>
+    </figure>
+
+    <!-- 2 ADMIN -->
+    <figure>
+      <div class="phone">
+        <div class="top"><a class="brand" href="#"><img src="mcsa-emblem-light.webp" alt=""><span>MCSA</span></a><span class="sp"></span><span class="help">Help</span></div>
+        <div class="demo">Demo data</div>
+        <div class="hd"><h2>The house tonight <em>kept honest.</em></h2><p>Admin. Everything here is counts and states, never a man's words.</p></div>
+        <div class="sec">
+          <p class="lab">Safety and trust</p>
+          <div class="row"><span class="dot ok"></span><div class="tx"><b>Audit chain</b><span>Intact. 12 408 rows checked at 19:40</span></div><svg class="chev"><use href="#i-chev"/></svg></div>
+          <div class="row"><span class="dot ok"></span><div class="tx"><b>Decryption monitor</b><span>3 reads today. None held for review</span></div><svg class="chev"><use href="#i-chev"/></svg></div>
+          <div class="row"><span class="dot ok"></span><div class="tx"><b>Security console</b><span>Normal. No lockdown. Help never touched</span></div><svg class="chev"><use href="#i-chev"/></svg></div>
+        </div>
+        <div class="sec">
+          <p class="lab">People</p>
+          <div class="row"><span class="dot warn"></span><div class="tx"><b>Experts waiting for a check</b><span>1 new application</span></div><svg class="chev"><use href="#i-chev"/></svg></div>
+          <div class="row"><span class="dot ok"></span><div class="tx"><b>On call now</b><span>2 experts, 1 moderator</span></div><svg class="chev"><use href="#i-chev"/></svg></div>
+          <div class="row"><span class="dot warn"></span><div class="tx"><b>Fireside requests</b><span>1 waiting for a moderator</span></div><svg class="chev"><use href="#i-chev"/></svg></div>
+        </div>
+      </div>
+      <figcaption><b>Admin home (new)</b>One place for the admin: each row opens a tool that already works (chain check, decryption monitor, security console, expert checks, Fireside requests, the on-call roster). The dots carry a word beside them, never colour alone.<span class="owner">Builds it: session B</span></figcaption>
+    </figure>
+
+    <!-- 3 PRO HOME -->
+    <figure>
+      <div class="phone">
+        <div class="band"><img src="candle-table.webp" alt=""><div class="over">
+          <div class="top" style="padding:0 0 10px"><a class="brand" href="#"><img src="mcsa-emblem-light.webp" alt=""><span>MCSA</span></a><span class="sp"></span><span class="help">Help</span></div>
+        </div></div>
+        <div class="hd" style="margin-top:-6px"><h2>Dr Mokoena <em>on call until 22:00.</em></h2></div>
+        <div class="sec">
+          <p class="lab">Waiting for someone now</p>
+          <div class="ticket"><b>Tier 1: not safe right now</b><span class="why">2 minutes ago. Numbers already on his screen. The first expert to claim it takes it.</span><span class="cta">Claim this request</span></div>
+        </div>
+        <div class="sec">
+          <p class="lab">Today</p>
+          <div class="row"><svg><use href="#i-cal"/></svg><div class="tx"><b>10:00 Call with Lwazi</b><span>Booked Monday. Captions on</span></div><svg class="chev"><use href="#i-chev"/></svg></div>
+          <div class="row"><svg><use href="#i-pin"/></svg><div class="tx"><b>Pin a resource to a room</b><span>Open rooms only</span></div><svg class="chev"><use href="#i-chev"/></svg></div>
+          <div class="row"><svg><use href="#i-badge"/></svg><div class="tx"><b>Verified</b><span>Checked by a person on 4 Nov</span></div><svg class="chev"><use href="#i-chev"/></svg></div>
+        </div>
+      </div>
+      <figcaption><b>Professional home (new)</b>The Tier-1 queue comes first, then today's sessions, then pinning (session C's existing pin API, which has no button yet) and his verification. The header photo sits behind the bar and never covers a face or a name (the A14 defect).<span class="owner">Builds it: session B</span></figcaption>
+    </figure>
+
+    <!-- 4 PRO SESSION -->
+    <figure>
+      <div class="phone">
+        <div class="top"><span class="ib" style="width:36px;height:36px"><svg style="transform:rotate(180deg)"><use href="#i-chev"/></svg></span><img class="av" src="a5.png" alt="" style="width:36px;height:36px"><div style="flex:1"><b style="font-size:16px">Lwazi</b><div style="color:var(--muted);font-size:13px">Session, 10:00. Plain messages</div></div><span class="help">Help</span></div>
+        <div class="seg" style="padding-top:0"><a class="on" href="#">Messages</a><a href="#">Notes</a><a href="#">Interpreter</a></div>
+        <div class="scroll" style="padding-top:8px">
+          <div class="bubble them">Morning Doc. Signal is bad today, can we do it by text?</div>
+          <div class="bubble me">Of course. We'll keep it to text. Tell me how this week went.</div>
+          <div class="tick">Sent ✓✓ Read</div>
+          <div class="bubble them">Better than last week. I tried the budget thing.</div>
+        </div>
+        <div class="input"><span class="say">Write a message</span><span class="ib"><svg><use href="#i-reply"/></svg></span></div>
+      </div>
+      <figcaption><b>Session thread E5 (new)</b>The expert's side of a booked session: messages with honest send states (the 7 Nov tick model), text first when the signal is weak, and a tab to ask for a SASL interpreter (the request flow; real interpreters are a people item). Plain words, no slang, as the rules say for expert screens.<span class="owner">Builds it: session B</span></figcaption>
+    </figure>
+
+    <!-- 5 GROOTMAN HOME -->
+    <figure>
+      <div class="phone">
+        <div class="top"><a class="brand" href="#"><img src="mcsa-emblem-light.webp" alt=""><span>MCSA</span></a><span class="sp"></span><span class="help">Help</span></div>
+        <span class="proposal">Proposal: §12.6, waits for your yes</span>
+        <div class="hd"><h2>Your men <em>walk beside them.</em></h2><p>You check in weekly and co-sign goals. You never carry a crisis alone: the on-call team does.</p></div>
+        <div class="sec">
+          <div class="row"><img class="av" src="a3.png" alt=""><div class="tx"><b>Thabo_Rise</b><span>You spoke Sunday. 1 goal to co-sign</span></div><span class="state">Co-sign</span></div>
+          <div class="row"><img class="av" src="a7.png" alt=""><div class="tx"><b>Zakes</b><span>Weekly call Thursday 19:00</span></div><svg class="chev"><use href="#i-chev"/></svg></div>
+          <div class="row"><img class="av" src="a1.png" alt=""><div class="tx"><b>Sipho</b><span>Last spoke 9 days ago</span></div><svg class="chev"><use href="#i-chev"/></svg></div>
+        </div>
+        <div class="alarm"><b>Worried a man is not safe?</b><p>Don't hold it alone. This sends him to the help numbers and alerts the on-call team.</p><span class="go">Bring in the on-call team</span></div>
+      </div>
+      <figcaption><b>Grootman home (proposal)</b>His men by handle only. He sees what a man chooses to share, never his check-ins or journal. The plain "Bring in the on-call team" panel is always on screen and routes to the crisis path (NODE A14 to A7). It never asks the grootman to judge risk.<span class="owner">Builds it: session B, after your yes</span></figcaption>
+    </figure>
+
+    <!-- 6 GROOTMAN CO-SIGN -->
+    <figure>
+      <div class="phone">
+        <div class="top"><span class="ib" style="width:36px;height:36px"><svg style="transform:rotate(180deg)"><use href="#i-chev"/></svg></span><img class="av" src="a3.png" alt="" style="width:36px;height:36px"><div style="flex:1"><b style="font-size:16px">Thabo_Rise</b><div style="color:var(--muted);font-size:13px">Asked you to co-sign a goal</div></div><span class="help">Help</span></div>
+        <span class="proposal">Proposal: §12.6, waits for your yes</span>
+        <div class="hd"><h2>15 minutes of phone-free time <em>with my child.</em></h2><p>When after supper, I will put my phone in the kitchen.</p></div>
+        <div class="sec">
+          <p class="lab">What he shared</p>
+          <div class="row"><div class="tx"><b>4 days he showed up</b><span>This goal only. Nothing else of his is shown to you</span></div></div>
+        </div>
+        <div class="sec" style="display:flex;flex-direction:column;gap:10px;padding-top:24px">
+          <span class="cta">Co-sign this goal</span>
+          <span class="cta ghost">Suggest one tweak</span>
+        </div>
+      </div>
+      <figcaption><b>Grootman: co-sign a goal (proposal)</b>The Journal SMART spec's co-signing: he co-signs, or suggests one line, and can never edit or block the goal. This links to the private goals already built (on the phone). Sharing to a grootman would need the man's opt-in and a server table, so it's planned, not built.<span class="owner">Builds it: session B, after your yes</span></figcaption>
+    </figure>
+
+  </div>
+</div>
+</body>
+</html>

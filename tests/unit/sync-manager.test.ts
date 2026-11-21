@@ -111,6 +111,14 @@ describe('sync manager — the state machine', () => {
     expect(m.states()).toEqual({});
   });
 
+  it('clearSettled forgets sent and failed items, never one still waiting', async () => {
+    const { m } = rig({ k1: ['retry'], c1: ['refused'] });
+    m.add(item('h1', CRISIS)); m.add(item('k1', CONSENT)); m.add(item('c2', CHECKIN));
+    await m.drain();
+    m.clearSettled();
+    expect(m.states()).toEqual({ k1: 'waiting', c2: 'waiting' });
+  });
+
   it('tells the page every change (for the honest line under each action)', async () => {
     const seen: string[] = [];
     const { m } = rig({ h1: ['retry', 'sent'] });

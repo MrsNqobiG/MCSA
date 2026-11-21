@@ -1,0 +1,79 @@
+import { test, expect, type Page, type BrowserContext } from '@playwright/test';
+
+/**
+ * O4 loop 2 (operator, 21 Nov: "the UI shows the honest state everywhere"). Before: a check-in or consent move made with
+ * no signal showed "Saved on this phone, not sent yet", and when it went through later the line simply disappeared —
+ * he was never told it was sent. Now one line says where his kept writes are, from the sync manager's states:
+ * saved on this phone → sending → "Sent." only once OUR server has taken it; or plainly not sent. Written before the
+ * change (it failed: no line existed). The help request keeps its own line (ticket-status) until loop 3.
+ */
+test.use({ serviceWorkers: 'block' });
+const STATUS = '[data-host="sync-status"]';
+const SWITCH = '[data-action="c.toggle"]';
+const RESEARCH = 2;
+
+async function join(page: Page) {
+  const health = await (await page.request.get('/api/health')).json();
+  test.skip(!health.accounts, 'NO DATABASE — this test DID NOT RUN');
+  await page.goto('/help');
+  const status = await page.evaluate(async () => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: 'sh_' + Math.random().toString(36).slice(2, 10), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status);
+  expect(status).toBe(200);
+}
+async function open(page: Page, screen: string) {
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=' + screen)]);
+}
+/** Signal back: the browser's own 'online' event. */
+async function reconnect(context: BrowserContext) { await context.setOffline(true); await context.setOffline(false); }
+
+test('a check-in made with no signal: a server error never shows "Sent."; the server\'s yes does, without a reload', async ({ page, context }) => {
+  await join(page);
+  await open(page, 'home');
+  await context.setOffline(true);
+  await page.locator('[data-action="openCheckin"]').click();
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // "Okay"
+  await expect(page.locator(STATUS)).toContainText('Saved on this phone, not sent yet');
+  await page.evaluate(() => { (window as unknown as { __same: boolean }).__same = true; });
+  // signal returns but our server fails: still kept, never "Sent."
+  await page.route('**/api/checkin', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"ok":false}' }));
+  const failed = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/checkin', { timeout: 20_000 });
+  await context.setOffline(false);
+  await failed;
+  await page.waitForTimeout(1500);
+  await expect(page.locator(STATUS)).toContainText('not sent yet');
+  await page.unroute('**/api/checkin');
+  // now our server takes it
+  const landed = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/checkin' && r.status() === 200, { timeout: 20_000 });
+  await reconnect(context);
+  const res = await landed;
+  expect(res.request().postDataJSON()).toMatchObject({ moodId: expect.any(String) });
+  await expect(page.locator(STATUS)).toHaveText('Sent.', { timeout: 10_000 });
+  expect(await page.evaluate(() => (window as unknown as { __same?: boolean }).__same), 'no reload').toBe(true);
+});
+
+test('a consent move made with no signal says "Sent." once the server takes it', async ({ page, context }) => {
+  await join(page);
+  await open(page, 'privacy');
+  await context.setOffline(true);
+  await page.locator(SWITCH).nth(RESEARCH).click();
+  await expect(page.locator(STATUS)).toContainText('Saved on this phone, not sent yet');
+  const landed = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/consent' && r.request().method() === 'POST' && r.status() === 200, { timeout: 20_000 });
+  await context.setOffline(false);
+  await landed;
+  await expect(page.locator(STATUS)).toHaveText('Sent.', { timeout: 10_000 });
+});
+
+test('the line is never on HELP, and log-out clears it', async ({ page, context }) => {
+  await join(page);
+  await open(page, 'home');
+  await context.setOffline(true);
+  await page.locator('[data-action="openCheckin"]').click();
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+  await expect(page.locator(STATUS)).toContainText('not sent yet');
+  await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click();
+  await expect(page.locator(STATUS)).toHaveText(''); // the numbers come first; nothing over them
+  await context.setOffline(false);
+  await open(page, 'settings');
+  await page.locator('[data-action="logOut"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  await expect(page.locator(STATUS)).toHaveText('');
+});

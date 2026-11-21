@@ -94,6 +94,12 @@ export function createSyncManager(deps) {
     states,
     /** @param {(states: Record<string, SyncState>) => void} fn @returns {() => void} */
     subscribe(fn) { listeners.add(fn); return () => { listeners.delete(fn); }; },
+    /** Forget items that are settled (sent or failed), once the page has said so: a line never reads as current when it is old. */
+    clearSettled() {
+      let changed = false;
+      for (const [k, e] of entries) if (e.state === 'sent' || e.state === 'failed') { entries.delete(k); changed = true; }
+      if (changed) notify();
+    },
     /** Log-out, deletion, wipe: every timer stopped, every item forgotten. */
     cancelAll() {
       for (const e of entries.values()) e.cancel?.();

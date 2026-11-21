@@ -43,9 +43,9 @@
       <span class="marks" aria-hidden="true">{#each v.learnNext.marks as lm}<i style:background={lm}></i>{/each}</span>
     </button>
 
-    <div class="thread" role="list">
+    <div class="thread" role="feed" aria-label="Majita feed">
     {#each v.posts as p}
-      <article class="post" role="listitem">
+      <article class="post">
         <span class="ring" style:--ring={p.mood}><img class="lk-av" src={p.av} alt="" width="40" height="40" /></span>
         <div class="col">
           <div class="meta">

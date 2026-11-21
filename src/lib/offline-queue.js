@@ -183,7 +183,9 @@ export async function pending() {
  * accepted or definitively refused, e.g. consent withdrawn since) or 'retry' (no signal, timeout,
  * server error, signed out). The first 'retry' stops the flush and keeps the rest, in order.
  * L94: only items made by `owner` (the signed-in man) are sent; anyone else's are deleted unsent.
- * @param {(path: string, body: any) => Promise<'sent' | 'retry'>} send
+ * L315: 'after_consent' (his help request refused only because the server lacks a consent that is later in this queue)
+ * keeps the item and asks once more, `last` = true, after the rest; the second answer is final.
+ * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'after_consent'>} send
  * @param {string} owner
  * @returns {Promise<{ sent: number, left: number }>}
  */
@@ -216,7 +218,25 @@ export async function flush(send, owner) {
       if (msg.owner !== me) { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); continue; }
       readable.push({ id: it.id, path: msg.path, msg });
     }
+    /** @type {{ id: number, path: string, body: Record<string, unknown> }[]} L315: help requests to ask again after the rest */
+    const later = [];
+    let stopped = false;
+    // L315 review: ask the help requests again as soon as the consent moves are sent — before any check-in, so a failing
+    // check-in can never hold a help request back — and only if the kept copy is still here (the in-app attempt may have
+    // settled it meanwhile: never a second ticket). The second answer is final, as before L315.
+    const reask = async () => {
+      while (later.length) {
+        const l = /** @type {{ id: number, path: string, body: Record<string, unknown> }} */ (later.shift());
+        const still = await done(db.transaction(ITEMS).objectStore(ITEMS).get(l.id));
+        if (!still) continue;
+        if ((await send(l.path, l.body, true)) === 'retry') { later.length = 0; return false; }
+        await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(l.id));
+        sent++;
+      }
+      return true;
+    };
     for (const { id, msg } of orderForFlush(readable)) {
+      if (later.length && msg.path !== '/api/crisis/tickets' && msg.path !== '/api/consent' && !(await reask())) { stopped = true; break; }
       const it = { id };
       const queuedSeconds = Math.max(0, Math.round((Date.now() - Number(msg.queuedAt || Date.now())) / 1000));
       // check-ins say how long they waited (G1); a help request says how long since he tapped (L93), without its raw time
@@ -227,10 +247,15 @@ export async function flush(send, owner) {
         const { tappedAt, ...rest } = body;
         body = { ...rest, attemptedSeconds: Math.max(0, Math.round((Date.now() - Number(tappedAt || msg.queuedAt || Date.now())) / 1000)) };
       }
-      if ((await send(msg.path, body)) === 'retry') break;
+      const answer = await send(msg.path, body, false);
+      if (answer === 'retry') { stopped = true; break; }
+      // L315: his help request went first (the canonical order), but the server does not have the consent he gave on
+      // this phone yet — it is later in this same queue. Keep it, and ask once more after the rest has been sent.
+      if (answer === 'after_consent') { later.push({ id: it.id, path: msg.path, body }); continue; }
       await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id));
       sent++;
     }
+    if (!stopped) await reask(); // nothing came after the consent moves (or there were none)
     return { sent, left: await done(db.transaction(ITEMS).objectStore(ITEMS).count()) };
   } finally {
     db.close();

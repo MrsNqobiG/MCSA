@@ -7,7 +7,9 @@ import AxeBuilder from '@axe-core/playwright';
  * too. Geometric guards prove the two operator-rejected defects stay fixed (A4 faces never over the count; A14 avatar
  * never under the band). Panels sit above the tab bar. NOT covered: TalkBack, a real phone.
  */
-const REBUILT = ['home', 'rooms', 'room', 'roomSettings', 'profile', 'member', 'dms', 'dm', 'notifs', 'search', 'saved', 'settings', 'learn', 'lesson', 'bigbro', 'experts', 'expertProfile', 'book', 'composer', 'rally', 'landing', 'role', 'popia', 'consent', 'privacy'];
+const REBUILT = ['home', 'rooms', 'room', 'roomSettings', 'profile', 'member', 'dms', 'dm', 'notifs', 'search', 'saved', 'settings', 'learn', 'lesson', 'bigbro', 'experts', 'expertProfile', 'book', 'composer', 'rally', 'landing', 'role', 'popia', 'consent', 'privacy',
+  // in-phone staff screens rebuilt as website-look shells (21 Nov): E1–E3 onboarding, E4 dashboard, D2 moderator queue
+  'pro1', 'pro2', 'pro3', 'expert', 'mod'];
 const OVERLAYS = ['home&overlay=checkin', 'home&overlay=sticker'];
 
 async function setUp(page: Page, theme: 'light' | 'dark', mode: 'best' | 'offline' | 'saver', width = 320, bigText = false) {

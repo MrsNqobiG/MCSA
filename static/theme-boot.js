@@ -1,4 +1,6 @@
-/* L423: the website's dark/light choice, applied before first paint (no flash of the wrong theme). Same-origin, so the
-   CSP keeps script-src 'self'. Dark is the default; only a remembered "light" changes it. With JavaScript off this
-   never runs and the page stays dark, as on the website. Kept on this phone only; log-out clears it with everything. */
-try { if (localStorage.getItem('mcsa.theme.v1') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) { /* storage blocked: dark */ }
+/* L423 / R1: the light/dark choice, applied before first paint (no flash of the wrong theme). Same-origin, so the CSP
+   keeps script-src 'self'. Light is the default (operator, 11 Nov); only a remembered "dark" changes it. With JavaScript
+   off this never runs and the page stays light. Kept on this phone only; log-out clears it with everything. */
+try { if (localStorage.getItem('mcsa.theme.v1') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* storage blocked: light */ }
+/* R3: his phone mode, before first paint too, so no photograph is requested outside Best experience (the default). */
+try { var m = localStorage.getItem('mcsa.mode.v1'); if (m === 'offline' || m === 'saver') document.documentElement.setAttribute('data-mode', m); } catch (e) { /* storage blocked: Best experience */ }

@@ -4699,6 +4699,26 @@ SESSION: 2026-11-11 session B
 RED: identity-seams failed before the seams (literal `>RiseTogether<`, two `>James<`).
 GUARD: `tests/unit/identity-seams.test.ts`
 
+## L429 · The resource list put to use (free, local), review fixes, and the look-check sheet — 11 Nov 2026 (session B)
+
+MODE: B (tools, tests, docs; one generator refactor with identical output)
+AGENTS: 1 (Trail of Bits differential-review + ponytail-review over L421–L428, plus the Feaster UX audit rules)
+SESSION: 2026-11-11 session B
+**OPERATOR:** "safely and securely and without incurring cost make use of all and only the repos and resources in this file that will help with the tasks you have been asked to do" (`Downloads/MCSA_All_Repo_and_YouTube_Links.md`).
+**USED (free, nothing installed):** the adopted review skills already in this session (trailofbits `differential-review`, ponytail `ponytail-review`, superpowers); the UX audits in the repo (Feaster: buttons, icons, never cut off; Antonio: the DM header says "Met in a Fireside" without naming it, already true at `src/lib/server/dm.ts:80`); Playwright (adopted) for the sheet; the project's dependency audit: production 0 known vulnerabilities, dev tooling 14 (6 low, 8 moderate, 0 high; the one bundled into the app is a low `cookie` advisory inside SvelteKit: upgrades are the security session's). **NOT USED:** gitleaks, osv-scanner, semgrep, chaos-maker, toxiproxy, impeccable, ui-skills: none is on this laptop, and each needs a download (§12.3 stop, the operator's yes first); the videos themselves (the audits cover them); every Consider / Study only / Don't use entry.
+**REVIEW-FOUND: 4**, fixed: (1) the showcase seed never proved the server at `--origin` writes to the demo database it checks: a dev server on that port would have taken three signups and posts. It now stops after the first signup unless that account is in the demo database, and parses the database host instead of pattern-matching it; (2) the converter's plain-region positions (A7, A8, the heavy-day card) went stale after the button pass lengthened the text: recomputed before the gap pass (output byte-identical today); (3) no guard that a 12px uppercase primary label can never be cut off: added; (4) SHOWCASE.md still said the branch had no full regression, and the hub's switch is now described as it is (it ships in every build; 404 unless two server flags are set). NOT CHANGED, with reason: A14/A18 sample identity for a signed-in man (wire.js, session C's L620, not this branch); the text "›" chevron in S1 (the design's existing pattern); "Sharp. Let's set you up" (the mock-up's words; for the operator); Admin_demo reusing Mod_demo's encrypted TOTP (demo only; field encryption without row-bound data predates this range: for the security session).
+**LOOK CHECK (step 7):** `docs/design/look-check-2026-11-10/`, six captures at 390 px (Home A4, a Fireside A10, Profile A14; dark and light) from the showcase build e76ef06. The website side is missing: `https://mcsa.space` served a parked Hostinger domain page, so those captures were deleted and the script no longer has a default site.
+**CHECKS RUN:** website-components, identity-seams, showcase, seed-showcase-guard 21/21; audits 23 of 25 PASS, 2 SKIP (store-isolation, db-grants: no database in this worktree; not green, did not run). Converter output unchanged (no diff in src/lib/mockup).
+RED: seed-showcase-guard failed on the L422 seed (no same-database check, `@localhost:5432` pattern); the no-cut-off test is a new guard on passing code.
+GUARD: `tests/unit/seed-showcase-guard.test.ts`, `tests/unit/website-components.test.ts` (never cut off)
+## L700 · Website design pass, 5 screens for approval (11 Nov 2026; docs only, no app code)
+**Files:** `docs/design/website-pass-2026-11-11/` (index.html, README.md, img/, ref/).
+**What:** a plain-HTML proof of Majita + check-in sheet, Rooms, Better Man, You, Settings with the phone-mode switch; each in Best experience and a plain mode; light default, dark ready; a visual-first status-message panel using the app's own strings.
+**Operator, 11 Nov (chat):** light default with a ready dark mode; look only from the Manus zip; copy, order and notifications from the existing app; use impeccable, ui-skills, ui-ux-pro-max (cloned to the session scratchpad, read only, nothing installed).
+**Checks:** contrast computed per pair, both themes; axe 0 violations light + dark at 320 px; no page overflow or clipped text at 320 px and 1600 px.
+**Defects found and fixed in the loop:** avatar stretched over the photo card (selector too broad); "Relationships" clipped at 288 px; title under icon buttons at 288 px; skip link 42 px tall.
+GUARD: none possible — design proof only, no app code; the same checks become e2e (axe + 320 px + overflow) when the look rolls into the app.
+**Open:** operator yes/changes; Tailwind (§12.3); Caveat Brush as a fourth face; four build-vs-record differences listed on the page.
 ## L622 · Merge build/showcase (session B, to b8d0741) into build/screens; Fireside requests join "who has seen my record" — 11 Nov 2026 (session C)
 
 MODE: A (merge; `src/routes/moderate/**`, `staff-read.ts`, `access-log.ts`, `fireside-community.ts`)
@@ -4753,6 +4773,92 @@ MODE: A (migration 0038, `security/evidence.ts`). Operator 11 Nov: "for all thes
 **Open (minor):** a later `CREATE OR REPLACE` of these functions drops the pin silently. Only `tests/tier1/chain-timezone.test.ts` (catalogue check, every regression) would catch it; it is not yet in an audit script.
 **RED:** 3 of 3 failed against the code before the fix (behavioural). **TESTS:** chain-timezone, chain-check, evidence, verify-evidence-cut: pass.
 GUARD: `tests/tier1/chain-timezone.test.ts`
+## L701 · The website look rolled out: light default, phone modes, Best-only photos and handwriting, 20 rebuilt screens — 11 Nov 2026 (website-look session)
+**MODE: A** (theme boot script, service worker, crisis-adjacent DM card and tokens are class A; screens are B). Branch claude/website-look; merged build/showcase (L428–L429) and build/screens (L600–L625) before the final regression.
+**Operator decisions (11 Nov, in chat; recorded in OPERATOR_DECISIONS "11 Nov — The website look, rolled out" and CLAUDE.md line 72):** light by default with a ready dark mode; design pass approved ("Yes, roll it out"); look only (words, order, notifications, logic as built); cards take the buttons' 3px corners; Caveat Brush in Best experience only (fonts 100 KB in Best, 80 KB kept for the other modes); phone-mode words "true today + Coming"; per-screen text-size rule replaces the 300 floor; installs go-ahead (Caveat Brush file; fontTools in a scratch venv; impeccable installer and Tailwind NOT installed).
+**What:** R1 theme flip (theme.js, theme-boot.js, gen-tokens, AccessSettings default/order). R3 phone modes (src/lib/phone-mode.js with BUILT flags; Settings radio group with trade-off and "Coming" lines; status line; Battery saver stills motion). R4 photographs (tools/gen-look-images.mjs with the website's own sharp; 11 slots, 90 KB AVIF; never in server HTML; content-versioned URLs). R5 service worker never precaches /look/; cache-first on demand with an 8 s timeout. R6–R8 converter SCREEN SEAM (A7/A8 refused; fails if a rebuilt screen loses any handler, link or text box) and 20 rebuilt screens in src/lib/screens on a shared kit (src/lib/look). Session C's fields read first (profileName, profileMeta, roomHolderName, roomHolderAvatar with the '' contract, p.stickers). Session B's request: [data-plain] outside the phone takes the plain palette.
+**Defects found (quality-gate review BLOCK, regression wl1, own look-check) and fixed:**
+- Phone-mode words promised unbuilt saving, sync, freshness and sound.
+  GUARD: `tests/unit/phone-mode.test.ts`
+- Tab bar (z-index) covered host panels' buttons and the sticker sheet; check-in veil covered the focused help link.
+  GUARD: `tests/e2e/look-modes.spec.ts`
+- Reset rule `.lk button` overrode the primary button's on-ember text (axe contrast on A25, L2).
+  GUARD: `tests/unit/look-kit.test.ts`
+- VERIFIED badge and "Words open here" cognac on tan at 4.35:1 in light.
+  GUARD: `tests/e2e/look-modes.spec.ts`
+- Room's hidden heading moved to a class the text-spacing e2e did not recognise.
+  GUARD: `tests/e2e/text-spacing.spec.ts`
+- Seam could drop a control silently.
+  GUARD: `tools/convert-mockup.mjs`
+- Worker test passed on the avatar branch; photo fetch had no timeout; photos could never refresh.
+  GUARD: `tests/unit/sw-look-photos.test.ts`
+- Help/crisis block inherited the dark colour scheme.
+  GUARD: `tests/unit/look-kit.test.ts`
+- Reaction buttons squeezed so counts were hidden; "Relationships" clipped at 288 px; title under icon buttons.
+  GUARD: `tests/e2e/look-modes.spec.ts`
+- A18 avatar `||` would show the design face beside "No moderator yet" (session C).
+  GUARD: `tests/unit/look-kit.test.ts`
+- Ledger entry D-WP1 not an L-number, so the ratchet folded it into L427.
+  GUARD: `scripts/audit/ratchet.mjs`
+- Lock left held 09:36–14:05 after a session restart; two unit runs overlapped another session's lock.
+  GUARD: none possible — the heavy lock lives outside the repo; process fix: the lock is now taken only inside a wrapper that removes it on exit (scratch scripts wl-vitest.sh / wl-regress-queued.sh); reported to sessions A, B, C and the evidence pack.
+**Not built / not claimed:** Offline-ready's wider saving and Battery saver's sync-on-open (shown as "Coming"); 19 screens still generated (A0–A3, A5, A6, A12, A13, S2, E1–E5, D1–D3, map); native and staff pages not restyled; the full gallery; real-phone, TalkBack and large-font checks.
+## L311 · Why "I'm not safe" was over its 200 ms budget, and the fix: HELP's text is laid out once while the phone is idle — 11 Nov 2026
+
+MODE: A (crisis path: `src/lib/MockupApp.svelte`; the latency spec)
+AGENTS: 2 (the operator's class A rule: crisis safety with ponytail-review, differential-review and sharp-edges, 124,601 tokens; tests, 116,236 tokens). The builder checked each finding against the code.
+SESSION: session A (second, continuing workstream 1)
+**FOUND (L308's open item):** a profile of the tap at 4× CPU, signed out, on an unminified build (`scripts/dev/a311-profile.log`, `a311-trace.log`):
+- Event Timing split: input delay 7–31 ms, the tap's own code **3–7 ms**, then 140–419 ms until the next paint.
+- A Chrome trace of that wait: layout, and inside it `ShapeTextIncludingFirstLine` (text shaping) 107–246 ms. No font loads, no image decodes, no unusual characters: HELP simply has more text than A7 (824 characters against 144) at sizes and weights the page has not used yet, so nothing is cached.
+- The first suspect, the C1 screen-change `shell.focus()` (198 ms in one profile), was only where that layout happened: moving the focus after the paint made nothing faster (`a311-ab1.log`). Left unchanged.
+- With HELP opened once before, the same tap fell from a 396 to a 116 ms median (`a311-warm.log`).
+**BUILT:** `warmHelpText()`: once per page, when the phone is idle (`requestIdleCallback`, no deadline; Safari, which lacks it, after 2 s) and he is not on HELP, HELP's own text (`v.lines` after the label and withdrawal overrides, the heading, the language chips, the ask-now copy), in HELP's own sizes and weights, is laid out off-screen and removed in the same task: `aria-hidden`, `inert`, `visibility:hidden`, height 0, plain divs only. It is never painted, focusable or read out, and no number is typed. The numbers never wait for it; if it never runs, HELP is as before. A marker (`data-help-warm="done"` on `<html>`) is for the tests only.
+**MEASURED (same sitting, interleaved, 10 runs each, `a311-ab3.log`):** cold 172 ms median (3/10 over 200); HELP opened first 84 (0/10); **this warm-up 100 (0/10)**. It warms the layout, not the drawing; the layout was the bulk.
+REVIEW-FOUND: no blocker. 8 acted on, 3 recorded.
+- Code: the `inert` attribute itself (the property alone proves nothing where inert is unsupported); the 3 s deadline dropped, so a phone that is never idle is never made to do it.
+- Tests: the warm-up must be proven to LAY OUT the text (every row measured while attached, width above 0) in HELP's own font; its numbers must EQUAL HELP's rows (both ways, so a stale or withdrawn number fails), not merely be contained; the HELP and once-per-page cases now hold the idle callback and run it themselves (no timing); a new latency test, same 200 ms budget, taps after the warm-up. **The original cold latency test is unchanged.**
+- Mutation check: the box set to `display:none` fails the spec ("laid out, not display:none", `a311-mut-e2e.log`).
+- Recorded: (1) a tap that lands while the warm-up runs waits for it once, up to its length (at 4× CPU, the same 100–250 ms). A tap to the numbers then reuses its work, so it is never slower than before L311; other taps can be, once per page. (2) A tap in the first moment, before the phone has been idle, still pays the cold cost: the cold test reports it. (3) The warm-up copies HELP's styles in a second place: if HELP's sizes change, the font check catches a font change but not a size change.
+RED: on the unchanged build, the spec's first test failed ("the warm-up ran", `a311-red-e2e.log`); the HELP test passed both ways, as it should.
+**TESTS:** `tests/e2e/help-warm.spec.ts` 3/3 and `interaction-latency.spec.ts` 3/3 (`a311-green2-e2e.log`); with help-not-safe, crisis-path, crisis-retry, offline-session-hint, offline-cold-open, a11y and scan-steps: 127 passed, 1 timeout (`a311-green3-e2e.log`). The one failure — offline-session-hint "the kept copy is sent as his" — hit the 120 s test timeout on its FIRST `/api/me` wait, under the whole batch plus two other sessions loading the machine; nothing the warm-up touches. Run alone it is 9/9, that test in 8.5 s (`a311-reflake-e2e.log`): a load flake, not a regression.
+**NOT TESTED:** Firefox and the WebKit projects (WebKit takes the 2 s path); a real phone, where text shaping costs differently. The figures are a lab stand-in (CLAUDE.md §7).
+**REGRESSION:** none yet for L311: one thorough full regression after the building (operator, 10 Nov).
+GUARD: `tests/e2e/help-warm.spec.ts`; `tests/e2e/interaction-latency.spec.ts` (the after-warm-up test)
+
+## L312 · #44 the care thread, loop 1 (server): his own consented "I'm not safe" opens a thread; the live claiming expert reads and answers it, sealed — 20 Nov 2026
+
+MODE: A (crisis path, clinical store: migration 0044, `src/lib/server/care.ts`, `crypto.ts`, `triage.ts`, `rights.ts`)
+AGENTS: quality-gate (light: 3 lenses, a skeptic per finding; 6 agents). Gate result: BLOCK; every finding fixed below, then re-verified.
+SESSION: session A (continuing workstream 1)
+**SOURCE:** worklist #44 / A1-13 / AMENDMENT_02 item 11; F-008 brief ("staff never initiate"). Advisor-reviewed before build. Operator's pick in this chat (20 Nov).
+**SHAPE:**
+- A thread opens ONLY for his own consented Tier-1 "I'm not safe": source 'help', hint 'not_safe' (now kept on the ticket's 'created' event meta), raised_by him. Not for "someone else is in danger" (also Tier 1), not for an anonymous ticket, not for a malformed id. Staff never initiate.
+- The expert is the ticket's LIVE `claimed_by`, read every time: a lapsed lease is refused, a backup who claims is allowed (ST5 reused). His reply renews his lease as 'still_with_him' progress, so the man is never handed on mid-conversation ⟦CLINICIAN-UNSIGNED: whether a reply counts as contact⟧.
+- Bodies sealed app-side with a new v2-only purpose `care.message.content` (rowRef = the message id, made before the insert). open() never tries the unbound v1 reader for it (crypto.ts's own rule for a new purpose).
+- A post and a read each write exactly one audit event (ids, role, count; a read also its reason, the §2 checkpoint); never a body. Over 2000 characters is refused, never cut. An optional clientRef makes a repeat one message.
+**BUILT:** `0044_care_thread.sql` (`clinical.care_messages`, FK `ON DELETE CASCADE` from the ticket, provenance columns, unique client_ref; 0044 clears every sibling branch); `care.ts`; one purpose in `crypto.ts` + the v2-only set; one key (`hint`) in `triage.ts`'s created meta; `rights.ts` s23 export = the whole thread of each ticket he raised, by role ('you' / 'the on-call expert'), never the expert's identity ⟦LAWYER: s23 scope of a counsellor's replies⟧; retention `care: null` (OPEN); clinician file §3.5; STPA UCA-25/UCA-26.
+**GATE FINDINGS → FIXED:** (blocker) the pinned purpose-list test not updated → updated deliberately, plus a test that a v1 value never opens under the new purpose; (blocker) the new purpose still fell back to v1 → v2-only set; silent truncation → refused 'too_long'; export held only his lines while promising "everything" → whole thread by role; no s23/s24 test for the thread → both added (s24 by direct DB read, the expert's reply included); no reason-required test → added, with the reason in the audit; post unaudited → `clinical.care_posted`; any Tier-1 opened a thread → own not_safe only; reply did not renew the lease → renews; no UUID guard → added; no repeat key → clientRef; missing tests (he reads his own thread, empty refused) → added.
+**ALSO FIXED HERE (L311 defect, found by `type-ratchet`):** L311's `warmHelpText` added one svelte-check error (`shell.appendChild` on a `$state(null)` typed never); cast added, src back to 220. L311's commit had not run the type audit. GUARD: `scripts/audit/type-ratchet.mjs`.
+RED: with `participantRole` forced to null, the spec failed 4 of 8 (`scripts/dev/a312-red-mut.log`).
+**TESTS / AUDITS (after the gate fixes, under the lock, 22:35):** care-thread + mcs2-format + rights-checkin 62/62 (`a312-green2.log`); two more mutations caught — the own-not_safe gate dropped, and the v1 carve-out emptied — 2 failed (`a312-mut2.log`); full Tier-1 + unit **516/516** (`a312-tier1b.log`); audits PASS: store-isolation, db-grants (U4 regenerated: `clinical.care_messages` for the clinical role only), log-scan, secret-scan, no-raw-html, no-typed-numbers, ai-boundary, staff-authz, type-ratchet (src 220), stpa-trace (26 UCAs), ratchet. No e2e: server-only loop. The first GREEN (21:57) overlapped session L's lock (my wait loop fell through); every result above is from runs under the lock.
+**NOT IN THIS LOOP:** the ask-first invite nudge (behind `inviteEnabled`, F-008), routes and UI, read receipts, 'Seen by a counsellor'. **MERGE NOTES:** `crypto.ts` (WS6 L367 edits it), `triage.ts` (one meta key), the s23 export (session B also adds to it: additive), migration 0044 (session B renumbers its own).
+**REGRESSION:** none yet; one thorough regression at the end (operator).
+GUARD: `tests/tier1/care-thread.test.ts`; `tests/tier1/rights-checkin.test.ts` (s23/s24 care thread); `tests/tier1/mcs2-format.test.ts` (purpose list, v1 carve-out); `docs/safety/stpa-crisis-path.md` UCA-25/26 via `scripts/audit/stpa-trace.mjs`
+
+## L314 · INCIDENT (process): a heavy run while another session held the shared lock, by a prefix match — 20 Nov 2026
+
+MODE: C (a dev helper and its test; no app code)
+AGENTS: 0
+SESSION: session A (continuing workstream 1)
+**WHAT HAPPENED:** during L313, my lock wait decided it held `mcsa-heavy.lock` by comparing only the prefix "session A". WS6's lock text ("session A (WS6), … FINAL REGRESSION") starts the same, so at ~23:07–23:08:30 my script ran `reset_db` on `mcsa_r1_test` and one Tier-1 file twice during WS6's final regression. WS6's lock file was not touched. WS6 reports its regression uses `mcsa_sa6_test`, so its schema was never touched; the effect was extra CPU and RAM during its Tier-1 phase, which passed (632). Reported to WS6 and the supervisor at once.
+**EARLIER, SAME SESSION (21:57):** a lock wait that fell through after its timeout and ran a 2-second vitest unlocked, during session L's lock (different database). Same class of fault: running heavy work without proving the lock is ours.
+**ALSO:** the new helper's own unit test ran twice without the lock (about 1 s each, no database).
+**FIXED:**
+- `scripts/dev/heavy-lock.sh`: ownership is an exact, unique token written into the lock. `lock_acquire` returns non-zero and runs nothing when it cannot take the lock (no fall-through). `lock_release` removes only a lock carrying our token.
+- My runs move to a database of my own, `mcsa_sa1_test` (supervisor, 20 Nov), so no other session's reset can touch mine, and mine can touch no one's.
+GUARD: `tests/unit/heavy-lock.test.ts` (a lock whose text shares the prefix is not ours: not acquired, not held, not released; a second acquirer never takes or releases a held lock)
+## L626 · Two gaps from the operator's screenshots: demo experts listed on A22; A18 in a sensitive room he is not in — 11 Nov 2026 (session C)
 
 ## L367 · HARDENING (semgrep p/nodejs gcm-no-tag-length): one AES-GCM decipher did not state its tag length — 11 Nov 2026
 
@@ -4864,6 +4970,14 @@ SESSION: 2026-11-11 session B
 **CHECKS RUN:** website-components, identity-seams, showcase, seed-showcase-guard 21/21; audits 23 of 25 PASS, 2 SKIP (store-isolation, db-grants: no database in this worktree; not green, did not run). Converter output unchanged (no diff in src/lib/mockup).
 RED: seed-showcase-guard failed on the L422 seed (no same-database check, `@localhost:5432` pattern); the no-cut-off test is a new guard on passing code.
 GUARD: `tests/unit/seed-showcase-guard.test.ts`, `tests/unit/website-components.test.ts` (never cut off)
+MODE: A (`src/routes/api/rooms/[id]/about/+server.ts`, new `src/lib/server/room-access.ts`)
+AGENTS: 1 (the advisor's review of the session, read-only)
+SESSION: 2026-11-20 session C
+**FOUND BY:** advisor review: design rooms get their `operational.rooms` row lazily (on the first post or join), so L629's `cfg.sensitive || tier !== 'open'` treated an unknown tier as non-open: `GET /api/rooms/money/about` returned 404 to everyone on a fresh database, and A18 then said "shown to its members" for an open room (`screens-firesides.spec.ts` would have failed in the final regression).
+**FIXED:** `membersOnly(cfg, tier)`: members only when sensitive, or when the tier is known and not open.
+**FIXES:** L629 (A): the defect above.
+**CHECKS RUN:** RED (module missing), then `tests/unit/about-access.test.ts` 4/4 (unknown tier on an open room is not walled; sensitive always; a known non-open tier always); type-ratchet, no-raw-html, log-scan, secret-scan, staff-authz PASS. E2E in the final regression.
+GUARD: `tests/unit/about-access.test.ts`, `tests/e2e/screens-firesides.spec.ts`
 
 ## L430 · Better Man → Journal: private, encrypted on the phone, works offline, nothing sent (N119) — 11 Nov 2026 (session B)
 
@@ -4913,6 +5027,54 @@ GUARD: `tests/tier1/grootman.test.ts`, `tests/e2e/grootman.spec.ts`, `tests/unit
 **L430-L431 browser run (owed from 11 Nov):** journal.spec and goals.spec ran in this run: PASS (the journal heavy-word assertion was scoped to the card).
 **GATE (1 reviewer, 20 Nov, on the whole batch):** no blockers (authorisation scoped by mentorship in every read and update; consent enforced in the DB trigger and the action; words only through encryptField; queries parameterised; SvelteKit's origin check on; no {@html}; no crisis-path file). Non-blocking, recorded for the roster task: ending a mentorship hides its shares from the grootman but does not delete them; a roster-ending job should.
 
+## L702 · Extended look-modes e2e to all 25 rebuilt screens + 2 overlays; fixed the one axe defect it found — 21 Nov 2026 (website-look session)
+
+MODE: look-only (community screen; not class A)
+SESSION: 2026-11-21 website-look
+**WHY:** the extended quality gate (advisor + supervisor): the look-modes sweep had only ever covered a subset. Extended `tests/e2e/look-modes.spec.ts` to all 25 rebuilt screens + the checkin/sticker overlays, axe + no-overflow in five theme/mode/width configs (dark/best/320, light/saver/320, dark/offline/320, light/best/412, dark/best/412-large-text), plus geometric guards for the two operator-rejected defects (A4 reaction faces never over the count; A14 avatar never clipped by the band) and a panel-above-tab-bar hit-test and a Best→Battery-saver photo-removal test. Committed eabcb19.
+**DEFECT FOUND & FIXED:** the A4 home feed was `<div role="list">` with `<article role="listitem">` children. axe `aria-allowed-role` (4 nodes × 5 configs): `listitem` is not an allowed explicit role on `<article>`. **First fix (3cb4ff1)** used `role="feed"` + `aria-label`; the advisor flagged it as a look-only breach (feed promises a posinset/setsize contract the screen doesn't implement, and `aria-label="Majita feed"` is new English-only copy outside i18n). **Swapped (current)** to `<div class="post" role="listitem">` under the existing `role="list"`: keeps the list semantics, adds no new copy, and is CSS-neutral (the style block selects `.post`, never `article`, confirmed). Only HomeScreen used `role="list"`; MemberScreen/SavedScreen articles carry no explicit role and were clean.
+**RUN (21 Nov, under the lock, DB mcsa_wl_test):** before any fix, 6 passed / 5 failed — the 6 geometric+interaction tests passed, the 5 axe sweeps failed only on the home violation. The `role="feed"` version passed the dark/best/320 sweep (all 25 screens + 2 overlays) 1/1 in 38s, proving the root cause was the article role. The CURRENT `div role="listitem"` fix is a stricter subset of the same change (valid listitem, no feed contract) and has NOT yet been e2e-run on its own — it is verified in the full five-config run at step 6 / the evidence regression. Not claimed as e2e-passing until then.
+GUARD: `tests/e2e/look-modes.spec.ts` (axe + no-overflow sweep across all rebuilt screens and overlays)
+
+## L703 · New website link diffed against the built tokens before any regeneration (supervisor's required check) — 21 Nov 2026 (website-look session)
+
+MODE: check-only (no app code changed)
+SESSION: 2026-11-21 website-look
+**WHY:** the operator supplied a new website deploy (`6b017415…--mcsa-preview-655.netlify.app`) as the updated look reference; the supervisor required a palette/type/spacing/component diff against what was built, with any change listed here, before regenerating any screen.
+**METHOD:** two independent diffs. (1) Runtime: opened the deploy in the browser pane; read its computed `--color-*`/`--font-*` custom properties in both the dark (default) and light (`data-theme=light`) columns, and sampled a real button's border-radius (3px). (2) Source: `git log` on the `Projects/mcsaworld` repo (the deploy's source; my tokens were extracted from it 10 Nov) for every change since 10 Nov, and grepped those diffs for any new `@theme`/`--color-*`/`--font-*`/`--radius` definition.
+**RESULT — no app-screen regeneration needed:**
+- Palette: all 13 role colours in BOTH columns are byte-identical to `docs/extracted/overrides/theme.website.json` (dark ink #0c0806 … ember #a6724e … on-ember #0c0806; light ink #f7f0e6 … ember #85573a … on-ember #fbf6ef). No change.
+- Type: `--font-sans` DM Sans, `--font-display` Cormorant Garamond, `--font-label` Montserrat, `--font-caveat` Caveat — exactly `config/fonts.v0.json` (Caveat = the Best-experience handwriting font). No change.
+- Design tokens since 10 Nov: a source grep for *definition* lines only (`--color-*:`/`--font-*:`/`@theme`, no `| head`) found NO new token value — the only matches restate the existing dark/light values. The `@theme` palette/type block my app mirrors is untouched. Every CSS change since 10 Nov is a component rule that *references* existing tokens.
+- Component deltas on the deploy, listed per the supervisor (NOT regressions in the built app, and NOT restyled unasked — for the operator/supervisor to decide):
+  1. **Mobile bottom bar vs my TabBar.** The website's `.mb-item` active state is a TOP pill (20×3px, 4px offset, rounded all corners, `currentColor`) with the active label in `--color-ember-text` (cognac); my `.tab.on` is a top:0 pill (28×3px, rounded bottom only) in `--w-ember` with the active label in `--t-text` (full-strength). Different indicator placement/shape and active colour. The website bar also has a distinct ember-filled `.mb-cta` (a "Join" action); my bar is five equal app tabs — a deliberate IA difference (app tabs, not a marketing nav), and `--mb-h: 64px` is the *marketing* bar's height, not my TabBar's.
+  2. **Sheets.** The website menu sheet (`.mb-sheet`/`.mb-panel`) is a `<dialog>` with a `.62` ink `::backdrop` and calm-aware slide; my check-in/sticker sheets are in-phone overlays with the SAME `border-radius:24px 24px 0 0` top — matching radius, comparable (not identical) backdrop/motion mechanism.
+  3. **Photography.** The website added new marketing-slot photos since 10 Nov (`600cb82` + `118732e`,`a4c01c2`,`fa160e7`: life coach, new dad, podcast set, fireside seat, cricket mentor, rugby living-room, …). My Best-mode photo set (`static/look/`: room/profile/learn heads) is app-purpose-built from the website art and does not track the marketing slots — so no stale app photo, but the operator may want some of the new photography reflected in Best mode.
+  - Other changes since 10 Nov are marketing-only with no app counterpart: the hero slideshow (`mobile.css`), podcast copy, byte-budget, public a11y exceptions.
+- Radius: button 3px confirmed on the deploy; app cards keep the buttons' 3px per the operator's 11 Nov sidebar decision. (The earlier draft of this entry guessed "marketing feature cards are 24px" from one selector whose first match was transparent/zero-padding — removed as unverified; the only verified 24px is the menu-sheet top corners, marketing chrome.)
+- New hairline tokens on the deploy: `--color-line` (paper @ ~12% alpha), `--color-line-strong` (@ ~24%). The build's `--lk-hair` is text @ 16% — deliberately stronger, per the operator's 11 Nov "more contrast". Kept; not a regression.
+**LOCKED/plain-help check:** nothing in the new deploy conflicts with a LOCKED rule or the plain help/crisis screens (those keep their own high-contrast plain palette regardless).
+**SCOPE of this check:** tokens + source-level component changes only. The app-screen *layout* was the operator-approved design pass (L700, "roll it out"); this entry confirms the new deploy introduced nothing that pass did not already match. A per-screen 375px visual re-compare against `docs/design/website-pass-2026-11-11/` is listed for the evidence regression, not claimed here.
+GUARD: none possible — a one-time diff of an external deploy; the standing guard is `tests/unit/website-palette.test.ts` (component colours ⊆ generated tokens ⊆ theme.website.json) which already holds the built values to the same source.
+
+## L313 · The expert's live banner: a request waiting for someone to claim it shows on /expert without a reload (server push while open, one re-check on return) — 20–21 Nov 2026
+
+MODE: A (crisis-adjacent staff surface: a new stream route, the /expert page; the man's path untouched)
+AGENTS: quality-gate on the first design (light, 6 agents: BLOCK); advisor on the pivot; one security + correctness reviewer on the redesign (no blocker; 1 major, 6 minor).
+SESSION: session A (continuing workstream 1)
+**OPERATOR:** 20 Nov, "Both" (OPERATOR_ANSWERS_2026-11-08.md): server push while the page is open, plus a re-check on return; on-screen only, no paid push, no polling, the outbox stays pending, the SSE path clear of the crisis path, fail-open, per-connection auth.
+**FIRST DESIGN, BLOCKED (not shipped):** Postgres LISTEN/NOTIFY from `auditRaised`. The gate found: the channel is database-wide and every store's credential connects to the same database, so any non-clinical role could LISTEN and learn the moment of every crisis ticket (a §2 store-separation breach, even with an empty payload); an unhandled 'error' on the torn-down LISTEN client would crash the process that takes the man's ticket; half-open sockets; a slot in the man's clinical pool; check-in tickets published after an audit write. All removed by the redesign. GUARD for the near-miss: `tests/unit/no-db-notify.test.ts` fails if `pg_notify`, `NOTIFY` or `LISTEN` appears in src or the migrations.
+**BUILT:**
+- `src/lib/server/queue-watch.ts`: the queue MARK, one definition used by the /expert load, the stream's first event and the tick: `open` = tickets waiting to be claimed; `latest` = newest COALESCE(round_started_at, created_at) (round_started_at moves only when a lapsed claim returns a ticket). One timer per process (5 s, unref'd, never overlapping), running only while a stream is open; with none open, no timer and no query. Clinical credential only. Nothing on the man's path calls it (`triage.ts` unchanged).
+- `src/lib/server/expert-stream.ts` + `src/routes/expert/stream/+server.ts`: SSE, plain 403 (never a redirect) for anyone but a verified, MFA-enrolled expert; events 'hello' {open, latest}, 'ticket' {}, 'ping' {} only; each stream keeps its own mark (a claim followed by an arrival is still seen); the session re-checked before any 'ticket' and every 5 ticks (`isStillVerifiedExpert`, the route's own rule); a ping only after a successful check; at 3 streams a session's oldest is ended.
+- `src/lib/ExpertLiveBanner.svelte` (2 lines in `/expert/+page.svelte`, 4 in its load, for the three-way merge): "A help request has arrived since this list was loaded. Reload the list" in an assertive region (H3); "Live updates are paused…" in a separate polite one; a 20 s watchdog on silence; EventSource's own retry switched off; reopened only on return to a closed or silent stream; a hidden tab closes its stream; never reloads his list. ⟦COPY-UNREVIEWED⟧
+- STPA UCA-27.
+**REVIEW → FIXED:** the "claim then arrival" test could not fail (the count moved) → now only `latest` moves, asserted; a return opened two streams → a stream is fresh from when it opens; no watchdog before the first event → it starts on connect; "is waiting" could become untrue after another expert claims → reworded "has arrived since this list was loaded"; the periodic re-check had no test → added.
+**RECORDED (minor):** a ticket whose transaction started before a later one and committed after it, in the same tick as a claim, moves neither count nor latest and waits for the next arrival or reload (fix later: a monotonic entries counter); no per-process cap on streams (only verified, enrolled experts can open them); not tested behind the demo link's proxy, which may buffer a stream (the watchdog then says paused); a request can take up to about 5 s to show; the server reads its own store on a timer while an expert watches (the browser never polls).
+RED: the first design's Tier-1 file failed on the missing module (`a313-red.log`). After the redesign: `arrived()` forced false fails 6 of 10 (`a313b-mut.log`); earlier, the publish removed failed 3 (first design, `a313-mutA.log`).
+**TESTS (DB `mcsa_sa1_test`, under the lock):** `tests/tier1/expert-live.test.ts` 11/11 after the fixes (`a313c-t1.log`); full Tier-1 + unit 530/530 (`a313b-tier1.log`); audits PASS: store-isolation, staff-authz (16 staff route files), log-scan, secret-scan, no-raw-html, no-typed-numbers, ai-boundary, token-diff, type-ratchet (src 220), stpa-trace (27 UCAs), ratchet. Browser: the banner spec + expert-view-claimed + expert-queue-paging + staff-authz + a11y (axe at 320 px on every screen and staff page) + scan-steps: 56 passed, 1 failed in the shared sign-in helper (`targets.ts:148`, timed out filling the passphrase, before any banner step; `a313b-e2e.log`); the banner spec alone on the fixed build: 4/4 (`a313c-e2e.log`).
+**REGRESSION:** none yet; one thorough regression at the end (operator).
+GUARD: `tests/tier1/expert-live.test.ts`; `tests/e2e/expert-live-banner.spec.ts`; `tests/unit/no-db-notify.test.ts`
 ## L434 · Staff summary for the in-phone staff shells (/api/staff/summary) — 21 Nov 2026 (session B)
 
 MODE: A (staff authz; reads the clinical store for counts only)
@@ -5012,3 +5174,36 @@ SESSION: f3eccb42 (the latency session; the investigation started 7 Nov after L1
 - L311's product remedy (HELP's text warmed at idle, `build/v2-next`, test-first, median 172 → 100 ms) is not on `build/v2-refresh`. That is where the product fix for the near-budget tap lives. This loop changes no app code.
 - The measurement that counts is still CI's runner and a real entry-level phone (L109, L308). Running the latency spec only while no other session is active is an operating rule, not code.
 GUARD: `tests/unit/latency-record.test.ts`
+## L704 · Merged v2-next (L313 expert live banner) and showcase (L434 staff-summary) into claude/website-look — 21 Nov 2026 (website-look session)
+
+MODE: A (resolved a conflict in a crisis-path file: src/routes/expert/+page.server.ts)
+SESSION: 2026-11-21 website-look
+**WHY:** the in-phone staff shells need B's `/api/staff/summary` (showcase `d6dd66f`, L434) and the app must carry session A's expert live banner (v2-next `ced9cb1`, L313). Supervisor asked both merges be recorded.
+**MERGES:** `git merge ced9cb1` then `git merge d6dd66f`. Merge commits `3e9d5f1` and `abc5df4`.
+**CONFLICTS RESOLVED:**
+- `src/routes/expert/+page.server.ts` (CRISIS PATH, class A) — only the import block conflicted. HEAD imported `expertBookingsWithMembers` + `recordStaffRead` (the §2 staff-read justification) + `beforeDecrypt` (the decrypt gate); ced9cb1 imported `expertBookings` + `queueMark`/`QueueMark` (the live banner). The auto-merged body (unconflicted) calls `expertBookingsWithMembers` (line 71), `recordStaffRead` (72), `beforeDecrypt` (141) AND `queueMark`/`QueueMark` (38/47) — every symbol from both sides except plain `expertBookings` (unused; `bookings.ts` exports both). Resolution = the union of imports, dropping the unused `expertBookings`. No crisis control lost: the justification checkpoint, the decrypt gate and the live banner all survive.
+- `BUILD_LEDGER.md` ×2 — both branches appended entries at EOF; kept both sides (L313 and L434 alongside my L700–L703).
+**VERIFICATION:** type-ratchet PASS after `svelte-kit sync` (src 217 < baseline 219; the resolved expert file has zero svelte-check errors). The crisis-path BEHAVIOUR (expert-live Tier-1, staff-read/decrypt on /expert, staff-summary Tier-1) is re-run under the lock in the evidence regression — type-clean is necessary, not sufficient; not claimed as behaviour-passing until that run.
+GUARD: `tests/tier1/expert-live.test.ts`, `tests/tier1/staff-summary.test.ts`, `tests/unit/no-db-notify.test.ts` (all merged in); the union import is covered by the expert page's own Tier-1 (any dropped symbol would fail compile/behaviour).
+
+## L705 · Quality-gate BLOCK on the restyled A2/A2b consent screens, fixed (class A) — 21 Nov 2026 (website-look session)
+
+MODE: A (consent screens; 6-lens quality gate = BLOCK, both findings fixed to the gate's own prescription)
+SESSION: 2026-11-21 website-look
+**GATE:** BLOCK, two majors.
+**F1 (correctness):** the A2 POPIA continue button, restyled to `lk-btn wide`, became an unconditional solid primary that LOOKED enabled and played its press animation on a dead tap until all three consent boxes were ticked — the restyle dropped the generated original's `v.popiaBg`/`v.popiaFg` greyed state. Against the 7 Nov "leave no doubt" rule (applies to every screen).
+**FIX:** exposed `v.popiaOk` (already computed in `logic.js:396`); the CTA now carries `class:inactive={!v.popiaOk}` (WASH/MUTED, the original greyed look) + `aria-disabled` and no press animation until `popiaOk`. The click gate `popiaContinue(){ if(popiaOk)… }` is unchanged — consent still enforced, no POPIA bypass.
+**F2 (crisis-safety):** `consent-words.test.ts` asserted wording with `toContain` on raw source, but each screen's header comment repeats the guarded strings verbatim — so the guard for the LOCKED "Not now — just show me the help numbers" help line (CLAUDE.md §2) and "Turning everything off never closes the help pathway." was tautological: deleting the real control would still pass.
+**FIX:** strip `<!-- … -->` comments before every assertion; 13/13 still pass on the rendered markup, and a deleted help line now fails.
+RED: the F1 e2e assertion fails against the pre-fix button (no aria-disabled); the F2 strip makes a comment-only match fail.
+GUARD: `tests/unit/consent-words.test.ts` (comment-stripped), `tests/e2e/onboarding.spec.ts` (A2 CTA `aria-disabled=true` until all three ticked, `false` after).
+
+## L706 · Real /api/staff/summary counts wired into the in-phone E4/D2 shells (honest states) — 21 Nov 2026 (website-look session)
+
+MODE: A (new host glue over a staff endpoint; counts only, no man's words)
+SESSION: 2026-11-21 website-look
+**WHY:** the operator wants the in-phone staff screens to show real numbers (B's /api/staff/summary, L434), not the demo placeholders the honest shells first shipped with. Seam agreed with B: counts only, requireStaff, fetched on screen open, never polled.
+**BUILT:** `MockupApp.loadStaffSummary()` / `refreshStaffSummary()` over `GET /api/staff/summary`; `wire.js` fetches once when E4 (expert) or D2 (mod) opens (`askOnce`, deferred, no timer — §9) and on the shell's Refresh, threading `s.x_staff` → `v.staff` ({ state:'loading'|'ok'|'error', at, mfaEnrolled, expert?, verify?, review?, moderate? }). E4 shows waiting / yours / today from `v.staff.expert`; D2 shows reports / rallies / words / to-review. The components stay v-only (fetch is in the host). Honest states: a count renders ONLY when it is a real number (`num()` = Number.isFinite ? n : null — **null shows nothing, never 0**); a loading and an error state each carry a Refresh; `mfaEnrolled:false` routes the shell to `/mfa/enrol`, never into counts; an "as of HH:MM" freshness stamp (no polling). The counts never change what opens: the queue, every decision and every man's words stay on the native route (/expert, /moderate, /review).
+**VERIFICATION:** crisis-merge Tier-1 18/18 (expert-live + staff-summary + no-db-notify) GREEN under the lock; type-ratchet PASS (src 217, after `svelte-kit sync`); staff-summary-shell 10/10; consent-words 13/13; token-diff, no-raw-html, no-typed-numbers PASS. The look-modes axe sweep of E1–E4/D2 passed in the run BEFORE the counts were added (the only failure there was onboarding's inactive-CTA click, since fixed). **NOT yet re-run after this commit** (the heavy lock was held by session A's long job through the usage window): (a) axe on the new E4/D2 counts block, (b) the onboarding consent-F1 spec with the `{force:true}` tap. Both are low-risk (standard markup; a test-only actionability change) and are covered by the evidence-pack session's authoritative final regression. Not claimed as e2e-passing until then.
+RED: staff-summary-shell.test.ts asserts the finite-guard, the loading/error+Refresh states, the /mfa/enrol route and the freshness stamp; it fails against a shell that renders a bare count or 0.
+GUARD: `tests/unit/staff-summary-shell.test.ts`, `tests/tier1/staff-summary.test.ts` (B's endpoint)

@@ -8,15 +8,39 @@ import fs from 'node:fs';
  */
 const phone = fs.readFileSync(process.env.PHONE_FILE ?? 'src/lib/mockup/Phone.svelte', 'utf8');
 const styles = [...phone.matchAll(/style="([^"]*)"/g)].map((m) => m[1]);
+// R8: screens rebuilt in the approved look (src/lib/screens, drawn through the screen seam) are held to the same rule:
+// every font size is calc(Npx * var(--lk-a)), and --lk-a IS var(--access-text, 1) (asserted below). Counted together
+// with the generated file, so the 300 floor still covers every screen.
+const rebuilt = fs.readdirSync('src/lib/screens').filter((f) => f.endsWith('.svelte')).map((f) => fs.readFileSync(`src/lib/screens/${f}`, 'utf8')).join('\n') + fs.readFileSync('src/lib/look/look.css', 'utf8');
+const rebuiltSizes = [...rebuilt.matchAll(/font(?:-size)?\s*:\s*([^;}"]*\d+(?:\.\d+)?px[^;}"]*)/g)].map((m) => m[1]);
 
 describe('text-size seam', () => {
   it('no fixed pixel font size is left in the screens', () => {
     expect(phone).not.toMatch(/font-size:\d+(\.\d+)?px/);
+    expect(rebuilt).not.toMatch(/font-size:\s*\d+(\.\d+)?px/);
+  });
+  // Operator, 11 Nov (in chat, choosing "Per-screen check"): the old floor "more than 300 font-size rules in all" is
+  // replaced by a stricter per-screen rule, because rebuilt screens share their type styles through the kit.
+  it('every one of the 40 screens carries text-scaled font sizes, generated or rebuilt', () => {
+    const files = fs.readdirSync('src/lib/screens').filter((f) => f.endsWith('.svelte')).map((f) => fs.readFileSync(`src/lib/screens/${f}`, 'utf8'));
+    const KIT_SIZED = /class="[^"]*\blk-(title|sub|meta|label|hand|note|btn|row|chip|seg)\b/;
+    const labels = new Set<string>();
+    for (const m of phone.matchAll(/data-screen-label="([^"]+)"/g)) {
+      labels.add(m[1]);
+      const b = phone.slice(m.index ?? 0, phone.indexOf('data-screen-label=', (m.index ?? 0) + 20) >>> 0 || undefined);
+      expect(b, m[1]).toMatch(/font-size:calc\([^)]*\* var\(--access-text, 1\)\)/);
+    }
+    for (const f of files) for (const m of f.matchAll(/data-screen-label="([^"]+)"/g)) {
+      labels.add(m[1]);
+      expect(/calc\(\d+(\.\d+)?px \* var\(--lk-a\)\)/.test(f) || KIT_SIZED.test(f), m[1]).toBe(true);
+    }
+    expect(labels.size).toBeGreaterThanOrEqual(40);
   });
   it('every font size scales with --access-text and is the design size when unset', () => {
     const sizes = [...phone.matchAll(/font-size:([^;"]+)/g)].map((m) => m[1]);
-    expect(sizes.length).toBeGreaterThan(300);
     for (const s of sizes) expect(s).toMatch(/^calc\((\d+(\.\d+)?px|\{[\w.]+\}) \* var\(--access-text, 1\)\)$/);
+    for (const s of rebuiltSizes) expect(s.replace(/calc\(\d+(\.\d+)?px \* var\(--(lk-a|access-text, 1)\)\)/g, ''), s).not.toMatch(/\d+(\.\d+)?px/);
+    expect(fs.readFileSync('src/lib/look/look.css', 'utf8')).toContain('--lk-a: var(--access-text, 1);');
   });
   it('a box with a fixed height and no fixed width grows (min-height), except bars and %-sized chart boxes', () => {
     const fixed = [...phone.matchAll(/style="([^"]*)"/g)].filter((m) => {
@@ -42,9 +66,15 @@ describe('text-size seam', () => {
 describe('L410 never-cut-off seam', () => {
   it('no text is cut off with an ellipsis', () => expect(phone).not.toContain('text-overflow:ellipsis'));
   it('A26 header and filter rows wrap rather than run off the screen', () => {
-    const a26 = phone.slice(phone.indexOf('data-screen-label="A26 Notifications"'), phone.indexOf('data-screen-label="A26 Notifications"') + 2500);
-    expect(a26).toContain('gap:var(--rel-sm);flex-wrap:wrap'); // L425: the gap is on the golden-ratio scale
-    expect(a26).toContain('padding:4px 20px 10px;flex-wrap:wrap');
+    // R8: A26 is drawn by src/lib/screens/NotifsScreen.svelte; the same two rows must wrap there
+    const a26 = fs.readFileSync('src/lib/screens/NotifsScreen.svelte', 'utf8');
+    const kit = fs.readFileSync('src/lib/look/look.css', 'utf8');
+    expect(phone).toContain('<NotifsScreen {v} />');
+    expect(a26).toContain('<div class="lk-bar back wrap">');
+    expect(a26).toMatch(/\.wrap \{ flex-wrap: wrap; \}/);
+    expect(a26).toContain('<div class="lk-seg filters">');
+    expect(kit).toMatch(/\.lk-seg \{ display: flex; flex-wrap: wrap;/);
+    expect(a26 + kit).not.toContain('ellipsis');
   });
   it('the known-defect list is empty: every entry was fixed, none removed to make a test pass', () => {
     expect(JSON.parse(fs.readFileSync('config/a11y-known.v0.json', 'utf8')).known).toEqual([]);

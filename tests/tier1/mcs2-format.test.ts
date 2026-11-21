@@ -11,7 +11,7 @@ const KEY_B = 'cd'.repeat(32);
 const LEGACY = 'ef'.repeat(32);
 const BASE = { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'unit-test-session-secret-32-chars-min-x' };
 const ROW = 'row-ref-for-the-format-test';
-const ALL = ['crisis.ticket.content', 'clinical.checkin.mood', 'expert.registration', 'auth.totp_secret', 'auth.mfa_pending'] as const;
+const ALL = ['crisis.ticket.content', 'care.message.content', 'clinical.checkin.mood', 'expert.registration', 'auth.totp_secret', 'auth.mfa_pending'] as const;
 
 async function load(extra: Record<string, string | undefined>) {
   vi.resetModules();
@@ -150,6 +150,15 @@ describe('MCS2 format (Tier 1)', () => {
     }
   });
 
+  it('#44: a v1 value never opens under care.message.content, even while legacy reading is allowed (no v1 row can exist)', async () => {
+    for (const setting of [undefined, 'true']) {
+      const m = await load({ CLINICAL_FIELD_KEY: LEGACY, ALLOW_LEGACY_FIELD_FORMAT: setting });
+      expect(() => m.open('care.message.content', ROW, m.encryptField('copied in'))).toThrow('field could not be opened');
+      expect(() => m.open('care.message.content', ROW, v1Blob('copied in'))).toThrow('field could not be opened');
+      expect(m.open('care.message.content', ROW, m.seal('care.message.content', ROW, 'real'))).toBe('real');
+    }
+  });
+
   it('legacy v1 values do not open once legacy reading is off; v2 values still do', async () => {
     const m = await load({ CLINICAL_FIELD_KEY: LEGACY, ALLOW_LEGACY_FIELD_FORMAT: 'false' });
     expect(() => m.open('auth.totp_secret', ROW, m.encryptField('old'))).toThrow('field could not be opened');
@@ -182,7 +191,7 @@ describe('MCS2 format (Tier 1)', () => {
     expect(() => m.decryptField(m.seal('auth.totp_secret', ROW, 'x'))).toThrow();
   });
 
-  it('the purpose list is closed: exactly these five, frozen, and anything else throws both ways', async () => {
+  it('the purpose list is closed: exactly these six (care.message.content added by #44), frozen, and anything else throws both ways', async () => {
     const m = await load(ring);
     expect([...m.FIELD_PURPOSES]).toEqual([...ALL]);
     expect(Object.isFrozen(m.FIELD_PURPOSES)).toBe(true);

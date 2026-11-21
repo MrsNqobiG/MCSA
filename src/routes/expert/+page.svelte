@@ -1,5 +1,6 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import ExpertLiveBanner from '$lib/ExpertLiveBanner.svelte'; // L313
   // E4 Expert dashboard — M1 slice: Tier-1 claim view. Expert surfaces stay plain
   // (no kasi voice). Enhance-progressively: forms work without JS.
   import { onMount } from 'svelte';
@@ -102,6 +103,7 @@
   {/if}
   <!-- L147: a real reload. Handled inside the page, the same address never fetched the list again, so this did nothing. -->
   <form method="GET" class="refresh" data-sveltekit-reload><button class="ghost">Check for new tickets</button></form>
+  <ExpertLiveBanner mark={data.mark} />
 
   {#if data.tickets.length === 0}
     <p class="empty">No open tickets.</p>

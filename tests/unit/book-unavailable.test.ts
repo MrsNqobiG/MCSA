@@ -3,7 +3,9 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { Component } from '../../src/lib/mockup/logic.js';
 
+// R8: A24 is drawn by src/lib/screens/BookScreen.svelte (the screen seam); the same three guarantees are checked there.
 const phone = fs.readFileSync('src/lib/mockup/Phone.svelte', 'utf8');
+const book = fs.readFileSync('src/lib/screens/BookScreen.svelte', 'utf8');
 const known = JSON.parse(fs.readFileSync('config/a11y-known.v0.json', 'utf8')).known as { target: string }[];
 
 describe('unavailable booking times', () => {
@@ -15,9 +17,11 @@ describe('unavailable booking times', () => {
     for (const t of times.filter((x) => x.off)) expect(t.fg).toBe('var(--t-muted)');
   });
   it('the button is disabled, named "not available" and struck through', () => {
-    expect(phone).toContain('disabled={bt.off}');
-    expect(phone).toContain('aria-label={bt.off ? `${bt.label}, not available` : undefined}');
-    expect(phone).toContain("text-decoration:{bt.off ? 'line-through' : 'none'}");
+    expect(phone).toContain('<BookScreen {v} />');
+    expect(book).toContain('disabled={bt.off}');
+    expect(book).toContain('aria-label={bt.off ? `${bt.label}, not available` : undefined}');
+    expect(book).toContain('class:off={bt.off}');
+    expect(book).toMatch(/.pick.off {[^}]*text-decoration: line-through/);
   });
   it('the known-defect entry is gone (never listed to make a test pass)', () => {
     expect(known.some((k) => k.target === 'book')).toBe(false);

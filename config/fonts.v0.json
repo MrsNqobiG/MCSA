@@ -40,6 +40,24 @@
       "licenceSource": "Projects/mcsaworld/src/fonts/Montserrat-OFL.txt",
       "copyright": "Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)",
       "reservedNames": []
+    },
+    {
+      "file": "caveat-brush-latin-400-subset.woff2",
+      "family": "Caveat Brush",
+      "weight": "400",
+      "use": "the handwritten second line of a headline (the website's --font-caveat). Best experience ONLY: Offline-ready and Battery saver never request it (operator, 11 Nov).",
+      "onlyInMode": "best",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/caveat-brush@5.2.8/files/caveat-brush-latin-400-normal.woff2",
+      "sourceSha256": "1e1ef30f8b69c21206603097ad0ba68591539af68214f7cfb2fbd23991accd48",
+      "sourceNote": "Byte-identical to the website's own copy (Projects/mcsaworld/public/fonts/caveat-brush-latin.woff2), checked 11 Nov 2026.",
+      "subset": "pyftsubset (fontTools 4.60.1) --text=\"A-Z a-z 0-9 space . , ' ’ ? ! - – — : ; & ( )\" --flavor=woff2 --layout-features=kern. A Modified Version under OFL 1.1 §4 (allowed: the font declares no Reserved Font Name), shipped with the licence beside it.",
+      "sha256": "cf5d08c69c7669b7ae88d162d801adc7ce6b61a6e23c9164be42340965e8c2a5",
+      "licence": "Caveat-Brush-LICENSE.txt",
+      "licenceSource": "https://cdn.jsdelivr.net/npm/@fontsource/caveat-brush@5.2.8/LICENSE",
+      "copyright": "Copyright 2015 Google Inc. All Rights Reserved.",
+      "reservedNames": []
     }
-  ]
+  ],
+  "bestBudgetBytes": 102400,
+  "bestBudgetDecision": "Operator, 11 Nov 2026 (in chat): \"raise budget for best experience but keep 80 for the modes that would benefit most from it\". budgetBytes (80 KB) is every font a phone in Offline-ready or Battery saver can ever download; bestBudgetBytes (100 KB) adds the Best-experience-only faces."
 }

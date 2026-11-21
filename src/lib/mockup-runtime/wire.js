@@ -172,6 +172,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           loadMember: (handle: string) => void, info: (text: string, title?: string) => void,
  *           loadRecentStickers: () => void, sendSticker: (postId: string, category: string, number: number) => void,
  *           loadAvailability: (handle: string) => void, openSession: () => void, openStaffPage: (path: string) => void,
+ *           loadStaffSummary: () => void, refreshStaffSummary: () => void,
  *           loadRoomAbout: (roomId: string) => void }} [host]
  */
 export function wire(logic, host) {
@@ -508,6 +509,15 @@ export function wire(logic, host) {
       if (Array.isArray(v.rallyRequests)) v.rallyRequests = v.rallyRequests.map((/** @type {any} */ r) => ({ ...r, approve: toModerate, decline: toModerate }));
       v.goEscalation = () => host.openStaffPage('/review');
       if (Array.isArray(v.escalationPaths)) v.escalationPaths = v.escalationPaths.map((/** @type {any} */ e) => ({ ...e, pick: () => host.openStaffPage('/review') }));
+    }
+    // L706: the in-phone staff shells (E4 expert dashboard, D2 moderator queue) show COUNTS ONLY from /api/staff/summary.
+    // Fetched once when the screen opens (never on a timer, §9) and on the shell's Refresh; the component shows a number
+    // only when it is a real number (null → nothing, never 0). v.staff = { state, at, mfaEnrolled, expert?, verify?,
+    // review?, moderate? }. The counts never change what opens: the queue, every decision and every man's words stay native.
+    if (host && host.signedIn() && (s.screen === 'expert' || s.screen === 'mod') && (s.x_role === 'expert' || s.x_role === 'moderator' || s.x_role === 'admin')) {
+      askOnce('staffSummary', () => host.loadStaffSummary());
+      v.staff = s.x_staff;
+      v.staffRefresh = () => host.refreshStaffSummary();
     }
 
     // A6 (L608, W7): a sticker sent on a REAL post is saved (placeholder art, real mechanics). The category is the label's own

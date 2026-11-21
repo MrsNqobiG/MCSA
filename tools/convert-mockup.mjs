@@ -828,6 +828,84 @@ for (const [bind, value] of Object.entries(FALLBACKS)) {
   console.log(`fallback seam: ${bind} (${n} use${n > 1 ? 's' : ''}), default ${JSON.stringify(value)}`);
 }
 
+// SCREEN SEAM (R6; operator 11 Nov: "Yes, roll it out" on docs/design/website-pass-2026-11-11) — a screen that has been
+// rebuilt in the approved look is drawn by its own component in src/lib/screens/. The component reads the SAME view
+// model (v): every word, handler, data-action and the order of things stay today's; only the look changes. The design's
+// block for that screen is replaced whole, from its `{#if v.is.X}` line to its own column-0 `{/if}`. Each block must be
+// found exactly once and must carry its own data-screen-label, or the conversion fails (drift is never silent). Help and
+// crisis screens (A7, A8) are never in this list: they keep their own plain design.
+const SCREENS = [
+  { cond: 'v.is.home', label: 'A4 Home feed', component: 'HomeScreen' },
+  { cond: 'v.is.rooms', label: 'A11 Room discovery', component: 'RoomsScreen' },
+  { cond: 'v.is.room', label: 'A10 Room', component: 'RoomScreen' },
+  { cond: 'v.is.roomSettings', label: 'A18 Room settings', component: 'RoomSettingsScreen' },
+  { cond: 'v.is.profile', label: 'A14 Profile', component: 'ProfileScreen' },
+  { cond: 'v.is.dms', label: 'A19 DM list', component: 'DmListScreen' },
+  { cond: 'v.is.dm', label: 'A20 DM conversation', component: 'DmScreen' },
+  { cond: 'v.is.notifs', label: 'A26 Notifications', component: 'NotifsScreen' },
+  { cond: 'v.is.search', label: 'A16 Search', component: 'SearchScreen' },
+  { cond: 'v.is.saved', label: 'A17 Saved', component: 'SavedScreen' },
+  { cond: 'v.is.member', label: 'A15 Member profile', component: 'MemberScreen' },
+  { cond: 'v.is.settings', label: 'S1 Settings', component: 'SettingsScreen' },
+  { cond: 'v.is.learn', label: 'L1 Learn', component: 'LearnScreen' },
+  { cond: 'v.is.lesson', label: 'L2 Lesson', component: 'LessonScreen' },
+  { cond: 'v.is.bigbro', label: 'A25 My grootman', component: 'BigBroScreen' },
+  { cond: 'v.is.experts', label: 'A22 Find an expert', component: 'ExpertsScreen' },
+  { cond: 'v.is.expertProfile', label: 'A23 Expert profile', component: 'ExpertProfileScreen' },
+  { cond: 'v.is.book', label: 'A24 Book a session', component: 'BookScreen' },
+  { cond: 'v.is.composer', label: 'A5 Composer + routing', component: 'ComposerScreen' },
+  { cond: 'v.is.rally', label: 'A12 Rally moment', component: 'RallyScreen' },
+  { cond: 'v.is.landing', label: 'A0 Landing', component: 'LandingScreen' },
+  { cond: 'v.is.role', label: 'A1 Role fork', component: 'RoleScreen' },
+  { cond: 'v.is.popia', label: 'A2 Informed consent (POPIA)', component: 'PopiaScreen' },
+  { cond: 'v.is.consent', label: 'A2b Your data, your call', component: 'ConsentScreen' },
+  { cond: 'v.is.privacy', label: 'S2 Privacy centre', component: 'PrivacyScreen' },
+  { cond: 'v.is.pro1', label: 'E1 Professional onboarding', component: 'ProOnboardScreen' },
+  { cond: 'v.is.pro2', label: 'E2 Verify credentials', component: 'ProVerifyScreen' },
+  { cond: 'v.is.pro3', label: 'E3 Verification status', component: 'ProStatusScreen' },
+  { cond: 'v.is.expert', label: 'E4 Expert dashboard', component: 'ExpertDashScreen' },
+  { cond: 'v.is.mod', label: 'D2 Moderator queue', component: 'ModQueueScreen', dropped: [{ action: 'f.pick', why: 'a filter over a demo queue; the real queue is filtered on the native /moderate page' }] },
+  { cond: 'v.ov.sticker', label: 'A6 Sticker picker', component: 'StickerSheet' },
+  { cond: 'v.is.tabs', marker: 'data-action="tb.go"', component: 'TabBar' },
+  { cond: 'v.ov.checkin', label: 'A9 Daily check-in', component: 'CheckinSheet' }
+];
+const NEVER = ['v.is.crisis', 'v.is.help'];
+{
+  const imports = [];
+  for (const s of SCREENS) {
+    if (NEVER.includes(s.cond)) fail(`screen seam: ${s.cond} is a help or crisis screen and keeps its own plain design`);
+    const head = `\n{#if ${s.cond}}\n`;
+    const at = svelte.indexOf(head);
+    if (at < 0 || svelte.indexOf(head, at + 1) >= 0) fail(`screen seam: "{#if ${s.cond}}" must appear exactly once at column 0`);
+    const end = svelte.indexOf('\n{/if}', at + head.length);
+    const block = svelte.slice(at + head.length, end);
+    const mark = s.label ? `data-screen-label="${s.label}"` : s.marker;
+    if (end < 0 || !block.includes(mark)) fail(`screen seam: ${s.cond} block not found or not "${mark}"`);
+    // drift is never silent (quality-gate review): every handler, link and input the design's block has must also be in
+    // the rebuilt component, or the conversion fails and names what is missing
+    const comp = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'screens', s.component + '.svelte'), 'utf8');
+    // A screen may intentionally DROP a design data-action, but only one that the honest seam replaces with a native route
+    // (21 Nov: in-phone staff decisions open /expert, /moderate, /review — never a phone-only copy). Each dropped action
+    // MUST be stated with a reason, MUST actually be in the design block (so the list can never go stale), and is the only
+    // thing the drift check is allowed to skip. Everything else the design has must still be in the rebuilt component.
+    const dropped = new Map((s.dropped ?? []).map((d) => [`data-action="${d.action}"`, d.why]));
+    for (const token of dropped.keys()) if (!block.includes(token)) fail(`screen seam: ${s.component} declares dropping ${token}, but the design's ${s.label ?? s.cond} block has no such action`);
+    const need = [...new Set([...block.matchAll(/data-action="([^"]+)"/g)].map((m) => 'data-action="' + m[1] + '"')),
+      ...new Set([...block.matchAll(/ href="([^"]+)"/g)].map((m) => 'href="' + m[1] + '"')),
+      ...new Set([...block.matchAll(/placeholder="([^"]+)"/g)].map((m) => 'placeholder="' + m[1] + '"'))]
+      .filter((n) => !dropped.has(n));
+    const lost = need.filter((n) => !comp.includes(n));
+    if (lost.length) fail(`screen seam: ${s.component} is missing what the design's ${s.label ?? s.cond} block has: ${lost.join(', ')}`);
+    if (dropped.size) console.log(`screen seam: ${s.component} intentionally drops ${[...dropped.entries()].map(([t, w]) => `${t} (${w})`).join(', ')}`);
+    svelte = svelte.slice(0, at + head.length) + `<${s.component} {v} />` + svelte.slice(end);
+    imports.push(`  import ${s.component} from '../screens/${s.component}.svelte';`);
+  }
+  svelte = `<!--SCREEN-IMPORTS-->\n${imports.join('\n')}\n<!--/SCREEN-IMPORTS-->\n` + svelte;
+  console.log(`screen seam: ${SCREENS.length} block(s) drawn by their rebuilt component (${SCREENS.map((s) => s.label ?? s.component).join(', ')})`);
+}
+const screenImports = svelte.slice(svelte.indexOf('<!--SCREEN-IMPORTS-->\n') + 22, svelte.indexOf('\n<!--/SCREEN-IMPORTS-->'));
+svelte = svelte.slice(svelte.indexOf('<!--/SCREEN-IMPORTS-->') + 22);
+
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -849,6 +927,7 @@ fs.writeFileSync(
   `<!-- GENERATED by tools/convert-mockup.mjs from docs/MCSA_App_-_Offline.html — do not edit.
      The mock-up's own markup, transpiled: layout, inline styles and copy are the design's. -->
 <script>
+${screenImports}
   /** @type {{ v: any }} */
   let { v } = $props();
 </script>

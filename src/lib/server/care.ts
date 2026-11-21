@@ -1,0 +1,132 @@
+/**
+ * #44 / A1-13 (AMENDMENT_02 item 11) — the care thread: the server contract (loop 1).
+ *
+ * A thread opens only for HIS OWN consented "I'm not safe": a Tier-1 help ticket he raised himself (source 'help', hint
+ * 'not_safe', recorded on the ticket's 'created' event). Not for "someone else is in danger" (also Tier 1, but about
+ * another person), and not for an anonymous ticket (raised_by NULL), which was never consented. Staff NEVER initiate
+ * (F-008 staff_never_initiates); the thread exists only because HE raised the request.
+ *
+ * Who may act: the man (the ticket's raised_by), and the expert HOLDING THE LIVE CLAIM — claimed_by, read live every
+ * time, so the lease and the backup expert are reused for free (ST5). A lapsed lease, or a different expert, is refused.
+ * An expert's reply renews his lease as 'still_with_him' progress (recordProgress), so a man he is answering is never
+ * handed to the backup mid-conversation ⟦CLINICIAN-UNSIGNED: whether a reply counts as contact⟧.
+ *
+ * Message bodies are sealed app-side (seal(), purpose 'care.message.content', a v2-only purpose that never falls back to
+ * the unbound v1 reader; rowRef = the message id, made before the insert so the body can be bound to it). A body over
+ * MAX is refused, never cut. A post and a read each write exactly one audit event — ids, role, count, and for a read the
+ * reason (the CLAUDE.md §2 justification checkpoint) — never a message body. No AI, no lexicon, ever.
+ *
+ * NOT in this loop: the ask-first invite nudge (#44/F-008, behind inviteEnabled), the routes and the UI (own files),
+ * read receipts, and 'Seen by a counsellor'. Retention of care_messages is OPEN (config/retention.v0.json
+ * perTypeRetention.care = null); deletion cascades from the ticket (rights.ts / the ON DELETE CASCADE in 0044).
+ */
+import { getPool } from './db';
+import { seal, open } from './crypto';
+import { auditEvent } from './audit';
+import { recordProgress } from './triage';
+import { randomUUID } from 'node:crypto';
+
+const PURPOSE = 'care.message.content';
+const MAX = 2000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type TicketRow = {
+  raised_by: string | null;
+  claimed_by: string | null;
+  status: string;
+  severity_tier: number | null;
+  lease_until: Date | null;
+  created_meta: { source?: string; hint?: string } | null;
+};
+
+/** The ticket and its 'created' event's routing facts (source, hint), or null for a malformed or unknown id. */
+async function loadTicket(ticketId: string): Promise<TicketRow | null> {
+  if (!UUID.test(String(ticketId ?? ''))) return null;
+  const { rows } = await getPool('clinical').query(
+    `SELECT t.raised_by, t.claimed_by, t.status, t.severity_tier, t.lease_until, e.meta AS created_meta
+       FROM clinical.crisis_tickets t
+       LEFT JOIN clinical.ticket_events e ON e.ticket_id = t.id AND e.kind = 'created'
+      WHERE t.id = $1 LIMIT 1`, [ticketId]);
+  return rows[0] ?? null;
+}
+
+/** Does this ticket have a thread at all: his own consented Tier-1 "I'm not safe"? */
+function hasThread(t: TicketRow | null): t is TicketRow {
+  return !!t && t.raised_by !== null && t.severity_tier === 1 &&
+    t.created_meta?.source === 'help' && t.created_meta?.hint === 'not_safe';
+}
+
+/**
+ * The actor's role in this thread, or null if he is not a participant. The expert check reads claimed_by LIVE and
+ * requires the claim to be live (status 'claimed', lease not lapsed), so a lapsed lease or a different expert is not a
+ * participant — and a backup who later claims becomes one with no extra wiring.
+ */
+function participantRole(t: TicketRow, who: string): 'member' | 'expert' | null {
+  if (t.raised_by && who === t.raised_by) return 'member';
+  const claimLive = t.status === 'claimed' && t.claimed_by === who &&
+    (t.lease_until === null || new Date(t.lease_until).getTime() > Date.now());
+  return claimLive ? 'expert' : null;
+}
+
+export type PostResult = { ok: true; messageId: string } | { ok: false; reason: string };
+
+/**
+ * Post one message to a care thread. Refuses anything that is not a live participant's message on his own consented
+ * "I'm not safe" thread, and any body over MAX (refused, never cut). Never throws for an anonymous, other-raised or
+ * malformed ticket: it simply has no thread. With a clientRef, a repeat returns the first message (no second row).
+ */
+export async function postCareMessage(input: { ticketId: string; senderId: string; text: string; clientRef?: string }): Promise<PostResult> {
+  const text = String(input.text ?? '').trim();
+  if (!text) return { ok: false, reason: 'empty' };
+  if (text.length > MAX) return { ok: false, reason: 'too_long' };
+  const ref = input.clientRef && UUID.test(input.clientRef) ? input.clientRef : null;
+  const t = await loadTicket(input.ticketId);
+  if (!hasThread(t)) return { ok: false, reason: 'no_thread' };
+  const role = participantRole(t, input.senderId);
+  if (!role) return { ok: false, reason: 'not_participant' };
+  const cl = getPool('clinical');
+  if (ref) {
+    const prior = (await cl.query(`SELECT id FROM clinical.care_messages WHERE client_ref = $1 AND ticket_id = $2`, [ref, input.ticketId])).rows[0];
+    if (prior) return { ok: true, messageId: prior.id };
+  }
+  // the expert's reply renews his claim (ST5 progress) — and only while the claim is still his; if it lapsed between the
+  // read above and now, he is not a participant any more and nothing is written
+  if (role === 'expert') {
+    const kept = await recordProgress(input.ticketId, input.senderId, 'still_with_him');
+    if (!kept.ok) return { ok: false, reason: 'not_participant' };
+  }
+  const id = randomUUID();
+  const body = seal(PURPOSE, id, text);
+  const ins = await cl.query(
+    `INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc, client_ref)
+     VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
+    [id, input.ticketId, role, input.senderId, body, ref]);
+  if (!ins.rows.length) {
+    // a concurrent repeat with the same ref won the insert: its message is this request's message
+    const won = (await cl.query(`SELECT id FROM clinical.care_messages WHERE client_ref = $1`, [ref])).rows[0];
+    return { ok: true, messageId: won.id };
+  }
+  await auditEvent(input.senderId, 'clinical.care_posted', { ticketId: input.ticketId, role, messageId: id });
+  return { ok: true, messageId: id };
+}
+
+export type CareMessage = { role: 'member' | 'expert'; at: Date; text: string };
+export type ReadResult = { ok: true; messages: CareMessage[] } | { ok: false; reason: string };
+
+/**
+ * Read a care thread. Needs a reason (the §2 justification checkpoint), refuses a non-participant, and writes exactly
+ * one audit event per call — the ticket id, the reader's role, the count and the reason, never a message body.
+ */
+export async function readCareThread(input: { ticketId: string; readerId: string; reason: string }): Promise<ReadResult> {
+  const reason = String(input.reason ?? '').trim();
+  if (!reason) return { ok: false, reason: 'reason_required' };
+  const t = await loadTicket(input.ticketId);
+  if (!hasThread(t)) return { ok: false, reason: 'no_thread' };
+  const role = participantRole(t, input.readerId);
+  if (!role) return { ok: false, reason: 'not_participant' };
+  const { rows } = await getPool('clinical').query(
+    `SELECT id, sender_role, created_at, body_enc FROM clinical.care_messages WHERE ticket_id = $1 ORDER BY created_at, id`, [input.ticketId]);
+  const messages: CareMessage[] = rows.map((r) => ({ role: r.sender_role, at: r.created_at, text: open(PURPOSE, r.id, r.body_enc) }));
+  await auditEvent(input.readerId, 'clinical.care_read', { ticketId: input.ticketId, role, count: messages.length, reason: reason.slice(0, 200) });
+  return { ok: true, messages };
+}

@@ -203,6 +203,11 @@
       catch { notice = 'Could not reach us. Try again — the help button still works.'; }
     },
     openExpertView: () => { window.location.href = '/expert'; },
+    // L706: the in-phone staff shells (E4/D2) show COUNTS ONLY from /api/staff/summary (B's L434, requireStaff). Fetched
+    // on screen open (askOnce in wire.js) and on a manual refresh — never on a timer (§9). A failure or 401/403 leaves the
+    // shell with no numbers; the native route still opens. Never a man's words, a handle or a decision on the phone.
+    loadStaffSummary: () => loadStaffSummary(),
+    refreshStaffSummary: () => loadStaffSummary(),
     // M3.6/M3.7: a session request (A24) and the on-call switch (E4)
     requestBooking: async (b) => {
       if (!signedIn) { del = 'signin'; return; }
@@ -459,6 +464,15 @@
     const r = await api('/api/expert/status').catch(() => null);
     if (r?.ok) logic.setState({ x_expert: { status: r.status, hasProfile: r.hasProfile, submittedAt: r.submittedAt, attached: r.attached ?? [] }, verif: ['certificate', 'id_document', 'proof_of_practice'].map((k) => (r.attached ?? []).includes(k)) });
   }
+  // L706: counts for the in-phone staff shells. 'loading' while in flight, 'ok' with the fields B returns (expert?, verify?,
+  // review?, moderate?, mfaEnrolled), 'error' on a non-ok body or no signal. A count is shown only when it is a real number
+  // (the shell renders nothing for null — never 0); `at` stamps "as of HH:MM".
+  async function loadStaffSummary() {
+    logic.setState({ x_staff: { state: 'loading', at: logic.state.x_staff?.at } });
+    const r = await api('/api/staff/summary').catch(() => null);
+    if (r?.ok) logic.setState({ x_staff: { state: 'ok', at: Date.now(), mfaEnrolled: r.mfaEnrolled, expert: r.expert, verify: r.verify, review: r.review, moderate: r.moderate } });
+    else logic.setState({ x_staff: { state: 'error', reason: r?.reason ?? 'network', at: logic.state.x_staff?.at } });
+  }
   async function uploadCredential(e) {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -477,7 +491,46 @@
 
   // restore what the server holds: his four switches and whether he checked in today
   const SWITCHES = ['app_experience', 'crisis_features', 'research', 'messages'];
+  /**
+   * L311: the tap to the numbers was slow because HELP's text was laid out for the first time ON the tap (its sizes and
+   * weights are new to the page: `ShapeTextIncludingFirstLine`, 107–246 ms at 4x CPU; the tap's own code is 3–7 ms).
+   * Once per page, when the phone is idle and he is not on HELP, lay out HELP's text once, off-screen, and remove it in
+   * the same task: never painted, never focusable, never read out, nothing to tap. The text is HELP's own rows (`v.lines`,
+   * after the label and withdrawal overrides), so no number is typed here. It can only make the tap cheaper: the numbers
+   * never wait for it, and if it never runs, HELP is exactly as before.
+   */
+  function warmHelpText() {
+    if (!shell || v.screenId === 'help' || !Array.isArray(v.lines)) return;
+    const box = document.createElement('div');
+    box.dataset.warm = 'help';
+    box.setAttribute('aria-hidden', 'true');
+    box.setAttribute('inert', ''); // the attribute, so it holds wherever inert is supported
+    box.style.cssText = 'position:absolute;left:0;top:0;width:100%;visibility:hidden;pointer-events:none;overflow:hidden;height:0';
+    /** @param {string} text @param {string} css */
+    const add = (text, css) => { const d = document.createElement('div'); d.style.cssText = css; d.textContent = text; box.appendChild(d); };
+    add(String(v.t?.help ?? ''), 'font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.15');
+    if (v.helpSubline) add(String(v.helpSubline), 'font-size:16px;font-weight:400');
+    for (const l of v.langs ?? []) add(String(l.short ?? ''), 'font-size:11px;font-weight:700');
+    for (const h of v.lines) {
+      add(String(h.name ?? ''), 'font-size:16px;font-weight:600');
+      add(String(h.what ?? ''), 'font-size:13px');
+      add(String(h.number ?? ''), 'font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em');
+    }
+    add(String(v.askNowQuestion ?? ''), 'font-size:13px;line-height:1.5;font-weight:600');
+    add(String(v.askNowYesLabel ?? ''), 'font-size:16px;font-weight:600');
+    /** @type {HTMLElement} */ (shell).appendChild(box); // shell is $state(null), so TS types it never
+    // one layout lays out every row; the per-row reads cost nothing more and let the test see each row was laid out
+    try { box.getBoundingClientRect(); for (const c of box.children) c.getBoundingClientRect(); } finally { box.remove(); }
+    document.documentElement.dataset.helpWarm = 'done'; // a marker only (nothing reads it but the tests)
+  }
+
   onMount(() => {
+    // L311: once, and only when the phone is idle (no deadline: a phone that is never idle is never made to do it); a
+    // browser without requestIdleCallback (Safari) waits 2 s instead. Never on the critical path. A tap that lands while
+    // it runs waits for it once (a tap to the numbers then reuses its work, so it is never slower than before L311).
+    const ric = /** @type {any} */ (window).requestIdleCallback;
+    if (typeof ric === 'function') ric(() => warmHelpText());
+    else setTimeout(warmHelpText, 2000);
     // L131 (N3): with no signal the service worker answers ANY address with the one cached app page, which the
     // server built for its own address (usually plain "/", so Landing). Honour the address he actually opened:
     // the same validation as the server (a screen of the design's own index, never an overlay).

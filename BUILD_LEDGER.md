@@ -4420,3 +4420,13 @@ GUARD: `tests/tier1/grootman.test.ts`, `tests/e2e/grootman.spec.ts`, `tests/unit
 
 **L430-L431 browser run (owed from 11 Nov):** journal.spec and goals.spec ran in this run: PASS (the journal heavy-word assertion was scoped to the card).
 **GATE (1 reviewer, 20 Nov, on the whole batch):** no blockers (authorisation scoped by mentorship in every read and update; consent enforced in the DB trigger and the action; words only through encryptField; queries parameterised; SvelteKit's origin check on; no {@html}; no crisis-path file). Non-blocking, recorded for the roster task: ending a mentorship hides its shares from the grootman but does not delete them; a roster-ending job should.
+
+## L434 · Staff summary for the in-phone staff shells (/api/staff/summary) — 21 Nov 2026 (session B)
+
+MODE: A (staff authz; reads the clinical store for counts only)
+SESSION: 2026-11-21 session B
+**OPERATOR (21 Nov, relayed by the supervisor session):** staff get the native pages AND in-phone versions, both calling the same server code, never a copy. The redesign session builds the in-phone UI; session B owns server logic, data and authz. Seam agreed with the redesign session.
+**BUILT:** `src/lib/server/staff-summary.ts` and `GET /api/staff/summary`: counts and states only (no handle, words, ids or decisions), no-store, fetched on screen open, never polled (§9). 401 signed out; 403 not staff. A pending expert gets only his status; staff without a second factor get `{ role, mfaEnrolled: false }` and no counts. Verified expert: expert block (status, on call, open Tier-1, claimed by him, confirmed bookings today) + review count. Moderator or admin: verify, review and moderation counts. Every man's-words view and every decision stays on the native routes, so the "why" checkpoint, the MFA gate and the crisis claim exist once. The moderation counts reuse /moderate's own lib functions; the open-ticket and open-review definitions mirror /expert's and /review's (for session A: point /expert at a shared count if it changes its statuses).
+**CHECKS:** Tier-1 staff-summary 6/6 (real DB); type ratchet at baseline (src 220); no-raw-html, token-diff, log-scan, secret-scan PASS.
+RED: tests/tier1/staff-summary.test.ts written before staff-summary.ts.
+GUARD: `tests/tier1/staff-summary.test.ts`

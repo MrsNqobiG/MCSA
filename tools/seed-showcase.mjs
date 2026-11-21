@@ -23,7 +23,8 @@ const db = vars.PG_URL_OWNER.split('/').pop();
 if (!/^mcsa_[a-z0-9_]*demo[a-z0-9_]*$/.test(db)) throw new Error(`REFUSED: ${db} is not a demo database`);
 // L426 review: the API calls and the direct writes must be the same local demo: only this laptop is ever seeded
 if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) throw new Error(`REFUSED: ${origin} is not this laptop`);
-if (!/@localhost:5432\//.test(vars.PG_URL_OWNER)) throw new Error('REFUSED: the database is not on this laptop');
+const dbHost = (() => { try { return new URL(vars.PG_URL_OWNER).hostname; } catch { return ''; } })();
+if (!['localhost', '127.0.0.1'].includes(dbHost)) throw new Error('REFUSED: the database is not on this laptop');
 const log = (line) => appendFileSync(seedLogPath(db), line + '\n');
 
 /** A man with his own cookie jar, through the app's real API. */
@@ -62,6 +63,9 @@ try {
 
   // three members (Thabo_demo is the fourth); A has Crisis features on
   const a = await join('Sipho_showcase', [true, true, false, false]);
+  // L429 review: the server at --origin must write to THIS demo database, or every later write lands somewhere else
+  const same = await op.query(`SELECT 1 FROM operational.accounts WHERE handle = 'Sipho_showcase'`);
+  if (same.rowCount !== 1) throw new Error(`REFUSED: the server at ${origin} does not use ${db}; stopped after one signup there`);
   const b = await join('Kagiso_showcase', [true, false, true, false]);
   const c = await join('Lwazi_showcase', [true, false, false, false]);
 
@@ -95,7 +99,14 @@ try {
   // a Tier-1 crisis ticket in the expert queue (A has Crisis features on); the numbers came first on his screen
   await a.call('/api/crisis/tickets', { source: 'help', hint: 'not_safe', consented: true, clientRef: randomBytes(8).toString('hex') });
 
-  console.log('showcase seeded: Admin_demo; 3 members; posts in father, money, bmj, fs-lgbtq; a reply, Respect, a rally request; a DM thread; a booking; a Tier-1 ticket');
+  // L433: a synthetic mentorship so the grootman screens are populated (the real roster is an operations task). Kagiso
+  // is Sipho's grootman: sign in as Kagiso → /grootman shows Sipho; sign in as Sipho → /goals → share a goal → co-sign.
+  const idOf = async (h) => (await op.query(`SELECT id FROM operational.accounts WHERE handle = $1`, [h])).rows[0]?.id;
+  const [siphoId, kagisoId] = [await idOf('Sipho_showcase'), await idOf('Kagiso_showcase')];
+  if (siphoId && kagisoId) await op.query(
+    `INSERT INTO operational.mentorship (member_id, grootman_id, source) VALUES ($1, $2, 'seed-showcase') ON CONFLICT (member_id, grootman_id) DO NOTHING`, [siphoId, kagisoId]);
+
+  console.log('showcase seeded: Admin_demo; 3 members; posts in father, money, bmj, fs-lgbtq; a reply, Respect, a rally request; a DM thread; a booking; a Tier-1 ticket; Kagiso is Sipho\'s grootman');
 } finally {
   await op.end();
 }

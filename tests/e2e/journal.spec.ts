@@ -1,0 +1,146 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { goTrulyOffline } from './offline';
+import fs from 'node:fs';
+
+const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v1.json', import.meta.url), 'utf8'));
+
+/**
+ * L430 — Better Man → Journal (N119; Better Me Journal spec §4): private, encrypted on the phone, works offline, nothing
+ * sent. Help first; prompts; save; the quiet heavy-words card on his phone only; delete one, delete all, export; the
+ * journal is gone after the phone's log-out wipe.
+ */
+const heavyTerm = (lexicon as { categories: Record<string, { en?: string[] }> }).categories.distress.en![0];
+
+/** every non-GET request, and every request whose address or body carries his words: the journal must make none */
+function writes(page: Page, words: RegExp = /Fixed the gate with|Today \S/) { // exact phrases: a chunk name like "navigate" must not match
+  const sent: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() !== 'GET' || words.test(decodeURIComponent(r.url())) || words.test(r.postData() ?? '')) sent.push(`${r.method()} ${r.url()}`);
+  });
+  return sent;
+}
+
+test('help first; empty state with a way out; save with a prompt; survives a reload; nothing sent', async ({ page }) => {
+  const sent = writes(page);
+  await page.goto('/journal');
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('href'))).toBe('/help');
+  await expect(page.getByText(/Nothing written yet/)).toBeVisible();
+  await page.getByRole('button', { name: 'One win today?' }).click();
+  await expect(page.getByRole('button', { name: 'One win today?' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('One win today?').fill('Fixed the gate with my son.');
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved on this phone.');
+  await expect(page.locator('li .text')).toHaveText('Fixed the gate with my son.');
+  await page.reload();
+  await expect(page.locator('li .text')).toHaveText('Fixed the gate with my son.');
+  await expect(page.locator('li .meta')).toContainText('One win today?');
+  expect(sent).toEqual([]);
+});
+
+test('his words are stored encrypted: the plain text is nowhere in the phone\'s storage', async ({ page }) => {
+  await page.goto('/journal');
+  await page.getByLabel('Write what you want').fill('ZEBRA-SECRET-LINE');
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved on this phone.');
+  const raw = await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((res, rej) => { const r = indexedDB.open('mcsa-journal'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const rows: { iv: Uint8Array; ct: Uint8Array }[] = await new Promise((res) => { const q = db.transaction('entries').objectStore('entries').getAll(); q.onsuccess = () => res(q.result); });
+    const k: CryptoKey = await new Promise((res) => { const q = db.transaction('keys').objectStore('keys').get('k'); q.onsuccess = () => res(q.result); });
+    db.close();
+    // the whole stored row, every field, bytes as characters: his words must be in none of it
+    const asText = (v: unknown): string => v instanceof Uint8Array ? Array.from(v, (b) => String.fromCharCode(b)).join('') : typeof v === 'object' && v ? Object.values(v).map(asText).join('|') : String(v);
+    const all = rows.map(asText).join('||');
+    return { n: rows.length, plainFound: all.includes('ZEBRA'), extractable: k.extractable, local: JSON.stringify(localStorage) };
+  });
+  expect(raw.n).toBe(1);
+  expect(raw.plainFound).toBe(false);
+  expect(raw.extractable).toBe(false);
+  expect(raw.local).not.toContain('ZEBRA');
+});
+
+test('a heavy word: the help card shows on his phone only, and nothing is sent', async ({ page }) => {
+  const sent = writes(page);
+  await page.goto('/journal');
+  await page.getByLabel('Write what you want').fill(`Today ${heavyTerm}.`);
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await expect(page.getByText('Heavy day? Help is here.')).toBeVisible();
+  await expect(page.locator('aside.card').getByText('Nothing is sent, flagged or read by anyone.')).toBeVisible(); // the card, not the page's own note
+  await expect(page.getByRole('link', { name: 'Open the help card' })).toHaveAttribute('href', '/help');
+  expect(sent).toEqual([]);
+});
+
+test('an empty entry is refused with a plain line; delete one asks first; delete all empties it', async ({ page }) => {
+  await page.goto('/journal');
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await expect(page.getByRole('status')).toHaveText(/Write something first/);
+  for (const t of ['first line', 'second line']) {
+    await page.getByLabel('Write what you want').fill(t);
+    await page.getByRole('button', { name: 'Save to this phone' }).click();
+    await expect(page.locator('li .text', { hasText: t })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Delete this entry' }).first().click();
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await expect(page.locator('li')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Delete this entry' }).first().click(); // newest first: "second line"
+  await page.getByRole('button', { name: 'Yes, delete this entry' }).click();
+  await expect(page.getByRole('status')).toHaveText('Entry deleted from this phone.');
+  await expect(page.locator('li .text')).toHaveText(['first line']);
+  await page.getByRole('button', { name: 'Delete my whole journal' }).click();
+  await page.getByRole('button', { name: 'Yes, delete my journal' }).click();
+  await expect(page.getByText(/Nothing written yet/)).toBeVisible();
+});
+
+test('export gives him a plain text file of his entries', async ({ page }) => {
+  await page.goto('/journal');
+  await page.getByLabel('Write what you want').fill('Line for the file.');
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export to a file' }).click()]);
+  expect(dl.suggestedFilename()).toBe('my-journal.txt');
+  const body = await fs.promises.readFile((await dl.path())!, 'utf8');
+  expect(body).toMatch(/^My journal \(Men's Conference SA\), exported/);
+  expect(body).toContain('Line for the file.');
+});
+
+test('after the phone\'s log-out wipe (localStorage cleared), the journal is gone before anything is shown', async ({ page }) => {
+  await page.goto('/journal');
+  await page.getByLabel('Write what you want').fill('belongs to the first man');
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await expect(page.locator('li .text')).toHaveText('belongs to the first man');
+  await page.evaluate(() => localStorage.clear()); // what MockupApp's wipeDevice does at log-out
+  await page.reload();
+  await expect(page.getByText(/Nothing written yet/)).toBeVisible();
+  await expect(page.getByText('belongs to the first man')).toHaveCount(0);
+});
+
+test.describe('with no signal', () => {
+  test.use({ serviceWorkers: 'allow' });
+  async function installWorker(context: BrowserContext): Promise<Page | null> {
+    const page = await context.newPage();
+    await page.goto('/');
+    const ready = await page.evaluate(async () => {
+      try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 8000))]); return true; } catch { return false; }
+    });
+    if (!ready) return null;
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    return page;
+  }
+  test('the journal opens, saves and lists with no signal (kept at install)', async ({ context, browserName }) => {
+    const page = await installWorker(context);
+    test.skip(!page, 'NO SERVICE WORKER: the offline leg DID NOT RUN');
+    await expect.poll(() => page!.evaluate(async () => {
+      for (const k of await caches.keys()) if (k.startsWith('mcsa-shell-') && (await (await caches.open(k)).match('/journal'))) return true;
+      return false;
+    })).toBe(true);
+    await goTrulyOffline(context, page!, browserName);
+    // a cold open through the worker, as offline-pages.spec.ts does (Firefox refuses page.goto while offline)
+    await page!.evaluate(() => { setTimeout(() => { location.href = '/journal'; }, 0); });
+    await page!.waitForURL('**/journal');
+    await expect(page!.getByRole('heading', { name: 'Journal' })).toBeVisible();
+    await page!.getByLabel('Write what you want').fill('written with no signal');
+    await page!.getByRole('button', { name: 'Save to this phone' }).click();
+    await expect(page!.getByRole('status')).toHaveText('Saved on this phone.');
+    await expect(page!.locator('li .text')).toHaveText('written with no signal');
+  });
+});

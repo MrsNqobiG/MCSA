@@ -1,0 +1,18 @@
+{
+  "version": "0.1.0",
+  "source": "handoff/docs/claude/MCSA_Better_Me_Journal_SMART_v1.md §3.2 (co-signing); MCSA_Brotherhood_Growth_Spec_v1.md; screens A25 bigbro / N116–N118. Operator 11 Nov 2026: grootman design approved (§12.6), goal sharing opt-in only.",
+  "status": "⟦COPY-UNREVIEWED⟧ plain wording; the grootman role, roster and training are an operations task, not built. ⟦CLINICIAN-UNSIGNED⟧ where a goal is sensitive (e.g. drinking less): the man decides who sees it; the default is not shared.",
+  "consent": {
+    "wording": "Share this goal and how many days you showed up with your grootman, so he can co-sign it. He never sees your journal, your check-ins, or anything else about you. You can stop sharing any time, and the shared copy is deleted.",
+    "yes": "Share this goal with my grootman"
+  },
+  "notBuilt": [
+    "The grootman roster: who is a trained grootman, and who mentors whom (an operations task; the demo seeds it synthetically).",
+    "Alerting the on-call team about another man (new crisis behaviour, no consent basis): the 'worried he's not safe' button opens the help options instead."
+  ],
+  "onCallCard": {
+    "title": "Worried a man is not safe?",
+    "note": "Don't hold it alone. Open the help options: the numbers and what each one does. A man in danger still raises his own help from his phone.",
+    "label": "Open the help options"
+  }
+}

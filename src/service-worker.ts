@@ -23,8 +23,10 @@ const APP_URL = '/';
 // personal data (the same for everyone; his data comes through /api/*) and are kept for a cold open with no signal.
 // /access and /tools are kept at install (best effort, after the card); a tool page after one visit. Never /firesides.
 // Staff, sign-in and recovery pages are never kept (L164 and the operator's 10 Nov answer).
-const PRECACHED_PAGES = ['/access', '/tools'];
-const KEPT_PAGE = /^\/(access|tools|tools\/[a-z]{1,16})$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
+// L430-L431: /journal and /goals too. Their pages are the same for everyone; his entries and goals live only in the
+// phone's encrypted store (src/lib/private-store.js).
+const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals'];
+const KEPT_PAGE = /^\/(access|tools|journal|goals|tools\/[a-z]{1,16})$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
 
 // Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
 /**

@@ -1,64 +1,397 @@
 {
   "version": "v0",
   "note": "L422 (SHOWCASE_PROMPT, operator 10 Nov: \"i want to showcase everything we've built bro\"). The /showcase hub's cards, demo builds only. Status rule: WORKS only where a named test proves it end to end; PARTLY where some of it is real and some is demo or unsaved; ON THE FIRE where it is built as a design and saves nothing yet (or is closed by a decision). Statuses follow docs/plan/screen-inventory-2026-11-09.md (10 Nov update) and each card's test. Passphrases are never here: they are in the git-ignored seed log.",
-  "statusWords": { "WORKS": "Works", "PARTLY": "Partly", "ON THE FIRE": "On the fire: still cooking, not live yet" },
+  "statusWords": {
+    "WORKS": "Works",
+    "PARTLY": "Partly",
+    "ON THE FIRE": "On the fire: still cooking, not live yet"
+  },
   "groups": [
-    { "id": "help", "title": "Help and crisis", "cards": [
-      { "title": "The help card", "what": "Every number, ready to tap. No account, no data, no JavaScript needed.", "try": "/help", "account": "none", "status": "WORKS", "test": "crisis-path.spec.ts, gbv.spec.ts" },
-      { "title": "\"I'm not safe right now\"", "what": "Numbers first, then a request a human on call claims.", "try": "/?screen=crisis", "account": "Sipho_showcase (Crisis features on)", "status": "WORKS", "test": "crisis-ticket.spec.ts, help-not-safe.spec.ts" },
-      { "title": "The heaviest face opens help", "what": "The darkest check-in face goes straight to the numbers.", "try": "/?screen=home&overlay=checkin", "account": "any member", "status": "WORKS", "test": "heavy-tap-help.spec.ts" }
-    ] },
-    { "id": "join", "title": "Joining and consent", "cards": [
-      { "title": "Joining", "what": "A handle, a passphrase, the plain-language notice, and four switches he controls.", "try": "/?screen=landing", "account": "none (make a new one)", "status": "WORKS", "test": "onboarding.spec.ts" },
-      { "title": "Privacy centre", "what": "Every consent switch, his data to download, and deleting his account.", "try": "/?screen=privacy", "account": "any member", "status": "WORKS", "test": "privacy-checkin.spec.ts, consent-session-race.spec.ts, switch-role.spec.ts" }
-    ] },
-    { "id": "community", "title": "Home and Firesides", "cards": [
-      { "title": "Home feed", "what": "Posts from his rooms; Respect; Report on every post.", "try": "/?screen=home", "account": "Kagiso_showcase", "status": "PARTLY", "test": "recovery-feed.spec.ts, reactions-membership.spec.ts" },
-      { "title": "Firesides (rooms)", "what": "Join, read and write in a room; leave from its settings.", "try": "/?screen=rooms", "account": "any member", "status": "PARTLY", "test": "reactions-membership.spec.ts" },
-      { "title": "Better Man Journey", "what": "The room for what happens at home: believed first, its own threads, a report control.", "try": "/?screen=rooms", "account": "Lwazi_showcase", "status": "PARTLY", "test": "gbv.spec.ts" },
-      { "title": "Private Firesides: LGBTQ+ men", "what": "Consent first; never shown to anyone outside; members talk inside.", "try": "/firesides", "account": "Sipho_showcase or Kagiso_showcase (members)", "status": "WORKS", "test": "firesides.spec.ts, tier1/firesides.test.ts" },
-      { "title": "Private Firesides: blind and partially sighted, Deaf and hard of hearing, men who use wheelchairs", "what": "Built; closed until the screen-reader check on a real phone and the accessibility sign-off.", "try": "/firesides", "account": "any member", "status": "ON THE FIRE", "test": "tier1/firesides.test.ts (discovery gate)" },
-      { "title": "Rally", "what": "A man asks for a rally on his post; a moderator decides.", "try": "/?screen=rally", "account": "Sipho_showcase", "status": "PARTLY", "test": "rally.spec.ts" }
-    ] },
-    { "id": "betterman", "title": "Check-in, Better Man and calm tools", "cards": [
-      { "title": "Daily check-in", "what": "Five faces, each with a word; stored encrypted at one size.", "try": "/?screen=home&overlay=checkin", "account": "any member", "status": "WORKS", "test": "privacy-checkin.spec.ts" },
-      { "title": "Calm tools", "what": "Box breathing and cyclic sighing, 1 to 5 minutes, Stop always there.", "try": "/tools", "account": "none", "status": "WORKS", "test": "tools.spec.ts" },
-      { "title": "Learn", "what": "Lessons step by step; progress saved.", "try": "/?screen=learn", "account": "any member", "status": "WORKS", "test": "notifications-learn.spec.ts" }
-    ] },
-    { "id": "messages", "title": "Messages", "cards": [
-      { "title": "Direct messages", "what": "Earned after time in the rooms; block in one tap.", "try": "/?screen=dms", "account": "Sipho_showcase and Kagiso_showcase (a thread exists)", "status": "WORKS", "test": "dm.spec.ts" },
-      { "title": "Notifications", "what": "Replies and Respect, never a private room's name.", "try": "/?screen=notifs", "account": "Sipho_showcase", "status": "WORKS", "test": "notifications-learn.spec.ts" }
-    ] },
-    { "id": "experts", "title": "Experts and booking", "cards": [
-      { "title": "Find an expert and book", "what": "Verified experts; a session request at a real time.", "try": "/?screen=experts", "account": "Lwazi_showcase (a booking exists)", "status": "PARTLY", "test": "bookings.spec.ts" },
-      { "title": "The expert's queue", "what": "Tier 1 first, claim, read his words from a claimed ticket, page by page.", "try": "/expert", "account": "Dr_Mokoena_demo (with the authenticator key)", "status": "WORKS", "test": "crisis-ticket.spec.ts, expert-queue-paging.spec.ts, expert-view-claimed.spec.ts" },
-      { "title": "Becoming a verified expert", "what": "Details, documents, a human check.", "try": "/?screen=pro1", "account": "none (make a new one)", "status": "WORKS", "test": "expert-onboarding.spec.ts" },
-      { "title": "Session thread", "what": "The design for talking with an expert after booking.", "try": "/?screen=session", "account": "any", "status": "ON THE FIRE", "test": "none (design only)" }
-    ] },
-    { "id": "moderators", "title": "Moderators", "cards": [
-      { "title": "Reports queue", "what": "Reported posts and members; keep or remove, with a reason.", "try": "/moderate", "account": "Mod_demo (with the authenticator key)", "status": "WORKS", "test": "reports.spec.ts, staff-authz.spec.ts" },
-      { "title": "Distress review", "what": "Posts the word list raised for a human: asks why before it shows anything.", "try": "/review", "account": "Dr_Mokoena_demo", "status": "WORKS", "test": "staff-authz.spec.ts, tier1/crisis-spine.test.ts" },
-      { "title": "In-app room health and escalation", "what": "The design's moderator screens inside the phone.", "try": "/?screen=health", "account": "any", "status": "ON THE FIRE", "test": "none (design only)" }
-    ] },
-    { "id": "security", "title": "Admin and security", "cards": [
-      { "title": "Who has seen my record", "what": "Every staff read of his data: role, purpose, time; never another man's identity.", "try": "/privacy/access", "account": "any member", "status": "WORKS", "test": "access-log.spec.ts" },
-      { "title": "Audit-chain check", "what": "Checks every row of the hash-chained log: intact or broken.", "try": "/admin/chain", "account": "Admin_demo (with the authenticator key)", "status": "WORKS", "test": "admin-chain.spec.ts" },
-      { "title": "Decryption monitor", "what": "Counts only, never content; bulk reads held for a person.", "try": "/admin/decrypt", "account": "Admin_demo", "status": "WORKS", "test": "admin-decrypt.spec.ts" },
-      { "title": "Security console (S1–S6)", "what": "Fixed rules act, AI only flags, on synthetic data; help is never touched.", "try": "/admin/security", "account": "Admin_demo", "status": "PARTLY", "test": "lockdown.spec.ts" }
-    ] },
-    { "id": "access", "title": "Accessibility", "cards": [
-      { "title": "Accessibility settings", "what": "Text size to double, spacing, contrast, calm screen, quick sets: kept on this phone only.", "try": "/access", "account": "none", "status": "WORKS", "test": "access-settings.spec.ts" },
-      { "title": "Read the help numbers aloud", "what": "The phone's own voice, one line at a time, with Stop.", "try": "/access", "account": "none", "status": "PARTLY", "test": "access-settings.spec.ts (a stand-in voice; not yet on a real phone)" },
-      { "title": "Screen readers", "what": "Help first on every screen; switches announced as switches.", "try": "/?screen=consent", "account": "none", "status": "PARTLY", "test": "a11y.spec.ts, scan-steps.spec.ts, switch-role.spec.ts (TalkBack on a real phone: not yet)" }
-    ] },
-    { "id": "offline", "title": "No signal", "cards": [
-      { "title": "What works with no signal", "what": "A plain page listing only what tests proved.", "try": "/works-offline.html", "account": "none", "status": "WORKS", "test": "offline-what-works.spec.ts" },
-      { "title": "The app opens with no signal", "what": "After one visit, every member screen opens from the phone.", "try": "/?screen=home", "account": "any", "status": "WORKS", "test": "offline-cold-open.spec.ts (Chromium, Firefox, Android emulation; not iPhone)" },
-      { "title": "\"I'm not safe\" kept with no signal", "what": "Kept on the phone, locked, sent when signal returns; never says sent before it is.", "try": "/?screen=crisis", "account": "Sipho_showcase", "status": "WORKS", "test": "offline-queue.spec.ts, offline-session-hint.spec.ts" }
-    ] },
-    { "id": "avatars", "title": "Avatars", "cards": [
-      { "title": "Describe your avatar", "what": "His words matched to 40 pre-made pictures (not generated).", "try": "/?screen=avatar", "account": "any member", "status": "WORKS", "test": "avatar-describe.spec.ts" },
-      { "title": "Profile", "what": "The design's profile screen.", "try": "/?screen=profile", "account": "any", "status": "ON THE FIRE", "test": "none (demo data)" }
-    ] }
+    {
+      "id": "help",
+      "title": "Help and crisis",
+      "cards": [
+        {
+          "title": "The help card",
+          "what": "Every number, ready to tap. No account, no data, no JavaScript needed.",
+          "try": "/help",
+          "account": "none",
+          "status": "WORKS",
+          "test": "crisis-path.spec.ts, gbv.spec.ts"
+        },
+        {
+          "title": "\"I'm not safe right now\"",
+          "what": "Numbers first, then a request a human on call claims.",
+          "try": "/?screen=crisis",
+          "account": "Sipho_showcase (Crisis features on)",
+          "status": "WORKS",
+          "test": "crisis-ticket.spec.ts, help-not-safe.spec.ts"
+        },
+        {
+          "title": "The heaviest face opens help",
+          "what": "The darkest check-in face goes straight to the numbers.",
+          "try": "/?screen=home&overlay=checkin",
+          "account": "any member",
+          "status": "WORKS",
+          "test": "heavy-tap-help.spec.ts"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "Joining and consent",
+      "cards": [
+        {
+          "title": "Joining",
+          "what": "A handle, a passphrase, the plain-language notice, and four switches he controls.",
+          "try": "/?screen=landing",
+          "account": "none (make a new one)",
+          "status": "WORKS",
+          "test": "onboarding.spec.ts"
+        },
+        {
+          "title": "Privacy centre",
+          "what": "Every consent switch, his data to download, and deleting his account.",
+          "try": "/?screen=privacy",
+          "account": "any member",
+          "status": "WORKS",
+          "test": "privacy-checkin.spec.ts, consent-session-race.spec.ts, switch-role.spec.ts"
+        }
+      ]
+    },
+    {
+      "id": "community",
+      "title": "Home and Firesides",
+      "cards": [
+        {
+          "title": "Home feed",
+          "what": "Posts from his rooms; Respect; Report on every post.",
+          "try": "/?screen=home",
+          "account": "Kagiso_showcase",
+          "status": "PARTLY",
+          "test": "recovery-feed.spec.ts, reactions-membership.spec.ts"
+        },
+        {
+          "title": "Firesides (rooms)",
+          "what": "Join, read and write in a room; leave from its settings.",
+          "try": "/?screen=rooms",
+          "account": "any member",
+          "status": "PARTLY",
+          "test": "reactions-membership.spec.ts"
+        },
+        {
+          "title": "Better Man Journey",
+          "what": "The room for what happens at home: believed first, its own threads, a report control.",
+          "try": "/?screen=rooms",
+          "account": "Lwazi_showcase",
+          "status": "PARTLY",
+          "test": "gbv.spec.ts"
+        },
+        {
+          "title": "Private Firesides: LGBTQ+ men",
+          "what": "Consent first; never shown to anyone outside; members talk inside.",
+          "try": "/firesides",
+          "account": "Sipho_showcase or Kagiso_showcase (members)",
+          "status": "WORKS",
+          "test": "firesides.spec.ts, tier1/firesides.test.ts"
+        },
+        {
+          "title": "Private Firesides: blind and partially sighted, Deaf and hard of hearing, men who use wheelchairs",
+          "what": "Built; closed until the screen-reader check on a real phone and the accessibility sign-off.",
+          "try": "/firesides",
+          "account": "any member",
+          "status": "ON THE FIRE",
+          "test": "tier1/firesides.test.ts (discovery gate)"
+        },
+        {
+          "title": "Rally",
+          "what": "A man asks for a rally on his post; a moderator decides.",
+          "try": "/?screen=rally",
+          "account": "Sipho_showcase",
+          "status": "PARTLY",
+          "test": "rally.spec.ts"
+        }
+      ]
+    },
+    {
+      "id": "betterman",
+      "title": "Check-in, Better Man and calm tools",
+      "cards": [
+        {
+          "title": "Daily check-in",
+          "what": "Five faces, each with a word; stored encrypted at one size.",
+          "try": "/?screen=home&overlay=checkin",
+          "account": "any member",
+          "status": "WORKS",
+          "test": "privacy-checkin.spec.ts"
+        },
+        {
+          "title": "Calm tools",
+          "what": "Box breathing and cyclic sighing, 1 to 5 minutes, Stop always there.",
+          "try": "/tools",
+          "account": "none",
+          "status": "WORKS",
+          "test": "tools.spec.ts"
+        },
+        {
+          "title": "Learn",
+          "what": "Lessons step by step; progress saved.",
+          "try": "/?screen=learn",
+          "account": "any member",
+          "status": "WORKS",
+          "test": "notifications-learn.spec.ts"
+        },
+        {
+          "title": "My goals",
+          "what": "Set a goal in your own words and an if-then step. Done or Not today, no streaks, nothing lost; days you showed up.",
+          "try": "/goals",
+          "account": "Sipho_showcase",
+          "status": "WORKS",
+          "test": "goals.spec.ts, goals.test.ts"
+        },
+        {
+          "title": "Private journal",
+          "what": "Write freely or to a prompt. Encrypted on the phone, works offline, nothing sent. A gentle help card for heavy words, on your phone only.",
+          "try": "/journal",
+          "account": "any member",
+          "status": "WORKS",
+          "test": "journal.spec.ts, journal.test.ts"
+        },
+        {
+          "title": "Share a goal with your grootman",
+          "what": "Opt in to share one goal so your grootman can co-sign it. He never sees your journal or check-ins. Stop any time; the copy is deleted.",
+          "try": "/goals",
+          "account": "Sipho_showcase",
+          "status": "WORKS",
+          "test": "tier1/grootman.test.ts, grootman.spec.ts"
+        },
+        {
+          "title": "Grootman: your men",
+          "what": "A grootman sees his men by handle and co-signs the goals they share, or suggests one line. He never carries a crisis alone.",
+          "try": "/grootman",
+          "account": "Kagiso_showcase (Sipho’s grootman)",
+          "status": "WORKS",
+          "test": "tier1/grootman.test.ts, grootman.spec.ts"
+        }
+      ]
+    },
+    {
+      "id": "messages",
+      "title": "Messages",
+      "cards": [
+        {
+          "title": "Direct messages",
+          "what": "Earned after time in the rooms; block in one tap.",
+          "try": "/?screen=dms",
+          "account": "Sipho_showcase and Kagiso_showcase (a thread exists)",
+          "status": "WORKS",
+          "test": "dm.spec.ts"
+        },
+        {
+          "title": "Notifications",
+          "what": "Replies and Respect, never a private room's name.",
+          "try": "/?screen=notifs",
+          "account": "Sipho_showcase",
+          "status": "WORKS",
+          "test": "notifications-learn.spec.ts"
+        }
+      ]
+    },
+    {
+      "id": "experts",
+      "title": "Experts and booking",
+      "cards": [
+        {
+          "title": "Find an expert and book",
+          "what": "Verified experts; a session request at a real time.",
+          "try": "/?screen=experts",
+          "account": "Lwazi_showcase (a booking exists)",
+          "status": "PARTLY",
+          "test": "bookings.spec.ts"
+        },
+        {
+          "title": "The expert's queue",
+          "what": "Tier 1 first, claim, read his words from a claimed ticket, page by page.",
+          "try": "/expert",
+          "account": "Dr_Mokoena_demo (with the authenticator key)",
+          "status": "WORKS",
+          "test": "crisis-ticket.spec.ts, expert-queue-paging.spec.ts, expert-view-claimed.spec.ts"
+        },
+        {
+          "title": "Becoming a verified expert",
+          "what": "Details, documents, a human check.",
+          "try": "/?screen=pro1",
+          "account": "none (make a new one)",
+          "status": "WORKS",
+          "test": "expert-onboarding.spec.ts"
+        },
+        {
+          "title": "Session thread",
+          "what": "The design for talking with an expert after booking.",
+          "try": "/?screen=session",
+          "account": "any",
+          "status": "ON THE FIRE",
+          "test": "none (design only)"
+        }
+      ]
+    },
+    {
+      "id": "moderators",
+      "title": "Moderators",
+      "cards": [
+        {
+          "title": "Reports queue",
+          "what": "Reported posts and members; keep or remove, with a reason.",
+          "try": "/moderate",
+          "account": "Mod_demo (with the authenticator key)",
+          "status": "WORKS",
+          "test": "reports.spec.ts, staff-authz.spec.ts"
+        },
+        {
+          "title": "Distress review",
+          "what": "Posts the word list raised for a human: asks why before it shows anything.",
+          "try": "/review",
+          "account": "Dr_Mokoena_demo",
+          "status": "WORKS",
+          "test": "staff-authz.spec.ts, tier1/crisis-spine.test.ts"
+        },
+        {
+          "title": "In-app room health and escalation",
+          "what": "The design's moderator screens inside the phone.",
+          "try": "/?screen=health",
+          "account": "any",
+          "status": "ON THE FIRE",
+          "test": "none (design only)"
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "title": "Admin and security",
+      "cards": [
+        {
+          "title": "Who has seen my record",
+          "what": "Every staff read of his data: role, purpose, time; never another man's identity.",
+          "try": "/privacy/access",
+          "account": "any member",
+          "status": "WORKS",
+          "test": "access-log.spec.ts"
+        },
+        {
+          "title": "Audit-chain check",
+          "what": "Checks every row of the hash-chained log: intact or broken.",
+          "try": "/admin/chain",
+          "account": "Admin_demo (with the authenticator key)",
+          "status": "WORKS",
+          "test": "admin-chain.spec.ts"
+        },
+        {
+          "title": "Decryption monitor",
+          "what": "Counts only, never content; bulk reads held for a person.",
+          "try": "/admin/decrypt",
+          "account": "Admin_demo",
+          "status": "WORKS",
+          "test": "admin-decrypt.spec.ts"
+        },
+        {
+          "title": "Security console (S1–S6)",
+          "what": "Fixed rules act, AI only flags, on synthetic data; help is never touched.",
+          "try": "/admin/security",
+          "account": "Admin_demo",
+          "status": "PARTLY",
+          "test": "lockdown.spec.ts"
+        },
+        {
+          "title": "Admin home",
+          "what": "One place for the admin: the audit chain, the decryption monitor, the security console, experts waiting. Counts and states only, never a man’s words.",
+          "try": "/admin",
+          "account": "Admin_demo",
+          "status": "WORKS",
+          "test": "admin-home.test.ts"
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "title": "Accessibility",
+      "cards": [
+        {
+          "title": "Accessibility settings",
+          "what": "Text size to double, spacing, contrast, calm screen, quick sets: kept on this phone only.",
+          "try": "/access",
+          "account": "none",
+          "status": "WORKS",
+          "test": "access-settings.spec.ts"
+        },
+        {
+          "title": "Read the help numbers aloud",
+          "what": "The phone's own voice, one line at a time, with Stop.",
+          "try": "/access",
+          "account": "none",
+          "status": "PARTLY",
+          "test": "access-settings.spec.ts (a stand-in voice; not yet on a real phone)"
+        },
+        {
+          "title": "Screen readers",
+          "what": "Help first on every screen; switches announced as switches.",
+          "try": "/?screen=consent",
+          "account": "none",
+          "status": "PARTLY",
+          "test": "a11y.spec.ts, scan-steps.spec.ts, switch-role.spec.ts (TalkBack on a real phone: not yet)"
+        }
+      ]
+    },
+    {
+      "id": "offline",
+      "title": "No signal",
+      "cards": [
+        {
+          "title": "What works with no signal",
+          "what": "A plain page listing only what tests proved.",
+          "try": "/works-offline.html",
+          "account": "none",
+          "status": "WORKS",
+          "test": "offline-what-works.spec.ts"
+        },
+        {
+          "title": "The app opens with no signal",
+          "what": "After one visit, every member screen opens from the phone.",
+          "try": "/?screen=home",
+          "account": "any",
+          "status": "WORKS",
+          "test": "offline-cold-open.spec.ts (Chromium, Firefox, Android emulation; not iPhone)"
+        },
+        {
+          "title": "\"I'm not safe\" kept with no signal",
+          "what": "Kept on the phone, locked, sent when signal returns; never says sent before it is.",
+          "try": "/?screen=crisis",
+          "account": "Sipho_showcase",
+          "status": "WORKS",
+          "test": "offline-queue.spec.ts, offline-session-hint.spec.ts"
+        }
+      ]
+    },
+    {
+      "id": "avatars",
+      "title": "Avatars",
+      "cards": [
+        {
+          "title": "Describe your avatar",
+          "what": "His words matched to 40 pre-made pictures (not generated).",
+          "try": "/?screen=avatar",
+          "account": "any member",
+          "status": "WORKS",
+          "test": "avatar-describe.spec.ts"
+        },
+        {
+          "title": "Profile",
+          "what": "The design's profile screen.",
+          "try": "/?screen=profile",
+          "account": "any",
+          "status": "ON THE FIRE",
+          "test": "none (demo data)"
+        }
+      ]
+    }
   ]
 }

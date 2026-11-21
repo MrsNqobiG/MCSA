@@ -1,12 +1,12 @@
 # Showcase: everything built so far, and what proves it (10 Nov 2026)
 
-*Generated from `config/showcase.v0.json`, the same list the demo-only `/showcase` page shows. Synthetic data only. **Limits first:** nothing here has been checked on a real phone or with TalkBack; the browser tests run in a phone-sized Chrome (Chromium); offline is unproven on iPhone/WebKit; the merged `build/showcase` has not yet had its own full regression (the operator asked for one thorough pass at the end).*
+*Generated from `config/showcase.v0.json`, the same list the demo-only `/showcase` page shows. Synthetic data only. **Limits first:** nothing here has been checked on a real phone or with TalkBack; the browser tests run in a phone-sized Chrome (Chromium); offline is unproven on iPhone/WebKit. The merged `build/showcase` had its own full regression on 11 Nov (L427, sbfinal5 on `24faf12`: audits 25/25, Tier-1 + unit 836, Chromium 347/347). `/showcase` ships in every build but answers 404 unless the server sets both `SHOWCASE=on` and `CLINICAL_RULES_MODE=demo`.*
 
 **In total:** 23 work · 8 partly · 4 on the fire.
 
 **Status words.** WORKS: a named test proves it end to end. PARTLY: some of it is real, some is demo or unsaved. ON THE FIRE: built as a design, or closed by a decision; nothing saved yet.
 
-**Where the counts come from.** Session B's specs: its last full run, `scripts/dev/sbfinal4-e2e.log` (Chromium 322/324; the two failures were the 4×-CPU timing tests, which failed the same way on session A's branch at the time: L419). Security specs (`access-log`, `admin-chain`, `admin-decrypt`, `lockdown`): the security session's full run ws6r5 on `build/post-demo-security` (Chromium 271/271). Session A's crisis specs: its run a8 on `build/v2-next` (Chromium 277/277).
+**Where the counts come from.** The merged branch's full run, `scripts/dev/sbfinal5-*.log` (L427: Chromium 347/347, which covers every spec named below). Before it, session B's run `sbfinal4` (Chromium 322/324; the two failures were the 4×-CPU timing tests, which failed the same way on session A's branch at the time: L419). Security specs (`access-log`, `admin-chain`, `admin-decrypt`, `lockdown`): the security session's full run ws6r5 on `build/post-demo-security` (Chromium 271/271). Session A's crisis specs: its run a8 on `build/v2-next` (Chromium 277/277).
 
 ## Help and crisis  (3 works · 0 partly · 0 on the fire)
 

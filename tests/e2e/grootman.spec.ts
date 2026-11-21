@@ -1,0 +1,93 @@
+import { test, expect, type BrowserContext } from '@playwright/test';
+import pg from 'pg';
+import { randomBytes } from 'node:crypto';
+
+/**
+ * L433 — the grootman flow, end to end in the browser: a man shares a goal from /goals (with his explicit consent), his
+ * grootman sees it on /grootman, opens the man's page, co-signs it; the man sees the co-sign and can stop sharing. The
+ * server logic is proven in tests/tier1/grootman.test.ts; this proves the UI wiring. A mentorship is set up directly
+ * (the real roster is an ops task), as the demo seed does.
+ */
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL);
+test.skip(!HAVE_DB, 'grootman e2e needs the database');
+
+/** sign up a member through the real API and keep the session cookie in this context */
+async function signUp(ctx: BrowserContext, origin: string): Promise<string> {
+  const handle = 'E_' + randomBytes(4).toString('hex');
+  const r = await ctx.request.post(origin + '/api/auth/signup', {
+    data: { handle, passphrase: 'correct horse battery staple', role: 'member', acks: [true, true, true], consents: [true, false, false, false] },
+    headers: { origin } // the CSRF check, as the other specs do
+  });
+  expect(r.ok(), 'signup').toBeTruthy();
+  return handle;
+}
+const idOf = async (op: pg.Pool, handle: string) =>
+  (await op.query(`SELECT id FROM operational.accounts WHERE handle = $1`, [handle])).rows[0].id;
+
+test('share a goal → grootman co-signs → the man sees it → he stops sharing', async ({ browser, baseURL }) => {
+  const origin = baseURL!;
+  const op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
+  try {
+    const manCtx = await browser.newContext();
+    const grootCtx = await browser.newContext();
+    const manHandle = await signUp(manCtx, origin);
+    const grootHandle = await signUp(grootCtx, origin);
+    // make the grootman the man's grootman (ops task; seeded directly)
+    await op.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source) VALUES ($1, $2, 'e2e')`,
+      [await idOf(op, manHandle), await idOf(op, grootHandle)]);
+
+    // the man makes a goal (on his phone) and shares it
+    const man = await manCtx.newPage();
+    await man.goto(origin + '/goals');
+    await man.getByRole('button', { name: 'Set a goal' }).click();
+    await man.getByLabel('Body & fitness').check();
+    await man.getByLabel('Your goal, in your own words').fill('Walk every morning');
+    await man.getByLabel('When (a time or a place)').fill('before work');
+    await man.getByLabel('I will (one tiny step)').fill('walk to the taxi rank');
+    await man.getByRole('button', { name: 'Save my goal' }).click();
+    await expect(man.getByRole('heading', { name: 'Walk every morning' })).toBeVisible();
+    await man.locator('details.share summary').first().click(); // opens the share form (a <details>, works without JS)
+    await man.locator('input[name="consented"]').check();
+    await man.getByRole('button', { name: 'Share this goal' }).click();
+    await expect(man.getByRole('status')).toHaveText(/Shared with your grootman/); // the status line, not the goal's note
+
+    // the grootman sees his man and co-signs
+    const groot = await grootCtx.newPage();
+    await groot.goto(origin + '/grootman');
+    await expect(groot.getByRole('heading', { name: 'Your men' })).toBeVisible();
+    await groot.getByRole('link', { name: new RegExp(manHandle) }).click();
+    await expect(groot.getByRole('heading', { name: 'Walk every morning' })).toBeVisible();
+    await expect(groot.getByText('When before work, I will walk to the taxi rank.')).toBeVisible();
+    await groot.getByRole('button', { name: 'Co-sign this goal' }).click();
+    await expect(groot.getByText('Co-signed.')).toBeVisible();
+
+    // the man reloads and sees the co-sign, then stops sharing
+    await man.reload();
+    await expect(man.getByText(/He co-signed it/)).toBeVisible();
+    await man.getByRole('button', { name: 'Stop sharing' }).click();
+    await expect(man.getByText(/Stopped sharing/)).toBeVisible();
+    // the grootman no longer sees the goal
+    await groot.reload();
+    await expect(groot.getByText('Walk every morning')).toHaveCount(0);
+
+    await manCtx.close();
+    await grootCtx.close();
+  } finally {
+    await op.end();
+  }
+});
+
+test('a man with no grootman is told plainly, and nothing is shared', async ({ page, baseURL }) => {
+  await signUp(page.context(), baseURL!);
+  await page.goto('/goals');
+  await page.getByRole('button', { name: 'Set a goal' }).click();
+  await page.getByLabel('Skills & purpose').check();
+  await page.getByLabel('Your goal, in your own words').fill('Learn a trade');
+  await page.getByLabel('When (a time or a place)').fill('Saturday');
+  await page.getByLabel('I will (one tiny step)').fill('watch one lesson');
+  await page.getByRole('button', { name: 'Save my goal' }).click();
+  await page.locator('details.share summary').first().click();
+  await page.locator('input[name="consented"]').check();
+  await page.getByRole('button', { name: 'Share this goal' }).click();
+  await expect(page.getByText(/don't have a grootman set up yet/)).toBeVisible();
+});

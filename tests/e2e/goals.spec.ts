@@ -1,0 +1,122 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/**
+ * L431 — Better Man → My goals (N91/N92; Brotherhood Growth spec §3): set a goal with an if-then step, Done / Not today,
+ * days you showed up, change the step, pause, delete; encrypted on the phone; nothing sent; wiped with the phone's
+ * log-out marker like the journal.
+ */
+function writes(page: Page) {
+  const sent: string[] = [];
+  page.on('request', (r) => { if (r.method() !== 'GET' || /phone-free|supper/i.test(decodeURIComponent(r.url()))) sent.push(`${r.method()} ${r.url()}`); });
+  return sent;
+}
+
+async function setGoal(page: Page) {
+  await page.getByRole('button', { name: 'Set a goal' }).click();
+  await page.getByLabel('Fatherhood & relationships').check();
+  await page.getByRole('button', { name: '15 minutes of phone-free time with my child' }).click();
+  await expect(page.getByLabel('Your goal, in your own words')).toHaveValue('15 minutes of phone-free time with my child');
+  await page.getByLabel('When (a time or a place)').fill('after supper');
+  await page.getByLabel('I will (one tiny step)').fill('put my phone in the kitchen');
+  await page.getByRole('button', { name: 'Save my goal' }).click();
+  await expect(page.getByRole('status')).toHaveText('Goal saved on this phone.');
+}
+
+test('help first; empty state; set a goal with an if-then step; it survives a reload; nothing sent', async ({ page }) => {
+  const sent = writes(page);
+  await page.goto('/goals');
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('href'))).toBe('/help');
+  await expect(page.getByText(/No goals yet/)).toBeVisible();
+  await setGoal(page);
+  await expect(page.getByText('When after supper, I will put my phone in the kitchen.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '15 minutes of phone-free time with my child' })).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
+test('a missing step is refused with a plain line, and nothing is saved', async ({ page }) => {
+  await page.goto('/goals');
+  await page.getByRole('button', { name: 'Set a goal' }).click();
+  await page.getByLabel('Body & fitness').check();
+  await page.getByLabel('Your goal, in your own words').fill('Walk more');
+  await page.getByRole('button', { name: 'Save my goal' }).click();
+  await expect(page.locator('#goal-error')).toHaveText(/Say when/);
+  await expect(page.locator('#goal-error')).toBeFocused();
+  await page.reload();
+  await expect(page.getByText(/No goals yet/)).toBeVisible();
+});
+
+test('Done today counts a day; Not today loses nothing; the answer can change the same day', async ({ page }) => {
+  await page.goto('/goals');
+  await setGoal(page);
+  await page.getByRole('button', { name: 'Done today' }).click();
+  await expect(page.getByText('Today: done.')).toBeVisible();
+  await expect(page.getByText(/1\s*day you showed up/)).toBeVisible();
+  await page.getByRole('button', { name: 'Not today' }).click();
+  await expect(page.getByRole('status')).toHaveText(/nothing is lost/);
+  await expect(page.getByText('Today: not today.')).toBeVisible();
+  await expect(page.getByText(/0\s*days you showed up/)).toBeVisible();
+  await expect(page.getByText(/fail|streak/i)).toHaveCount(0);
+});
+
+test('change the step keeps the goal; pause hides the day buttons; pick it up again; delete asks first', async ({ page }) => {
+  await page.goto('/goals');
+  await setGoal(page);
+  await page.getByRole('button', { name: 'Change the step' }).click();
+  await expect(page.locator('input[id^="edit-when-"]')).toBeFocused();
+  await page.locator('input[id^="edit-will-"]').fill('read with him');
+  await page.getByRole('button', { name: 'Save the new step' }).click();
+  await expect(page.getByText('When after supper, I will read with him.')).toBeVisible();
+  await page.getByRole('button', { name: 'Pause this goal' }).click();
+  await expect(page.getByRole('button', { name: 'Done today' })).toHaveCount(0);
+  await expect(page.getByText(/paused/).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Pick it up again' }).click();
+  await expect(page.getByRole('button', { name: 'Done today' })).toBeVisible();
+  await page.getByRole('button', { name: /Delete the goal/ }).click();
+  await expect(page.locator('#confirm-q')).toBeFocused();
+  await page.getByRole('button', { name: 'Yes, delete this goal' }).click();
+  await expect(page.getByText(/No goals yet/)).toBeVisible();
+});
+
+test('stored encrypted; gone after the phone\'s log-out wipe', async ({ page }) => {
+  await page.goto('/goals');
+  await setGoal(page);
+  const plain = await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((res, rej) => { const r = indexedDB.open('mcsa-goals'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const rows: unknown[] = await new Promise((res) => { const q = db.transaction('entries').objectStore('entries').getAll(); q.onsuccess = () => res(q.result); });
+    db.close();
+    const asText = (v: unknown): string => v instanceof Uint8Array ? Array.from(v, (b) => String.fromCharCode(b)).join('') : typeof v === 'object' && v ? Object.values(v).map(asText).join('|') : String(v);
+    return rows.map(asText).join('||');
+  });
+  expect(plain).not.toContain('phone-free');
+  expect(plain).not.toContain('supper');
+  await page.evaluate(() => localStorage.clear()); // what MockupApp's wipeDevice does at log-out
+  await page.reload();
+  await expect(page.getByText(/No goals yet/)).toBeVisible();
+});
+
+test('after a log-out wipe, opening the journal first does not hide the old goals from the wipe (one marker, two stores)', async ({ page }) => {
+  await page.goto('/goals');
+  await setGoal(page);
+  await page.evaluate(() => localStorage.clear()); // log-out
+  await page.goto('/journal'); // the journal makes the new marker first
+  await expect(page.getByText(/Nothing written yet/)).toBeVisible();
+  await page.goto('/goals');
+  await expect(page.getByText(/No goals yet/)).toBeVisible();
+});
+
+test('a change made in another tab is kept: a stale page adds to the goal as stored, never overwrites it', async ({ context }) => {
+  const a = await context.newPage();
+  await a.goto('/goals');
+  await setGoal(a);
+  const b = await context.newPage();
+  await b.goto('/goals');
+  await b.getByRole('button', { name: 'Change the step' }).click();
+  await b.locator('input[id^="edit-will-"]').fill('read with him');
+  await b.getByRole('button', { name: 'Save the new step' }).click();
+  await expect(b.getByText('When after supper, I will read with him.')).toBeVisible();
+  await a.getByRole('button', { name: 'Done today' }).click(); // tab A still shows the old step
+  await expect(a.getByText('When after supper, I will read with him.')).toBeVisible();
+  await expect(a.getByText('Today: done.')).toBeVisible();
+});

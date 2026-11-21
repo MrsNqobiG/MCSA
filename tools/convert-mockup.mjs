@@ -752,21 +752,25 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
 //  - gaps: the website's golden-ratio em scale (rel-3xs … rel-lg), snapped from the design's hand-picked pixels.
 // Never inside the help (A8) or crisis (A7) screens or a [data-plain] region: they stay plain (CLAUDE.md §2).
 {
-  /** ranges [start, end) the seam must not touch */
-  const plain = [];
-  for (const label of ['A7 Crisis routing', 'A8 Help']) {
-    const a = svelte.indexOf(`data-screen-label="${label}"`);
-    if (a < 0) fail(`website seam: ${label} not found`);
-    const b = svelte.indexOf('data-screen-label=', a + 20);
-    plain.push([a, b < 0 ? svelte.length : b]);
-  }
-  for (let at = svelte.indexOf('data-plain=""'); at >= 0; at = svelte.indexOf('data-plain=""', at + 1)) {
-    const open = svelte.lastIndexOf('<div', at);
-    let depth = 0, i = open;
-    const re = /<div\b|<\/div>/g; re.lastIndex = open;
-    for (let m; (m = re.exec(svelte)); ) { depth += m[0] === '</div>' ? -1 : 1; if (depth === 0) { i = re.lastIndex; break; } }
-    plain.push([open, i]);
-  }
+  /** ranges [start, end) the seam must not touch; recomputed after each pass that changes the text's length (L429 review) */
+  let plain = [];
+  const findPlain = () => {
+    plain = [];
+    for (const label of ['A7 Crisis routing', 'A8 Help']) {
+      const a = svelte.indexOf(`data-screen-label="${label}"`);
+      if (a < 0) fail(`website seam: ${label} not found`);
+      const b = svelte.indexOf('data-screen-label=', a + 20);
+      plain.push([a, b < 0 ? svelte.length : b]);
+    }
+    for (let at = svelte.indexOf('data-plain=""'); at >= 0; at = svelte.indexOf('data-plain=""', at + 1)) {
+      const open = svelte.lastIndexOf('<div', at);
+      let depth = 0, i = open;
+      const re = /<div\b|<\/div>/g; re.lastIndex = open;
+      for (let m; (m = re.exec(svelte)); ) { depth += m[0] === '</div>' ? -1 : 1; if (depth === 0) { i = re.lastIndex; break; } }
+      plain.push([open, i]);
+    }
+  };
+  findPlain();
   const isPlain = (pos) => plain.some(([a, b]) => pos >= a && pos < b);
   const counts = { corners: 0, primary: 0, ghost: 0, targets: 0, gaps: 0 };
   svelte = svelte.replace(/<button\b([^>]*?)style="([^"]*)"/g, (whole, attrs, css, pos) => {
@@ -795,6 +799,7 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
   // the golden-ratio scale, in em (DESIGN.md §4), snapped from the design's pixels at the 16px base
   const REL = [['rel-3xs', 0.146], ['rel-2xs', 0.236], ['rel-xs', 0.382], ['rel-sm', 0.618], ['rel-md', 1], ['rel-lg', 1.618], ['rel-xl', 2.618]];
   const snap = (px) => REL.reduce((best, r) => (Math.abs(r[1] * 16 - px) < Math.abs(best[1] * 16 - px) ? r : best))[0];
+  findPlain(); // the button pass lengthened the text: the positions of A7, A8 and [data-plain] moved
   svelte = svelte.replace(/(^|[;"])gap:(\d+)px/g, (m, pre, n, pos) => (isPlain(pos) ? m : (counts.gaps++, `${pre}gap:var(--${snap(Number(n))})`)));
   if (counts.primary < 10 || counts.corners < 50 || counts.gaps < 100) fail(`website seam: the design changed (${JSON.stringify(counts)})`);
   console.log(`website seam: ${counts.corners} pill corners → 3px; ${counts.primary} primary buttons → ember CTA; ${counts.ghost} ghost → ink-3 fill; ${counts.targets} targets → 48px; ${counts.gaps} gaps → golden-ratio em`);

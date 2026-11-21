@@ -75,7 +75,7 @@ export async function profileRooms(viewerId: string, handle: string): Promise<{ 
     `SELECT m.room_id FROM operational.room_members m
        JOIN operational.rooms r ON r.id = m.room_id
        LEFT JOIN operational.room_prefs p ON p.account_id = m.account_id AND p.room_id = m.room_id
-      WHERE m.account_id = $1 AND NOT r.sensitive AND COALESCE(p.show_on_profile, NOT r.community) AND NOT (m.room_id = ANY($2::text[]))
+      WHERE m.account_id = $1 AND r.tier = 'open' AND NOT r.sensitive AND COALESCE(p.show_on_profile, NOT r.community) AND NOT (m.room_id = ANY($2::text[]))
       ORDER BY m.joined_at`, [acc.id, notifCfg.roomsNeverNamed]);
   return { ok: true, rooms: rows.map((r) => r.room_id as string).filter((id) => !neverOnProfile(id)) };
 }

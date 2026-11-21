@@ -178,3 +178,15 @@ Limits first, then what you changed (with the path list for my yes), then your c
   > build first and build only, do a thorough regression pass at the end
 
   Read as: session C builds every unit (each unit's failing test written first, unit tests run as it goes); browser specs, the 2-agent reviews and the full regression run once, at the end, before anything is merged.
+- **20 Nov 2026, ~22:05 SAST, four screen decisions (RELAYED, not heard directly: given in the operator's chat with the "Session supervision and quality management" session, which relayed them word for word to session C; recorded by session C):**
+  - Grootman "Bring in the on-call team": **"Open /help for now"**.
+  - A17 Saved: **"Yes, private to him"** (a save control on posts and a Saved list only he sees).
+  - A5 feeling pick: **"Yes, pending clinician"**: it saves as a check-in; "Struggling" follows the heavy-face rule; the routing is marked CLINICIAN-UNSIGNED. Tier-1, test first.
+  - Mood colour shown to others: **"Yes, opt-in"**: he chooses to show it; always with a word or face, never colour alone.
+  - A13 map: not asked; deferred past the demo by default.
+  - **Provenance note (session C):** A5 changes crisis behaviour ("Struggling" → the heavy-face rule) and mood colour reads the clinical store. Both are relayed through a peer session, not confirmed in the building session's own chat. Per CLAUDE.md §2 and the post-demo rule "ask the operator before any change to crisis behaviour", the session that builds A5 and mood colour confirms these two with the operator directly before building. A17 and the grootman /help routing change no crisis behaviour.
+- **20 Nov 2026, ~22:25 SAST, asked directly by session C in its own chat:** "Should A5 ("Struggling" follows the heavy-face rule) and opt-in mood colour be built as relayed?" Answer, word for word: **"Yes, build them"**. This confirms the two relayed decisions above that change crisis behaviour (A5) and show other men something from the clinical store (mood colour). Session C's reading: A5 is built test-first as its own class A loop. Mood colour's *architecture* still needs a written proposal: every obvious design bends a LOCKED rule (the gated, logged decryption of check-ins, or the four-store separation), so the design goes to the operator and WS6 before any code (§12.5).
+
+## 20 Nov 2026, ~22:56: mood colour shown to others, HOW (operator, asked directly in session C)
+- **Approved: option C** of `docs/plan/MOOD_COLOUR_PROPOSAL_2026-11-20.md`, with the WS6 review folded in: a consented band he publishes, sealed under its own field purpose in the clinical store, today only, Heavy hidden by default and indistinguishable from switch-off and no check-in. Operator words: "Approve option C".
+- Still open: the clinician signs off the band labels and which bands stay hidden (⟦CLINICIAN-UNSIGNED⟧). Build starts after the usage window resets (operator, 22:50, relayed by the supervisor).

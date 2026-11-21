@@ -34,6 +34,13 @@ const mk = async (handle, role, expertStatus = 'none') => {
 try {
   const expert = await mk('Dr_Mokoena_demo', 'expert', 'verified');
   const backup = await mk('Dr_Ndlovu_demo', 'expert', 'verified');
+  // L626 (session C): a verified expert is listed on A22 only with a professional profile. Synthetic: a profession from the
+  // design's own list, a years band, languages; never a registration number.
+  for (const [id, profession, langs] of [[expert, 'Psychologist', ['isiZulu', 'English']], [backup, 'Social worker', ['isiXhosa', 'English']]]) {
+    await client.query(
+      `INSERT INTO operational.expert_profiles (account_id, profession, years_band, languages, source) VALUES ($1, $2, '6–10', $3, 'seed-demo')
+       ON CONFLICT (account_id) DO NOTHING`, [id, profession, langs]);
+  }
   await mk('Mod_demo', 'moderator');
   await mk('Thabo_demo', 'member');
   await client.query(

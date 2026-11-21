@@ -5207,3 +5207,41 @@ SESSION: 2026-11-21 website-look
 **VERIFICATION:** crisis-merge Tier-1 18/18 (expert-live + staff-summary + no-db-notify) GREEN under the lock; type-ratchet PASS (src 217, after `svelte-kit sync`); staff-summary-shell 10/10; consent-words 13/13; token-diff, no-raw-html, no-typed-numbers PASS. The look-modes axe sweep of E1–E4/D2 passed in the run BEFORE the counts were added (the only failure there was onboarding's inactive-CTA click, since fixed). **NOT yet re-run after this commit** (the heavy lock was held by session A's long job through the usage window): (a) axe on the new E4/D2 counts block, (b) the onboarding consent-F1 spec with the `{force:true}` tap. Both are low-risk (standard markup; a test-only actionability change) and are covered by the evidence-pack session's authoritative final regression. Not claimed as e2e-passing until then.
 RED: staff-summary-shell.test.ts asserts the finite-guard, the loading/error+Refresh states, the /mfa/enrol route and the freshness stamp; it fails against a shell that renders a bare count or 0.
 GUARD: `tests/unit/staff-summary-shell.test.ts`, `tests/tier1/staff-summary.test.ts` (B's endpoint)
+
+## L315 · DEFECT (crisis path): a help request kept offline was deleted unsent on reconnect when Crisis features was also switched on offline — 21 Nov 2026
+
+MODE: A (crisis path: `src/lib/offline-queue.js` flush, `src/lib/MockupApp.svelte` sendQueued)
+AGENTS: 2 (the class A rule: crisis safety, 111,258 tokens; tests, 110,387 tokens). The builder checked each finding against the code.
+SESSION: session A (continuing workstream 1)
+**OPERATOR:** 21 Nov, "fix the bug first" (before O4).
+**FOUND:** while designing O4 (advisor trace). With no signal he turns Crisis features ON (the consent move is kept) and taps "I'm not safe": the phone believes the switch is on, so the request is kept with consented:true. On the next open with signal the queue sends the help request FIRST (the canonical order crisis → consent → check-in), before the server has his consent. The server answers 403 consent_required; `classifyAnswer` calls that a definite refusal; the flush DELETED the request. It never reached the on-call team and nobody was told.
+**FIXED (the order unchanged, help first):** `sendQueued(path, body, last)` returns 'after_consent' for a help request refused 403 consent_required on the first ask (without settling the in-app attempt). The flush keeps that item and asks once more (last = true; that answer is final) as soon as the consent moves have been sent — before any check-in, so a failing check-in can never hold it back — and only if the kept copy is still there (the in-app attempt may have settled it: never a second ticket). If the flush stops on a 'retry' first, the request stays kept for the next flush. A consent he really withdrew still ends as before (refused, removed).
+REVIEW-FOUND: no blocker. Crisis safety: (high) an open app's in-app attempt could settle the kept copy and then the flush's second ask would raise a second ticket → the kept copy is read back before re-asking; (medium) a check-in 'retry' after the consent move left the request waiting until the next open → re-asked before any check-in. Tests: a 200 alone did not prove the ticket was his → asserts consented and queuedBy; the path not pinned → exactly [403 consent_required, 200]; `dispatchEvent` hid what covered the controls (the designed G1 "no connection" panel) → the panel is answered with a real tap and the controls clicked for real.
+**RECORDED:** a refusal after the second ask (consent truly off) still removes the request silently, as before (L305 recorded the same for A7); the stopped-flush and withdrawn-consent branches have no e2e of their own (fake-indexeddb for unit tests would be a §12.3 question).
+RED: on the unfixed code the spec failed — "his kept request reached the team" never true (`scripts/dev/a315-red.log`).
+**TESTS (DB `mcsa_sa1_test`, under the lock):** the spec plus crisis-retry, kept-help-proxy, offline-session-hint, help-not-safe, crisis-ask-now, offline-queue and consent-session-race: 41/41 with the first fix (`a315-green.log`) and 41/41 after the review fixes (`a315-green2.log`), none of the existing specs edited. Audits: type-ratchet PASS (src 220 → 218, baseline lowered), log-scan, secret-scan, no-raw-html, no-typed-numbers, ai-boundary.
+**REGRESSION:** none yet; one thorough regression at the end (operator).
+GUARD: `tests/e2e/kept-help-consent-order.spec.ts`
+
+## L316 · O5 "one request per action": already true; now guarded — 21 Nov 2026
+
+MODE: C (a test only; no app code)
+AGENTS: 0
+SESSION: session A (continuing workstream 1)
+**OPERATOR:** 21 Nov, O1–O9 approved; O5 started at the operator's "Yes, start O5".
+**FOUND:** with signal, one "I'm not safe" tap sends exactly one write (`POST /api/crisis/tickets`) and one check-in tap exactly one (`POST /api/checkin`); nothing else is written from the phone. The fan-out is already the server's, with its own retries: the ticket, its events and the Tier-1 broadcast in one call; audit writes buffered and replayed (AD1, `tests/tier1/audit-failopen.test.ts`); alerts through the outbox's rounds (`tests/tier1/alert-outbox.test.ts`). A lost request is retried on the phone's bounded schedule (`crisis-retry.spec.ts`).
+**NOT A RED:** the spec passed first time, so it guards existing behaviour; it was not written against a defect, and no mutation was run on it.
+**NOTE (O4 next):** the help request still has two senders after a failure: the in-app attempts (no `queuedBy`) and the kept copy (with `queuedBy`); the server keeps one ticket per clientRef. One sender per item belongs to O4's loop 3.
+**TESTS:** `tests/e2e/one-request-per-action.spec.ts` 2/2 (DB `mcsa_sa1_test`, under the lock; `scripts/dev/o5-e2e.log`).
+GUARD: `tests/e2e/one-request-per-action.spec.ts`
+
+## L317 · O4 loop 1: one sync manager — the state machine, tested whole, not wired in yet — 21 Nov 2026
+
+MODE: B (a new pure module and its unit test; no behaviour change, nothing imports it yet)
+AGENTS: 0 (loop 3, which moves the help request onto it, gets the class A two-agent review)
+SESSION: session A (continuing workstream 1)
+**OPERATOR:** 21 Nov, O4 ("one sync manager over every queued item… honest state everywhere"); started at "Yes, start O4". Plan from the advisor: loop 1 the pure machine; loop 2 consent moves and check-ins on it with honest lines; loop 3 the help request on it, with crisis-retry, kept-help-proxy, offline-session-hint, help-not-safe, crisis-ask-now and kept-help-consent-order unedited.
+**BUILT:** `src/lib/sync-manager.js`: clock, timers and send injected. States waiting → sending → sent | failed (a definite refusal) | waiting (try again). Canonical order (help, consent, check-in; `PRIORITY` imported from offline-queue.js, not copied). A waiting consent move holds the check-ins; nothing holds a help request, and a help request that must try again holds nothing. Retries on a bounded schedule, then nothing until drain() (app open, online): never a loop. One drain at a time. cancelAll() for log-out and wipe. Sent and failed in memory only (the storage policy purges on the server's answer). No IndexedDB version change; Background Sync left out (it needs the worker to know who is signed in): recorded for loop 3.
+RED: the spec failed on the missing module. Mutation: removing the "check-ins wait behind a waiting consent" rule fails 1 of 9.
+**TESTS:** `tests/unit/sync-manager.test.ts` 9/9 (under the lock). type-ratchet PASS.
+GUARD: `tests/unit/sync-manager.test.ts`

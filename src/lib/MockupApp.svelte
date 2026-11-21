@@ -125,14 +125,17 @@
     }
   }
 
-  /** @returns {Promise<'sent' | 'retry'>} answered (accepted or definitively refused) vs try later */
-  async function sendQueued(path, body) {
+  /** @param {string} path @param {Record<string, unknown>} body @param {boolean} [last] @returns {Promise<'sent' | 'retry' | 'after_consent'>} answered (accepted or definitively refused) vs try later; L315 after_consent */
+  async function sendQueued(path, body, last = true) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
     try {
       const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
+      const json = await res.json().catch(() => null);
       // L163: only OUR server settles a kept item; a proxy's 429/404/413 page or an HTML 403 is "try again", never a delete
-      const outcome = classifyAnswer(res.status, await res.json().catch(() => null));
+      const outcome = classifyAnswer(res.status, json);
+      // L315: refused only for a consent he gave on this phone that has not been sent yet: not final on the first ask
+      if (!last && outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 403 && json?.reason === 'consent_required') return 'after_consent';
       const answered = outcome !== 'retry';
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
       if (answered && path === '/api/crisis/tickets') helpRequester.settledByQueue(body?.clientRef, outcome === 'sent');

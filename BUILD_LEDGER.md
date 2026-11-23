@@ -5276,3 +5276,13 @@ MODE: test-only (no app code; the guard is unchanged). Reported by the superviso
 2. evidence.test passes 7/7 with `test-results/` moved away; the old test failed the same way in the integrated log.
 3. verify-reveal passes 10/10. Its RED is the integrated run at 00:45; the clock cannot be moved in the database.
 GUARD: `tests/tier1/decrypt-guard.test.ts`; `tests/tier1/evidence.test.ts`; `tests/tier1/verify-reveal.test.ts`
+
+## L319 · Not reproduced: the "shared-limits 8 of 35" report in the evidence write-up — 23 Nov 2026
+
+MODE: investigation only (no code changed)
+SESSION: session A, on the supervisor's request (23 Nov)
+**REPORT:** EVIDENCE.md in build/evidence 6aeb65e listed `tests/tier1/shared-limits.test.ts` as failing 8 of 35 at 66b532b (guardedAttempt reached 3 instead of 6; limited() true too early; the store cap and overflow-sketch tests).
+**FOUND:** on DB `mcsa_sa1_test`, at 66b532b: 35/35 alone and 35/35 inside the full vitest run (1334 passed; its 5 failures are others already on the evidence list). At 9fcf074: 35/35. The evidence regression's own log (`--workers=1-tier1.log`, 22 Nov 00:45) has 6 failures and none is shared-limits: the write-up misreported it (the supervisor confirmed, 23 Nov). `src/lib/server/ratelimit.ts` and the test are unchanged since build/post-demo-security, so no merge could have changed them.
+**MOST LIKELY CAUSE OF ANY SIGHTING:** "3 instead of 6" is the limiter's designed fall-back (counting alone at half the limit) when the shared store does not answer within its 300 ms budget: a heavily loaded machine or a test database shared or reset under the run would produce exactly these failures. Not confirmed: loading the CPU on purpose was refused while another session held the heavy lock for Chromium.
+**OPEN:** none in the limiter. decrypt-guard and verify-reveal failures at 66b532b are routed to WS6 (supervisor).
+GUARD: `tests/tier1/shared-limits.test.ts` (unchanged; it already fails if the limiter regresses). GUARD: none possible — a misreported result in a write-up is caught by reading the run's own log, not by code.

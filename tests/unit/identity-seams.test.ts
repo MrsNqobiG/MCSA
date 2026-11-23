@@ -52,11 +52,15 @@ describe('A18 Room settings (RoomSettingsScreen)', () => {
 });
 
 describe('other screens keep the design\'s words', () => {
-  it('only A18 binds the holder name (the Profile screen does not)', () => {
-    expect(count(roomSettings, 'v.roomHolderName')).toBe(1);
+  // whole-app uniqueness (the original guarantee): across every rebuilt screen AND the generated Phone.svelte,
+  // the holder name is bound in exactly one place (A18), and the literal >James< appears only on the bigbro card.
+  const whole = [read('src/lib/mockup/Phone.svelte'), ...fs.readdirSync('src/lib/screens').filter((f) => f.endsWith('.svelte')).map((f) => read(`src/lib/screens/${f}`))].join('\n');
+  it('only A18 binds the holder name, nowhere else in the app', () => {
+    expect(count(whole, 'v.roomHolderName')).toBe(1);
     expect(count(profile, 'v.roomHolderName')).toBe(0);
   });
-  it('the bigbro mentor card still names James as its own demo mentor (a literal, not the room holder)', () => {
-    expect(count(bigbro, '>James<')).toBeGreaterThanOrEqual(1);
+  it('the literal >James< appears exactly once in the app — the bigbro mentor card (its own demo mentor, not the room holder)', () => {
+    expect(count(whole, '>James<')).toBe(1);
+    expect(count(bigbro, '>James<')).toBe(1);
   });
 });

@@ -26,8 +26,11 @@ async function routeMe(page: Page, handler: (route: Route) => Promise<void> | vo
   return { mounted };
 }
 const serverResearch = async (page: Page) => (await (await page.request.get('/api/consent')).json()).consents?.research;
-const knobOn = (page: Page) => page.locator(SWITCH).nth(RESEARCH).locator('div[style*="left:23px"], div[style*="left: 23px"]');
-const knobOff = (page: Page) => page.locator(SWITCH).nth(RESEARCH).locator('div[style*="left:3px"], div[style*="left: 3px"]');
+// The website-look restyle (R10) draws the switch knob as a CSS-classed element: the track is `.sw`, and `.sw.on` marks
+// the on position (knob slid right) — not an inline `left:23px/3px` any more. The state still reads one way only (the .on
+// class is bound to the same c.knobLeft === '23px' the knob position was), so this is a pure locator update, not a weaker check.
+const knobOn = (page: Page) => page.locator(SWITCH).nth(RESEARCH).locator('.sw.on');
+const knobOff = (page: Page) => page.locator(SWITCH).nth(RESEARCH).locator('.sw:not(.on)');
 /** The switch reads one way only: on XOR off, so a moved design cannot make an "off" check pass vacuously. */
 async function expectSwitch(page: Page, on: boolean) {
   await expect(knobOn(page)).toHaveCount(on ? 1 : 0);

@@ -12,7 +12,8 @@ test('A2b signed out: four consent switches, named by their titles, starting as 
   await page.goto('/?screen=consent');
   expect(await states(page, CONSENT)).toEqual(['true', 'true', 'false', 'false']); // logic.js: consents [true, true, false, false]
   for (const s of await page.locator(CONSENT).all()) {
-    const name = await s.evaluate((e) => e.querySelector('div[style*="font-weight:600"]')?.textContent?.trim() ?? '');
+    // R10 restyle: the switch title is now a <b> inside .tx (was an inline font-weight:600 div). Locator update only.
+    const name = await s.evaluate((e) => e.querySelector('.tx b')?.textContent?.trim() ?? '');
     expect(name.length).toBeGreaterThan(3);
     await expect(s).toHaveAccessibleName(new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))); // the title comes first, no glyph letter
   }

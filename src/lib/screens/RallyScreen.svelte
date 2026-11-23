@@ -67,7 +67,7 @@
   .pending { margin-left: auto; color: var(--t-muted); font-size: calc(11.5px * var(--lk-a)); }
   .ctext { margin-top: 2px; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); overflow-wrap: anywhere; }
   .compose { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; gap: var(--rel-xs); padding: 10px 16px calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--t-surface); box-shadow: 0 -10px 30px -18px color-mix(in srgb, var(--w-copper-deep) 40%, transparent); }
-  .compose input { flex: 1; min-width: 0; min-height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: var(--t-wash); color: var(--t-text); font: inherit; font-size: calc(15px * var(--lk-a)); outline: none; }
+  .compose input { flex: 1; min-width: 0; min-height: 48px; padding: 0 18px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: inherit; font-size: calc(15px * var(--lk-a)); outline: none; }
   .compose input::placeholder { color: var(--t-line); }
   .compose input:focus-visible { outline: 3px solid var(--w-glow); outline-offset: 2px; }
 </style>

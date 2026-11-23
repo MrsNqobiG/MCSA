@@ -6,16 +6,20 @@ const phone = fs.readFileSync('src/lib/mockup/Phone.svelte', 'utf8');
 const app = fs.readFileSync('src/lib/MockupApp.svelte', 'utf8');
 const inv = fs.readFileSync('docs/plan/screen-inventory-2026-11-09.md', 'utf8');
 const block = (label: string) => { const a = phone.indexOf(`data-screen-label="${label}`); const b = phone.indexOf('data-screen-label=', a + 20); return phone.slice(a, b < 0 ? undefined : b); };
-/** the [data-plain] regions (the composer's heavy-day card): plain by design, like A7 and A8 */
-const plainRegions = (() => {
+/** the [data-plain] regions (the composer's heavy-day card): plain by design, like A7 and A8. Since the website-look
+ * rebuild these live in the screen COMPONENTS (e.g. ComposerScreen's heavy-day card), not in the generated Phone.svelte,
+ * so scan both — the plain guard must still catch an ember/rel/scale leak wherever a [data-plain] region now lives. */
+const plainRegionsIn = (src: string) => {
   const out: string[] = [];
-  for (let at = phone.indexOf('data-plain=""'); at >= 0; at = phone.indexOf('data-plain=""', at + 1)) {
-    const open = phone.lastIndexOf('<div', at);
+  for (let at = src.indexOf('data-plain=""'); at >= 0; at = src.indexOf('data-plain=""', at + 1)) {
+    const open = src.lastIndexOf('<div', at);
     const re = /<div\b|<\/div>/g; re.lastIndex = open; let depth = 0;
-    for (let m; (m = re.exec(phone)); ) { depth += m[0] === '</div>' ? -1 : 1; if (depth === 0) { out.push(phone.slice(open, re.lastIndex)); break; } }
+    for (let m; (m = re.exec(src)); ) { depth += m[0] === '</div>' ? -1 : 1; if (depth === 0) { out.push(src.slice(open, re.lastIndex)); break; } }
   }
   return out;
-})();
+};
+const screenSources = fs.readdirSync('src/lib/screens').filter((f) => f.endsWith('.svelte')).map((f) => fs.readFileSync(`src/lib/screens/${f}`, 'utf8'));
+const plainRegions = [phone, ...screenSources].flatMap(plainRegionsIn);
 const plainBlocks = [block('A7 '), block('A8 '), ...plainRegions];
 const outside = plainBlocks.reduce((s, b) => s.replace(b, ''), phone);
 const buttons = [...outside.matchAll(/<button\b[^>]*style="([^"]*)"/g)].map((m) => m[1]);

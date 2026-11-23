@@ -48,3 +48,23 @@ describe('both consent screens are drawn by Phone.svelte through the seam', () =
     }
   });
 });
+
+// R10/L705 regression guard (23 Nov): the A2 CTA's inactive-state flag v.popiaOk MUST live in the override layer
+// (wire.js), never in the generated logic.js — convert-mockup regenerates logic.js and silently wiped an earlier
+// edit there, leaving the continue button permanently aria-disabled. This pins it where it survives regeneration.
+describe('A2 inactive-CTA flag survives regeneration (lives in wire.js, not generated logic.js)', () => {
+  const wire = fs.readFileSync('src/lib/mockup-runtime/wire.js', 'utf8');
+  const logic = fs.readFileSync('src/lib/mockup/logic.js', 'utf8');
+  it('wire.js derives v.popiaOk from the ticked boxes', () => {
+    expect(wire).toMatch(/v\.popiaOk\s*=/);
+    expect(wire).toContain("pc.boxBg !== 'var(--t-surface)'");
+  });
+  it('PopiaScreen gates the CTA look on v.popiaOk (aria-disabled + inactive)', () => {
+    expect(popia).toContain('aria-disabled={!v.popiaOk}');
+    expect(popia).toContain('class:inactive={!v.popiaOk}');
+  });
+  it('the generated logic.js still gates popiaContinue on all three boxes', () => {
+    expect(logic).toContain('const popiaOk = s.popia.every(Boolean)');
+    expect(logic).toMatch(/popiaContinue:\s*\(\)=>\{\s*if\(popiaOk\)/);
+  });
+});

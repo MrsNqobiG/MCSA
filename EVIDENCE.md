@@ -1,6 +1,6 @@
 # Evidence pack — build/evidence at 66b532b
 
-22 Nov 2026. Regression NOT GREEN.
+22–23 Nov 2026. Regression NOT GREEN.
 
 ## Integration
 
@@ -8,40 +8,125 @@ Seven branches merged onto build/evidence (from ca5bf63): security (d7d820b), sh
 
 ## What passed
 
-- **Audits**: 25/25 PASS (type-ratchet baseline updated after all merges)
+- **Audits**: 24 of 25 PASS; type-ratchet FAIL (baseline stale — updated at 66b532b, passes after)
+  `--workers=1-tier1.log` lines 3–29
 - **Crisis-path and help-guard at 320 px**: all green; no panel covers the help route
-- **Interaction latency**: 3/3 PASS on solo rerun (timing-only on the first run + destructuring fix)
-- **Unit/Tier-1**: 1333 passed
-- **Playwright (Chromium, workers=1)**: 390 passed
+- **Interaction latency**: 3/3 PASS on solo rerun (host-load on the main run + destructuring fix for test 2)
+- **Unit/Tier-1**: 1333 passed, 6 failed (`--workers=1-tier1.log` line 46–47)
+- **Playwright (Chromium, workers=1)**: 390 passed, 16 failed, 1 did not run (`--workers=1-e2e.log` line 1329–1347)
 
 ## Limits — open failures at 66b532b
 
-Regression is NOT GREEN. 6 unit and 16 Playwright failures remain. Nothing below is claimed as passing; each failure is classified and routed.
+Regression is NOT GREEN. 6 unit/Tier-1 and 16 Playwright failures remain. Nothing below is claimed as passing; each failure is classified and routed.
 
-### Security defect (do not relax)
+---
 
-**shared-limits.test.ts** — 8 of 35 tests fail. Rate limiter counts are wrong after the merge: `guardedAttempt` reaches 3 instead of 6; `limited()` returns true too early; the shared-store cap and overflow-sketch tests fail. This is a real security defect in the limiter code, not a test issue. Owner: Session A (security branch).
+### Unit / Tier-1 failures (source: `scripts/dev/--workers=1-tier1.log`)
 
-### Code defect (fix in code, not tests)
+**1. type-ratchet** — `--workers=1-tier1.log` line 26
+Baseline stale after all merges. Fixed at 66b532b by `--write`. Not a code defect.
 
-**help-warm.spec.ts** — the off-screen warm HELP text on Home now inherits DM Sans from the website-look redesign instead of the system font. The warm element no longer pre-renders in the help screen's actual font, so the tap speed-up (L311) is lost. Fix: give the warm element the system font (e.g. `data-plain` attribute). The assertion is class A (§12 stop) — never change it. Owner: Session A (website-look).
+**2. identity-seams.test.ts** — `--workers=1-tier1.log` line 31–32
+Whole file fails (6 tests). `data-screen-label="A14 Profile"` not found in MockupApp.svelte.
+Error: `A14 Profile: expected -1 to be greater than or equal to 0`
+Owner: redesign (local_0d483086). The label was removed during the website-look redesign.
 
-**identity-seams.test.ts** — `data-screen-label="A14 Profile"` was removed from MockupApp.svelte during the redesign. Owner: Session A (website-look).
+**3. decrypt-guard.test.ts** — `--workers=1-tier1.log` line 34–35
+`the expert view refuses a held read before it decrypts; only staff pages import the guard (source check)`
+Error: `expected [ 'src/lib/server/experts.ts', …(3) ] to deeply equal [ 'src/lib/server/experts.ts', …(2) ]`
+Owner: WS6 security (local_f5d31bbf). An extra file now imports the guard.
 
-**text-spacing.spec.ts** — new elements clip under the WCAG 1.4.12 text-spacing override at 320 px, not listed in `config/a11y-known.v0.json`. Owner: Session A (website-look).
+**4. evidence.test.ts** — `--workers=1-tier1.log` line 36–37
+`the command-line verifier gives the same answer on a file`
+Error: `ENOENT: no such file or directory, mkdtemp 'test-results/evidence-XXXXXX'`
+Owner: WS6 security (local_f5d31bbf). The test-results directory wasn't created before mkdtemp.
 
-### Possible consent-flow breakage (check behaviour in browser before changing any locator)
+**5. verify-reveal.test.ts** — `--workers=1-tier1.log` line 38–39
+`the decryption monitor counts reveals as field reads, by staff reference only`
+Error: `expected { staffRef: 'S-be682b86c5', …(3) } to match object { reads: 61, state: 'logged' }`
+Owner: WS6 security (local_f5d31bbf). The read count or state doesn't match after the merge.
 
-**consent-session-race.spec.ts** (5 failures) — toggle locator `div[style*="left:23px"]` finds 0. This may be real consent-flow breakage from the redesign, not just locator drift. Owner: Session A (website-look).
+**6. look-kit.test.ts (room target)** — `--workers=1-tier1.log` line 40–41
+`the post's room link is a 44px target`
+Error: `expected '<style>…' to match /\.room \{ min-height: 44px/`
+Owner: redesign (local_0d483086). The room link's min-height rule is missing or renamed.
 
-**switch-role.spec.ts** — expected >3 consent switches, found 0. Same toggle issue — check behaviour first. Owner: Session A (website-look).
+**7. look-kit.test.ts (corners)** — `--workers=1-tier1.log` line 42–43
+`no card or input in a rebuilt screen keeps a rounder corner`
+Error: `ProVerifyScreen.svelte .ic has 12px: expected [ 'sheet', 'bub', 'sw', 'grab' ] to include 'ic'`
+Owner: redesign (local_0d483086). The `.ic` class in ProVerifyScreen has 12px corners, not in the allowed set.
 
-**onboarding.spec.ts** — `popiaContinue` button has `aria-disabled="true"` but the test expects `"false"`. May be real consent-flow breakage. Owner: Session A (website-look).
+**8. website-components.test.ts** — `--workers=1-tier1.log` line 44–45
+`no website button, corner or scale inside A7 or A8`
+Error: `expected 2 to be greater than or equal to 3`
+Owner: redesign (local_0d483086). A7 or A8 has fewer than 3 of an expected element after the redesign.
 
-### Locator / layout (check whether defect or drift)
+---
 
-**never-cut-off.spec.ts** — VERIFIED badge locator `.phone span` with text VERIFIED not found. Badge may have moved in the redesign. Owner: Session A (website-look).
+### Playwright e2e failures (source: `scripts/dev/--workers=1-e2e.log`)
 
-### Timeout (likely host load)
+#### Consent-flow breakage — check behaviour in browser first (redesign, local_0d483086)
 
-**demo-rehearsal.spec.ts**, **expert-onboarding.spec.ts**, **recovery-feed.spec.ts** — all hit the 120 s timeout under `--workers=1`. Owner: unclear (host CPU load suspected).
+**9–13. consent-session-race.spec.ts ×5** — `--workers=1-e2e.log` lines 933–1068
+Lines 37, 58, 81, 102, 148. All fail on the toggle locator `div[style*="left:23px"]` or `div[style*="left:3px"]` finding 0 elements. The consent switch knob position has changed — likely real consent-flow breakage from the redesign, not just locator drift.
+
+**14. switch-role.spec.ts:11** — `--workers=1-e2e.log` lines 1286–1302
+`A2b signed out: four consent switches, named by their titles, starting as the design sets them`
+Error at line 16: `expected 0 to be greater than 3` — zero consent switches found. The consent switch selector `div[style*="font-weight:600"]` finds nothing.
+
+**15. onboarding.spec.ts:10** — `--workers=1-e2e.log` lines 1242–1267
+`a man can join: consent is recorded as chosen, codes shown once, avatar saved`
+Error at line 31: `popiaContinue` has `aria-disabled="true"` after clicking all 3 checkboxes — expected `"false"`. The button never enables after consent toggles are checked.
+
+#### Help-warm defect — fix in code, never the assertion (redesign, local_0d483086)
+
+**16. help-warm.spec.ts:46** — `--workers=1-e2e.log` lines 1142–1160
+`on Home, when idle, HELP's exact rows are laid out once off-screen in HELP's font, then removed`
+Error at line 66: warm element has font `"DM Sans", system-ui, …` but help screen expects `system-ui, …`. The warm element inherits DM Sans from the website-look redesign instead of the system font. Fix: give the warm element the system font (e.g. `data-plain`). The assertion is class A (§12 stop) — never change it.
+
+#### Interaction latency — host load, resolved on solo rerun
+
+**17–19. interaction-latency.spec.ts ×3** — `--workers=1-e2e.log` lines 1162–1215
+Lines 54, 71, 87. Test 1 (line 1167): 264 ms > 200 ms budget. Test 2 (line 1187): destructuring bug (`const ms = await worst(page)` got an object — fixed at 66b532b). Test 3 (line 1205): 216 ms > 200 ms budget. **Solo rerun after the destructuring fix: 3/3 PASS.** The main-run over-budget values are host CPU load under `--workers=1`, not code defects.
+
+#### Locator / layout (redesign, local_0d483086)
+
+**20. never-cut-off.spec.ts:29** — `--workers=1-e2e.log` lines 1217–1240
+`the VERIFIED badge on the expert dashboard takes the label font, like its twins`
+Error at line 32: `locator('.phone span').filter({ hasText: /^VERIFIED$/ })` not found. Badge may have moved in the redesign.
+
+#### Accessibility (redesign, local_0d483086)
+
+**21. text-spacing.spec.ts:19** — `--workers=1-e2e.log` lines 1304–1327
+`text spacing override clips nothing on any screen at 320 px`
+Error at line 45: rally and experts screens each have 1 clipped text element under the WCAG 1.4.12 text-spacing override, not listed in `config/a11y-known.v0.json`.
+
+#### Real defects — formerly "timeout" (confirmed by solo rerun 23 Nov)
+
+**22. demo-rehearsal.spec.ts:72** — `--workers=1-e2e.log` lines 1070–1106
+`member, expert, moderator: one story across the roles`
+120 s timeout at line 43: `popiaContinue` button stays `aria-disabled="true"` — clicking all consent toggles (`pc.toggle`) does not enable it. Same root cause as onboarding (#15). Solo rerun confirmed: real defect.
+Owner: redesign (local_0d483086).
+
+**23. expert-onboarding.spec.ts:14** — `--workers=1-e2e.log` lines 1108–1140
+`E1 details → E2 documents → E3 wall → human verification → claim view`
+120 s timeout at line 24: expert `popiaContinue` ("verify me") stays `aria-disabled="true"` after clicking all consent toggles. Same consent-enable defect. Solo rerun confirmed: real defect.
+Owner: redesign (local_0d483086).
+
+**24. recovery-feed.spec.ts:107** — `--workers=1-e2e.log` lines 1269–1284
+`rooms: the message box sends for real; Better Man Journey stays behind its wall until he opens the room`
+120 s timeout at line 116: `waitForResponse` for `/api/posts` never completes. Room send appears to hang.
+Owner: unclear — may span multiple branches. Solo rerun confirmed: real defect.
+
+*Note: the solo rerun (23 Nov, same commit 66b532b) also ran recovery-feed.spec.ts:36 and :148 which are not in the main regression's 16 failures (they hit different test-file lines). Those showed: :36 recovery test missing `[role="alert"]` for wrong-passphrase; :148 room input placeholder `"Say something, mfethu"` not found. Both confirmed real.*
+
+---
+
+## Routing summary
+
+| Owner | Failures |
+|---|---|
+| **WS6 security** (local_f5d31bbf) | #3 decrypt-guard, #4 evidence, #5 verify-reveal |
+| **Redesign** (local_0d483086) | #2 identity-seams, #6 look-kit room, #7 look-kit corners, #8 website-components, #9–13 consent-session-race ×5, #14 switch-role, #15 onboarding, #16 help-warm, #20 never-cut-off, #21 text-spacing, #22 demo-rehearsal, #23 expert-onboarding |
+| **Unclear** | #24 recovery-feed rooms (may span branches) |
+| **Resolved** | #1 type-ratchet (baseline updated), #17–19 interaction-latency (host load + destructuring fix) |

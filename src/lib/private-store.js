@@ -19,18 +19,31 @@ export const PRIVATE_DBS = Object.freeze(['mcsa-journal', 'mcsa-goals']);
 /** @template T @param {IDBRequest<T>} req @returns {Promise<T>} */
 const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
 
+/** L635: every connection this page opened, so a wipe can close them first (a connection left open blocks the delete) */
+/** @type {Set<IDBDatabase>} */
+const OPEN_DBS = new Set();
+/** L635 (operator 22 Nov, the supervisor's L630 plan): how long a wipe waits on a blocked delete before saying it failed */
+export const WIPE_WAIT_MS = 5000;
+
 /**
- * Delete one store and its key. true once it is really gone (or there was none); false if the browser refused. A delete
- * another tab blocks is waited for (that tab closes its connection: onversionchange below).
- * @param {string} name @returns {Promise<boolean>}
+ * Delete one store and its key. true once it is really gone (or there was none); false if the browser refused or the
+ * delete is still blocked after WIPE_WAIT_MS (another tab holding it open). Never hangs (L635). Our own connections are
+ * closed first; another tab's close on onversionchange (below).
+ * @param {string} name @param {number} [waitMs] @returns {Promise<boolean>}
  */
-export function wipeDb(name) {
+export function wipeDb(name, waitMs = WIPE_WAIT_MS) {
+  for (const db of OPEN_DBS) if (db.name === name) { try { db.close(); } catch { /* already closed */ } OPEN_DBS.delete(db); }
   return new Promise((resolve) => {
+    let settled = false;
+    const end = (/** @type {boolean} */ ok) => { if (!settled) { settled = true; clearTimeout(timer); resolve(ok); } };
+    const timer = setTimeout(() => end(false), waitMs);
     try {
       const req = indexedDB.deleteDatabase(name);
-      req.onsuccess = () => resolve(true);
-      req.onerror = () => resolve(false);
-    } catch { resolve(false); }
+      req.onsuccess = () => end(true);
+      req.onerror = () => end(false);
+      // blocked: another connection has not closed yet. Keep waiting (it may close on versionchange) until the timer says no.
+      req.onblocked = () => { /* the timer decides */ };
+    } catch { end(false); }
   });
 }
 
@@ -65,7 +78,13 @@ export function privateStore(name) {
       req.result.createObjectStore(RECORDS, { keyPath: 'id', autoIncrement: true });
       req.result.createObjectStore(KEYS);
     };
-    req.onsuccess = () => { req.result.onversionchange = () => req.result.close(); resolve(req.result); }; // never block a wipe
+    req.onsuccess = () => {
+      const db = req.result;
+      OPEN_DBS.add(db); // L635: a wipe in this page closes it first
+      db.onversionchange = () => { db.close(); OPEN_DBS.delete(db); }; // never block a wipe from another tab
+      db.onclose = () => OPEN_DBS.delete(db);
+      resolve(db);
+    };
     req.onerror = () => reject(req.error);
   });
 

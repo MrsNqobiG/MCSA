@@ -1,0 +1,91 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/**
+ * L630/L635 (operator 22 Nov, the supervisor's plan, "cool"): sign-out and account deletion really remove Better Man's
+ * private stores (mcsa-journal, mcsa-goals) from this phone, checked in the browser itself. A delete another
+ * connection blocks never hangs: within about 5 s he is told plainly that his private journal is still on this phone,
+ * with a tap to clear it, and never told it was wiped. Replaces the source-text guard (tests/unit/wipe-private.test.ts).
+ * Needs a database: skips loudly elsewhere.
+ */
+const STORES = ['mcsa-journal', 'mcsa-goals'];
+
+const call = (page: Page, path: string, body?: unknown) =>
+  page.evaluate(async ([p, b]) => {
+    const res = await fetch(p as string, b === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+    return { status: res.status, json: await res.json().catch(() => null) };
+  }, [path, body] as const);
+
+async function join(page: Page) {
+  const health = await (await page.request.get('/api/health')).json();
+  test.skip(!health.accounts, 'NO DATABASE — this test DID NOT RUN');
+  await page.goto('/');
+  const handle = 'pw_' + Math.random().toString(36).slice(2, 10);
+  expect((await call(page, '/api/auth/signup', { handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).status).toBe(200);
+}
+
+/** make both private stores exist with one record each; keepOpen leaves a connection that ignores versionchange (blocks a delete) */
+const seedStores = (page: Page, keepOpen = false) =>
+  page.evaluate(async ([names, hold]) => {
+    for (const name of names as string[]) {
+      await new Promise<void>((resolve, reject) => {
+        const r = indexedDB.open(name, 1);
+        r.onupgradeneeded = () => { r.result.createObjectStore('entries', { keyPath: 'id', autoIncrement: true }); r.result.createObjectStore('keys'); };
+        r.onsuccess = () => {
+          const db = r.result;
+          const tx = db.transaction('entries', 'readwrite');
+          tx.objectStore('entries').add({ synthetic: 'test entry' });
+          tx.oncomplete = () => {
+            if (hold) ((window as unknown as { __held: IDBDatabase[] }).__held ??= []).push(db); else db.close();
+            resolve();
+          };
+        };
+        r.onerror = () => reject(r.error);
+      });
+    }
+  }, [STORES, keepOpen] as const);
+
+const storesLeft = (page: Page) =>
+  page.evaluate(async (names) => ((await indexedDB.databases()) ?? []).map((d) => d.name).filter((n) => (names as string[]).includes(n as string)), STORES);
+
+async function openScreen(page: Page, query: string) {
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/' + query)]);
+}
+
+test('sign-out removes both private stores from this phone', async ({ page }) => {
+  await join(page);
+  await openScreen(page, '?screen=settings');
+  await seedStores(page);
+  expect((await storesLeft(page)).sort()).toEqual([...STORES].sort());
+  await page.locator('[data-action="logOut"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  expect(await storesLeft(page)).toEqual([]);
+});
+
+test('account deletion removes both private stores, and says "Done" only then', async ({ page }) => {
+  await join(page);
+  await openScreen(page, '?screen=privacy');
+  await seedStores(page);
+  await page.locator('[data-action="deleteData"]').click();
+  await page.locator('[data-host-screen="delete-confirm"] button.primary').click();
+  await expect(page.locator('[data-host-screen="delete-done"]')).toBeVisible();
+  expect(await storesLeft(page)).toEqual([]);
+});
+
+test('a blocked wipe never hangs and never claims "wiped": he is told, and "Clear them now" clears them', async ({ page }) => {
+  await join(page);
+  await openScreen(page, '?screen=settings');
+  await seedStores(page, true); // a connection that will not close: the delete is blocked
+  const t0 = Date.now();
+  await page.locator('[data-action="logOut"]').click();
+  const panel = page.locator('[data-host-screen="signout-private-left"]');
+  await expect(panel).toBeVisible({ timeout: 12_000 });
+  expect(Date.now() - t0).toBeLessThan(12_000); // about 5 s, never a hang
+  await expect(panel).toContainText('still on this phone');
+  await expect(panel).not.toContainText(/wiped|cleared/i);
+  expect((await call(page, '/api/me')).json.signedIn).toBe(false); // signed out either way
+  // the blocker goes away; his tap clears them and he moves on
+  await page.evaluate(() => { for (const db of (window as unknown as { __held: IDBDatabase[] }).__held) db.close(); });
+  await panel.locator('[data-action="clearPrivateNow"]').click();
+  await page.waitForURL((u) => u.pathname === '/');
+  expect(await storesLeft(page)).toEqual([]);
+});

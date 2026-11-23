@@ -3974,3 +3974,15 @@ MODE: A (`src/lib/server/decrypt-guard.ts` decryptMonitor; tests). Quality gate 
 **TESTS:** decrypt-guard, verify-reveal, evidence, guard-blind, lockdown, lockdown-rule, security-console, test-temp-dirs: 60 passed, 1 to-do. Audits PASS: type-ratchet, security-boundary, monitor-boundary, log-scan, secret-scan, no-raw-html, staff-authz.
 **PROCESS NOTE:** Python heredoc edits turned `\b` into a backspace byte twice in this loop. Found by the failing fixture, and fixed with a node byte replace.
 GUARD: `tests/tier1/decrypt-guard.test.ts` (boundary + predicate fixtures); `tests/unit/test-temp-dirs.test.ts`
+
+## L373 · TEST DEFECT (CI on build/evidence 466aa0c, supervisor 23 Nov): lockdown.spec.ts timed out claiming its ticket on a busy database — 24 Nov 2026
+
+MODE: test-only (`tests/e2e/lockdown.spec.ts`; no app change).
+**FOUND:** in CI, `lockdown.spec.ts:50` failed on Chromium, WebKit and mobile Safari with `page.waitForEvent('load')` timing out in `submitForm`. It passed on Firefox and mobile Chrome. The error-context snapshot shows the CI database held 587 open tickets, 559 of them Tier 1. The expert queue is paged and oldest-first (`ORDER BY severity_tier, created_at`, LIMIT/OFFSET), which is correct triage. So the ticket the spec had just raised was not on page 1, its Claim button never rendered, and the click waited until the load wait expired. The Chromium-family jobs run more specs first, so their database had more backlog. It is a test defect, not a product one: the spec assumed where its ticket would sit.
+**FIXED:**
+- Both claims in the spec (before the lockdown, and "claiming still works" during it) go BY TICKET ID through the server's claim action. Each is proven in the database (`claimed_by` = the expert).
+- The first claim is also checked on his own "mine" list, which does not depend on the backlog.
+- The spec now seeds 60 older Tier-1 tickets (more than one page) on every run, so the CI condition is reproduced each time. They are closed in `finally`.
+**RED:** the old spec plus the same 60-ticket backlog, run locally: 1 failed, with the exact CI error (`TimeoutError: page.waitForEvent ... "load"`).
+**GREEN:** `lockdown.spec.ts` + `admin-decrypt.spec.ts`: 4 passed (1.3 min), under the heavy lock (WS6 token), `--workers=1`.
+GUARD: `tests/e2e/lockdown.spec.ts` (the seeded backlog keeps the busy-queue case under test on every run)

@@ -3825,3 +3825,13 @@ RED: on the unchanged code the spec failed (no line existed; `scripts/dev/o4l2-r
 **TESTS (DB `mcsa_sa1_test`, under the lock):** before the review fixes 48/48 across the spec and 9 offline, consent, check-in and crisis specs, a11y 47/47. Verification after the fixes (22 Nov): `tests/unit/sync-manager.test.ts` 10/10; type-ratchet (src 218), token-diff, no-raw-html, log-scan, secret-scan PASS; the 10 browser specs + a11y 96 passed, 1 failed in the new spec (the designed G1 panel covered the HELP tab: a test defect), fixed in the test, then `sync-honest-states.spec.ts` 3/3 (`o4l2-verify-e2e.log`, `o4l2-verify-e2e2.log`). The quality-gate was not run on this unit (the class A two-agent review was).
 **REGRESSION:** none yet; one thorough regression at the end (operator).
 GUARD: `tests/e2e/sync-honest-states.spec.ts`; `tests/unit/sync-manager.test.ts`
+
+## L319 · Not reproduced: the "shared-limits 8 of 35" report in the evidence write-up — 23 Nov 2026
+
+MODE: investigation only (no code changed)
+SESSION: session A, on the supervisor's request (23 Nov)
+**REPORT:** EVIDENCE.md in build/evidence 6aeb65e listed `tests/tier1/shared-limits.test.ts` as failing 8 of 35 at 66b532b (guardedAttempt reached 3 instead of 6; limited() true too early; the store cap and overflow-sketch tests).
+**FOUND:** on DB `mcsa_sa1_test`, at 66b532b: 35/35 alone and 35/35 inside the full vitest run (1334 passed; its 5 failures are others already on the evidence list). At 9fcf074: 35/35. The evidence regression's own log (`--workers=1-tier1.log`, 22 Nov 00:45) has 6 failures and none is shared-limits: the write-up misreported it (the supervisor confirmed, 23 Nov). `src/lib/server/ratelimit.ts` and the test are unchanged since build/post-demo-security, so no merge could have changed them.
+**MOST LIKELY CAUSE OF ANY SIGHTING:** "3 instead of 6" is the limiter's designed fall-back (counting alone at half the limit) when the shared store does not answer within its 300 ms budget: a heavily loaded machine or a test database shared or reset under the run would produce exactly these failures. Not confirmed: loading the CPU on purpose was refused while another session held the heavy lock for Chromium.
+**OPEN:** none in the limiter. decrypt-guard and verify-reveal failures at 66b532b are routed to WS6 (supervisor).
+GUARD: `tests/tier1/shared-limits.test.ts` (unchanged; it already fails if the limiter regresses). GUARD: none possible — a misreported result in a write-up is caught by reading the run's own log, not by code.

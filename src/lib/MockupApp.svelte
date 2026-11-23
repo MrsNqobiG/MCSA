@@ -96,9 +96,13 @@
   const NOT_SAVED_LINE = 'Not sent — no connection, and this phone would not let us save it. Try again when you have signal.';
   const NOT_SENT_LINE = 'Not sent — no connection, so we could not check it is you. Try again when you have signal.';
   let queuedNotice = $state('');
-  // L634 (A5, operator 22 Nov "Fine do it"): his feeling pick was refused because his feelings switch is off. Plain, never on
-  // top of the numbers. ⟦COPY-UNREVIEWED⟧
-  const FEELING_OFF_LINE = 'Your post went up. How you feel was not saved: your feelings switch is off, so we keep nothing about how you feel.';
+  // L634/L637 (A5, operator 22 Nov "Fine do it"): the feeling he picked on a post was not saved as a check-in. Plain, never
+  // on top of the numbers; it never claims the post went up (that answer is not checked here). ⟦COPY-UNREVIEWED⟧
+  const FEELING_LINES = {
+    consent_required: 'How you feel was not saved as a check-in: your permission for us to keep how you feel is off.',
+    signed_out: 'How you feel was not saved as a check-in: you are signed out on our side. Sign in again to check in.',
+    other: 'How you feel was not saved as a check-in. You can check in again from Home.'
+  };
   let feelingNotice = $state('');
   // L67: has the start-up /api/me answered (or failed)? Until then signedIn is "not yet known", not "no".
   let sessionKnown = false;
@@ -122,7 +126,7 @@
       if (res.status >= 500) throw new Error('server');
       return await res.json().catch(() => null);
     } catch {
-      try { await enqueue(path, body, myHandle); queuedNotice = QUEUED_LINE; } catch { queuedNotice = NOT_SAVED_LINE; }
+      try { await enqueue(path, body, myHandle); queuedNotice = QUEUED_LINE; } catch { queuedNotice = NOT_SAVED_LINE; return { ok: false, reason: 'not_saved_on_phone' }; } // L637: a failed keep is not "kept"
       return null;
     } finally {
       clearTimeout(t);
@@ -324,7 +328,7 @@
     // L632: origin 'composer' when the feeling came from the composer (A5); the kept copy carries it too
     // L634: returns the server's answer (null when queued or not sent), so a refusal can be said plainly
     saveCheckin: (moodId, origin) => saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef(), ...(origin === 'composer' ? { origin } : {}) }),
-    checkinRefused: () => { feelingNotice = FEELING_OFF_LINE; },
+    checkinRefused: (reason) => { feelingNotice = reason === 'consent_required' ? FEELING_LINES.consent_required : reason === 'signed_out' ? FEELING_LINES.signed_out : FEELING_LINES.other; },
     checkinNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // N7 keeps the tap itself
     consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // L165: a consent move is never lost silently
     // L302: a post, a lesson step or the avatar, the same; once per page, so it never covers every tap (review, 10 Nov)

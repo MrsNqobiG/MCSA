@@ -526,7 +526,7 @@ describe('L632 (A5): the composer feeling is saved as a check-in; Struggling bri
     expect(h.calls.filter((c) => c[0] === 'saveCheckin')).toEqual([]);
     expect(h.logic.state.screen).toBe('composer');
   });
-  it('session not yet known at Share (L633): the check-in waits, and Home counts him checked in only once it is really sent', () => {
+  it('session not yet known at Share (L633/L637): the check-in waits, and Home counts him checked in only once it is handed over', () => {
     const calls: [string, ...unknown[]][] = [];
     let known = false, signed = false; const waiting: (() => void)[] = [];
     const host = new Proxy({}, { get: (_t, k: string) => {
@@ -564,9 +564,32 @@ describe('L632 (A5): the composer feeling is saved as a check-in; Struggling bri
     logic.renderVals().share();
     expect(logic.state.screen).toBe('help');
     await new Promise((r) => setTimeout(r, 0));
-    expect(calls).toContainEqual(['checkinRefused']);
+    expect(calls).toContainEqual(['checkinRefused', 'consent_required']);
     expect(logic.state.checkedIn).toBe(before.checkedIn);
     expect(logic.state.moodId).toBe(before.moodId);
+  });
+  for (const [answer, refused] of [
+    [{ ok: false, reason: 'signed_out' }, ['checkinRefused', 'signed_out']],
+    [{ ok: false }, ['checkinRefused', '']],
+    [{ ok: false, reason: 'not_saved_on_phone' }, null]
+  ] as const) {
+    it(`L637: ${JSON.stringify(answer)}: Home is put back, never left saying "checked in" for nothing`, async () => {
+      const { logic, calls, before } = hostWith(answer);
+      logic.renderVals().share();
+      expect(logic.state.screen).toBe('help'); // help first either way
+      await new Promise((r) => setTimeout(r, 0));
+      expect(logic.state.checkedIn).toBe(before.checkedIn);
+      if (refused) expect(calls).toContainEqual(refused);
+      else expect(calls.filter((c) => c[0] === 'checkinRefused')).toEqual([]); // the host already said "not saved"
+    });
+  }
+  it('L637: a refusal never undoes a later share: Home keeps the newer feeling', async () => {
+    const { logic } = hostWith({ ok: false, reason: 'signed_out' });
+    logic.renderVals().share();
+    logic.setState({ checkedIn: true, moodId: 'good' }); // a later, saved check-in landed first
+    await new Promise((r) => setTimeout(r, 0));
+    expect(logic.state.moodId).toBe('good');
+    expect(logic.state.checkedIn).toBe(true);
   });
   it('saved (ok): Home counts him checked in, no refusal line (L634)', async () => {
     const { logic, calls } = hostWith({ ok: true });

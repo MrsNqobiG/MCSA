@@ -155,7 +155,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           saveAvatar: (recipe: Record<string, number>) => void,
  *           savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string}) => void,
  *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: () => void,
- *           saveCheckin: (moodId: string, origin?: 'composer') => (Promise<unknown> | void), checkinRefused: () => void, checkinNotSent: () => void,
+ *           saveCheckin: (moodId: string, origin?: 'composer') => (Promise<unknown> | void), checkinRefused: (reason: string) => void, checkinNotSent: () => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
  *           openRoom: (roomId: string) => void, needSignIn: () => void,
  *           setMembership: (roomId: string, member: boolean) => void,
@@ -750,8 +750,9 @@ export function wire(logic, host) {
         // CHECK-IN through the check-in path (consent-gated, encrypted, queued offline, one ticket per check-in), never on the
         // post. Only when the design really shares. A feeling the config escalates brings the help card first, never gated on
         // sign-in, consent or the save (the heavy-face rule, as #30 on the check-in overlay).
-        // Gate fix (L633): the help card follows the PICK, never the storage switch (consent gates data, never help); Home is
-        // marked checked in only when the check-in is really sent, inside the same session wait.
+        // Gate fix (L633): the help card follows the PICK, never the storage switch (consent gates data, never help).
+        // L637 (gate, 23 Nov; corrects L633's claim): Home is marked checked in as soon as the check-in is HANDED OVER (sent or
+        // kept on the phone), and put back on any refusal or a failed keep, so it never says "checked in" for nothing.
         const picked = body && roomId ? s.feeling : null;
         const escalates = Boolean(picked) && triage.checkinEscalates.includes(/** @type {string} */ (picked));
         const feeling = triage.composerFeelingIsCheckin ? picked : null;
@@ -759,13 +760,16 @@ export function wire(logic, host) {
           try {
             host.whenSessionKnown(() => {
               if (!host.signedIn()) { host.checkinNotSent(); return; }
-              // L634: counted at once (a queued one counts too); a refusal (feelings switch off) puts Home back and says so
               const was = { checkedIn: logic.state.checkedIn, moodId: logic.state.moodId };
               const sent = host.saveCheckin(feeling, 'composer');
               logic.setState({ checkedIn: true, moodId: feeling });
               Promise.resolve(sent).then((/** @type {any} */ res) => {
-                if (res && res.ok === false && res.reason === 'consent_required') { logic.setState(was); host.checkinRefused(); }
-              }, () => { /* queued or not sent: the host already said so */ });
+                if (!res || res.ok !== false) return; // saved, or kept on the phone to send later (the host said so)
+                // L637: ANY refusal, or a keep that failed: put Home back (only if it still shows this share's feeling, so a
+                // later share is never undone by an earlier one) and say plainly it was not saved
+                if (logic.state.checkedIn === true && logic.state.moodId === feeling) logic.setState(was);
+                if (res.reason !== 'not_saved_on_phone') host.checkinRefused(String(res.reason ?? ''));
+              }, () => { /* the host already said so */ });
             });
           } catch { /* the post still goes */ }
         }

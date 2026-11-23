@@ -33,6 +33,13 @@ test('a Struggling post with no signal: help first, the check-in is kept, and th
   await page.locator('[data-action="share"]').click();
   await expect(page.locator(NUMBERS).first()).toBeVisible(); // the numbers first, never waiting on the save
   await expect.poll(() => blocked).toBeGreaterThan(0);
+  // L637 (gate): wait for the WRITE, not the interception: the phone's queue really holds it before signal comes back
+  await expect.poll(() => page.evaluate(async () => {
+    if (!((await indexedDB.databases?.()) ?? []).some((d) => d.name === 'mcsa-queue')) return 0;
+    return await new Promise<number>((resolve) => { const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const db = r.result;
+      if (!db.objectStoreNames.contains('items')) { db.close(); resolve(0); return; }
+      const c = db.transaction('items').objectStore('items').count(); c.onsuccess = () => { resolve(c.result); db.close(); }; }; });
+  }), { timeout: 10_000 }).toBeGreaterThan(0);
 
   // signal back: the next open sends the kept copy, and it still carries origin 'composer'
   await page.unroute('**/api/checkin');

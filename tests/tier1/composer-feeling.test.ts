@@ -16,9 +16,12 @@ describe.skipIf(!HAVE_DB)('A5: a composer feeling is a check-in (Tier 1)', () =>
   let checkin: typeof import('../../src/lib/server/checkin');
   let mood: typeof import('../../src/lib/server/mood-cipher');
   let cl: pg.Pool, op: pg.Pool;
+  const made: string[] = []; // L637: every account this file creates, so its tickets are closed after
+  const anonTickets: string[] = [];
   const join = async () => {
     const res = await id.signUp({ handle: 'CF_' + randomBytes(5).toString('hex'), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
     if (!res.ok) throw new Error('signup failed');
+    made.push(res.accountId);
     return res.accountId;
   };
   const n = async (sql: string, args: unknown[]) => (await cl.query(sql, args)).rows[0].n as number;
@@ -28,7 +31,14 @@ describe.skipIf(!HAVE_DB)('A5: a composer feeling is a check-in (Tier 1)', () =>
     mood = await import('../../src/lib/server/mood-cipher');
     cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
     op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
-    return async () => { await cl.end(); await op.end(); };
+    return async () => {
+      // L637 (gate): close every ticket this file raised, so other suites' /expert pages never carry them. Throwaway DB only.
+      const name = new URL(process.env.PG_URL_CLINICAL as string).pathname.slice(1);
+      if (name.includes('test') || (process.env.GITHUB_ACTIONS === 'true' && name === 'mcsa')) {
+        await cl.query("UPDATE clinical.crisis_tickets SET status = 'closed' WHERE raised_by = ANY($1::uuid[]) OR id = ANY($2::uuid[])", [made, anonTickets]);
+      }
+      await cl.end(); await op.end();
+    };
   });
 
   it('Struggling from the composer: one sealed check-in marked composer, one ticket at the same tier as a heavy tap', async () => {
@@ -115,8 +125,14 @@ describe.skipIf(!HAVE_DB)('A5: a composer feeling is a check-in (Tier 1)', () =>
     const page = await import('../../src/routes/expert/+page.server');
     const session = { accountId: randomUUID(), role: 'expert', expertStatus: 'verified', mfaEnrolled: true, handle: 'EXP_test' };
     const load = page.load as unknown as (e: unknown) => Promise<{ tickets: Record<string, unknown>[] }>;
-    const data = await load({ locals: { session }, url: new URL('http://x/expert?page=1'), setHeaders: () => {} });
-    const row = (id: string) => data.tickets.find((t) => t.id === id);
+    type Page = { tickets: Record<string, unknown>[]; queue: { pages: number } };
+    const rows: Record<string, unknown>[] = [];
+    for (let n = 1, pages = 1; n <= pages; n++) {
+      const d = await (load as unknown as (e: unknown) => Promise<Page>)({ locals: { session }, url: new URL('http://x/expert?page=' + n), setHeaders: () => {} });
+      rows.push(...d.tickets); pages = d.queue.pages;
+    }
+    const row = (id: string) => rows.find((t) => t.id === id);
+    expect(row(mine), 'the composer ticket is on some page of the open queue').toBeDefined();
     expect(row(mine)?.origin).toBe('composer');
     expect(row(theirs)?.origin).toBe(null);
     expect(JSON.stringify(row(mine))).not.toMatch(/queuedSeconds|clientRef|heavy/); // only the whitelisted label
@@ -131,6 +147,7 @@ describe.skipIf(!HAVE_DB)('A5: a composer feeling is a check-in (Tier 1)', () =>
       locals: { session: null }, getClientAddress: () => '203.0.113.9'
     });
     const out = await res.json() as { ok: boolean; ticketId: string };
+    anonTickets.push(out.ticketId);
     expect(out.ok).toBe(true);
     const meta = (await cl.query("SELECT meta FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'created'", [out.ticketId])).rows[0].meta;
     expect(meta.origin).toBeUndefined();

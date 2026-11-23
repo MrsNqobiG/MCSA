@@ -476,3 +476,18 @@ describe('L628: fields for the redesign session\'s MJ-04 rules sheet and N11 wee
     expect(v().weeklyFireside).toBeUndefined();
   });
 });
+
+// L705 (class A, 23 Nov): the A2 continue button's inactive flag v.popiaOk is derived in wire.js (the override layer),
+// not the generated logic.js — a behavioural check that it is false until all three consent boxes are ticked, so the
+// button is never falsely active. RED: it was undefined (CTA permanently aria-disabled) after the generated logic.js was
+// regenerated and wiped an earlier edit (wl-cdiag-detail.log).
+describe('A2 (POPIA) continue gate: v.popiaOk tracks the three consent boxes (override layer)', () => {
+  it('false on a fresh screen, true once all three are ticked, false again when one is unticked', () => {
+    const { v } = harness({ start: 'popia', signedIn: false });
+    expect(v().popiaOk).toBe(false);
+    for (let i = 0; i < 3; i++) v().popiaChecks[i].toggle();
+    expect(v().popiaOk).toBe(true);
+    v().popiaChecks[0].toggle();
+    expect(v().popiaOk).toBe(false);
+  });
+});

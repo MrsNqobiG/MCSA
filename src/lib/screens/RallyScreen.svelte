@@ -48,6 +48,7 @@
   .titles { min-width: 0; padding-top: 8px; }
   .body { display: flex; flex-direction: column; padding: 16px 16px calc(96px * var(--lk-a)); }
   .who { display: flex; align-items: center; gap: var(--rel-sm); }
+  .who > div { min-width: 0; } /* the name/meta column shrinks and wraps next to the avatar, so it never overflows 320px under the 1.4.12 text-spacing override */
   .ring { width: 44px; height: 44px; flex: none; border-radius: 50%; padding: 2px; background: var(--ring); }
   .ring img { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .nm { font-weight: 700; color: var(--t-text); font-size: calc(15.5px * var(--lk-a)); }

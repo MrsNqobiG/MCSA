@@ -171,8 +171,11 @@ describe('quality-gate review of R1-R8: each finding keeps its guard', () => {
   it('the check-in card keeps one height whether or not its photo shows (no jump after load)', () => {
     expect(css(read(path.join(SCREENS_DIR, 'HomeScreen.svelte')))).toMatch(/\.today \{[^}]*min-height: 172px/);
   });
-  it('the post\'s room link is a 44px target', () => {
-    expect(css(read(path.join(SCREENS_DIR, 'HomeScreen.svelte')))).toMatch(/\.room \{ min-height: 44px/);
+  it('the post\'s room link is at least a 44px target', () => {
+    // numeric, not an exact 44: the control must be >= 44px (CLAUDE.md §9 asks >= 48 for controls, which also passes).
+    const m = css(read(path.join(SCREENS_DIR, 'HomeScreen.svelte'))).match(/\.room \{ min-height: (\d+)px/);
+    expect(m, '.room sets a min-height').not.toBeNull();
+    expect(Number(m![1])).toBeGreaterThanOrEqual(44);
   });
 });
 

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { NUMBERS } from './lines';
 
 /**
  * L630/L635 (operator 22 Nov, the supervisor's plan, "cool"): sign-out and account deletion really remove Better Man's
@@ -88,4 +89,24 @@ test('a blocked wipe never hangs and never claims "wiped": he is told, and "Clea
   await panel.locator('[data-action="clearPrivateNow"]').click();
   await page.waitForURL((u) => u.pathname === '/');
   expect(await storesLeft(page)).toEqual([]);
+});
+
+test('L638: a log-out that finishes while he is on help never moves him off the numbers; the start waits until he leaves', async ({ page }) => {
+  await join(page);
+  await openScreen(page, '?screen=settings');
+  let release: () => void = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/api/auth/signout', async (r) => { await held; await r.continue(); });
+  await page.locator('[data-action="logOut"]').click();
+  await page.locator('[data-action="logOut"]').click({ trial: false }).catch(() => {}); // a second tap starts nothing new
+  await page.locator('[data-action="goHelp"]').first().click();
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  const url = page.url();
+  release();
+  await page.waitForTimeout(3000); // the sign-out and the wipe finish meanwhile
+  expect(page.url()).toBe(url); // never moved
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await page.locator('[data-action="back"]').first().click(); // he leaves help: now he goes to the start
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  expect((await call(page, '/api/me')).json.signedIn).toBe(false);
 });

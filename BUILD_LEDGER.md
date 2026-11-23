@@ -4668,3 +4668,8 @@ GUARD: `tests/unit/about-access.test.ts`, `tests/e2e/screens-firesides.spec.ts`
 **Proof:** tests/e2e/private-wipe.spec.ts 3/3 + privacy-checkin.spec.ts 5/5, Chromium, production build, mcsa_sc_test (23 Nov 23:06, under the lock). The blocked case shows the panel in 6.8 s, and the stores are gone after "Clear them now". type-ratchet, no-raw-html, log-scan and secret-scan all 0.
 GUARD: tests/e2e/private-wipe.spec.ts (stores really gone after sign-out and after deletion; a blocked wipe is bounded and honest; this would have caught the .map index defect).
 **Open:** the quality gate re-run; merge. Other browsers run in CI.
+
+## L638: log-out never pulls him off help (gate BLOCKER on L635; supervisor 23 Nov: "help must never be interrupted") (session C, 23 Nov; on wip/l630-wipe-private, NOT merged, UNVERIFIED)
+**DEFECT (gate):** logOut waited on the sign-out call (up to 12 s) and the private wipe (up to 5 s) with no guard. If he opened help meanwhile, the redirect to "/" or the full-screen "Signed out." panel took him off the numbers. **Built:** one log-out at a time (`loggingOut`). `leaveToStart()` never moves him while help or crisis is on screen; the move waits (an `$effect`) until he leaves. The "Signed out." panel is hidden on help and crisis, as every host panel is, and its foot has a plain link to /help. "Clear them now" goes through the same rule.
+**Proof:** type-ratchet PASS. **NOT RUN:** tests/e2e/private-wipe.spec.ts's new L638 case (the lock was held by session A, 23:28–23:33+; usage cap reached).
+GUARD: `tests/e2e/private-wipe.spec.ts` (L638: a log-out finishing on help never moves him; the start waits until he leaves) — written, NOT YET RUN.

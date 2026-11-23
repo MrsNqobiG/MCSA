@@ -16,6 +16,10 @@
   const PRIVATE_LEFT = 'mcsa.private.wipe-pending.v1';
   /** L635: '' | 'signout' — sign-out finished but his private journal/goals are still on this phone */
   let privateLeft = $state('');
+  // L638 (gate BLOCKER; supervisor 23 Nov: "help must never be interrupted"): a log-out that finishes while he is on the
+  // help or crisis screen never moves him off it; the move to the start waits until he leaves. One log-out at a time.
+  let loggingOut = false;
+  let homeAfterHelp = $state(false);
   let privateRetryLine = $state('');
   // ⟦COPY-UNREVIEWED⟧ (L635): plain, never "wiped" when it was not
   const PRIVATE_LEFT_LINE = 'Your private journal and goals are still on this phone. The phone would not let us clear them just now.';
@@ -384,10 +388,14 @@
       } catch { /* unchanged on failure */ }
     },
     logOut: async () => {
-      await api('/api/auth/signout', {}).catch(() => {});
-      const { privateGone } = await wipeDevice({ keepCrisisCard: true });
-      if (!privateGone) { privateLeft = 'signout'; return; } // L635: never "wiped" falsely; he is told, with a retry
-      window.location.href = '/';
+      if (loggingOut) return; // L638: a second tap never starts a second log-out
+      loggingOut = true;
+      try {
+        await api('/api/auth/signout', {}).catch(() => {});
+        const { privateGone } = await wipeDevice({ keepCrisisCard: true });
+        if (!privateGone) { privateLeft = 'signout'; return; } // L635: never "wiped" falsely; he is told, with a retry
+        leaveToStart();
+      } finally { loggingOut = false; }
     }
   });
 
@@ -436,6 +444,13 @@
   const ON_THE_FIRE = new Set(['sticker', 'map', 'profile', 'member', 'search', 'saved', 'bigbro', 'session', 'health', 'mod', 'escalation']);
   let tick = $state(0);
   logic.onChange = () => tick++;
+  /** L638: go to the start, unless he is on help or crisis: then only once he leaves them */
+  function leaveToStart() {
+    if (v.is?.help || v.is?.crisis) { homeAfterHelp = true; return; }
+    window.location.href = '/';
+  }
+  $effect(() => { if (homeAfterHelp && !v.is?.help && !v.is?.crisis) window.location.href = '/'; });
+
   const v = $derived.by(() => {
     tick; // re-derive whenever the logic calls setState
     return logic.renderVals();
@@ -713,13 +728,14 @@
     </div>
   {/if}
 
-  {#if privateLeft === 'signout'}
+  {#if privateLeft === 'signout' && !v.is?.help && !v.is?.crisis}
     <!-- L635: signed out, but the private stores could not be cleared. Never on top of the numbers: help stays one tap away -->
     <div class="panel" data-host-screen="signout-private-left">
       <div class="head" role="status"><h1>Signed out.</h1><p>{PRIVATE_LEFT_LINE}</p>{#if privateRetryLine}<p>{privateRetryLine}</p>{/if}</div>
       <div class="foot">
-        <button class="primary" disabled={busy} data-action="clearPrivateNow" onclick={() => clearPrivateNow(() => { window.location.href = '/'; })}>{busy ? 'One moment…' : 'Clear them now'}</button>
+        <button class="primary" disabled={busy} data-action="clearPrivateNow" onclick={() => clearPrivateNow(() => { privateLeft = ''; leaveToStart(); })}>{busy ? 'One moment…' : 'Clear them now'}</button>
         <a class="ghost link" href="/" data-sveltekit-reload>Continue</a>
+        <a class="ghost link" href="/help">Help — talk to someone now</a>
       </div>
     </div>
   {/if}

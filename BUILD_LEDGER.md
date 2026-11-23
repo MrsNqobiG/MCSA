@@ -3929,3 +3929,20 @@ MODE: additive UI (new `src/lib/evidence-check.js`, `src/routes/admin/security/v
 - **Stale wording:** `tools/verify-evidence.mjs` header and the ASVS map said "without the app / no dependency"; now that the tool shares `src/lib/evidence-check.js`, both say "no npm dependency; shares one rule module; still runs with no server or database".
 - **Author email:** L370 re-committed under uchirai.govere@gmail.com to match L365–L369 (the branch already mixes earlier emails).
 GUARD: `tests/unit/evidence-check.test.ts`; `tests/e2e/admin-evidence-ui.spec.ts`; `tests/tier1/held-handback.test.ts`
+
+## L371 · TEST DEFECTS (found by the integrated regression on build/evidence 66b532b, 22 Nov 00:45): three WS6 Tier-1 tests failed after the merges — 23 Nov 2026
+
+MODE: test-only (no app code; the guard is unchanged). Reported by the supervisor.
+**FOUND, with cause:**
+1. `decrypt-guard.test.ts`, the source check "only staff pages import the guard": an exact list of importers. The merged admin home (session B, `src/routes/admin/+page.server.ts`, admin-only, reads `decryptMonitor()` counts) is a fourth, legitimate importer.
+2. `evidence.test.ts`, the command-line verifier test: `fs.mkdtempSync('test-results/evidence-')` assumed a folder that a clean checkout does not have (ENOENT). It passed on WS6's branch only because earlier e2e runs had made the folder.
+3. `verify-reveal.test.ts`, "the monitor counts reveals as field reads": it wrote 60 reads at `now() - 61 minutes` so they were outside the rate yet counted as TODAY. Between 00:00 and 01:01 SAST that is yesterday, and the integrated run was at 00:45. A time-of-day flake, not caused by the merge.
+**FIXED:**
+1. The check is now a rule, not a list. The three known importers must be there. Any other importer must be an admin page server (`src/routes/admin/**/+page.server.ts`) that calls `requireStaff(locals, ['admin'], …)`. Nothing else may import the guard.
+2. The temp folder comes from `os.tmpdir()`.
+3. The reads are written now, and a hold is opened and released straight after them: the rate counts only reads since the last release, and the monitor counts the day. It holds at any hour.
+**RED/GREEN:**
+1. A throwaway admin page that imports the guard and checks the admin role passes; a throwaway MEMBER page that imports it fails. Both were deleted.
+2. evidence.test passes 7/7 with `test-results/` moved away; the old test failed the same way in the integrated log.
+3. verify-reveal passes 10/10. Its RED is the integrated run at 00:45; the clock cannot be moved in the database.
+GUARD: `tests/tier1/decrypt-guard.test.ts`; `tests/tier1/evidence.test.ts`; `tests/tier1/verify-reveal.test.ts`

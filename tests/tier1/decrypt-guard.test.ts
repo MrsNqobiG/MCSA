@@ -163,6 +163,15 @@ describe.skipIf(!HAVE_DB)('decryption monitor and hold (Tier 1)', () => {
     const importers: string[] = [];
     const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(ts|js|svelte)$/.test(e.name) && /decrypt-guard/.test(strip(fs.readFileSync(p, 'utf8')))) importers.push(p.replace(/\\/g, '/')); } };
     walk('src');
-    expect(importers.sort()).toEqual(['src/lib/server/experts.ts', 'src/routes/admin/decrypt/+page.server.ts', 'src/routes/expert/+page.server.ts']); // L362: the verifier's reveal
+    // L371: a rule, not a fixed list, so a new ADMIN page (the admin home shows the monitor's counts) is allowed and
+    // nothing else is: the guard is imported only by experts.ts (the verifier's reveal, L362), the expert view, and
+    // admin pages that check the admin role on the server. Member pages, the help path and the crisis API never import it.
+    const required = ['src/lib/server/experts.ts', 'src/routes/admin/decrypt/+page.server.ts', 'src/routes/expert/+page.server.ts'];
+    for (const r of required) expect(importers, r).toContain(r);
+    for (const p of importers) {
+      if (required.includes(p)) continue;
+      expect(p, 'only admin page servers may import the guard').toMatch(/^src\/routes\/admin\/(.+\/)?\+page\.server\.ts$/);
+      expect(strip(fs.readFileSync(p, 'utf8')), `${p} must check the admin role on the server`).toMatch(/requireStaff\(locals, \['admin'\]/);
+    }
   });
 });

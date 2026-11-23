@@ -165,6 +165,8 @@ describe.skipIf(!HAVE_DB)('decryption guard with the audit store down (Tier 1, L
     // one inside auditDb() itself, one in decryptMonitor() (the admin screen's counts, not a decision)
     expect(direct).toHaveLength(2);
     expect(src.slice(src.indexOf('function auditDb()'), src.indexOf('function auditDb()') + 200)).toContain("getPool('audit')");
-    expect(src.slice(src.indexOf('export async function decryptMonitor'), src.indexOf('export async function decryptMonitor') + 400)).toContain("getPool('audit')");
+    // the whole decryptMonitor body, not a fixed window (L372 made its query longer)
+    const mon = src.indexOf('export async function decryptMonitor');
+    expect(src.slice(mon, src.indexOf('\n}\n', mon))).toContain("getPool('audit')");
   });
 });

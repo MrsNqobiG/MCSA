@@ -274,13 +274,17 @@ export type MonitorRow = { staffRef: string; reads: number; lastAt: string; stat
 export type HeldRow = { holdId: string; staffRef: string; readsInWindow: number; heldAt: string };
 
 /** AD-18: today's reads per staff reference (counts only) and the open holds. Today = since midnight SAST. */
-export async function decryptMonitor(): Promise<{ today: MonitorRow[]; held: HeldRow[]; perWindow: number; windowSeconds: number }> {
+export async function decryptMonitor(opts: { at?: Date } = {}): Promise<{ today: MonitorRow[]; held: HeldRow[]; perWindow: number; windowSeconds: number }> {
   const { perWindow, windowSeconds } = decryptRate();
+  // L372: "today" is the SAST calendar day of `at` (default: the database's now), bounded at BOTH ends, so the count is
+  // a function of the day asked about, never of the moment a test happens to run (no midnight flake).
   const rows = (await getPool('audit').query(
-    `SELECT actor, count(*)::int AS reads, max(at) AS last FROM audit.log
+    `WITH d AS (SELECT date_trunc('day', coalesce($1::timestamptz, now()) AT TIME ZONE 'Africa/Johannesburg') AS local_day)
+     SELECT actor, count(*)::int AS reads, max(at) AS last FROM audit.log, d
       WHERE ${FIELD_READS}
-        AND at >= (date_trunc('day', now() AT TIME ZONE 'Africa/Johannesburg') AT TIME ZONE 'Africa/Johannesburg')
-      GROUP BY actor ORDER BY count(*) DESC LIMIT 200`)).rows;
+        AND at >= (d.local_day AT TIME ZONE 'Africa/Johannesburg')
+        AND at < ((d.local_day + interval '1 day') AT TIME ZONE 'Africa/Johannesburg')
+      GROUP BY actor ORDER BY count(*) DESC LIMIT 200`, [opts.at ?? null])).rows;
   const holds = (await getPool('operational').query(
     `SELECT id, account_id::text AS account, reads_in_window, held_at FROM operational.staff_holds WHERE released_at IS NULL ORDER BY held_at`)).rows;
   const heldSet = new Set(holds.map((h) => String(h.account).toLowerCase()));

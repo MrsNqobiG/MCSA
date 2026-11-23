@@ -4661,3 +4661,10 @@ SESSION: 2026-11-20 session C
 **FIXES:** L629 (A): the defect above.
 **CHECKS RUN:** RED (module missing), then `tests/unit/about-access.test.ts` 4/4 (unknown tier on an open room is not walled; sensitive always; a known non-open tier always); type-ratchet, no-raw-html, log-scan, secret-scan, staff-authz PASS. E2E in the final regression.
 GUARD: `tests/unit/about-access.test.ts`, `tests/e2e/screens-firesides.spec.ts`
+
+### L636: stale heavy-lock guard (supervisor, 23 Nov; ratchet RT1) (session C, 23 Nov)
+**Incident:** a session restart killed session C's runner before its EXIT trap ran, twice in one evening, and the shared lock `Projects/mcsa-heavy.lock` sat orphaned (21:44–21:53, then 21:54–23:00). Both were released by hand by exact token.
+**Built:** `scripts/dev/heavy-lock.sh` (the shared exact-token helper, now on this branch). The lock line records `pid=<holder shell> start=<epoch>`. A waiter treats a lock as STALE only when that PID is gone and nothing is serving the e2e port (4173). It removes the lock by atomic rename, puts back a lock that changed in between, never touches an old-format lock with no pid=, and logs each removal to `<lock>.log`. Ownership by exact token is unchanged; release never removes another holder's lock. Acquire and release in the same shell.
+**Proof:** tests/unit/heavy-lock.test.ts 5/5 on the new script; RED on the previous helper (the dead-PID case fails: 1 failed, 4 passed).
+GUARD: tests/unit/heavy-lock.test.ts (dead PID → stale, removed, logged; live PID → held, untouched; old format → never stale; token mismatch → never released).
+**Limit:** a reused PID (the holder died and the OS gave its number to a new process) reads as alive. The waiter then keeps waiting, which is the safe side. The start time is recorded for a person to judge.

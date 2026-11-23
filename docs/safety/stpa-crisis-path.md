@@ -27,7 +27,7 @@ A row with neither fails the build. The audit checks that the files exist, not t
 
 ## 3. Control structure
 ```
- the man ── taps "I'm not safe" / opens help / checks in ──▶ the app on his phone
+ the man ── taps "I'm not safe" / opens help / checks in / shares a post with a feeling (L632) ──▶ the app on his phone
    ▲                                                         │ shows the cached numbers (service worker, no server)
    │ numbers, never a promise                                │ raises a ticket (signed in + Crisis-features consent)
    │                                                         ▼
@@ -73,6 +73,9 @@ UCA types:
 | UCA-14 | Server | Attach his identity to a ticket | P: without his Crisis-features consent | H4 | GUARD: tests/e2e/crisis-ticket.spec.ts, tests/tier1/crisis-spine.test.ts |
 | UCA-15 | Server | Log or audit an event | P: health content in logs or the audit log | H4 | GUARD: scripts/audit/log-scan.mjs, tests/tier1/ai-moderation.test.ts |
 | UCA-16 | App | Wipe the device | P: sign-out removes the cached numbers | H1 | GUARD: tests/e2e/privacy-checkin.spec.ts |
+| UCA-25 | App | Show the numbers | T/N: a Struggling share does not bring the help card at once: it waits on the session check or the save, or the storage switch for composer feelings is off | H1 | GUARD: tests/unit/wire-screens.test.ts (L632/L633/L634: help first, signed out, session pending, switch off, consent refused), tests/e2e/composer-feeling.spec.ts |
+| UCA-26 | App | Raise the ticket | P/N: a composer feeling raises a different tier from a heavy tap, raises two tickets for one share, or is lost with no signal; or the expert cannot tell where it came from | H2 | GUARD: tests/tier1/composer-feeling.test.ts (same tier as a heavy tap, one ticket per clientRef, origin on the expert queue), tests/e2e/composer-feeling.spec.ts (kept offline, origin survives the queue) |
+| UCA-27 | App | Tell him what happened | P: Home says he checked in when his feelings switch refused it | H3 | GUARD: tests/unit/wire-screens.test.ts (L634: refusal puts Home back and says "not saved") |
 | UCA-17 | App | Send a queued check-in | T: it arrives hours late and is no longer escalated | H2 | GUARD: tests/tier1/offline-queue.test.ts |
 | UCA-18 | Server | Keep serving | N: a database restart crashes the process | H1, H2 | GUARD: tests/tier1/db-pool-drop.test.ts, tools/gameday.mjs |
 | UCA-19 | Server | Write the audit record | N: an audit outage blocks the crisis write | H2 | GUARD: tests/tier1/audit-failopen.test.ts |

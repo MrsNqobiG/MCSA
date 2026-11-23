@@ -96,6 +96,10 @@
   const NOT_SAVED_LINE = 'Not sent — no connection, and this phone would not let us save it. Try again when you have signal.';
   const NOT_SENT_LINE = 'Not sent — no connection, so we could not check it is you. Try again when you have signal.';
   let queuedNotice = $state('');
+  // L634 (A5, operator 22 Nov "Fine do it"): his feeling pick was refused because his feelings switch is off. Plain, never on
+  // top of the numbers. ⟦COPY-UNREVIEWED⟧
+  const FEELING_OFF_LINE = 'Your post went up. How you feel was not saved: your feelings switch is off, so we keep nothing about how you feel.';
+  let feelingNotice = $state('');
   // L67: has the start-up /api/me answered (or failed)? Until then signedIn is "not yet known", not "no".
   let sessionKnown = false;
   let sessionFailed = false;
@@ -318,7 +322,9 @@
     },
     // L91 DG1: one ref per check-in; the queued copy keeps it, so a lost reply + retry lands once
     // L632: origin 'composer' when the feeling came from the composer (A5); the kept copy carries it too
-    saveCheckin: (moodId, origin) => { saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef(), ...(origin === 'composer' ? { origin } : {}) }); },
+    // L634: returns the server's answer (null when queued or not sent), so a refusal can be said plainly
+    saveCheckin: (moodId, origin) => saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef(), ...(origin === 'composer' ? { origin } : {}) }),
+    checkinRefused: () => { feelingNotice = FEELING_OFF_LINE; },
     checkinNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // N7 keeps the tap itself
     consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // L165: a consent move is never lost silently
     // L302: a post, a lesson step or the avatar, the same; once per page, so it never covers every tap (review, 10 Nov)
@@ -677,6 +683,14 @@
     <div class="panel" data-host-screen="queued">
       <div class="head" role="status"><h1>No connection</h1><p>{queuedNotice}</p></div>
       <div class="foot"><button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button></div>
+    </div>
+  {/if}
+
+  {#if feelingNotice && !v.is?.help && !v.is?.crisis}
+    <!-- L634: the composer feeling was not kept (feelings switch off). Help never waits on this; it shows after he leaves it -->
+    <div class="panel" data-host-screen="feeling-not-saved">
+      <div class="head" role="status"><h1>Not saved</h1><p>{feelingNotice}</p></div>
+      <div class="foot"><button class="primary" onclick={() => { feelingNotice = ''; }}>Sharp</button></div>
     </div>
   {/if}
 

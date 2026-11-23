@@ -106,4 +106,37 @@ describe.skipIf(!HAVE_DB)('A5: a composer feeling is a check-in (Tier 1)', () =>
     const cols = (await op.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'operational' AND table_name = 'posts'`)).rows.map((r) => r.column_name);
     expect(cols.some((c) => /feeling|mood/.test(c))).toBe(false);
   });
+  it('L634 (operator "See"): the expert queue says plainly a request came from a post; a heavy tap says nothing extra; no other meta reaches the page', async () => {
+    const me = await join(), tap = await join();
+    await checkin.storeCheckin(me, 'heavy', 7, randomUUID(), 'composer');
+    await checkin.storeCheckin(tap, 'heavy', undefined, randomUUID());
+    const idOf = async (who: string) => (await cl.query('SELECT id FROM clinical.crisis_tickets WHERE raised_by = $1', [who])).rows[0].id as string;
+    const mine = await idOf(me), theirs = await idOf(tap);
+    const page = await import('../../src/routes/expert/+page.server');
+    const session = { accountId: randomUUID(), role: 'expert', expertStatus: 'verified', mfaEnrolled: true, handle: 'EXP_test' };
+    const load = page.load as unknown as (e: unknown) => Promise<{ tickets: Record<string, unknown>[] }>;
+    const data = await load({ locals: { session }, url: new URL('http://x/expert?page=1'), setHeaders: () => {} });
+    const row = (id: string) => data.tickets.find((t) => t.id === id);
+    expect(row(mine)?.origin).toBe('composer');
+    expect(row(theirs)?.origin).toBe(null);
+    expect(JSON.stringify(row(mine))).not.toMatch(/queuedSeconds|clientRef|heavy/); // only the whitelisted label
+    const fs = await import('node:fs');
+    expect(fs.readFileSync('src/routes/expert/+page.svelte', 'utf8')).toContain('He picked this feeling on a post he shared.');
+  });
+  it('L634 (WS6): a help request cannot claim it came from a post: an origin sent by the client is ignored, and the expert sees nothing extra', async () => {
+    const route = await import('../../src/routes/api/crisis/tickets/+server');
+    const post = route.POST as unknown as (e: unknown) => Promise<Response>;
+    const res = await post({
+      request: new Request('http://x/api/crisis/tickets', { method: 'POST', body: JSON.stringify({ source: 'help', hint: 'not_safe', origin: 'composer', meta: { origin: 'composer' } }) }),
+      locals: { session: null }, getClientAddress: () => '203.0.113.9'
+    });
+    const out = await res.json() as { ok: boolean; ticketId: string };
+    expect(out.ok).toBe(true);
+    const meta = (await cl.query("SELECT meta FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'created'", [out.ticketId])).rows[0].meta;
+    expect(meta.origin).toBeUndefined();
+    const { originOf } = await import('../../src/lib/server/ticket-origin');
+    expect(originOf(meta.origin)).toBe(null);
+    expect(originOf('Composer')).toBe(null); // the whitelist is exact
+    expect(originOf({ toString: () => 'composer' })).toBe(null);
+  });
 });

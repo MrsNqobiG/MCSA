@@ -155,7 +155,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           saveAvatar: (recipe: Record<string, number>) => void,
  *           savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string}) => void,
  *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: () => void,
- *           saveCheckin: (moodId: string, origin?: 'composer') => void, checkinNotSent: () => void,
+ *           saveCheckin: (moodId: string, origin?: 'composer') => (Promise<unknown> | void), checkinRefused: () => void, checkinNotSent: () => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
  *           openRoom: (roomId: string) => void, needSignIn: () => void,
  *           setMembership: (roomId: string, member: boolean) => void,
@@ -756,7 +756,18 @@ export function wire(logic, host) {
         const escalates = Boolean(picked) && triage.checkinEscalates.includes(/** @type {string} */ (picked));
         const feeling = triage.composerFeelingIsCheckin ? picked : null;
         if (feeling) {
-          try { host.whenSessionKnown(() => { if (host.signedIn()) { host.saveCheckin(feeling, 'composer'); logic.setState({ checkedIn: true, moodId: feeling }); } else host.checkinNotSent(); }); } catch { /* the post still goes */ }
+          try {
+            host.whenSessionKnown(() => {
+              if (!host.signedIn()) { host.checkinNotSent(); return; }
+              // L634: counted at once (a queued one counts too); a refusal (feelings switch off) puts Home back and says so
+              const was = { checkedIn: logic.state.checkedIn, moodId: logic.state.moodId };
+              const sent = host.saveCheckin(feeling, 'composer');
+              logic.setState({ checkedIn: true, moodId: feeling });
+              Promise.resolve(sent).then((/** @type {any} */ res) => {
+                if (res && res.ok === false && res.reason === 'consent_required') { logic.setState(was); host.checkinRefused(); }
+              }, () => { /* queued or not sent: the host already said so */ });
+            });
+          } catch { /* the post still goes */ }
         }
         const out = baseShare();
         // L619: the design resets to Room after Share; his next post starts on the wall again. L632: once signed in, Home

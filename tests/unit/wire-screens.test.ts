@@ -545,6 +545,44 @@ describe('L632 (A5): the composer feeling is saved as a check-in; Struggling bri
     expect(calls.filter((c) => c[0] === 'saveCheckin')).toEqual([['saveCheckin', 'heavy', 'composer']]);
     expect(logic.state.checkedIn).toBe(true);
   });
+  const hostWith = (saveAnswer: unknown) => {
+    const calls: [string, ...unknown[]][] = [];
+    const host = new Proxy({}, { get: (_t, k: string) => {
+      if (k === 'signedIn') return () => true;
+      if (k === 'whenSessionKnown') return (fn: () => void) => fn();
+      if (k === 'hintedOffline') return () => false;
+      if (k === 'saveCheckin') return (...x: unknown[]) => { calls.push(['saveCheckin', ...x]); return Promise.resolve(saveAnswer); };
+      return (...x: unknown[]) => { calls.push([k, ...x]); };
+    } });
+    const logic = wire(new Component({ startScreen: 'composer', startOverlay: '', boardMode: true, dmUnlocked: true, rallyTiming: 'tiered' }), host as never);
+    logic.setState({ screen: 'composer', text: 'Hard week, majita', roomPick: 'money', feeling: 'heavy', visibility: 'Public', reqRally: false });
+    return { logic, calls, before: { checkedIn: logic.state.checkedIn, moodId: logic.state.moodId } };
+  };
+  it('feelings switch off (server says consent_required): help still first, Home is put back, and he is told plainly (L634)', async () => {
+    const { logic, calls, before } = hostWith({ ok: false, reason: 'consent_required' });
+    expect(before.checkedIn).not.toBe(true); // a fresh day: not checked in yet
+    logic.renderVals().share();
+    expect(logic.state.screen).toBe('help');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toContainEqual(['checkinRefused']);
+    expect(logic.state.checkedIn).toBe(before.checkedIn);
+    expect(logic.state.moodId).toBe(before.moodId);
+  });
+  it('saved (ok): Home counts him checked in, no refusal line (L634)', async () => {
+    const { logic, calls } = hostWith({ ok: true });
+    logic.renderVals().share();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls.filter((c) => c[0] === 'checkinRefused')).toEqual([]);
+    expect(logic.state.checkedIn).toBe(true);
+  });
+  it('the feeling never travels with the post: savePost gets only room, text, rally and visibility (L634)', () => {
+    const { logic, calls } = hostWith({ ok: true });
+    logic.renderVals().share();
+    const post = calls.find((c) => c[0] === 'savePost');
+    expect(post).toBeDefined();
+    expect(JSON.stringify(post)).not.toMatch(/heavy|feeling|mood/);
+    expect(Object.keys(post![1] as object).sort()).toEqual(['body', 'rally', 'roomId', 'visibility']);
+  });
   it('empty text with a feeling: the design will not share, so no check-in and no help card', () => {
     const h = harness({ start: 'composer' });
     ready(h, 'heavy');

@@ -8,6 +8,7 @@ import { auditEvent } from '$lib/server/audit';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { beforeDecrypt } from '$lib/server/decrypt-guard';
+import { originOf } from '$lib/server/ticket-origin'; // L634
 
 /**
  * E4 Expert dashboard (M1 slice: the Tier-1 claim view).
@@ -46,8 +47,8 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     // on an earlier page moves the rest up by one, so moving to the next page can skip one. The page says so, and page 1
     // is always one tap away (review, 10 Nov).
     rows = (await client.query(
-      `SELECT id, created_at, source, severity_tier, status, timeout_at
-         FROM clinical.crisis_tickets
+      `SELECT t.id, t.created_at, t.source, t.severity_tier, t.status, t.timeout_at, (SELECT e.meta->>'origin' FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'created' ORDER BY e.at LIMIT 1) AS origin
+         FROM clinical.crisis_tickets t
         WHERE ${OPEN}
         ORDER BY severity_tier NULLS LAST, created_at, id
         LIMIT $1 OFFSET $2`,
@@ -67,12 +68,12 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   const onCall = await onCallState(me.accountId);
   // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
   const mine = (await getPool('clinical').query(
-    `SELECT id, created_at, severity_tier, lease_until FROM clinical.crisis_tickets
-      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId])).rows;
+    `SELECT t.id, t.created_at, t.severity_tier, t.lease_until, (SELECT e.meta->>'origin' FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'created' ORDER BY e.at LIMIT 1) AS origin FROM clinical.crisis_tickets t
+      WHERE t.status = 'claimed' AND t.claimed_by = $1 ORDER BY t.claimed_at LIMIT 20`, [me.accountId])).rows;
   const returned = await returnedFor(me.accountId);
   return {
-    tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
-    mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
+    tickets: rows.map((r: Record<string, any>) => ({ ...r, origin: originOf(r.origin), created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
+    mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null, origin: originOf(r.origin) })),
     returned, returnedLine: RETURNED_LINE, bookings, onCall,
     queue: { total: counts.total, tier1: counts.tier1, page, pages, from: rows.length ? (page - 1) * PAGE_SIZE + 1 : 0, to: (page - 1) * PAGE_SIZE + rows.length,
       nextCount: Math.min(PAGE_SIZE, Math.max(0, counts.total - page * PAGE_SIZE)), size: PAGE_SIZE }

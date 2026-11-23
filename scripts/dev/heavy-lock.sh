@@ -3,8 +3,11 @@
 # ("session A (WS6)…") also matched, so it ran a DB reset and tests during that session's final regression.
 # Ownership here is an EXACT, unique token written into the lock; a lock without that token is never "ours".
 # L636 (23 Nov, session C, twice): a session restart killed the holder before its trap ran, and the lock sat orphaned
-# for up to 64 minutes. The lock now records the holder's PID and start time; a waiter treats a lock as STALE only when
-# that PID is gone (and nothing is serving the e2e port), removes it by atomic rename, and logs that it did so.
+# for up to 64 minutes. The lock now records the holder's PID and start time. A waiter that finds the holder PID gone
+# REPORTS it (a loud STALE line, logged once) and keeps waiting; it NEVER removes the lock itself. L636 gate (23 Nov):
+# auto-removal raced (two waiters could rename away a new holder's live lock) and, on Windows, a dead shell's children
+# (vitest, a DB reset) keep running, so "PID gone" is not "work stopped". Removal stays a deliberate act by the owner
+# or the supervisor: lock_force_release "<exact token>" after checking nothing of theirs is still running.
 # Acquire and release in the SAME shell (one script or one command): the PID recorded is that shell's.
 # Usage:  . scripts/dev/heavy-lock.sh; lock_acquire "<who, what>" <max_seconds> && { <heavy work>; lock_release; }
 # MCSA_LOCK may point elsewhere (tests use a temporary file); MCSA_LOCK_LOG is the stale-removal log (default: <lock>.log);
@@ -26,17 +29,24 @@ lock_stale() {
   return 0
 }
 
-# Remove a stale lock: atomic rename first, so two waiters (or a new holder) can never lose a live lock.
-lock_clear_stale() {
-  local line side="$LOCKFILE.stale.$$"
+# Report (never remove) a lock whose holder PID is gone: once per lock line per waiter, to stdout and the log.
+LOCK_STALE_SEEN=""
+lock_report_stale() {
+  local line
   line=$(cat "$LOCKFILE" 2>/dev/null) || return 1
+  [ "$line" = "$LOCK_STALE_SEEN" ] && return 0
   lock_stale || return 1
-  mv "$LOCKFILE" "$side" 2>/dev/null || return 1
-  if [ "$(cat "$side" 2>/dev/null)" = "$line" ]; then
-    rm -f "$side"; lock_log "STALE lock removed by pid $$ (holder pid gone): $line"; echo "stale lock removed: $line"; return 0
-  fi
-  # it changed between the read and the rename (a new holder): put it back untouched, never over a newer one
-  mv -n "$side" "$LOCKFILE" 2>/dev/null; rm -f "$side"; return 1
+  LOCK_STALE_SEEN="$line"
+  lock_log "STALE lock seen by pid $$ (holder pid gone; NOT removed): $line"
+  echo "STALE LOCK (holder pid gone; not removed automatically): $line"
+  echo "  The owner, or the supervisor after checking nothing of theirs still runs: lock_force_release \"<its exact token>\""
+}
+
+# Deliberate removal of a lock by its exact token (the owner after a restart, or the supervisor). Logged.
+lock_force_release() {
+  local tok="$1"
+  [ -n "$tok" ] && grep -qF "[$tok]" "$LOCKFILE" 2>/dev/null || { echo "token not in the lock, left alone: $(cat "$LOCKFILE" 2>/dev/null)"; return 1; }
+  lock_log "FORCE-RELEASED by pid $$ (token $tok): $(cat "$LOCKFILE" 2>/dev/null)"; rm -f "$LOCKFILE"; echo "force-released $tok"
 }
 
 lock_acquire() {
@@ -46,7 +56,7 @@ lock_acquire() {
     if ( set -o noclobber; printf '%s, %s [%s] pid=%s start=%s\n' "$what" "$(date +%H:%M)" "$LOCK_TOKEN" "$$" "$(date +%s)" > "$LOCKFILE" ) 2>/dev/null; then
       if lock_held; then echo "ACQUIRED $(date +%H:%M)"; return 0; fi
     fi
-    lock_clear_stale && continue
+    lock_report_stale
     [ "$waited" -ge "$max" ] && break
     sleep 5; waited=$((waited + 5))
   done

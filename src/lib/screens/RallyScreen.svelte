@@ -53,8 +53,10 @@
   .ring img { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .nm { font-weight: 700; color: var(--t-text); font-size: calc(15.5px * var(--lk-a)); }
   .post { margin: 12px 0 14px; font: 500 calc(21px * var(--lk-a)) / 1.35 var(--lk-display); color: var(--t-text); text-wrap: pretty; }
-  .back-him { display: flex; align-items: center; gap: var(--rel-md); margin: 0; }
-  .faces { display: inline-flex; flex: none; }
+  .back-him { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rel-sm) var(--rel-md); margin: 0; }
+  /* when the solidarity-cluster faces and the Solidarity button cannot share a line (e.g. the WCAG 1.4.12 text-spacing
+     override at 320px), the button row wraps below the faces at full width instead of overflowing the card */
+  .faces { display: inline-flex; flex: none; max-width: 42%; overflow: hidden; } /* the decorative solidarity cluster never eats the row — extra overlapping faces clip, leaving room for the meta and Solidarity button (the count is in the words beside it) */
   .faces img { width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 2px var(--t-surface); }
   .faces img + img { margin-left: -7px; }
   .bh { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--rel-sm); flex-wrap: wrap; }

@@ -51,7 +51,9 @@
   .help { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--t-text); font-weight: 600; font-size: calc(14px * var(--lk-a)); }
   /* CLASS A (7 Nov "leave no doubt"): until all three consent boxes are ticked the CTA is visibly inactive — the greyed
      WASH/MUTED state the generated original showed via v.popiaBg/v.popiaFg — and never plays the press animation on a dead
-     tap. The click gate (v.popiaContinue → if(popiaOk)) is unchanged; consent is still enforced. Guarded by consent-gate e2e. */
+     tap. The click gate (v.popiaContinue → if(popiaOk)) is unchanged; consent is still enforced. Guarded by
+     tests/e2e/onboarding.spec.ts (aria-disabled until all three ticked, force-click stays on A2) and
+     tests/unit/consent-words.test.ts + tests/unit/wire-screens.test.ts (the class:inactive binding and v.popiaOk). */
   .lk-btn.inactive { background: var(--t-wash); color: var(--t-muted); }
   .lk-btn.inactive:active { transform: none; }
 </style>

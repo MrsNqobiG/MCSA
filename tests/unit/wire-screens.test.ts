@@ -482,12 +482,16 @@ describe('L628: fields for the redesign session\'s MJ-04 rules sheet and N11 wee
 // button is never falsely active. RED: it was undefined (CTA permanently aria-disabled) after the generated logic.js was
 // regenerated and wiped an earlier edit (wl-cdiag-detail.log).
 describe('A2 (POPIA) continue gate: v.popiaOk tracks the three consent boxes (override layer)', () => {
-  it('false on a fresh screen, true once all three are ticked, false again when one is unticked', () => {
-    const { v } = harness({ start: 'popia', signedIn: false });
-    expect(v().popiaOk).toBe(false);
-    for (let i = 0; i < 3; i++) v().popiaChecks[i].toggle();
-    expect(v().popiaOk).toBe(true);
-    v().popiaChecks[0].toggle();
-    expect(v().popiaOk).toBe(false);
+  // all 8 tick combinations, DB-free: popiaOk is true ONLY when all three are ticked (not just one), and the generated
+  // click gate popiaContinue() navigates off A2 only then. This fails a box-0-only (or any single-box) regression.
+  it('popiaOk === (all three ticked), and the click gate navigates off A2 only then — all 8 states', () => {
+    for (let mask = 0; mask < 8; mask++) {
+      const { logic, v } = harness({ start: 'popia', signedIn: false });
+      for (let i = 0; i < 3; i++) if (mask & (1 << i)) v().popiaChecks[i].toggle();
+      const allThree = mask === 7;
+      expect(v().popiaOk, `mask ${mask}: popiaOk`).toBe(allThree);
+      v().popiaContinue();
+      expect(logic.state.screen, `mask ${mask}: the click gate`).toBe(allThree ? 'consent' : 'popia');
+    }
   });
 });

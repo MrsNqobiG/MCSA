@@ -63,6 +63,10 @@ describe('A2 inactive-CTA flag survives regeneration (lives in wire.js, not gene
     expect(popia).toContain('aria-disabled={!v.popiaOk}');
     expect(popia).toContain('class:inactive={!v.popiaOk}');
   });
+  it('the inactive CTA suppresses the press animation (no transform on a dead tap)', () => {
+    // 7 Nov "leave no doubt": the greyed CTA must not animate when tapped while inactive.
+    expect(popia).toMatch(/\.lk-btn\.inactive:active\s*\{[^}]*transform:\s*none/);
+  });
   it('the generated logic.js still gates popiaContinue on all three boxes', () => {
     expect(logic).toContain('const popiaOk = s.popia.every(Boolean)');
     expect(logic).toMatch(/popiaContinue:\s*\(\)=>\{\s*if\(popiaOk\)/);

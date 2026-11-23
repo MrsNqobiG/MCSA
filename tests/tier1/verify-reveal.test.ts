@@ -109,7 +109,7 @@ describe.skipIf(!HAVE_DB)('verify queue: one registration number at a time, thro
 
   it('registration reads never count toward the overall lockdown rule (a verifier must not lock experts out of crisis reads)', async () => {
     const e = await pendingExpert();
-    const now = (await owner.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'clinical.decrypt' AND at > greatest(now() - interval '1 hour', coalesce((SELECT max(ended_at) FROM operational.lockdowns), '-infinity'::timestamptz))`)).rows[0].n as number;
+    const now = (await owner.query(`SELECT count(DISTINCT coalesce(meta->>'ticketId', id::text))::int n FROM audit.log WHERE event_type = 'clinical.decrypt' AND at > greatest(now() - interval '1 hour', coalesce((SELECT max(ended_at) FROM operational.lockdowns), '-infinity'::timestamptz))`)).rows[0].n as number;
     guard._setOverallCeilingForTests(now + 3);
     lock._setAdminCountForTests(2); // L368: so the rule COULD lock down; it must not, for registration reads
     try {
@@ -143,15 +143,14 @@ describe.skipIf(!HAVE_DB)('verify queue: one registration number at a time, thro
     // the monitor lists the 200 busiest references today; in a shared test database a one-read account can fall off it,
     // so this account is made one of the busiest (earlier reads written straight to the log), then the read under test is added
     const m = mod();
-    // the busy part is help-request reads, so the count also shows the two kinds are summed as field reads
-    // L371: the reads must count as TODAY on the monitor (since midnight SAST) yet sit outside the rate, at any hour (the
-    // old "61 minutes ago" fell into yesterday between 00:00 and 01:01 SAST). So they are written now, and a hold is
-    // opened and released by another admin right after them: the rate counts only reads since the last release.
-    for (let i = 0; i < 60; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'clinical.decrypt', '{}', now() - interval '2 seconds')`, [m.accountId]);
-    await owner.query(`INSERT INTO operational.staff_holds (account_id, reason, reads_in_window) VALUES ($1, 'decrypt_rate', 60)`, [m.accountId]);
-    await owner.query(`UPDATE operational.staff_holds SET released_at = now(), released_by = gen_random_uuid(), release_note = 'test: past reads reviewed (synthetic)' WHERE account_id = $1 AND released_at IS NULL`, [m.accountId]); // just outside the 60-minute rate window; still today unless run in the hour after midnight SAST
-    expect((await ex.revealRegistration(m, e, 'monitor check (synthetic)')).ok).toBe(true); // the earlier reads are outside the rate's window
-    const row = (await guard.decryptMonitor()).today.find((r) => r.staffRef === guard.staffRef(m.accountId));
+    // the busy part is help-request reads, so the count also shows the two kinds are summed as field reads.
+    // L372: clock-independent. The reveal comes FIRST (a fresh account, so the rate is empty); the 60 help-request reads
+    // are then written at the same instant the reveal was logged, and the monitor is asked about that instant's day. No
+    // hold, no "minutes ago", no midnight in between (the old version failed between 00:00 and 01:01 SAST).
+    expect((await ex.revealRegistration(m, e, 'monitor check (synthetic)')).ok).toBe(true);
+    const at = (await owner.query(`SELECT at FROM audit.log WHERE actor = $1 AND event_type = 'registration.decrypt' ORDER BY chain_seq DESC NULLS LAST LIMIT 1`, [m.accountId])).rows[0].at as Date;
+    for (let i = 0; i < 60; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'clinical.decrypt', '{}', $2)`, [m.accountId, at]);
+    const row = (await guard.decryptMonitor({ at })).today.find((r) => r.staffRef === guard.staffRef(m.accountId));
     expect(row, 'registration reads count on the monitor as field reads').toMatchObject({ reads: 61, state: 'logged' });
   });
 

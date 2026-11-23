@@ -30,6 +30,12 @@ test.describe.configure({ mode: 'serial' }); // the lockdown is app-wide: nothin
 test.beforeAll(endLockdowns);
 test.afterAll(endLockdowns);
 
+async function ownerQuery(sql: string, params: unknown[]): Promise<any[]> {
+  const c = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+  await c.connect();
+  try { return (await c.query(sql, params)).rows; } finally { await c.end(); }
+}
+const claimedBy = (ticketId: string) => ownerQuery(`SELECT claimed_by::text AS by FROM clinical.crisis_tickets WHERE id = $1`, [ticketId]).then((r) => (r[0]?.by ?? null) as string | null);
 const form = (req: APIRequestContext, origin: string, path: string, data: Record<string, string>) => req.post(path, { headers: { origin, accept: 'text/html' }, form: data });
 
 test('a moderator is refused the console, the lockdown and the evidence export', async ({ browser, baseURL }) => {
@@ -53,17 +59,29 @@ test('lockdown: reading stops for staff, the help path keeps working, two admins
   const a1Ctx = await browser.newContext();
   const a2Ctx = await browser.newContext({ acceptDownloads: true });
   const manCtx = await browser.newContext();
+  let backlog: string[] = [];
   try {
     const ex = await exCtx.newPage();
-    test.skip(!(await signInAsSyntheticExpert(ex)), 'NO DATABASE / no staff sign-in — this test DID NOT RUN');
+    const handle = await signInAsSyntheticExpert(ex);
+    test.skip(!handle || !process.env.PG_URL_OWNER, 'NO DATABASE / no staff sign-in — this test DID NOT RUN');
+    const expertId = await ownerQuery(`SELECT id::text AS id FROM operational.accounts WHERE handle = $1`, [handle]).then((r) => r[0].id as string);
+    // L373: a backlog of older Tier-1 tickets, more than one page of the queue, as CI had (559). The man's new ticket is then
+    // NOT on the first page: the claim below must not depend on where it sits. Closed again in finally.
+    backlog = (await ownerQuery(
+      `INSERT INTO clinical.crisis_tickets (source, severity_tier, status, created_at)
+         SELECT 'help', 1, 'fallback', now() - make_interval(mins => 120 + g) FROM generate_series(1, 60) g RETURNING id::text AS id`, [])).map((r) => r.id as string);
     // a man asks for help; the expert claims THAT ticket (by its id) before anything happens
     const asked = await manCtx.request.post('/api/crisis/tickets', { data: { source: 'help', hint: 'not_safe' }, headers: { origin: baseURL! } });
     expect(asked.status()).toBe(200);
     const ticketId = (await asked.json()).ticketId as string;
     expect(ticketId).toMatch(/^[0-9a-f-]{36}$/);
+    // L373: claimed BY ID through the server's claim action, not by finding it in the queue. The queue is oldest-first
+    // and paged (correct triage), so on a busy database (CI had 559 older Tier-1 tickets) a new ticket is not on the
+    // first page and a click on it waited forever. The claim is proven in the database and on his own "mine" list.
+    expect((await form(ex.request, baseURL!, '/expert?/claim', { ticketId })).status()).toBe(200);
+    expect(await claimedBy(ticketId), 'the expert holds THAT ticket').toBe(expertId);
     await ex.goto('/expert');
-    const claim = ex.locator('li.ticket:not(.mine) form[action="?/claim"]').filter({ has: ex.locator(`input[value="${ticketId}"]`) });
-    await submitForm(ex, claim.getByRole('button', { name: /^Claim/ }));
+    await expect(ex.locator('li.ticket.mine', { has: ex.locator(`input[value="${ticketId}"]`) })).toHaveCount(1);
 
     // the first admin locks down from the console
     const a1 = await a1Ctx.newPage();
@@ -92,9 +110,10 @@ test('lockdown: reading stops for staff, the help path keeps working, two admins
     const second = await manCtx.request.post('/api/crisis/tickets', { data: { source: 'help', hint: 'not_safe' }, headers: { origin: baseURL! } });
     expect(second.status()).toBe(200);
     expect((await second.json()).ok, '"I\'m not safe" during a lockdown is accepted').toBe(true);
-    await ex.goto('/expert');
-    await submitForm(ex, ex.locator('li.ticket:not(.mine) form[action="?/claim"]').first().getByRole('button', { name: /^Claim/ }));
-    await expect(ex.getByRole('status').filter({ hasText: 'Claimed. The ticket is yours' })).toBeVisible();
+    // claiming still works during the lockdown: the new help request, claimed by its id (L373: not by queue position)
+    const secondId = (await second.json()).ticketId as string;
+    expect((await form(ex.request, baseURL!, '/expert?/claim', { ticketId: secondId })).status()).toBe(200);
+    expect(await claimedBy(secondId), 'claiming works during a lockdown').toBe(expertId);
 
     // one admin's agreement is not enough
     await a1.locator('#unlock-reason').fill('reviewed (synthetic)');
@@ -128,6 +147,7 @@ test('lockdown: reading stops for staff, the help path keeps working, two admins
     expect(fs.statSync(file!).size).toBeGreaterThan(0);
     expect(execFileSync(process.execPath, ['tools/verify-evidence.mjs', file!], { encoding: 'utf8' })).toMatch(/^VERIFIED \d+ entries/);
   } finally {
+    if (backlog.length) await ownerQuery(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [backlog]);
     await Promise.all([exCtx.close(), a1Ctx.close(), a2Ctx.close(), manCtx.close()]);
     await endLockdowns(); // never leave the app locked down for the next spec, even when a step above failed
   }

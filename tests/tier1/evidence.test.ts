@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import pg from 'pg';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 
@@ -83,7 +85,7 @@ describe.skipIf(!HAVE_DB)('S6 evidence export (Tier 1)', () => {
 
   it('the command-line verifier gives the same answer on a file', async () => {
     const pack = await ev.exportEvidence(admin, { from, to, why: 'drill' });
-    const dir = fs.mkdtempSync('test-results/evidence-');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcsa-evidence-')); // L371: a clean checkout has no test-results/ folder
     const f = `${dir}/pack.json`;
     fs.writeFileSync(f, JSON.stringify(pack));
     expect(execFileSync(process.execPath, ['tools/verify-evidence.mjs', f], { encoding: 'utf8' })).toMatch(/^VERIFIED \d+ entries/);

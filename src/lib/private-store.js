@@ -49,7 +49,7 @@ export function wipeDb(name, waitMs = WIPE_WAIT_MS) {
 
 /** Log-out and account deletion: every private store. @returns {Promise<boolean>} true if all are gone */
 export async function wipeAllPrivate() {
-  const r = await Promise.all(PRIVATE_DBS.map(wipeDb));
+  const r = await Promise.all(PRIVATE_DBS.map((name) => wipeDb(name))); // never .map(wipeDb): the index would become waitMs (L635)
   return r.every(Boolean);
 }
 

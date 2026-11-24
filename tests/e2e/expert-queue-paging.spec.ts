@@ -20,7 +20,8 @@ const triageCfg = JSON.parse(fs.readFileSync(new URL('../../config/triage.v0.jso
 const HELP_TIER = triageCfg.sourceDefaults?.help_not_safe;
 
 /**
- * Close the tickets this test raised, so later specs (expert-refresh counts the first page) see the queue as before.
+ * Close the tickets this test raised, so the queue the later expert specs walk stays as short as before (they find their
+ * ticket through the pages, L320).
  * Only these ids, and only on a throwaway database: a name containing "test" (local, enforced by env.sh too), or exactly
  * "mcsa" on GitHub's own runner, where the service container is created fresh for each run (ci.yml). Anything else refuses.
  */

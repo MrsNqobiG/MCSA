@@ -86,4 +86,17 @@ describe.skipIf(!hasBash)('heavy-lock.sh: stale locks (L636)', () => {
     expect(r.out).toMatch(/rc=1/);
     expect(readFileSync(r.log, 'utf8')).toMatch(/Port 4173 is still listening/);
   });
+  it('L643: an empty lock file is reported once, plainly, and never as STALE', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hl-'));
+    const r = run(dir, `: > "$LOCKFILE"; lock_acquire "session T, test" 5; echo "rc=$?"`);
+    expect(r.out.match(/NOTE: the lock file is empty/g)?.length).toBe(1);
+    expect(r.out).not.toMatch(/STALE/);
+    expect(r.out).toMatch(/rc=1/);
+  });
+
+  it('L643: a wrong-token force-release puts the lock back byte for byte (taken aside and checked, never removed)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hl-'));
+    const r = run(dir, `printf 'session Y, 21:44 [tok-y] pid=1 start=1\\n' > "$LOCKFILE"; cp "$LOCKFILE" "$LOCKFILE.before"; lock_force_release tok-other; echo "rc=$?"; cmp -s "$LOCKFILE" "$LOCKFILE.before" && echo SAME; ls "$LOCKFILE".rel.* 2>/dev/null | wc -l`);
+    expect(r.out).toMatch(/token not in the lock[\s\S]*rc=1[\s\S]*SAME\s+0/);
+  });
 });

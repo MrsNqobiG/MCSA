@@ -31,18 +31,20 @@ lock_stale() {
 lock_port_busy() { ${MCSA_LOCK_NETSTAT:-netstat} -ano 2>/dev/null | grep -q ":4173 .*LISTENING"; }
 
 # L640 (gate): an old-format lock (no pid=, written by an older helper) cannot be judged: say so once, never "STALE".
-LOCK_OLD_SEEN=""
+LOCK_OLD_SEEN=$'\001none'
 lock_report_old_format() {
   local line
   line=$(cat "$LOCKFILE" 2>/dev/null) || return 1
   case "$line" in *" pid="*) return 1 ;; esac
   [ "$line" = "$LOCK_OLD_SEEN" ] && return 0
   LOCK_OLD_SEEN="$line"
+  # L643: an EMPTY lock (its writer died mid-write) names no holder at all: say that, plainly, once
+  if [ -z "$line" ]; then echo "NOTE: the lock file is empty, so it names no holder. Check nothing heavy is running, then remove it by hand."; lock_log "EMPTY lock seen by pid $$"; return 0; fi
   echo "NOTE: this lock has no pid= (an older heavy-lock.sh wrote it), so whether its holder is alive cannot be judged: $line"
 }
 
 # Report (never remove) a lock whose holder PID is gone: once per lock line per waiter, to stdout and the log.
-LOCK_STALE_SEEN=""
+LOCK_STALE_SEEN=$'\001none' # L643: a sentinel, so an empty lock line is never "already seen"
 lock_report_stale() {
   local line
   line=$(cat "$LOCKFILE" 2>/dev/null) || return 1
@@ -57,10 +59,18 @@ lock_report_stale() {
 }
 
 # Deliberate removal of a lock by its exact token (the owner after a restart, or the supervisor). Logged.
+# L643 (gate): atomic. The lock is first renamed to a private copy, and the token is checked THERE, so a lock created
+# by someone else meanwhile is never the one removed. A wrong token puts it back, never over a newer lock (noclobber).
 lock_force_release() {
-  local tok="$1"
-  [ -n "$tok" ] && grep -qF "[$tok]" "$LOCKFILE" 2>/dev/null || { echo "token not in the lock, left alone: $(cat "$LOCKFILE" 2>/dev/null)"; return 1; }
-  lock_log "FORCE-RELEASED by pid $$ (token $tok): $(cat "$LOCKFILE" 2>/dev/null)"; rm -f "$LOCKFILE"; echo "force-released $tok"
+  local tok="$1" mine="$LOCKFILE.rel.$$"
+  [ -n "$tok" ] || { echo "no token given, left alone: $(cat "$LOCKFILE" 2>/dev/null)"; return 1; }
+  mv "$LOCKFILE" "$mine" 2>/dev/null || { echo "no lock to release"; return 1; }
+  if grep -qF "[$tok]" "$mine" 2>/dev/null; then
+    lock_log "FORCE-RELEASED by pid $$ (token $tok): $(cat "$mine")"; rm -f "$mine"; echo "force-released $tok"; return 0
+  fi
+  if ( set -o noclobber; cat "$mine" > "$LOCKFILE" ) 2>/dev/null; then rm -f "$mine"
+  else lock_log "FORCE-RELEASE put-back refused by pid $$ (a newer lock exists); the old lock is kept at $mine"; fi
+  echo "token not in the lock, left alone: $(cat "$LOCKFILE" 2>/dev/null)"; return 1
 }
 
 lock_acquire() {

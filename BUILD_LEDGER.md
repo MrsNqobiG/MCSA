@@ -4684,3 +4684,8 @@ GUARD: `tests/unit/heavy-lock.test.ts` (L640: a dead holder with port 4173 liste
 **Proof:** `tests/unit/heavy-lock.test.ts` 7/7; ratchet PASS.
 GUARD: `tests/unit/heavy-lock.test.ts` (old format: the NOTE once across two polls).
 **Still open (minor, gate):** `lock_force_release` checks the token, then removes, non-atomically. Two people releasing at once could remove a new holder's lock. Fix: rename to a private copy first, check the token there, put it back if it is not the right one. An empty lock file is never reported. Not re-gated after this change.
+
+## L643: lock guard gate minors (session C, 25 Nov)
+**FINDINGS (L640 re-gate, minor):** `lock_force_release` checked the token, then removed the lock, non-atomically, so two people releasing at once could remove a new holder's lock. An empty lock file was never reported (the "already seen" variable started empty). **Fixed:** force-release first renames the lock to a private copy and checks the token there. A wrong token puts the lock back with noclobber, never over a newer lock, and logs when it cannot. An empty lock prints one plain NOTE and is logged, never STALE. Sentinels replace the empty starting values.
+**Proof:** `tests/unit/heavy-lock.test.ts` 9/9.
+GUARD: `tests/unit/heavy-lock.test.ts` (L643: an empty lock is noted once, never STALE; a wrong-token force-release puts the lock back byte for byte, leaving no private copy behind).

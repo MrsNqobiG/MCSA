@@ -11,7 +11,7 @@
   import { matchAvatars, presetSrc, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint } from './offline-queue.js';
-  import { wipeAllPrivate } from './private-store.js';
+  import { wipeAllPrivate, wipeStale } from './private-store.js';
   // L635: set when a wipe of his private journal/goals did not finish; the next open tries again (localStorage, no content)
   const PRIVATE_LEFT = 'mcsa.private.wipe-pending.v1';
   /** L635: '' | 'signout' — sign-out finished but his private journal/goals are still on this phone */
@@ -410,7 +410,7 @@
     // and never stops the rest of the wipe; its result is returned so he is told the truth.
     let privateGone = false;
     try { privateGone = await wipeAllPrivate(); } catch { privateGone = false; }
-    if (!privateGone) { try { localStorage.setItem(PRIVATE_LEFT, '1'); } catch { /* storage blocked: the store's own marker check still deletes it on next use */ } }
+    if (!privateGone) { try { localStorage.setItem(PRIVATE_LEFT, '1'); } catch { /* storage blocked: no marker is kept and no mark can be checked later; he was told, and "Clear them now" retries in this page (L639) */ } }
     if (!keepCrisisCard && 'caches' in window) {
       for (const k of await caches.keys()) await caches.delete(k);
       for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
@@ -526,7 +526,7 @@
   const SWITCHES = ['app_experience', 'crisis_features', 'research', 'messages'];
   onMount(() => {
     // L635: a wipe that did not finish last time is tried again now (nothing else waits on it)
-    try { if (localStorage.getItem(PRIVATE_LEFT)) wipeAllPrivate().then((ok) => { if (ok) { try { localStorage.removeItem(PRIVATE_LEFT); } catch { /* fine */ } } }).catch(() => {}); } catch { /* storage blocked */ }
+    try { if (localStorage.getItem(PRIVATE_LEFT)) wipeStale().then((ok) => { if (ok) { try { localStorage.removeItem(PRIVATE_LEFT); } catch { /* fine */ } } }).catch(() => {}); } catch { /* storage blocked */ }
     // L131 (N3): with no signal the service worker answers ANY address with the one cached app page, which the
     // server built for its own address (usually plain "/", so Landing). Honour the address he actually opened:
     // the same validation as the server (a screen of the design's own index, never an overlay).

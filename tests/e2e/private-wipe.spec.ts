@@ -25,8 +25,8 @@ async function join(page: Page) {
 }
 
 /** make both private stores exist with one record each; keepOpen leaves a connection that ignores versionchange (blocks a delete) */
-const seedStores = (page: Page, keepOpen = false) =>
-  page.evaluate(async ([names, hold]) => {
+const seedStores = (page: Page, keepOpen = false, mark: string | null = null, only: string[] = STORES) =>
+  page.evaluate(async ([names, hold, mk]) => {
     for (const name of names as string[]) {
       await new Promise<void>((resolve, reject) => {
         const r = indexedDB.open(name, 1);
@@ -35,6 +35,7 @@ const seedStores = (page: Page, keepOpen = false) =>
           const db = r.result;
           const tx = db.transaction('entries', 'readwrite');
           tx.objectStore('entries').add({ synthetic: 'test entry' });
+          if (mk) db.transaction('keys', 'readwrite').objectStore('keys').put(mk, 'mark');
           tx.oncomplete = () => {
             if (hold) ((window as unknown as { __held: IDBDatabase[] }).__held ??= []).push(db); else db.close();
             resolve();
@@ -43,10 +44,16 @@ const seedStores = (page: Page, keepOpen = false) =>
         r.onerror = () => reject(r.error);
       });
     }
-  }, [STORES, keepOpen] as const);
+  }, [only, keepOpen, mark] as const);
 
 const storesLeft = (page: Page) =>
   page.evaluate(async (names) => ((await indexedDB.databases()) ?? []).map((d) => d.name).filter((n) => (names as string[]).includes(n as string)), STORES);
+
+/** close the held connections, then wait until the deletes they were blocking have finished (so a later retry is what clears) */
+async function unblockAndSettle(page: Page) {
+  await page.evaluate(() => { for (const db of (window as unknown as { __held?: IDBDatabase[] }).__held ?? []) db.close(); });
+  await expect.poll(() => storesLeft(page), { timeout: 10_000 }).toEqual([]);
+}
 
 async function openScreen(page: Page, query: string) {
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/' + query)]);
@@ -84,8 +91,10 @@ test('a blocked wipe never hangs and never claims "wiped": he is told, and "Clea
   await expect(panel).toContainText('still on this phone');
   await expect(panel).not.toContainText(/wiped|cleared/i);
   expect((await call(page, '/api/me')).json.signedIn).toBe(false); // signed out either way
-  // the blocker goes away; his tap clears them and he moves on
-  await page.evaluate(() => { for (const db of (window as unknown as { __held: IDBDatabase[] }).__held) db.close(); });
+  // L639 (gate): the blocker goes away and its queued deletes finish; the stores are put back, so ONLY his tap can clear them
+  await unblockAndSettle(page);
+  await seedStores(page);
+  expect((await storesLeft(page)).sort()).toEqual([...STORES].sort());
   await panel.locator('[data-action="clearPrivateNow"]').click();
   await page.waitForURL((u) => u.pathname === '/');
   expect(await storesLeft(page)).toEqual([]);
@@ -109,4 +118,45 @@ test('L638: a log-out that finishes while he is on help never moves him off the 
   await page.locator('[data-action="back"]').first().click(); // he leaves help: now he goes to the start
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect((await call(page, '/api/me')).json.signedIn).toBe(false);
+});
+
+test('L639: deletion while the wipe is blocked: "Account deleted." (never "Done."), and "Clear them now" then shows "Done."', async ({ page }) => {
+  await join(page);
+  await openScreen(page, '?screen=privacy');
+  await seedStores(page, true);
+  await page.locator('[data-action="deleteData"]').click();
+  await page.locator('[data-host-screen="delete-confirm"] button.primary').click();
+  const left = page.locator('[data-host-screen="delete-done-private-left"]');
+  await expect(left).toBeVisible({ timeout: 12_000 });
+  await expect(page.locator('[data-host-screen="delete-done"]')).toHaveCount(0);
+  await expect(left).toContainText('still on this phone');
+  expect((await call(page, '/api/me')).json.signedIn).toBe(false); // the account is deleted either way (s24)
+  await unblockAndSettle(page);
+  await seedStores(page);
+  await left.locator('[data-action="clearPrivateNow"]').click();
+  await expect(page.locator('[data-host-screen="delete-done"]')).toBeVisible();
+  expect(await storesLeft(page)).toEqual([]);
+});
+
+test('L639: a retry while still blocked says "Still not cleared" and never moves on', async ({ page }) => {
+  await join(page);
+  await openScreen(page, '?screen=settings');
+  await seedStores(page, true);
+  await page.locator('[data-action="logOut"]').click();
+  const panel = page.locator('[data-host-screen="signout-private-left"]');
+  await expect(panel).toBeVisible({ timeout: 12_000 });
+  await panel.locator('[data-action="clearPrivateNow"]').click();
+  await expect(panel).toContainText('Still not cleared', { timeout: 12_000 });
+  await expect(panel).toBeVisible();
+});
+
+test('L639: the next open retries a wipe left pending, but only an earlier life\'s stores: a new journal is kept', async ({ page }) => {
+  await page.goto('/');
+  // an earlier life left mcsa-journal (no mark / an old mark); this life (mark NEW) has written mcsa-goals
+  await page.evaluate(() => { localStorage.setItem('mcsa.journal.mark.v1', 'NEW'); localStorage.setItem('mcsa.private.wipe-pending.v1', '1'); });
+  await seedStores(page, false, 'OLD', ['mcsa-journal']);
+  await seedStores(page, false, 'NEW', ['mcsa-goals']);
+  await page.reload();
+  await expect.poll(() => storesLeft(page), { timeout: 10_000 }).toEqual(['mcsa-goals']);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mcsa.private.wipe-pending.v1'))).toBe(null);
 });

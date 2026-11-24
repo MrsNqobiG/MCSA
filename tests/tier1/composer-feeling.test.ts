@@ -137,7 +137,7 @@ describe.skipIf(!HAVE_DB)('A5: a composer feeling is a check-in (Tier 1)', () =>
     expect(row(theirs)?.origin).toBe(null);
     expect(JSON.stringify(row(mine))).not.toMatch(/queuedSeconds|clientRef|heavy/); // only the whitelisted label
     const fs = await import('node:fs');
-    expect(fs.readFileSync('src/routes/expert/+page.svelte', 'utf8')).toContain('He picked this feeling on a post he shared.');
+    expect(fs.readFileSync('src/routes/expert/+page.svelte', 'utf8')).toContain('He picked this feeling while writing a post.');
   });
   it('L634 (WS6): a help request cannot claim it came from a post: an origin sent by the client is ignored, and the expert sees nothing extra', async () => {
     const route = await import('../../src/routes/api/crisis/tickets/+server');

@@ -11,22 +11,34 @@
 # Acquire and release in the SAME shell (one script or one command): the PID recorded is that shell's.
 # Usage:  . scripts/dev/heavy-lock.sh; lock_acquire "<who, what>" <max_seconds> && { <heavy work>; lock_release; }
 # MCSA_LOCK may point elsewhere (tests use a temporary file); MCSA_LOCK_LOG is the stale-removal log (default: <lock>.log);
-# MCSA_LOCK_PORT_CHECK= (empty) turns off the port-4173 check (tests only).
+# MCSA_LOCK_NETSTAT may name a stand-in for netstat (tests only). The port check never silences a report (L640).
 LOCKFILE="${MCSA_LOCK:-/c/Users/nqobi/Projects/mcsa-heavy.lock}"
 LOCKLOG="${MCSA_LOCK_LOG:-$LOCKFILE.log}"
 
 lock_log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOCKLOG" 2>/dev/null; }
 
 # 0 when the lock file names a holder PID that is no longer running. A lock with no pid= (old format) is never stale.
+# L640 (gate): the port is NOT a condition here: a dead holder's own test server keeps it listening, and silencing the
+# only report would hide exactly the orphan this guard exists for. It is reported as information instead.
 lock_stale() {
   local line pid
   line=$(cat "$LOCKFILE" 2>/dev/null) || return 1
   pid=$(printf '%s' "$line" | sed -n 's/.* pid=\([0-9][0-9]*\).*/\1/p')
   [ -n "$pid" ] || return 1
   kill -0 "$pid" 2>/dev/null && return 1
-  # the holder shell is gone, but a server it started may still be serving tests: then it is not stale
-  if [ -n "${MCSA_LOCK_PORT_CHECK-1}" ] && netstat -ano 2>/dev/null | grep -q ":4173 .*LISTENING"; then return 1; fi
   return 0
+}
+lock_port_busy() { ${MCSA_LOCK_NETSTAT:-netstat} -ano 2>/dev/null | grep -q ":4173 .*LISTENING"; }
+
+# L640 (gate): an old-format lock (no pid=, written by an older helper) cannot be judged: say so once, never "STALE".
+LOCK_OLD_SEEN=""
+lock_report_old_format() {
+  local line
+  line=$(cat "$LOCKFILE" 2>/dev/null) || return 1
+  case "$line" in *" pid="*) return 1 ;; esac
+  [ "$line" = "$LOCK_OLD_SEEN" ] && return 0
+  LOCK_OLD_SEEN="$line"
+  echo "NOTE: this lock has no pid= (an older heavy-lock.sh wrote it), so whether its holder is alive cannot be judged: $line"
 }
 
 # Report (never remove) a lock whose holder PID is gone: once per lock line per waiter, to stdout and the log.
@@ -37,8 +49,10 @@ lock_report_stale() {
   [ "$line" = "$LOCK_STALE_SEEN" ] && return 0
   lock_stale || return 1
   LOCK_STALE_SEEN="$line"
-  lock_log "STALE lock seen by pid $$ (holder pid gone; NOT removed): $line"
-  echo "STALE LOCK (holder pid gone; not removed automatically): $line"
+  local port=""
+  lock_port_busy && port=" Port 4173 is still listening: the holder's test server may still be running."
+  lock_log "STALE lock seen by pid $$ (holder pid gone; NOT removed): $line$port"
+  echo "STALE LOCK (holder pid gone; not removed automatically): $line$port"
   echo "  The owner, or the supervisor after checking nothing of theirs still runs: lock_force_release \"<its exact token>\""
 }
 
@@ -56,7 +70,7 @@ lock_acquire() {
     if ( set -o noclobber; printf '%s, %s [%s] pid=%s start=%s\n' "$what" "$(date +%H:%M)" "$LOCK_TOKEN" "$$" "$(date +%s)" > "$LOCKFILE" ) 2>/dev/null; then
       if lock_held; then echo "ACQUIRED $(date +%H:%M)"; return 0; fi
     fi
-    lock_report_stale
+    lock_report_stale || lock_report_old_format
     [ "$waited" -ge "$max" ] && break
     sleep 5; waited=$((waited + 5))
   done

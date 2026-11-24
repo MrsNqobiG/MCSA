@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -17,7 +17,7 @@ const hasBash = spawnSync('bash', ['-c', 'echo ok'], { encoding: 'utf8' }).stdou
 function run(dir: string, body: string) {
   const lock = join(dir, 'heavy.lock').replace(/\\/g, '/');
   const r = spawnSync('bash', ['-c', `. "${SCRIPT}"; ${body}`], {
-    encoding: 'utf8', env: { ...process.env, MCSA_LOCK: lock, MCSA_LOCK_LOG: lock + '.log', MCSA_LOCK_PORT_CHECK: '' }, timeout: 30_000
+    encoding: 'utf8', env: { ...process.env, MCSA_LOCK: lock, MCSA_LOCK_LOG: lock + '.log', MCSA_LOCK_NETSTAT: 'true' }, timeout: 30_000
   });
   return { out: (r.stdout ?? '') + (r.stderr ?? ''), code: r.status, lock, log: lock + '.log' };
 }
@@ -57,6 +57,9 @@ describe.skipIf(!hasBash)('heavy-lock.sh: stale locks (L636)', () => {
     const r = run(dir, `printf 'session Z, 21:44 [tok-z]\\n' > "$LOCKFILE"; lock_acquire "session T, test" 0; echo "rc=$?"`);
     expect(r.out).toMatch(/rc=1/);
     expect(readFileSync(r.lock, 'utf8')).toMatch(/session Z/);
+    expect(r.out).not.toMatch(/STALE/); // L640 (gate): never judged stale, provably
+    expect(existsSync(r.log)).toBe(false);
+    expect(r.out.match(/NOTE: this lock has no pid=/g)?.length).toBe(1); // said once, plainly
   });
 
   it('a token mismatch: release never removes a lock held by another session, even one naming this shell PID', () => {
@@ -73,5 +76,14 @@ describe.skipIf(!hasBash)('heavy-lock.sh: stale locks (L636)', () => {
     expect(r.out).toMatch(/session T, test, .* \[tok-\d+-\d+-\d+\] pid=\d+ start=\d+/);
     expect(r.out).toMatch(/ACQUIRED[\s\S]*released[\s\S]*GONE/);
     expect(existsSync(r.log)).toBe(false);
+  });
+  it('L640: a dead holder whose test server still listens on 4173 is STILL reported, with the port named', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hl-'));
+    const fake = join(dir, 'netstat.sh').replace(/\\/g, '/');
+    writeFileSync(fake, '#!/bin/sh\necho "  TCP    127.0.0.1:4173   0.0.0.0:0   LISTENING   1234"\n');
+    const r = run(dir, `chmod +x "${fake}"; export MCSA_LOCK_NETSTAT="${fake}"; sleep 0.1 & dead=$!; wait $dead; printf 'session X, 21:44 [tok-x] pid=%s start=1\\n' "$dead" > "$LOCKFILE"; lock_acquire "session T, test" 0; echo "rc=$?"`);
+    expect(r.out).toMatch(/STALE LOCK \(holder pid gone; not removed automatically\): session X.*Port 4173 is still listening/);
+    expect(r.out).toMatch(/rc=1/);
+    expect(readFileSync(r.log, 'utf8')).toMatch(/Port 4173 is still listening/);
   });
 });

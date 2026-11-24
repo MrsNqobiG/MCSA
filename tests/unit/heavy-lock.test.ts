@@ -54,7 +54,7 @@ describe.skipIf(!hasBash)('heavy-lock.sh: stale locks (L636)', () => {
 
   it('an old-format lock with no pid=: never judged stale', () => {
     const dir = mkdtempSync(join(tmpdir(), 'hl-'));
-    const r = run(dir, `printf 'session Z, 21:44 [tok-z]\\n' > "$LOCKFILE"; lock_acquire "session T, test" 0; echo "rc=$?"`);
+    const r = run(dir, `printf 'session Z, 21:44 [tok-z]\\n' > "$LOCKFILE"; lock_acquire "session T, test" 5; echo "rc=$?"`);
     expect(r.out).toMatch(/rc=1/);
     expect(readFileSync(r.lock, 'utf8')).toMatch(/session Z/);
     expect(r.out).not.toMatch(/STALE/); // L640 (gate): never judged stale, provably

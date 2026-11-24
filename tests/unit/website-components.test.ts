@@ -6,18 +6,35 @@ const phone = fs.readFileSync('src/lib/mockup/Phone.svelte', 'utf8');
 const app = fs.readFileSync('src/lib/MockupApp.svelte', 'utf8');
 const inv = fs.readFileSync('docs/plan/screen-inventory-2026-11-09.md', 'utf8');
 const block = (label: string) => { const a = phone.indexOf(`data-screen-label="${label}`); const b = phone.indexOf('data-screen-label=', a + 20); return phone.slice(a, b < 0 ? undefined : b); };
-/** the [data-plain] regions (the composer's heavy-day card): plain by design, like A7 and A8 */
-const plainRegions = (() => {
-  const out: string[] = [];
-  for (let at = phone.indexOf('data-plain=""'); at >= 0; at = phone.indexOf('data-plain=""', at + 1)) {
-    const open = phone.lastIndexOf('<div', at);
+/** the [data-plain] regions (the composer's heavy-day card): plain by design, like A7 and A8. Since the website-look
+ * rebuild these live in the screen COMPONENTS (e.g. ComposerScreen's heavy-day card), not in the generated Phone.svelte,
+ * so scan both — the plain guard must still catch an ember/rel/scale leak wherever a [data-plain] region now lives. */
+const styleOf = (src: string) => { const i = src.indexOf('<style>'); return i < 0 ? '' : src.slice(i, src.indexOf('</style>', i)); };
+// the CSS declarations of every class name used in a region, pulled from the owning file's <style> block, so the plain
+// guard sees how a region is actually styled (a component names classes, not inline styles — markup alone is not enough).
+const resolvedCss = (region: string, src: string) => {
+  const style = styleOf(src);
+  const classes = new Set([...region.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean));
+  let out = '';
+  for (const c of classes) { const re = new RegExp('\\.' + c.replace(/[^a-zA-Z0-9_-]/g, '') + '\\b[^{]*\\{([^}]*)\\}', 'g'); for (let m; (m = re.exec(style)); ) out += m[1] + '\n'; }
+  return out;
+};
+// a [data-plain] region, bare or ="" — with its raw markup AND its resolved class CSS, so the plain assertion catches a leak in either.
+const plainRegionsIn = (srcRaw: string) => {
+  const src = srcRaw.replace(/<!--[\s\S]*?-->/g, ''); // drop comments so a prose mention of "data-plain" is not matched
+  const out: { raw: string; check: string }[] = [];
+  for (const mm of src.matchAll(/\sdata-plain(?:="")?[\s>]/g)) { // a real attribute: preceded by whitespace inside a tag
+    const at = mm.index!; const open = src.lastIndexOf('<div', at);
+    if (open < 0) continue;
     const re = /<div\b|<\/div>/g; re.lastIndex = open; let depth = 0;
-    for (let m; (m = re.exec(phone)); ) { depth += m[0] === '</div>' ? -1 : 1; if (depth === 0) { out.push(phone.slice(open, re.lastIndex)); break; } }
+    for (let m; (m = re.exec(src)); ) { depth += m[0] === '</div>' ? -1 : 1; if (depth === 0) { const raw = src.slice(open, re.lastIndex); out.push({ raw, check: raw + '\n' + resolvedCss(raw, src) }); break; } }
   }
   return out;
-})();
-const plainBlocks = [block('A7 '), block('A8 '), ...plainRegions];
-const outside = plainBlocks.reduce((s, b) => s.replace(b, ''), phone);
+};
+const screenSources = fs.readdirSync('src/lib/screens').filter((f) => f.endsWith('.svelte')).map((f) => fs.readFileSync(`src/lib/screens/${f}`, 'utf8'));
+const plainRegions = [phone, ...screenSources].flatMap(plainRegionsIn);
+const plainBlocks = [block('A7 '), block('A8 '), ...plainRegions.map((r) => r.check)];
+const outside = [block('A7 '), block('A8 '), ...plainRegions.map((r) => r.raw)].reduce((s, b) => s.replace(b, ''), phone);
 const buttons = [...outside.matchAll(/<button\b[^>]*style="([^"]*)"/g)].map((m) => m[1]);
 
 describe('buttons, as on the website', () => {
@@ -78,8 +95,11 @@ describe('help and crisis stay plain', () => {
     expect(plainBlocks.length).toBeGreaterThanOrEqual(3); // A7, A8 and at least the heavy-day card
     for (const b of plainBlocks) {
       expect(b.length, 'a plain region was found').toBeGreaterThan(200);
-      expect(b).not.toContain('var(--w-ember)');
-      expect(b).not.toContain('var(--rel-');
+      // the accent, the golden-ratio scale, the warm lift and the website display/label/hand fonts never reach a plain
+      // region (A7/A8 and the heavy-day card stay the phone's own plain look) — checked against the region's resolved CSS,
+      // not only its markup, so a class styled with the website look in a <style> block is caught too.
+      for (const banned of ['var(--w-ember)', 'var(--rel-', 'var(--lk-lift', 'var(--lk-display)', 'var(--lk-hand)', 'var(--lk-label)']) expect(b, `plain region must not use ${banned}`).not.toContain(banned);
+      expect(b, 'plain region must not use the website scale/press animation').not.toMatch(/scale\(/); // the website :active press is scale(.98); legit rotate/translate layout transforms are fine
     }
   });
 });

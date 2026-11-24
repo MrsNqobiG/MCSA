@@ -563,6 +563,10 @@
     if (!shell || v.screenId === 'help' || !Array.isArray(v.lines)) return;
     const box = document.createElement('div');
     box.dataset.warm = 'help';
+    // L311 warm-up must lay HELP's text out in HELP's OWN font — the plain system stack — so the tap reuses this work.
+    // Since the website look (L700) the themed .phone font is DM Sans; data-plain pins the box and its rows to the help
+    // screen's system font (tokens.css `.phone [data-plain] *`), or the warm-up would shape the wrong font and be useless.
+    box.dataset.plain = '';
     box.setAttribute('aria-hidden', 'true');
     box.setAttribute('inert', ''); // the attribute, so it holds wherever inert is supported
     box.style.cssText = 'position:absolute;left:0;top:0;width:100%;visibility:hidden;pointer-events:none;overflow:hidden;height:0';

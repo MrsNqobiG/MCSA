@@ -15,7 +15,7 @@
 <div class="lk" data-screen-label="E4 Expert dashboard">
   <div class="top">
     <span class="ic" aria-hidden="true"><Icon name="shield" size={22} /></span>
-    <div class="who"><div class="name" role="heading" aria-level="1">Your expert view <span class="badge">Verified</span></div><p class="lk-meta">The real claim queue and your sessions open here.</p></div>
+    <div class="who"><div class="name" role="heading" aria-level="1">Your expert view <span class="badge">VERIFIED</span></div><p class="lk-meta">The real claim queue and your sessions open here.</p></div>
     <button class="oncall" class:on={v.onCallBg === 'var(--t-text)'} style:background={v.onCallBg} style:color={v.onCallFg} data-action="toggleOnCall" onclick={v.toggleOnCall}>{v.onCallLabel}</button>
   </div>
   <div class="lk-scroll body" tabindex="0">

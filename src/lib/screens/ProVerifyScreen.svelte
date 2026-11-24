@@ -33,7 +33,7 @@
   .docs { display: flex; flex-direction: column; gap: var(--rel-sm); }
   .doc { display: flex; align-items: center; gap: var(--rel-md); padding: 14px 16px; border: 1.5px solid transparent; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-align: left; }
   .doc.on { border-color: var(--t-text); box-shadow: none; }
-  .ic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; border: 1.5px solid var(--t-line); }
+  .ic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 3px; border: 1.5px solid var(--t-line); }
   .tx { flex: 1; display: flex; flex-direction: column; gap: 2px; }
   .tx b { font-weight: 600; font-size: calc(15px * var(--lk-a)); }
   .tx small { color: var(--t-muted); font-size: calc(13px * var(--lk-a)); }

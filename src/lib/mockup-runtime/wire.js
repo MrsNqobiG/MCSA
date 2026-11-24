@@ -231,6 +231,12 @@ export function wire(logic, host) {
     // L134: and the two sections that promised what is not true (hosting, a 12-month deletion, correcting his data)
     const SECTION_OVERRIDE = { 'Who we are': copyOverrides.overrides.whoWeAre.value, 'Who sees it': copyOverrides.overrides.whoSeesIt.value, 'Your rights': copyOverrides.overrides.yourRights.value };
     v.popiaSections = v.popiaSections.map((/** @type {{ title: string, body: string }} */ ps) => (ps.title in SECTION_OVERRIDE ? { ...ps, body: SECTION_OVERRIDE[/** @type {keyof typeof SECTION_OVERRIDE} */ (ps.title)] } : ps));
+    // L705 (class A): the A2 continue button shows an inactive state (greyed, aria-disabled, no press animation) until all
+    // three consent boxes are ticked, so a dead tap never looks actionable (7 Nov "leave no doubt"). This flag lives HERE,
+    // in the override layer, not in the generated logic.js (convert-mockup regenerates logic.js and would wipe it). It is
+    // derived the same way PopiaScreen reads each box (boxBg ticked), so it stays in step with the per-box aria-checked and
+    // with the generated popiaContinue gate (`if(popiaOk)`), which also needs all three ticked before it navigates.
+    v.popiaOk = Array.isArray(v.popiaChecks) && v.popiaChecks.length > 0 && v.popiaChecks.every((/** @type {{ boxBg: string }} */ pc) => pc.boxBg !== 'var(--t-surface)');
     // the design's demo notification said the crisis numbers were re-checked; no person has checked them (§12.4)
     v.notifs = v.notifs.filter((/** @type {{ text: string }} */ n) => !/re-checked\. All current/.test(n.text));
     // no streaks (17 Oct): the design's 5/6-day bar was invented; nothing is counted

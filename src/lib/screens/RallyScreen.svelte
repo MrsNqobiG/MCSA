@@ -48,12 +48,15 @@
   .titles { min-width: 0; padding-top: 8px; }
   .body { display: flex; flex-direction: column; padding: 16px 16px calc(96px * var(--lk-a)); }
   .who { display: flex; align-items: center; gap: var(--rel-sm); }
+  .who > div { min-width: 0; } /* the name/meta column shrinks and wraps next to the avatar, so it never overflows 320px under the 1.4.12 text-spacing override */
   .ring { width: 44px; height: 44px; flex: none; border-radius: 50%; padding: 2px; background: var(--ring); }
   .ring img { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .nm { font-weight: 700; color: var(--t-text); font-size: calc(15.5px * var(--lk-a)); }
   .post { margin: 12px 0 14px; font: 500 calc(21px * var(--lk-a)) / 1.35 var(--lk-display); color: var(--t-text); text-wrap: pretty; }
-  .back-him { display: flex; align-items: center; gap: var(--rel-md); margin: 0; }
-  .faces { display: inline-flex; flex: none; }
+  .back-him { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rel-sm) var(--rel-md); margin: 0; }
+  /* when the solidarity-cluster faces and the Solidarity button cannot share a line (e.g. the WCAG 1.4.12 text-spacing
+     override at 320px), the button row wraps below the faces at full width instead of overflowing the card */
+  .faces { display: inline-flex; flex: none; max-width: 42%; overflow: hidden; } /* the decorative solidarity cluster never eats the row — extra overlapping faces clip, leaving room for the meta and Solidarity button (the count is in the words beside it) */
   .faces img { width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 2px var(--t-surface); }
   .faces img + img { margin-left: -7px; }
   .bh { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--rel-sm); flex-wrap: wrap; }
@@ -67,7 +70,7 @@
   .pending { margin-left: auto; color: var(--t-muted); font-size: calc(11.5px * var(--lk-a)); }
   .ctext { margin-top: 2px; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); overflow-wrap: anywhere; }
   .compose { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; gap: var(--rel-xs); padding: 10px 16px calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--t-surface); box-shadow: 0 -10px 30px -18px color-mix(in srgb, var(--w-copper-deep) 40%, transparent); }
-  .compose input { flex: 1; min-width: 0; min-height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: var(--t-wash); color: var(--t-text); font: inherit; font-size: calc(15px * var(--lk-a)); outline: none; }
+  .compose input { flex: 1; min-width: 0; min-height: 48px; padding: 0 18px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: inherit; font-size: calc(15px * var(--lk-a)); outline: none; }
   .compose input::placeholder { color: var(--t-line); }
   .compose input:focus-visible { outline: 3px solid var(--w-glow); outline-offset: 2px; }
 </style>

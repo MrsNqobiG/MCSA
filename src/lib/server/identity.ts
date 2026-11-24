@@ -140,6 +140,20 @@ export async function currentConsents(accountId: string): Promise<Record<string,
   return Object.fromEntries(rows.map((r) => [r.purpose, r.granted]));
 }
 
+/**
+ * L709 (s11(2)(b)): his LATEST special_info_feelings record — the current grant state, the wording version he actually
+ * agreed to (the s11 proof, from his own row, not the current copy hash), and when. Drives the privacy-centre control
+ * that lets him see, withdraw and give this special-information consent again. null when he has no such record.
+ */
+export async function feelingsConsent(accountId: string): Promise<{ granted: boolean; wordingVersion: string; at: string } | null> {
+  const { rows } = await getPool('operational').query(
+    `SELECT granted, wording_version AS "wordingVersion", at
+       FROM operational.consent_records WHERE account_id = $1 AND purpose = 'special_info_feelings' ORDER BY id DESC LIMIT 1`,
+    [accountId]
+  );
+  return rows[0] ? { granted: rows[0].granted, wordingVersion: rows[0].wordingVersion, at: new Date(rows[0].at).toISOString() } : null;
+}
+
 /** Withdrawal propagates because every health-data path asks THIS, live, every time. */
 export async function hasConsent(accountId: string, purpose: Purpose): Promise<boolean> {
   const { rows } = await getPool('operational').query(

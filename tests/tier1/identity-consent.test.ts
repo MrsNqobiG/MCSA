@@ -132,3 +132,47 @@ describe.skipIf(!HAVE_DB)('identity & consent (Tier 1)', () => {
     await expect(id.recordConsent(res.accountId, 'sell_my_data', true)).rejects.toThrow();
   });
 });
+
+// L709 (class A, s11(2)(b)): the "feelings" special-information consent can be shown, WITHDRAWN and GIVEN AGAIN from the
+// privacy centre. Written before feelingsConsent() exists. Withdrawal must propagate (stop the check-in) and never touch help.
+describe.skipIf(!HAVE_DB)('special_info_feelings: show, withdraw, re-grant from the privacy centre (Tier 1)', () => {
+  let id2: typeof import('../../src/lib/server/identity');
+  let checkin2: typeof import('../../src/lib/server/checkin');
+  let op2: pg.Pool;
+  beforeAll(async () => {
+    id2 = await import('../../src/lib/server/identity');
+    checkin2 = await import('../../src/lib/server/checkin');
+    op2 = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
+    return async () => { await op2.end(); };
+  });
+  it('surfaces the latest record (granted + wording version + at); withdraw stops the check-in; re-grant restores it', async () => {
+    const h = handle();
+    const res = await id2.signUp({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: ALL_ACKS, consents: [true, true, false, false] });
+    expect(res.ok).toBe(true); if (!res.ok) return;
+    const a = res.accountId;
+
+    // granted at sign-up, with a content-hash wording version and a timestamp (the s11 proof, from HIS record)
+    let fc = await id2.feelingsConsent(a);
+    expect(fc).not.toBeNull();
+    expect(fc!.granted).toBe(true);
+    expect(fc!.wordingVersion).toMatch(/^[0-9a-f]{16}$/);
+    expect(new Date(fc!.at).getTime()).toBeGreaterThan(0);
+    expect((await checkin2.storeCheckin(a, 'okay')).ok).toBe(true); // feelings processed while granted
+
+    // WITHDRAW → a new append-only record, hasConsent false, the check-in is turned away (propagation)
+    await id2.recordConsent(a, 'special_info_feelings', false);
+    fc = await id2.feelingsConsent(a);
+    expect(fc!.granted).toBe(false);
+    expect(await id2.hasConsent(a, 'special_info_feelings')).toBe(false);
+    const n = (await op2.query(`SELECT count(*)::int AS c FROM operational.consent_records WHERE account_id=$1 AND purpose='special_info_feelings'`, [a])).rows[0].c;
+    expect(n).toBeGreaterThanOrEqual(2); // append-only: nothing overwritten
+    const away = await checkin2.storeCheckin(a, 'okay');
+    expect(away.ok).toBe(false);
+    if (!away.ok) expect(away.reason).toBe('consent_required');
+
+    // GIVE AGAIN → check-ins processed once more
+    await id2.recordConsent(a, 'special_info_feelings', true);
+    expect(await id2.hasConsent(a, 'special_info_feelings')).toBe(true);
+    expect((await checkin2.storeCheckin(a, 'okay')).ok).toBe(true);
+  });
+});

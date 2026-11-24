@@ -99,4 +99,10 @@ describe.skipIf(!hasBash)('heavy-lock.sh: stale locks (L636)', () => {
     const r = run(dir, `printf 'session Y, 21:44 [tok-y] pid=1 start=1\\n' > "$LOCKFILE"; cp "$LOCKFILE" "$LOCKFILE.before"; lock_force_release tok-other; echo "rc=$?"; cmp -s "$LOCKFILE" "$LOCKFILE.before" && echo SAME; ls "$LOCKFILE".rel.* 2>/dev/null | wc -l`);
     expect(r.out).toMatch(/token not in the lock[\s\S]*rc=1[\s\S]*SAME\s+0/);
   });
+  it('L644: a wrong token never moves a live holder\'s lock (mv is never called)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hl-'));
+    const r = run(dir, `sleep 20 & live=$!; printf 'session H, 21:44 [tok-H] pid=%s start=1\\n' "$live" > "$LOCKFILE"; cp "$LOCKFILE" "$LOCKFILE.before"; mv() { echo MV-CALLED; command mv "$@"; }; lock_force_release tok-Hx; echo "rc=$?"; kill $live; cmp -s "$LOCKFILE" "$LOCKFILE.before" && echo SAME`);
+    expect(r.out).not.toMatch(/MV-CALLED/);
+    expect(r.out).toMatch(/token not in the lock, left alone: session H[\s\S]*rc=1[\s\S]*SAME/);
+  });
 });

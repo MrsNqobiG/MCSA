@@ -59,18 +59,25 @@ lock_report_stale() {
 }
 
 # Deliberate removal of a lock by its exact token (the owner after a restart, or the supervisor). Logged.
-# L643 (gate): atomic. The lock is first renamed to a private copy, and the token is checked THERE, so a lock created
-# by someone else meanwhile is never the one removed. A wrong token puts it back, never over a newer lock (noclobber).
+# L643/L644: check the token in the live file (a wrong token touches nothing); then rename to a private copy and check
+# again there, so a lock created by someone else meanwhile is never the one removed. Not fully atomic across both
+# steps: a shared mkdir gate around acquire and force-release would be (open, ledger L644).
 lock_force_release() {
   local tok="$1" mine="$LOCKFILE.rel.$$"
   [ -n "$tok" ] || { echo "no token given, left alone: $(cat "$LOCKFILE" 2>/dev/null)"; return 1; }
+  # L644 (gate BLOCKER on L643): check the token in the LIVE file first. A wrong token never moves anything, so a live
+  # holder's lock is never taken out of place by a typo.
+  grep -qF "[$tok]" "$LOCKFILE" 2>/dev/null || { echo "token not in the lock, left alone: $(cat "$LOCKFILE" 2>/dev/null)"; return 1; }
   mv "$LOCKFILE" "$mine" 2>/dev/null || { echo "no lock to release"; return 1; }
   if grep -qF "[$tok]" "$mine" 2>/dev/null; then
     lock_log "FORCE-RELEASED by pid $$ (token $tok): $(cat "$mine")"; rm -f "$mine"; echo "force-released $tok"; return 0
   fi
-  if ( set -o noclobber; cat "$mine" > "$LOCKFILE" ) 2>/dev/null; then rm -f "$mine"
-  else lock_log "FORCE-RELEASE put-back refused by pid $$ (a newer lock exists); the old lock is kept at $mine"; fi
-  echo "token not in the lock, left alone: $(cat "$LOCKFILE" 2>/dev/null)"; return 1
+  # the lock changed between the check and the move (rare): put it back whole (a hard link appears with its full content
+  # and fails if a newer lock exists), and say plainly what happened
+  if ln "$mine" "$LOCKFILE" 2>/dev/null; then rm -f "$mine"; echo "the lock changed underneath; put back untouched: $(cat "$LOCKFILE" 2>/dev/null)"
+  else lock_log "FORCE-RELEASE put-back refused by pid $$ (a newer lock exists); the old lock is kept at $mine"
+    echo "the lock changed underneath and a newer lock now exists ($(cat "$LOCKFILE" 2>/dev/null)). The lock you moved is kept at $mine: check BOTH holders."; fi
+  return 1
 }
 
 lock_acquire() {

@@ -4009,3 +4009,4 @@ MODE: A (new `src/lib/server/admin-gate.ts`; `src/hooks.server.ts`, a shared fil
 - GREEN: admin-gate + admin-chain + admin-decrypt + lockdown + admin-evidence-ui + help-csp, 20 passed, under the lock, `--workers=1`.
 - Fast audits PASS: type-ratchet, staff-authz, security-boundary, no-raw-html, secret-scan, log-scan.
 GUARD: `tests/unit/admin-gate.test.ts`; `tests/e2e/admin-gate.spec.ts`
+**STATUS (25 Nov, supervisor):** L374 is committed but UNGATED. The operator requires the FULL quality gate on every unit, and it did not fit under this round's 27% weekly cap. L374 must NOT be merged into build/evidence until the full gate is clean. The full gate runs first thing next round.

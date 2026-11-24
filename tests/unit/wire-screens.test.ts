@@ -495,3 +495,30 @@ describe('A2 (POPIA) continue gate: v.popiaOk tracks the three consent boxes (ov
     }
   });
 });
+
+// L709 (s11(2)(b)): the S2 feelings special-information consent surfaces the server state (known only when signed in),
+// its wording version and `at`, the A2 sentence (bound, never retyped), and handlers that open the host's panels.
+describe('S2 feelings consent (L709): state surfaces; signed out shows nothing', () => {
+  it('signed out: not known, so the card renders no state', () => {
+    const { v } = harness({ start: 'privacy', signedIn: false });
+    expect(v().feelingsConsent.known).toBe(false);
+    expect(v().feelingsConsent.granted).toBeNull();
+  });
+  it('signed in with his record: granted + wording version + at surface; the A2 sentence is bound, not retyped', () => {
+    const { logic, v, calls } = harness({ start: 'privacy', signedIn: true });
+    logic.setState({ x_feelings: { granted: true, wordingVersion: '0123456789abcdef', at: '2026-11-23T10:00:00.000Z' } });
+    const fc = v().feelingsConsent;
+    expect(fc.known).toBe(true);
+    expect(fc.granted).toBe(true);
+    expect(fc.version).toBe('0123456789abcdef');
+    expect(fc.at).toBe('2026-11-23T10:00:00.000Z');
+    expect(v().feelingsSentence).toBe(v().popiaChecks[2].label); // the exact A2 wording the version hashes
+    fc.withdraw();
+    expect(calls.some((c) => c[0] === 'askWithdrawFeelings')).toBe(true);
+    // withdrawn state flips the card to the give-again path
+    logic.setState({ x_feelings: { granted: false, wordingVersion: '0123456789abcdef', at: '2026-11-23T11:00:00.000Z' } });
+    expect(v().feelingsConsent.granted).toBe(false);
+    v().feelingsConsent.grant();
+    expect(calls.some((c) => c[0] === 'askGrantFeelings')).toBe(true);
+  });
+});

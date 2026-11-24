@@ -29,6 +29,11 @@
   let error = $state('');
   /** @type {null | 'confirm' | 'done' | 'signin'} */
   let del = $state(null);
+  // L709 (s11(2)(b)): the feelings special-information consent confirmation — 'withdraw' (one honest confirm) or
+  // 'grant' (explicit: the A2 sentence, a tick, a button). feelingsTicked gates the re-grant button.
+  /** @type {null | 'withdraw' | 'grant'} */
+  let feelings = $state(null);
+  let feelingsTicked = $state(false);
   let notice = $state('');
   // C1: announce the screen on navigation; focus the shell so Tab 1 is still the help link (E1)
   let announce = $state('');
@@ -316,11 +321,14 @@
     // L165 (step 6 review): his NEWEST move of a switch wins. An older move of the same switch, kept on the phone with no
     // signal, is removed first, and the queue's flush waits for that removal (local only, never for the network), so the
     // old move can never land after the new one.
-    saveConsent: (purpose, granted) => {
-      const cleared = removeWhere((/** @type {string} */ p, /** @type {{ purpose?: string } | undefined} */ b) => p === '/api/consent' && b?.purpose === purpose).catch(() => {});
-      consentCleared = Promise.all([consentCleared, cleared]).then(() => {});
-      cleared.then(() => saveOrQueue('/api/consent', { purpose, granted }));
-    },
+    saveConsent: (purpose, granted) => pushConsent(purpose, granted),
+    // L709 (s11(2)(b)): show / withdraw / give-again the special-information "feelings" consent from the privacy centre.
+    // GET /api/consent carries the current state + the wording version he agreed to (x_feelings); withdraw and grant go
+    // through the SAME offline-aware consent queue (pushConsent), so an offline move says "not sent yet", never "withdrawn".
+    // Help is never gated by this consent. The re-grant is explicit: the A2 sentence, a tick (feelingsTicked), a button.
+    loadFeelingsConsent: () => loadFeelingsConsent(),
+    askWithdrawFeelings: () => { if (!signedIn) { del = 'signin'; return; } feelings = 'withdraw'; },
+    askGrantFeelings: () => { if (!signedIn) { del = 'signin'; return; } feelingsTicked = false; feelings = 'grant'; },
     // L91 DG1: one ref per check-in; the queued copy keeps it, so a lost reply + retry lands once
     saveCheckin: (moodId) => { saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }); },
     checkinNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // N7 keeps the tap itself
@@ -403,6 +411,14 @@
     finally { busy = false; }
   }
 
+  // L709 (s11(2)(b)): withdraw / re-grant the feelings special-information consent. Both go through pushConsent (the
+  // offline-aware consent queue), so an offline move queues and says "not sent yet" — never a false "withdrawn". The
+  // re-grant is explicit: it does nothing until he has ticked the A2 sentence (feelingsTicked). After either, re-read the
+  // server so the card shows the new state + the new wording version. Help is never gated by this consent.
+  function cancelFeelings() { feelings = null; feelingsTicked = false; }
+  function confirmWithdrawFeelings() { pushConsent('special_info_feelings', false); cancelFeelings(); loadFeelingsConsent(); }
+  function confirmGrantFeelings() { if (!feelingsTicked) return; pushConsent('special_info_feelings', true); cancelFeelings(); loadFeelingsConsent(); }
+
   // Ground rule 3: demo data is always labelled. These screens show no seeded people/posts.
   const NO_DEMO_CONTENT = new Set(['landing', 'role', 'popia', 'consent', 'avatar', 'crisis', 'help']);
   // L425: DEMO ONLY in the screen inventory (10 Nov): built as a design, nothing saved yet
@@ -463,6 +479,19 @@
   async function loadExpertStatus() {
     const r = await api('/api/expert/status').catch(() => null);
     if (r?.ok) logic.setState({ x_expert: { status: r.status, hasProfile: r.hasProfile, submittedAt: r.submittedAt, attached: r.attached ?? [] }, verif: ['certificate', 'id_document', 'proof_of_practice'].map((k) => (r.attached ?? []).includes(k)) });
+  }
+  // L165 consent queue: his NEWEST move of a purpose wins — an older queued move of the same purpose is removed first and
+  // the flush waits for that local removal (never for the network). Shared by the A2b/S2 switches and the L709 feelings control.
+  function pushConsent(/** @type {string} */ purpose, /** @type {boolean} */ granted) {
+    const cleared = removeWhere((/** @type {string} */ p, /** @type {{ purpose?: string } | undefined} */ b) => p === '/api/consent' && b?.purpose === purpose).catch(() => {});
+    consentCleared = Promise.all([consentCleared, cleared]).then(() => {});
+    cleared.then(() => saveOrQueue('/api/consent', { purpose, granted }));
+  }
+  // L709: the special-information "feelings" consent for the privacy centre — current state + the wording version he
+  // agreed to + when (x_feelings). Fetched when S2 opens and after a withdraw/grant; null when he has no record.
+  async function loadFeelingsConsent() {
+    const r = await api('/api/consent').catch(() => null);
+    if (r?.ok) logic.setState({ x_feelings: r.feelings ?? null });
   }
   // L706: counts for the in-phone staff shells. 'loading' while in flight, 'ok' with the fields B returns (expert?, verify?,
   // review?, moderate?, mfaEnrolled), 'error' on a non-ok body or no signal. A count is shown only when it is a real number
@@ -884,6 +913,28 @@
     </div>
   {/if}
 
+  {#if feelings}
+    <!-- L709 (s11(2)(b)): the feelings consent confirmation. Withdraw = one honest confirmation (what it stops, what it
+         keeps, help always works). Grant = EXPLICIT: the A2 sentence itself (v.feelingsSentence, bound from the A2 tick,
+         never retyped), a tick, then a button that does nothing until it is ticked. -->
+    <div class="panel" data-host-screen="feelings-{feelings}">
+      {#if feelings === 'withdraw'}
+        <div class="head"><h1>{v.feelingsCopy.withdrawTitle}</h1><p>{v.feelingsCopy.withdrawBody}</p></div>
+        <div class="foot">
+          <button class="primary" data-action="confirmWithdrawFeelings" onclick={confirmWithdrawFeelings}>{v.feelingsCopy.withdrawConfirm}</button>
+          <button class="ghost" data-action="cancelFeelings" onclick={cancelFeelings}>{v.feelingsCopy.keep}</button>
+        </div>
+      {:else}
+        <div class="head"><h1>{v.feelingsCopy.grantTitle}</h1><p>{v.feelingsCopy.grantLead}</p></div>
+        <label class="feelings-tick"><input type="checkbox" bind:checked={feelingsTicked} data-action="toggleFeelingsTick" /> <span>{v.feelingsSentence}</span></label>
+        <div class="foot">
+          <button class="primary" disabled={!feelingsTicked} data-action="confirmGrantFeelings" onclick={confirmGrantFeelings}>{v.feelingsCopy.grantConfirm}</button>
+          <button class="ghost" data-action="cancelFeelings" onclick={cancelFeelings}>{v.feelingsCopy.notNow}</button>
+        </div>
+      {/if}
+    </div>
+  {/if}
+
   {#if ON_THE_FIRE.has(v.screenId)}
     <!-- L425 (WEBSITE_LOOK step 5): the website's StatusTag on every screen the inventory marks DEMO ONLY, so a demo
          screen is never mistaken for a live one (docs/plan/screen-inventory-2026-11-09.md) -->
@@ -936,6 +987,8 @@
     overflow: hidden;
   }
   /* host panels follow the mock-up's onboarding idiom: white sheet, 66px top, 22px gutters */
+  .feelings-tick { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.45; cursor: pointer; }
+  .feelings-tick input { width: 22px; height: 22px; flex: none; margin-top: 1px; }
   .panel {
     position: absolute;
     inset: 0;

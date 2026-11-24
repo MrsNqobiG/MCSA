@@ -48,6 +48,20 @@
     }
   },
   "additions": {
+    "feelingsTitle": { "value": "How you're feeling", "status": "⟦NEEDS-SOURCE⟧ L709 (23 Nov): the privacy-centre card for the special-information consent. COPY-UNREVIEWED (clinician + lawyer)." },
+    "feelingsOn": { "value": "On. MCSA can record your daily check-ins so your mood can colour your avatar and route help.", "status": "⟦NEEDS-SOURCE⟧ L709 — states only what the single gated path (checkin.ts) does. COPY-UNREVIEWED." },
+    "feelingsOff": { "value": "Withdrawn. MCSA is not recording your check-ins.", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "feelingsVersionLabel": { "value": "The exact words you agreed to (version)", "status": "⟦NEEDS-SOURCE⟧ L709 — labels the wording version shown for transparency (s11 proof). COPY-UNREVIEWED." },
+    "feelingsWithdrawCta": { "value": "Withdraw this consent", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "feelingsGrantCta": { "value": "Give this consent again", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "feelingsWithdrawTitle": { "value": "Stop MCSA recording how you feel?", "status": "⟦NEEDS-SOURCE⟧ L709 — the one honest confirmation. COPY-UNREVIEWED." },
+    "feelingsWithdrawBody": { "value": "Your check-ins will be turned away from now on. What you've already saved stays until you delete your data. The help page keeps working, always.", "status": "⟦NEEDS-SOURCE⟧ L709 — the last clause is the sourced yourRights promise; the rest states only what withdrawal proves (the check-in gate, no erasure). COPY-UNREVIEWED (clinician + lawyer)." },
+    "feelingsWithdrawConfirm": { "value": "Withdraw", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "feelingsKeep": { "value": "Keep it on", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "feelingsGrantTitle": { "value": "Give this consent again", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "feelingsGrantLead": { "value": "This is special personal information. Giving it again is explicit — tick it, then confirm.", "status": "⟦NEEDS-SOURCE⟧ L709 — the grant is an explicit act (the A2 sentence itself is bound from popiaChecks, never retyped). COPY-UNREVIEWED." },
+    "feelingsGrantConfirm": { "value": "Give consent again", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "feelingsNotNow": { "value": "Not now", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
     "ticketSending": {
       "value": "Sending to the on-call team. The numbers above work right now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."

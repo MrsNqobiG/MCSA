@@ -21,6 +21,21 @@
         </button>
       {/each}
     </div>
+    {#if v.feelingsConsent?.known}
+      <!-- L709 (s11(2)(b)): the feelings special-information consent — its state, the wording version he agreed to, and
+           withdraw (one honest confirmation, in a host panel) or give again (explicit). Its own data-action, plain buttons
+           (never a c.toggle switch). Copy ⟦NEEDS-SOURCE⟧ in config/copy-overrides.v0.json. -->
+      <div class="lk-card lk-pad feelings">
+        <div class="lk-label">{v.feelingsCopy.title}</div>
+        <p class="state" class:off={!v.feelingsConsent.granted}>{v.feelingsConsent.granted ? v.feelingsCopy.on : v.feelingsCopy.off}</p>
+        {#if v.feelingsConsent.version}<p class="ver lk-meta">{v.feelingsCopy.versionLabel} {v.feelingsConsent.version}</p>{/if}
+        {#if v.feelingsConsent.granted}
+          <button class="lk-btn wide ghost" data-action="feelings.withdraw" onclick={v.feelingsConsent.withdraw}>{v.feelingsCopy.withdrawCta}</button>
+        {:else}
+          <button class="lk-btn wide" data-action="feelings.grant" onclick={v.feelingsConsent.grant}>{v.feelingsCopy.grantCta}</button>
+        {/if}
+      </div>
+    {/if}
     <div class="lk-card lk-rows">
       <button class="lk-row" data-action="downloadData" onclick={v.downloadData}><span class="lead"><Icon name="book" /></span><span class="tx"><b>Download your data</b><small>A copy of everything, in plain files</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       <button class="lk-row"><span class="lead"><Icon name="shield" /></span><span class="tx"><b>Blocked</b><small>Majita you never want to hear from</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
@@ -32,6 +47,11 @@
 
 <style>
   .first { margin-top: 16px; }
+  .feelings { margin: 12px 16px 0; display: flex; flex-direction: column; gap: 10px; }
+  .feelings .state { font-size: calc(15px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .feelings .state.off { color: var(--t-muted); }
+  .feelings .ver { word-break: break-word; }
+  .feelings .lk-btn { margin-top: 2px; }
   .sw { width: 52px; height: 30px; flex: none; position: relative; border-radius: 15px; background: var(--t-wash); box-shadow: inset 0 0 0 1.5px var(--t-line); }
   .sw i { position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--t-line); }
   .sw.on { background: var(--w-ember); box-shadow: none; }

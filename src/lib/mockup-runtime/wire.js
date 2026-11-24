@@ -173,6 +173,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           loadRecentStickers: () => void, sendSticker: (postId: string, category: string, number: number) => void,
  *           loadAvailability: (handle: string) => void, openSession: () => void, openStaffPage: (path: string) => void,
  *           loadStaffSummary: () => void, refreshStaffSummary: () => void,
+ *           loadFeelingsConsent: () => void, askWithdrawFeelings: () => void, askGrantFeelings: () => void,
  *           loadRoomAbout: (roomId: string) => void }} [host]
  */
 export function wire(logic, host) {
@@ -569,6 +570,25 @@ export function wire(logic, host) {
             } catch { /* the switch still moves */ }
           }
         }));
+      }
+      // L709 (s11(2)(b)): the privacy centre's feelings special-information consent — its state and the wording VERSION he
+      // agreed to (from his own record, not the current copy hash), a withdraw (one honest confirmation) and a give-again
+      // (explicit: the A2 sentence itself, a tick, a button). Fetched when S2 opens; help is never gated by it. The host
+      // owns the confirmation panels and the offline-aware queue; this only surfaces the state and opens the panels.
+      {
+        const a = copyOverrides.additions;
+        v.feelingsCopy = {
+          title: a.feelingsTitle.value, on: a.feelingsOn.value, off: a.feelingsOff.value, versionLabel: a.feelingsVersionLabel.value, withdrawCta: a.feelingsWithdrawCta.value, grantCta: a.feelingsGrantCta.value,
+          withdrawTitle: a.feelingsWithdrawTitle.value, withdrawBody: a.feelingsWithdrawBody.value, withdrawConfirm: a.feelingsWithdrawConfirm.value, keep: a.feelingsKeep.value,
+          grantTitle: a.feelingsGrantTitle.value, grantLead: a.feelingsGrantLead.value, grantConfirm: a.feelingsGrantConfirm.value, notNow: a.feelingsNotNow.value
+        };
+        v.feelingsSentence = Array.isArray(v.popiaChecks) && v.popiaChecks[2] ? v.popiaChecks[2].label : '';
+        const x = s.x_feelings;
+        v.feelingsConsent = {
+          known: !!(host && host.signedIn() && x), granted: x ? !!x.granted : null, version: x?.wordingVersion ?? '', at: x?.at ?? '',
+          withdraw: () => host?.askWithdrawFeelings?.(), grant: () => host?.askGrantFeelings?.()
+        };
+        if (host && host.signedIn() && s.screen === 'privacy') askOnce('feelingsConsent', () => host.loadFeelingsConsent());
       }
       // A9: the tap is saved; the overlay closes exactly as designed, saved or not
       if (Array.isArray(v.moods)) {

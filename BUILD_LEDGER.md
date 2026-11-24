@@ -3986,3 +3986,26 @@ MODE: test-only (`tests/e2e/lockdown.spec.ts`; no app change).
 **RED:** the old spec plus the same 60-ticket backlog, run locally: 1 failed, with the exact CI error (`TimeoutError: page.waitForEvent ... "load"`).
 **GREEN:** `lockdown.spec.ts` + `admin-decrypt.spec.ts`: 4 passed (1.3 min), under the heavy lock (WS6 token), `--workers=1`.
 GUARD: `tests/e2e/lockdown.spec.ts` (the seeded backlog keeps the busy-queue case under test on every run)
+
+## L374 · HARDENING (supervisor-approved after the L371 quality gate; CLAUDE.md §2 deny-by-default RBAC): a role gate for all of /admin in the hook — 25 Nov 2026
+
+MODE: A (new `src/lib/server/admin-gate.ts`; `src/hooks.server.ts`, a shared file: the redesign session and Session A were told before merge, and Session A confirmed no overlap).
+**WHY:** every /admin page, action and endpoint was guarded only by its own handler remembering `requireStaff(['admin'])`. A future page that forgot would be open; L372's source rule catches that only in tests.
+**BUILT:**
+- `adminGate(pathname, session)`: pure, with the same decision as `requireStaff(['admin'])`, built from the same `authz.ts` functions.
+- On ANY path under /admin it returns:
+  - 403 for a non-admin: signed out, member, pending or verified expert, moderator;
+  - 303 to `/mfa/enrol` for an admin with no second factor;
+  - nothing for an enrolled admin, so the page runs and checks again itself.
+- That covers pages, `__data.json`, form actions, endpoints, and paths no route matches yet.
+- The path is decoded and its slashes collapsed first (`/%61dmin`, `//admin`).
+- It never touches paths outside /admin, including lookalikes (`/administrator`, `/admins`, `/privacy/admin`).
+- The hook calls it after the session is read and before `resolve()`, and drains an unread POST body first (L48).
+- The refusal is plain HTML whose first link is `/help`, with no-store, the strict CSP, and the marker header `x-mcsa-gate: admin`.
+**TESTS:**
+- `tests/unit/admin-gate.test.ts` (5): every non-admin × 13 /admin paths → 403; an admin with no MFA → enrol; an enrolled admin → through; lookalikes untouched; a source check that the hook calls it between getSession and resolve. RED: the module did not exist.
+- `tests/e2e/admin-gate.spec.ts`: the routes are READ FROM `src/routes/admin` when the test runs, so a route added later is covered with no edit. Each page, its page data, every form action, and an unbuilt path return 403 with the hook's marker, signed out and as a moderator. An enrolled admin gets 200 on a page and the router's 404 (not the gate's) on an unbuilt path.
+- RED, with the gate taken out of the hook: 2 failed (marker undefined).
+- GREEN: admin-gate + admin-chain + admin-decrypt + lockdown + admin-evidence-ui + help-csp, 20 passed, under the lock, `--workers=1`.
+- Fast audits PASS: type-ratchet, staff-authz, security-boundary, no-raw-html, secret-scan, log-scan.
+GUARD: `tests/unit/admin-gate.test.ts`; `tests/e2e/admin-gate.spec.ts`

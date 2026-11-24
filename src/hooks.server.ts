@@ -1,6 +1,7 @@
 import type { Handle } from '@sveltejs/kit';
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
+import { adminGate } from './lib/server/admin-gate';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { log } from './lib/server/log';
@@ -21,6 +22,8 @@ const SHED = loadShedConfig(shedCfgRaw);
 let lag: { current: () => number; maxSeen: () => number } | null = null;
 // Plain copy, no script, and the help route on it: the one page a shed request sees.
 const BUSY_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Busy right now</title></head><body><main><h1>The app is busy right now</h1><p>Try again in a few seconds.</p><p><a href="/help">Need help now? The help numbers are here.</a></p></main></body></html>';
+// L374: the /admin refusal. Plain, no script or style; the help link is the first thing on it (CLAUDE.md §2, help reachable from anywhere).
+const GATE_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Admins only</title></head><body><main><p><a href="/help">Need help now? The help numbers are here.</a></p><h1>This page is for admins only</h1><p>You are not signed in as an admin with a second factor, so it is not shown.</p></main></body></html>';
 
 // One-time server init on the first request: env gate (refuses to serve without
 // AGE_POLICY) + the Tier-1 timeout sweeper interval (no client polling).
@@ -125,6 +128,15 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.locals.session = await getSession(event.cookies.get('mcsa_session'));
   } catch {
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
+  }
+
+  // L374: deny-by-default for /admin. A non-admin is refused here, before any route runs: every page, form action,
+  // page-data request and endpoint under /admin, including routes added later. The page's own requireStaff still runs.
+  const gate = adminGate(event.url.pathname, event.locals.session);
+  if (gate) {
+    if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {}); // L48: drain, or Node resets
+    if (gate.status === 303) return secure(new Response(null, { status: 303, headers: { location: gate.location, 'cache-control': 'no-store', 'x-mcsa-gate': 'admin' } }));
+    return secure(new Response(GATE_HTML, { status: 403, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP, 'x-mcsa-gate': 'admin' } }));
   }
 
   const response = await resolve(event);

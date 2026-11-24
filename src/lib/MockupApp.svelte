@@ -9,7 +9,9 @@
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed } from './mockup-runtime/wire.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
-  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
+  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, keptHelpAges } from './offline-queue.js';
+  import { bucketFor } from './help-queue-age.js';
+  import { deviceClassOf } from './device-class.js';
   import { createSyncManager } from './sync-manager.js';
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
@@ -158,10 +160,35 @@
       try {
         const r = await flush(sendQueued, myHandle); // L94: only his own items
         if (r.sent && !r.left && queuedNotice === QUEUED_LINE) queuedNotice = '';
+        if (r.left) void reportStuck(); // O6: after the flush, never awaited, never in its way
         return r;
       } catch { return { sent: 0, left: 0 }; }
     })().finally(() => { flushRun = null; });
     return flushRun;
+  }
+
+  /**
+   * O6 (supervisor's offline list: "an alert when queued help requests stop draining; counts and ages only, never
+   * content"): a help request still kept after a flush, older than the first age bucket, tells the server so in one
+   * content-free beacon (event, bucket, device class: no handle, no ref, no time), ONCE per kept item per bucket, so a
+   * flush on every backoff tick never becomes a stream (§9). The server's help_queue_stuck detector pages staff. A beacon
+   * that cannot be sent (no signal) is tried at a later flush; if the help request goes first, nothing is said.
+   * Best-effort: its failure changes nothing on his screen or in what is sent.
+   */
+  /** @type {Set<string>} */
+  const stuckSaid = new Set();
+  async function reportStuck() {
+    let kept;
+    try { kept = await keptHelpAges(); } catch { return; }
+    for (const k of kept) {
+      const ageBucket = bucketFor(k.ageSeconds);
+      if (!ageBucket) continue;
+      const said = `${k.id}:${ageBucket}`;
+      if (stuckSaid.has(said)) continue;
+      stuckSaid.add(said);
+      fetch('/api/telemetry/net', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event: 'help_queue_stuck', deviceClass: deviceClassOf(navigator.userAgent), ageBucket }), keepalive: true })
+        .then((res) => { if (!res.ok) stuckSaid.delete(said); }, () => { stuckSaid.delete(said); });
+    }
   }
 
   /**
@@ -348,6 +375,7 @@
     helpRequester.cancel(); // L93: sign-out and deletion stop any help request still being retried
     sync.cancelAll(); // O4: and every kept write's timers and lines
     refusedKinds.clear();
+    stuckSaid.clear(); // O6
     try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage may be blocked */ }
     await hintWrite; // L309 review: a hint still being written must land before the wipe, not after it
     await wipeQueue(); // G1: unsent consent changes and check-ins, and their key, go too

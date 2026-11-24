@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 import cfg from '../../config/monitor.v0.json';
-// @ts-expect-error plain JS core
 import { runDetectors } from '../../src/lib/server/monitor-core.js';
 import { AGE_BUCKETS, bucketFor } from '../../src/lib/help-queue-age.js';
 
@@ -73,7 +72,7 @@ describe.skipIf(!HAVE_DB)('a help request stuck on the phone pages staff (O6, Ti
     const alerts = await runDetectors({ q, now: new Date(base + 180e3), cfg, only: ['help_queue_stuck'] });
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toMatchObject({ detector: 'help_queue_stuck', class: 'net-health', severity: 'page' });
-    const s = alerts[0].summary;
+    const s = alerts[0].summary as unknown as { stuck: { ageBucket: string; deviceClass: string; n: number }[]; oldestBucket: string; windowSeconds: number };
     expect(Object.keys(s).sort()).toEqual(['oldestBucket', 'stuck', 'windowSeconds']);
     expect(s.windowSeconds).toBe(c.windowSeconds);
     expect(s.oldestBucket).toBe(AGE_BUCKETS[2].label);

@@ -49,6 +49,13 @@
       ],
       "reads": "analytics.events(event, props, at) — content-free beacons: event name + coarse device class"
     },
+    "help_queue_stuck": {
+      "class": "net-health",
+      "severity": "page",
+      "method": "count > 0 in window",
+      "windowSeconds": 900,
+      "reads": "analytics.events(event, props, at) — content-free beacons from the page: event 'help_queue_stuck' + coarse age bucket (src/lib/help-queue-age.js) + coarse device class; a help request kept on his phone still unsent after a flush (O6). Sees only phones that reach the server."
+    },
     "app_shed": {
       "class": "net-health",
       "severity": "page",

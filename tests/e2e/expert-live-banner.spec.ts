@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { signInAsSyntheticExpert } from './targets';
+import { findOpenTicket } from './expert-queue';
 
 /**
  * L313 — the expert's live banner (operator 20 Nov: "Both": server push while /expert is open, plus one re-check on
@@ -36,7 +37,7 @@ test('a request starts waiting: the banner shows while he watches, without a rel
   // he holds a claimed ticket, so the reason field exists, and he is half-way through typing a reason
   const mine = await aManAsksForHelp(browser);
   await ex!.goto('/expert');
-  const row = ex!.locator('li.ticket:not(.mine)').filter({ has: ex!.locator(`input[name="ticketId"][value="${mine}"]`) });
+  const row = await findOpenTicket(ex!, mine); // L320: through the queue's own pages
   await row.locator('form[action="?/claim"] button').click();
   await ex!.waitForLoadState('domcontentloaded');
   await live(ex!);

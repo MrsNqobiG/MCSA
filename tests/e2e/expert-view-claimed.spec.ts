@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { signInAsSyntheticExpert } from './targets';
+import { findOpenTicket } from './expert-queue';
 
 /**
  * L306 (found by the WS6 session, 10 Nov): an expert could never read a man's words from the page. The View form (why +
@@ -25,7 +26,7 @@ test('he claims a help request, gives his reason, and reads the words; unclaimed
 
   // the open queue: Claim, and no View (viewing there could only ever be refused)
   await ex.goto('/expert');
-  const open = ex.locator('li.ticket:not(.mine)').filter({ has: ex.locator(`input[name="ticketId"][value="${ticketId}"]`) });
+  const open = await findOpenTicket(ex, ticketId); // L320: through the queue's own pages, never "page 1 only"
   await expect(open).toHaveCount(1);
   await expect(open.locator('form[action="?/view"]')).toHaveCount(0);
   await open.locator('form[action="?/claim"] button').click();
@@ -68,7 +69,7 @@ test('the server refuses a verified expert his own words only rule: not his tick
   expect(refused.status, 'a ticket he has not claimed').toBe(403);
   expect(refused.text).not.toContain(words);
 
-  await ex.locator('li.ticket:not(.mine)').filter({ has: ex.locator(`input[name="ticketId"][value="${mine}"]`) }).locator('form[action="?/claim"] button').click();
+  await (await findOpenTicket(ex, mine)).locator('form[action="?/claim"] button').click();
   await ex.waitForLoadState('domcontentloaded');
   expect((await postView(ex, mine, '   ')).status, 'no reason, no reading').toBe(400);
   expect((await postView(ex, 'not-a-ticket-id', 'reason')).status, 'a malformed id is a 400, not a server error').toBe(400);

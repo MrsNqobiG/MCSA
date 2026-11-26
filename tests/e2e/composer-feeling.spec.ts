@@ -49,3 +49,31 @@ test('a Struggling post with no signal: help first, the check-in is kept, and th
   expect(body.moodId).toBe('heavy');
   expect(body.origin).toBe('composer');
 });
+
+test('L645: a feeling kept offline and refused when it is finally sent: Home is not left "checked in", and he is told', async ({ page }) => {
+  const health = await (await page.request.get('/api/health')).json();
+  test.skip(!health.accounts, 'NO DATABASE — this test DID NOT RUN');
+  await page.goto('/');
+  const handle = 'cr_' + Math.random().toString(36).slice(2, 10);
+  expect((await call(page, '/api/auth/signup', { handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).status).toBe(200);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=composer')]);
+  await page.locator('textarea').first().fill('Steady week');
+  await page.locator('[data-action="r.pick"]').first().click();
+  await page.locator('[data-action="f.pick"]', { hasText: 'Okay' }).click();
+  await page.route('**/api/checkin', (r) => r.abort()); // no signal: kept on the phone
+  await page.locator('[data-action="share"]').click();
+  await expect.poll(() => page.evaluate(async () => {
+    if (!((await indexedDB.databases?.()) ?? []).some((d) => d.name === 'mcsa-queue')) return 0;
+    return await new Promise<number>((resolve) => { const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const db = r.result;
+      if (!db.objectStoreNames.contains('items')) { db.close(); resolve(0); return; }
+      const c = db.transaction('items').objectStore('items').count(); c.onsuccess = () => { resolve(c.result); db.close(); }; }; });
+  }), { timeout: 10_000 }).toBeGreaterThan(0);
+  // meanwhile his permission to keep how he feels is withdrawn (only possible through the API today)
+  expect((await call(page, '/api/consent', { purpose: 'special_info_feelings', granted: false })).status).toBeLessThan(300);
+  await page.unroute('**/api/checkin');
+  const refused = page.waitForResponse((r) => r.url().endsWith('/api/checkin') && r.status() === 403);
+  await page.evaluate(() => window.dispatchEvent(new Event('online'))); // signal back: the kept copy is sent
+  await refused;
+  await expect(page.locator('[data-host-screen="feeling-not-saved"]')).toBeVisible();
+  await expect(page.locator('[data-host-screen="feeling-not-saved"]')).toContainText('not saved');
+});

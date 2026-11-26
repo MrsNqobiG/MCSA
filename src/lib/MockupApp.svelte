@@ -134,14 +134,27 @@
   }
 
   /** @returns {Promise<'sent' | 'retry'>} answered (accepted or definitively refused) vs try later */
+  /**
+   * L645: a check-in kept on the phone was refused when it was finally sent (403 consent_required, 400, 409). Put Home
+   * back only if it still shows that same feeling (a later check-in is never undone), and say plainly it was not saved.
+   * @param {any} body @param {any} json
+   */
+  function queuedCheckinRefused(body, json) {
+    if (logic.state.checkedIn === true && logic.state.moodId === body?.moodId) logic.setState({ checkedIn: false });
+    feelingNotice = json?.reason === 'consent_required' ? FEELING_LINES.consent_required : FEELING_LINES.other;
+  }
+
   async function sendQueued(path, body) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
     try {
       const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       // L163: only OUR server settles a kept item; a proxy's 429/404/413 page or an HTML 403 is "try again", never a delete
-      const outcome = classifyAnswer(res.status, await res.json().catch(() => null));
+      const json = await res.json().catch(() => null);
+      const outcome = classifyAnswer(res.status, json);
       const answered = outcome !== 'retry';
+      // L645 (A5 re-gate major): a kept check-in the server definitively refused is never left as "checked in" in silence
+      if (outcome === 'refused' && path === '/api/checkin') queuedCheckinRefused(body, json);
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
       if (answered && path === '/api/crisis/tickets') helpRequester.settledByQueue(body?.clientRef, outcome === 'sent');
       return answered ? 'sent' : 'retry';
@@ -557,7 +570,8 @@
       // A deep link (?screen=) is always honoured.
       if (logic.state.screen === 'landing' && !new URL(location.href).searchParams.has('screen')) logic.go('home', { hist: [] });
       flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
-      window.addEventListener('online', () => { flushQueue(); }); // the browser's own event; no polling
+      // L645: the same /api/me refresh as the start-up flush, so Home reflects what the server now holds
+      window.addEventListener('online', () => { flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } }); }); // the browser's own event; no polling
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
       loadDms(); // M5.4
       // L613/L624 (N7): rooms opened from approved Fireside requests join the room list, for signed-in men only

@@ -58,10 +58,10 @@ export function wipeDb(name, waitMs = WIPE_WAIT_MS) {
 export async function wipeStale() {
   let current = null;
   try { current = localStorage.getItem(MARK); } catch { return false; }
-  const present = new Set(((await indexedDB.databases?.()) ?? []).map((d) => d.name));
+  // L646: never trust indexedDB.databases() here: it can lag behind a reload, and a store it missed would be skipped
+  // while the marker was cleared. Each known store is opened by name instead (an absent one is created empty, then deleted).
   let all = true;
   for (const name of PRIVATE_DBS) {
-    if (!present.has(name)) continue;
     const stored = await new Promise((resolve) => {
       try {
         const req = indexedDB.open(name);

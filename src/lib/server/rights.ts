@@ -87,37 +87,52 @@ export async function cancelDeletion(accountId: string): Promise<void> {
  * there is nothing to find there. The audit log is append-only and keeps only events
  * against a now-meaningless uuid. Deletion is irreversible — hence the gate.
  */
-export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purged: string[]; held: string[] }> {
-  // L96: one purge at a time across every process. The lock is held by the OPERATIONAL transaction while the clinical
-  // rows are removed on their own pool (two stores, two credentials); audit entries follow the commit, once each.
-  const run = await runOnce('operational', 'deletion-purge', (op) => purgeOnce(op, now));
-  if (!run.ran) return { purged: [], held: [] };
-  const { purged, held } = run.result;
-  for (const id of held) await auditEvent('system', 'subject.deletion_held', { accountRef: id, reason: 'open_crisis_ticket' });
-  for (const id of purged) await auditEvent('system', 'subject.deleted', { accountRef: id });
-  if (purged.length || held.length) log.info('deletion_sweep', { count: purged.length });
-  return { purged, held };
+export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purged: string[]; held: string[]; failed: string[] }> {
+  // L96: one purge at a time across every process (the run-once lock on the operational store).
+  // L376: inside that lock, each account is purged ON ITS OWN, so a failure never leaves a store half-deleted and
+  // unaudited: its clinical rows (idempotent), then its account row (one statement on the pool, committed alone), then its
+  // own audit entry. Before, every account row was deleted inside the lock's one transaction and audited after it
+  // committed, so one error rolled back the whole batch's identities while their clinical rows were already gone.
+  const run = await runOnce('operational', 'deletion-purge', (lock) => purgeOnce(lock, now));
+  if (!run.ran) return { purged: [], held: [], failed: [] };
+  const { purged, held, failed } = run.result;
+  if (purged.length || held.length || failed.length) log.info('deletion_sweep', { count: purged.length });
+  if (failed.length) log.error('deletion_sweep_failed', { count: failed.length });
+  return { purged, held, failed };
 }
 
-async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string[]; held: string[] }> {
+async function purgeOnce(lock: pg.PoolClient, now: Date): Promise<{ purged: string[]; held: string[]; failed: string[] }> {
   const cl = getPool('clinical');
+  const op = getPool('operational'); // NOT the lock's client: each account's delete commits on its own
   const cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
-  const due = (await op.query(
+  const due = (await lock.query(
     `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1`, [cutoff])).rows;
-  const purged: string[] = [], held: string[] = [];
+  const purged: string[] = [], held: string[] = [], failed: string[] = [];
   for (const { id } of due) {
-    if (retention.holds.openCrisisTicket) {
-      const live = await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1 AND status <> 'closed' LIMIT 1`, [id]);
-      if (live.rowCount) {
-        held.push(id);
-        continue;
+    let step = 'hold_check';
+    try {
+      if (retention.holds.openCrisisTicket) {
+        const live = await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1 AND status <> 'closed' LIMIT 1`, [id]);
+        if (live.rowCount) {
+          held.push(id);
+          await auditEvent('system', 'subject.deletion_held', { accountRef: id, reason: 'open_crisis_ticket' });
+          continue;
+        }
       }
+      step = 'clinical';
+      await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
+      await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
+      await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
+      step = 'identity';
+      await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
+      purged.push(id);
+      await auditEvent('system', 'subject.deleted', { accountRef: id });
+    } catch {
+      // ids and the step only: never the error text (it can carry values) and never content. The account stays due,
+      // so the next sweep finishes it; the clinical deletes are safe to repeat.
+      failed.push(id);
+      await auditEvent('system', 'subject.deletion_failed', { accountRef: id, step });
     }
-    await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
-    await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
-    await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
-    await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
-    purged.push(id);
   }
-  return { purged, held };
+  return { purged, held, failed };
 }

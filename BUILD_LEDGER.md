@@ -4048,3 +4048,25 @@ MODE: A (`src/lib/server/admin-gate.ts`, `src/hooks.server.ts`, tests). **UNGATE
 - E2E (on the code before the reviewer's 3 fixes): 69 of 70 passed under the lock. The 1 failure: a11y staff pages, `browserContext.close: target closed` (the browser was closed, not an assertion). Rerun owed on the final code.
 - Fast audits PASS: type-ratchet, token-diff, no-raw-html, staff-authz.
 GUARD: `tests/unit/admin-gate.test.ts`; `tests/unit/admin-handlers.test.ts`; `tests/e2e/admin-gate.spec.ts`
+
+## L376 · DEFECT (supervisor review finding, 26 Nov; POPIA s24): one failing account in the deletion sweep undid the others' deletions and left them unaudited — 27 Nov 2026
+
+MODE: A (`src/lib/server/rights.ts` purgeDueDeletions/purgeOnce). **UNGATED and NOT FOR MERGE**: the full gate runs next round.
+**FOUND:**
+- The clinical DELETEs ran on the clinical pool, each committing at once.
+- Every account's operational DELETE ran inside the run-once lock's ONE transaction.
+- The audit entries were written only after that transaction committed.
+- So an error on any account rolled back every identity delete in the batch, while their clinical rows were already gone. No `subject.deleted` entry was written for any of them, and the error went up and stopped the sweep.
+**FIXED:** the run-once lock still keeps it to one sweep at a time. Inside it, each account is purged ON ITS OWN:
+- its clinical rows (idempotent);
+- then its account row, as one statement on the pool, committed alone;
+- then its own `subject.deleted` entry.
+A failure on one account:
+- is recorded as `subject.deletion_failed` with `{accountRef, step}` only (never the error text, never content);
+- leaves that account due, so the next sweep finishes it (the clinical deletes are safe to repeat);
+- does not touch the other accounts.
+`purgeDueDeletions` now also returns `failed`. A held account's `subject.deletion_held` is written in the loop too.
+**RED:** a real failure, not a mock: a temporary owner trigger refuses to delete account B. The old sweep threw (`synthetic failure deleting account B`): A's identity delete was rolled back and nothing was audited.
+**GREEN:** purge-atomic (2: A fully deleted and audited while B fails and is audited; the next sweep finishes B, each audited once), rights-checkin, run-once, staff-deletion: 16 passed. Audits PASS: log-scan, type-ratchet, store-isolation, secret-scan.
+**LIMIT:** an account whose clinical rows were deleted but whose account row failed is, until the next sweep, half-deleted. It is now VISIBLE (audited, still due) and finished by the retry, not silent. True cross-store atomicity would need two-phase commit across the stores' separate roles, which the four-store design does not offer.
+GUARD: `tests/tier1/purge-atomic.test.ts`

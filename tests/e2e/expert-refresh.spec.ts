@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { signInAsSyntheticExpert } from './targets';
-import { findOpenTicket, openTotal } from './expert-queue';
+import { findOpenTicket } from './expert-queue';
 
 /**
  * L147 — found by the spoken-path rehearsal (L145): "Check for new tickets" did nothing with JavaScript on. SvelteKit
@@ -32,22 +32,34 @@ test('an on-call expert taps Check for new tickets and the waiting ticket appear
     return status as string;
   };
 
-  // L320: the queue is paged (L301), and CI's database holds hundreds of open tickets, so the rows on page 1 do not
-  // change when one more arrives. The whole queue's count line does, and the new ticket must be reachable by its id.
-  // The count is a live queue's, not this spec's: a ticket another spec claimed comes back when its lease runs out
-  // (ST5), so it can rise by more than one. The fault this guards (L147: the tap fetched nothing) leaves it EXACTLY as
-  // it was, so "it went up" catches it (mutation-checked in L320), and "reachable by id" proves the new one is there.
-  const before = await openTotal(ex);
-  const first = await raise();
-  expect(await openTotal(ex), 'it does not update by itself').toBe(before);
-  await ex.locator('form.refresh button').click();
-  await expect.poll(() => openTotal(ex)).toBeGreaterThan(before);
-  await findOpenTicket(ex, first);
+  // L320 (rewritten after the L320 quality gate, L321): the queue is paged (L301), CI's database holds hundreds of open
+  // tickets, and other specs claim tickets at the same time, so no count on this page is this spec's own. What this spec
+  // owns: (1) the page does not reload by itself while he watches (a window marker survives past a stream ping); (2) the
+  // TAP fetches the list again — a document request for /expert, which the L147 fault never makes (mutation-checked);
+  // (3) the new ticket is then reachable by its id, walked on a SEPARATE tab so his page keeps its own address; and (4)
+  // the second tap is made from an address that already ends in "?" (the L147 same-address case), checked, not assumed.
+  const tap = async () => {
+    const fetched = ex.waitForResponse((r) => new URL(r.url()).pathname.startsWith('/expert') && !r.url().includes('/expert/stream') && r.request().method() === 'GET', { timeout: 10_000 });
+    await ex.locator('form.refresh button').click();
+    expect((await fetched).status(), 'the tap fetched the list again').toBe(200);
+    await ex.waitForLoadState('domcontentloaded');
+    await expect(ex.locator('form.refresh button')).toBeVisible();
+    await ex.waitForTimeout(500); // hydrated again
+  };
+  const walker = await exCtx.newPage(); // same signed-in expert, another tab: walking pages never moves his page
+  const reachable = async (id: string) => { await walker.goto('/expert'); await findOpenTicket(walker, id); };
 
-  const second = await raise(); // the second tap is on a page whose address already carries "?page=" or ends in "?"
-  const shown = await openTotal(ex); // what this page says now: a tap that fetches nothing leaves exactly this
-  await ex.locator('form.refresh button').click();
-  await expect.poll(() => openTotal(ex)).toBeGreaterThan(shown);
-  await findOpenTicket(ex, second);
+  expect(new URL(ex.url()).search, 'the first tap starts from /expert itself').toBe('');
+  await ex.evaluate(() => { (window as unknown as { __same: boolean }).__same = true; });
+  const first = await raise();
+  await ex.waitForTimeout(6000); // past one stream ping (~5 s): a page that reloads itself would lose the marker
+  expect(await ex.evaluate(() => (window as unknown as { __same?: boolean }).__same), 'it does not reload by itself').toBe(true);
+  await tap();
+  await reachable(first);
+
+  const second = await raise();
+  expect(ex.url().endsWith('/expert?'), 'the second tap is from an address that already ends in "?" (L147)').toBe(true);
+  await tap();
+  await reachable(second);
   await exCtx.close();
 });

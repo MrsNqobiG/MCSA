@@ -49,6 +49,8 @@ test('a request starts waiting: the banner shows while he watches, without a rel
   await aManAsksForHelp(browser);
   await expect(ex!.locator(BANNER)).toContainText('A help request has arrived', { timeout: 20_000 });
   await expect(ex!.locator(BANNER).getByRole('link', { name: 'Reload the list' })).toBeVisible();
+  // operator 23 Nov, "Top of queue": Reload goes to page 1, in the fair order, never a jump to the newest (L321)
+  await expect(ex!.locator(BANNER).getByRole('link', { name: 'Reload the list' })).toHaveAttribute('href', '/expert');
   expect(await ex!.evaluate(() => (window as unknown as { __same?: boolean }).__same), 'the page was not reloaded').toBe(true);
   await expect(why).toHaveValue('half-written reason');
   await ex!.context().close();

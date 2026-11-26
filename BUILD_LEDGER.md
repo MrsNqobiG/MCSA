@@ -4013,7 +4013,7 @@ GUARD: `tests/unit/admin-gate.test.ts`; `tests/e2e/admin-gate.spec.ts`
 
 ## L375 · FIXES for the FULL quality gate on L374 (BLOCK: 1 blocker, 3 major, 19 minor, 0 refuted) — 26 Nov 2026
 
-MODE: A (`src/lib/server/admin-gate.ts`, `src/hooks.server.ts`, tests). **UNGATED and NOT FOR MERGE**: the operator requires a full gate per unit, and it runs first thing next round (weekly cap). Checked once by one cheap reviewer on the operator's choice ("One cheap reviewer"): of the 23 findings, 17 FIXED and 6 PARTLY. The reviewer's three new defects are fixed below.
+MODE: A (`src/lib/server/admin-gate.ts`, `src/hooks.server.ts`, tests). **UNGATED and NOT FOR MERGE**: the operator requires a full gate per unit, and it runs first thing next round (weekly cap). Checked by ONE read-only reviewer as a PRE-CHECK, not a gate (amended 27 Nov at the supervisor's request). The user selected "One cheap reviewer" in WS6's chat, answering WS6's earlier question on L374. The operator's standing rule is a FULL quality gate on every unit; the supervisor's ruling was "(c): the full gate next round". The pre-check found 17 of the 23 findings FIXED and 6 PARTLY, plus three new defects, which are fixed below. L374, L375 and L376 stay UNGATED until their full gates.
 **FIXED:**
 - **The answer is built in `gateResponse()` (pure, unit-tested):**
   - every gate answer is `private, no-store` with `x-mcsa-gate: admin`;

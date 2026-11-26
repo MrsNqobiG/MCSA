@@ -139,7 +139,7 @@ jobs:
               // terminate other connections so the schemas can be dropped
               await c.query(\"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='mcsa' AND pid<>pg_backend_pid()\");
               // drop all schemas the app owns (public is re-created by migrate)
-              for (const s of ['operational','clinical','analytics','audit','channel']) {
+              for (const s of ['operational','clinical','analytics','audit','channel','monitor']) {
                 await c.query('DROP SCHEMA IF EXISTS ' + s + ' CASCADE');
               }
               // drop public tables (the migrations)

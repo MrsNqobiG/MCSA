@@ -41,24 +41,33 @@ test('a man sees, withdraws and gives again his feelings consent; withdrawal sto
   await expect(panel).toContainText('help page keeps working'); // help is never gated by this consent
   await page.locator('[data-action="confirmWithdrawFeelings"]').click();
 
-  // propagation: GET shows withdrawn, a new record exists, the check-in is turned away, help still works
-  await expect.poll(async () => (await call(page, '/api/consent')).json?.feelings?.granted).toBe(false);
+  // the card updates IN SESSION, no reload (quality-gate blocker: the re-read must land after the write): it flips to the
+  // withdrawn state, showing a Give-again button and hiding the "words you agreed to" version line.
+  await expect(page.locator('[data-action="feelings.grant"]')).toBeVisible();
+  await expect(card.locator('.state')).toContainText('Withdrawn');
+  await expect(card.locator('.ver')).toHaveCount(0);
+  // propagation: GET shows withdrawn, the check-in is turned away, help still works
+  expect((await call(page, '/api/consent')).json?.feelings?.granted).toBe(false);
   expect((await call(page, '/api/checkin', { moodId: 'okay' })).status).toBe(403);
   await page.goto('/?screen=help');
   await expect(page.locator(NUMBERS).first()).toBeVisible();
 
-  // GIVE AGAIN — explicit: the A2 sentence, a tick, a button that does nothing until ticked
+  // GIVE AGAIN — explicit: the re-grant panel names the purposes (informed consent), the A2 sentence, a tick, and a button
+  // that does nothing until ticked.
   await page.goto('/?screen=privacy');
   await page.locator('[data-action="feelings.grant"]').click();
   const grant = page.locator('[data-host-screen="feelings-grant"]');
   await expect(grant).toBeVisible();
+  await expect(grant.locator('.feelings-purposes')).toContainText('aggregate counts'); // the A2 purposes are present at the moment of consent, so "the purposes above" has its antecedent
   const confirm = page.locator('[data-action="confirmGrantFeelings"]');
   await expect(confirm).toBeDisabled(); // not until he ticks the sentence
   await grant.locator('input[type="checkbox"]').check();
   await expect(confirm).toBeEnabled();
   await confirm.click();
 
-  // the check-in is accepted once more
-  await expect.poll(async () => (await call(page, '/api/consent')).json?.feelings?.granted).toBe(true);
+  // the card updates IN SESSION: back to the granted state, and the check-in is accepted once more
+  await expect(page.locator('[data-action="feelings.withdraw"]')).toBeVisible();
+  await expect(card.locator('.state')).toContainText('On.');
+  expect((await call(page, '/api/consent')).json?.feelings?.granted).toBe(true);
   expect((await call(page, '/api/checkin', { moodId: 'okay' })).status).toBe(200);
 });

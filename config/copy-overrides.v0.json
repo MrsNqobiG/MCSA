@@ -49,7 +49,7 @@
   },
   "additions": {
     "feelingsTitle": { "value": "How you're feeling", "status": "⟦NEEDS-SOURCE⟧ L709 (23 Nov): the privacy-centre card for the special-information consent. COPY-UNREVIEWED (clinician + lawyer)." },
-    "feelingsOn": { "value": "On. MCSA can record your daily check-ins so your mood can colour your avatar and route help.", "status": "⟦NEEDS-SOURCE⟧ L709 — states only what the single gated path (checkin.ts) does. COPY-UNREVIEWED." },
+    "feelingsOn": { "value": "On. MCSA can record your daily check-ins (how you're feeling).", "status": "⟦NEEDS-SOURCE⟧ L709 — states only what the single gated path (checkin.ts) does: record the check-in. The downstream uses (the mood ring, aggregate counts) are named in the A2 'Special personal information' notice, shown again on the re-grant panel. COPY-UNREVIEWED." },
     "feelingsOff": { "value": "Withdrawn. MCSA is not recording your check-ins.", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
     "feelingsVersionLabel": { "value": "The exact words you agreed to (version)", "status": "⟦NEEDS-SOURCE⟧ L709 — labels the wording version shown for transparency (s11 proof). COPY-UNREVIEWED." },
     "feelingsWithdrawCta": { "value": "Withdraw this consent", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },

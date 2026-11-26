@@ -28,7 +28,7 @@
       <div class="lk-card lk-pad feelings">
         <div class="lk-label">{v.feelingsCopy.title}</div>
         <p class="state" class:off={!v.feelingsConsent.granted}>{v.feelingsConsent.granted ? v.feelingsCopy.on : v.feelingsCopy.off}</p>
-        {#if v.feelingsConsent.version}<p class="ver lk-meta">{v.feelingsCopy.versionLabel} {v.feelingsConsent.version}</p>{/if}
+        {#if v.feelingsConsent.granted && v.feelingsConsent.version}<p class="ver lk-meta">{v.feelingsCopy.versionLabel} {v.feelingsConsent.version}</p>{/if}
         {#if v.feelingsConsent.granted}
           <button class="lk-btn wide ghost" data-action="feelings.withdraw" onclick={v.feelingsConsent.withdraw}>{v.feelingsCopy.withdrawCta}</button>
         {:else}

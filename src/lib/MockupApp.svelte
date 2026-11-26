@@ -416,8 +416,8 @@
   // re-grant is explicit: it does nothing until he has ticked the A2 sentence (feelingsTicked). After either, re-read the
   // server so the card shows the new state + the new wording version. Help is never gated by this consent.
   function cancelFeelings() { feelings = null; feelingsTicked = false; }
-  function confirmWithdrawFeelings() { pushConsent('special_info_feelings', false); cancelFeelings(); loadFeelingsConsent(); }
-  function confirmGrantFeelings() { if (!feelingsTicked) return; pushConsent('special_info_feelings', true); cancelFeelings(); loadFeelingsConsent(); }
+  async function confirmWithdrawFeelings() { const move = pushConsent('special_info_feelings', false); cancelFeelings(); await move; await loadFeelingsConsent(); }
+  async function confirmGrantFeelings() { if (!feelingsTicked) return; const move = pushConsent('special_info_feelings', true); cancelFeelings(); await move; await loadFeelingsConsent(); }
 
   // Ground rule 3: demo data is always labelled. These screens show no seeded people/posts.
   const NO_DEMO_CONTENT = new Set(['landing', 'role', 'popia', 'consent', 'avatar', 'crisis', 'help']);
@@ -485,7 +485,9 @@
   function pushConsent(/** @type {string} */ purpose, /** @type {boolean} */ granted) {
     const cleared = removeWhere((/** @type {string} */ p, /** @type {{ purpose?: string } | undefined} */ b) => p === '/api/consent' && b?.purpose === purpose).catch(() => {});
     consentCleared = Promise.all([consentCleared, cleared]).then(() => {});
-    cleared.then(() => saveOrQueue('/api/consent', { purpose, granted }));
+    // return the write so the feelings card can re-read AFTER the move lands (online: the POST; offline: the queue), never
+    // before — otherwise the GET beats the POST and the card shows the pre-change state for the rest of the session.
+    return cleared.then(() => saveOrQueue('/api/consent', { purpose, granted }));
   }
   // L709: the special-information "feelings" consent for the privacy centre — current state + the wording version he
   // agreed to + when (x_feelings). Fetched when S2 opens and after a withdraw/grant; null when he has no record.
@@ -926,6 +928,7 @@
         </div>
       {:else}
         <div class="head"><h1>{v.feelingsCopy.grantTitle}</h1><p>{v.feelingsCopy.grantLead}</p></div>
+        {#if v.feelingsPurposes}<p class="feelings-purposes">{v.feelingsPurposes}</p>{/if}
         <label class="feelings-tick"><input type="checkbox" bind:checked={feelingsTicked} data-action="toggleFeelingsTick" /> <span>{v.feelingsSentence}</span></label>
         <div class="foot">
           <button class="primary" disabled={!feelingsTicked} data-action="confirmGrantFeelings" onclick={confirmGrantFeelings}>{v.feelingsCopy.grantConfirm}</button>
@@ -987,6 +990,7 @@
     overflow: hidden;
   }
   /* host panels follow the mock-up's onboarding idiom: white sheet, 66px top, 22px gutters */
+  .feelings-purposes { margin: 0 0 4px; font-size: calc(14px * var(--access-text, 1)); line-height: 1.5; color: var(--muted); }
   .feelings-tick { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.45; cursor: pointer; }
   .feelings-tick input { width: 22px; height: 22px; flex: none; margin-top: 1px; }
   .panel {

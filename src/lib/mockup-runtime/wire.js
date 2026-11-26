@@ -583,6 +583,10 @@ export function wire(logic, host) {
           grantTitle: a.feelingsGrantTitle.value, grantLead: a.feelingsGrantLead.value, grantConfirm: a.feelingsGrantConfirm.value, notNow: a.feelingsNotNow.value
         };
         v.feelingsSentence = Array.isArray(v.popiaChecks) && v.popiaChecks[2] ? v.popiaChecks[2].label : '';
+        // the A2 "Special personal information" purposes the sentence points at ("...for the purposes above"), so a re-grant
+        // names the purposes at the moment he gives it (informed/specific, s26/s27) — the same words as the A2 notice.
+        const spi = Array.isArray(v.popiaSections) ? v.popiaSections.find((/** @type {{ title: string }} */ ps) => ps.title === 'Special personal information') : null;
+        v.feelingsPurposes = spi ? spi.body : '';
         const x = s.x_feelings;
         v.feelingsConsent = {
           known: !!(host && host.signedIn() && x), granted: x ? !!x.granted : null, version: x?.wordingVersion ?? '', at: x?.at ?? '',

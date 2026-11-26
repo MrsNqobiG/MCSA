@@ -4010,3 +4010,41 @@ MODE: A (new `src/lib/server/admin-gate.ts`; `src/hooks.server.ts`, a shared fil
 - Fast audits PASS: type-ratchet, staff-authz, security-boundary, no-raw-html, secret-scan, log-scan.
 GUARD: `tests/unit/admin-gate.test.ts`; `tests/e2e/admin-gate.spec.ts`
 **STATUS (25 Nov, supervisor):** L374 is committed but UNGATED. The operator requires the FULL quality gate on every unit, and it did not fit under this round's 27% weekly cap. L374 must NOT be merged into build/evidence until the full gate is clean. The full gate runs first thing next round.
+
+## L375 · FIXES for the FULL quality gate on L374 (BLOCK: 1 blocker, 3 major, 19 minor, 0 refuted) — 26 Nov 2026
+
+MODE: A (`src/lib/server/admin-gate.ts`, `src/hooks.server.ts`, tests). **UNGATED and NOT FOR MERGE**: the operator requires a full gate per unit, and it runs first thing next round (weekly cap). Checked once by one cheap reviewer on the operator's choice ("One cheap reviewer"): of the 23 findings, 17 FIXED and 6 PARTLY. The reviewer's three new defects are fixed below.
+**FIXED:**
+- **The answer is built in `gateResponse()` (pure, unit-tested):**
+  - every gate answer is `private, no-store` with `x-mcsa-gate: admin`;
+  - page data gets SvelteKit's JSON (403 `{message}`, or 200 `{type:'redirect'}`);
+  - an enhanced action gets the action JSON (`{type:'redirect',status:303}` / `{type:'error'}`); it is detected as SvelteKit does, by `x-sveltekit-action` or a POST that prefers JSON;
+  - a plain page gets a refusal that follows the 7 Nov errors rule:
+    - the help link first;
+    - what failed;
+    - on a refused POST, "Nothing was done. What you sent was not saved.";
+    - one next step: Sign in, or Back to the start.
+  - The refusal page has 48 dp links from one hashed style block, under `default-src 'none'; style-src 'sha256-…'`. It uses no hand-written colours (token-diff).
+- **The sign-in check failed** (getSession threw, or there is no operational store): an honest 503 "could not check your sign-in", with Retry-After. Never a false "not signed in".
+- **`normalisePath`** decodes exactly as SvelteKit's router does (`decode_pathname`: %2F and %25 stay encoded). NO_STORE now reads the same normalised path.
+- **Tests:**
+  - `tests/unit/admin-handlers.test.ts` (new): every load, form action and endpoint method of every /admin route, route groups included, checks the admin role before its first await. Its RED: with the check removed from the security `unlock` action, it fails (the gate's own scenario).
+  - The e2e: help-first is checked as the FIRST link; the refusal is checked for 48 dp and axe at 320 px.
+  - The route walk covers src/routes (route groups), and its action walk includes the method form plus endpoint methods.
+  - Skips come only from preconditions; a failed sign-in FAILS the test.
+  - The enrolled admin's pages and page data are checked for no-store.
+  - `/%2561dmin` → the router's 404.
+**NOT DONE / OPEN:**
+- An e2e for an admin with no second factor getting the hook's raw 303 (unit-tested only).
+- A test that the hook sets `lookupFailed` in its catch (the hook has no unit harness).
+- The refusal page is not yet in the a11y TARGETS sweep (axe runs in admin-gate.spec instead).
+- The operator's 26 Nov answers (`operator/OPERATOR_ANSWERS_2026-11-08.md`) are NEXT round:
+  - the gate on all staff areas;
+  - the refusal page in the website look in 5 languages;
+  - an audit event for refused attempts.
+- Human task: a 320 px TalkBack real-device check.
+**TESTS:**
+- Unit: admin-gate + admin-handlers, 15 passed.
+- E2E (on the code before the reviewer's 3 fixes): 69 of 70 passed under the lock. The 1 failure: a11y staff pages, `browserContext.close: target closed` (the browser was closed, not an assertion). Rerun owed on the final code.
+- Fast audits PASS: type-ratchet, token-diff, no-raw-html, staff-authz.
+GUARD: `tests/unit/admin-gate.test.ts`; `tests/unit/admin-handlers.test.ts`; `tests/e2e/admin-gate.spec.ts`

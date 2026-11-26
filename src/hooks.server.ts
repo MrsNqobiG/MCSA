@@ -1,7 +1,7 @@
 import type { Handle } from '@sveltejs/kit';
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
-import { adminGate } from './lib/server/admin-gate';
+import { adminGate, gateResponse, normalisePath } from './lib/server/admin-gate';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { log } from './lib/server/log';
@@ -22,8 +22,6 @@ const SHED = loadShedConfig(shedCfgRaw);
 let lag: { current: () => number; maxSeen: () => number } | null = null;
 // Plain copy, no script, and the help route on it: the one page a shed request sees.
 const BUSY_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Busy right now</title></head><body><main><h1>The app is busy right now</h1><p>Try again in a few seconds.</p><p><a href="/help">Need help now? The help numbers are here.</a></p></main></body></html>';
-// L374: the /admin refusal. Plain, no script or style; the help link is the first thing on it (CLAUDE.md §2, help reachable from anywhere).
-const GATE_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Admins only</title></head><body><main><p><a href="/help">Need help now? The help numbers are here.</a></p><h1>This page is for admins only</h1><p>You are not signed in as an admin with a second factor, so it is not shown.</p></main></body></html>';
 
 // One-time server init on the first request: env gate (refuses to serve without
 // AGE_POLICY) + the Tier-1 timeout sweeper interval (no client polling).
@@ -124,10 +122,12 @@ export const handle: Handle = async ({ event, resolve }) => {
       }));
     }
   }
+  let lookupFailed = false; // L375: so the /admin gate can say "could not check", never a false "not signed in"
   try {
     event.locals.session = await getSession(event.cookies.get('mcsa_session'));
   } catch {
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
+    lookupFailed = true;
   }
 
   // L374: deny-by-default for /admin. A non-admin is refused here, before any route runs: every page, form action,
@@ -135,8 +135,15 @@ export const handle: Handle = async ({ event, resolve }) => {
   const gate = adminGate(event.url.pathname, event.locals.session);
   if (gate) {
     if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {}); // L48: drain, or Node resets
-    if (gate.status === 303) return secure(new Response(null, { status: 303, headers: { location: gate.location, 'cache-control': 'no-store', 'x-mcsa-gate': 'admin' } }));
-    return secure(new Response(GATE_HTML, { status: 403, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP, 'x-mcsa-gate': 'admin' } }));
+    // L375: the answer (page, SvelteKit JSON for page data and enhanced actions, honest 503) is built and unit-tested in admin-gate.ts
+    return secure(gateResponse(gate, {
+      method: event.request.method, isDataRequest: event.isDataRequest,
+      // SvelteKit treats a POST that prefers JSON as an enhanced action (is_action_json_request); so does the gate
+      isAction: event.request.method === 'POST' && (event.request.headers.get('x-sveltekit-action') === 'true'
+        || ((event.request.headers.get('accept') ?? '').includes('application/json') && !(event.request.headers.get('accept') ?? '').includes('text/html'))),
+      // no operational store means the sign-in could not be checked at all: say so, never a false "not signed in"
+      signedIn: event.locals.session !== null, lookupFailed: lookupFailed || !storeConfigured('operational')
+    }));
   }
 
   const response = await resolve(event);
@@ -144,6 +151,6 @@ export const handle: Handle = async ({ event, resolve }) => {
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});
   if (event.request.method === 'POST' && event.url.pathname === '/api/crisis/tickets') recordTicketEndpoint(response.status);
-  if (NO_STORE.test(event.url.pathname)) response.headers.set('Cache-Control', 'private, no-store');
+  if (NO_STORE.test(normalisePath(event.url.pathname))) response.headers.set('Cache-Control', 'private, no-store'); // L375: the router's reading of the path
   return secure(response);
 };

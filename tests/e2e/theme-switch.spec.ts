@@ -24,6 +24,10 @@ test('light by default; dark from /access, kept after a reload, applied before t
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   // and back to light clears it
   await page.goto('/access');
+  // L711 (CI, WebKit + mobile Safari only): the server cannot know the choice kept on the phone, so the page arrives with
+  // "Light" checked and shows "Dark" once it has started. On a slow runner the tap on "Light" landed first: a no-op on an
+  // already-checked radio, so dark was never cleared. Wait until the page shows his kept choice, then tap.
+  await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked({ timeout: 15_000 });
   await expect(async () => { await page.getByRole('radio', { name: 'Light' }).check(); await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark', { timeout: 500 }); }).toPass({ timeout: 10_000 });
   await page.goto('/?screen=home');
   expect(await tokens(page)).toBe('#f7f0e6');

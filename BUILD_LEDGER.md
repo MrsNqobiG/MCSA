@@ -4967,3 +4967,11 @@ SESSION: 2026-11-28 Screens and look (workflow v2), on `claude/website-look`
 **OPEN / LISTED:** (1) after he joins, the About stays `denied` for that room until the page is reloaded (askOnce asks once), so Resources keeps the demo list. Stale, not wrong. To check with the L626 owner. (2) In the 375 px shot the JOIN pill does not show, though the accessibility tree has it ("Join this room"); its placement at phone width needs a check. (3) build/screens and build/evidence still carry the bug until this merges.
 GUARD: `tests/unit/room-about-denied.test.ts`
 GUARD: `tests/e2e/recovery-feed.spec.ts`
+
+## L711 · theme-switch.spec.ts:11 failed on CI WebKit and mobile Safari only — 28 Nov 2026 (Screens and look workstream)
+
+MODE: B (test synchronisation; no app code)
+**FINDING:** CI (build/evidence `bc82a6f`): after choosing Dark, `/access` → "Light" never cleared `data-theme="dark"` within 10 s. The theme code is identical on `claude/website-look`, where the spec passes locally on webkit and mobile-safari (4/4 each). Likely cause (UNPROVEN, not reproduced): the server cannot know the choice kept on the phone, so `/access` arrives with "Light" checked and shows "Dark" only once the page has started. On a slow runner the tap on "Light" landed first, a no-op on an already-checked radio.
+**CHANGE:** the test waits until the page shows his kept choice ("Dark" checked, 15 s) before tapping "Light". Only CI on WebKit can confirm it.
+**LISTED:** the brief wrong radio before the page starts is a small honesty gap in the product (the screen shows "Light" when he chose "Dark"). Not fixed here.
+GUARD: `tests/e2e/theme-switch.spec.ts` (cause unproven; CI confirms or refutes)

@@ -51,9 +51,13 @@ for (const f of files) {
   if (f === 'ci.yml' && !(text.includes('node tools/alloy-check.mjs') && text.includes('sha256sum -c') && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);
   // workflow v2 §5 + operator §12.3: Semgrep CE runs MCSA's own rules (scripts/semgrep/) with their fixtures, pinned, metrics off,
   // local rules only — a registry pack or --config auto would send code-derived requests to semgrep.dev
-  if (f === 'ci.yml' && !(/semgrep==\d+\.\d+\.\d+/.test(text) && text.includes('--test --metrics=off --disable-version-check scripts/semgrep') && text.includes('grep -q "All tests passed"') && text.includes('--metrics=off --disable-version-check --config scripts/semgrep --error src')))
-    fails.push(`${f}: the Semgrep step (pinned semgrep==x.y.z, --test on scripts/semgrep with its pass line demanded, scan --config scripts/semgrep --error src, --metrics=off) is missing or changed`);
-  if (/semgrep[^\n]*--config[ =](auto|p\/|r\/|https?:)/.test(text)) fails.push(`${f}: Semgrep may use local rules only (operator §12.3), never --config auto or a registry pack`);
+  if (f === 'ci.yml' && !(text.includes('--require-hashes --only-binary=:all: -r scripts/semgrep/requirements.lock') && text.includes('--test --metrics=off --disable-version-check scripts/semgrep') && text.includes('All tests passed" "$RUNNER_TEMP/ci-out/05c-semgrep.log"') && text.includes('^${N}/${N}: ') && text.includes('--metrics=off --disable-version-check --config scripts/semgrep --error src') && text.includes('node tools/semgrep-probe.mjs')))
+    fails.push(`${f}: the Semgrep step (hash-pinned install from scripts/semgrep/requirements.lock, --test on scripts/semgrep with N/N demanded, scan --config scripts/semgrep --error src, the semgrep-probe positive control, --metrics=off) is missing or changed`);
+  if (f === 'ci.yml' && !/^semgrep==\d+\.\d+\.\d+ \\$/m.test(fs.readFileSync(path.join(ROOT, 'scripts/semgrep/requirements.lock'), 'utf8'))) fails.push('scripts/semgrep/requirements.lock: semgrep is not pinned to an exact version with hashes');
+  // L903b: ANY registry rule source, in any form (long or short flag, quoted, SEMGREP_RULES, `semgrep ci`), never only on a line naming semgrep
+  // (YAML comment lines are left out: they may name what is forbidden)
+  const code = text.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  if (/(?:--config|\s-c)[ =]['"]?(auto|p\/|r\/|https?:)|SEMGREP_RULES|\bsemgrep\s+ci\b/.test(code)) fails.push(`${f}: Semgrep may use local rules only (operator §12.3), never --config auto, -c auto, a registry pack, SEMGREP_RULES or semgrep ci`);
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
   // L904b: an outcome line with no value (a renamed or deleted step id) must fail the report gate, whatever the floor
   if (f === 'ci.yml' && !text.includes('outcome lines with no value')) fails.push(`${f}: the report gate no longer refuses outcome lines with no value (L904b)`);

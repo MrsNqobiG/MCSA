@@ -132,12 +132,17 @@ jobs:
         run: |
           set -o pipefail
           python3 -m venv "$RUNNER_TEMP/semgrep-venv"
-          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet --only-binary=:all: semgrep==1.182.1
+          # L903b: semgrep==1.182.1 AND every dependency pinned by hash (generated for CPython 3.12 / manylinux_2_39 by uv)
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet --require-hashes --only-binary=:all: -r scripts/semgrep/requirements.lock
           SG="$RUNNER_TEMP/semgrep-venv/bin/semgrep"
           "$SG" --test --metrics=off --disable-version-check scripts/semgrep 2>&1 | tee "$RUNNER_TEMP/ci-out/05c-semgrep.log"
-          # semgrep --test exits 0 when it finds NO tests (it skips hidden folders; L903 self-check): demand the pass line
-          grep -q "All tests passed" "$RUNNER_TEMP/ci-out/05c-semgrep.log"
+          # semgrep --test exits 0 when it finds NO tests (it skips hidden folders; L903a), and a rule whose fixture is lost
+          # drops out silently: demand "N/N: ... All tests passed" with N = the number of rule ids (L903b)
+          N=$(cat scripts/semgrep/*.yml | grep -c '^  - id: ')
+          grep -Eq "^${N}/${N}: .*All tests passed" "$RUNNER_TEMP/ci-out/05c-semgrep.log"
           "$SG" scan --metrics=off --disable-version-check --config scripts/semgrep --error src 2>&1 | tee -a "$RUNNER_TEMP/ci-out/05c-semgrep.log"
+          # L903b positive control: --test ignores paths filters, so prove each rule fires on a probe at a REAL path it covers
+          node tools/semgrep-probe.mjs "$SG" 2>&1 | tee -a "$RUNNER_TEMP/ci-out/05c-semgrep.log"
       - id: tier1
         continue-on-error: true
         run: npx vitest run 2>&1 | tee "$RUNNER_TEMP/ci-out/06-tier1-vitest.log"

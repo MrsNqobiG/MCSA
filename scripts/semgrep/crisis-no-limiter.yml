@@ -1,19 +1,26 @@
 rules:
   - id: mcsa-crisis-no-limiter
     message: >-
-      The crisis path fails open (CLAUDE.md §4): no rate limiter may stand between a man and the numbers.
-      Remove this limiter from the crisis route; limit elsewhere if abuse needs it.
+      The crisis path fails open (CLAUDE.md §4): no rate limiter may stand between a man and the numbers, or between a
+      Tier-1 ticket and the expert who claims it. Remove this limiter from the crisis route; limit elsewhere if abuse needs it.
     severity: ERROR
     languages: [typescript, javascript]
     paths:
       include:
         - "/src/routes/api/crisis/"
         - "/src/routes/help/"
+        - "/src/routes/expert/" # L903b: the claim view is on the never-shed list (load-shed.js, L137)
         - "/src/service-worker*"
     pattern-either:
-      - pattern: limited(...)
-      - pattern: overLimit(...)
-      - pattern: import $X from '$lib/server/ratelimit'
-      - pattern: import { ... } from '$lib/server/ratelimit'
+      # any import of the limiter module, in any form (named, default, namespace, dynamic)
       - pattern: import $X from '=~/ratelimit/'
       - pattern: import { ... } from '=~/ratelimit/'
+      - pattern: import * as $X from '=~/ratelimit/'
+      - pattern: import('=~/ratelimit/')
+      # and its exported limiters by name, bare or through a namespace
+      - pattern: limited(...)
+      - pattern: overLimit(...)
+      - pattern: guardedAttempt(...)
+      - pattern: $O.limited(...)
+      - pattern: $O.overLimit(...)
+      - pattern: $O.guardedAttempt(...)

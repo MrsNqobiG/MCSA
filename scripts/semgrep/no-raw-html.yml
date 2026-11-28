@@ -9,8 +9,13 @@ rules:
       include: ["/src/"]
     pattern-either:
       - pattern: $E.innerHTML = $V
+      - pattern: $E.innerHTML += $V
       - pattern: $E.outerHTML = $V
+      - pattern: $E.outerHTML += $V
+      - pattern: $E.srcdoc = $V
       - pattern: $E.insertAdjacentHTML(...)
+      - pattern: $E.setHTMLUnsafe(...)
+      - pattern: $E.createContextualFragment(...)
       - pattern: document.write(...)
       - pattern: document.writeln(...)
   - id: mcsa-no-raw-html-svelte

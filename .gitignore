@@ -35,3 +35,6 @@ reports/
 
 # The operator's pack is in git since 8 Nov 2026 (private repo; operator chose this for cloud sessions) — except the accounts list.
 handoff/ACCOUNTS.md
+
+# L903b: semgrep-probe positive-control files (always removed; ignored in case a run is killed)
+src/**/__semgrep_probe_*

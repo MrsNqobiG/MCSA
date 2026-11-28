@@ -1,22 +1,75 @@
 rules:
-  - id: mcsa-consent-before-special-write
+  # L903b: one rule per table, each tied to the consent PURPOSE that governs it (specific consent, s26/s27).
+  - id: mcsa-consent-before-checkin-write
     message: >-
-      Explicit specific consent is read before any health/special data is written (CLAUDE.md §2, POPIA s26/s27).
-      This INSERT into a member-originated clinical table is not inside a hasConsent(...) check in the same function.
-      Read the consent live (it is how a withdrawal propagates), then write.
+      Explicit SPECIFIC consent is read before health/special data is written (CLAUDE.md §2, POPIA s26/s27). An INSERT
+      into clinical.checkins must follow an early exit on `!(await hasConsent(..., 'special_info_feelings'))` (return or
+      throw), or sit in the THEN branch of `if (await hasConsent(..., 'special_info_feelings'))`, in the same function.
+      Read the consent live (that is how a withdrawal propagates), then write. Limit: the account argument is not
+      compared with the row written.
     severity: ERROR
     languages: [typescript, javascript]
     paths:
       include: ["/src/"]
-    patterns:
-      - pattern-either:
-          - pattern: $C.query("=~/INSERT\s+INTO\s+clinical\.(checkins|review_items)\b/", ...)
-          - pattern: $C.query("=~/INSERT\s+INTO\s+clinical\.(checkins|review_items)\b/")
-      - pattern-not-inside: |
-          if (await hasConsent(...)) { ... }
-      - pattern-not-inside: |
-          if (!(await hasConsent(...))) return $R;
-          ...
-      - pattern-not-inside: |
-          if (!(await hasConsent(...))) { ... }
-          ...
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $C.query("=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b/", ...)
+              - pattern: '$C.query({..., text: "=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b/", ...}, ...)'
+          - pattern-not-inside: |
+              if (await hasConsent($A, 'special_info_feelings')) { ... }
+          - pattern-not-inside: |
+              if (!(await hasConsent($A, 'special_info_feelings'))) return $R;
+              ...
+          - pattern-not-inside: |
+              if (!(await hasConsent($A, 'special_info_feelings'))) return;
+              ...
+          - pattern-not-inside: |
+              if (!(await hasConsent($A, 'special_info_feelings'))) throw $E;
+              ...
+      # the ELSE branch of the positive check runs exactly when consent is absent (`if (X) { ... }` above also matches if/else)
+      - patterns:
+          - pattern: |
+              if (await hasConsent($A, 'special_info_feelings')) { ... } else $ELSE
+          - metavariable-pattern:
+              metavariable: $ELSE
+              pattern-either:
+                - pattern: $C.query("=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b/", ...)
+                - pattern: '$C.query({..., text: "=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b/", ...}, ...)'
+          - focus-metavariable: $ELSE
+
+  - id: mcsa-consent-before-review-item-write
+    message: >-
+      Explicit SPECIFIC consent is read before health/special data is written (CLAUDE.md §2, POPIA s26/s27). An INSERT
+      into clinical.review_items (the distress pre-sort) must follow an early exit on `!(await hasConsent(...,
+      'crisis_features'))` (return or throw), or sit in the THEN branch of `if (await hasConsent(..., 'crisis_features'))`,
+      in the same function. Limit: the account argument is not compared with the row written.
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include: ["/src/"]
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $C.query("=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b/", ...)
+              - pattern: '$C.query({..., text: "=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b/", ...}, ...)'
+          - pattern-not-inside: |
+              if (await hasConsent($A, 'crisis_features')) { ... }
+          - pattern-not-inside: |
+              if (!(await hasConsent($A, 'crisis_features'))) return $R;
+              ...
+          - pattern-not-inside: |
+              if (!(await hasConsent($A, 'crisis_features'))) return;
+              ...
+          - pattern-not-inside: |
+              if (!(await hasConsent($A, 'crisis_features'))) throw $E;
+              ...
+      - patterns:
+          - pattern: |
+              if (await hasConsent($A, 'crisis_features')) { ... } else $ELSE
+          - metavariable-pattern:
+              metavariable: $ELSE
+              pattern-either:
+                - pattern: $C.query("=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b/", ...)
+                - pattern: '$C.query({..., text: "=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b/", ...}, ...)'
+          - focus-metavariable: $ELSE

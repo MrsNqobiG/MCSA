@@ -10,12 +10,13 @@ import { startFaultProxy, PROXY_PAGE, type FaultProxy } from './fault-proxy';
  *    fallback replaced the expert's queue with the help card. A staff page now waits longer, and with no signal says
  *    so plainly, with a link to the numbers — never the help card in place of his work.
  * FF1 (28 Nov): the faults come from a real proxy in front of the server (fault-proxy.ts), not context.route, which
- * cannot see the worker's own requests in Firefox (all 21 Firefox tests counted 0 route hits in CI run 45901650144).
- * Every test still counts its fault's hits and fails if the fault never reached the browser.
- * WebKit: not run here (playwright.config.ts L77: a worker-controlled page is timing-dependent there) — DID NOT RUN.
+ * cannot see the worker's own requests in Firefox. CI run 45901650144 ran build/evidence's version of this spec (22 tests:
+ * three more staff paths under /admin); 21 failed in Firefox, every one at its "route fired" check with 0 hits; the 22nd,
+ * the 404 test, routes nothing. Every test that injects a fault (all but the 404 test) counts its hits at the proxy and
+ * fails if the fault never reached the browser, in every engine, so the spec runs on WebKit too: the old reason for
+ * skipping it there (the tool could not route a worker-controlled page) no longer applies.
  */
 test.use({ serviceWorkers: 'allow' });
-test.skip(({ browserName }) => browserName === 'webkit', 'WebKit: worker control is timing-dependent (playwright.config.ts L77) — this spec DID NOT RUN there');
 
 let proxy: FaultProxy;
 test.beforeEach(async () => { proxy = await startFaultProxy(); });
@@ -26,17 +27,17 @@ async function installWorker(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
   await page.goto(proxy.origin + '/');
   // FF1: each proxy is a new origin, so every test installs the worker afresh (the whole shell); Firefox took up to 15 s.
-  // Skip only when no worker registers at all (the dev server); a registered worker that never gets ready FAILS.
+  // This spec needs the production build (CI, or scripts/dev/e2e.sh): a worker that never registers or never gets ready
+  // FAILS, never skips. A timing-based "dev server?" skip hid two slow Firefox registrations (gate, 28 Nov).
   const state = await page.evaluate(async () => {
-    if (!('serviceWorker' in navigator)) return 'none';
-    // SvelteKit registers the worker at start-up: look for it for up to 5 s
+    if (!('serviceWorker' in navigator)) return 'no worker support';
+    const limit = Date.now() + 30_000;
     let reg;
-    for (let i = 0; i < 25 && !(reg = await navigator.serviceWorker.getRegistration()); i++) await new Promise((r) => setTimeout(r, 200));
-    if (!reg) return 'none';
-    try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, 30_000))]); return 'ready'; } catch { return 'stuck'; }
+    while (!(reg = await navigator.serviceWorker.getRegistration()) && Date.now() < limit) await new Promise((r) => setTimeout(r, 200));
+    if (!reg) return 'never registered (a dev server has no worker: run the production build)';
+    try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, Math.max(1, limit - Date.now())))]); return 'ready'; } catch { return 'registered, never ready'; }
   });
-  test.skip(state === 'none', 'NO SERVICE WORKER (dev server?) — this test DID NOT RUN; run against npm run preview');
-  expect(state, 'the worker registered but was not ready within 30 s').toBe('ready');
+  expect(state, 'the service worker within 30 s').toBe('ready');
   await page.reload();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   return page;
@@ -71,6 +72,7 @@ test('a 502 from a proxy on a page with no kept copy: the help card, never the p
 test('/help with no kept card and a proxy error: the numbers as plain text, never the proxy page', async ({ context }) => {
   const page = await installWorker(context);
   await page.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('mcsa-help')) await caches.delete(k); });
+  expect(await page.evaluate(async () => Boolean(await caches.match('/help'))), 'no kept card anywhere after the delete').toBe(false);
   proxy.fault('/help', { kind: 'status', status: 502 });
   // FF1: /help is served max-age=86400, so Firefox's own HTTP cache answered the worker's fetch (0 hits): a real kept
   // copy, but not this test's case. A fresh query still matches the worker's /help branch and skips the HTTP cache.
@@ -80,6 +82,9 @@ test('/help with no kept card and a proxy error: the numbers as plain text, neve
   const firstNumber = crisisLines.find((l) => l.href.startsWith('tel:'))?.number ?? '';
   expect(firstNumber.length).toBeGreaterThan(0); // the worker's own last-resort text (offline-fallback.ts) lists it
   await expect(page.locator('body')).toContainText(firstNumber);
+  // the worker's own last-resort answer (offline-fallback.ts), not a kept card that happened to survive
+  expect(await page.evaluate(() => document.contentType)).toBe('text/plain');
+  await expect(page.locator('body')).toContainText('Offline, and the help card is not saved on this phone yet');
 });
 
 test('our own 404 still reaches him: only proxy and server failures are replaced', async ({ context }) => {

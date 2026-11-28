@@ -56,11 +56,11 @@ export async function startFaultProxy(): Promise<FaultProxy> {
     res.writeHead(f.status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
     res.end(`<!doctype html><title>Proxy ${f.status}</title><p>${PROXY_PAGE} ${f.status}</p>`);
   });
-  await new Promise<void>((ok) => server.listen(0, ok));
+  await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
   const { port } = server.address() as AddressInfo;
 
   return {
-    origin: `https://localhost:${port}`,
+    origin: `https://127.0.0.1:${port}`, // loopback only (the certificate names IP:127.0.0.1); never every interface
     fault: (p, f) => { faults.set(p, f); },
     hits: (p) => counts.get(p) ?? 0,
     close: () => new Promise<void>((ok) => { server.closeAllConnections(); server.close(() => ok()); })

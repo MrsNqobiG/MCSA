@@ -24,7 +24,7 @@ async function signUp(ctx: BrowserContext, origin: string): Promise<string> {
 const idOf = async (op: pg.Pool, handle: string) =>
   (await op.query(`SELECT id FROM operational.accounts WHERE handle = $1`, [handle])).rows[0].id;
 
-test('share a goal → grootman co-signs → the man sees it → he stops sharing', async ({ browser, baseURL }) => {
+test('share a goal → grootman co-signs → the man sees it → he stops sharing', async ({ browser, baseURL, browserName }) => {
   const origin = baseURL!;
   const op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
   try {
@@ -50,6 +50,9 @@ test('share a goal → grootman co-signs → the man sees it → he stops sharin
     await man.locator('input[name="consented"]').check();
     await man.getByRole('button', { name: 'Share this goal' }).click();
     await expect(man.getByRole('status')).toHaveText(/Shared with your grootman/); // the status line, not the goal's note
+    // L436: the share list is re-read after the share (no reload): the note shows and the Share form is gone
+    await expect(man.locator('.shared-note')).toContainText('Shared with your grootman.');
+    await expect(man.locator('details.share')).toHaveCount(0);
 
     // the grootman sees his man and co-signs
     const groot = await grootCtx.newPage();
@@ -61,11 +64,30 @@ test('share a goal → grootman co-signs → the man sees it → he stops sharin
     await groot.getByRole('button', { name: 'Co-sign this goal' }).click();
     await expect(groot.getByText('Co-signed.')).toBeVisible();
 
+    // L436 (privacy): the /goals page as the SERVER sends it to him (with his cookie, after the share) holds none of his
+    // words and not his handle — deterministic, no service-worker timing.
+    const html = await (await manCtx.request.get(origin + '/goals')).text();
+    expect(html).not.toContain('Walk every morning');
+    expect(html).not.toContain(manHandle);
+    // …and the copy the service worker KEEPS for a cold open is that page too. Every older kept copy (the install-time
+    // precache, the visit before the share) is deleted first, so the only copy that can satisfy the check is the one
+    // written AFTER the share. On a Chromium engine (desktop and Pixel) the kept copy must appear, or this proves nothing.
+    await man.evaluate(async () => { for (const k of await caches.keys()) await (await caches.open(k)).delete('/goals'); });
     // the man reloads and sees the co-sign, then stops sharing
     await man.reload();
     await expect(man.getByText(/He co-signed it/)).toBeVisible();
+    const keptGoals = () => man.evaluate(async () => { const r = await caches.match('/goals'); return r ? await r.text() : null; });
+    if (browserName === 'chromium') await expect.poll(keptGoals, { timeout: 15_000 }).not.toBeNull();
+    const kept = await keptGoals();
+    if (kept !== null) {
+      expect(kept).not.toContain('Walk every morning');
+      expect(kept).not.toContain(manHandle);
+    }
     await man.getByRole('button', { name: 'Stop sharing' }).click();
     await expect(man.getByText(/Stopped sharing/)).toBeVisible();
+    // L436: the share list is re-read after the stop (no reload): the note is gone and Share is offered again
+    await expect(man.locator('.shared-note')).toHaveCount(0);
+    await expect(man.locator('details.share')).toHaveCount(1);
     // the grootman no longer sees the goal
     await groot.reload();
     await expect(groot.getByText('Walk every morning')).toHaveCount(0);
@@ -86,8 +108,8 @@ test('a man with no grootman is told plainly, and nothing is shared', async ({ p
   await page.getByLabel('When (a time or a place)').fill('Saturday');
   await page.getByLabel('I will (one tiny step)').fill('watch one lesson');
   await page.getByRole('button', { name: 'Save my goal' }).click();
-  await page.locator('details.share summary').first().click();
-  await page.locator('input[name="consented"]').check();
-  await page.getByRole('button', { name: 'Share this goal' }).click();
-  await expect(page.getByText(/don't have a grootman set up yet/)).toBeVisible();
+  // L436 gate: with no grootman the consent form is never offered; he is told plainly (the server still refuses a share
+  // without one: tests/tier1/grootman.test.ts)
+  await expect(page.getByText("Sharing a goal needs a grootman, and you don't have one set up yet.")).toBeVisible();
+  await expect(page.locator('details.share')).toHaveCount(0);
 });

@@ -91,6 +91,29 @@ export async function mySharedGoals(memberId: string): Promise<SharedGoal[]> {
   }));
 }
 
+/**
+ * L436 — what /goals needs, and nothing more (no handle, no step): every share he has, INCLUDING those under a mentorship
+ * that has ended (so he can always stop them: the copy stays on the server until he does), each marked whether it sits
+ * with his CURRENT grootman; and whether he has a grootman now (a boolean only).
+ */
+export async function mySharesForPage(memberId: string): Promise<{ hasGrootman: boolean; shares: { shareId: string; title: string; cosignedAt: string | null; tweak: string | null; current: boolean }[] }> {
+  const op = getPool('operational');
+  const cur = (await op.query(
+    `SELECT id FROM operational.mentorship WHERE member_id = $1 AND status = 'active' ORDER BY created LIMIT 1`, [memberId])).rows[0] as { id: string } | undefined;
+  // L436 re-gate: a share is current when ITS OWN mentorship is active (not "the oldest active one")
+  const r = await op.query(
+    `SELECT s.id, s.title_enc, s.cosigned_at, s.tweak_enc, (m.status = 'active') AS current
+       FROM operational.goal_shares s JOIN operational.mentorship m ON m.id = s.mentorship_id
+      WHERE s.member_id = $1 ORDER BY s.created DESC`, [memberId]);
+  return {
+    hasGrootman: !!cur,
+    shares: r.rows.map((x: { id: string; title_enc: Buffer; cosigned_at: Date | null; tweak_enc: Buffer | null; current: boolean }) => ({
+      shareId: x.id, title: decryptField(x.title_enc), cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null,
+      tweak: x.tweak_enc ? decryptField(x.tweak_enc) : null, current: x.current === true
+    }))
+  };
+}
+
 /** His own grootman data for a POPIA s23 access export: who mentors him, who he mentors, and the goals he has shared
  *  (his own words, decrypted). rights.ts folds this into the full export. */
 export async function grootmanExport(accountId: string): Promise<{ grootman: string | null; mentees: { handle: string; status: string }[]; sharedGoals: Omit<SharedGoal, 'memberHandle' | 'shareId'>[] }> {
@@ -124,6 +147,9 @@ export async function shareGoal(memberId: string, g: { title: string; step: stri
     if (!men.rowCount) { await client.query('ROLLBACK'); return { ok: false, reason: 'no_grootman' }; }
     // idempotent: the same goal (by title) is not shared twice — return the share he already has (title_enc has a random
     // IV, so a decrypt-compare, not a ciphertext match)
+    // L436 re-gate: ONE share per title, whatever the mentorship. A copy kept under an ended mentorship is handed back (the
+    // page shows it with Stop, never Share): he stops it first, then shares with his new grootman. Two copies of one title
+    // would leave one with no Stop on the page.
     const existing = await client.query(`SELECT id, title_enc FROM operational.goal_shares WHERE member_id = $1`, [memberId]);
     const dupe = existing.rows.find((x: { id: string; title_enc: Buffer }) => decryptField(x.title_enc) === title) as { id: string } | undefined;
     if (dupe) { await client.query('COMMIT'); return { ok: true, shareId: dupe.id }; }

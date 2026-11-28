@@ -5426,7 +5426,7 @@ GUARD: `tests/unit/mutation-changed.test.ts` (the CLI must print its plan when c
 ## L903a · DEFECT (pre-gate self-check on L903): CI's Semgrep rule tests would have passed on zero tests — 28 Nov 2026 (Integration and CI workstream)
 
 **DEFECT:** `semgrep --test .semgrep`, run from the repo root as CI does, prints "No unit tests found" and exits 0, because semgrep skips hidden folders. L903's local proof ran from inside the folder, so it never showed this. In CI the rule tests would have proven nothing, though the scan itself used the rules.
-**FIXED:** the rules and fixtures move to `scripts/semgrep/`. Run from the root, `--test` passes 6/6 and the scan finds 0. The CI step now requires the "All tests passed" line in the log. `ci-pins` requires that check too, mutation-checked: deleting the `grep` line fails ci-pins. The L903 entry's `.semgrep/` paths now read `scripts/semgrep/`.
+**FIXED:** the rules and fixtures move to `scripts/semgrep/`. Run from the root, `--test` passes 6/6 and the scan finds 0. The CI step now requires the "All tests passed" line in the log. `ci-pins` requires that check too, mutation-checked: deleting the `grep` line fails ci-pins. The `.semgrep/` paths in the L903 entry above are the old location; read them as `scripts/semgrep/`.
 **LEAN:** removed the React-only `dangerouslySetInnerHTML` pattern, which is dead in a Svelte app.
 GUARD: `scripts/audit/ci-pins.mjs` (the step must demand the pass line); `scripts/semgrep/` (the rules and fixtures)
 

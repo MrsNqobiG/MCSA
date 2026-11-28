@@ -1,0 +1,26 @@
+rules:
+  - id: mcsa-help-never-gated-by-consent
+    message: >-
+      Consent gates data use, never help (CLAUDE.md §2, NODE A4). The crisis routes must not read consent
+      directly (use ticketIdentity, which decides identity only and never refuses help).
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include: ["/src/routes/api/crisis/", "/src/routes/help/"]
+    pattern-either:
+      - pattern: hasConsent(...)
+      - pattern: import { ..., hasConsent, ... } from '$X'
+  - id: mcsa-crisis-response-carries-help
+    message: >-
+      Every crisis-route response points at the help card (helpUrl), so no refusal, error or outage ever leaves
+      a man without the numbers (CLAUDE.md §2 and §4: the help path fails open). Add helpUrl: '/help'.
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include: ["/src/routes/api/crisis/"]
+    pattern-either:
+      - patterns:
+          - pattern: json({...}, ...)
+          - pattern-not: "json({..., helpUrl: $U, ...}, ...)"
+      - pattern: error(...)
+      - pattern: fail(...)

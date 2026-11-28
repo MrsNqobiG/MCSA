@@ -5383,3 +5383,16 @@ MODE: tooling (`tools/mutation-changed.mjs`, `tools/mutation-run.mjs`, `tests/un
 **TESTS:** the 4 unit tests pass. Three hand mutations of `plan()` were each caught: the untested list dropped, the test/d.ts filter removed, Windows separators not normalised. Dry run against `7738cfb~1`: crypto and triage to run, the rest listed as untested.
 **LIMITS:** a dry run only here. A real run needs the Tier-1 database and can take hours per module. Coverage is only as wide as `MODULES` (12 modules).
 **CHECKS:** type-ratchet PASS. JSDoc types were added, and a variable import specifier keeps the untyped runner out of the type check. All audits PASS (store-isolation and db-grants skip locally with no DB). Quality gate: not run.
+
+## L903 · MCSA's own invariants as Semgrep rules, run in CI (local rules only, metrics off) — 28 Nov 2026 (Integration and CI workstream)
+
+MODE: tooling and CI (`.semgrep/*`, `.github/workflows/ci.yml`, `scripts/audit/ci-pins.mjs`). Semgrep CE is approved for CI by the operator (§12.3, decisions file: "Semgrep CE with local rules only and `--metrics=off`"). Locally it is the copy WS6 installed on 11 Nov in `C:\Users\nqobi\tools\security\semgrep-venv`, version 1.182.1.
+**RULES (6 rules, 4 invariants), each with a `semgrep --test` fixture beside it:**
+- `mcsa-crisis-no-limiter`: no `limited()`, `overLimit()` or ratelimit import in `src/routes/api/crisis/`, `src/routes/help/` or the service worker (§4, fail-open).
+- `mcsa-no-raw-html-dom` and `mcsa-no-raw-html-svelte`: no `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write` assignments or calls, and no Svelte `{@html}` (§4). This duplicates the `no-raw-html` audit with a different engine.
+- `mcsa-consent-before-special-write`: an INSERT into `clinical.checkins` or `clinical.review_items` (the member-originated special data) must sit inside a `hasConsent(...)` check in the same function (§2, s26/s27).
+- `mcsa-help-never-gated-by-consent` and `mcsa-crisis-response-carries-help`: the crisis routes never read consent directly, and every crisis-route `json({...})` carries `helpUrl`; `error()` and `fail()` are refused (§2, NODE A4).
+**TESTS:** `semgrep --test .semgrep` passes 6/6. Each test was proven to fail when broken: an annotation flipped on the limiter, the Svelte and the consent fixtures, and the consent rule's `pattern-not-inside` removed. Real scan of `src` (246 files): 0 findings. Path probe: a probe file under `src/routes/api/crisis/` gave 8 findings, and the same limiter code under `src/routes/` gave 0.
+**CI:** a new step, `semgrep`, after `formal`. It installs `semgrep==1.182.1` from binary wheels into its own venv and runs `--test`, then `scan --config .semgrep --error src`, both with `--metrics=off`. Its outcome is recorded in OUTCOMES.txt, and the report gate's floor rises from 27 to 28. `ci-pins` now fails if that step goes missing or loses its pin, and fails on any `--config auto` or registry pack. Both were mutation-checked: `--config auto` swapped in failed with both messages.
+**LIMITS:** Semgrep matches syntax, not data flow across functions. A consent check in a caller, or a limiter reached through a helper, is outside what these rules see. The pip install is pinned by version, not by hash.
+GUARD: `.semgrep/` (the rules and their fixtures); `scripts/audit/ci-pins.mjs` (the CI step).

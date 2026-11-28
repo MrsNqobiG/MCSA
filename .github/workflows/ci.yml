@@ -123,6 +123,18 @@ jobs:
           curl -sSfL --retry 3 -o "$RUNNER_TEMP/alloy.jar" https://repo1.maven.org/maven2/org/alloytools/org.alloytools.alloy.dist/6.2.0/org.alloytools.alloy.dist-6.2.0.jar
           echo "6037cbeee0e8423c1c468447ed10f5fcf2f2743a2ffc39cb1c81f2905c0fdb9d  $RUNNER_TEMP/alloy.jar" | sha256sum -c -
           node tools/alloy-check.mjs "$RUNNER_TEMP/alloy.jar" 2>&1 | tee "$RUNNER_TEMP/ci-out/05b-alloy.log"
+      # Workflow v2 §5: MCSA's own invariants as Semgrep rules (.semgrep/, each with a --test fixture). Operator §12.3
+      # (decisions file, CI tools approved): Semgrep CE, LOCAL RULES ONLY, --metrics=off. Never --config auto or a
+      # registry pack here. Pinned version, binary wheels only, in its own venv (the runner's Python is PEP 668-managed).
+      - id: semgrep
+        continue-on-error: true
+        env: { SEMGREP_SEND_METRICS: 'off', PYTHONUTF8: '1' }
+        run: |
+          set -o pipefail
+          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet --only-binary=:all: semgrep==1.182.1
+          SG="$RUNNER_TEMP/semgrep-venv/bin/semgrep"
+          { "$SG" --test --metrics=off --disable-version-check .semgrep && "$SG" scan --metrics=off --disable-version-check --config .semgrep --error src; } 2>&1 | tee "$RUNNER_TEMP/ci-out/05c-semgrep.log"
       - id: tier1
         continue-on-error: true
         run: npx vitest run 2>&1 | tee "$RUNNER_TEMP/ci-out/06-tier1-vitest.log"
@@ -197,6 +209,7 @@ jobs:
             echo "build:     ${{ steps.build.outcome }}"
             echo "audits:    ${{ steps.audits.outcome }}"
             echo "formal:    ${{ steps.formal.outcome }}"
+            echo "semgrep:   ${{ steps.semgrep.outcome }}"
             echo "tier1:     ${{ steps.tier1.outcome }}"
             echo "reseed:    ${{ steps.reseed.outcome }}"
             echo "e2e:       ${{ steps.e2e.outcome }}"
@@ -342,4 +355,4 @@ jobs:
           cd "$RUNNER_TEMP/ci-out"
           bad=$(sed -n '3,$p' SUMMARY.txt | grep -E ":[[:space:]]+(failure|cancelled|skipped|missing)$" || true)
           [ -z "$bad" ] || { echo "not every step succeeded:"; echo "$bad"; exit 1; }
-          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge 27 ] || { echo "fewer step outcomes than expected"; exit 1; }
+          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge 28 ] || { echo "fewer step outcomes than expected"; exit 1; }

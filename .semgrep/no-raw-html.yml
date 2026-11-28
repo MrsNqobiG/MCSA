@@ -1,0 +1,24 @@
+rules:
+  - id: mcsa-no-raw-html-dom
+    message: >-
+      User text is rendered as text always (CLAUDE.md §4); any raw-HTML rendering path is a build failure.
+      Use textContent or Svelte's normal {expression} binding.
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include: ["/src/"]
+    pattern-either:
+      - pattern: $E.innerHTML = $V
+      - pattern: $E.outerHTML = $V
+      - pattern: $E.insertAdjacentHTML(...)
+      - pattern: document.write(...)
+      - pattern: document.writeln(...)
+      - pattern: "{dangerouslySetInnerHTML: $V}"
+  - id: mcsa-no-raw-html-svelte
+    message: >-
+      {@html} renders raw HTML; user text is rendered as text always (CLAUDE.md §4). Remove it.
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include: ["/src/**/*.svelte"]
+    pattern-regex: '\{@html\b'

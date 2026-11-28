@@ -1,0 +1,19 @@
+rules:
+  - id: mcsa-crisis-no-limiter
+    message: >-
+      The crisis path fails open (CLAUDE.md §4): no rate limiter may stand between a man and the numbers.
+      Remove this limiter from the crisis route; limit elsewhere if abuse needs it.
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include:
+        - "/src/routes/api/crisis/"
+        - "/src/routes/help/"
+        - "/src/service-worker*"
+    pattern-either:
+      - pattern: limited(...)
+      - pattern: overLimit(...)
+      - pattern: import $X from '$lib/server/ratelimit'
+      - pattern: import { ... } from '$lib/server/ratelimit'
+      - pattern: import $X from '=~/ratelimit/'
+      - pattern: import { ... } from '=~/ratelimit/'

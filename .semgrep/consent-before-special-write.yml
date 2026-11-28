@@ -1,0 +1,22 @@
+rules:
+  - id: mcsa-consent-before-special-write
+    message: >-
+      Explicit specific consent is read before any health/special data is written (CLAUDE.md §2, POPIA s26/s27).
+      This INSERT into a member-originated clinical table is not inside a hasConsent(...) check in the same function.
+      Read the consent live (it is how a withdrawal propagates), then write.
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include: ["/src/"]
+    patterns:
+      - pattern-either:
+          - pattern: $C.query("=~/INSERT\s+INTO\s+clinical\.(checkins|review_items)\b/", ...)
+          - pattern: $C.query("=~/INSERT\s+INTO\s+clinical\.(checkins|review_items)\b/")
+      - pattern-not-inside: |
+          if (await hasConsent(...)) { ... }
+      - pattern-not-inside: |
+          if (!(await hasConsent(...))) return $R;
+          ...
+      - pattern-not-inside: |
+          if (!(await hasConsent(...))) { ... }
+          ...

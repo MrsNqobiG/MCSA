@@ -13,6 +13,7 @@ Read these before citing any pass on this branch. A flag comes off only when its
   - any line in this pack or in `docs/submission/HONESTY_REPORT.md` that cites those Firefox passes.
 
   Chromium and Mobile Chrome legs are not affected. Details: the Crisis and security note "FF1: Firefox sw-proxy-errors".
+- **Built ahead of a professional's OK** (operator, 28 Nov: "just build everything and mark anything that needs a pro to ok it"). Every such item carries a ⟦…⟧ mark. All of them are listed, grouped by who must OK them (clinician, lawyer, native speaker or copy reviewer, a missing source, the operator), in `docs/submission/PRO_SIGNOFF_REGISTER.md`. That register is generated, and the `pro-marks` audit fails when it is stale (L907). An item that needs a professional but was never marked is not in it.
 
 ## Integration
 

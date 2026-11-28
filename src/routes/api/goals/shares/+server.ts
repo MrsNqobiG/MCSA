@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { myGrootman, mySharedGoals } from '$lib/server/grootman';
+import { mySharedGoals } from '$lib/server/grootman';
 
 /**
  * L436 — the goals he has shared with his grootman, for /goals to fetch AFTER it opens. They used to be rendered into the
@@ -12,9 +12,9 @@ const NO_STORE = { 'cache-control': 'no-store' };
 export const GET: RequestHandler = async ({ locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401, headers: NO_STORE });
   try {
-    const [groot, shares] = await Promise.all([myGrootman(locals.session.accountId), mySharedGoals(locals.session.accountId)]);
+    const shares = await mySharedGoals(locals.session.accountId);
     return json(
-      { ok: true, hasGrootman: !!groot, shares: shares.map((s) => ({ shareId: s.shareId, title: s.title, cosignedAt: s.cosignedAt, tweak: s.tweak })) },
+      { ok: true, shares: shares.map((s) => ({ shareId: s.shareId, title: s.title, cosignedAt: s.cosignedAt, tweak: s.tweak })) },
       { headers: NO_STORE }
     );
   } catch {

@@ -69,7 +69,7 @@ describe.skipIf(!HAVE_DB)('/goals holds no personal data in its page', () => {
     expect(res.headers.get('cache-control')).toBe('no-store');
     const body = await res.json();
     expect(body.ok).toBe(true);
-    expect(body.hasGrootman).toBe(true);
+    expect(Object.keys(body).sort()).toEqual(['ok', 'shares']);
     expect(body.shares).toHaveLength(1);
     expect(body.shares[0].title).toContain(marker);
     expect(Object.keys(body.shares[0]).sort()).toEqual(['cosignedAt', 'shareId', 'title', 'tweak']);

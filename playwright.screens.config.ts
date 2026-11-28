@@ -1,0 +1,17 @@
+import { defineConfig, devices } from '@playwright/test';
+import base from './playwright.config';
+
+/**
+ * L904: the screen pictures (tests/screens/gallery.spec.ts) — NOT the test suite. Same HTTPS server and database setup
+ * as the e2e run (the base config's webServer), one Chromium project at 375 px in light mode, and its own reporter so
+ * the e2e skip gate's report (test-results/e2e-report.json) is never overwritten.
+ *   npx playwright test --config playwright.screens.config.ts
+ */
+export default defineConfig({
+  ...base,
+  testDir: 'tests/screens',
+  reporter: [['list']],
+  projects: [
+    { name: 'screens', use: { ...devices['Desktop Chrome'], viewport: { width: 375, height: 812 }, colorScheme: 'light', launchOptions: { args: ['--ignore-certificate-errors'] } } }
+  ]
+});

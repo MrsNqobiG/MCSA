@@ -172,6 +172,16 @@ jobs:
           # L71: the slow-network measurements (tests/e2e/slow-network.spec.ts) — published, never a failure if absent
           cp test-results/network-report.json "$RUNNER_TEMP/ci-out/network-report.json" 2>/dev/null || true
           cp test-results/interaction-latency.json "$RUNNER_TEMP/ci-out/interaction-latency.json" 2>/dev/null || true # L87
+      # L904 (operator via supervisor, 28 Nov): a picture of every screen, 375 px, light mode, viewport only, on the synthetic
+      # demo database (after e2e, so it also shows what the suite added — all synthetic). Published on ci-results under
+      # screens/<short-sha>/ with index.json. Its own Playwright config: never part of the e2e report or the skip gate.
+      - id: screens
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          export SCREENS_OUT="$RUNNER_TEMP/ci-out/screens/${GITHUB_SHA::7}"
+          npx playwright test --config playwright.screens.config.ts 2>&1 | tee "$RUNNER_TEMP/ci-out/07c-screens.log"
       - id: load
         continue-on-error: true
         timeout-minutes: 12
@@ -213,6 +223,7 @@ jobs:
             echo "tier1:     ${{ steps.tier1.outcome }}"
             echo "reseed:    ${{ steps.reseed.outcome }}"
             echo "e2e:       ${{ steps.e2e.outcome }}"
+            echo "screens:   ${{ steps.screens.outcome }}"
             echo "load:      ${{ steps.load.outcome }}"
             echo "gameday:   ${{ steps.gameday.outcome }}"
           } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
@@ -343,6 +354,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd "$RUNNER_TEMP/ci-out"
+          # L904: the screen pictures sit at the branch root, screens/<short-sha>/<screen-key>.png + index.json
+          if [ -d ci-main/screens ]; then mv ci-main/screens screens; fi
           find . -name '*.log' | while read -r f; do tail -c 60000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"; done
           git init -q -b ci-results
           git config user.name "mcsa-ci"
@@ -355,4 +368,4 @@ jobs:
           cd "$RUNNER_TEMP/ci-out"
           bad=$(sed -n '3,$p' SUMMARY.txt | grep -E ":[[:space:]]+(failure|cancelled|skipped|missing)$" || true)
           [ -z "$bad" ] || { echo "not every step succeeded:"; echo "$bad"; exit 1; }
-          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge 28 ] || { echo "fewer step outcomes than expected"; exit 1; }
+          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge 29 ] || { echo "fewer step outcomes than expected"; exit 1; }

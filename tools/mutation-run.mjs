@@ -19,22 +19,16 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { MODULES } from './mutation-modules.mjs';
+import { fileURLToPath } from 'node:url';
+import { MODULES, score } from './mutation-modules.mjs';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
+// L902c: fileURLToPath, so a checkout path with a space (or any non-ASCII character) resolves to the real folder
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const BASELINE = path.join(ROOT, 'config', 'mutation-baseline.v0.json');
 const OUT_DIR = path.join(ROOT, 'reports', 'mutation');
 
-function score(json) {
-  let killed = 0, timeout = 0, survived = 0, noCov = 0, errors = 0;
-  for (const f of Object.values(json.files ?? {})) for (const m of f.mutants ?? []) {
-    if (m.status === 'Killed') killed++; else if (m.status === 'Timeout') timeout++; else if (m.status === 'Survived') survived++;
-    else if (m.status === 'NoCoverage') noCov++; else errors++;
-  }
-  const valid = killed + timeout + survived + noCov;
-  return { killed, timeout, survived, noCov, errors, total: valid, score: valid ? Math.round(((killed + timeout) / valid) * 1000) / 10 : null };
-}
+// score(): shared with tools/mutation-changed.mjs, in tools/mutation-modules.mjs (L902c)
 
 function survivors(json) {
   const out = [];
@@ -63,7 +57,8 @@ function run(key) {
     tempDirName: '.stryker-tmp',
     cleanTempDir: 'always'
   }, null, 2));
-  execFileSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['stryker', 'run', cfgPath], { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32' });
+  // L902c: Stryker's own bin through this Node, no shell, so a path with a space is passed whole on every OS
+  execFileSync(process.execPath, [path.join(ROOT, 'node_modules', '@stryker-mutator', 'core', 'bin', 'stryker.js'), 'run', cfgPath], { cwd: ROOT, stdio: 'inherit' });
   return check(key);
 }
 
@@ -72,7 +67,7 @@ function check(key) {
   const s = score(json);
   const base = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, 'utf8')).modules?.[key]?.score ?? null : null;
   const verdict = base === null ? 'no baseline yet (measured, not compared)' : s.score >= base ? `≥ baseline ${base}` : `BELOW baseline ${base}`;
-  console.log(`mutation ${key}: ${s.score}% (${s.killed + s.timeout}/${s.total} killed; ${s.survived} survived, ${s.noCov} no coverage) — ${verdict}`);
+  console.log(`mutation ${key}: ${s.score}% (${s.killed + s.timeout}/${s.total} killed; ${s.survived} survived, ${s.noCov} no coverage, ${s.infra} infrastructure crashes not counted as kills) — ${verdict}`);
   return base === null || s.score >= base;
 }
 

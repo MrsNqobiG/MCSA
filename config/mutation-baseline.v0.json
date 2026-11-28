@@ -19,15 +19,15 @@
     },
     "triage": {
       "score": null,
-      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+      "note": "not measured yet. The weekly workflow (.github/workflows/mutation.yml) cannot run until it is on the default branch (main), where GitHub reads schedule and workflow_dispatch; until then a baseline comes from a local run, `node tools/mutation-run.mjs <module>` in a scripts/dev/env.sh shell on a test database, recorded by hand with its date and machine (L902c). A baseline is set from a measurement, never chosen"
     },
     "checkin": {
       "score": null,
-      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+      "note": "not measured yet. The weekly workflow (.github/workflows/mutation.yml) cannot run until it is on the default branch (main), where GitHub reads schedule and workflow_dispatch; until then a baseline comes from a local run, `node tools/mutation-run.mjs <module>` in a scripts/dev/env.sh shell on a test database, recorded by hand with its date and machine (L902c). A baseline is set from a measurement, never chosen"
     },
     "crypto": {
       "score": null,
-      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+      "note": "not measured yet. The weekly workflow (.github/workflows/mutation.yml) cannot run until it is on the default branch (main), where GitHub reads schedule and workflow_dispatch; until then a baseline comes from a local run, `node tools/mutation-run.mjs <module>` in a scripts/dev/env.sh shell on a test database, recorded by hand with its date and machine (L902c). A baseline is set from a measurement, never chosen"
     },
     "authz": {
       "score": 83.9,
@@ -36,7 +36,7 @@
     },
     "auth": {
       "score": null,
-      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+      "note": "not measured yet. The weekly workflow (.github/workflows/mutation.yml) cannot run until it is on the default branch (main), where GitHub reads schedule and workflow_dispatch; until then a baseline comes from a local run, `node tools/mutation-run.mjs <module>` in a scripts/dev/env.sh shell on a test database, recorded by hand with its date and machine (L902c). A baseline is set from a measurement, never chosen"
     },
     "mfa": {
       "score": 61.5,
@@ -50,11 +50,11 @@
     },
     "identity": {
       "score": null,
-      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+      "note": "not measured yet. The weekly workflow (.github/workflows/mutation.yml) cannot run until it is on the default branch (main), where GitHub reads schedule and workflow_dispatch; until then a baseline comes from a local run, `node tools/mutation-run.mjs <module>` in a scripts/dev/env.sh shell on a test database, recorded by hand with its date and machine (L902c). A baseline is set from a measurement, never chosen"
     },
     "moderation-assist": {
       "score": null,
-      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+      "note": "not measured yet. The weekly workflow (.github/workflows/mutation.yml) cannot run until it is on the default branch (main), where GitHub reads schedule and workflow_dispatch; until then a baseline comes from a local run, `node tools/mutation-run.mjs <module>` in a scripts/dev/env.sh shell on a test database, recorded by hand with its date and machine (L902c). A baseline is set from a measurement, never chosen"
     }
   }
 }

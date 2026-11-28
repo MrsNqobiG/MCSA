@@ -18,6 +18,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "audit:all": "node scripts/audit/run-all.mjs",
+    "mutation:changed": "node tools/mutation-changed.mjs",
     "convert:mockup": "node tools/convert-mockup.mjs"
   },
   "dependencies": {

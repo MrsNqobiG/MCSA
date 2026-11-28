@@ -58,6 +58,13 @@ for (const f of files) {
   // (YAML comment lines are left out: they may name what is forbidden)
   const code = text.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
   if (/(?:--config|\s-c)[ =]['"]?(auto|p\/|r\/|https?:)|SEMGREP_RULES|\bsemgrep\s+ci\b/.test(code)) fails.push(`${f}: Semgrep may use local rules only (operator §12.3), never --config auto, -c auto, a registry pack, SEMGREP_RULES or semgrep ci`);
+  // L902c: the weekly mutation matrix is hand-typed; it must list exactly the shared module map, or a new module is never measured
+  if (f === 'mutation.yml') {
+    const { MODULES } = await import('../../tools/mutation-modules.mjs');
+    const matrix = (text.match(/^\s*module:\s*\[([^\]]*)\]/m) ?? [null, ''])[1].split(',').map((x) => x.trim()).filter(Boolean).sort();
+    const keys = Object.keys(MODULES).sort();
+    if (matrix.join(',') !== keys.join(',')) fails.push(`${f}: the module matrix (${matrix.join(', ')}) is not tools/mutation-modules.mjs MODULES (${keys.join(', ')}) (L902c)`);
+  }
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
   // L904b: an outcome line with no value (a renamed or deleted step id) must fail the report gate, whatever the floor
   if (f === 'ci.yml' && !text.includes('outcome lines with no value')) fails.push(`${f}: the report gate no longer refuses outcome lines with no value (L904b)`);

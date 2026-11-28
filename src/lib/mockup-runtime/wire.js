@@ -447,7 +447,9 @@ export function wire(logic, host) {
       const rk = s.roomId ?? ROOMS[0].id;
       askOnce('about:' + rk, () => host.loadRoomAbout(rk));
       const ab = own(s.x_roomAbout, rk);
-      if (ab) {
+      // L710: a refused About (members-only room, not joined: L626 stores { denied: true }) has no rules or pins; the
+      // design's labelled list stays. Reading ab.rules there threw on every render and broke the message box and Send.
+      if (ab && !ab.denied) {
         const W = { live: 'live now', ended: 'ended for this week', no_moderator: 'waits for its moderator' };
         const held = ab.heldBy ? 'Held by ' + ab.heldBy : 'House rules';
         v.roomResources = [

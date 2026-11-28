@@ -4955,3 +4955,15 @@ GUARD: `tests/tier1/identity-consent.test.ts`, `tests/unit/wire-screens.test.ts`
 - MINOR (version label): the withdrawn-state card labelled the WITHDRAWAL row's version "the words you agreed to"; the version line now shows only when granted.
 - MINOR (copy): `feelingsOn` no longer claims "colour your avatar and route help" (checkin.ts only records); those uses are named in the A2 notice on the re-grant panel.
 - PRE-EXISTING, not L709 (worklist #160 / E-126): `saveOrQueue` swallows a 4xx on a live send, so a refused withdrawal shows no error (the card stays truthful). Left to its worklist item; flagged for the next round.
+
+## L710 · Room message box sent nothing in a members-only room he had not joined (CI recovery-feed.spec.ts:107, all browsers) — 28 Nov 2026 (Screens and look workstream)
+
+MODE: B (member screen; no store, no crisis code)
+SESSION: 2026-11-28 Screens and look (workflow v2), on `claude/website-look`
+**DEFECT:** in a members-only room (Better Man Journey) he had not joined, `/api/rooms/bmj/about` answers 404 `bad_room`, and the host stores `{ denied: true }` (L626, `be26974`). The Resources block in `wire.js` (L613) checked only `if (ab)`, then ran `ab.rules.map` on undefined, so EVERY render of the room threw "Cannot read properties of undefined (reading 'map')". The message box and Send never reached their handlers: no /api/posts request, and his words stayed in the box with no error shown. CI timed out on build/evidence `bc82a6f`. It reproduced locally on `66fb61d`, Chromium (an exposed-view-model probe found the page error on every render).
+**FIX:** `if (ab && !ab.denied)`. The design's labelled resources list stays for a refused About. The room-settings reader (L626) already handled `denied`.
+**RED:** `tests/unit/room-about-denied.test.ts` failed with the CI error on the old code (render throws; savePost never called). GREEN now; `wire-screens` 63/63 with it.
+**CHECKS:** Chromium `recovery-feed` + `text-spacing` + screenshot 6/6. text-spacing (the CI "experts clipped" failure) already passes on this branch (L708). Screenshot: `mcsa-shots/L710-room-after.png` (375 px, light, demo data).
+**OPEN / LISTED:** (1) after he joins, the About stays `denied` for that room until the page is reloaded (askOnce asks once), so Resources keeps the demo list. Stale, not wrong. To check with the L626 owner. (2) In the 375 px shot the JOIN pill does not show, though the accessibility tree has it ("Join this room"); its placement at phone width needs a check. (3) build/screens and build/evidence still carry the bug until this merges.
+GUARD: `tests/unit/room-about-denied.test.ts`
+GUARD: `tests/e2e/recovery-feed.spec.ts`

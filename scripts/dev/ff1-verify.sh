@@ -31,7 +31,7 @@ trap 'exit 1' INT TERM
 run() {
   log=scripts/dev/ff1-$1-$2.log
   nb=1; [ -n "$4" ] && nb=
-  { echo "HEAD $(git rev-parse --short HEAD) spec $(git hash-object $SPEC) sw $(git hash-object $SW)"; } > "$log.head"
+  { echo "HEAD $(git rev-parse --short HEAD) spec $(git hash-object $SPEC) sw $(git hash-object $SW)"; } > "${log%.log}.head.log"
   NOBUILD=$nb S_LOG=$log sh scripts/dev/e2e.sh $SPEC --project=$2 --workers=1; code=$?
   failed=$(grep -oE '^ +[0-9]+ failed' "$log" | grep -oE '[0-9]+' || true); failed=${failed:-0}
   skipped=$(grep -oE '^ +[0-9]+ skipped' "$log" | grep -oE '[0-9]+' || true); skipped=${skipped:-0}

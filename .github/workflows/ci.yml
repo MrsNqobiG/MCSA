@@ -3,6 +3,12 @@ on:
   push:
     branches: [main, "build/**"]
   pull_request:
+  # L908 (operator via supervisor, 28 Nov): a push to build/** runs Chromium only; all five browsers run nightly and on a
+  # manual run. A schedule fires from the DEFAULT branch's copy of this file, so it starts only once this file is on main;
+  # it then tests build/evidence (the integration branch), not main.
+  schedule:
+    - cron: '17 0 * * *' # 02:17 SAST
+  workflow_dispatch:
 
 # L64: read-only by default (OpenSSF Scorecard "token permissions"). contents: write is granted on ONE
 # job, `report` (L79), used only by its publish step, which puts this run's logs on the `ci-results`
@@ -59,6 +65,7 @@ jobs:
       # L64: pinned to the commit the v4 tag pointed at on 30 Sep 2026 (both v4 = v4.4.0), so a moved
       # tag cannot change what runs. Update deliberately: new SHA + the version in the comment.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { ref: "${{ github.event_name == 'schedule' && 'build/evidence' || '' }}" }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, cache: npm }
       - run: mkdir -p "$RUNNER_TEMP/ci-out"
@@ -243,6 +250,8 @@ jobs:
   # database and server — the app's limiters (sign-ups per IP, failed MFA codes) are real and are never
   # loosened for tests, so projects cannot share one. Same synthetic setup as the main job.
   e2e-browsers:
+    # L908: skipped ONLY on a push to build/** (Chromium-only there; the report says so). Nightly, manual, main and PRs run all five.
+    if: github.event_name != 'push' || !startsWith(github.ref, 'refs/heads/build/')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -261,6 +270,7 @@ jobs:
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { ref: "${{ github.event_name == 'schedule' && 'build/evidence' || '' }}" }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, cache: npm }
       - run: mkdir -p "$RUNNER_TEMP/ci-out"
@@ -303,7 +313,7 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { persist-credentials: false }
+        with: { persist-credentials: false, ref: "${{ github.event_name == 'schedule' && 'build/evidence' || '' }}" }
       - id: scorecard
         continue-on-error: true
         uses: ossf/scorecard-action@2d1146689b8cda280b9bc96326124645441f03bc # v2.4.4
@@ -334,6 +344,9 @@ jobs:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with: { path: '${{ runner.temp }}/ci-out' }
       - name: summarise
+        env:
+          # L908: true only when the browser matrix was skipped by design (a push to build/**), never when it failed or was cancelled
+          CHROMIUM_ONLY: "${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/build/') && needs.e2e-browsers.result == 'skipped' && '1' || '0' }}"
         run: |
           cd "$RUNNER_TEMP/ci-out"
           {
@@ -342,7 +355,8 @@ jobs:
             if [ -f ci-main/OUTCOMES.txt ]; then cat ci-main/OUTCOMES.txt; else echo "main:      missing"; fi
             if [ -f ci-scorecard/OUTCOMES.txt ]; then cat ci-scorecard/OUTCOMES.txt; else echo "scorecard: missing"; fi
             for p in firefox webkit mobile-chrome mobile-safari; do
-              if [ -f "ci-$p/OUTCOMES.txt" ]; then sed "s/^/$p | /" "ci-$p/OUTCOMES.txt"; else echo "$p | job:       missing"; fi
+              if [ "$CHROMIUM_ONLY" = 1 ]; then echo "$p | job:       not run on a build/** push (all five browsers run nightly and on manual run)"
+              elif [ -f "ci-$p/OUTCOMES.txt" ]; then sed "s/^/$p | /" "ci-$p/OUTCOMES.txt"; else echo "$p | job:       missing"; fi
             done
             grep -h "passed\|skipped\|failed\|flaky" ci-*/07-e2e-playwright.log 2>/dev/null | grep -E "^ +[0-9]+ (passed|skipped|failed|flaky)" | sed 's/^ */  /' || true
             grep -h "^PASS e2e-skips\|^FAIL e2e-skips" ci-*/07b-e2e-skips.log 2>/dev/null || true
@@ -359,21 +373,25 @@ jobs:
           } > SUMMARY.txt
           cat SUMMARY.txt
       - name: publish results to ci-results branch
-        if: github.event_name == 'push'
+        # L908: pushes publish to ci-results; nightly and manual runs to ci-results-nightly, so neither overwrites the other
+        if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
+          RESULTS_BRANCH: "${{ github.event_name == 'push' && 'ci-results' || 'ci-results-nightly' }}"
         run: |
           cd "$RUNNER_TEMP/ci-out"
           # L904: the screen pictures sit at the branch root, screens/<short-sha>/<screen-key>.png + index.json
           if [ -d ci-main/screens ]; then mv ci-main/screens screens; fi
           find . -name '*.log' | while read -r f; do tail -c 60000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"; done
-          git init -q -b ci-results
+          git init -q -b "$RESULTS_BRANCH"
           git config user.name "mcsa-ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A
           git commit -q -m "ci results for ${{ github.sha }}"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ci-results
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "$RESULTS_BRANCH"
       - name: gate
+        env:
+          CHROMIUM_ONLY: "${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/build/') && needs.e2e-browsers.result == 'skipped' && '1' || '0' }}"
         run: |
           cd "$RUNNER_TEMP/ci-out"
           bad=$(sed -n '3,$p' SUMMARY.txt | grep -E ":[[:space:]]+(failure|cancelled|skipped|missing)$" || true)
@@ -381,4 +399,6 @@ jobs:
           blank=$(grep -E '^([a-z0-9-]+ \| )?[a-z0-9-]+:[[:space:]]*$' SUMMARY.txt || true)
           [ -z "$blank" ] || { echo "outcome lines with no value:"; echo "$blank"; exit 1; }
           [ -z "$bad" ] || { echo "not every step succeeded:"; echo "$bad"; exit 1; }
-          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge 31 ] || { echo "fewer step outcomes than expected"; exit 1; }
+          # 18 main + 1 scorecard + 3 per browser job x 4 = 31; a Chromium-only build/** push has 19 (L908)
+          floor=31; [ "$CHROMIUM_ONLY" = 1 ] && floor=19
+          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge "$floor" ] || { echo "fewer step outcomes than expected"; exit 1; }

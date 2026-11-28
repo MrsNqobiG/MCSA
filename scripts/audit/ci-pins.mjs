@@ -9,6 +9,8 @@
  *   4. drops the e2e skip gate (L77: scripts/audit/e2e-skips.mjs after the browser tests);
  *   5. (L79) grants write to any job but `report`, or drops a browser from the e2e matrix — every one of the five
  *      projects in playwright.config.ts must run in CI.
+ *   6. (L908) runs the browser matrix nightly and on manual run, skips it ONLY on a push to build/**, and lowers the
+ *      report gate's floor only when that matrix was skipped by design (never when it failed or was cancelled).
  * Static: it checks the YAML text, so it catches what it greps for.
  */
 import fs from 'node:fs';
@@ -46,6 +48,11 @@ for (const f of files) {
     const matrix = (text.match(/project: \[([^\]]*)\]/) ?? [null, ''])[1].split(',').map((s) => s.trim()).filter(Boolean);
     for (const p of projects) if (p !== 'chromium' && !matrix.includes(p)) fails.push(`${f}: browser project "${p}" is not in the e2e matrix (L79)`);
     if (!text.includes('--project=chromium')) fails.push(`${f}: the main job no longer runs the chromium project (L79)`);
+    // L908: Chromium-only on build/** pushes; all five nightly and on manual run
+    if (!/^  schedule:\s*\n\s+- cron: '[^']+'/m.test(text) || !/^  workflow_dispatch:/m.test(text)) fails.push(`${f}: the nightly schedule or the manual (workflow_dispatch) trigger is missing; the four other browsers run only there (L908)`);
+    const bIf = jobsText.match(/\n  e2e-browsers:\n(?:\s+#.*\n)*\s+if: (.*)\n/)?.[1];
+    if (bIf !== undefined && bIf.trim() !== "github.event_name != 'push' || !startsWith(github.ref, 'refs/heads/build/')") fails.push(`${f}: the e2e-browsers condition may skip only a push to build/** (L908), found: ${bIf}`);
+    if ((text.match(/needs\.e2e-browsers\.result == 'skipped'/g) ?? []).length < 2 || !text.includes('floor=31; [ "$CHROMIUM_ONLY" = 1 ] && floor=19')) fails.push(`${f}: the report must lower its floor only when the browser matrix was skipped by design (needs.e2e-browsers.result == 'skipped') (L908)`);
   }
   if (f === 'ci.yml' && !text.includes('npm audit --audit-level=high')) fails.push(`${f}: the whole-tree audit (npm audit --audit-level=high) is missing (L81: shipped framework code is listed as dev)`);
   if (f === 'ci.yml' && !(text.includes('node tools/alloy-check.mjs') && text.includes('sha256sum -c') && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);

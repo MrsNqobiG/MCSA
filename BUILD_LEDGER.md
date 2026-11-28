@@ -5433,3 +5433,13 @@ GUARD: `scripts/audit/ci-pins.mjs` (the step must demand the pass line); `script
 ## L904a · Pre-gate self-check on L904: duplicate screen keys fail loudly — 28 Nov 2026 (Integration and CI workstream)
 
 Two targets with the same key would have overwritten each other's picture without a word. The gallery now fails if any key repeats; there are none today. Not run locally: Chromium runs only in CI (workflow v2).
+
+## L904b · DEFECTS (light quality gate on L904, 3 of 9 lenses: BLOCK): the pictures step would erase the e2e failure context, and could lose its index — 28 Nov 2026 (Integration and CI workstream)
+
+**DEFECT 1 (major):** the screens config inherited Playwright's default outputDir, `test-results`, and Playwright empties that folder at the start of a run. The step runs after e2e and before "collect e2e failure context", so on a red e2e run it would have deleted every `error-context.md` before CI collected it. **FIXED:** `outputDir: 'test-results-screens'` (git-ignored).
+**DEFECT 2 (blocker):** a staff sign-in helper that THREW, rather than returned false, escaped the test, and so did a page whose load never fired (no navigation timeout). Either way `index.json` was never written, which contradicted L904's own design line. **FIXED:** each sign-in is caught and recorded as "sign-in failed: …" for every target of that role. `index.json` and the SCREENS line are written in a `finally`. Navigation and action timeouts are 30 s.
+**DEFECT 3:** a picture of a 5xx page or a redirect was presented as the named screen. **FIXED:** every row records `status` and `finalPath`. A 5xx is not captured. A redirect or an unexpected 4xx is noted; the deliberate "→ 403 page" targets are exempt.
+**DEFECT 4:** the step could not fail for any staff page, and the report gate's floor (29) was below a green run's 31 outcome lines, so a blank outcome line slipped through. **FIXED:** in CI every target must be captured, since CI sets the demo moderator passphrase. The summary carries the SCREENS count, or "screens count: missing". The gate refuses any outcome line with no value (regex checked on a sample), and the floor is the exact 31.
+**ALSO:** L904a's near-miss now has its guard (below). Ask from the gate, whether the repo is public: `gh repo view` says PRIVATE, so the synthetic staff-page pictures stay private.
+**CHECKS:** `ci-pins` adds two guards, each mutation-checked: removing the screens outputDir fails it, and removing the blank-outcome check fails it. `--list`, type-ratchet and ci-pins: PASS. Not run locally (Chromium in CI).
+GUARD: `scripts/audit/ci-pins.mjs` (screens outputDir; blank outcome lines); `tests/screens/gallery.spec.ts` (duplicate screen keys; every target has a row; index.json in finally)

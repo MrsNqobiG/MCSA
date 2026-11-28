@@ -20,6 +20,7 @@ tmp/
 *.log
 .svelte-kit/
 test-results/
+test-results-screens/
 # L77: the throwaway localhost TLS certificate for browser tests (tools/dev-cert.mjs)
 .certs/
 playwright-report/

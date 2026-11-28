@@ -55,6 +55,14 @@ for (const f of files) {
     fails.push(`${f}: the Semgrep step (pinned semgrep==x.y.z, --test on scripts/semgrep with its pass line demanded, scan --config scripts/semgrep --error src, --metrics=off) is missing or changed`);
   if (/semgrep[^\n]*--config[ =](auto|p\/|r\/|https?:)/.test(text)) fails.push(`${f}: Semgrep may use local rules only (operator §12.3), never --config auto or a registry pack`);
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
+  // L904b: an outcome line with no value (a renamed or deleted step id) must fail the report gate, whatever the floor
+  if (f === 'ci.yml' && !text.includes('outcome lines with no value')) fails.push(`${f}: the report gate no longer refuses outcome lines with no value (L904b)`);
+  // L904b: the screen pictures run after e2e; Playwright empties its outputDir at the start, so it must never be test-results
+  if (f === 'ci.yml' && text.includes('playwright.screens.config.ts')) {
+    const sc = fs.readFileSync(path.join(ROOT, 'playwright.screens.config.ts'), 'utf8');
+    const out = sc.match(/outputDir:\s*'([^']+)'/)?.[1];
+    if (!out || out === 'test-results' || out.startsWith('test-results/')) fails.push(`playwright.screens.config.ts: needs its own outputDir (not test-results), or it wipes the e2e failure context before CI collects it (L904b)`);
+  }
 }
 
 // L124: every run: block must be valid shell. A step that cannot parse fails in a way nobody reads: the CI report gate

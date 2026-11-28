@@ -19,24 +19,71 @@ export const PRIVATE_DBS = Object.freeze(['mcsa-journal', 'mcsa-goals']);
 /** @template T @param {IDBRequest<T>} req @returns {Promise<T>} */
 const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
 
+/** L635: every connection this page opened, so a wipe can close them first (a connection left open blocks the delete) */
+/** @type {Set<IDBDatabase>} */
+const OPEN_DBS = new Set();
+/** L635 (operator 22 Nov, the supervisor's L630 plan): how long a wipe waits on a blocked delete before saying it failed */
+export const WIPE_WAIT_MS = 5000;
+/** L639 (gate): close a connection AND forget it, at every close (a normal close() fires no 'close' event) */
+function closeDb(/** @type {IDBDatabase} */ db) { try { db.close(); } catch { /* already closed */ } OPEN_DBS.delete(db); }
+
 /**
- * Delete one store and its key. true once it is really gone (or there was none); false if the browser refused. A delete
- * another tab blocks is waited for (that tab closes its connection: onversionchange below).
- * @param {string} name @returns {Promise<boolean>}
+ * Delete one store and its key. true once it is really gone (or there was none); false if the browser refused or the
+ * delete is still blocked after WIPE_WAIT_MS (another tab holding it open). Never hangs (L635). Our own connections are
+ * closed first; another tab's close on onversionchange (below).
+ * @param {string} name @param {number} [waitMs] @returns {Promise<boolean>}
  */
-export function wipeDb(name) {
+export function wipeDb(name, waitMs = WIPE_WAIT_MS) {
+  for (const db of OPEN_DBS) if (db.name === name) { try { closeDb(db); } catch { /* already closed */ } OPEN_DBS.delete(db); }
   return new Promise((resolve) => {
+    let settled = false;
+    const end = (/** @type {boolean} */ ok) => { if (!settled) { settled = true; clearTimeout(timer); resolve(ok); } };
+    const timer = setTimeout(() => end(false), waitMs);
     try {
       const req = indexedDB.deleteDatabase(name);
-      req.onsuccess = () => resolve(true);
-      req.onerror = () => resolve(false);
-    } catch { resolve(false); }
+      req.onsuccess = () => end(true);
+      req.onerror = () => end(false);
+      // blocked: another connection has not closed yet. Keep waiting (it may close on versionchange) until the timer says no.
+      req.onblocked = () => { /* the timer decides */ };
+    } catch { end(false); }
   });
+}
+
+/**
+ * L639 (gate): the next-open retry after a wipe that did not finish. Deletes only stores left from an EARLIER signed-in
+ * life: a store whose own mark is not this phone's current mark (or any store, when no mark is set yet in this life:
+ * nothing has been written since). A journal written after a new sign-in carries the new mark and is never touched.
+ * Storage blocked: no mark can be read, so nothing is judged and false is returned. @returns {Promise<boolean>}
+ */
+export async function wipeStale() {
+  let current = null;
+  try { current = localStorage.getItem(MARK); } catch { return false; }
+  // L646: never trust indexedDB.databases() here: it can lag behind a reload, and a store it missed would be skipped
+  // while the marker was cleared. Each known store is opened by name instead (an absent one is created empty, then deleted).
+  let all = true;
+  for (const name of PRIVATE_DBS) {
+    const stored = await new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(name);
+        req.onsuccess = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(KEYS)) { db.close(); resolve(undefined); return; }
+          const g = db.transaction(KEYS).objectStore(KEYS).get('mark');
+          g.onsuccess = () => { db.close(); resolve(g.result); };
+          g.onerror = () => { db.close(); resolve(undefined); };
+        };
+        req.onerror = () => resolve(undefined);
+      } catch { resolve(undefined); }
+    });
+    if (current && stored === current) continue; // this life's own store
+    if (!(await wipeDb(name))) all = false;
+  }
+  return all;
 }
 
 /** Log-out and account deletion: every private store. @returns {Promise<boolean>} true if all are gone */
 export async function wipeAllPrivate() {
-  const r = await Promise.all(PRIVATE_DBS.map(wipeDb));
+  const r = await Promise.all(PRIVATE_DBS.map((name) => wipeDb(name))); // never .map(wipeDb): the index would become waitMs (L635)
   return r.every(Boolean);
 }
 
@@ -65,7 +112,13 @@ export function privateStore(name) {
       req.result.createObjectStore(RECORDS, { keyPath: 'id', autoIncrement: true });
       req.result.createObjectStore(KEYS);
     };
-    req.onsuccess = () => { req.result.onversionchange = () => req.result.close(); resolve(req.result); }; // never block a wipe
+    req.onsuccess = () => {
+      const db = req.result;
+      OPEN_DBS.add(db); // L635: a wipe in this page closes it first
+      db.onversionchange = () => { closeDb(db); OPEN_DBS.delete(db); }; // never block a wipe from another tab
+      db.onclose = () => OPEN_DBS.delete(db);
+      resolve(db);
+    };
     req.onerror = () => reject(req.error);
   });
 
@@ -78,7 +131,7 @@ export function privateStore(name) {
       // a different marker means localStorage was wiped (log-out) since this store was made: delete it first.
       // (L430 review: two tabs opening at once share one marker, so the second never wipes the first's records.)
       if (mark && stored && stored !== mark) {
-        db.close();
+        closeDb(db);
         if (!(await wipeDb(name))) throw new Error('could not clear an old store');
         db = await rawOpen();
       }
@@ -87,7 +140,7 @@ export function privateStore(name) {
       }
       return db;
     } catch (e) {
-      db.close();
+      closeDb(db);
       throw e;
     }
   }
@@ -115,7 +168,7 @@ export function privateStore(name) {
       try {
         const sealed = await seal(await key(db), value);
         return /** @type {number} */ (await done(db.transaction(RECORDS, 'readwrite').objectStore(RECORDS).add(sealed)));
-      } finally { db.close(); }
+      } finally { closeDb(db); }
     },
     /**
      * Change record `id` from what is stored NOW (L431 review: never from a copy a page loaded earlier, which would undo
@@ -136,7 +189,7 @@ export function privateStore(name) {
         const os = tx.objectStore(RECORDS);
         if (!(await done(os.getKey(id)))) throw new Error('gone');
         await done(os.put({ id, ...sealed }));
-      } finally { db.close(); }
+      } finally { closeDb(db); }
     },
     /** Every record, decrypted on the phone; one that cannot be opened is skipped and counted. @returns {Promise<{ records: { id: number, value: Record<string, unknown> }[], unreadable: number }>} */
     async list() {
@@ -152,12 +205,12 @@ export function privateStore(name) {
           catch { unreadable++; }
         }
         return { records, unreadable };
-      } finally { db.close(); }
+      } finally { closeDb(db); }
     },
     /** @param {number} id */
     async remove(id) {
       const db = await open();
-      try { await done(db.transaction(RECORDS, 'readwrite').objectStore(RECORDS).delete(id)); } finally { db.close(); }
+      try { await done(db.transaction(RECORDS, 'readwrite').objectStore(RECORDS).delete(id)); } finally { closeDb(db); }
     },
     /** delete this whole store @returns {Promise<boolean>} */
     wipe: () => wipeDb(name)

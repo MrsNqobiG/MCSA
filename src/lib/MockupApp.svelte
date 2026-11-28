@@ -12,6 +12,24 @@
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
+  import { wipeAllPrivate, wipeStale } from './private-store.js';
+  import { cachesToWipe } from './device-wipe.js';
+  // L635: set when a wipe of his private journal/goals did not finish; the next open tries again (localStorage, no content)
+  const PRIVATE_LEFT = 'mcsa.private.wipe-pending.v1';
+  /** L635: '' | 'signout' — sign-out finished but his private journal/goals are still on this phone */
+  let privateLeft = $state('');
+  // L638 (gate BLOCKER; supervisor 23 Nov: "help must never be interrupted"): a log-out that finishes while he is on the
+  // help or crisis screen never moves him off it; the move to the start waits until he leaves. One log-out at a time.
+  let loggingOut = false;
+  let homeAfterHelp = $state(false);
+  let privateRetryLine = $state('');
+  // ⟦COPY-UNREVIEWED⟧ (L635): plain, never "wiped" when it was not
+  const PRIVATE_LEFT_LINE = 'Your private journal and goals are still on this phone. The phone would not let us clear them just now.';
+  const PRIVATE_STILL_LINE = 'Still not cleared. Close any other tabs of this app and try again. We will also try the next time you open the app.';
+  async function clearPrivateNow(/** @type {() => void} */ onDone) {
+    privateRetryLine = '';
+    if (await retryPrivateWipe()) onDone(); else privateRetryLine = PRIVATE_STILL_LINE;
+  } // L630 (session B L430/L431): Better Man's encrypted journal + goals
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
@@ -29,6 +47,7 @@
   let busy = $state(false);
   let error = $state('');
   /** @type {null | 'confirm' | 'done' | 'signin'} */
+  /** @type {'signin' | 'done' | 'done-private-left' | 'confirm' | null} */
   let del = $state(null);
   let notice = $state('');
   // C1: announce the screen on navigation; focus the shell so Tab 1 is still the help link (E1)
@@ -433,31 +452,53 @@
       } catch { /* unchanged on failure */ }
     },
     logOut: async () => {
-      await api('/api/auth/signout', {}).catch(() => {});
-      await wipeDevice({ keepCrisisCard: true });
-      window.location.href = '/';
+      if (loggingOut) return; // L638: a second tap never starts a second log-out
+      loggingOut = true;
+      try {
+        await api('/api/auth/signout', {}).catch(() => {});
+        const { privateGone } = await wipeDevice();
+        if (!privateGone) { privateLeft = 'signout'; return; } // L635: never "wiped" falsely; he is told, with a retry
+        leaveToStart();
+      } finally { loggingOut = false; }
     }
   });
 
-  // Device storage policy (Gate 0.5, approved): log-out wipes everything user-linked but KEEPS
-  // the crisis card + app shell (they hold no personal data); account deletion wipes the lot.
-  async function wipeDevice({ keepCrisisCard }) {
+  // Device storage policy (operator, 28 Nov, supersedes Gate 0.5's "deletion wipes the lot"): sign-out AND account
+  // deletion wipe everything user-linked on this phone but KEEP the offline crisis card, the app shell and the worker that
+  // serves them with no signal (they hold no personal data). L647: deletion used to clear every cache, the card included.
+  async function wipeDevice() {
     helpRequester.cancel(); // L93: sign-out and deletion stop any help request still being retried
     sync.cancelAll(); // O4: and every kept write's timers and lines
     refusedKinds.clear();
     try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage may be blocked */ }
     await hintWrite; // L309 review: a hint still being written must land before the wipe, not after it
     await wipeQueue(); // G1: unsent consent changes and check-ins, and their key, go too
-    if (keepCrisisCard || !('caches' in window)) return;
-    for (const k of await caches.keys()) await caches.delete(k);
-    for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
+    // L630/L635: the encrypted journal and goals go too. A blocked or refused delete never hangs (private-store WIPE_WAIT_MS)
+    // and never stops the rest of the wipe; its result is returned so he is told the truth.
+    let privateGone = false;
+    try { privateGone = await wipeAllPrivate(); } catch { privateGone = false; }
+    if (!privateGone) { try { localStorage.setItem(PRIVATE_LEFT, '1'); } catch { /* storage blocked: no marker is kept and no mark can be checked later; he was told, and "Clear them now" retries in this page (L639) */ } }
+    if ('caches' in window) {
+      try { for (const k of cachesToWipe(await caches.keys())) await caches.delete(k); } catch { /* the wipe of storage above still stands */ }
+    }
+    return { privateGone };
+  }
+
+  /** L635: "Clear them now" — try the private wipe again; true when it is done */
+  async function retryPrivateWipe() {
+    busy = true;
+    try {
+      const ok = await wipeAllPrivate().catch(() => false);
+      if (ok) { try { localStorage.removeItem(PRIVATE_LEFT); } catch { /* fine */ } }
+      return ok;
+    } finally { busy = false; }
   }
 
   async function confirmDelete() {
     busy = true;
     try {
       const res = await api('/api/me/delete', { confirm: 'DELETE' });
-      if (res?.ok) { signedIn = false; sessionFailed = false; await wipeDevice({ keepCrisisCard: false }); del = 'done'; }
+      if (res?.ok) { signedIn = false; sessionFailed = false; const { privateGone } = await wipeDevice(); del = privateGone ? 'done' : 'done-private-left'; } // L635: the account is deleted either way (s24)
       else notice = 'That did not work. Try again.';
     } catch { notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }
@@ -469,6 +510,13 @@
   const ON_THE_FIRE = new Set(['sticker', 'map', 'profile', 'member', 'search', 'saved', 'bigbro', 'session', 'health', 'mod', 'escalation']);
   let tick = $state(0);
   logic.onChange = () => tick++;
+  /** L638: go to the start, unless he is on help or crisis: then only once he leaves them */
+  function leaveToStart() {
+    if (v.is?.help || v.is?.crisis) { homeAfterHelp = true; return; }
+    window.location.href = '/';
+  }
+  $effect(() => { if (homeAfterHelp && !v.is?.help && !v.is?.crisis) window.location.href = '/'; });
+
   const v = $derived.by(() => {
     tick; // re-derive whenever the logic calls setState
     return logic.renderVals();
@@ -595,6 +643,8 @@
     const ric = /** @type {any} */ (window).requestIdleCallback;
     if (typeof ric === 'function') ric(() => warmHelpText());
     else setTimeout(warmHelpText, 2000);
+    // L635: a wipe that did not finish last time is tried again now (nothing else waits on it)
+    try { if (localStorage.getItem(PRIVATE_LEFT)) wipeStale().then((ok) => { if (ok) { try { localStorage.removeItem(PRIVATE_LEFT); } catch { /* fine */ } } }).catch(() => {}); } catch { /* storage blocked */ }
     // L131 (N3): with no signal the service worker answers ANY address with the one cached app page, which the
     // server built for its own address (usually plain "/", so Landing). Honour the address he actually opened:
     // the same validation as the server (a screen of the design's own index, never an overlay).
@@ -800,6 +850,18 @@
     </div>
   {/if}
 
+  {#if privateLeft === 'signout' && !v.is?.help && !v.is?.crisis}
+    <!-- L635: signed out, but the private stores could not be cleared. Never on top of the numbers: help stays one tap away -->
+    <div class="panel" data-host-screen="signout-private-left">
+      <div class="head" role="status"><h1>Signed out.</h1><p>{PRIVATE_LEFT_LINE}</p>{#if privateRetryLine}<p>{privateRetryLine}</p>{/if}</div>
+      <div class="foot">
+        <button class="primary" disabled={busy} data-action="clearPrivateNow" onclick={() => clearPrivateNow(() => { privateLeft = ''; leaveToStart(); })}>{busy ? 'One moment…' : 'Clear them now'}</button>
+        <a class="ghost link" href="/" data-sveltekit-reload>Continue</a>
+        <a class="ghost link" href="/help">Help — talk to someone now</a>
+      </div>
+    </div>
+  {/if}
+
   {#if bookNotice}
     <!-- M3.6: the design ends A24 without a confirmation; this is the one line he gets -->
     <div class="panel" data-host-screen="booking">
@@ -928,6 +990,16 @@
         <div class="foot">
           <button class="primary" disabled={busy} onclick={confirmDelete}>{busy ? 'One moment…' : 'Delete everything'}</button>
           <button class="ghost" onclick={() => { del = null; notice = ''; }}>Keep my account</button>
+        </div>
+      {:else if del === 'done-private-left'}
+        <div class="head" role="status">
+          <h1>Account deleted.</h1>
+          <p>You're signed out and your data is set to be removed. {PRIVATE_LEFT_LINE}</p>
+          {#if privateRetryLine}<p>{privateRetryLine}</p>{/if}
+        </div>
+        <div class="foot">
+          <button class="primary" disabled={busy} data-action="clearPrivateNow" onclick={() => clearPrivateNow(() => { del = 'done'; })}>{busy ? 'One moment…' : 'Clear them now'}</button>
+          <a class="ghost link" href="/" data-sveltekit-reload>Back to the start</a>
         </div>
       {:else if del === 'done'}
         <div class="head">

@@ -191,3 +191,8 @@ Limits first, then what you changed (with the path list for my yes), then your c
 ## 20 Nov 2026, ~22:56: mood colour shown to others, HOW (operator, asked directly in session C)
 - **Approved: option C** of `docs/plan/MOOD_COLOUR_PROPOSAL_2026-11-20.md`, with the WS6 review folded in: a consented band he publishes, sealed under its own field purpose in the clinical store, today only, Heavy hidden by default and indistinguishable from switch-off and no check-in. Operator words: "Approve option C".
 - Still open: the clinician signs off the band labels and which bands stay hidden (⟦CLINICIAN-UNSIGNED⟧). Build starts after the usage window resets (operator, 22:50, relayed by the supervisor).
+
+## 28 Nov 2026: three decisions (RELAYED by the "Session supervision and quality management" session, word for word; recorded by the Screens and look workstream)
+- **Feelings consent re-grant (L709): "Privacy centre".** The give-again stays in S2 as built: a deliberate act, the purposes shown, a tick, then the button. Closes the L709 question "S2 vs A2-only".
+- **Sign-out and account deletion:** both wipe everything user-linked on the phone EXCEPT the offline crisis card and the app shell ("sign out keeps crisis card"). This supersedes docs/gate0/05's "deletion clears all caches, crisis card included", which is being corrected.
+- **Full quality gate on every unit; a BLOCK is never recorded as clean** (restated by the fresh supervisor, 28 Nov).

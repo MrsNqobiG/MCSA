@@ -1,0 +1,68 @@
+import https from 'node:https';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { AddressInfo } from 'node:net';
+import { CERT_DIR } from '../../tools/dev-cert.mjs';
+import { BASE } from './base';
+
+/**
+ * A real proxy in front of the test server, that a test can make misbehave per path (FF1, 28 Nov).
+ *
+ * Why: Playwright's context.route sees the service worker's own requests only in Chromium. In Firefox the worker's
+ * fetch went round the route to the live server (CI run 45901650144: the page showed our own 403 and the real
+ * directory; every route counted 0 hits), so a route cannot prove the worker's fallback there. A proxy sits on the
+ * network itself, so every engine's worker meets the fault exactly as it would meet a gateway or a dropped line.
+ *
+ * Each proxy listens on its own port, so it is its own origin: its own service worker and its own caches. Tests stay
+ * isolated without clearing anything. TEST ONLY: it uses the throwaway localhost certificate (tools/dev-cert.mjs).
+ */
+export type Fault =
+  | { kind: 'status'; status: number } // a proxy's own error page (a gateway's 502, Cloudflare's 530, a 429)
+  | { kind: 'drop' } // no signal: the connection is cut before any answer
+  | { kind: 'delay'; ms: number }; // a slow server: the request is held, then passed on unchanged
+
+export const PROXY_PAGE = 'PROXY-ERROR-PAGE';
+
+export interface FaultProxy {
+  origin: string;
+  /** Apply a fault to every GET of this exact pathname from now on. */
+  fault(pathname: string, f: Fault): void;
+  /** How many requests met this path's fault: proof the fault reached the browser at all. */
+  hits(pathname: string): number;
+  close(): Promise<void>;
+}
+
+export async function startFaultProxy(): Promise<FaultProxy> {
+  const upstream = new URL(BASE);
+  const faults = new Map<string, Fault>();
+  const counts = new Map<string, number>();
+  const tls = { key: fs.readFileSync(path.join(CERT_DIR, 'localhost.key')), cert: fs.readFileSync(path.join(CERT_DIR, 'localhost.crt')) };
+
+  const server = https.createServer(tls, (req, res) => {
+    const pathname = new URL(req.url ?? '/', 'https://localhost').pathname;
+    const f = req.method === 'GET' ? faults.get(pathname) : undefined;
+    const pass = () => {
+      const up = https.request(
+        { host: upstream.hostname, port: upstream.port, method: req.method, path: req.url, headers: req.headers, ca: tls.cert },
+        (upRes) => { res.writeHead(upRes.statusCode ?? 502, upRes.headers); upRes.pipe(res); }
+      );
+      up.on('error', () => res.destroy());
+      req.pipe(up);
+    };
+    if (!f) return pass();
+    counts.set(pathname, (counts.get(pathname) ?? 0) + 1);
+    if (f.kind === 'drop') return req.socket.destroy();
+    if (f.kind === 'delay') { setTimeout(pass, f.ms); return; }
+    res.writeHead(f.status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(`<!doctype html><title>Proxy ${f.status}</title><p>${PROXY_PAGE} ${f.status}</p>`);
+  });
+  await new Promise<void>((ok) => server.listen(0, ok));
+  const { port } = server.address() as AddressInfo;
+
+  return {
+    origin: `https://localhost:${port}`,
+    fault: (p, f) => { faults.set(p, f); },
+    hits: (p) => counts.get(p) ?? 0,
+    close: () => new Promise<void>((ok) => { server.closeAllConnections(); server.close(() => ok()); })
+  };
+}

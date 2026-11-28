@@ -46,6 +46,9 @@ async function signedIn(browser: Browser, signIn: (p: Page) => Promise<unknown>,
 test('a picture of every screen, 375 px, light mode', async ({ page, browser }) => {
   test.setTimeout(900_000); // ~60 pages plus three staff sign-ins (each may wait for a fresh 30-second code)
   fs.mkdirSync(OUT, { recursive: true });
+  // two screens with one key would overwrite each other's picture silently
+  const all = [...TARGETS, ...STAFF_TARGETS, ...MODERATOR_TARGETS, ...ADMIN_TARGETS].map((t) => screenKey(t.name));
+  expect(all.filter((k, i) => all.indexOf(k) !== i), 'duplicate screen keys').toEqual([]);
   const rows: Row[] = [];
   for (const t of TARGETS) await shoot(page, t, rows);
   await signedIn(browser, (p) => signInAsSyntheticExpert(p), STAFF_TARGETS, rows, 'expert');

@@ -5414,3 +5414,22 @@ MODE: docs only (`CLAUDE.md`, `docs/gate0/05-device-storage-policy.md`). The sup
 4. §2 Architecture: "Host in a South African region by default (gate0/01 C4)." Source checked: `docs/gate0/01-stack-recommendation.md:10`.
 5. §2 one-clause rules: practical matching is rules-based, with no profiling; the directory shows provenance and verified-on dates; a distress check-in routes to A7 (NODE A10).
 6. Header convention kept: "LOCKED rules changed by a §12.5 decision are marked with the date."
+
+## L902a · DEFECT (pre-gate self-check on L902): the mutation runner could exit 0 having run nothing — 28 Nov 2026 (Integration and CI workstream)
+
+**DEFECT:** L902 gave `tools/mutation-run.mjs` a "run only when called directly" guard. It compared `process.argv[1]` with the module's URL path. If the two spellings ever differed, the CLI would exit 0 having run nothing: a lower-case drive letter, or `%20` for a space. The weekly mutation workflow would then pass while testing nothing, and `mutation-changed.mjs` had the same guard.
+**FIXED:** both guards are deleted. The module map and `plan()` now live in a side-effect-free library, `tools/mutation-modules.mjs`. `mutation-run.mjs` is back to its own CLI with the same `MODULES`, unchanged otherwise, and `mutation-changed.mjs` is a plain CLI.
+**ALSO (self-check):** `mutation-changed` now includes new untracked files (`git ls-files --others --exclude-standard`) and ignores deleted files (`--diff-filter=d`). Before, a new uncommitted src file was missed, and a deleted one was listed as "untested". This was checked with a temporary new file, which was listed.
+**TESTS:** 5/5. The new CLI test is mutation-checked: a CLI that exits before printing fails it. type-ratchet PASS.
+GUARD: `tests/unit/mutation-changed.test.ts` (the CLI must print its plan when called)
+
+## L903a · DEFECT (pre-gate self-check on L903): CI's Semgrep rule tests would have passed on zero tests — 28 Nov 2026 (Integration and CI workstream)
+
+**DEFECT:** `semgrep --test .semgrep`, run from the repo root as CI does, prints "No unit tests found" and exits 0, because semgrep skips hidden folders. L903's local proof ran from inside the folder, so it never showed this. In CI the rule tests would have proven nothing, though the scan itself used the rules.
+**FIXED:** the rules and fixtures move to `scripts/semgrep/`. Run from the root, `--test` passes 6/6 and the scan finds 0. The CI step now requires the "All tests passed" line in the log. `ci-pins` requires that check too, mutation-checked: deleting the `grep` line fails ci-pins. The L903 entry's `.semgrep/` paths now read `scripts/semgrep/`.
+**LEAN:** removed the React-only `dangerouslySetInnerHTML` pattern, which is dead in a Svelte app.
+GUARD: `scripts/audit/ci-pins.mjs` (the step must demand the pass line); `scripts/semgrep/` (the rules and fixtures)
+
+## L904a · Pre-gate self-check on L904: duplicate screen keys fail loudly — 28 Nov 2026 (Integration and CI workstream)
+
+Two targets with the same key would have overwritten each other's picture without a word. The gallery now fails if any key repeats; there are none today. Not run locally: Chromium runs only in CI (workflow v2).

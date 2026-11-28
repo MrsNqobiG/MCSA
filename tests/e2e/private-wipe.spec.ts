@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { NUMBERS } from './lines';
+import { NUMBERS, TELS } from './lines';
+import { goTrulyOffline } from './offline';
 
 /**
  * L630/L635 (operator 22 Nov, the supervisor's plan, "cool"): sign-out and account deletion really remove Better Man's
@@ -79,6 +80,40 @@ test('account deletion removes both private stores, and says "Done" only then', 
   expect(await storesLeft(page)).toEqual([]);
 });
 
+test.describe('L647: deletion keeps the crisis card and the app shell (operator, 28 Nov)', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('after account deletion the help card is still on this phone and opens with no signal; his other caches are gone', async ({ page, context, browserName }) => {
+    await join(page);
+    const swReady = await page.evaluate(async () => { try { return Boolean(await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 8000))])); } catch { return false; } });
+    test.skip(!swReady, 'NO SERVICE WORKER — this test DID NOT RUN');
+    await expect.poll(() => page.evaluate(async () => Boolean(await caches.match('/help'))), { timeout: 15_000 }).toBe(true);
+    // something user-linked in a cache of its own (the art cache keeps the faces he picked)
+    await page.evaluate(async () => { await (await caches.open('mcsa-art-v1')).put('/avatars/x.png', new Response('x')); });
+    await openScreen(page, '?screen=privacy');
+    await page.locator('[data-action="deleteData"]').click();
+    await page.locator('[data-host-screen="delete-confirm"] button.primary').click();
+    await expect(page.locator('[data-host-screen="delete-done"]')).toBeVisible();
+    const after = await page.evaluate(async () => ({
+      keys: await caches.keys(),
+      help: (await (await caches.match('/help'))?.text()) ?? '',
+      workers: (await navigator.serviceWorker.getRegistrations()).length
+    }));
+    expect(after.keys).not.toContain('mcsa-art-v1');
+    expect(after.keys).toContain('mcsa-help-v1');
+    expect(after.keys.some((k: string) => k.startsWith('mcsa-shell-'))).toBe(true);
+    expect(after.workers, 'the worker that serves the card offline stays').toBeGreaterThan(0);
+    for (const href of TELS) expect(after.help, href).toContain(`href="${href}"`); // the numbers are never typed here
+    // and with no signal the card really opens (Chromium and Firefox; WebKit completes no offline navigation here: L77)
+    if (browserName === 'webkit') return;
+    await goTrulyOffline(context, page, browserName);
+    try {
+      await page.evaluate(() => { (window as unknown as { __old: boolean }).__old = true; setTimeout(() => { location.href = '/help?offline=1'; }, 0); });
+      await expect.poll(() => page.evaluate(() => !(window as unknown as { __old?: boolean }).__old && location.search === '?offline=1').catch(() => false), { timeout: 10_000 }).toBe(true);
+      await expect(page.locator(NUMBERS)).toBeVisible();
+    } finally { await context.setOffline(false); }
+  });
+});
+
 test('a blocked wipe never hangs and never claims "wiped": he is told, and "Clear them now" clears them', async ({ page }) => {
   await join(page);
   await openScreen(page, '?screen=settings');
@@ -96,7 +131,7 @@ test('a blocked wipe never hangs and never claims "wiped": he is told, and "Clea
   await seedStores(page);
   expect((await storesLeft(page)).sort()).toEqual([...STORES].sort());
   await panel.locator('[data-action="clearPrivateNow"]').click();
-  await page.waitForURL((u) => u.pathname === '/');
+  await page.waitForURL((u) => u.pathname === '/' && !u.search); // L647: path '/' alone matched the page he was already on (/?screen=settings), so the next read raced the move
   expect(await storesLeft(page)).toEqual([]);
 });
 

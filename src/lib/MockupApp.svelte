@@ -12,6 +12,7 @@
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint } from './offline-queue.js';
   import { wipeAllPrivate, wipeStale } from './private-store.js';
+  import { cachesToWipe } from './device-wipe.js';
   // L635: set when a wipe of his private journal/goals did not finish; the next open tries again (localStorage, no content)
   const PRIVATE_LEFT = 'mcsa.private.wipe-pending.v1';
   /** L635: '' | 'signout' — sign-out finished but his private journal/goals are still on this phone */
@@ -392,16 +393,17 @@
       loggingOut = true;
       try {
         await api('/api/auth/signout', {}).catch(() => {});
-        const { privateGone } = await wipeDevice({ keepCrisisCard: true });
+        const { privateGone } = await wipeDevice();
         if (!privateGone) { privateLeft = 'signout'; return; } // L635: never "wiped" falsely; he is told, with a retry
         leaveToStart();
       } finally { loggingOut = false; }
     }
   });
 
-  // Device storage policy (Gate 0.5, approved): log-out wipes everything user-linked but KEEPS
-  // the crisis card + app shell (they hold no personal data); account deletion wipes the lot.
-  async function wipeDevice({ keepCrisisCard }) {
+  // Device storage policy (operator, 28 Nov, supersedes Gate 0.5's "deletion wipes the lot"): sign-out AND account
+  // deletion wipe everything user-linked on this phone but KEEP the offline crisis card, the app shell and the worker that
+  // serves them with no signal (they hold no personal data). L647: deletion used to clear every cache, the card included.
+  async function wipeDevice() {
     helpRequester.cancel(); // L93: sign-out and deletion stop any help request still being retried
     try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage may be blocked */ }
     await hintWrite; // L309 review: a hint still being written must land before the wipe, not after it
@@ -411,9 +413,8 @@
     let privateGone = false;
     try { privateGone = await wipeAllPrivate(); } catch { privateGone = false; }
     if (!privateGone) { try { localStorage.setItem(PRIVATE_LEFT, '1'); } catch { /* storage blocked: no marker is kept and no mark can be checked later; he was told, and "Clear them now" retries in this page (L639) */ } }
-    if (!keepCrisisCard && 'caches' in window) {
-      for (const k of await caches.keys()) await caches.delete(k);
-      for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
+    if ('caches' in window) {
+      try { for (const k of cachesToWipe(await caches.keys())) await caches.delete(k); } catch { /* the wipe of storage above still stands */ }
     }
     return { privateGone };
   }
@@ -432,7 +433,7 @@
     busy = true;
     try {
       const res = await api('/api/me/delete', { confirm: 'DELETE' });
-      if (res?.ok) { signedIn = false; sessionFailed = false; const { privateGone } = await wipeDevice({ keepCrisisCard: false }); del = privateGone ? 'done' : 'done-private-left'; } // L635: the account is deleted either way (s24)
+      if (res?.ok) { signedIn = false; sessionFailed = false; const { privateGone } = await wipeDevice(); del = privateGone ? 'done' : 'done-private-left'; } // L635: the account is deleted either way (s24)
       else notice = 'That did not work. Try again.';
     } catch { notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }

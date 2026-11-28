@@ -4,7 +4,8 @@
   // "days you showed up"; pause with one tap; the Sunday look-back. Help first. States: loading, empty, saving, saved,
   // a specific error; focus never falls to the page body when a button removes itself. Every change is made to the goal
   // as stored NOW (changeGoal), so another tab's answers are never undone (L431 review).
-  // L433: a goal stays on this phone UNLESS he explicitly shares it with his grootman (the one network call here).
+  // L433: a goal's words leave this phone ONLY when he explicitly shares it with his grootman. L436: the page also READS his
+  // own share list (GET /api/goals/shares, no-store, sends nothing of his) when it opens and after a share or a stop.
   import { onMount, tick as settle } from 'svelte';
   import { enhance } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -38,22 +39,66 @@
   // no-store API. Until they answer, or when they can't (no signal, timeout, server down), the share controls are hidden:
   // a goal that may already be shared is never offered "Share" again, and he is told plainly why.
   let { form: actionResult } = $props();
-  type Share = { shareId: string; title: string; cosignedAt: string | null; tweak: string | null };
-  let shareView = $state<'loading' | 'signed_out' | 'unknown' | 'ready'>('loading');
+  type Share = { shareId: string; title: string; cosignedAt: string | null; tweak: string | null; current: boolean };
+  // every state the share list can be in (L436 gate): what failed is named, never guessed — no signal, a server too slow,
+  // a server that answered wrongly, or not signed in. Only 'ready' draws a shared note, a Stop or a Share.
+  type ShareView = 'loading' | 'signed_out' | 'offline' | 'slow' | 'server' | 'ready';
+  let shareView = $state<ShareView>('loading');
   let shares = $state<Share[]>([]);
-  const sharedByTitle = $derived(new Map<string, Share>(shares.map((s) => [s.title, s])));
-  async function loadShares() {
+  let hasGrootman = $state(false);
+  let shareSeq = 0; // the newest read wins: an older answer arriving late is ignored
+  /** title → the share to show beside that goal: one with his CURRENT grootman first, else one under an ended mentorship */
+  const sharedByTitle = $derived.by(() => {
+    const m = new Map<string, Share>();
+    if (shareView !== 'ready') return m;
+    for (const sh of shares) if (!m.has(sh.title) || (sh.current && !m.get(sh.title)!.current)) m.set(sh.title, sh);
+    return m;
+  });
+  /** shares whose goal is not on this phone (deleted here, or a log-out wiped the phone): still listed, so he can stop them */
+  const orphanShares = $derived(shareView === 'ready' && view !== 'loading' ? shares.filter((sh) => !rows.some((r) => r.goal.title === sh.title)) : []);
+  const SHARE_FAIL: Partial<Record<ShareView, string>> = {
+    offline: "Couldn't check which goals you share with your grootman: there is no connection.",
+    slow: "Couldn't check which goals you share with your grootman: our server took too long to answer.",
+    server: "Couldn't check which goals you share with your grootman: our server isn't answering properly right now."
+  };
+  async function loadShares(): Promise<ShareView> {
+    const n = ++shareSeq;
+    shareView = 'loading';
+    shares = [];
+    const ctrl = new AbortController();
+    let timedOut = false;
+    const t = setTimeout(() => { timedOut = true; ctrl.abort(); }, 8000); // an explicit timeout on every network call (§4)
+    let next: ShareView;
+    let got: { shares: Share[]; hasGrootman: boolean } | null = null;
     try {
-      const res = await fetch('/api/goals/shares', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(8000) });
-      if (res.status === 401) { shares = []; shareView = 'signed_out'; return; }
-      const body = res.ok ? await res.json() : null;
-      if (!body?.ok || !Array.isArray(body.shares)) { shareView = 'unknown'; return; }
-      shares = body.shares;
-      shareView = 'ready';
-    } catch { shareView = 'unknown'; }
+      const res = await fetch('/api/goals/shares', { cache: 'no-store', credentials: 'same-origin', signal: ctrl.signal });
+      if (res.status === 401) next = 'signed_out';
+      else {
+        const body = res.ok ? await res.json().catch(() => null) : null;
+        if (body?.ok && Array.isArray(body.shares)) { got = { shares: body.shares, hasGrootman: !!body.hasGrootman }; next = 'ready'; }
+        else next = 'server';
+      }
+    } catch { next = timedOut ? 'slow' : 'offline'; }
+    finally { clearTimeout(t); }
+    if (n !== shareSeq) return next; // a newer read started: this answer is stale
+    shares = got?.shares ?? [];
+    hasGrootman = got?.hasGrootman ?? false;
+    shareView = next;
+    return next;
   }
-  /** after a share or a stop: show the server's answer, then re-read the shares (the load no longer carries them) */
-  const refreshAfter = () => async ({ update }: { update: () => Promise<void> }) => { await update(); await loadShares(); };
+  async function checkAgain() {
+    const v = await loadShares();
+    await say(v === 'ready' ? 'Checked. Your shared goals are up to date.' : v === 'signed_out' ? 'Sign in to see what you share.' : (SHARE_FAIL[v] ?? 'Still checking.'));
+    await focusId('my-goals');
+  }
+  /** after a share or a stop: show the server's answer, re-read the shares (the load no longer carries them), and put focus
+   *  on the goal (or the list) because the button he pressed has gone */
+  const refreshAfter = (focus: string) => () => async ({ update }: { update: () => Promise<void> }) => {
+    status = '';
+    await update();
+    await loadShares();
+    await focusId(document.getElementById(focus) ? focus : 'my-goals');
+  };
   const showedUp = $derived(daysShowedUp(rows.map((r) => r.goal)));
   const theme = (id: string) => THEMES.find((t) => t.id === id);
 
@@ -165,7 +210,7 @@
   <h1>My goals</h1>
   <p class="lede">Private. Your goals stay on this phone, stored encrypted — nothing is sent, unless you choose to share one with your grootman. No points to keep up, nothing to lose.</p>
 
-  <p class="status" role="status" aria-live="polite">{actionResult?.message ?? status}</p>
+  <p class="status" role="status" aria-live="polite">{status || actionResult?.message || ''}</p>
 
   {#if view === 'loading'}
     <p>Opening your goals on this phone…</p>
@@ -191,7 +236,10 @@
 
     <section aria-labelledby="my-goals">
       <h2 id="my-goals" tabindex="-1">Your goals</h2>
-      {#if shareView === 'unknown' && rows.length}<p class="small">Couldn't check which goals you share with your grootman: that needs a connection. Your goals on this phone are fine. <button type="button" onclick={loadShares}>Check again</button></p>{/if}
+      {#if shareView === 'loading' && rows.length}<p class="small share-check">Checking which goals you share with your grootman…</p>{/if}
+      {#if SHARE_FAIL[shareView]}<p class="small share-check">{SHARE_FAIL[shareView]} Your goals on this phone are fine. <button type="button" onclick={checkAgain}>Check again</button></p>{/if}
+      {#if shareView === 'signed_out' && rows.length}<p class="small share-check">Sign in to see or change what you share with your grootman. <button type="button" onclick={checkAgain}>Check again</button></p>{/if}
+      {#if shareView === 'ready' && !hasGrootman && rows.length}<p class="small share-check">Sharing a goal needs a grootman, and you don't have one set up yet.</p>{/if}
       {#if rows.length === 0}
         <p>No goals yet. Pick one small thing you want to change, and the first tiny step towards it.</p>
       {:else}
@@ -224,7 +272,7 @@
                   <button type="button" id="change-{r.id}" aria-describedby="goal-{r.id}" onclick={() => startEdit(r)}>Change the step</button>
                   <button type="button" id="pause-{r.id}" aria-describedby="goal-{r.id}" onclick={() => pauseToggle(r)}>{r.goal.status === 'active' ? 'Pause this goal' : 'Pick it up again'}</button>
                   {#if confirming === r.id}
-                    <p id="confirm-q" tabindex="-1">Delete this goal and its days? It can't be brought back.</p>
+                    <p id="confirm-q" tabindex="-1">Delete this goal and its days? It can't be brought back.{#if sharedByTitle.has(r.goal.title)} Deleting it here does not stop sharing it: the copy with your grootman stays until you press Stop sharing.{/if}</p>
                     <button type="button" onclick={() => remove(r.id)}>Yes, delete this goal</button>
                     <button type="button" onclick={keep}>Keep it</button>
                   {:else}
@@ -235,17 +283,18 @@
               {#if sharedByTitle.has(r.goal.title)}
                 {@const sh = sharedByTitle.get(r.goal.title)!}
                 <div class="shared-note">
-                  <p>Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{/if}</p>
+                  <p>{#if sh.current}Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{/if}{:else}Shared with a grootman you no longer have. He can't see it now; the copy is kept until you stop sharing.{/if}</p>
                   {#if sh.tweak}<p class="share-tweak">He suggested: {sh.tweak}</p>{/if}
-                  <form method="POST" action="?/stopShare" use:enhance={refreshAfter}>
+                  <form method="POST" action="?/stopShare" use:enhance={refreshAfter(`goal-${r.id}`)}>
                     <input type="hidden" name="shareId" value={sh.shareId} />
                     <button class="share-stop">Stop sharing</button>
                   </form>
                 </div>
-              {:else if r.goal.status === 'active' && shareView === 'ready'}
+              {/if}
+              {#if r.goal.status === 'active' && shareView === 'ready' && hasGrootman && !sharedByTitle.get(r.goal.title)?.current}
                 <details class="share">
                   <summary>Share with my grootman</summary>
-                  <form method="POST" action="?/share" use:enhance={refreshAfter} class="share-form">
+                  <form method="POST" action="?/share" use:enhance={refreshAfter(`goal-${r.id}`)} class="share-form">
                     <p class="share-word">{grootman.consent.wording}</p>
                     <input type="hidden" name="title" value={r.goal.title} />
                     <input type="hidden" name="step" value={ifThen(r.goal.step)} />
@@ -293,6 +342,26 @@
     {:else}
       <button type="button" class="primary" onclick={openForm}>Set a goal</button>
     {/if}
+  {/if}
+
+  {#if orphanShares.length}
+    <!-- L436 gate (POPIA s11(2)(b)): a share whose goal is not on this phone (deleted here, or wiped at log-out) can still be stopped -->
+    <section aria-labelledby="orphan-shares">
+      <h2 id="orphan-shares" tabindex="-1">Shared goals not on this phone</h2>
+      <ul>
+        {#each orphanShares as sh (sh.shareId)}
+          <li class="shared-note">
+            <h3>{sh.title}</h3>
+            <p>{#if sh.current}Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{/if}{:else}Shared with a grootman you no longer have. He can't see it now; the copy is kept until you stop sharing.{/if}</p>
+            {#if sh.tweak}<p class="share-tweak">He suggested: {sh.tweak}</p>{/if}
+            <form method="POST" action="?/stopShare" use:enhance={refreshAfter('orphan-shares')}>
+              <input type="hidden" name="shareId" value={sh.shareId} />
+              <button class="share-stop" aria-label="Stop sharing: {sh.title}">Stop sharing</button>
+            </form>
+          </li>
+        {/each}
+      </ul>
+    </section>
   {/if}
 
   <p class="small">{NOT_BUILT_ON_PAGE}</p>

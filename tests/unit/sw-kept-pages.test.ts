@@ -27,6 +27,29 @@ describe('kept pages', () => {
   it('never a near-miss address', () => {
     for (const p of ['/tools/', '/access/', '/tools/Box', '/tools/box1', '/firesides/', '/journal/', '/journal/1', '/journalx', '/goals/', '/goals/1']) expect(KEPT.test(p), p).toBe(false);
   });
+  it('L436: no kept page has a load that reads who he is (the kept copy is fetched with his cookie)', () => {
+    // the defect class of L436: /goals rendered his shared words because its load read locals.session. Every kept route
+    // ('/', the precached pages, and the /tools/[id] pattern) must have no server/universal load that reads the session,
+    // his cookies or his parent layout data. Form actions may (they never render into a kept GET).
+    const dirs = ['src/routes', ...precached.map((p) => 'src/routes' + p), 'src/routes/tools/[id]'];
+    const loads: string[] = [];
+    for (const d of dirs) {
+      for (const f of ['+page.server.ts', '+page.ts', '+layout.server.ts', '+layout.ts']) {
+        const file = `${d}/${f}`;
+        if (!fs.existsSync(file)) continue;
+        const src = fs.readFileSync(file, 'utf8');
+        const at = src.search(/export (const|async function|function) load\b/);
+        if (at < 0) continue;
+        const rest = src.slice(at + 1);
+        const end = rest.search(/\nexport /);
+        const load = end < 0 ? rest : rest.slice(0, end);
+        loads.push(file);
+        expect(load, file).not.toMatch(/locals|cookies|parent\(|request\.headers/);
+      }
+    }
+    for (const d of dirs) expect(fs.existsSync(`${d}/+layout.server.ts`), `${d}/+layout.server.ts must not exist under a kept page`).toBe(false);
+    expect(loads).toContain('src/routes/goals/+page.server.ts'); // the check really reads the file that leaked
+  });
   it('every precached page is also a kept page', () => {
     for (const p of precached) expect(KEPT.test(p)).toBe(true);
   });

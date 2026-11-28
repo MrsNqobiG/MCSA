@@ -69,10 +69,12 @@ describe.skipIf(!HAVE_DB)('/goals holds no personal data in its page', () => {
     expect(res.headers.get('cache-control')).toBe('no-store');
     const body = await res.json();
     expect(body.ok).toBe(true);
-    expect(Object.keys(body).sort()).toEqual(['ok', 'shares']);
+    expect(Object.keys(body).sort()).toEqual(['hasGrootman', 'ok', 'shares']);
+    expect(body.hasGrootman).toBe(true);
     expect(body.shares).toHaveLength(1);
     expect(body.shares[0].title).toContain(marker);
-    expect(Object.keys(body.shares[0]).sort()).toEqual(['cosignedAt', 'shareId', 'title', 'tweak']);
+    expect(Object.keys(body.shares[0]).sort()).toEqual(['cosignedAt', 'current', 'shareId', 'title', 'tweak']);
+    expect(body.shares[0].current).toBe(true);
     const text = JSON.stringify(body);
     expect(text).not.toContain(man.handle);
     expect(text).not.toContain(groot.handle);
@@ -85,5 +87,38 @@ describe.skipIf(!HAVE_DB)('/goals holds no personal data in its page', () => {
     const res: Response = await (api.GET as any)({ locals: { session: null } });
     expect(res.status).toBe(401);
     expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('a share under an ENDED mentorship is still listed (so he can stop it) but marked not current; he can share it with his new grootman', async () => {
+    const { man, marker } = await sharer();
+    await op.query(`UPDATE operational.mentorship SET status = 'ended' WHERE member_id = $1`, [man.id]);
+    const api = await import('../../src/routes/api/goals/shares/+server');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let body = await ((await (api.GET as any)({ locals: { session: { accountId: man.id } } })) as Response).json();
+    expect(body.hasGrootman).toBe(false);
+    expect(body.shares).toHaveLength(1);
+    expect(body.shares[0].current).toBe(false);
+    // with no grootman now, the server refuses a share (the page no longer offers the form; this is the backstop)
+    expect(await gm.shareGoal(man.id, { title: 'another goal', step: 'a step', daysShowedUp: 0, consented: true })).toEqual({ ok: false, reason: 'no_grootman' });
+    // a new grootman: the same goal (same title) can be shared with HIM — a new share, not the old one handed back
+    const groot2 = await join();
+    await op.query(`INSERT INTO operational.mentorship (member_id, grootman_id) VALUES ($1, $2)`, [man.id, groot2.id]);
+    const r = await gm.shareGoal(man.id, { title: marker + ' walk', step: marker + ' step', daysShowedUp: 2, consented: true });
+    expect(r.ok).toBe(true);
+    expect((await gm.sharedForGrootman(groot2.id)).length).toBe(1);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    body = await ((await (api.GET as any)({ locals: { session: { accountId: man.id } } })) as Response).json();
+    expect(body.hasGrootman).toBe(true);
+    expect(body.shares.map((s: { current: boolean }) => s.current).sort()).toEqual([false, true]);
+  });
+
+  it('GET /api/goals/shares: a failure reading the shares is 503, no-store, and carries no data', async () => {
+    const api = await import('../../src/routes/api/goals/shares/+server');
+    // a non-uuid account id makes PostgreSQL refuse the query (a stand-in for the database failing)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const res: Response = await (api.GET as any)({ locals: { session: { accountId: 'not-a-uuid' } } });
+    expect(res.status).toBe(503);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(await res.json()).toEqual({ ok: false, reason: 'unavailable' });
   });
 });

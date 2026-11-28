@@ -19,8 +19,14 @@ Test DB `mcsa_sc_test` (`export DB=mcsa_sc_test; . scripts/dev/env.sh; reset_db`
 - **text-spacing (CI):** already passes on `claude/website-look` (L708); evidence lacks it.
 - **L709 (feelings consent in S2):** gate 1 BLOCK; fixes in `275c0fe`. **Re-gate still due.** Operator: "Privacy centre", so the re-grant stays in S2.
 
+## Supervisor answers (28 Nov, after the handoff)
+- **L436 scope:** operator, word for word: "Leak fix only (Recommended)". L436 fixes its OWN blockers and must pass a re-gate on its own change. Findings already present at `d6dd66f` move to the L433 re-gate, which stays BLOCKED and listed (no report control on the tweak, the 300-char step limit, the s23 export naming past grootmen, the `goal_shares.member_id` index, action error handling if pre-existing). Record this in the L436 ledger entry.
+- **Blocker 5 (`hooks.server.ts`, DB down shows "sign in" to a signed-in man):** go ahead, because it is on the crisis path (every route, /help included, passes through hooks). Conditions: (a) a test, shown FAILING FIRST, proves /help still renders its numbers when the session lookup throws or the DB is down; (b) the change gets the FULL 9-lens gate (crisis/security scope); (c) its handoff line asks the **Crisis and security cloud session to review it**. Shape: set `event.locals.sessionError = true` in the hook's catch (declare it in `app.d.ts`) and keep `session = null`. `GET /api/goals/shares` answers 503 'unavailable' when the flag is set; 401 stays for no session.
+- **Landing note:** L630 and L436 land TOGETHER; **L647 only after L436** (L647 keeps the shell cache at sign-out, which is safe only once the /goals load holds nothing about him).
+- **Dec 1 goal (operator, word for word):** "i wanted a fully working app by then".
+
 ## Queue, in order
-1. L436: run Chromium e2e on `ce28f84` (`grootman`, `goals-shares`, `goals`), get the scope answer and the blocker-5 answer, then gate 3 (crisis/consent/security = full gate).
+1. L436: blocker 5 test-first (the /help-renders-with-DB-down test RED, then the hooks flag), then Chromium e2e on the new tip (`grootman`, `goals-shares`, `goals`), then gate 3 (full; it covers the hooks change), then ask Crisis and security to review the hooks change.
 2. L630 branch gate (resume above) → fix → re-gate.
 3. Merge requests to Integration: L436 + L630/L647 together; L710 + L711.
 4. L709 re-gate.

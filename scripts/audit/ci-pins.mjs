@@ -49,10 +49,10 @@ for (const f of files) {
   }
   if (f === 'ci.yml' && !text.includes('npm audit --audit-level=high')) fails.push(`${f}: the whole-tree audit (npm audit --audit-level=high) is missing (L81: shipped framework code is listed as dev)`);
   if (f === 'ci.yml' && !(text.includes('node tools/alloy-check.mjs') && text.includes('sha256sum -c') && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);
-  // workflow v2 §5 + operator §12.3: Semgrep CE runs MCSA's own rules (.semgrep/) with their fixtures, pinned, metrics off,
+  // workflow v2 §5 + operator §12.3: Semgrep CE runs MCSA's own rules (scripts/semgrep/) with their fixtures, pinned, metrics off,
   // local rules only — a registry pack or --config auto would send code-derived requests to semgrep.dev
-  if (f === 'ci.yml' && !(/semgrep==\d+\.\d+\.\d+/.test(text) && text.includes('--test --metrics=off') && text.includes('--metrics=off --disable-version-check --config .semgrep --error src')))
-    fails.push(`${f}: the Semgrep step (pinned semgrep==x.y.z, --test on .semgrep, scan --config .semgrep --error src, --metrics=off) is missing or changed`);
+  if (f === 'ci.yml' && !(/semgrep==\d+\.\d+\.\d+/.test(text) && text.includes('--test --metrics=off --disable-version-check scripts/semgrep') && text.includes('grep -q "All tests passed"') && text.includes('--metrics=off --disable-version-check --config scripts/semgrep --error src')))
+    fails.push(`${f}: the Semgrep step (pinned semgrep==x.y.z, --test on scripts/semgrep with its pass line demanded, scan --config scripts/semgrep --error src, --metrics=off) is missing or changed`);
   if (/semgrep[^\n]*--config[ =](auto|p\/|r\/|https?:)/.test(text)) fails.push(`${f}: Semgrep may use local rules only (operator §12.3), never --config auto or a registry pack`);
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
 }

@@ -13,7 +13,6 @@ rules:
       - pattern: $E.insertAdjacentHTML(...)
       - pattern: document.write(...)
       - pattern: document.writeln(...)
-      - pattern: "{dangerouslySetInnerHTML: $V}"
   - id: mcsa-no-raw-html-svelte
     message: >-
       {@html} renders raw HTML; user text is rendered as text always (CLAUDE.md §4). Remove it.

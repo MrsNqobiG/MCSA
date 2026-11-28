@@ -123,7 +123,7 @@ jobs:
           curl -sSfL --retry 3 -o "$RUNNER_TEMP/alloy.jar" https://repo1.maven.org/maven2/org/alloytools/org.alloytools.alloy.dist/6.2.0/org.alloytools.alloy.dist-6.2.0.jar
           echo "6037cbeee0e8423c1c468447ed10f5fcf2f2743a2ffc39cb1c81f2905c0fdb9d  $RUNNER_TEMP/alloy.jar" | sha256sum -c -
           node tools/alloy-check.mjs "$RUNNER_TEMP/alloy.jar" 2>&1 | tee "$RUNNER_TEMP/ci-out/05b-alloy.log"
-      # Workflow v2 §5: MCSA's own invariants as Semgrep rules (.semgrep/, each with a --test fixture). Operator §12.3
+      # Workflow v2 §5: MCSA's own invariants as Semgrep rules (scripts/semgrep/, each with a --test fixture). Operator §12.3
       # (decisions file, CI tools approved): Semgrep CE, LOCAL RULES ONLY, --metrics=off. Never --config auto or a
       # registry pack here. Pinned version, binary wheels only, in its own venv (the runner's Python is PEP 668-managed).
       - id: semgrep
@@ -134,7 +134,10 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/semgrep-venv"
           "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet --only-binary=:all: semgrep==1.182.1
           SG="$RUNNER_TEMP/semgrep-venv/bin/semgrep"
-          { "$SG" --test --metrics=off --disable-version-check .semgrep && "$SG" scan --metrics=off --disable-version-check --config .semgrep --error src; } 2>&1 | tee "$RUNNER_TEMP/ci-out/05c-semgrep.log"
+          "$SG" --test --metrics=off --disable-version-check scripts/semgrep 2>&1 | tee "$RUNNER_TEMP/ci-out/05c-semgrep.log"
+          # semgrep --test exits 0 when it finds NO tests (it skips hidden folders; L903 self-check): demand the pass line
+          grep -q "All tests passed" "$RUNNER_TEMP/ci-out/05c-semgrep.log"
+          "$SG" scan --metrics=off --disable-version-check --config scripts/semgrep --error src 2>&1 | tee -a "$RUNNER_TEMP/ci-out/05c-semgrep.log"
       - id: tier1
         continue-on-error: true
         run: npx vitest run 2>&1 | tee "$RUNNER_TEMP/ci-out/06-tier1-vitest.log"

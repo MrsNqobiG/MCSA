@@ -2,6 +2,18 @@
 
 22–23 Nov 2026. Regression NOT GREEN.
 
+## Carried by build/evidence — unproven or defective until fixed here (flags added 28 Nov 2026, L905)
+
+Read these before citing any pass on this branch. A flag comes off only when its fix is merged here as a GATED tip.
+
+- **/goals cache privacy defect** (owner: Screens and look). build/evidence carries it. No evidence pack, demo or CI "green" on this branch is clean of it.
+- **Firefox offline legs are UNPROVEN since L130 (8 Nov)** (owner: Crisis and security, fix L327). In Firefox, `goTrulyOffline` cuts the network by route-abort only. Playwright's route cannot see the service worker's own fetches in Firefox, and the helper's proof fetch (`/api/health`) never goes through the worker. So every Firefox "offline" leg may have run with the worker still online. Unproven, not failed:
+  - BUILD_LEDGER L130's "The app serves the card offline in Firefox" and "Offline specs … Firefox 52/52";
+  - the Firefox legs of crisis-path (offline card), offline-cold-open (all 5), demo-rehearsal (offline leg), offline-session-hint, offline-pages, offline-what-works, access-settings, journal and theme-switch (offline);
+  - any line in this pack or in `docs/submission/HONESTY_REPORT.md` that cites those Firefox passes.
+
+  Chromium and Mobile Chrome legs are not affected. Details: the Crisis and security note "FF1: Firefox sw-proxy-errors".
+
 ## Integration
 
 Seven branches merged onto build/evidence (from ca5bf63): security (d7d820b), showcase (d6dd66f), screens (b47c48b), latency (40c44d3), website-look (dbbdd2d), v2-next (d17a447), v2-next O4 verified (9fcf074). Integration fix at 66b532b (latency test 2 destructuring + type-ratchet baseline).

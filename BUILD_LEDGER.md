@@ -5486,3 +5486,7 @@ MODE: tooling and docs (`scripts/semgrep/crisis-no-limiter.yml`, `tools/semgrep-
 3. Strict exit codes: already so in L902b; no change.
 **ROUTED by the supervisor, not this unit:** mutation modules for alert-outbox, flood, crisis-consent and queued-by go to Crisis and security.
 GUARD: `tools/semgrep-probe.mjs` (the check-in probe must fire)
+
+## L906a · Operator's answers to the L903 gate questions recorded; the UCA-3 citation says "partial" — 28 Nov 2026 (Integration and CI workstream)
+
+The operator's answers, relayed word for word by the supervisor (local_3db51534), with the options chosen: 1. POST /api/checkin joins the fail-open paths the Semgrep rules check: "Yes, add it (Recommended)". 2. Semgrep cited as a guard for STPA UCA-3: "Yes, as a partial guard (Recommended)", meaning cited alongside the existing tests, with a note that Semgrep catches only code patterns, not behaviour. 3. mutation-changed strict exit: "Keep strict (Recommended)". L906 already matched 1 and 3. For 2, the UCA-3 GUARD cell now says PARTIAL and carries the note "Semgrep catches code patterns only, not behaviour". The supervisor confirms limiter-only on the check-in route: its consent check is the locked s26/s27 rule and stays. No app change is needed (a rule only); Crisis and security owns the route. stpa-trace: PASS.

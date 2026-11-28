@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { signInAsSyntheticExpert, submitForm } from './targets';
+import { findOpenTicket } from './expert-queue';
 
 /**
  * L127 (worklist #7, E-133). The expert's Claim tap on a slow line: the button says what it is doing and cannot be
@@ -14,14 +15,17 @@ test('a double claim: the button waits with words, and the repeat says the ticke
 
   // a man asks for help (no account), so there is a ticket to claim
   const anon = await browser.newContext({ serviceWorkers: 'block' });
-  const status = await (await anon.request.post('/api/crisis/tickets', { data: { source: 'help', hint: 'not_safe' }, headers: { origin: new URL(page.url()).origin } })).status();
+  const raised = await anon.request.post('/api/crisis/tickets', { data: { source: 'help', hint: 'not_safe' }, headers: { origin: new URL(page.url()).origin } });
+  expect(raised.status()).toBeLessThan(300);
+  // L322 (quality gate): claim THIS spec's own ticket, found through the queue's pages, never "the first row on page 1",
+  // which in a shared queue is another spec's ticket (L320)
+  const ticketId = (await raised.json()).ticketId as string;
   await anon.close();
-  expect(status).toBeLessThan(300);
+  expect(ticketId).toMatch(/^[0-9a-f-]{36}$/);
 
   await page.clock.install(); // so the 15-second "never stuck" reset can be run forward
   await page.goto('/expert');
-  const form = page.locator('li.ticket form[action="?/claim"]').first();
-  const ticketId = await form.locator('input[name="ticketId"]').inputValue();
+  const form = (await findOpenTicket(page, ticketId)).locator('form[action="?/claim"]');
   const button = form.getByRole('button', { name: /^Claim/ });
 
   // a slow line: the tap is held in the page (the real submission blocked) so the waiting state can be seen
@@ -30,10 +34,10 @@ test('a double claim: the button waits with words, and the repeat says the ticke
   await expect(button).toBeDisabled();
   await expect(button).toHaveText('Claiming…');
   // a second tap, or a script resubmitting the form, sends nothing more
-  const resent = await page.evaluate(() => {
-    const f = document.querySelector('li.ticket form[action="?/claim"]') as HTMLFormElement;
+  const resent = await page.evaluate((id) => {
+    const f = document.querySelector(`li.ticket form[action="?/claim"] input[name="ticketId"][value="${id}"]`)!.closest('form') as HTMLFormElement;
     const ev = new SubmitEvent('submit', { cancelable: true }); f.dispatchEvent(ev); return !ev.defaultPrevented;
-  });
+  }, ticketId);
   expect(resent, 'a second submit of a waiting claim goes through').toBe(false);
   await expect(button).toHaveAttribute('aria-busy', 'true'); // the waiting state is announced, not only shown
 
@@ -51,7 +55,7 @@ test('a double claim: the button waits with words, and the repeat says the ticke
 
   // the real claim (fresh page, as after the slow line answers)
   await page.reload();
-  await submitForm(page, page.locator('li.ticket form[action="?/claim"]').filter({ has: page.locator(`input[value="${ticketId}"]`) }).getByRole('button', { name: /^Claim/ }));
+  await submitForm(page, (await findOpenTicket(page, ticketId)).locator('form[action="?/claim"]').getByRole('button', { name: /^Claim/ }));
   await expect(page.getByRole('status').filter({ hasText: 'Claimed. The ticket is yours' })).toBeVisible();
 
   // the same claim sent again (a resubmitted form, a second tap that got through on another page)

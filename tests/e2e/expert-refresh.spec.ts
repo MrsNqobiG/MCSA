@@ -39,10 +39,12 @@ test('an on-call expert taps Check for new tickets and the waiting ticket appear
   // (3) the new ticket is then reachable by its id, walked on a SEPARATE tab so his page keeps its own address; and (4)
   // the second tap is made from an address that already ends in "?" (the L147 same-address case), checked, not assumed.
   const tap = async () => {
-    const fetched = ex.waitForResponse((r) => new URL(r.url()).pathname.startsWith('/expert') && !r.url().includes('/expert/stream') && r.request().method() === 'GET', { timeout: 10_000 });
+    // L322 (gate): exactly a DOCUMENT request for /expert, not __data.json or any other /expert path
+    const fetched = ex.waitForResponse((r) => r.request().resourceType() === 'document' && new URL(r.url()).pathname === '/expert' && r.request().method() === 'GET', { timeout: 30_000 });
     await ex.locator('form.refresh button').click();
     expect((await fetched).status(), 'the tap fetched the list again').toBe(200);
-    await ex.waitForLoadState('domcontentloaded');
+    await ex.waitForURL(/\/expert\?$/, { waitUntil: 'domcontentloaded' });
+    expect(await ex.evaluate(() => (window as unknown as { __same?: boolean }).__same), 'his page is a new document after the tap').toBeUndefined();
     await expect(ex.locator('form.refresh button')).toBeVisible();
     await ex.waitForTimeout(500); // hydrated again
   };
@@ -51,9 +53,16 @@ test('an on-call expert taps Check for new tickets and the waiting ticket appear
 
   expect(new URL(ex.url()).search, 'the first tap starts from /expert itself').toBe('');
   await ex.evaluate(() => { (window as unknown as { __same: boolean }).__same = true; });
+  // L322 (gate): nor does it fetch the list again by itself inside the page (invalidateAll, a client goto): only the
+  // stream may be asked for while he watches
+  const selfFetches: string[] = [];
+  const onReq = (r: import('@playwright/test').Request) => { const u = new URL(r.url()); if (u.pathname.startsWith('/expert') && u.pathname !== '/expert/stream') selfFetches.push(u.pathname + u.search); };
+  ex.on('request', onReq);
   const first = await raise();
   await ex.waitForTimeout(6000); // past one stream ping (~5 s): a page that reloads itself would lose the marker
+  ex.off('request', onReq);
   expect(await ex.evaluate(() => (window as unknown as { __same?: boolean }).__same), 'it does not reload by itself').toBe(true);
+  expect(selfFetches, 'it does not fetch the list by itself').toEqual([]);
   await tap();
   await reachable(first);
 

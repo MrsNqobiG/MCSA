@@ -53,6 +53,14 @@ test('a request starts waiting: the banner shows while he watches, without a rel
   await expect(ex!.locator(BANNER).getByRole('link', { name: 'Reload the list' })).toHaveAttribute('href', '/expert');
   expect(await ex!.evaluate(() => (window as unknown as { __same?: boolean }).__same), 'the page was not reloaded').toBe(true);
   await expect(why).toHaveValue('half-written reason');
+  // L322 (gate): "Reload the list" really reloads, to the top of the queue (operator 23 Nov, "Top of queue"): a document
+  // GET for /expert with no page, a new document. Without data-sveltekit-reload it would be the L147 fault (mutation-checked).
+  const reloaded = ex!.waitForResponse((r) => r.request().resourceType() === 'document' && new URL(r.url()).pathname === '/expert' && r.request().method() === 'GET', { timeout: 30_000 });
+  await ex!.locator(BANNER).getByRole('link', { name: 'Reload the list' }).click();
+  expect((await reloaded).status()).toBe(200);
+  await ex!.waitForLoadState('domcontentloaded');
+  expect(new URL(ex!.url()).searchParams.get('page'), 'top of the queue: no page number').toBeNull();
+  expect(await ex!.evaluate(() => (window as unknown as { __same?: boolean }).__same), 'a new document').toBeUndefined();
   await ex!.context().close();
 });
 

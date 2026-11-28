@@ -104,5 +104,5 @@ ${gaps.join('\n') || '- none'}
 const arg = process.argv[2];
 if (arg === '--report') report();
 else if (arg === '--all') { let ok = true; for (const k of Object.keys(MODULES)) ok = run(k) && ok; report(); process.exit(ok ? 0 : 1); }
-else if (arg) { const ok = run(arg); report(); process.exit(ok ? 0 : 1); }
+else if (arg) { const ok = run(arg); if (!process.env.MUTATION_NO_REPORT) report(); process.exit(ok ? 0 : 1); } // L902b: mutation-changed runs one module at a time and leaves the tracked report alone
 else { console.error('usage: node tools/mutation-run.mjs <module> | --all | --report'); process.exit(2); }

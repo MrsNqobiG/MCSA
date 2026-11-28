@@ -31,10 +31,11 @@ const SRC = /^src\/.+\.(ts|js|mjs|svelte)$/;
 const NOT_SRC = /\.(test|spec)\.(ts|js)$|\.d\.ts$/;
 
 /**
- * changed paths + module map → { modules: keys to run (sorted, unique), untested: changed source files with no module }
+ * changed paths + module map → { modules: keys to run (sorted, unique), untested: changed source files with no module,
+ * sawSrc: whether any changed path was a source file at all }
  * @param {string[]} changed
  * @param {Record<string, { file: string, tests: string[] }>} modules
- * @returns {{ modules: string[], untested: string[] }}
+ * @returns {{ modules: string[], untested: string[], sawSrc: boolean }}
  */
 export function plan(changed, modules) {
   const byFile = new Map(Object.entries(modules).map(([k, m]) => [m.file, k]));
@@ -46,5 +47,40 @@ export function plan(changed, modules) {
     const k = byFile.get(f);
     if (k) keys.add(k); else untested.add(f);
   }
-  return { modules: [...keys].sort(), untested: [...untested].sort() };
+  return { modules: [...keys].sort(), untested: [...untested].sort(), sawSrc: keys.size + untested.size > 0 };
+}
+
+/**
+ * L902b: every changed path since `base` — committed since the merge-base, uncommitted edits, and new untracked files —
+ * with deleted files left out. NUL-separated (-z), so a path with a space, quote or non-ASCII byte is never quoted.
+ * @param {(args: string[]) => string} git runs git with these arguments and returns stdout
+ * @param {string} base
+ * @returns {{ mergeBase: string, changed: string[] }}
+ */
+export function collectChanged(git, base) {
+  const mergeBase = git(['merge-base', base, 'HEAD']).trim();
+  /** @param {string[]} a */
+  const list = (a) => git(['-c', 'core.quotePath=false', ...a]).split('\0').filter(Boolean);
+  const changed = [
+    ...list(['diff', '--name-only', '-z', '--diff-filter=d', `${mergeBase}...HEAD`]),
+    ...list(['diff', '--name-only', '-z', '--diff-filter=d', 'HEAD']),
+    ...list(['ls-files', '-z', '--others', '--exclude-standard'])
+  ];
+  return { mergeBase, changed };
+}
+
+/**
+ * L902b: the exit code of a changed-files mutation run. 0 only when every changed source file was mutation-tested
+ * against a measured baseline and none fell below it (or no source file changed at all, said plainly).
+ *   1 = a module scored below its baseline (or its run failed)
+ *   3 = NOT PROVEN: a changed source file has no module, or a module has no measured baseline yet (UNRATED)
+ * @param {{ modules: string[], untested: string[], sawSrc: boolean }} p
+ * @param {{ runOk: boolean, unrated: string[] }} r
+ * @returns {0 | 1 | 3}
+ */
+export function verdict(p, r) {
+  if (!p.sawSrc) return 0;
+  if (!r.runOk) return 1;
+  if (p.untested.length || r.unrated.length) return 3;
+  return 0;
 }

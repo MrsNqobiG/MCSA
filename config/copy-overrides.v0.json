@@ -69,12 +69,12 @@
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
     },
     "ticketNotSent": {
-      "value": "Not sent: your saved request was not taken. Please use a number above now.",
-      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L324): the line under the numbers on A8 when our server refused his help request for a reason other than his switch (rare). Plain crisis voice, no kasi. Never promises contact. Wording sent to the operator for approval 28 Nov."
+      "value": "Your saved request for help was not sent. The numbers above work now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L324): the line under the numbers on A8 when our server refused his help request for a reason other than his switch (rare). Plain crisis voice, no kasi. Never promises contact. Wording approved by the operator 28 Nov (\"as written\"); still needs a clinician."
     },
     "ticketNotSentAsk": {
-      "value": "Not sent: your Crisis features switch is off, so your saved request did not go. Please use a number above now.",
-      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L324): the line under the numbers on A8, above the in-the-moment question, when his help request was refused because his Crisis features switch is off. Plain crisis voice, no kasi. Never promises contact. Wording sent to the operator for approval 28 Nov."
+      "value": "Your saved request for help was not sent: Crisis features is switched off. The numbers above work now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L324): the line under the numbers on A8, above the in-the-moment question, when his help request was refused because his Crisis features switch is off. Plain crisis voice, no kasi. Never promises contact. Wording approved by the operator 28 Nov (\"as written\"); still needs a clinician."
     },
     "dmBlock": {
       "value": "Block",

@@ -64,6 +64,16 @@ test('share a goal → grootman co-signs → the man sees it → he stops sharin
     // the man reloads and sees the co-sign, then stops sharing
     await man.reload();
     await expect(man.getByText(/He co-signed it/)).toBeVisible();
+    // L436 (privacy): the /goals page the service worker KEEPS (fetched with his cookie) holds none of his words and not
+    // his handle, so log-out on a shared phone leaves nothing of his in it. On Chromium the kept copy must exist (or
+    // this check proves nothing); other engines check it whenever they kept one.
+    const keptGoals = () => man.evaluate(async () => { const r = await caches.match('/goals'); return r ? await r.text() : null; });
+    if (test.info().project.name === 'chromium') await expect.poll(keptGoals, { timeout: 15_000 }).not.toBeNull();
+    const kept = await keptGoals();
+    if (kept !== null) {
+      expect(kept).not.toContain('Walk every morning');
+      expect(kept).not.toContain(manHandle);
+    }
     await man.getByRole('button', { name: 'Stop sharing' }).click();
     await expect(man.getByText(/Stopped sharing/)).toBeVisible();
     // the grootman no longer sees the goal

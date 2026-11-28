@@ -1,18 +1,17 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
-import { myGrootman, mySharedGoals, shareGoal, stopSharing } from '$lib/server/grootman';
+import { shareGoal, stopSharing } from '$lib/server/grootman';
 
 /**
- * L433 — the goals themselves live encrypted on his phone (client-side). This server load adds only the part that MUST
- * be on the server: the goals he has chosen to share with his grootman, so he can see the co-sign and stop sharing
- * after a reload. Sharing and stopping are form actions (they work without JavaScript and survive a reload).
+ * L433 — the goals themselves live encrypted on his phone (client-side). Sharing and stopping are form actions.
+ * L436 (privacy defect): this page is KEPT by the service worker for a cold open with no signal, so it must be the same
+ * page for everyone. The load returns nothing about him; his shares come from GET /api/goals/shares (no-store) after
+ * the page opens. Guard: tests/tier1/goals-privacy.test.ts (signed-in load equals signed-out load).
  */
-export const load: PageServerLoad = async ({ locals, setHeaders }) => {
+export const load: PageServerLoad = async ({ setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
-  if (!locals.session) return { signedIn: false, hasGrootman: false, shares: [] };
-  const [groot, shares] = await Promise.all([myGrootman(locals.session.accountId), mySharedGoals(locals.session.accountId)]);
-  return { signedIn: true, hasGrootman: !!groot, shares };
+  return {};
 };
 
 const Share = z.object({ title: z.string().min(1).max(300), step: z.string().min(1).max(300), days: z.coerce.number().int().min(0).max(100000), consented: z.literal('on') });

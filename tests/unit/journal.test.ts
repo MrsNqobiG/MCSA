@@ -62,8 +62,14 @@ describe('nothing leaves the phone (journal and goals, L430-L431; L433 one share
     expect(silent).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\/api\//);
   });
   it('a goal leaves the phone ONLY by sharing it with his grootman — a form action, with his explicit consent (L433)', () => {
-    // no ad-hoc network: no fetch/XHR/beacon/socket, and no /api/ call anywhere in the page
-    expect(goalsPage).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\/api\//);
+    // no ad-hoc network: no XHR/beacon/socket. L436: ONE read is allowed — a body-less GET of his own shares (moved out
+    // of the kept page for privacy); it sends nothing of his. Any other fetch or /api/ path fails this.
+    expect(goalsPage).not.toMatch(/XMLHttpRequest|sendBeacon|WebSocket|EventSource/);
+    expect(goalsPage.match(/fetch\(/g) ?? []).toHaveLength(1);
+    expect(goalsPage.match(/\/api\/[a-z/]*/g)).toEqual(['/api/goals/shares']);
+    const call = goalsPage.slice(goalsPage.indexOf('fetch('), goalsPage.indexOf(')', goalsPage.indexOf('fetch(')));
+    expect(call).toMatch(/^fetch\('\/api\/goals\/shares', \{/);
+    expect(call).not.toMatch(/body|method/);
     // the only off-phone paths are the two form actions, and the share carries an explicit consent checkbox + the wording
     expect(goalsPage).toContain('action="?/share"');
     expect(goalsPage).toContain('action="?/stopShare"');

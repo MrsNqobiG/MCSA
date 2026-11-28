@@ -1,0 +1,89 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import pg from 'pg';
+import { randomBytes } from 'node:crypto';
+
+/**
+ * L436 — PRIVACY DEFECT (session B gate on L433, 25 Nov): /goals server-rendered his decrypted shared-goal words and his
+ * handle into the page HTML, and the service worker keeps /goals (PRECACHED_PAGES + KEPT_PAGE, fetched with his cookie).
+ * Log-out keeps the shell cache, so the next man on a shared phone could read them offline.
+ * The guarantees, against a real database:
+ *  - the /goals page load returns NOTHING about him (no share words, no handle, no grootman), signed in or not;
+ *  - his shares come only from GET /api/goals/shares: no-store, his own shares only, no handle, 401 signed out.
+ */
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.CLINICAL_FIELD_KEY);
+if (!HAVE_DB) console.error('TIER-1 goals-privacy SKIPPED: database not configured. Not closable on a skip.');
+
+describe.skipIf(!HAVE_DB)('/goals holds no personal data in its page', () => {
+  let id: typeof import('../../src/lib/server/identity');
+  let gm: typeof import('../../src/lib/server/grootman');
+  let op: pg.Pool;
+
+  const join = async () => {
+    const handle = 'GP_' + randomBytes(5).toString('hex');
+    const res = await id.signUp({ handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] });
+    if (!res.ok) throw new Error('signup failed');
+    return { id: res.accountId, handle };
+  };
+  /** a man with a grootman and one shared goal whose words are a marker */
+  const sharer = async () => {
+    const man = await join(), groot = await join();
+    await op.query(`INSERT INTO operational.mentorship (member_id, grootman_id) VALUES ($1, $2)`, [man.id, groot.id]);
+    const marker = 'LEAKMARK' + randomBytes(4).toString('hex');
+    const r = await gm.shareGoal(man.id, { title: marker + ' walk', step: marker + ' step', daysShowedUp: 2, consented: true });
+    if (!r.ok) throw new Error('share failed');
+    return { man, groot, marker };
+  };
+  const headersOf = () => { const h: Record<string, string> = {}; return { h, setHeaders: (x: Record<string, string>) => Object.assign(h, x) }; };
+
+  beforeAll(async () => {
+    id = await import('../../src/lib/server/identity');
+    gm = await import('../../src/lib/server/grootman');
+    op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
+    return async () => { await op.end(); };
+  });
+
+  it('the page load returns nothing about him: no share words, no handle, no grootman', async () => {
+    const { man, groot, marker } = await sharer();
+    const page = await import('../../src/routes/goals/+page.server');
+    const { setHeaders } = headersOf();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const data = await (page.load as any)({ locals: { session: { accountId: man.id } }, setHeaders });
+    const text = JSON.stringify(data ?? {});
+    expect(text).not.toContain(marker);
+    expect(text).not.toContain(man.handle);
+    expect(text).not.toContain(groot.handle);
+    expect(text).not.toMatch(/shares|hasGrootman/);
+    // the kept page must be the same page for everyone: signed in equals signed out
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const anon = await (page.load as any)({ locals: { session: null }, setHeaders: headersOf().setHeaders });
+    expect(data ?? {}).toEqual(anon ?? {});
+  });
+
+  it('GET /api/goals/shares gives his own shares, no-store, without any handle', async () => {
+    const { man, groot, marker } = await sharer();
+    const other = await sharer();
+    const api = await import('../../src/routes/api/goals/shares/+server');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const res: Response = await (api.GET as any)({ locals: { session: { accountId: man.id } } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    const body = await res.json();
+    expect(body.ok).toBe(true);
+    expect(body.hasGrootman).toBe(true);
+    expect(body.shares).toHaveLength(1);
+    expect(body.shares[0].title).toContain(marker);
+    expect(Object.keys(body.shares[0]).sort()).toEqual(['cosignedAt', 'shareId', 'title', 'tweak']);
+    const text = JSON.stringify(body);
+    expect(text).not.toContain(man.handle);
+    expect(text).not.toContain(groot.handle);
+    expect(text).not.toContain(other.marker);
+  });
+
+  it('GET /api/goals/shares refuses a signed-out request, no-store', async () => {
+    const api = await import('../../src/routes/api/goals/shares/+server');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const res: Response = await (api.GET as any)({ locals: { session: null } });
+    expect(res.status).toBe(401);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+});

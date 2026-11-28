@@ -34,9 +34,26 @@
   let lbError = $state('');
   // L433: the goals he has shared with his grootman come from the server (they survive a reload); sharing and stopping
   // are form actions below. `actionResult` carries the server's message after a share or a stop.
-  let { data, form: actionResult } = $props();
+  // L436 (privacy): his shares are NOT in this page (the service worker keeps it); they are fetched after it opens from a
+  // no-store API. Until they answer, or when they can't (no signal, timeout, server down), the share controls are hidden:
+  // a goal that may already be shared is never offered "Share" again, and he is told plainly why.
+  let { form: actionResult } = $props();
   type Share = { shareId: string; title: string; cosignedAt: string | null; tweak: string | null };
-  const sharedByTitle = $derived(new Map<string, Share>((data.shares as Share[]).map((s) => [s.title, s])));
+  let shareView = $state<'loading' | 'signed_out' | 'unknown' | 'ready'>('loading');
+  let shares = $state<Share[]>([]);
+  const sharedByTitle = $derived(new Map<string, Share>(shares.map((s) => [s.title, s])));
+  async function loadShares() {
+    try {
+      const res = await fetch('/api/goals/shares', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(8000) });
+      if (res.status === 401) { shares = []; shareView = 'signed_out'; return; }
+      const body = res.ok ? await res.json() : null;
+      if (!body?.ok || !Array.isArray(body.shares)) { shareView = 'unknown'; return; }
+      shares = body.shares;
+      shareView = 'ready';
+    } catch { shareView = 'unknown'; }
+  }
+  /** after a share or a stop: show the server's answer, then re-read the shares (the load no longer carries them) */
+  const refreshAfter = () => async ({ update }: { update: () => Promise<void> }) => { await update(); await loadShares(); };
   const showedUp = $derived(daysShowedUp(rows.map((r) => r.goal)));
   const theme = (id: string) => THEMES.find((t) => t.id === id);
 
@@ -57,6 +74,7 @@
   }
   onMount(() => {
     load();
+    loadShares();
     const back = () => { if (document.visibilityState === 'visible' && dayOf(Date.now()) !== today) load(); };
     document.addEventListener('visibilitychange', back);
     return () => document.removeEventListener('visibilitychange', back);
@@ -173,6 +191,7 @@
 
     <section aria-labelledby="my-goals">
       <h2 id="my-goals" tabindex="-1">Your goals</h2>
+      {#if shareView === 'unknown' && rows.length}<p class="small">Couldn't check which goals you share with your grootman: that needs a connection. Your goals on this phone are fine. <button type="button" onclick={loadShares}>Check again</button></p>{/if}
       {#if rows.length === 0}
         <p>No goals yet. Pick one small thing you want to change, and the first tiny step towards it.</p>
       {:else}
@@ -218,15 +237,15 @@
                 <div class="shared-note">
                   <p>Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{/if}</p>
                   {#if sh.tweak}<p class="share-tweak">He suggested: {sh.tweak}</p>{/if}
-                  <form method="POST" action="?/stopShare" use:enhance>
+                  <form method="POST" action="?/stopShare" use:enhance={refreshAfter}>
                     <input type="hidden" name="shareId" value={sh.shareId} />
                     <button class="share-stop">Stop sharing</button>
                   </form>
                 </div>
-              {:else if r.goal.status === 'active' && data.signedIn}
+              {:else if r.goal.status === 'active' && shareView === 'ready'}
                 <details class="share">
                   <summary>Share with my grootman</summary>
-                  <form method="POST" action="?/share" use:enhance class="share-form">
+                  <form method="POST" action="?/share" use:enhance={refreshAfter} class="share-form">
                     <p class="share-word">{grootman.consent.wording}</p>
                     <input type="hidden" name="title" value={r.goal.title} />
                     <input type="hidden" name="step" value={ifThen(r.goal.step)} />

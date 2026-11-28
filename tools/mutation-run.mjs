@@ -19,24 +19,9 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { MODULES } from './mutation-modules.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
-const T = (f) => `tests/tier1/${f}.test.ts`;
-const U = (f) => `tests/unit/${f}.test.ts`;
-export const MODULES = {
-  lexicon: { file: 'src/lib/lexicon.js', tests: [T('crisis-spine'), T('gbv'), T('ai-moderation'), T('rights-checkin'), U('clinical-rules')] },
-  'ai-governance': { file: 'src/lib/ai-governance.js', tests: [U('ai-gate')] },
-  'clinical-signature': { file: 'src/lib/clinical-signature.js', tests: [U('ai-gate'), U('clinical-rules'), U('clinical-gate-env')] },
-  triage: { file: 'src/lib/server/triage.ts', tests: [T('crisis-spine'), T('claim-lease'), T('crisis-ticket-model'), T('sweep-backlog'), T('audit-failopen'), T('rights-checkin')] },
-  checkin: { file: 'src/lib/server/checkin.ts', tests: [T('rights-checkin'), T('offline-queue'), T('identity-consent')] },
-  crypto: { file: 'src/lib/server/crypto.ts', tests: [T('mcs2-format'), T('crisis-spine'), T('rights-checkin'), T('dm')] },
-  authz: { file: 'src/lib/server/authz.ts', tests: [T('staff-authz'), T('mfa')] },
-  auth: { file: 'src/lib/server/auth.ts', tests: [T('identity-consent'), T('mfa'), T('passkeys'), T('staff-authz'), T('recovery-feed')] },
-  mfa: { file: 'src/lib/server/mfa.ts', tests: [T('mfa'), T('passkeys'), U('mfa-limit')] },
-  passkeys: { file: 'src/lib/server/passkeys.ts', tests: [T('passkeys')] },
-  identity: { file: 'src/lib/server/identity.ts', tests: [T('identity-consent'), T('rights-checkin'), T('recovery-feed'), T('crisis-spine'), T('staff-authz')] },
-  'moderation-assist': { file: 'src/lib/server/ai/moderation-assist.ts', tests: [T('ai-moderation')] }
-};
 
 const BASELINE = path.join(ROOT, 'config', 'mutation-baseline.v0.json');
 const OUT_DIR = path.join(ROOT, 'reports', 'mutation');
@@ -116,11 +101,8 @@ ${gaps.join('\n') || '- none'}
   console.log('mutation report: docs/demo/stryker-report.md');
 }
 
-// main only when run directly, so tools/mutation-changed.mjs can import MODULES
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
-const arg = isMain ? process.argv[2] : '--imported';
-if (arg === '--imported') { /* imported: export only */ }
-else if (arg === '--report') report();
+const arg = process.argv[2];
+if (arg === '--report') report();
 else if (arg === '--all') { let ok = true; for (const k of Object.keys(MODULES)) ok = run(k) && ok; report(); process.exit(ok ? 0 : 1); }
 else if (arg) { const ok = run(arg); report(); process.exit(ok ? 0 : 1); }
 else { console.error('usage: node tools/mutation-run.mjs <module> | --all | --report'); process.exit(2); }

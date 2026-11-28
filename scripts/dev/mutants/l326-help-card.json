@@ -1,0 +1,29 @@
+{
+  "name": "l326-help-card",
+  "db": "mcsa_sa1_test",
+  "specs": ["tests/e2e/sw-help-card.spec.ts", "tests/e2e/help-guard.spec.ts"],
+  "green": ["chromium", "firefox", "webkit", "mobile-chrome", "mobile-safari"],
+  "mutantEngines": ["chromium", "firefox", "webkit"],
+  "mutants": [
+    { "id": "N1-no-6s-race", "file": "src/service-worker.ts",
+      "find": "const fresh = await Promise.race([refresh, new Promise<undefined>((r) => setTimeout(() => r(undefined), 6000))]);",
+      "replace": "const fresh = await refresh;",
+      "killTitles": ["^no kept card and a server that never answers"] },
+    { "id": "N2-refresh-through-browser-cache", "file": "src/service-worker.ts",
+      "find": "fetch(new Request(HELP_URL, { cache: 'no-cache' }))",
+      "replace": "fetch(new Request(HELP_URL))",
+      "killTitles": ["^a corrected card reaches a phone", "^an unchanged card costs an empty 304"] },
+    { "id": "N3-install-through-browser-cache", "file": "src/service-worker.ts",
+      "find": "help.add(new Request(HELP_URL, { cache: 'reload' }))",
+      "replace": "help.add(HELP_URL)",
+      "killTitles": ["^a new worker never stores the card"] },
+    { "id": "N4-timeout-says-no-connection", "file": "src/service-worker.ts",
+      "find": "answeredBadly || timedOut ? STAFF_UNAVAILABLE",
+      "replace": "answeredBadly ? STAFF_UNAVAILABLE",
+      "killTitles": ["^a staff page whose server stalls past the 30 s limit"] },
+    { "id": "N5-no-etag-match", "file": "src/routes/help/+server.ts",
+      "find": "  if (!ifNoneMatch) return false;",
+      "replace": "  return false;",
+      "killTitles": ["^an unchanged card costs an empty 304"] }
+  ]
+}

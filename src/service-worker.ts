@@ -59,7 +59,9 @@ self.addEventListener('install', (event) => {
     (async () => {
       const help = await caches.open(HELP);
       try {
-        await help.add(HELP_URL); // the card MUST cache or install fails loudly
+        // the card MUST cache or install fails loudly. L326: 'reload' skips the browser's own cache, so a new worker never
+        // stores a card the browser kept from before a correction (/help is kept by the browser for a day)
+        await help.add(new Request(HELP_URL, { cache: 'reload' }));
       } catch (e) {
         beacon('sw_install_failed'); // …and the people running this must hear about it
         throw e;
@@ -93,17 +95,18 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         const cached = await caches.match(HELP_URL);
-        const refresh = fetch(event.request)
+        // L326: the refresh re-checks the card with the server ('no-cache'), never the browser's own day-long copy, so a
+        // corrected card reaches the phone on his next open with signal; /help's ETag keeps an unchanged check to a 304.
+        const refresh = fetch(new Request(HELP_URL, { cache: 'no-cache' }))
           .then(async (res) => {
-            if (res.ok) (await caches.open(HELP)).put(HELP_URL, res.clone());
+            if (res.ok) await (await caches.open(HELP)).put(HELP_URL, res.clone());
             return res;
           })
           .catch(() => { beacon('help_fetch_failed'); return undefined; });
-        if (cached) {
-          void refresh;
-          return cached;
-        }
-        const fresh = await refresh;
+        event.waitUntil(refresh.then(() => undefined)); // a late answer still refreshes the kept card
+        if (cached) return cached;
+        // L326: no kept card: wait at most 6 s (as a man's page does), then his numbers; never a blank load for minutes
+        const fresh = await Promise.race([refresh, new Promise<undefined>((r) => setTimeout(() => r(undefined), 6000))]);
         if (fresh?.ok) return fresh; // L164: never a proxy's error page in place of the numbers
         return new Response(offlineFallbackText(crisisLines), {
           status: 503,
@@ -145,9 +148,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         let answeredBadly = false;
+        let timedOut = false; // L326: a server that did not answer in time is "not answering", not "no connection"
         try {
           const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), staff ? 30_000 : 6000); // explicit timeout, always
+          const t = setTimeout(() => { timedOut = true; ctrl.abort(); }, staff ? 30_000 : 6000); // explicit timeout, always
           const res = await fetch(event.request, { signal: ctrl.signal });
           clearTimeout(t);
           // L164: a gateway, server or rate-limit page (a proxy's 502/530/429, or our own 5xx) is treated as no signal:
@@ -161,7 +165,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         } catch {
-          if (staff) return new Response(answeredBadly ? STAFF_UNAVAILABLE : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+          if (staff) return new Response(answeredBadly || timedOut ? STAFF_UNAVAILABLE : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
           // no signal: this exact page if it was kept → the app page (opens on its first screen) → the crisis card
           const cached = await caches.match(event.request);
           if (cached) return cached;

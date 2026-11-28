@@ -6,8 +6,9 @@ import { TELS, NUMBERS } from './lines';
  * L90 — guard tests before any v2 restyle (START 2b; Amendment 02 Phase 1 item 1; pre-mortem A1/A2/C10; Trust S-151).
  * The existing specs already hold the card to ≤50 KB, zero scripts, JS off and offline (crisis-path, offline-cold-open).
  * This spec adds what they did not prove:
- *   1. a stale crisis card in a phone's cache is REPLACED by the current card on the next visit with signal —
- *      so a corrected number can never stay stuck on a phone (pre-mortem C10);
+ *   1. a stale crisis card in the WORKER's cache is replaced by the current card on the next visit with signal (pre-mortem
+ *      C10). L326: this plants the stale copy only where the worker keeps it; the case of a stale copy in the BROWSER's own
+ *      cache (/help is max-age=86400, which this test cannot see) is proven in tests/e2e/sw-help-card.spec.ts;
  *   2. the card is plain: no web font, no stylesheet or image from anywhere, no script — the restyle must never reach it;
  *   3. JS off: every tel: line on the card is a real link.
  * The "checked on" wording is NOT tested here: every proposed wording was refuted (Master Plan #13); it is its own unit.

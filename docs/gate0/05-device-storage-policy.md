@@ -23,7 +23,7 @@ Everything user-linked: session cookie (server-side invalidation), the encrypted
 
 ## What account deletion (s24) wipes
 
-Everything logout wipes, **plus** an attempt to unregister the service worker and clear all Cache Storage on the confirming device (the crisis card included — the man asked us to leave nothing). Server-side cascade runs per NODE C3. Honesty note: we can only clear the device the deletion is confirmed on; other signed-in devices clear on their next (failed) session check — listed as a limitation, not hidden.
+Everything logout wipes; the offline crisis card and app shell stay (operator, 28 Nov 2026). Server-side cascade runs per NODE C3. Honesty note: we can only clear the device the deletion is confirmed on; other signed-in devices clear on their next (failed) session check — listed as a limitation, not hidden.
 
 ## Load-shedding / offline behaviour
 

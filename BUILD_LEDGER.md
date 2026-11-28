@@ -5404,3 +5404,13 @@ MODE: CI and test tooling (`tests/screens/gallery.spec.ts`, `playwright.screens.
 **DESIGN:** it has its own Playwright config, with testDir `tests/screens`, one Chromium project and a list reporter. So it is never part of the e2e suite, which still lists 0 gallery tests; never in `e2e-report.json`; never seen by the skip gate. It fails only if a PUBLIC screen could not be captured. A staff page whose sign-in failed is listed in index.json with a note, never hidden.
 **LIMITS:** it runs after e2e, so the pictures also show the synthetic content the suite added (all synthetic, no real data). It is not run locally: workflow v2 keeps Chromium runs in CI. Only `--list` was checked here, and the first CI run is its first real execution. Pictures prove what a screen looks like, never that it works.
 **CHECKS:** ci-pins, type-ratchet, all audits: PASS. Quality gate: not run.
+
+## L901a · Slim CLAUDE.md: six meaning fixes from the independent meaning check — 28 Nov 2026 (Integration and CI workstream)
+
+MODE: docs only (`CLAUDE.md`, `docs/gate0/05-device-storage-policy.md`). The supervisor's meaning check on L901 (28 Nov) found no rule lost, with §0, §7, §12 and §4/§5 intact, and returned the verdict "ADOPT WITH FIXES". These fixes restore meaning, so they fall inside the operator's approval of the draft (supervisor's words).
+1. `docs/gate0/05` "What account deletion (s24) wipes": "Everything logout wipes; the offline crisis card and app shell stay (operator, 28 Nov 2026)." This replaces the old "clear all Cache Storage … the crisis card included", which contradicted the operator's 28 Nov decision ("sign out keeps crisis card"; deletion carries the same exception, per the CHANGELOG Round 3). The server-side cascade and the honesty note about other devices are unchanged. Open, and not checked here: the deletion CODE may still wipe the card. The supervisor has routed that to Screens and look.
+2. The §4–5 trigger list now also names: new routes or endpoints, displaying user text, encryption or hashing, third-party scripts, expert verification.
+3. §2 Crisis path: "Explicit specific consent before any health/special data (s26/s27); withdrawal stops the processing."
+4. §2 Architecture: "Host in a South African region by default (gate0/01 C4)." Source checked: `docs/gate0/01-stack-recommendation.md:10`.
+5. §2 one-clause rules: practical matching is rules-based, with no profiling; the directory shows provenance and verified-on dates; a distress check-in routes to A7 (NODE A10).
+6. Header convention kept: "LOCKED rules changed by a §12.5 decision are marked with the date."

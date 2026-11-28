@@ -10,6 +10,8 @@ Tags:
 - **[CC-DECIDES → APPROVAL]** — you recommend, the operator approves before you build on it.
 - **[OPEN-OPERATOR]** — unresolved. Build the mechanism, leave the value configurable, surface it in every report.
 
+LOCKED rules changed by a §12.5 decision are marked with the date.
+
 ## 0. Mission and ground rules
 
 You are building the working prototype of **Men's Conference SA (MCSA)**: a pseudonymous men's community PWA for South Africa whose differentiator is a **human-gated crisis referral spine**. Community is the front door; the safety infrastructure is the product. Feel: a summit — brotherhood front and centre; safety present, never the main attraction [LOCKED].
@@ -54,6 +56,8 @@ Crisis path:
 - Help is ≤3 taps from anywhere. The offline crisis card is ≤50 KB, works with JavaScript disabled, cache-first. (BP 1.1–1.2)
 - Never cut BP 1.1, 1.2, 1.4 or the directory core.
 - Consent (NODE A4) gates data use, never help: "Not now — just show me the help numbers" always works.
+- Explicit specific consent before any health/special data (s26/s27); withdrawal stops the processing.
+- A distress check-in routes to A7 (NODE A10).
 
 Crisis numbers:
 - Use only the values in `docs/extracted/crisis-lines.json` (the mock-up's 6 lines: SADAG ×2 + SADAG WhatsApp, LifeLine, Police, Ambulance; plus the operator-approved GBV row). Import them; never retype; never type one from memory.
@@ -71,6 +75,8 @@ Community and identity:
 - Rooms and rally comments take free text. DMs are earned (dmUnlocked toggle); user↔user DMs ship with their safety design or not at all. (MDR)
 - Support-room membership (may imply health status) never enters analytics unless de-identified and is never used to profile. (MDR)
 - Clinic / assisted-admission is roadmap only; never present it as current.
+- Practical matching is rules-based, with no profiling.
+- The directory shows provenance and verified-on dates.
 
 Visual [LOCKED] (detail: decisions file, 6, 7 and 11 Nov sections):
 - Match the website: dark warm theme by default with a light option — **changed 11 Nov 2026 (operator, written §12.5 decision in OPERATOR_DECISIONS, "11 Nov — The website look, rolled out"): LIGHT by default, with a clear, ready dark mode; cards use the buttons' 3px corners; the handwritten face and photographs in Best experience only**; the website's typefaces, each file's licence read and recorded before adding; gradients and shadows allowed; blur sparingly or not at all; photography in Best experience mode only; mobile-first, the website's mobile view as reference.
@@ -92,6 +98,7 @@ Architecture (DL, BP):
 - RBAC is deny-by-default; server-side authorisation on every expert/moderator surface (UI hiding is never access control).
 - MFA on privileged/admin/on-call roles. Exception (operator 31 Oct, §12.5 decision H5): a staff recovery code alone opens the account; its mitigations (single-use codes, an alert to the other admins, a logged reason) are build work.
 - Sessions rotate on sign-in and on any privilege change.
+- Host in a South African region by default (gate0/01 C4).
 
 ## 3. Gate 0 [STOP POINT §12.1]
 
@@ -101,7 +108,7 @@ Architecture (DL, BP):
 
 ## 4–5. Security baseline and POPIA
 
-- **Before touching auth, sessions, input handling, logging, secrets, uploads, dependencies, consent, data-subject rights, retention, headers, CSP, URL handling, raw HTML, migrations, background jobs, analytics, or your own tooling and hooks:** read `docs/standards/security-and-popia.md`.
+- **Before touching auth, sessions, input handling, logging, secrets, uploads, dependencies, consent, data-subject rights, retention, headers, CSP, URL handling, raw HTML, migrations, background jobs, analytics, new routes or endpoints, displaying user text, encryption or hashing, third-party scripts, expert verification, or your own tooling and hooks:** read `docs/standards/security-and-popia.md`.
 - Crisis-path guards, always in force: rate limiting on auth and write endpoints, **fail-open on the crisis path**: no limiter, outage or error may ever stand between a man and the numbers — the client falls back to the cached card on any failure or timeout (every network call has an explicit timeout).
 - Logging: **no message bodies, no check-in values, no tokens, no cookies, no auth headers ever logged**, front or back. No third-party error/analytics service in this build.
 - Your own tool hygiene: never use a skip-permissions flag; local MCP servers only; no memory/proxy/hosted-browser MCPs; if any installed hook blocks work these rules allow, STOP and report it — never disable safety tooling yourself.

@@ -17,8 +17,8 @@ import { classifyAnswer } from './server-answer.js';
 const TICKET = '/api/crisis/tickets';
 
 /**
- * Q1: the one decision on our server's answer to a help request, for the in-app attempt AND the kept copy sent at a
- * flush (MockupApp sendQueued), so the two can never treat the same answer differently.
+ * L324: the FINAL decision on our server's answer to a help request, for the in-app attempt AND the kept copy at a flush
+ * (MockupApp sendQueued). The queue's L315 first-ask deferral (a consent move later in the same queue) comes before it.
  * @param {number} status @param {any} json @param {boolean} askedNow he already said Yes to the question asked in the moment
  * @returns {'sent' | 'ask' | 'refused' | 'retry'}
  */
@@ -34,8 +34,9 @@ export function ticketOutcome(status, json, askedNow) {
  * @param {{
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
- *   setState: (state: 'sending' | 'sent' | 'queued' | 'notSaved' | '') => void,
- *   askNow?: () => void,
+ *   setState: (state: 'sending' | 'sent' | 'queued' | 'notSaved' | 'notSent' | 'notSentAsk' | '') => void,
+ *   askNow?: (pending: { ref: string, tappedAt: number }) => void,
+ *   markAwaiting?: (ref: string) => Promise<void>,
  *   fetchImpl?: typeof fetch,
  * }} deps
  */
@@ -43,6 +44,15 @@ export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
   /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, askedNow: boolean, onOnline: () => void } | null} */
   let cur = null;
+  /** L324: requests he has been asked about (or has answered) in this app open: each is asked at most once */
+  const asked = new Set();
+  /** @param {string} ref @param {number} tappedAt */
+  function ask(ref, tappedAt) {
+    if (asked.has(ref)) return;
+    asked.add(ref);
+    deps.setState('notSentAsk');
+    deps.askNow?.({ ref, tappedAt });
+  }
 
   async function attempt(run) {
     if (run !== cur || run.done) return;
@@ -58,10 +68,17 @@ export function createHelpRequester(deps) {
     } catch { /* no signal, a timeout: try again on schedule */ }
     finally { clearTimeout(t); }
     if (run !== cur || run.done) return;
-    if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
+    if (outcome === 'ask') {
+      // L133: ask him in the moment instead of falling silent. L324: the kept copy STAYS, marked as waiting for his
+      // answer (never resent), so a page that dies before he answers loses nothing; his answer removes it.
       finish(run);
-      deps.setState(outcome === 'sent' ? 'sent' : '');
-      if (outcome === 'ask') deps.askNow?.(); // L133: ask him in the moment instead of falling silent
+      if (run.kept) await deps.markAwaiting?.(/** @type {string} */ (run.ref)).catch(() => {});
+      ask(/** @type {string} */ (run.ref), run.tappedAt);
+      return;
+    }
+    if (outcome === 'sent' || outcome === 'refused') {
+      finish(run);
+      deps.setState(outcome === 'sent' ? 'sent' : 'notSent'); // L324: a refusal is said, never a blank line
       await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref).catch(() => {});
       return;
     }
@@ -85,10 +102,16 @@ export function createHelpRequester(deps) {
 
   return {
     /** Called right after the numbers are on screen. */
-    /** @param {{ askedNow?: boolean }} [opts] L133: he said Yes to the question asked in the moment (no standing switch) */
+    /**
+     * @param {{ askedNow?: boolean, tappedAt?: number }} [opts] L133: he said Yes to the question asked in the moment (no
+     * standing switch). L324: tappedAt, the time of his FIRST tap when the question came from an earlier request, so the
+     * on-call person knows how long he has waited; a time in the future or not a number is ignored.
+     */
     async start(opts = {}) {
       if (cur && !cur.done) return; // one request at a time: a second tap is the same request
-      const run = { ref: newClientRef(), tappedAt: Date.now(), timer: null, attempt: 0, done: false, kept: false, askedNow: opts.askedNow === true, onOnline: () => {} };
+      const now = Date.now();
+      const first = Number(opts.tappedAt);
+      const run = { ref: newClientRef(), tappedAt: Number.isFinite(first) && first > 0 && first <= now ? first : now, timer: null, attempt: 0, done: false, kept: false, askedNow: opts.askedNow === true, onOnline: () => {} };
       run.onOnline = () => attempt(run);
       cur = run;
       window.addEventListener('online', run.onOnline);
@@ -101,18 +124,25 @@ export function createHelpRequester(deps) {
       await attempt(run);
     },
     /**
-     * The queue's own flush settled the kept copy: the in-app attempts for it (same ref) stop. Q1: 'ask' (his switch is
-     * off on the server) asks him in the moment, as the in-app attempt does (L133), even for a request kept before
-     * this app opened: a refused help request is never deleted with nothing said.
-     * @param {string | undefined} ref @param {'sent' | 'ask' | 'refused'} outcome
+     * The queue's own flush settled the kept copy: the in-app attempts for it (same ref) stop.
+     * L324: 'ask' (his switch is off on the server; the flush has kept the copy, marked as waiting) asks him in the
+     * moment as the in-app attempt does (L133), with the time of his first tap, even for a request kept before this app
+     * opened; at most once per request, and not while ANOTHER request of his is still going (that one is his current
+     * ask; the waiting copy is asked about on the next open). 'refused' and 'sent' are said on the line, never blank.
+     * @param {string | undefined} ref @param {'sent' | 'ask' | 'refused'} outcome @param {number} [tappedAt]
      */
-    settledByQueue(ref, outcome) {
-      if (cur && cur.ref === ref) {
-        finish(cur);
-        deps.setState(outcome === 'sent' ? 'sent' : '');
+    settledByQueue(ref, outcome, tappedAt) {
+      const mine = Boolean(cur && cur.ref === ref);
+      const otherGoing = Boolean(cur && !cur.done && !mine);
+      if (mine && cur) finish(cur);
+      if (outcome === 'ask') {
+        if (!otherGoing && ref) ask(ref, Number(tappedAt) || Date.now());
+        return;
       }
-      if (outcome === 'ask') deps.askNow?.();
+      if (mine || !otherGoing) deps.setState(outcome === 'sent' ? 'sent' : 'notSent');
     },
+    /** L324: he answered the question about this request (Yes or No): never asked about it again. @param {string} ref */
+    answered(ref) { asked.add(ref); },
     /** Sign-out, deletion, wipe: nothing more is sent. */
     cancel() {
       if (cur) finish(cur);

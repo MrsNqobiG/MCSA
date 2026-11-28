@@ -2,10 +2,14 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createHelpRequester, ticketOutcome } from '../../src/lib/help-request.js';
 
 /**
- * Q1 (supervisor finding, 28 Nov): his KEPT "I'm not safe" request, refused by our server with 403 consent_required
- * at the last ask of a flush, was deleted with nothing said (MockupApp sendQueued -> settledByQueue(ref, false) set the
- * line to ''). The in-app attempt treats the same answer as "ask him in the moment" (L133). The kept copy now decides
- * its answer with the same function and asks him the same way, even when the request was made before this app opened.
+ * L324 (supervisor finding, 28 Nov; operator 28 Nov: "Take him to help"; L324 gate BLOCK, 28 Nov).
+ * His kept "I'm not safe" request, refused by our server with 403 consent_required, was deleted with nothing said.
+ * Now, on both paths (the in-app attempt and the kept copy sent at a flush):
+ *  - he is asked in the moment, as L133 asks, and the kept copy STAYS on the phone, marked as waiting for his answer
+ *    (never resent), until he answers: a page that dies before he answers loses nothing;
+ *  - each request is asked about at most once, and never while another request of his is still going;
+ *  - a Yes keeps the time of his FIRST tap, so the on-call person knows how long he has waited;
+ *  - every refusal says so on the line under the numbers: never a blank line after a refused request.
  */
 const g = globalThis as unknown as { window?: unknown };
 let had: unknown;
@@ -13,8 +17,9 @@ beforeAll(() => { had = g.window; g.window = { addEventListener() {}, removeEven
 afterAll(() => { g.window = had; });
 
 const CONSENT = { ok: false, reason: 'consent_required', helpUrl: '/help' };
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-describe('ticketOutcome: one decision for the in-app attempt and the kept copy', () => {
+describe('ticketOutcome: the final decision on our answer, for the in-app attempt and the kept copy', () => {
   it('our yes: sent', () => expect(ticketOutcome(200, { ok: true, ticketId: 't' }, false)).toBe('sent'));
   it('our 403 consent_required: ask him in the moment', () => expect(ticketOutcome(403, CONSENT, false)).toBe('ask'));
   it('consent_required after he already said Yes in the moment: refused (never a second ask, never a loop)', () =>
@@ -26,42 +31,106 @@ describe('ticketOutcome: one decision for the in-app attempt and the kept copy',
   });
 });
 
-function requester() {
-  const seen = { states: [] as string[], asked: 0, ref: '' };
+type Seen = { states: string[]; asked: { ref: string; tappedAt: number }[]; awaiting: string[]; removed: number; ref: string; bodies: Record<string, unknown>[] };
+function requester(answer: () => Response | Promise<Response> = () => { throw new Error('no signal'); }) {
+  const seen: Seen = { states: [], asked: [], awaiting: [], removed: 0, ref: '', bodies: [] };
   const r = createHelpRequester({
     enqueue: async (_p: string, body: { clientRef: string }) => { seen.ref = body.clientRef; },
-    removeQueued: async () => {},
-    setState: (s) => { seen.states.push(s); },
-    askNow: () => { seen.asked++; },
-    fetchImpl: (async () => { throw new Error('no signal'); }) as typeof fetch
+    removeQueued: async () => { seen.removed++; },
+    markAwaiting: async (ref: string) => { seen.awaiting.push(ref); },
+    setState: (s: string) => { seen.states.push(s); },
+    askNow: (p: { ref: string; tappedAt: number }) => { seen.asked.push(p); },
+    fetchImpl: (async (_u: string, init: { body: string }) => { seen.bodies.push(JSON.parse(init.body)); return answer(); }) as unknown as typeof fetch
   });
   return { r, seen };
 }
 
+describe('the in-app attempt answered consent_required', () => {
+  it('asks him with the request and its first tap time, and keeps the copy marked as waiting (never deleted yet)', async () => {
+    const { r, seen } = requester(() => json(403, CONSENT));
+    const before = Date.now();
+    await r.start();
+    expect(seen.asked).toHaveLength(1);
+    expect(seen.asked[0].ref).toBe(seen.ref);
+    expect(seen.asked[0].tappedAt).toBeGreaterThanOrEqual(before);
+    expect(seen.awaiting).toEqual([seen.ref]);
+    expect(seen.removed).toBe(0);
+    expect(seen.states.at(-1)).toBe('notSentAsk');
+  });
+  it('a later flush answer for the same request never asks a second time', async () => {
+    const { r, seen } = requester(() => json(403, CONSENT));
+    await r.start();
+    r.settledByQueue(seen.ref, 'ask', Date.now());
+    expect(seen.asked).toHaveLength(1);
+  });
+});
+
 describe('settledByQueue: the kept copy answered at a flush', () => {
-  it('ask, for the request on screen: the attempts stop and he is asked in the moment', async () => {
+  it('ask, for a request kept before this app opened: asked once, with its first tap time; the line says not sent', () => {
+    const { r, seen } = requester();
+    r.settledByQueue('ref-from-an-earlier-open', 'ask', 1000);
+    r.settledByQueue('ref-from-an-earlier-open', 'ask', 1000); // the flush can answer twice (reask): one question
+    expect(seen.asked).toEqual([{ ref: 'ref-from-an-earlier-open', tappedAt: 1000 }]);
+    expect(seen.states).toEqual(['notSentAsk']);
+  });
+  it('ask, for the request on screen: its attempts stop, he is asked, the line says not sent', async () => {
     const { r, seen } = requester();
     await r.start(); // no signal: kept, attempts scheduled
-    const ref = seen.ref;
-    r.settledByQueue(ref, 'ask');
-    expect(seen.asked).toBe(1);
-    expect(seen.states.at(-1)).toBe('');
+    r.settledByQueue(seen.ref, 'ask', 1234);
+    expect(seen.asked).toEqual([{ ref: seen.ref, tappedAt: 1234 }]);
+    expect(seen.states.at(-1)).toBe('notSentAsk');
     r.cancel();
   });
-  it('ask, for a request kept before this app opened (no request on screen): he is still asked', () => {
-    const { r, seen } = requester();
-    r.settledByQueue('ref-from-an-earlier-open', 'ask');
-    expect(seen.asked).toBe(1);
-    expect(seen.states).toEqual([]); // nothing on screen to change
-  });
-  it('sent and refused never ask', async () => {
+  it('ask for an older request while a newer one is still going: not asked now (the copy stays waiting for the next open)', async () => {
     const { r, seen } = requester();
     await r.start();
-    const ref = seen.ref;
-    r.settledByQueue(ref, 'refused');
-    r.settledByQueue('other', 'sent');
-    expect(seen.asked).toBe(0);
-    expect(seen.states.at(-1)).toBe('');
+    r.settledByQueue('an-older-ref', 'ask', 1000);
+    expect(seen.asked).toHaveLength(0);
+    expect(seen.states.at(-1)).toBe('queued');
     r.cancel();
+  });
+  it('refused (not consent), with nothing on screen: the line says not sent, never blank', () => {
+    const { r, seen } = requester();
+    r.settledByQueue('ref-x', 'refused', 1000);
+    expect(seen.states).toEqual(['notSent']);
+    expect(seen.asked).toHaveLength(0);
+  });
+  it('sent: the line says sent; never asks', async () => {
+    const { r, seen } = requester();
+    await r.start();
+    r.settledByQueue(seen.ref, 'sent', 1000);
+    expect(seen.states.at(-1)).toBe('sent');
+    expect(seen.asked).toHaveLength(0);
+  });
+});
+
+describe('his answer', () => {
+  it('Yes keeps the time of his first tap: the on-call person sees how long he has waited', async () => {
+    const { r, seen } = requester(() => json(200, { ok: true, ticketId: 't' }));
+    const firstTap = Date.now() - 3 * 3600_000;
+    await r.start({ askedNow: true, tappedAt: firstTap });
+    expect(seen.bodies[0]).toMatchObject({ askedNow: true, consented: true });
+    expect(Number(seen.bodies[0].attemptedSeconds)).toBeGreaterThanOrEqual(3 * 3600 - 2);
+  });
+  it('a tap time from the future or not a number is ignored (now is used)', async () => {
+    const { r, seen } = requester(() => json(200, { ok: true, ticketId: 't' }));
+    await r.start({ askedNow: true, tappedAt: Date.now() + 3600_000 });
+    expect(Number(seen.bodies[0].attemptedSeconds)).toBeLessThan(5);
+  });
+  it('after he answered, a late flush answer for that request never asks again', () => {
+    const { r, seen } = requester();
+    r.settledByQueue('ref-a', 'ask', 1000);
+    r.answered('ref-a');
+    r.settledByQueue('ref-a', 'ask', 1000);
+    expect(seen.asked).toHaveLength(1);
+  });
+});
+
+describe('the in-app attempt: other answers', () => {
+  it('our definite refusal (400): the line says not sent, never blank', async () => {
+    const { r, seen } = requester(() => json(400, { ok: false, helpUrl: '/help' }));
+    await r.start();
+    expect(seen.states.at(-1)).toBe('notSent');
+    expect(seen.removed).toBe(1);
   });
 });

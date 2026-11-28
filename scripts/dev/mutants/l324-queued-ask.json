@@ -1,0 +1,25 @@
+{
+  "name": "l324-queued-ask",
+  "db": "mcsa_sa1_test",
+  "specs": ["tests/e2e/kept-help-queued-ask.spec.ts", "tests/e2e/kept-help-consent-order.spec.ts", "tests/e2e/crisis-ask-now.spec.ts", "tests/e2e/offline-queue.spec.ts", "tests/e2e/help-not-safe.spec.ts", "tests/e2e/crisis-retry.spec.ts", "tests/e2e/sync-honest-states.spec.ts", "tests/e2e/offline-session-hint.spec.ts", "tests/e2e/kept-help-proxy.spec.ts"],
+  "green": ["chromium", "firefox", "webkit", "mobile-chrome", "mobile-safari"],
+  "mutantEngines": ["chromium"],
+  "mutants": [
+    { "id": "Q1-flush-deletes-before-answer", "file": "src/lib/MockupApp.svelte",
+      "find": "        if (final === 'ask') return 'awaiting';\n",
+      "replace": "",
+      "killTitles": ["^his kept help request refused for consent at the flush"] },
+    { "id": "Q2-not-asked-again-on-open", "file": "src/lib/MockupApp.svelte",
+      "find": "await askWaiting(); });",
+      "replace": "});",
+      "killTitles": ["^his kept help request refused for consent at the flush"] },
+    { "id": "Q3-yes-forgets-first-tap", "file": "src/lib/MockupApp.svelte",
+      "find": "helpRequester.start({ ...opts, tappedAt: first });",
+      "replace": "helpRequester.start({ ...opts });",
+      "killTitles": ["^his kept help request refused for consent at the flush"] },
+    { "id": "Q4-no-keeps-the-copy", "file": "src/lib/mockup-runtime/wire.js",
+      "find": "host.askDeclined?.(); };",
+      "replace": "};",
+      "killTitles": ["^No to the question"] }
+  ]
+}

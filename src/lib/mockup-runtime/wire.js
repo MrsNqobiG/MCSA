@@ -145,6 +145,7 @@ function bubbleStyles(logic) {
  *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => void,
  *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
  *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void,
+ *           askDeclined?: () => void,
  *           whenSessionKnown: (fn: () => void) => void,
  *           hintedOffline?: () => boolean,
  *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
@@ -513,10 +514,11 @@ export function wire(logic, host) {
       v.askNowYesLabel = askCopy.askNowYes.value;
       v.askNowNoLabel = askCopy.askNowNo.value;
       v.askNowYes = () => { logic.setState({ x_askNow: '' }); host.raiseTicket('not_safe', { askedNow: true }); };
-      v.askNowNo = () => { logic.setState({ x_askNow: '' }); };
+      v.askNowNo = () => { logic.setState({ x_askNow: '' }); host.askDeclined?.(); }; // L324: No removes the copy waiting for his answer
       // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
       // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
-      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut' };
+      // L324: a refused request is said, never a blank line (notSent), and the consent refusal says why (notSentAsk)
+      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut', notSent: 'ticketNotSent', notSentAsk: 'ticketNotSentAsk' };
       const key = TICKET_LINES[/** @type {keyof typeof TICKET_LINES} */ (s.x_ticket)];
       v.ticketLine = key ? copyOverrides.additions[key].value : '';
       v.downloadData = host.downloadData;

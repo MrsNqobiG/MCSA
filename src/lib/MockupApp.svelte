@@ -4,12 +4,12 @@
   // the generated files are never edited. The host also owns the ONE step the mock-up
   // has no screen for: choosing a handle + passphrase and being shown the recovery codes
   // (Gate 0.4). Its copy is new → ⟦COPY-UNREVIEWED⟧ in the ledger.
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { Component, INDEX } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed } from './mockup-runtime/wire.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
-  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
+  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, markAwaiting, awaitingAnswers } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { createHelpRequester, ticketOutcome } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
@@ -114,7 +114,7 @@
     }
   }
 
-  /** @param {string} path @param {Record<string, unknown>} body @param {boolean} [last] @returns {Promise<'sent' | 'retry' | 'after_consent'>} answered (accepted or definitively refused) vs try later; L315 after_consent */
+  /** @param {string} path @param {Record<string, unknown>} body @param {boolean} [last] @returns {Promise<'sent' | 'retry' | 'after_consent' | 'awaiting'>} answered (accepted or definitively refused) vs try later; L315 after_consent; L324 awaiting */
   async function sendQueued(path, body, last = true) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
@@ -123,12 +123,21 @@
       const json = await res.json().catch(() => null);
       // L163: only OUR server settles a kept item; a proxy's 429/404/413 page or an HTML 403 is "try again", never a delete
       const outcome = classifyAnswer(res.status, json);
-      // L315: refused only for a consent he gave on this phone that has not been sent yet: not final on the first ask
-      if (!last && outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 403 && json?.reason === 'consent_required') return 'after_consent';
+      const ticket = path === '/api/crisis/tickets';
+      // L315: refused only for a consent he gave on this phone that has not been sent yet: not final on the first ask.
+      // L324: never for a request he already said Yes to in the moment (askedNow): that refusal is final at once.
+      if (!last && ticket && body?.askedNow !== true && outcome === 'refused' && res.status === 403 && json?.reason === 'consent_required') return 'after_consent';
+      if (ticket && outcome !== 'retry') {
+        // L93: the kept help request was answered: the in-app attempts for it (same ref) stop, and the line says so.
+        // L324 (operator 28 Nov, "Take him to help"): the same final decision as the in-app attempt (ticketOutcome). 'ask':
+        // he is asked on the help screen with the time of his first tap, and the flush KEEPS the copy, marked as waiting
+        // for his answer, so nothing is lost if the page dies first. Every other refusal is said on the line.
+        const final = ticketOutcome(res.status, json, body?.askedNow === true);
+        const tappedAt = Date.now() - Math.max(0, Number(body?.attemptedSeconds) || 0) * 1000;
+        helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), final === 'ask' ? 'ask' : final === 'sent' ? 'sent' : 'refused', tappedAt);
+        if (final === 'ask') return 'awaiting';
+      }
       const answered = outcome !== 'retry';
-      // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
-      // Q1: the same decision as the in-app attempt, so a consent_required refusal at the last ask asks him (L133), never a silent delete
-      if (answered && path === '/api/crisis/tickets') helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), ticketOutcome(res.status, json, body?.askedNow === true) === 'ask' ? 'ask' : outcome === 'sent' ? 'sent' : 'refused');
       if (outcome === 'refused') refusedKinds.add(path); // O4 loop 2: the honest line says it was not taken
       return answered ? 'sent' : 'retry';
     } catch {
@@ -142,14 +151,33 @@
     enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }), // L94: kept as HIS request (L309: under the hint's tag)
     removeQueued: removeWhere,
     setState: (st) => logic.setState({ x_ticket: st }),
+    markAwaiting, // L324: the in-app attempt's "ask" keeps the copy, marked, until he answers
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
-    // Q1 (operator 28 Nov, "Take him to help"): the question is asked on the help screen, numbers first; a kept request
-    // refused at a flush on any other screen takes him there, so it is never set where he cannot see it.
-    askNow: () => {
+    // L324 (operator 28 Nov, "Take him to help"): the question is asked on the help screen, numbers first; a request
+    // refused at a flush on any other screen takes him there, and the question is scrolled into view under the numbers.
+    askNow: (pending) => {
+      pendingAsk = pending;
       logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' });
       if (logic.state.screen !== 'help') logic.go('help');
+      void tick().then(() => document.querySelector('[data-host="ask-now"]')?.scrollIntoView({ block: 'nearest' }));
     }
   });
+  /** @type {{ ref: string, tappedAt: number } | null} L324: the request he is being asked about, with his first tap time */
+  let pendingAsk = null;
+  /** L324: he answered (Yes or No): every copy of his waiting for an answer is removed, and none is asked about again. */
+  async function resolveAsk() {
+    const refs = new Set((await awaitingAnswers(myHandle)).map((a) => a.ref));
+    if (pendingAsk) refs.add(pendingAsk.ref);
+    pendingAsk = null;
+    for (const ref of refs) helpRequester.answered(ref);
+    if (refs.size) await removeWhere((p, b) => p === '/api/crisis/tickets' && refs.has(b?.clientRef)).catch(() => {});
+  }
+  /** L324: on open, a request of his still waiting for his answer (the page died before he answered): ask him again. */
+  async function askWaiting() {
+    const waiting = await awaitingAnswers(myHandle);
+    const latest = waiting.sort((a, b) => b.tappedAt - a.tappedAt)[0];
+    if (latest) helpRequester.settledByQueue(latest.ref, 'ask', latest.tappedAt);
+  }
 
   /** @type {Promise<{ sent: number, left: number | null }> | null} O4: one flush at a time; a second caller joins the running one */
   let flushRun = null;
@@ -329,7 +357,13 @@
     // A7: a Tier-1 ticket alongside the numbers (never instead of them); best-effort, timed out, silent on failure
     // L93 (F-009 A+B): the numbers are already on screen; the request is kept encrypted on the phone and retried on a
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
-    raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, // L133: opts.askedNow — he said Yes in the moment
+    // L133: opts.askedNow — he said Yes in the moment. L324: a Yes about an earlier request keeps his first tap time.
+    raiseTicket: (_hint, opts) => {
+      const first = opts?.askedNow && pendingAsk ? pendingAsk.tappedAt : undefined;
+      if (opts?.askedNow) void resolveAsk();
+      helpRequester.start({ ...opts, tappedAt: first });
+    },
+    askDeclined: () => { void resolveAsk(); }, // L324: No: the waiting copy goes, the line still says it was not sent
     openRoom: (roomId) => { loadRoom(roomId); },
     react: (postId, kind, on) => { api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).catch(() => {}); },
     setMembership: async (roomId, member) => {
@@ -529,7 +563,7 @@
       // server, so the cached app page stays the same for everyone (L88: it holds nothing about who is signed in).
       // A deep link (?screen=) is always honoured.
       if (logic.state.screen === 'landing' && !new URL(location.href).searchParams.has('screen')) logic.go('home', { hist: [] });
-      flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
+      flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } await askWaiting(); });
       window.addEventListener('online', () => { flushQueue(); void sync.drain(); }); // the browser's own event; no polling
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
       loadDms(); // M5.4
@@ -629,7 +663,7 @@
     </div>
   {/if}
 
-  {#if bookNotice}
+  {#if bookNotice && !v.is?.help && !v.is?.crisis}
     <!-- M3.6: the design ends A24 without a confirmation; this is the one line he gets -->
     <div class="panel" data-host-screen="booking">
       <div class="head" role="status"><h1>Session</h1><p>{bookNotice}</p></div>
@@ -678,7 +712,7 @@
     </div>
   {/if}
 
-  {#if rep || repDone || repDemo}
+  {#if (rep || repDone || repDemo) && !v.is?.help && !v.is?.crisis}
     <div class="panel" data-host-screen="report">
       {#if rep}
         <div class="head">
@@ -710,7 +744,7 @@
     </div>
   {/if}
 
-  {#if del}
+  {#if del && !v.is?.help && !v.is?.crisis}
     <div class="panel" data-host-screen="delete-{del}">
       {#if del === 'confirm'}
         <div class="head">

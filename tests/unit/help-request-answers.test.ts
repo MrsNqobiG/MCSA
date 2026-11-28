@@ -57,12 +57,12 @@ describe('the in-app attempts: only our own server settles a help request', () =
     const out = await run(() => json(400, { ok: false, helpUrl: '/help' }));
     expect(out.removed).toBe(1);
     expect(out.states).not.toContain('sent');
-    expect(out.states.at(-1)).toBe('');
+    expect(out.states.at(-1)).toBe('notSent'); // L324: a refusal is said on the line, never blank
   });
-  it('his switch was off on the server (403 consent_required): he is asked in the moment (L133)', async () => {
+  it('his switch was off on the server (403 consent_required): he is asked in the moment (L133); the kept copy stays until he answers (L324)', async () => {
     const out = await run(() => json(403, { ok: false, reason: 'consent_required', helpUrl: '/help' }));
     expect(out.asked).toBe(1);
-    expect(out.removed).toBe(1);
+    expect(out.removed).toBe(0);
   });
 });
 vi.restoreAllMocks();

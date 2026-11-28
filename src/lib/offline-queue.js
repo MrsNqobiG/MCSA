@@ -170,7 +170,6 @@ export async function enqueue(path, body, owner, opts = {}) {
   }
 }
 
-/** How many writes are waiting on this phone (0 if storage is unavailable). */
 /** @returns {Promise<number | null>} Q2: null when the queue cannot be opened: unknown, never "nothing waiting" */
 export async function pending() {
   try {
@@ -180,13 +179,24 @@ export async function pending() {
 }
 
 /**
+ * L324: rewrite one kept item in place, still encrypted (a fresh IV), e.g. to mark a help request as waiting for his answer.
+ * @param {IDBDatabase} db @param {CryptoKey} k @param {number} id @param {Record<string, unknown>} msg
+ */
+async function rewrite(db, k, id, msg) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(msg))));
+  await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).put({ id, iv, ct }));
+}
+
+/**
  * Send what is waiting, in orderForFlush order (L92: crisis, consent, check-in; oldest first within each). `send(path, body)` returns 'sent' (the server answered —
  * accepted or definitively refused, e.g. consent withdrawn since) or 'retry' (no signal, timeout,
  * server error, signed out). The first 'retry' stops the flush and keeps the rest, in order.
  * L94: only items made by `owner` (the signed-in man) are sent; anyone else's are deleted unsent.
  * L315: 'after_consent' (his help request refused only because the server lacks a consent that is later in this queue)
  * keeps the item and asks once more, `last` = true, after the rest; the second answer is final.
- * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'after_consent'>} send
+ * L324: 'awaiting' (his help request refused only because his switch is off: he is being asked) keeps the item, marked.
+ * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'after_consent' | 'awaiting'>} send
  * @param {string} owner
  * Q2: `left` is null when the queue cannot be opened: unknown, never "nothing waiting".
  * @returns {Promise<{ sent: number, left: number | null }>}
@@ -218,9 +228,10 @@ export async function flush(send, owner) {
         if (msg.ownerTag === myTag) msg.owner = me;
       }
       if (msg.owner !== me) { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); continue; }
+      if (msg.awaitingAnswer === true) continue; // L324: waiting for HIS answer to the question, never resent; his answer removes it
       readable.push({ id: it.id, path: msg.path, msg });
     }
-    /** @type {{ id: number, path: string, body: Record<string, unknown> }[]} L315: help requests to ask again after the rest */
+    /** @type {{ id: number, path: string, body: Record<string, unknown>, msg: Record<string, unknown> }[]} L315: help requests to ask again after the rest */
     const later = [];
     let stopped = false;
     // L315 review: ask the help requests again as soon as the consent moves are sent — before any check-in, so a failing
@@ -228,10 +239,12 @@ export async function flush(send, owner) {
     // settled it meanwhile: never a second ticket). The second answer is final, as before L315.
     const reask = async () => {
       while (later.length) {
-        const l = /** @type {{ id: number, path: string, body: Record<string, unknown> }} */ (later.shift());
+        const l = /** @type {{ id: number, path: string, body: Record<string, unknown>, msg: Record<string, unknown> }} */ (later.shift());
         const still = await done(db.transaction(ITEMS).objectStore(ITEMS).get(l.id));
         if (!still) continue;
-        if ((await send(l.path, l.body, true)) === 'retry') { later.length = 0; return false; }
+        const again = await send(l.path, l.body, true);
+        if (again === 'retry') { later.length = 0; return false; }
+        if (again === 'awaiting') { await rewrite(db, k, l.id, { ...l.msg, awaitingAnswer: true }); continue; } // L324
         await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(l.id));
         sent++;
       }
@@ -253,7 +266,9 @@ export async function flush(send, owner) {
       if (answer === 'retry') { stopped = true; break; }
       // L315: his help request went first (the canonical order), but the server does not have the consent he gave on
       // this phone yet — it is later in this same queue. Keep it, and ask once more after the rest has been sent.
-      if (answer === 'after_consent') { later.push({ id: it.id, path: msg.path, body }); continue; }
+      if (answer === 'after_consent') { later.push({ id: it.id, path: msg.path, body, msg }); continue; }
+      // L324: refused only because his switch is off: he is being asked; the copy stays, marked, until he answers
+      if (answer === 'awaiting') { await rewrite(db, k, it.id, { ...msg, awaitingAnswer: true }); continue; }
       await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id));
       sent++;
     }
@@ -284,6 +299,7 @@ export async function keptByPath() {
       try {
         const iv = /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)), ct = /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct));
         const msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, k, ct)));
+        if (msg.awaitingAnswer === true) continue; // L324: waiting for his answer, not "saved, not sent yet"
         out[msg.path] = (out[msg.path] ?? 0) + 1;
       } catch { out['?'] = (out['?'] ?? 0) + 1; /* unreadable: counted, never taken as sent */ }
     }
@@ -310,6 +326,55 @@ export async function removeWhere(pred) {
       if (pred(msg.path, msg.body)) await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id));
     }
   } finally {
+    db.close();
+  }
+}
+
+/**
+ * L324: the in-app attempt was answered "ask" (his switch is off on the server): keep his kept help request, marked as
+ * waiting for his answer, so it is never resent and a page that dies before he answers loses nothing.
+ * @param {string} ref the request's clientRef
+ */
+export async function markAwaiting(ref) {
+  const db = await open();
+  try {
+    const k = await key(db);
+    /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
+    const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    for (const it of items) {
+      let msg;
+      try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)) }, k, /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct))))); } catch { continue; }
+      if (msg.path === '/api/crisis/tickets' && msg.body?.clientRef === ref) await rewrite(db, k, it.id, { ...msg, awaitingAnswer: true });
+    }
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * L324: his help requests waiting for his answer (asked on the next open: "Take him to help"). Only his own, never
+ * another man's. Empty when there is no queue or it cannot be read.
+ * @param {string} owner the signed-in man's handle @returns {Promise<{ ref: string, tappedAt: number }[]>}
+ */
+export async function awaitingAnswers(owner) {
+  const me = ownerOf(owner);
+  if (!me) return [];
+  let db;
+  try { db = await openExisting(); } catch { return []; }
+  try {
+    const k = await key(db);
+    /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
+    const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    /** @type {{ ref: string, tappedAt: number }[]} */
+    const out = [];
+    for (const it of items) {
+      let msg;
+      try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)) }, k, /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct))))); } catch { continue; }
+      if (msg.awaitingAnswer === true && msg.owner === me && msg.path === '/api/crisis/tickets' && typeof msg.body?.clientRef === 'string')
+        out.push({ ref: msg.body.clientRef, tappedAt: Number(msg.body.tappedAt) || Number(msg.queuedAt) || Date.now() });
+    }
+    return out;
+  } catch { return []; } finally {
     db.close();
   }
 }

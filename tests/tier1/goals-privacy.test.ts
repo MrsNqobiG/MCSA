@@ -89,7 +89,7 @@ describe.skipIf(!HAVE_DB)('/goals holds no personal data in its page', () => {
     expect(res.headers.get('cache-control')).toBe('no-store');
   });
 
-  it('a share under an ENDED mentorship is still listed (so he can stop it) but marked not current; he can share it with his new grootman', async () => {
+  it('a share under an ENDED mentorship is listed, marked not current, and can be stopped; one share per title stays the rule', async () => {
     const { man, marker } = await sharer();
     await op.query(`UPDATE operational.mentorship SET status = 'ended' WHERE member_id = $1`, [man.id]);
     const api = await import('../../src/routes/api/goals/shares/+server');
@@ -100,16 +100,25 @@ describe.skipIf(!HAVE_DB)('/goals holds no personal data in its page', () => {
     expect(body.shares[0].current).toBe(false);
     // with no grootman now, the server refuses a share (the page no longer offers the form; this is the backstop)
     expect(await gm.shareGoal(man.id, { title: 'another goal', step: 'a step', daysShowedUp: 0, consented: true })).toEqual({ ok: false, reason: 'no_grootman' });
-    // a new grootman: the same goal (same title) can be shared with HIM — a new share, not the old one handed back
+    // a new grootman: ONE share per title stays the rule (L436 re-gate). Sharing the same goal again hands back the copy
+    // he already has (under the ended mentorship); the page shows it with Stop, not Share. He stops it: the row is gone
+    // (direct read) and the withdrawal is recorded. Then the goal can be shared with the new grootman.
     const groot2 = await join();
     await op.query(`INSERT INTO operational.mentorship (member_id, grootman_id) VALUES ($1, $2)`, [man.id, groot2.id]);
-    const r = await gm.shareGoal(man.id, { title: marker + ' walk', step: marker + ' step', daysShowedUp: 2, consented: true });
-    expect(r.ok).toBe(true);
+    const oldId = body.shares[0].shareId;
+    const again = await gm.shareGoal(man.id, { title: marker + ' walk', step: marker + ' step', daysShowedUp: 2, consented: true });
+    expect(again).toEqual({ ok: true, shareId: oldId });
+    expect((await op.query(`SELECT count(*)::int AS n FROM operational.goal_shares WHERE member_id = $1`, [man.id])).rows[0].n).toBe(1);
+    expect(await gm.stopSharing(man.id, oldId)).toBe(true);
+    expect((await op.query(`SELECT 1 FROM operational.goal_shares WHERE id = $1`, [oldId])).rowCount).toBe(0);
+    expect((await op.query(`SELECT granted FROM operational.consent_records WHERE account_id = $1 AND purpose = 'grootman_share' ORDER BY at DESC, captured_at DESC LIMIT 1`, [man.id])).rows[0].granted).toBe(false);
+    const fresh = await gm.shareGoal(man.id, { title: marker + ' walk', step: marker + ' step', daysShowedUp: 2, consented: true });
+    expect(fresh.ok).toBe(true);
     expect((await gm.sharedForGrootman(groot2.id)).length).toBe(1);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     body = await ((await (api.GET as any)({ locals: { session: { accountId: man.id } } })) as Response).json();
     expect(body.hasGrootman).toBe(true);
-    expect(body.shares.map((s: { current: boolean }) => s.current).sort()).toEqual([false, true]);
+    expect(body.shares.map((s: { current: boolean }) => s.current)).toEqual([true]);
   });
 
   it('GET /api/goals/shares: a failure reading the shares is 503, no-store, and carries no data', async () => {

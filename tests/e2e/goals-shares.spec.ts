@@ -59,6 +59,22 @@ test.describe('the share list read on /goals', () => {
     await expect(page.locator('#my-goals')).toBeFocused();
   });
 
+  test('a re-read that fails after a stop never leaves the old share list on screen (no reload)', async ({ page, request, baseURL }) => {
+    await manWithGoal(page, request, baseURL!, op, 'Stretch daily');
+    await page.locator('details.share summary').first().click();
+    await page.locator('input[name="consented"]').check();
+    await page.getByRole('button', { name: 'Share this goal' }).click();
+    await expect(page.locator('.shared-note')).toContainText('Shared with your grootman.');
+    // the next read of the list fails; the stop itself reaches the server
+    await page.route(SHARES, (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false,"reason":"unavailable"}' }));
+    await page.getByRole('button', { name: 'Stop sharing' }).click();
+    await expect(page.getByRole('status')).toHaveText(/Stopped sharing/);
+    await expect(page.locator('.shared-note')).toHaveCount(0); // never the stale "Shared with your grootman."
+    await expect(page.locator('details.share')).toHaveCount(0); // and no Share while unknown
+    await expect(page.getByText(/our server isn't answering properly right now/)).toBeVisible();
+    await expect(page.locator('#my-goals')).toBeFocused();
+  });
+
   test('no connection says so, and offers no Share', async ({ page, request, baseURL }) => {
     await manWithGoal(page, request, baseURL!, op, 'Read at night');
     await page.route(SHARES, (r) => r.abort('internetdisconnected'));

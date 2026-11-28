@@ -171,11 +171,12 @@ export async function enqueue(path, body, owner, opts = {}) {
 }
 
 /** How many writes are waiting on this phone (0 if storage is unavailable). */
+/** @returns {Promise<number | null>} Q2: null when the queue cannot be opened: unknown, never "nothing waiting" */
 export async function pending() {
   try {
     const db = await open();
     try { return await done(db.transaction(ITEMS).objectStore(ITEMS).count()); } finally { db.close(); }
-  } catch { return 0; }
+  } catch { return null; }
 }
 
 /**
@@ -187,13 +188,14 @@ export async function pending() {
  * keeps the item and asks once more, `last` = true, after the rest; the second answer is final.
  * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'after_consent'>} send
  * @param {string} owner
- * @returns {Promise<{ sent: number, left: number }>}
+ * Q2: `left` is null when the queue cannot be opened: unknown, never "nothing waiting".
+ * @returns {Promise<{ sent: number, left: number | null }>}
  */
 export async function flush(send, owner) {
   const me = ownerOf(owner);
   if (!me) return { sent: 0, left: await pending() }; // nobody signed in: send nothing, keep everything
   let db;
-  try { db = await open(); } catch { return { sent: 0, left: 0 }; }
+  try { db = await open(); } catch { return { sent: 0, left: null }; }
   let sent = 0;
   try {
     const k = await key(db);

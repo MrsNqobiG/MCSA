@@ -17,6 +17,20 @@ import { classifyAnswer } from './server-answer.js';
 const TICKET = '/api/crisis/tickets';
 
 /**
+ * Q1: the one decision on our server's answer to a help request, for the in-app attempt AND the kept copy sent at a
+ * flush (MockupApp sendQueued), so the two can never treat the same answer differently.
+ * @param {number} status @param {any} json @param {boolean} askedNow he already said Yes to the question asked in the moment
+ * @returns {'sent' | 'ask' | 'refused' | 'retry'}
+ */
+export function ticketOutcome(status, json, askedNow) {
+  const answer = classifyAnswer(status, json); // L163: a proxy's page is never "sent" or "refused"
+  if (answer === 'sent') return 'sent';
+  if (answer === 'refused' && status === 403 && json?.reason === 'consent_required' && !askedNow) return 'ask'; // L133: the phone thought the switch was on
+  if (answer === 'refused') return 'refused'; // a definite no from OUR server: never retried, never kept
+  return 'retry';
+}
+
+/**
  * @param {{
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
@@ -40,10 +54,7 @@ export function createHelpRequester(deps) {
       const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000) };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       const json = await res.json().catch(() => null);
-      const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
-      if (answer === 'sent') outcome = 'sent';
-      else if (answer === 'refused' && res.status === 403 && json?.reason === 'consent_required' && !run.askedNow) outcome = 'ask'; // L133: the phone thought the switch was on
-      else if (answer === 'refused') outcome = 'refused'; // a definite no from OUR server: never retried, never kept
+      outcome = ticketOutcome(res.status, json, run.askedNow);
     } catch { /* no signal, a timeout: try again on schedule */ }
     finally { clearTimeout(t); }
     if (run !== cur || run.done) return;
@@ -89,11 +100,18 @@ export function createHelpRequester(deps) {
       } catch { run.kept = false; }
       await attempt(run);
     },
-    /** The queue's own flush delivered or refused the kept copy (same ref): the in-app attempts stop. */
-    settledByQueue(ref, sent) {
-      if (!cur || cur.ref !== ref) return;
-      finish(cur);
-      deps.setState(sent ? 'sent' : '');
+    /**
+     * The queue's own flush settled the kept copy: the in-app attempts for it (same ref) stop. Q1: 'ask' (his switch is
+     * off on the server) asks him in the moment, as the in-app attempt does (L133), even for a request kept before
+     * this app opened: a refused help request is never deleted with nothing said.
+     * @param {string | undefined} ref @param {'sent' | 'ask' | 'refused'} outcome
+     */
+    settledByQueue(ref, outcome) {
+      if (cur && cur.ref === ref) {
+        finish(cur);
+        deps.setState(outcome === 'sent' ? 'sent' : '');
+      }
+      if (outcome === 'ask') deps.askNow?.();
     },
     /** Sign-out, deletion, wipe: nothing more is sent. */
     cancel() {

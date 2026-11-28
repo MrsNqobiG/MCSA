@@ -11,7 +11,7 @@
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { createHelpRequester } from './help-request.js';
+  import { createHelpRequester, ticketOutcome } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
 
@@ -127,7 +127,8 @@
       if (!last && outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 403 && json?.reason === 'consent_required') return 'after_consent';
       const answered = outcome !== 'retry';
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
-      if (answered && path === '/api/crisis/tickets') helpRequester.settledByQueue(body?.clientRef, outcome === 'sent');
+      // Q1: the same decision as the in-app attempt, so a consent_required refusal at the last ask asks him (L133), never a silent delete
+      if (answered && path === '/api/crisis/tickets') helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), ticketOutcome(res.status, json, body?.askedNow === true) === 'ask' ? 'ask' : outcome === 'sent' ? 'sent' : 'refused');
       if (outcome === 'refused') refusedKinds.add(path); // O4 loop 2: the honest line says it was not taken
       return answered ? 'sent' : 'retry';
     } catch {
@@ -142,24 +143,29 @@
     removeQueued: removeWhere,
     setState: (st) => logic.setState({ x_ticket: st }),
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
-    askNow: () => logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' })
+    // Q1 (operator 28 Nov, "Take him to help"): the question is asked on the help screen, numbers first; a kept request
+    // refused at a flush on any other screen takes him there, so it is never set where he cannot see it.
+    askNow: () => {
+      logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' });
+      if (logic.state.screen !== 'help') logic.go('help');
+    }
   });
 
-  /** @type {Promise<{ sent: number, left: number }> | null} O4: one flush at a time; a second caller joins the running one */
+  /** @type {Promise<{ sent: number, left: number | null }> | null} O4: one flush at a time; a second caller joins the running one */
   let flushRun = null;
   /** L165: settles once every older kept move of a switch he has just moved is removed (local IndexedDB only) */
   let consentCleared = Promise.resolve();
   function flushQueue() {
-    if (!signedIn) return Promise.resolve({ sent: 0, left: 0 });
+    if (!signedIn) return Promise.resolve({ sent: 0, left: null }); // Q2: not looked at, so unknown
     if (flushRun) return flushRun;
     flushRun = (async () => {
       refusedKinds.clear(); // review: a refusal counts only for the flush that saw it
       await consentCleared; // never the network: only the local removal, so a kept help request is not held back
       try {
         const r = await flush(sendQueued, myHandle); // L94: only his own items
-        if (r.sent && !r.left && queuedNotice === QUEUED_LINE) queuedNotice = '';
+        if (r.sent && r.left === 0 && queuedNotice === QUEUED_LINE) queuedNotice = ''; // Q2: null is unknown, never empty
         return r;
-      } catch { return { sent: 0, left: 0 }; }
+      } catch { return { sent: 0, left: null }; } // Q2: unknown, never "nothing waiting"
     })().finally(() => { flushRun = null; });
     return flushRun;
   }

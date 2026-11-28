@@ -116,8 +116,11 @@ ${gaps.join('\n') || '- none'}
   console.log('mutation report: docs/demo/stryker-report.md');
 }
 
-const arg = process.argv[2];
-if (arg === '--report') report();
+// main only when run directly, so tools/mutation-changed.mjs can import MODULES
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+const arg = isMain ? process.argv[2] : '--imported';
+if (arg === '--imported') { /* imported: export only */ }
+else if (arg === '--report') report();
 else if (arg === '--all') { let ok = true; for (const k of Object.keys(MODULES)) ok = run(k) && ok; report(); process.exit(ok ? 0 : 1); }
 else if (arg) { const ok = run(arg); report(); process.exit(ok ? 0 : 1); }
 else { console.error('usage: node tools/mutation-run.mjs <module> | --all | --report'); process.exit(2); }

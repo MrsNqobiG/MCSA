@@ -18,6 +18,7 @@ const PROBES = [
   { from: 'scripts/semgrep/crisis-no-limiter.ts', to: 'src/routes/api/crisis/__semgrep_probe_limiter.ts', rules: ['mcsa-crisis-no-limiter'] },
   { from: 'scripts/semgrep/crisis-no-limiter.ts', to: 'src/routes/help/__semgrep_probe_limiter.ts', rules: ['mcsa-crisis-no-limiter'] },
   { from: 'scripts/semgrep/crisis-no-limiter.ts', to: 'src/routes/expert/__semgrep_probe_limiter.ts', rules: ['mcsa-crisis-no-limiter'] },
+  { from: 'scripts/semgrep/crisis-no-limiter.ts', to: 'src/routes/api/checkin/__semgrep_probe_limiter.ts', rules: ['mcsa-crisis-no-limiter'] },
   { from: 'scripts/semgrep/help-never-gated.ts', to: 'src/routes/api/crisis/__semgrep_probe_help.ts', rules: ['mcsa-help-never-gated-by-consent', 'mcsa-crisis-response-carries-help'] },
   { from: 'scripts/semgrep/help-never-gated.ts', to: 'src/routes/help/__semgrep_probe_help.ts', rules: ['mcsa-help-never-gated-by-consent'] },
   { from: 'scripts/semgrep/consent-before-special-write.ts', to: 'src/lib/server/__semgrep_probe_consent.ts', rules: ['mcsa-consent-before-checkin-write', 'mcsa-consent-before-review-item-write'] },

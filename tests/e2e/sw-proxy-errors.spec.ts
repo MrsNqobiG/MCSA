@@ -1,6 +1,6 @@
-import { test, expect, type Page, type BrowserContext } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { crisisLines } from '../../src/lib/generated/crisis-lines';
-import { startFaultProxy, PROXY_PAGE, type FaultProxy } from './fault-proxy';
+import { startFaultProxy, installWorker, openFromPage as open, PROXY_PAGE, type FaultProxy } from './fault-proxy';
 
 /**
  * Light gate L141-148 blockers, step 5 of session 1 (9 Nov):
@@ -22,36 +22,10 @@ let proxy: FaultProxy;
 test.beforeEach(async () => { proxy = await startFaultProxy(); });
 test.afterEach(async () => { await proxy?.close(); });
 
-/** Install the worker on the proxy's origin (its own worker and caches) and wait until it controls the page. */
-async function installWorker(context: BrowserContext): Promise<Page> {
-  const page = await context.newPage();
-  await page.goto(proxy.origin + '/');
-  // FF1: each proxy is a new origin, so every test installs the worker afresh (the whole shell); Firefox took up to 15 s.
-  // This spec needs the production build (CI, or scripts/dev/e2e.sh): a worker that never registers or never gets ready
-  // FAILS, never skips. A timing-based "dev server?" skip hid two slow Firefox registrations (gate, 28 Nov).
-  const state = await page.evaluate(async () => {
-    if (!('serviceWorker' in navigator)) return 'no worker support';
-    const limit = Date.now() + 30_000;
-    let reg;
-    while (!(reg = await navigator.serviceWorker.getRegistration()) && Date.now() < limit) await new Promise((r) => setTimeout(r, 200));
-    if (!reg) return 'never registered (a dev server has no worker: run the production build)';
-    try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, Math.max(1, limit - Date.now())))]); return 'ready'; } catch { return 'registered, never ready'; }
-  });
-  expect(state, 'the service worker within 30 s').toBe('ready');
-  await page.reload();
-  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-  return page;
-}
-/** Navigate as his browser does, from the page, and wait for the NEW document. */
-async function open(page: Page, path: string) {
-  await page.evaluate((u) => { (window as unknown as { __old: boolean }).__old = true; setTimeout(() => { location.href = u; }, 0); }, path);
-  await expect.poll(() => page.evaluate(() => !(window as unknown as { __old?: boolean }).__old).catch(() => false), { timeout: 30_000 }).toBe(true);
-  await page.waitForLoadState('domcontentloaded');
-}
 
 for (const status of [502, 530, 429, 500, 503, 408]) {
   test(`a ${status} page from a proxy on the app: he gets the kept app, never the proxy's page`, async ({ context }) => {
-    const page = await installWorker(context);
+    const page = await installWorker(context, proxy);
     proxy.fault('/', { kind: 'status', status });
     await open(page, '/?screen=home');
     expect(proxy.hits('/'), 'the fault fired: the worker really got the proxy page').toBeGreaterThan(0);
@@ -61,7 +35,7 @@ for (const status of [502, 530, 429, 500, 503, 408]) {
 }
 
 test('a 502 from a proxy on a page with no kept copy: the help card, never the proxy page', async ({ context }) => {
-  const page = await installWorker(context);
+  const page = await installWorker(context, proxy);
   proxy.fault('/directory', { kind: 'status', status: 502 });
   await open(page, '/directory');
   expect(proxy.hits('/directory')).toBeGreaterThan(0);
@@ -70,7 +44,7 @@ test('a 502 from a proxy on a page with no kept copy: the help card, never the p
 });
 
 test('/help with no kept card and a proxy error: the numbers as plain text, never the proxy page', async ({ context }) => {
-  const page = await installWorker(context);
+  const page = await installWorker(context, proxy);
   await page.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('mcsa-help')) await caches.delete(k); });
   expect(await page.evaluate(async () => Boolean(await caches.match('/help'))), 'no kept card anywhere after the delete').toBe(false);
   proxy.fault('/help', { kind: 'status', status: 502 });
@@ -79,36 +53,60 @@ test('/help with no kept card and a proxy error: the numbers as plain text, neve
   await open(page, '/help?no-kept-copy=' + Date.now());
   expect(proxy.hits('/help')).toBeGreaterThan(0);
   await expect(page.locator('body')).not.toContainText(PROXY_PAGE);
-  const firstNumber = crisisLines.find((l) => l.href.startsWith('tel:'))?.number ?? '';
-  expect(firstNumber.length).toBeGreaterThan(0); // the worker's own last-resort text (offline-fallback.ts) lists it
-  await expect(page.locator('body')).toContainText(firstNumber);
-  // the worker's own last-resort answer (offline-fallback.ts), not a kept card that happened to survive
+  // the worker's own last-resort answer (offline-fallback.ts), not a kept card that happened to survive: EVERY call line,
+  // name and number. Its opening words are not pinned here: they say "Offline" although here a proxy answered (L326).
   expect(await page.evaluate(() => document.contentType)).toBe('text/plain');
-  await expect(page.locator('body')).toContainText('Offline, and the help card is not saved on this phone yet');
+  const calls = crisisLines.filter((l) => l.href.startsWith('tel:'));
+  expect(calls.length).toBeGreaterThan(0);
+  const body = await page.locator('body').innerText();
+  for (const l of calls) expect(body, `the last-resort text lists ${l.name}`).toContain(`${l.name}: ${l.number}`);
 });
 
 test('our own 404 still reaches him: only proxy and server failures are replaced', async ({ context }) => {
-  const page = await installWorker(context);
+  const page = await installWorker(context, proxy);
   const res = await page.goto(proxy.origin + '/no-such-page-' + Date.now());
   expect(res?.status()).toBe(404);
   await expect(page).not.toHaveTitle('Talk to someone now');
 });
 
 test('a slow staff page (over 6 s) is waited for, and our own answer arrives — not the help card', async ({ context }) => {
-  test.setTimeout(60_000);
-  const page = await installWorker(context);
+  const page = await installWorker(context, proxy);
   proxy.fault('/expert', { kind: 'delay', ms: 8000 });
+  const t0 = Date.now();
   await open(page, '/expert');
   expect(proxy.hits('/expert')).toBeGreaterThan(0);
   // signed out, our server answers 403 "verified expert role required": its own page arrived, after the 8 s hold
   await expect(page).toHaveTitle('Something went wrong');
   await expect(page.locator('main.err h1')).toHaveText('403');
-  // (this proves the wait is longer than 8 s; the 30 s figure itself is not pinned)
+  expect(Date.now() - t0, 'the page arrived only after the 8 s hold').toBeGreaterThanOrEqual(8000);
+});
+
+test('a page of his whose server stalls, with no kept copy: the help card within 10 s (the 6 s limit), not a long wait', async ({ context }) => {
+  const page = await installWorker(context, proxy);
+  proxy.fault('/directory', { kind: 'delay', ms: 20_000 });
+  const t0 = Date.now();
+  await open(page, '/directory');
+  await expect(page).toHaveTitle('Talk to someone now');
+  expect(Date.now() - t0, 'the card came from the 6 s limit, not the 20 s answer').toBeLessThan(10_000);
+  expect(proxy.hits('/directory')).toBeGreaterThan(0);
+});
+
+test('a staff page whose server stalls: the wait ends (the 30 s limit) with the staff page and the numbers link, never the help card', async ({ context }) => {
+  test.setTimeout(180_000);
+  const page = await installWorker(context, proxy);
+  proxy.fault('/expert', { kind: 'delay', ms: 45_000 });
+  const t0 = Date.now();
+  await open(page, '/expert', 45_000);
+  // the wording ("No connection" today; L326 makes a timeout say "Server not answering") is not pinned here: the limit is
+  await expect(page).toHaveTitle(/^(No connection|Server not answering)$/, { timeout: 40_000 });
+  expect(Date.now() - t0, 'the staff wait ended at its limit, before the 45 s answer').toBeLessThan(40_000);
+  await expect(page.locator('a[href="/help"]')).toBeVisible();
+  expect(proxy.hits('/expert')).toBeGreaterThan(0);
 });
 
 for (const path of ['/expert', '/moderate', '/review', '/verify', '/mfa', '/mfa/enrol']) {
   test(`staff page ${path} with no signal: "No connection" and a link to the numbers, not the help card`, async ({ context }) => {
-    const page = await installWorker(context);
+    const page = await installWorker(context, proxy);
     proxy.fault(path, { kind: 'drop' });
     await open(page, path);
     expect(proxy.hits(path)).toBeGreaterThan(0);
@@ -119,7 +117,7 @@ for (const path of ['/expert', '/moderate', '/review', '/verify', '/mfa', '/mfa/
 
 for (const path of ['/expertise', '/directory']) {
   test(`${path} is not a staff page: with no signal he gets the help card`, async ({ context }) => {
-    const page = await installWorker(context);
+    const page = await installWorker(context, proxy);
     proxy.fault(path, { kind: 'drop' });
     await open(page, path);
     expect(proxy.hits(path)).toBeGreaterThan(0);
@@ -128,7 +126,7 @@ for (const path of ['/expertise', '/directory']) {
 }
 
 test('a proxy error on a staff page: "Server not answering", never the proxy page and never "No connection"', async ({ context }) => {
-  const page = await installWorker(context);
+  const page = await installWorker(context, proxy);
   proxy.fault('/expert', { kind: 'status', status: 530 });
   await open(page, '/expert');
   expect(proxy.hits('/expert')).toBeGreaterThan(0);

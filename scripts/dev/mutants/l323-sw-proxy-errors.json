@@ -1,0 +1,29 @@
+{
+  "name": "l323-sw-proxy-errors",
+  "db": "mcsa_sa1_test",
+  "specs": ["tests/e2e/sw-proxy-errors.spec.ts"],
+  "green": ["chromium", "firefox", "webkit", "mobile-chrome", "mobile-safari"],
+  "mutantEngines": ["chromium", "firefox", "webkit"],
+  "mutants": [
+    { "id": "M1-proxy-pages-pass", "file": "src/service-worker.ts",
+      "find": "const failedAnswer = (status: number) => status >= 500 || status === 429 || status === 408;",
+      "replace": "const failedAnswer = (_status: number) => false;",
+      "killTitles": ["^a [0-9]+ page from a proxy on the app", "^a 502 from a proxy on a page with no kept copy", "^a proxy error on a staff page"] },
+    { "id": "M2-staff-not-staff", "file": "src/service-worker.ts",
+      "find": "    const staff = STAFF.test(url.pathname);",
+      "replace": "    const staff = false;",
+      "killTitles": ["^staff page .* with no signal", "^a slow staff page", "^a proxy error on a staff page", "^a staff page whose server stalls"] },
+    { "id": "M3-help-keeps-any-answer", "file": "src/service-worker.ts",
+      "find": "        if (fresh?.ok) return fresh;",
+      "replace": "        if (fresh) return fresh;",
+      "killTitles": ["^/help with no kept card and a proxy error"] },
+    { "id": "M4-no-page-limit", "file": "src/service-worker.ts",
+      "find": "staff ? 30_000 : 6000",
+      "replace": "staff ? 30_000 : 600_000",
+      "killTitles": ["^a page of his whose server stalls"] },
+    { "id": "M5-no-staff-limit", "file": "src/service-worker.ts",
+      "find": "staff ? 30_000 : 6000",
+      "replace": "staff ? 600_000 : 6000",
+      "killTitles": ["^a staff page whose server stalls"] }
+  ]
+}

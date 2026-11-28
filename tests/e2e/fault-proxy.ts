@@ -2,6 +2,7 @@ import https from 'node:https';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 import { CERT_DIR } from '../../tools/dev-cert.mjs';
 import { BASE } from './base';
 
@@ -19,7 +20,8 @@ import { BASE } from './base';
 export type Fault =
   | { kind: 'status'; status: number } // a proxy's own error page (a gateway's 502, Cloudflare's 530, a 429)
   | { kind: 'drop' } // no signal: the connection is cut before any answer
-  | { kind: 'delay'; ms: number }; // a slow server: the request is held, then passed on unchanged
+  | { kind: 'delay'; ms: number } // a slow server: the request is held, then passed on unchanged (ms 0: just counted)
+  | { kind: 'serve'; status: number; body: string; headers: Record<string, string> }; // L326: a canned answer, e.g. an old card
 
 export const PROXY_PAGE = 'PROXY-ERROR-PAGE';
 
@@ -29,6 +31,8 @@ export interface FaultProxy {
   fault(pathname: string, f: Fault): void;
   /** How many requests met this path's fault: proof the fault reached the browser at all. */
   hits(pathname: string): number;
+  /** L326: the status the real server answered each request passed on under this path's 'delay' fault (e.g. 200, 304). */
+  statuses(pathname: string): number[];
   close(): Promise<void>;
 }
 
@@ -36,6 +40,7 @@ export async function startFaultProxy(): Promise<FaultProxy> {
   const upstream = new URL(BASE);
   const faults = new Map<string, Fault>();
   const counts = new Map<string, number>();
+  const seen = new Map<string, number[]>();
   const tls = { key: fs.readFileSync(path.join(CERT_DIR, 'localhost.key')), cert: fs.readFileSync(path.join(CERT_DIR, 'localhost.crt')) };
 
   const server = https.createServer(tls, (req, res) => {
@@ -44,7 +49,10 @@ export async function startFaultProxy(): Promise<FaultProxy> {
     const pass = () => {
       const up = https.request(
         { host: upstream.hostname, port: upstream.port, method: req.method, path: req.url, headers: req.headers, ca: tls.cert },
-        (upRes) => { res.writeHead(upRes.statusCode ?? 502, upRes.headers); upRes.pipe(res); }
+        (upRes) => {
+          if (f) seen.set(pathname, [...(seen.get(pathname) ?? []), upRes.statusCode ?? 0]);
+          res.writeHead(upRes.statusCode ?? 502, upRes.headers); upRes.pipe(res);
+        }
       );
       up.on('error', () => res.destroy());
       req.pipe(up);
@@ -53,6 +61,7 @@ export async function startFaultProxy(): Promise<FaultProxy> {
     counts.set(pathname, (counts.get(pathname) ?? 0) + 1);
     if (f.kind === 'drop') return req.socket.destroy();
     if (f.kind === 'delay') { setTimeout(pass, f.ms); return; }
+    if (f.kind === 'serve') { res.writeHead(f.status, f.headers); res.end(f.body); return; }
     res.writeHead(f.status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
     res.end(`<!doctype html><title>Proxy ${f.status}</title><p>${PROXY_PAGE} ${f.status}</p>`);
   });
@@ -63,6 +72,37 @@ export async function startFaultProxy(): Promise<FaultProxy> {
     origin: `https://127.0.0.1:${port}`, // loopback only (the certificate names IP:127.0.0.1); never every interface
     fault: (p, f) => { faults.set(p, f); },
     hits: (p) => counts.get(p) ?? 0,
+    statuses: (p) => [...(seen.get(p) ?? [])],
     close: () => new Promise<void>((ok) => { server.closeAllConnections(); server.close(() => ok()); })
   };
+}
+
+/**
+ * Install the worker on the proxy's origin (its own worker and caches) and wait until it controls the page.
+ * Each proxy is a new origin, so every test installs the worker afresh (the whole shell); Firefox took up to 15 s. These
+ * specs need the production build (CI, or scripts/dev/e2e.sh): a worker that never registers or never gets ready FAILS,
+ * never skips (a timing-based "dev server?" skip hid two slow Firefox registrations, L323 gate).
+ */
+export async function installWorker(context: BrowserContext, proxy: FaultProxy): Promise<Page> {
+  const page = await context.newPage();
+  await page.goto(proxy.origin + '/');
+  const state = await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) return 'no worker support';
+    const limit = Date.now() + 30_000;
+    let reg;
+    while (!(reg = await navigator.serviceWorker.getRegistration()) && Date.now() < limit) await new Promise((r) => setTimeout(r, 200));
+    if (!reg) return 'never registered (a dev server has no worker: run the production build)';
+    try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, Math.max(1, limit - Date.now())))]); return 'ready'; } catch { return 'registered, never ready'; }
+  });
+  expect(state, 'the service worker within 30 s').toBe('ready');
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  return page;
+}
+
+/** Navigate as his browser does, from the page (so the worker answers), and wait for the NEW document. */
+export async function openFromPage(page: Page, pathname: string, timeout = 30_000): Promise<void> {
+  await page.evaluate((u) => { (window as unknown as { __old: boolean }).__old = true; setTimeout(() => { location.href = u; }, 0); }, pathname);
+  await expect.poll(() => page.evaluate(() => !(window as unknown as { __old?: boolean }).__old).catch(() => false), { timeout }).toBe(true);
+  await page.waitForLoadState('domcontentloaded');
 }

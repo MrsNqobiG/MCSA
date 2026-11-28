@@ -35,8 +35,10 @@ const firefoxTls = { launchOptions: { firefoxUserPrefs: { 'dom.serviceWorkers.te
 // L77: on WebKit, Playwright cannot see or route the requests of a page a service worker controls (probed:
 // 0 of 1 requests seen), and whether the worker has taken control yet depends on timing — so any WebKit test
 // that waits on a response became intermittent (the rally test failed on 2 of 4 runs). The worker is OFF by
-// default on the two WebKit projects and ON for exactly the tests ABOUT the worker (crisis-path's offline
-// card, privacy-checkin's card-survives-log-out), which opt back in with test.use({ serviceWorkers: 'allow' }).
+// default on the two WebKit projects and ON only for the specs ABOUT the worker, which opt back in with
+// test.use({ serviceWorkers: 'allow' }) (find them with: grep -l "serviceWorkers: 'allow'" tests/e2e). L323: the specs
+// that fault the worker do it through a real proxy (tests/e2e/fault-proxy.ts), which every engine's worker meets, so
+// they need no routing and run on WebKit too.
 const webkitNoWorker = { serviceWorkers: 'block' as const };
 
 export default defineConfig({

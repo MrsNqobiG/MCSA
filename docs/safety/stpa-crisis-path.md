@@ -54,6 +54,7 @@ UCA types:
 | Id | Controller | Control action | Type | Hazard | Guard |
 |---|---|---|---|---|---|
 | UCA-1 | App | Show the numbers | N: the server is down, the phone is offline, or JavaScript is off | H1 | GUARD: tests/e2e/crisis-path.spec.ts, tests/unit/sw-fallback.test.ts, tests/e2e/slow-response.spec.ts |
+| UCA-29 | App (service worker) | Show the numbers or the kept app | N: a proxy or gateway answers with its own error page (502/530/429/408/5xx), the server stalls, or the line drops, and that page or a long wait reaches him instead (L164, L323) | H1 | GUARD: tests/e2e/sw-proxy-errors.spec.ts, tests/e2e/fault-proxy.ts |
 | UCA-2 | App | Show the numbers | T: they wait for the network, the session check or the ticket | H1 | GUARD: tests/e2e/crisis-ticket.spec.ts, tests/e2e/slow-response.spec.ts, tests/e2e/slow-network.spec.ts |
 | UCA-3 | Server | Serve help or accept a ticket | N: a rate limiter, consent gate or error stands in the way | H1 | GUARD: tests/e2e/no-limit-on-help.spec.ts, scripts/audit/crisis-override.mjs |
 | UCA-4 | App | Raise the ticket | N: the request is lost on a bad link (sent once, no retry) | H2 | GUARD: tests/e2e/crisis-retry.spec.ts, tests/tier1/f009-late-ticket.test.ts (L93: bounded retries + kept encrypted on the phone, one ref) |

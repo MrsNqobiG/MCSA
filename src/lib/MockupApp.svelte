@@ -4,7 +4,7 @@
   // the generated files are never edited. The host also owns the ONE step the mock-up
   // has no screen for: choosing a handle + passphrase and being shown the recovery codes
   // (Gate 0.4). Its copy is new → ⟦COPY-UNREVIEWED⟧ in the ledger.
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick as afterRender } from 'svelte';
   import { Component, INDEX } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed } from './mockup-runtime/wire.js';
@@ -159,7 +159,7 @@
       pendingAsk = pending;
       logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' });
       if (logic.state.screen !== 'help') logic.go('help');
-      void tick().then(() => document.querySelector('[data-host="ask-now"]')?.scrollIntoView({ block: 'nearest' }));
+      void afterRender().then(() => document.querySelector('[data-host="ask-now"]')?.scrollIntoView({ block: 'nearest' }));
     }
   });
   /** @type {{ ref: string, tappedAt: number } | null} L324: the request he is being asked about, with his first tap time */

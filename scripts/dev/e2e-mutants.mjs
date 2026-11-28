@@ -25,7 +25,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const LOCK = process.env.MCSA_LOCK ?? 'C:/Users/nqobi/Projects/mcsa-heavy.lock';
+const WIN = process.platform === 'win32';
+const LOCK = process.env.MCSA_LOCK ?? (WIN ? 'C:/Users/nqobi/Projects/mcsa-heavy.lock' : path.join(os.tmpdir(), 'mcsa-heavy.lock'));
 const ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const plan = JSON.parse(fs.readFileSync(path.resolve(process.argv[2] ?? ''), 'utf8'));
 const OUT = path.join(ROOT, 'scripts', 'dev', 'mutants', 'out', plan.name);
@@ -63,6 +64,7 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { inter
 try {
   git(['worktree', 'add', '--detach', WT, 'HEAD']);
   for (const d of ['node_modules', '.certs']) {
+    if (!WIN) { fs.mkdirSync(path.join(ROOT, d), { recursive: true }); fs.symlinkSync(path.join(ROOT, d), path.join(WT, d), 'dir'); continue; }
     const r = spawnSync('cmd', ['/c', 'mklink', '/J', path.join(WT, d), path.join(ROOT, d)], { encoding: 'utf8' });
     if (r.status !== 0) throw new Error(`could not join ${d}: ${r.stderr || r.stdout}`);
   }

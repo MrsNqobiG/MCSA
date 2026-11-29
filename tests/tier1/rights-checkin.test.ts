@@ -117,20 +117,31 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     expect(await auth.signIn(me.handle, 'correct horse battery')).toBeNull(); // the identity link is genuinely gone
   });
 
-  it('s24 eligibility check: an open crisis ticket HOLDS the deletion (logged), and it proceeds once the ticket is closed', async () => {
+  it('s24 with a help request in flight (operator 29 Nov: "let it complete"): his identity is erased, the raised ticket lives on unlinked and still reaches an expert', async () => {
     const me = await join();
-    const t = await triage.raiseTicket({ raisedBy: me.accountId, source: 'manual' });
+    const open = await triage.raiseTicket({ raisedBy: me.accountId, source: 'manual' });
+    const old = await triage.raiseTicket({ raisedBy: me.accountId, source: 'manual' });
+    await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [old.ticketId]);
     await rights.requestDeletion(me.accountId);
     const later = new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY);
 
-    const held = await rights.purgeDueDeletions(later);
-    expect(held.held).toContain(me.accountId);
-    expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount).toBe(1);
-    expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'subject.deletion_held' AND meta->>'accountRef' = $1`, [me.accountId])).rows[0].n).toBeGreaterThanOrEqual(1);
-
-    await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [t.ticketId]);
     const done = await rights.purgeDueDeletions(later);
     expect(done.purged).toContain(me.accountId);
+    expect(done.held).not.toContain(me.accountId);
+    expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount, 'his identity is gone').toBe(0);
+    // the open ticket is still there, still open, and no longer points at him
+    const t = (await cl.query('SELECT raised_by, status FROM clinical.crisis_tickets WHERE id = $1', [open.ticketId])).rows[0];
+    expect(t, 'the in-flight ticket survives').toBeTruthy();
+    expect(t.raised_by, 'unlinked from the deleted account').toBeNull();
+    expect(t.status).not.toBe('closed');
+    expect((await cl.query('SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1', [me.accountId])).rowCount, 'nothing of his is linked any more').toBe(0);
+    // a finished one goes with him
+    expect((await cl.query('SELECT 1 FROM clinical.crisis_tickets WHERE id = $1', [old.ticketId])).rowCount).toBe(0);
+    // the audit says how many were kept, by count only
+    const ev = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'subject.deleted' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
+    expect(ev).toHaveLength(1);
+    expect(ev[0].meta.openTicketsKeptUnlinked).toBe(1);
+    expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'subject.deletion_held' AND meta->>'accountRef' = $1`, [me.accountId])).rows[0].n).toBe(0);
   });
 
   it('a deletion request can be cancelled inside the grace period', async () => {

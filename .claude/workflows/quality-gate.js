@@ -13,7 +13,7 @@ export const meta = {
 const unit = args?.unit ?? 'the uncommitted change'
 const diff = args?.diff ?? 'git diff HEAD'
 const extra = (args?.files ?? []).join(', ') || 'none named'
-const REPO = 'C:\\Users\\nqobi\\Projects\\MCSA-v2'
+const REPO = args?.repo ?? 'C:\\Users\\nqobi\\Projects\\MCSA-v2'
 
 const RULES = `You are one member of the MCSA quality gate. The operator's standard is zero defects: a fault may survive only if it truly could not be avoided, never because someone decided it was acceptable. Find what is wrong; do not reassure.
 

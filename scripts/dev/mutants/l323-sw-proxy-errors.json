@@ -1,6 +1,6 @@
 {
   "name": "l323-sw-proxy-errors",
-  "db": "mcsa_sa1_test",
+  "db": "mcsa_cs_test",
   "specs": ["tests/e2e/sw-proxy-errors.spec.ts"],
   "green": ["chromium", "firefox", "webkit", "mobile-chrome", "mobile-safari"],
   "mutantEngines": ["chromium", "firefox", "webkit"],

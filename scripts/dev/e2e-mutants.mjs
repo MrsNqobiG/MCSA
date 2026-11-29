@@ -110,9 +110,10 @@ try {
     const count = src.split(m.find).length - 1;
     if (count !== 1) { bad(`${m.id}: the text to mutate occurs ${count} times in ${m.file} (must be 1)`); continue; }
     fs.writeFileSync(file, src.replace(m.find, m.replace));
-    const want = m.killTitles.map((s) => new RegExp(s));
     let firstM = true;
     for (const e of plan.mutantEngines) {
+      // killTitlesBy: { engine: [..] } where one engine honestly differs (say why in the plan's notes); else killTitles
+      const want = (m.killTitlesBy?.[e] ?? m.killTitles).map((s) => new RegExp(s));
       const res = run(m.id, e, firstM); firstM = false;
       if (!res) { bad(`${m.id} ${e}: Playwright never reported (reset or build failed)`); continue; }
       const failed = res.tests.filter((t) => t.status === 'unexpected').map((t) => t.title);

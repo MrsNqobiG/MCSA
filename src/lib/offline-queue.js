@@ -310,6 +310,23 @@ export async function keptByPath() {
 }
 
 /**
+ * O6 + L324: which kept items count as a help request stuck on the phone, and how long each has waited since his first
+ * tap. A request held for HIS answer to the question (awaitingAnswer) waits on him, not on the network: never counted.
+ * Pure. @param {{ id: number, msg: { path?: string, awaitingAnswer?: boolean, queuedAt?: number, body?: { tappedAt?: number } } }[]} items
+ * @param {number} now @returns {{ id: number, ageSeconds: number }[]}
+ */
+export function helpAgesOf(items, now) {
+  /** @type {{ id: number, ageSeconds: number }[]} */
+  const out = [];
+  for (const { id, msg } of items) {
+    if (msg?.path !== '/api/crisis/tickets' || msg.awaitingAnswer === true) continue;
+    const at = Number(msg.body?.tappedAt || msg.queuedAt);
+    if (Number.isFinite(at) && at > 0) out.push({ id, ageSeconds: Math.max(0, Math.round((now - at) / 1000)) });
+  }
+  return out;
+}
+
+/**
  * O6: how long each help request kept on this phone has waited (read only; unreadable items are skipped). The page
  * turns an age into a coarse bucket for a content-free beacon; neither the id nor the time ever leaves the phone.
  * @returns {Promise<{ id: number, ageSeconds: number }[]>}
@@ -328,9 +345,7 @@ export async function keptHelpAges() {
       try {
         const iv = /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)), ct = /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct));
         const msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, k, ct)));
-        if (msg.path !== '/api/crisis/tickets') continue;
-        const at = Number(msg.body?.tappedAt || msg.queuedAt);
-        if (Number.isFinite(at)) out.push({ id: it.id, ageSeconds: Math.max(0, Math.round((Date.now() - at) / 1000)) });
+        out.push(...helpAgesOf([{ id: it.id, msg }], Date.now()));
       } catch { /* unreadable: not counted */ }
     }
     return out;

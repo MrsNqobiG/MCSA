@@ -1,9 +1,11 @@
-# Crisis and security: status (29 Nov 2026, ~12:00 UTC, cloud session)
-**Questions for the operator:** none open. Answered 29 Nov: /help's day-long lifetime: "keep". Real-iPhone offline check: "put it on my to-do list".
-**Operator to-do (real device):** on an iPhone in Safari, app installed, go offline, open an app page: the help card should appear within about 10 s; repeat after toggling flight mode a few times.
+# Crisis and security: status (29 Nov 2026, ~17:30 UTC, cloud session)
+**For the supervisor / operator**
+1. CONFLICT on /help max-age: the supervisor relayed "shorten it"; the operator typed "keep" directly in this session (29 Nov). I followed the direct answer: /help unchanged. Operator: say which stands.
+2. Session A must be told BEFORE merge (operator's 26 Nov condition): the hook now answers /expert before the route (wrong role 403; pending expert GET still 303 to /?screen=pro3, his POSTs 403; no second factor 303 to /mfa/enrol). I cannot message other sessions from here.
+3. Operator decisions wanted (staff refusal): approve the 14 English strings in config/i18n/staff.v0.json (NEEDS-SOURCE); is "same refused request logged once per 10 min" acceptable, or log every one?
+4. Operator to-do (real iPhone): offline, open an app page, help card within about 10 s; repeat after toggling flight mode.
 
-**Done:** none GATED yet. Cloud env works: Postgres 16, Chromium + Firefox + WebKit, Tier-1 + unit 564/564, audits 22 PASS (bundle-budget SKIP).
-**Found on first browser run (laptop commits were UNVERIFIED):** cb1b847 did not build (duplicate `tick`), fixed 8745854. All 3 mutant plans FAILED at 8745854. L326: Chromium/WebKit tests could not fail (no HTTP cache under the test certificate); WebKit re-downloaded the whole card on every open and re-showed an old card without asking the worker. Fixed ee84fcc (worker sends the ETag itself; its answer is no-store; plain-http loopback proxy). L324: two test timing faults fixed 3c037e0; operator copy swapped (0d1a617).
-**Current:** mutant plans l326, l324, l323 re-running at 7ea23cd on wip/ff-sw-proxy (pushed). Then ledger + FULL gate each.
-**Blocked:** nothing.
-**Next:** gates L323/L324/L326, L322, L374-L376 + staff deny-by-default, O6, O3, O9.
+**Blocked:** full gates. The first full gate hit the account's usage limit: 5 of 9 lenses and the critic did not run.
+**Done (none GATED clean):** L377 staff deny-by-default built on wip/staff-deny-default (e6f708b); gate = NOT COMPLETE + BLOCK (3 blockers), fixes built (L378), re-gate and e2e owed. L323/L324/L326 fixes on wip/ff-sw-proxy (1055f91): WebKit per-test browser isolation 84/84; two Firefox wait races fixed.
+**Current:** third proof run of mutant plans l323, l324, l326 at 1055f91.
+**Next:** ledger + full gates L323/L324/L326 when usage allows; e2e for L377; L322; L376 gate; O6, O3, O9.

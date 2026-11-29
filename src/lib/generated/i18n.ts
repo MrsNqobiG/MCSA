@@ -29,6 +29,7 @@ export const LOCALES = [
 ] as const;
 export const KEYS = ["headline","tag","enter","need","help"] as const;
 export const A11Y_KEYS = ["a11y_back","a11y_search","a11y_notifications","a11y_send","a11y_help_first"] as const;
+export const STAFF_KEYS = ["staff_gate_help","staff_gate_title_admin","staff_gate_title_verify","staff_gate_title_expert","staff_gate_title_moderate","staff_gate_title_review","staff_gate_why_signed_in","staff_gate_why_signed_out","staff_gate_not_saved","staff_gate_check_title","staff_gate_check_failed","staff_gate_sign_in","staff_gate_back","staff_gate_english_only"] as const;
 export const CRISIS_KEYS = ["need","help"] as const;
 export const STRINGS: Record<string, Record<string, { value: string; display: string; source: string; review: string }>> = {
   "EN": {
@@ -91,6 +92,90 @@ export const STRINGS: Record<string, Record<string, { value: string; display: st
       "source": "config/i18n/a11y.v0.json (build wording, COPY-UNREVIEWED)",
       "review": "SOURCE",
       "display": "I need help now"
+    },
+    "staff_gate_help": {
+      "value": "Need help now? The help numbers are here.",
+      "source": "config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "Need help now? The help numbers are here."
+    },
+    "staff_gate_title_admin": {
+      "value": "This page is for admins only",
+      "source": "config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "This page is for admins only"
+    },
+    "staff_gate_title_verify": {
+      "value": "This page is for verification staff only",
+      "source": "config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "This page is for verification staff only"
+    },
+    "staff_gate_title_expert": {
+      "value": "This page is for verified experts only",
+      "source": "config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "This page is for verified experts only"
+    },
+    "staff_gate_title_moderate": {
+      "value": "This page is for moderators only",
+      "source": "config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "This page is for moderators only"
+    },
+    "staff_gate_title_review": {
+      "value": "This page is for reviewers only",
+      "source": "config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "This page is for reviewers only"
+    },
+    "staff_gate_why_signed_in": {
+      "value": "Your account does not have the role this page needs, so it is not shown.",
+      "source": "config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "Your account does not have the role this page needs, so it is not shown."
+    },
+    "staff_gate_why_signed_out": {
+      "value": "You are not signed in with a staff account, so this page is not shown.",
+      "source": "config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "You are not signed in with a staff account, so this page is not shown."
+    },
+    "staff_gate_not_saved": {
+      "value": "Nothing was done. What you sent was not saved.",
+      "source": "config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "Nothing was done. What you sent was not saved."
+    },
+    "staff_gate_check_title": {
+      "value": "Could not check your sign-in",
+      "source": "config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "Could not check your sign-in"
+    },
+    "staff_gate_check_failed": {
+      "value": "We could not check your sign-in just now. Try again in a moment.",
+      "source": "config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "We could not check your sign-in just now. Try again in a moment."
+    },
+    "staff_gate_sign_in": {
+      "value": "Sign in",
+      "source": "config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "Sign in"
+    },
+    "staff_gate_back": {
+      "value": "Back to the start",
+      "source": "config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "Back to the start"
+    },
+    "staff_gate_english_only": {
+      "value": "This page is in English only for now.",
+      "source": "config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)",
+      "review": "SOURCE",
+      "display": "This page is in English only for now."
     }
   },
   "isiZulu": {

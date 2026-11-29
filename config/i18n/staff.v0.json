@@ -1,0 +1,20 @@
+{
+  "version": "v0",
+  "note": "L377 (operator, 26 Nov: the staff refusal page in the website look, wording through the i18n files). The words of the page the server shows when an account may not open a staff area (/admin, /verify, /expert, /moderate, /review). English is the source language and is the build's own wording: ⟦COPY-UNREVIEWED⟧, plain English with no kasi voice (a staff and crisis-adjacent surface). Other languages come ONLY from config/i18n/supplied/<language>.json (named source, never translated by the build). Until a language has every one of these strings, the page stays English and says so. ⟦LAWYER⟧: whether the refusal wording or its audit record needs anything under POPIA s19/s22 is open.",
+  "keys": {
+    "staff_gate_help": { "EN": "Need help now? The help numbers are here.", "meaning": "the first link on the page; goes to the help card" },
+    "staff_gate_title_admin": { "EN": "This page is for admins only", "meaning": "heading when /admin is refused" },
+    "staff_gate_title_verify": { "EN": "This page is for verification staff only", "meaning": "heading when /verify (checking experts' credentials) is refused" },
+    "staff_gate_title_expert": { "EN": "This page is for verified experts only", "meaning": "heading when /expert (the expert's work page) is refused" },
+    "staff_gate_title_moderate": { "EN": "This page is for moderators only", "meaning": "heading when /moderate is refused" },
+    "staff_gate_title_review": { "EN": "This page is for reviewers only", "meaning": "heading when /review (the distress review queue) is refused" },
+    "staff_gate_why_signed_in": { "EN": "Your account does not have the role this page needs, so it is not shown.", "meaning": "reason, for a signed-in account" },
+    "staff_gate_why_signed_out": { "EN": "You are not signed in with a staff account, so this page is not shown.", "meaning": "reason, when nobody is signed in" },
+    "staff_gate_not_saved": { "EN": "Nothing was done. What you sent was not saved.", "meaning": "added when he tried to send or change something" },
+    "staff_gate_check_title": { "EN": "Could not check your sign-in", "meaning": "heading when the server could not read the sign-in at all" },
+    "staff_gate_check_failed": { "EN": "We could not check your sign-in just now. Try again in a moment.", "meaning": "reason for that case" },
+    "staff_gate_sign_in": { "EN": "Sign in", "meaning": "the one next step when nobody is signed in" },
+    "staff_gate_back": { "EN": "Back to the start", "meaning": "the one next step for a signed-in account" },
+    "staff_gate_english_only": { "EN": "This page is in English only for now.", "meaning": "shown while any of the five languages lacks these strings" }
+  }
+}

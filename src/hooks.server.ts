@@ -1,7 +1,7 @@
 import type { Handle } from '@sveltejs/kit';
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
-import { adminGate, gateResponse, normalisePath } from './lib/server/admin-gate';
+import { staffGate, gateResponse, normalisePath, recordRefusal } from './lib/server/staff-gate';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { log } from './lib/server/log';
@@ -130,19 +130,22 @@ export const handle: Handle = async ({ event, resolve }) => {
     lookupFailed = true;
   }
 
-  // L374: deny-by-default for /admin. A non-admin is refused here, before any route runs: every page, form action,
-  // page-data request and endpoint under /admin, including routes added later. The page's own requireStaff still runs.
-  const gate = adminGate(event.url.pathname, event.locals.session);
+  // L374/L377: deny-by-default for every staff area (/admin, /verify, /expert, /moderate, /review). The wrong role is
+  // refused here, before any route runs: every page, form action, page-data request and endpoint under them, including
+  // routes added later. Each page's own requireStaff still runs.
+  const gate = staffGate(event.url.pathname, event.locals.session, event.request.method);
   if (gate) {
     if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {}); // L48: drain, or Node resets
-    // L375: the answer (page, SvelteKit JSON for page data and enhanced actions, honest 503) is built and unit-tested in admin-gate.ts
+    const failed = lookupFailed || !storeConfigured('operational');
+    void recordRefusal(gate, event.locals.session, event.request.method, failed); // L377: an audit event; the answer never waits on the audit store
+    // L375: the answer (page, SvelteKit JSON for page data and enhanced actions, honest 503) is built and unit-tested in staff-gate.ts
     return secure(gateResponse(gate, {
       method: event.request.method, isDataRequest: event.isDataRequest,
       // SvelteKit treats a POST that prefers JSON as an enhanced action (is_action_json_request); so does the gate
       isAction: event.request.method === 'POST' && (event.request.headers.get('x-sveltekit-action') === 'true'
         || ((event.request.headers.get('accept') ?? '').includes('application/json') && !(event.request.headers.get('accept') ?? '').includes('text/html'))),
       // no operational store means the sign-in could not be checked at all: say so, never a false "not signed in"
-      signedIn: event.locals.session !== null, lookupFailed: lookupFailed || !storeConfigured('operational')
+      signedIn: event.locals.session !== null, lookupFailed: failed
     }));
   }
 

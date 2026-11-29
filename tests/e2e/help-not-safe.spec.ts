@@ -132,3 +132,78 @@ test('L652: no signal, the request is kept on the phone: log-out does not cancel
   await page.locator('[data-action="goHelp"]').first().click();
   await expect(page.locator(STATUS)).toContainText('Saved on this phone, not sent yet');
 });
+
+// L653 (operator, 29 Nov, relayed): "Add 'log out anyway'" (an escape from the shared-phone trap: he may abandon a KEPT,
+// not-yet-sent request, told plainly it will not be sent) and, for account deletion, "Let it complete too".
+async function toPrivacyInApp(page: Page) {
+  await page.locator('[data-action="back"]').first().click();
+  await page.locator('[data-action="tb.go"]', { hasText: 'You' }).click();
+  await page.locator('[data-action="goPrivacy"]').first().click();
+  await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'privacy');
+}
+
+test('L653: kept request, no signal: "Log out anyway" signs him out, and he was told plainly it will not be sent', async ({ page }) => {
+  await join(page, [true, true, false, false]);
+  await openHelpFromHome(page);
+  const accepted: number[] = [];
+  await page.route('**/api/crisis/tickets', (r) => r.abort('internetdisconnected'));
+  page.on('response', (r) => { if (r.request().method() === 'POST' && r.url().endsWith('/api/crisis/tickets')) accepted.push(r.status()); });
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText('Saved on this phone, not sent yet');
+  await toSettingsInApp(page);
+  await page.locator('[data-action="logOut"]').click();
+  const hold = page.locator('[data-host-screen="logout-help-first"]');
+  await expect(hold).toContainText('has not gone yet', { timeout: 20_000 });
+  const anyway = hold.locator('[data-action="logOutAnyway"]');
+  await expect(anyway).toContainText('will not be sent'); // the consequence is on the button itself
+  await expect(hold.locator('a[href="/help"]')).toBeVisible();
+  await anyway.click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 20_000 });
+  expect((await (await page.request.get('/api/me')).json()).signedIn).toBe(false);
+  expect(accepted, 'the abandoned request never reached the server').toEqual([]);
+});
+
+test('L653: deletion waits for a help request still being sent; it reaches the team first, and he is told', async ({ page }) => {
+  await join(page, [true, true, false, false]);
+  await openHelpFromHome(page);
+  let release: () => void = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  let deletes = 0;
+  const ticketStatus: number[] = [];
+  await page.route('**/api/crisis/tickets', async (r) => { await held; await r.continue(); });
+  page.on('response', (r) => { if (r.request().method() === 'POST' && r.url().endsWith('/api/crisis/tickets')) ticketStatus.push(r.status()); });
+  page.on('request', (r) => { if (r.url().endsWith('/api/me/delete')) deletes++; });
+  await page.locator(BUTTON).click();
+  await toPrivacyInApp(page);
+  await page.locator('[data-action="deleteData"]').click();
+  await page.locator('[data-host-screen="delete-confirm"] button.primary').click();
+  await page.waitForTimeout(1500);
+  expect(deletes, 'no deletion while his request is still going').toBe(0);
+  release();
+  const done = page.locator('[data-host-screen="delete-done"]');
+  await expect(done).toBeVisible({ timeout: 20_000 });
+  await expect(done).toContainText('help request was sent to the on-call team');
+  expect(ticketStatus).toEqual([200]);
+  expect(deletes).toBe(1);
+});
+
+test('L653: deletion with a kept, unsent request: he is told, nothing is deleted until he chooses "Delete anyway"', async ({ page }) => {
+  await join(page, [true, true, false, false]);
+  await openHelpFromHome(page);
+  let deletes = 0;
+  await page.route('**/api/crisis/tickets', (r) => r.abort('internetdisconnected'));
+  page.on('request', (r) => { if (r.url().endsWith('/api/me/delete')) deletes++; });
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText('Saved on this phone, not sent yet');
+  await toPrivacyInApp(page);
+  await page.locator('[data-action="deleteData"]').click();
+  const confirm = page.locator('[data-host-screen="delete-confirm"]');
+  await confirm.locator('button.primary').click();
+  await expect(confirm.getByRole('alert')).toContainText('has not gone yet', { timeout: 20_000 });
+  expect(deletes).toBe(0);
+  const anyway = confirm.locator('[data-action="deleteAnyway"]');
+  await expect(anyway).toContainText('will not be sent');
+  await anyway.click();
+  await expect(page.locator('[data-host-screen="delete-done"]')).toBeVisible({ timeout: 20_000 });
+  expect(deletes).toBe(1);
+});

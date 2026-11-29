@@ -5454,3 +5454,8 @@ FINDING: log-out cancelled a help request still being sent and deleted its kept 
 **HONESTY / OPEN:** the ticket runs on after he signs out, on a pseudonymous account: this app cannot show him the expert's answer on that phone once he is out (the panel says so); how a response reaches him is open with Crisis and security. A man with no signal and a kept request cannot log out on a shared phone until it goes (his journal and goals stay until then). Account DELETION with a request in flight still cancels it: not asked, not changed. No STPA row added yet for this control action. Words ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
 GUARD: `tests/unit/help-request-settled.test.ts`
 GUARD: `tests/e2e/help-not-safe.spec.ts`
+
+## L653 — deletion lets a help request complete too; "Log out anyway" / "Delete anyway" for a kept, unsent request (operator, 29 Nov, relayed)
+FINDING: account deletion still cancelled a help request in flight, and L652 left a man with a kept request and no signal unable to log out on a shared phone. Now deletion waits like log-out (`helpBeforeLeaving`, one rule for both): sent first, then deleted, and he is told. Kept and unsent: nothing is deleted or signed out until he chooses; "Log out anyway" / "Delete anyway" say on the button that the request will not be sent. Never drawn over help. RED first: all three L653 e2e cases failed on `ee024cc`.
+**CHECKS:** unit+Tier-1 1378/1378; audits 25/25; Chromium vs production build 175/175. Not gated (usage pause): gate 4 covers L651 + L652 + L653. STPA row: asked of Crisis and security (they own the file). Words ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+GUARD: `tests/e2e/help-not-safe.spec.ts`

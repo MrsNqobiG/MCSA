@@ -33,6 +33,12 @@
   let loggingOutShown = $state(false);
   /** L652: '' | 'waiting' | 'sent' | 'held' — a help request comes before a log-out */
   let helpFirst = $state('');
+  /** L653: deletion met a kept, unsent help request (he may choose "Delete anyway"); and whether one was sent first */
+  let delHeld = $state(false);
+  let delAnyway = false;
+  let delHelpSent = $state(false);
+  const HELP_FIRST_HELD_DELETE = 'Your help request has not gone yet: there is no signal. Nothing has been deleted, so it can still go to the on-call team when signal returns. Deleting now would stop it. Please use a number on the help page now.';
+  const HELP_SENT_BEFORE_DELETE = 'Your help request was sent to the on-call team first. After this, the app cannot show you their answer: the numbers on the help page always work.';
   let helpFirstDone = false; // he read "sent" and chose to log out now
   const HELP_FIRST_WAIT_MS = 13000; // one attempt's own time limit (config/crisis-retry.v0.json attemptTimeoutMs) and a second
   // ⟦COPY-UNREVIEWED⟧ and ⟦CLINICIAN-UNSIGNED⟧ (L652): plain crisis voice
@@ -468,6 +474,21 @@
     logOut: () => logOut()
   });
 
+  /**
+   * L652/L653: before a log-out or a deletion, let a help request finish. 'none': nothing was going; 'sent': the on-call
+   * team has it; 'pending': it has still not gone (kept on this phone, no signal). Waits one attempt's time at most and
+   * cancels nothing. @returns {Promise<'none' | 'sent' | 'pending'>}
+   */
+  async function helpBeforeLeaving() {
+    const helpKept = async () => { try { return ((await keptByPath())['/api/crisis/tickets'] ?? 0) > 0; } catch { return false; } };
+    const t0 = logic.state.x_ticket;
+    if (!(t0 === 'sending' || t0 === 'queued' || await helpKept())) return 'none';
+    const how = await helpRequester.whenSettled(t0 === 'sending' ? HELP_FIRST_WAIT_MS : 3000);
+    if (how !== 'sent') await flushQueue().catch(() => {}); // a copy kept by an earlier open of the app: one try now
+    if ((await helpKept()) || (how === 'pending' && logic.state.x_ticket !== 'sent')) return 'pending';
+    return how === 'sent' || logic.state.x_ticket === 'sent' ? 'sent' : 'none';
+  }
+
   async function logOut() {
     if (loggingOut) return; // L638: a second tap never starts a second log-out
     loggingOut = true; loggingOutShown = true;
@@ -477,15 +498,10 @@
       // attempt's time at most). Sent: he is told, and then chooses to log out. Still not gone: he stays signed in, so it
       // can still go as his, and he is told why. Nothing here touches the numbers.
       if (!helpFirstDone) {
-        const helpKept = async () => { try { return ((await keptByPath())['/api/crisis/tickets'] ?? 0) > 0; } catch { return false; } };
-        const t0 = logic.state.x_ticket;
-        if (t0 === 'sending' || t0 === 'queued' || await helpKept()) {
-          helpFirst = 'waiting';
-          const how = await helpRequester.whenSettled(t0 === 'sending' ? HELP_FIRST_WAIT_MS : 3000);
-          if (how !== 'sent') await flushQueue().catch(() => {}); // a copy kept by an earlier open of the app: one try now
-          helpFirst = (await helpKept()) || (how === 'pending' && logic.state.x_ticket !== 'sent') ? 'held' : (how === 'sent' || logic.state.x_ticket === 'sent') ? 'sent' : '';
-          if (helpFirst) return; // 'sent': he reads it, then "Log out now"; 'held': he stays signed in
-        }
+        helpFirst = 'waiting';
+        const how = await helpBeforeLeaving();
+        helpFirst = how === 'pending' ? 'held' : how === 'sent' ? 'sent' : '';
+        if (helpFirst) return; // 'sent': he reads it, then "Log out now"; 'held': he stays signed in, or chooses "Log out anyway"
       }
       helpFirstDone = false; helpFirst = '';
       // L651 (gate 3): the answer is kept. Only the server can end the session, so "signed out" is said only on ok:true.
@@ -540,6 +556,15 @@
   async function confirmDelete() {
     busy = true;
     try {
+      // L653 (operator, 29 Nov: deletion with a help request in flight — "Let it complete too"): the same rule as log-out.
+      // The request goes first, while the account is still his; the deletion then removes the identity link as always,
+      // and only the ticket already raised lives on. Still kept with no signal: nothing is deleted until he chooses.
+      if (!delAnyway) {
+        const how = await helpBeforeLeaving();
+        if (how === 'pending') { delHeld = true; notice = HELP_FIRST_HELD_DELETE; return; }
+        delHelpSent = how === 'sent';
+      }
+      delAnyway = false; delHeld = false; notice = '';
       const res = await api('/api/me/delete', { confirm: 'DELETE' });
       if (res?.ok) { signedIn = false; hinted = false; sessionFailed = false; myHandle = ''; const { privateGone } = await wipeDevice(); del = privateGone ? 'done' : 'done-private-left'; } // L635: the deletion is requested either way (s24); the server removes the data after the grace period
       else notice = 'That did not work. Try again.';
@@ -911,7 +936,9 @@
       <div class="head" role="status"><h1>{helpFirst === 'sent' ? 'Help request sent.' : helpFirst === 'held' ? 'Not logged out.' : 'One moment.'}</h1><p>{helpFirst === 'sent' ? HELP_FIRST_SENT : helpFirst === 'held' ? HELP_FIRST_HELD : HELP_FIRST_WAITING}</p></div>
       <div class="foot">
         {#if helpFirst === 'sent'}<button class="primary" onclick={() => { helpFirstDone = true; helpFirst = ''; logOut(); }}>Log out now</button>{/if}
-        {#if helpFirst !== 'waiting'}<button class="ghost" onclick={() => { helpFirst = ''; }}>Stay signed in</button>{/if}
+        {#if helpFirst !== 'waiting'}<button class={helpFirst === 'held' ? 'primary' : 'ghost'} onclick={() => { helpFirst = ''; }}>Stay signed in</button>{/if}
+        <!-- L653 (operator, 29 Nov: "Add 'log out anyway'"): his way out on a shared phone; the cost is on the button itself -->
+        {#if helpFirst === 'held'}<button class="ghost" data-action="logOutAnyway" onclick={() => { helpFirstDone = true; helpFirst = ''; logOut(); }}>Log out anyway: my help request will not be sent</button>{/if}
         <a class="ghost link" href="/help">Help — talk to someone now</a>
       </div>
     </div>
@@ -1056,13 +1083,19 @@
         </div>
         {#if notice}<p class="error" role="alert">{notice}</p>{/if}
         <div class="foot">
-          <button class="primary" disabled={busy} onclick={confirmDelete}>{busy ? 'One moment…' : 'Delete everything'}</button>
-          <button class="ghost" onclick={() => { del = null; notice = ''; }}>Keep my account</button>
+          {#if delHeld}
+            <button class="primary" onclick={() => { del = null; notice = ''; delHeld = false; }}>Keep my account</button>
+            <button class="ghost" disabled={busy} data-action="deleteAnyway" onclick={() => { delAnyway = true; confirmDelete(); }}>{busy ? 'One moment…' : 'Delete anyway: my help request will not be sent'}</button>
+          {:else}
+            <button class="primary" disabled={busy} onclick={confirmDelete}>{busy ? 'One moment…' : 'Delete everything'}</button>
+            <button class="ghost" onclick={() => { del = null; notice = ''; }}>Keep my account</button>
+          {/if}
         </div>
       {:else if del === 'done-private-left'}
         <div class="head" role="status">
           <h1>Deletion started.</h1>
           <p>You're signed out and your data is set to be removed. {PRIVATE_LEFT_LINE}</p>
+          {#if delHelpSent}<p>{HELP_SENT_BEFORE_DELETE}</p>{/if}
           {#if privateRetryLine}<p>{privateRetryLine}</p>{/if}
         </div>
         <div class="foot">
@@ -1074,6 +1107,7 @@
         <div class="head">
           <h1>Done.</h1>
           <p>You're signed out and your data is set to be removed. The help page keeps working.</p>
+          {#if delHelpSent}<p>{HELP_SENT_BEFORE_DELETE}</p>{/if}
         </div>
         <div class="foot"><a class="primary link" href="/" data-sveltekit-reload>Back to the start</a></div>
       {:else}

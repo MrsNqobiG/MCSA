@@ -1,6 +1,6 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { crisisLines } from '../../src/lib/generated/crisis-lines';
-import { startFaultProxy, installWorker, openFromPage as open, PROXY_PAGE, type FaultProxy } from './fault-proxy';
+import { startFaultProxy, installWorker, openFromPage as open, PROXY_PAGE, type FaultProxy, isolatedTest as test } from './fault-proxy';
 
 /**
  * Light gate L141-148 blockers, step 5 of session 1 (9 Nov):

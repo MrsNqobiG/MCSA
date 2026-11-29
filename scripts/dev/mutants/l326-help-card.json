@@ -34,6 +34,10 @@
       "replace": "{ headers: etag ? { 'If-None-Match': etag } : undefined }",
       "killTitles": [
         "^no kept card and a server that never answers"
+      ],
+      "engines": [
+        "chromium",
+        "firefox"
       ]
     },
     {
@@ -43,6 +47,10 @@
       "replace": "help.add(HELP_URL)",
       "killTitles": [
         "^a new worker never stores the card"
+      ],
+      "engines": [
+        "chromium",
+        "firefox"
       ]
     },
     {
@@ -74,6 +82,7 @@
     }
   ],
   "notes": [
-    "N5 (the route never answers 304) was removed 29 Nov: SvelteKit itself answers a matching If-None-Match with 304 for any response carrying an ETag (kit respond.js), so no browser test can see the route's own check; tests/unit/help-etag.test.ts proves it."
+    "N5 (the route never answers 304) was removed 29 Nov: SvelteKit itself answers a matching If-None-Match with 304 for any response carrying an ETag (kit respond.js), so no browser test can see the route's own check; tests/unit/help-etag.test.ts proves it.",
+    "N2 and N3 run on Chromium and Firefox only: WebKit's worker did not answer /help from the browser's own cache in these tests (29 Nov: both mutants changed nothing there), so the fault cannot show on WebKit; 'no-store' and 'reload' still stand for every engine."
   ]
 }

@@ -18,8 +18,7 @@ async function signedInSwitchOff(page: Page) {
   test.skip(!health.accounts, 'NO DATABASE — this leg DID NOT RUN');
   await page.goto('/');
   expect(await signup(page, [true, false, false, false])).toBe(200); // Crisis features OFF
-  await page.goto('/?screen=crisis');
-  await page.waitForResponse((r) => r.url().endsWith('/api/me')).catch(() => null);
+  { const me = page.waitForResponse((r) => r.url().endsWith('/api/me')).catch(() => null); await page.goto('/?screen=crisis'); await me; } // listen BEFORE the open: Firefox answered first (29 Nov)
 }
 
 test('switch off, Yes: numbers first, then the question; Yes sends it as his, and "Sent" only after the server confirms', async ({ page }) => {
@@ -56,8 +55,7 @@ test('switch on: no question — the request goes at once, as before', async ({ 
   test.skip(!health.accounts, 'NO DATABASE — this leg DID NOT RUN');
   await page.goto('/');
   expect(await signup(page, [true, true, false, false])).toBe(200);
-  await page.goto('/?screen=crisis');
-  await page.waitForResponse((r) => r.url().endsWith('/api/me')).catch(() => null);
+  { const me = page.waitForResponse((r) => r.url().endsWith('/api/me')).catch(() => null); await page.goto('/?screen=crisis'); await me; } // listen BEFORE the open: Firefox answered first (29 Nov)
   const res = page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.request().method() === 'POST');
   await page.locator('[data-action="crisisNotSafe"]').click();
   expect((await res).status()).toBe(200);
@@ -71,8 +69,7 @@ test('the phone thought the switch was on, the server says off: he is asked, not
   test.skip(!health.accounts, 'NO DATABASE — this leg DID NOT RUN');
   await page.goto('/');
   expect(await signup(page, [true, true, false, false])).toBe(200);
-  await page.goto('/?screen=crisis');
-  await page.waitForResponse((r) => r.url().endsWith('/api/me')).catch(() => null);
+  { const me = page.waitForResponse((r) => r.url().endsWith('/api/me')).catch(() => null); await page.goto('/?screen=crisis'); await me; } // listen BEFORE the open: Firefox answered first (29 Nov)
   // switched off on another device: the server knows, this page does not
   const off = await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: false }) })).status);
   expect(off).toBe(200);
@@ -87,8 +84,7 @@ test('the phone thought the switch was on, the server says off: he is asked, not
 });
 
 test('signed out: never asked; numbers only', async ({ page }) => {
-  await page.goto('/?screen=crisis');
-  await page.waitForResponse((r) => r.url().endsWith('/api/me')).catch(() => null);
+  { const me = page.waitForResponse((r) => r.url().endsWith('/api/me')).catch(() => null); await page.goto('/?screen=crisis'); await me; } // listen BEFORE the open: Firefox answered first (29 Nov)
   await page.locator('[data-action="crisisNotSafe"]').click();
   await expect(page.locator(NUMBERS).first()).toBeVisible();
   await page.waitForTimeout(800);

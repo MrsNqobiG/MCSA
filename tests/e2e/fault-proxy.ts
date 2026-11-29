@@ -3,7 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 import { CERT_DIR } from '../../tools/dev-cert.mjs';
 import { BASE } from './base';
 
@@ -114,3 +114,22 @@ export async function openFromPage(page: Page, pathname: string, timeout = 30_00
   await expect.poll(() => page.evaluate(() => !(window as unknown as { __old?: boolean }).__old).catch(() => false), { timeout }).toBe(true);
   await page.waitForLoadState('domcontentloaded');
 }
+
+/**
+ * A test whose context lives in its OWN browser (L323, 29 Nov). WebKit under the test tool carried network state from a
+ * test that cut the connection into the next one: there the worker then never got ready, or the page never opened
+ * (3 of 24 runs right after a cut, 0 of 30 without one). Each test owns its browser, so nothing is carried over. Not a
+ * retry: a test still runs once and fails if it fails. The project's own device and launch settings are kept.
+ */
+export const isolatedTest = base.extend({
+  context: async ({ playwright, browserName }, use, testInfo) => {
+    const u = testInfo.project.use;
+    const browser = await playwright[browserName].launch(u.launchOptions);
+    const context = await browser.newContext({
+      viewport: u.viewport, userAgent: u.userAgent, deviceScaleFactor: u.deviceScaleFactor, isMobile: u.isMobile, hasTouch: u.hasTouch,
+      ignoreHTTPSErrors: true, serviceWorkers: 'allow'
+    });
+    await use(context);
+    await browser.close();
+  }
+});

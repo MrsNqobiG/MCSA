@@ -111,7 +111,8 @@ try {
     if (count !== 1) { bad(`${m.id}: the text to mutate occurs ${count} times in ${m.file} (must be 1)`); continue; }
     fs.writeFileSync(file, src.replace(m.find, m.replace));
     let firstM = true;
-    for (const e of plan.mutantEngines) {
+    // engines: [..] on a mutant limits it to the engines where the fault can show at all (say why in the plan's notes)
+    for (const e of m.engines ?? plan.mutantEngines) {
       // killTitlesBy: { engine: [..] } where one engine honestly differs (say why in the plan's notes); else killTitles
       const want = (m.killTitlesBy?.[e] ?? m.killTitles).map((s) => new RegExp(s));
       const res = run(m.id, e, firstM); firstM = false;

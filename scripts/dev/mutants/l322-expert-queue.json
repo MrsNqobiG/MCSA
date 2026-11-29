@@ -1,0 +1,13 @@
+{
+  "name": "l322-expert-queue",
+  "db": "mcsa_cs_test",
+  "specs": ["tests/e2e/expert-live-banner.spec.ts", "tests/e2e/expert-refresh.spec.ts", "tests/e2e/claim-repeat.spec.ts"],
+  "green": ["chromium", "firefox", "webkit", "mobile-chrome", "mobile-safari"],
+  "mutantEngines": ["chromium", "firefox"],
+  "mutants": [
+    { "id": "B1-banner-reload-jumps-to-page-2", "file": "src/lib/ExpertLiveBanner.svelte",
+      "find": "<a href=\"/expert\" data-sveltekit-reload>Reload the list</a>",
+      "replace": "<a href=\"/expert?page=2\" data-sveltekit-reload>Reload the list</a>",
+      "killTitles": ["^a request starts waiting"] }
+  ]
+}

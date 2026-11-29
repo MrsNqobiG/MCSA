@@ -4,8 +4,8 @@
   "deletionGraceDays": 30,
   "deletionGraceDaysSource": "the mock-up's privacy centre (S2): \"Delete your data — Gone in 30 days.\" It is the operator's design copy, implemented as written, NOT a duration chosen by the build.",
   "holds": {
-    "openCrisisTicket": true,
-    "openCrisisTicketNote": "NODE C3 eligibility check '[legal-defined: retention duties, safeguarding holds]'. This single hold is a placeholder so the MECHANISM exists and is tested: a man with a live crisis ticket is not silently erased mid-care. Whether that is the right rule — and what else should hold — is for the lawyer and clinician."
+    "openCrisisTicket": false,
+    "openCrisisTicketNote": "Was true (a placeholder: a live ticket paused the whole deletion). Superseded by the operator, 29 Nov 2026 (via the supervisor): account deletion with a help request in flight lets it complete; the identity link is still erased; only the already-raised ticket lives on. See inFlightHelp."
   },
   "perTypeRetention": {
     "note": "Durations for clinical / crisis / DM / recording data are deliberately absent. Do not invent them.",
@@ -14,5 +14,7 @@
     "dm": null,
     "aiSuggestions": null,
     "aiSuggestionsNote": "L75: operational.ai_suggestions (a model's short suggestion on a reported post; no post text, handle or reporter). Deleted with its report. Its own duration is a lawyer item; not invented."
-  }
+  },
+  "inFlightHelp": "keep_unlinked",
+  "inFlightHelpNote": "L381 (operator 29 Nov). At the purge, each of his tickets that is not closed is kept with raised_by set to NULL (the expert still sees and claims it; nothing points back at the deleted account); closed tickets go with him. ⟦LAWYER⟧ the ticket's own text stays in the clinical store with no identity: retention of it is OPEN. ⟦CLINICIAN⟧ nobody can reply to him in the app once his account is gone."
 }

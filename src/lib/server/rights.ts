@@ -126,11 +126,16 @@ async function purgeOnce(lock: pg.PoolClient, now: Date): Promise<{ purged: stri
       step = 'clinical';
       await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
       await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
-      await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
+      // L381 (operator 29 Nov, "let it complete"): a help request still in flight lives on, UNLINKED (raised_by NULL, as
+      // a signed-out request is): the expert still gets it, nothing points back at the deleted account. Repeatable.
+      let kept = 0;
+      if (retention.inFlightHelp === 'keep_unlinked')
+        kept = (await cl.query(`UPDATE clinical.crisis_tickets SET raised_by = NULL WHERE raised_by = $1 AND status <> 'closed'`, [id])).rowCount ?? 0;
+      await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // the rest (closed); ticket_events cascade
       step = 'identity';
       await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
       purged.push(id);
-      await auditEvent('system', 'subject.deleted', { accountRef: id });
+      await auditEvent('system', 'subject.deleted', { accountRef: id, openTicketsKeptUnlinked: kept });
     } catch {
       // ids and the step only: never the error text (it can carry values) and never content. The account stays due,
       // so the next sweep finishes it; the clinical deletes are safe to repeat.

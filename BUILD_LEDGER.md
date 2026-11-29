@@ -4088,3 +4088,8 @@ GUARD: `tests/tier1/purge-atomic.test.ts`
 - Session A: confirmed no clash (via the supervisor, 29 Nov). Still open: 'Website look' NOT BUILT (⟦OPEN-OPERATOR⟧: tokens-only accepted for now?); cross-site GET counts as an attempt and signed-out attempts are not logged (both ⟦OPEN-OPERATOR⟧/⟦LAWYER⟧); the event covers all five areas (operator said "admin attempts"); nothing yet reads the event (security console?). e2e not yet run on this branch.
 - Evidence: vitest 687, audits 23 PASS + bundle-budget SKIP, 18 hand mutations killed; the drain and export tests fail on the old code.
 - GUARD: `tests/unit/staff-gate.test.ts`, `tests/unit/admin-handlers.test.ts`, `tests/tier1/staff-refusal-audit.test.ts`, `tests/tier1/audit-queue.test.ts`, `scripts/audit/secret-scan.mjs`
+
+## L381 — account deletion lets an in-flight help request complete (29 Nov 2026, UNGATED: weekly-usage pause)
+- Operator 29 Nov via the supervisor: deletion with a help request in flight must let it complete (as sign-out, Screens' L652); the identity link is still erased. **FINDING:** the purge instead HELD the whole deletion while any ticket was open (and nothing closes tickets, UCA-20), so his identity was kept indefinitely. Now: open tickets are kept with `raised_by` NULL, closed ones go with him; `subject.deleted` carries `openTicketsKeptUnlinked` (a count); `config/retention.v0.json` hold off, `inFlightHelp: keep_unlinked` (⟦LAWYER⟧ retention of the kept words; ⟦CLINICIAN⟧ no reply can reach him). UCA-26; HONESTY_REPORT §4 item 2 and §8.
+- Evidence: Tier-1 rights/purge/staff-deletion 12/12 (RED shown). Not gated.
+- GUARD: `tests/tier1/rights-checkin.test.ts`

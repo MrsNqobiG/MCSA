@@ -92,7 +92,7 @@ CI, last green run on `main` (checkpoint `checkpoint-2026-09-23`, commit c1a32c2
 ## 4. Decisions the build made that the operator has not confirmed
 
 1. Pre-sorting a post is treated as a data use and is **consent-gated**: a man who switched "Crisis features" off can write GBV or distress wording and no human-review item is created. POPIA-cleaner; safety-weaker. One line to reverse.
-2. One placeholder deletion hold: an open crisis ticket pauses deletion. What should really pause it is for the lawyer and clinician.
+2. Deletion with a help request in flight (operator, 29 Nov: "let it complete", L381): the account and everything linked to it is erased, but a ticket that is not closed is kept with no link to him, so an expert still gets it (this replaced the earlier placeholder hold that paused the whole deletion). The ticket's own words stay in the clinical store with no identity: how long they may be kept is for the lawyer.
 3. Other men appear with a stock avatar and no mood ring.
 4. After a "Heavy" check-in the app does not take him to the help screens (the design doesn't); it quietly puts a content-free item in the human queue.
 5. Sign-up is limited to 60 per hour per IP (carrier-grade NAT puts thousands of men behind one address).
@@ -163,6 +163,8 @@ The build carries `Dockerfile`, `fly.toml` (region `jnb`, a mounted volume for t
     - **G3 held for the operator:** the installed app's name and icon are a shared-phone safety decision (audit plan U26), not a placeholder to pick. The manifest still has no icons, so the app is not installable.
     - **Decided by the operator, 1 Oct (L72):** a check-in that waited offline for hours **still escalates**, routed as usual and carrying its age to the human. A clinician's confirmation is still recommended.
     - **F-008 (from the moderator spec; open):** a distress review has no outcome. The only action is "Mark reviewed", and the page's claim that the moderator "offers help" is untrue: no such action exists. The fix is proposed (`docs/proposals/distress-review-outcomes.md`), not built.
+
+- **(29 Nov, L381/L652) Nobody can answer a man in the app after he signs out or deletes his account.** A help request already sent still reaches an on-call expert (sign-out and deletion both let it complete), but the app holds no contact for him by design (pseudonymous, no phone or email), so the expert's reply has nowhere to go: after sign-out he sees it only if he signs back in with the same handle; after deletion, never. The numbers on the help screen stay his route. Whether that is clinically acceptable is a clinician question; it is a known limitation, not built around.
 
 ## 9. Algorithms (operator showcase addendum v2.3) — what each does, what it measurably achieved, what it touched
 

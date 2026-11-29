@@ -107,7 +107,9 @@ export async function signInAsDemoModerator(page: Page): Promise<boolean> {
 
 /** Signs up a fresh synthetic expert and has the seeded demo moderator VERIFY it through /verify
  *  (M3.0: a pending expert reaches no staff page), then signs the expert in again (verification
- *  rotates its sessions). Returns false without a database or SEED_MOD_PASSPHRASE. */
+ *  rotates its sessions). Returns false ONLY without a database or SEED_MOD_PASSPHRASE (the spec then skips).
+ *  L322 (quality gate): any other failure THROWS, naming the step: a server 500 during staff sign-in is a failure
+ *  to see, never a "NO DATABASE" skip (under 2 workers a 'Query read timeout' was hidden that way). */
 export async function signInAsSyntheticExpert(page: Page, opts: { enrolCode?: boolean } = {}): Promise<string | false> {
   const health = await (await page.request.get('/api/health')).json();
   const pass = process.env.SEED_MOD_PASSPHRASE;
@@ -128,12 +130,12 @@ export async function signInAsSyntheticExpert(page: Page, opts: { enrolCode?: bo
     const s = await fetch('/api/expert/status', { method: 'POST' });
     return s.status;
   }, handle);
-  if (status !== 200) return false;
+  if (status !== 200) throw new Error(`synthetic expert setup failed: a step answered ${status} (sign-up, profile, credentials or status)`);
   // the moderator verifies him in a separate context, then he signs in again
   const modCtx = await page.context().browser()!.newContext();
   const mod = await modCtx.newPage();
   try {
-    if (!(await signInAsDemoModerator(mod))) return false;
+    if (!(await signInAsDemoModerator(mod))) throw new Error('synthetic expert setup failed: the demo moderator could not sign in to verify him');
     await mod.goto('/verify?why=accessibility%20audit%20setup');
     const item = mod.locator('li.item', { hasText: handle });
     // L77: every wait here is bounded, so a hang names its step instead of eating the whole test timeout
@@ -149,7 +151,11 @@ export async function signInAsSyntheticExpert(page: Page, opts: { enrolCode?: bo
   await submitForm(page, page.locator('form button').first());
   // a freshly verified expert has no second factor: the claim view sends him to enrol first (M3.4)
   await page.goto('/expert');
-  if (opts.enrolCode === false) return page.url().includes('/mfa/enrol') ? handle : false; // L74: stop at enrolment (a passkey-only test)
+  if (opts.enrolCode === false) { // L74: stop at enrolment (a passkey-only test)
+    if (!page.url().includes('/mfa/enrol')) throw new Error(`synthetic expert sign-in failed: expected /mfa/enrol, at ${page.url()}`);
+    return handle;
+  }
   await enrolMfaIfAsked(page);
-  return (await (await page.request.get('/api/me')).json()).signedIn === true ? handle : false;
+  if ((await (await page.request.get('/api/me')).json()).signedIn !== true) throw new Error('synthetic expert sign-in failed: /api/me says not signed in after sign-in and enrolment');
+  return handle;
 }

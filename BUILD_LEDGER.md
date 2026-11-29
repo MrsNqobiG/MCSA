@@ -4088,3 +4088,8 @@ GUARD: `tests/tier1/purge-atomic.test.ts`
 - Session A: confirmed no clash (via the supervisor, 29 Nov). Still open: 'Website look' NOT BUILT (⟦OPEN-OPERATOR⟧: tokens-only accepted for now?); cross-site GET counts as an attempt and signed-out attempts are not logged (both ⟦OPEN-OPERATOR⟧/⟦LAWYER⟧); the event covers all five areas (operator said "admin attempts"); nothing yet reads the event (security console?). e2e not yet run on this branch.
 - Evidence: vitest 687, audits 23 PASS + bundle-budget SKIP, 18 hand mutations killed; the drain and export tests fail on the old code.
 - GUARD: `tests/unit/staff-gate.test.ts`, `tests/unit/admin-handlers.test.ts`, `tests/tier1/staff-refusal-audit.test.ts`, `tests/tier1/audit-queue.test.ts`, `scripts/audit/secret-scan.mjs`
+
+## L386 — the security console watches refused staff-area attempts (29 Nov 2026, UNGATED: weekly-usage pause)
+- Operator via the supervisor, 29 Nov: "YES, have the security console watch staff.area_refused"; also: keep the refusal audit as built (all five areas, every attempt, signed-out not logged). New watched kind `staff_refused` in `config/security-watch.v0.json` (ceiling 3 per 5-minute bucket: a PROPOSAL, synthetic only); staff accounts only, as every kind; the console's line says nothing was opened (⟦COPY-UNREVIEWED⟧); the isolation forest ignores the kind (not trained on it).
+- Evidence: anomaly unit tests 17/17 incl. a burst flagged, two refusals not, the explanation line (RED shown); security-console Tier-1 passes.
+- GUARD: `tests/unit/security-anomaly.test.ts`

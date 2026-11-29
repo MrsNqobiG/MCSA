@@ -11,14 +11,15 @@ export type ResponseIn = { at: number; type: string; ref: string | null; count: 
 export type Line = { at: number; what: string; touched: string; stillSafe: string; next: string };
 
 const SAFE = 'The help card, the numbers and "I\'m not safe" do not depend on this and keep working.';
-const KIND: Record<string, string> = { login: 'sign-ins', login_failed: 'failed sign-ins', decrypt: 'help requests read', export: 'exports and document views', tripwire: 'tripwire touches' };
+const KIND: Record<string, string> = { login: 'sign-ins', login_failed: 'failed sign-ins', decrypt: 'help requests read', export: 'exports and document views', tripwire: 'tripwire touches', staff_refused: 'refused tries at staff pages it may not open' }; // ⟦COPY-UNREVIEWED⟧ L386
 const HOW: Record<string, string> = { ceiling: 'more than the fixed limit in five minutes', ewma: 'far above this account\'s own usual level', cusum: 'creeping up steadily over the last hour', iforest: 'unlike every other session the learned model has seen (learned model, synthetic)' };
 const NEXT: Record<string, string> = {
   login: 'Check whether this person is signing in from somewhere new. If not them, reset their sign-in.',
   login_failed: 'Someone may be guessing this account\'s passphrase or code. The sign-in limit slows them; check with the person.',
   decrypt: 'Ask the person what they were doing. If they cannot explain it, lock down (two admins unlock).',
   export: 'Check what was exported and why. An unexplained export may be a breach: open an incident.',
-  tripwire: 'A record nobody should ever touch was touched. Treat it as a breach until shown otherwise: lock down and open an incident.'
+  tripwire: 'A record nobody should ever touch was touched. Treat it as a breach until shown otherwise: lock down and open an incident.',
+  staff_refused: 'This staff account kept trying pages its role does not allow. Ask the person; if they cannot explain it, check the account for misuse.' // ⟦COPY-UNREVIEWED⟧ L386
 };
 
 // review fix: only a reference ever reaches a line, never free text a caller passed by mistake
@@ -34,6 +35,7 @@ const flagLine = (kind: string, method: string): Template => ({
   touched: kind === 'decrypt' ? 'Help-request words were read by this account. Which ones is in the audit log, for a person to look at.'
     : kind === 'export' ? 'Data left the app by an export or a document view. The audit log says which.'
     : kind === 'tripwire' ? 'A planted record only. No man\'s record is a tripwire.'
+    : kind === 'staff_refused' ? 'Nothing was opened: every try was refused before any page ran.'
     : 'Nothing was read: these are sign-in attempts.',
   next: NEXT[kind]
 });

@@ -86,3 +86,35 @@ describe('S1 anomaly watcher (synthetic traffic)', () => {
     for (const f of flags) expect(Object.keys(f).sort()).toEqual(['at', 'key', 'kind', 'limit', 'method', 'value']);
   });
 });
+
+/**
+ * L386 (operator via the supervisor, 29 Nov: "YES, have the security console watch staff.area_refused"). A STAFF account
+ * refused at a staff area it may not enter (an expert trying /admin, a moderator trying /expert) is a watched kind,
+ * staff_refused. A burst over the ceiling in five minutes is flagged; one or two refusals are not. A member's refusals
+ * are not watched (the console reads staff accounts only, Amendment 01 §4d; tests/tier1/security-console.test.ts).
+ */
+describe('refused staff-area attempts are watched (L386)', () => {
+  const B = cfg.bucketSeconds * 1000;
+  const now = T0 + DAY;
+  const at = (i: number) => now - 30 * 60_000 + i * 20_000;
+  it('the audit event maps to its own kind, with a ceiling', async () => {
+    const { kindOf } = await import('../../src/lib/server/security/anomaly');
+    expect(kindOf(cfg, 'staff.area_refused')).toBe('staff_refused');
+    expect((cfg.ceilingPerBucket as Record<string, number>).staff_refused).toBeGreaterThan(0);
+  });
+  it('a burst of refusals by one staff account is flagged; two are not', () => {
+    const ceiling = (cfg.ceilingPerBucket as Record<string, number>).staff_refused;
+    const burst = Array.from({ length: ceiling + 1 }, (_, i) => ({ at: at(i), kind: 'staff_refused', key: 'S-1' }));
+    expect(watch(burst, cfg, now).some((f) => f.kind === 'staff_refused' && f.key === 'S-1')).toBe(true);
+    const few = [{ at: at(0), kind: 'staff_refused', key: 'S-2' }, { at: at(1) + B, kind: 'staff_refused', key: 'S-2' }];
+    expect(watch(few, cfg, now).filter((f) => f.kind === 'staff_refused')).toEqual([]);
+  });
+  it('the console explains the flag in words, and says nothing was opened', async () => {
+    const { explain } = await import('../../src/lib/server/security/explain');
+    const lines = explain([{ at: now, key: 'S-0123456789', kind: 'staff_refused', method: 'ceiling', value: 5, limit: 3 }], []);
+    expect(lines[0].what).toBe('S-0123456789: 5 refused tries at staff pages it may not open, more than the fixed limit in five minutes.');
+    expect(lines[0].touched).toBe('Nothing was opened: every try was refused before any page ran.');
+    expect(lines[0].next).toMatch(/Ask the person/);
+    expect(JSON.stringify(lines)).not.toContain('undefined');
+  });
+});

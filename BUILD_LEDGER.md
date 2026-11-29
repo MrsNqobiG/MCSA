@@ -3878,5 +3878,5 @@ GUARD: `tests/e2e/sw-proxy-errors.spec.ts` (proxy hits > 0 in every fault test; 
 
 ## L382 — O6 help-queue-stuck merged onto the current crisis tip, and squared with L324 (29 Nov 2026, UNGATED: weekly-usage pause)
 - O6 (wip/o6-queue-alert-2 0921e86) merged onto 1055f91; conflict in MockupApp resolved (both imports; Q2's "left === 0" kept; the beacon fires after a flush with items left). **FINDING:** O6 counted a kept request that L324 holds for HIS Yes/No as "stuck", so it would page staff for a request waiting on him; `helpAgesOf` (pure) now skips `awaitingAnswer`. UCA-32 added (numbers 30-31 are taken on the security branches).
-- Evidence: unit 4/4 (RED shown), vitest 573, audits 23 PASS (bundle-budget ran). NOT run here: e2e help-queue-stuck.spec and the offline regression set (browsers busy with proof runs); gate.
+- Evidence: unit 4/4 (RED shown), vitest 573, audits 23 PASS (bundle-budget ran). Browser run (29 Nov, production build): help-queue-stuck + kept-help-queued-ask + offline-queue + kept-help-consent-order + kept-help-proxy + offline-session-hint, Chromium and Firefox both green (Firefox 24/24). NOT run: gate.
 - GUARD: `tests/unit/help-queue-age-awaiting.test.ts`, `tests/tier1/help-queue-stuck.test.ts`, `tests/e2e/help-queue-stuck.spec.ts`

@@ -154,6 +154,9 @@ self.addEventListener('fetch', (event) => {
           clearTimeout(t);
           // L164: a gateway, server or rate-limit page (a proxy's 502/530/429, or our own 5xx) is treated as no signal:
           // he gets the kept app or the card, never that page. Our own 4xx pages (a wrong address, sign in) still show.
+          // L378 (gate): the staff gate's own answer (marked x-mcsa-gate; only our hook sets it, a proxy page never carries
+          // it) is shown as it is: its honest 503 says the sign-in could not be checked, with the numbers first
+          if (staff && res.headers.get('x-mcsa-gate')) return res;
           if (failedAnswer(res.status)) { answeredBadly = true; throw new Error('failed answer'); }
           // the app page (any ?screen=) is kept under its own address for the next open with no signal;
           // never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)

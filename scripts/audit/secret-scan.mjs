@@ -12,6 +12,7 @@ let failures = [];
 
 const tracked = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
 if (tracked.includes('.env')) failures.push('.env is tracked by git');
+if (tracked.some((f) => f === 'node_modules' || f.startsWith('node_modules/'))) failures.push('node_modules is tracked by git (L378: a link to another folder was committed once)');
 
 const CODE_DIRS = ['src/', 'scripts/', 'tools/', 'db/', 'config/'];
 const SUSPICIOUS = [

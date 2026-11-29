@@ -86,11 +86,12 @@ for (const who of ['signed out', 'a member'] as const) {
       try {
         const id = (await db.query(`SELECT id FROM operational.accounts WHERE handle = $1`, [handle])).rows[0]?.id;
         expect(id, 'the member has an account').toBeTruthy();
-        await expect.poll(async () => (await db.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'staff.area_refused'`, [id])).rows.length, { timeout: 10_000 }).toBeGreaterThanOrEqual(8);
-        const metas = (await db.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'staff.area_refused' ORDER BY id`, [id])).rows.map((r) => `${r.meta.method} ${r.meta.route}`);
-        for (const a of AREAS) for (const want of [`GET /${a}`, `POST /${a}`, 'GET unmatched']) expect(metas, want).toContain(want);
-        for (const m of metas) expect(m).toMatch(/^(GET|POST) (\/(verify|expert|moderate|review)|unmatched)$/);
-        expect(JSON.stringify(metas)).not.toContain('zz-not-built-yet');
+        // every refused request is one entry (operator 29 Nov): per area the page, its page data and a write, on the
+        // built route and on an unbuilt path (which keeps its area), plus the one page view of /expert below
+        const want = AREAS.flatMap((a) => [`GET /${a}`, `GET /${a}`, `POST /${a}`, `GET /${a}/(unmatched)`, `GET /${a}/(unmatched)`, `POST /${a}/(unmatched)`]).concat('GET /expert').sort();
+        const read = async () => (await db.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'staff.area_refused' ORDER BY id`, [id])).rows.map((r) => `${r.meta.method} ${r.meta.route}`).sort();
+        await expect.poll(read, { timeout: 10_000 }).toEqual(want);
+        expect(JSON.stringify(await read())).not.toContain('zz-not-built-yet');
       } finally { await db.end(); }
     }
     // his own pages and the help card are never gated

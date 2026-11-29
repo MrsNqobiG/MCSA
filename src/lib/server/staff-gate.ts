@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { isStaff, isPendingExpert, needsMfaEnrolment, type StaffRole } from './authz';
 import { auditEvent } from './audit';
 import { palette, WHITE } from '../generated/tokens';
-import { STRINGS, STAFF_KEYS, LOCALES, UNREVIEWED_FOOTNOTE } from '../generated/i18n';
+import { STRINGS, LOCALES, UNREVIEWED_FOOTNOTE, INCOMPLETE_SUFFIX } from '../generated/i18n';
+import { STAFF_KEYS, STAFF_STRINGS } from '../generated/staff-i18n';
 
 /**
  * The staff-area role gate (CLAUDE.md §2: deny-by-default RBAC; server-side authorisation on every staff surface).
@@ -29,7 +30,7 @@ import { STRINGS, STAFF_KEYS, LOCALES, UNREVIEWED_FOOTNOTE } from '../generated/
  */
 export type StaffArea = 'admin' | 'verify' | 'expert' | 'moderate' | 'review';
 export type GateAnswer = { status: 403; area: StaffArea } | { status: 303; location: '/mfa/enrol' | '/?screen=pro3'; area: StaffArea } | null;
-export type GateContext = { method: string; isDataRequest: boolean; isAction: boolean; signedIn: boolean; lookupFailed: boolean; pendingExpert?: boolean };
+export type GateContext = { method: string; isDataRequest: boolean; isAction: boolean; signedIn: boolean; lookupFailed: boolean; expertStatus?: string };
 
 const AREAS: readonly { area: StaffArea; path: RegExp; roles: readonly StaffRole[] }[] = [
   { area: 'admin', path: /^\/admin(\/|$)/, roles: ['admin'] },
@@ -63,65 +64,80 @@ export function staffGate(pathname: string, session: App.Locals['session'], meth
 
 // The look: ink on white from the tokens module, flat (no shadow, blur or gradient), system font, 48 dp links, a
 // visible focus ring. One style block, allowed by its hash under a policy that allows nothing else.
-const STYLE = `body{margin:0;padding:16px;background:${WHITE};color:${palette.INK};font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}main{max-width:40rem;margin:0 auto}section+section{margin-top:24px}h1{font-size:1.4rem;margin:16px 0 8px}p{margin:0 0 8px}a.go{display:flex;align-items:center;min-height:48px;padding:0 8px;font-weight:600;color:${palette.INK}}a.go:focus-visible{outline:3px solid ${palette.INK};outline-offset:2px}.note{color:${palette.MUTED}}`;
+const STYLE = `body{margin:0;padding:16px;background:${WHITE};color:${palette.INK};font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}main{max-width:40rem;margin:0 auto}section{margin-top:24px}h1{font-size:1.4rem;margin:16px 0 8px}p{margin:0 0 8px}a.go{display:flex;align-items:center;min-height:48px;padding:0 8px;font-weight:600;color:${palette.INK}}a.go:focus-visible{outline:3px solid ${palette.INK};outline-offset:2px}.note{color:${palette.MUTED}}`;
 const STYLE_HASH = "'sha256-" + createHash('sha256').update(STYLE).digest('base64') + "'";
 const PAGE_CSP = `default-src 'none'; style-src ${STYLE_HASH}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
 
 type Key = (typeof STAFF_KEYS)[number] | 'need';
-export type Strings = Record<string, Record<string, { value: string; display: string; review: string } | undefined>>;
+type Entry = { value: string; display: string; review: string };
+export type Strings = Record<string, Record<string, Entry | undefined>>;
 const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const isWrite = (method: string) => !isRead(method);
+/** The page's words: the design's own help line from the app's table, the rest from the server-only staff table. */
+const TABLE: Strings = Object.fromEntries(LOCALES.map((l) => [l.id, { ...STAFF_STRINGS[l.id], need: STRINGS[l.id]?.need }]));
 
 type Model = { title: Key; lines: Key[]; next: { href: string; text: Key } };
 
 /**
  * The page. The server never learns his language (it is kept on the phone) and the page has no script, so every
- * language that has words is shown on the one page: English first (the source language), then a block for each language
- * with at least one of this page's strings supplied. Inside a block a missing string is shown in English, never
- * invented, and an unreviewed string carries the mark, with the footnote under the page. While any language lacks any
- * string the page says so. Nothing here is typed in: every word is from the i18n table.
+ * language that has words is shown on the one page:
+ *  - first, the help link in English and in every language that has the design's own help line (isiZulu, isiXhosa
+ *    today), so the numbers are one tap away in his language even where nothing else on the page is translated;
+ *  - then the English block, then one block per language with at least one of this page's own strings supplied. In such
+ *    a block a missing string is shown in English inside lang="en" (a screen reader says it in English) and the block is
+ *    marked incomplete; an unreviewed string carries the mark, with the footnote under the page;
+ *  - last, the languages this page is not yet in, by name.
+ * Nothing here is typed in: every word is from the i18n tables.
  */
 function page(m: Model, table: Strings): string {
   const en = (k: Key) => table.EN[k]!.value;
   const keys: Key[] = [m.title, ...m.lines, m.next.text];
   const others = LOCALES.filter((l) => l.id !== 'EN');
-  const shown = others.filter((l) => keys.some((k) => table[l.id]?.[k]));
-  const missing = others.some((l) => STAFF_KEYS.some((k) => !table[l.id]?.[k]));
   let marked = false;
-  const word = (loc: string, k: Key) => {
-    const s = loc === 'EN' ? undefined : table[loc]?.[k];
-    if (!s) return esc(en(k));
-    if (s.review !== 'REVIEWED') marked = true;
-    return esc(s.display);
+  const own = (loc: string, k: Key) => { const s = table[loc]?.[k]; if (s && s.review !== 'REVIEWED') marked = true; return s; };
+  const helpLinks = [`<a class="go" href="/help" lang="en">${esc(en('need'))}</a>`,
+    ...others.filter((l) => table[l.id]?.need).map((l) => `<a class="go" href="/help" lang="${l.bcp47}">${esc(own(l.id, 'need')!.display)}</a>`)];
+  const block = (loc: string, lang: string) => {
+    let fellBack = false;
+    const word = (k: Key) => {
+      const s = loc === 'EN' ? undefined : own(loc, k);
+      if (loc === 'EN') return esc(en(k));
+      if (!s) { fellBack = true; return `<span lang="en">${esc(en(k))}</span>`; }
+      return esc(s.display);
+    };
+    const inner = `<h1>${word(m.title)}</h1>` + m.lines.map((l) => `<p>${word(l)}</p>`).join('') + `<p><a class="go" href="${m.next.href}">${word(m.next.text)}</a></p>`;
+    const name = LOCALES.find((l) => l.id === loc)!;
+    return `<section lang="${lang}">` + (loc === 'EN' ? '' : `<p class="note">${esc(name.id)}${fellBack ? esc(INCOMPLETE_SUFFIX) : ''}</p>`) + inner + '</section>';
   };
-  const block = (loc: string, lang: string) =>
-    `<section lang="${lang}"><p><a class="go" href="/help">${word(loc, 'need')}</a></p>`
-    + `<h1>${word(loc, m.title)}</h1>` + m.lines.map((l) => `<p>${word(loc, l)}</p>`).join('')
-    + `<p><a class="go" href="${m.next.href}">${word(loc, m.next.text)}</a></p></section>`;
-  const body = block('EN', 'en') + shown.map((l) => block(l.id, l.bcp47)).join('');
+  const shown = others.filter((l) => keys.some((k) => k !== 'need' && table[l.id]?.[k]));
+  const missing = others.filter((l) => (['need', ...STAFF_KEYS] as Key[]).some((k) => !table[l.id]?.[k])).map((l) => l.id);
+  const body = `<nav>${helpLinks.map((h) => `<p>${h}</p>`).join('')}</nav>` + block('EN', 'en') + shown.map((l) => block(l.id, l.bcp47)).join('');
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
     + `<title>${esc(en(m.title))}</title><style>${STYLE}</style></head><body><main>` + body
-    + (missing ? `<p class="note">${esc(en('staff_gate_languages_missing'))}</p>` : '')
+    + (missing.length ? `<p class="note">${esc(en('staff_gate_languages_missing'))} ${esc(missing.join(', '))}</p>` : '')
     + (marked ? `<p class="note">${esc(UNREVIEWED_FOOTNOTE)}</p>` : '')
     + '</main></body></html>';
 }
 
+/** The areas a verified expert may enter: only there does "not verified yet" explain a refusal (derived, never retyped). */
+const expertArea = (area: StaffArea) => AREAS.find((x) => x.area === area)!.roles.includes('expert');
+
 /** The hook's answer for a gated request. Every answer: private, no-store, and the marker x-mcsa-gate: <area>. */
-export function gateResponse(gate: Exclude<GateAnswer, null>, c: GateContext, table: Strings = STRINGS): Response {
+export function gateResponse(gate: Exclude<GateAnswer, null>, c: GateContext, table: Strings = TABLE): Response {
   const base = { 'cache-control': 'private, no-store', 'x-mcsa-gate': gate.area };
   const en = (k: Key) => table.EN[k]!.value;
   const json = (status: number, body: unknown, extra: Record<string, string> = {}) =>
     new Response(JSON.stringify(body), { status, headers: { ...base, 'content-type': 'application/json', ...extra } });
   const html = (status: number, m: Model, extra: Record<string, string> = {}) =>
     new Response(page(m, table), { status, headers: { ...base, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': PAGE_CSP, ...extra } });
-  const notSaved: Key[] = isWrite(c.method) ? ['staff_gate_not_saved'] : [];
+  const done: Key[] = isWrite(c.method) ? ['staff_gate_nothing_done', 'staff_gate_not_saved'] : ['staff_gate_nothing_done'];
   const say = (keys: Key[]) => keys.map(en).join(' '); // page data and enhanced actions carry English (the client shows it as text)
 
   // the sign-in check itself failed (a database hiccup): say so, never "you are not signed in". The one next step is
   // the SAME page again (an expert mid-claim must not be sent away from his queue), never "back to the start".
   if (c.lookupFailed && gate.status === 403) {
-    const lines: Key[] = ['staff_gate_check_failed', ...notSaved];
-    if (c.isDataRequest) return json(503, { message: en('staff_gate_check_failed') }, { 'retry-after': '30' });
+    const lines: Key[] = ['staff_gate_check_failed', ...done];
+    if (c.isDataRequest) return json(503, { message: say(lines) }, { 'retry-after': '30' });
     if (c.isAction) return json(503, { type: 'error', error: { message: say(lines) } }, { 'retry-after': '30' });
     return html(503, { title: 'staff_gate_check_title', lines, next: { href: '', text: 'staff_gate_try_again' } }, { 'retry-after': '30' });
   }
@@ -134,54 +150,61 @@ export function gateResponse(gate: Exclude<GateAnswer, null>, c: GateContext, ta
   }
 
   const title = `staff_gate_title_${gate.area}` as Key;
-  const why: Key = c.pendingExpert ? 'staff_gate_why_pending' : c.signedIn ? 'staff_gate_why_signed_in' : 'staff_gate_why_signed_out';
-  const lines: Key[] = [why, ...notSaved];
-  if (c.isDataRequest) return json(403, { message: `${en(title)}. ${en(why)}` });
+  // "not verified yet" only for an expert still WAITING (not declined) on an area a verified expert may enter
+  const why: Key = c.expertStatus === 'pending' && expertArea(gate.area) ? 'staff_gate_why_pending' : c.signedIn ? 'staff_gate_why_signed_in' : 'staff_gate_why_signed_out';
+  const lines: Key[] = [why, ...done];
+  if (c.isDataRequest) return json(403, { message: `${en(title)}. ${say(lines)}` });
   if (c.isAction) return json(403, { type: 'error', error: { message: `${en(title)}. ${say(lines)}` } });
   return html(403, { title, lines, next: c.signedIn ? { href: '/', text: 'staff_gate_back' } : { href: '/signin', text: 'staff_gate_sign_in' } });
 }
 
+/** SvelteKit's own rule for an enhanced form action (is_action_json_request): a POST whose Accept prefers JSON over HTML. */
+function prefersJson(accept: string): boolean {
+  const parts: { type: string; subtype: string; q: number; i: number }[] = [];
+  accept.split(',').forEach((str, i) => {
+    const m = /^[ \t]*([^/ \t]+)\/([^; \t]+)[ \t]*(?:;[ \t]*q=([0-9.]+))?/.exec(str);
+    if (m) parts.push({ type: m[1], subtype: m[2], q: +(m[3] ?? '1'), i });
+  });
+  parts.sort((a, b) => (a.q !== b.q ? b.q - a.q : (a.subtype === '*') !== (b.subtype === '*') ? (a.subtype === '*' ? 1 : -1) : (a.type === '*') !== (b.type === '*') ? (a.type === '*' ? 1 : -1) : a.i - b.i));
+  const rank = (mime: string) => { const [t, st] = mime.split('/'); return parts.findIndex((p) => (p.type === t || p.type === '*') && (p.subtype === st || p.subtype === '*')); };
+  const j = rank('application/json'), h = rank('text/html');
+  return j !== -1 && (h === -1 || j <= h) && parts[j].q > 0;
+}
+
+/**
+ * The context the hook gives the gate, built here so it is tested (gate of 29 Nov: nothing tested what the hook built).
+ * lookupFailed: the session read threw, or the operational store is not configured (nothing could be checked).
+ */
+export function buildGateContext(r: { method: string; headers: Headers; isDataRequest: boolean; session: App.Locals['session']; lookupFailed: boolean; operationalConfigured: boolean }): GateContext {
+  const isAction = r.method === 'POST' && (r.headers.get('x-sveltekit-action') === 'true' || prefersJson(r.headers.get('accept') ?? '*/*'));
+  return {
+    method: r.method, isDataRequest: r.isDataRequest, isAction,
+    signedIn: r.session !== null, lookupFailed: r.lookupFailed || !r.operationalConfigured,
+    expertStatus: r.session?.role === 'expert' ? r.session.expertStatus : undefined
+  };
+}
+
 /**
  * L377 (operator, 26 Nov: "Yes, audit event ... It records when, which route, and a staff or pseudonymous reference
- * only. No content."): a refused attempt on a staff area by a SIGNED-IN account is an audit event: when (the log's own
- * time), who (the account id), and which route: the method and SvelteKit's own route pattern (the build's text, e.g.
- * "/admin/decrypt"; "unmatched" for a path no route answers). Never the path he typed, the query or anything he sent,
- * and nothing else about him. No event when nobody is signed in (no one to name, and anyone on the internet could fill
- * the append-only log), when the gate only redirected (the E3 wall, enrolment), or when the sign-in check itself failed
- * (nothing was decided). Pure.
+ * only. No content."; 29 Nov via the supervisor: log EVERY refused attempt, de-duplicate in a view, never in the log):
+ * a refused attempt on a staff area by a SIGNED-IN account is an audit event: when (the log's own time), who (the account
+ * id), and which route: the method and SvelteKit's own route pattern (the build's text, e.g. "/admin/decrypt"), or
+ * "/<area>/(unmatched)" for a path no route answers (the area is one of five fixed words). Never the path he typed, the
+ * query or anything he sent. ⟦OPEN-OPERATOR⟧ no event when nobody is signed in (no one to name; anyone could fill the
+ * append-only log), and the event covers all five areas (the operator's words were "refused admin attempts"). No event
+ * when the gate only redirected (the E3 wall, enrolment) or the sign-in check failed (nothing was decided). Pure.
  */
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'];
 export type RefusalEvent = { actor: string; eventType: 'staff.area_refused'; meta: { route: string; method: string } };
 export function refusalEvent(gate: GateAnswer, session: App.Locals['session'], method: string, lookupFailed: boolean, routeId: string | null): RefusalEvent | null {
   if (!gate || gate.status !== 403 || !session || lookupFailed) return null;
-  return { actor: session.accountId, eventType: 'staff.area_refused', meta: { route: routeId ?? 'unmatched', method: METHODS.includes(method) ? method : 'OTHER' } };
+  return { actor: session.accountId, eventType: 'staff.area_refused', meta: { route: routeId ?? `/${gate.area}/(unmatched)`, method: METHODS.includes(method) ? method : 'OTHER' } };
 }
 
-/**
- * ⟦OPEN-OPERATOR⟧ (not asked for; the gate of 29 Nov questioned it): the SAME refused request (account, method, route)
- * is written once in ten minutes, so a signed-in account retrying, or a script, cannot fill the append-only chain. A
- * different route or a write after a read is always written. Held in this process's memory, bounded (the oldest
- * entries go first): on several servers each keeps its own count, so the log may carry a few more entries.
- */
-export function makeRefusalLimiter(max = 5000, windowMs = 600_000) {
-  const last = new Map<string, number>();
-  const first = (key: string, now: number): boolean => {
-    const seen = last.get(key);
-    if (seen !== undefined && now - seen < windowMs) return false;
-    last.delete(key); // re-insert so the map stays in order of last write
-    last.set(key, now);
-    while (last.size > max) last.delete(last.keys().next().value as string);
-    return true;
-  };
-  first.size = () => last.size;
-  return first;
-}
-const firstInWindow = makeRefusalLimiter();
-
-/** Write the refusal to the audit log. Never throws (auditEvent buffers a failed write); the hook does not wait on it. */
-export async function recordRefusal(gate: GateAnswer, session: App.Locals['session'], method: string, lookupFailed: boolean, routeId: string | null, now = Date.now()): Promise<boolean> {
+/** Write the refusal to the audit log, every time. Never throws (auditEvent buffers a failed write); the hook does not wait on it. */
+export async function recordRefusal(gate: GateAnswer, session: App.Locals['session'], method: string, lookupFailed: boolean, routeId: string | null): Promise<boolean> {
   const e = refusalEvent(gate, session, method, lookupFailed, routeId);
-  if (!e || !firstInWindow(`${e.actor} ${e.meta.method} ${e.meta.route}`, now)) return false;
+  if (!e) return false;
   await auditEvent(e.actor, e.eventType, e.meta);
   return true;
 }

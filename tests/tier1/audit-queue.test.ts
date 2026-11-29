@@ -122,4 +122,17 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     expect(drained.replayed).toBeGreaterThanOrEqual(1);
     console.log(`AD1 counts under injected failure: buffered=${metrics.snapshotAndReset().auditQueue.buffered} (cumulative) replayed=${drained.replayed} lost=0`);
   });
+  it('an event buffered WHILE a drain runs is kept, not wiped when the drain writes back (L378, gate CR-1)', async () => {
+    const tag = 'cr1-' + Math.random().toString(36).slice(2, 8);
+    await queue.drainAuditQueue(); // start from an empty queue
+    for (let i = 1; i <= 2; i++) queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: i });
+    const running = queue.drainAuditQueue(); // reads the file, then awaits its first insert
+    queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 3 }); // a write failed elsewhere meanwhile
+    const first = await running;
+    expect(first.replayed).toBe(2);
+    expect(queue.queueStats().depth, 'the late event is still on disk').toBe(1);
+    await queue.drainAuditQueue();
+    const seqs = (await au.query(`SELECT meta->>'seq' AS seq FROM audit.log WHERE event_type = $1 ORDER BY id`, ['test.' + tag])).rows.map((r) => r.seq);
+    expect(seqs).toEqual(['1', '2', '3']);
+  });
 });

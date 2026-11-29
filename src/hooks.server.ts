@@ -1,8 +1,7 @@
 import type { Handle } from '@sveltejs/kit';
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
-import { staffGate, gateResponse, normalisePath, recordRefusal } from './lib/server/staff-gate';
-import { isPendingExpert } from './lib/server/authz';
+import { staffGate, gateResponse, normalisePath, recordRefusal, buildGateContext } from './lib/server/staff-gate';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { log } from './lib/server/log';
@@ -137,17 +136,11 @@ export const handle: Handle = async ({ event, resolve }) => {
   const gate = staffGate(event.url.pathname, event.locals.session, event.request.method);
   if (gate) {
     if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {}); // L48: drain, or Node resets
-    const failed = lookupFailed || !storeConfigured('operational');
-    void recordRefusal(gate, event.locals.session, event.request.method, failed, event.route.id); // L377: an audit event; the answer never waits on the audit store
+    const ctx = buildGateContext({ method: event.request.method, headers: event.request.headers, isDataRequest: event.isDataRequest,
+      session: event.locals.session, lookupFailed, operationalConfigured: storeConfigured('operational') });
+    void recordRefusal(gate, event.locals.session, event.request.method, ctx.lookupFailed, event.route.id); // L377: every refusal audited; the answer never waits on the audit store
     // L375: the answer (page, SvelteKit JSON for page data and enhanced actions, honest 503) is built and unit-tested in staff-gate.ts
-    return secure(gateResponse(gate, {
-      method: event.request.method, isDataRequest: event.isDataRequest,
-      // SvelteKit treats a POST that prefers JSON as an enhanced action (is_action_json_request); so does the gate
-      isAction: event.request.method === 'POST' && (event.request.headers.get('x-sveltekit-action') === 'true'
-        || ((event.request.headers.get('accept') ?? '').includes('application/json') && !(event.request.headers.get('accept') ?? '').includes('text/html'))),
-      // no operational store means the sign-in could not be checked at all: say so, never a false "not signed in"
-      signedIn: event.locals.session !== null, lookupFailed: failed, pendingExpert: isPendingExpert(event.locals.session)
-    }));
+    return secure(gateResponse(gate, ctx));
   }
 
   const response = await resolve(event);

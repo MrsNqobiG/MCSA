@@ -52,7 +52,11 @@ export async function exportData(accountId: string) {
   // "Every access to your data is logged and you can read that log" (the design's S2 copy)
   const refs = [accountId, ...ticketRows.map((t) => t.id)];
   const accessLog = (await getPool('audit').query(
-    `SELECT at, event_type, (actor = $1) AS by_you FROM audit.log
+    // L378 (gate LEGAL-1): for his OWN refused staff attempts, the route and method the entry holds (never another's meta)
+    `SELECT at, event_type, (actor = $1) AS by_you,
+            CASE WHEN actor = $1 AND event_type = 'staff.area_refused' THEN meta->>'route' END AS route,
+            CASE WHEN actor = $1 AND event_type = 'staff.area_refused' THEN meta->>'method' END AS method
+       FROM audit.log
       WHERE actor = $1 OR meta->>'ticketId' = ANY($2) OR meta->>'accountRef' = $1
       ORDER BY id DESC LIMIT 500`, [accountId, refs])).rows;
 

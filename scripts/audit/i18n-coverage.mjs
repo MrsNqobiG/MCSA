@@ -26,7 +26,12 @@ for (const { id } of d.locales) {
   const unreviewed = have.filter((k) => table[k].review !== 'REVIEWED');
   console.log(`${id.padEnd(10)} ${have.length} of ${d.keys.length} switchable strings translated; ${unreviewed.length} of ${have.length} unreviewed; ${d.keys.length - have.length} of ${d.keys.length} still English`);
   if (id !== 'EN' && d.a11yKeys) { const a = d.a11yKeys.filter((k) => d.strings[id]?.[k]); console.log(`${''.padEnd(10)} accessible names (A2): ${a.length} of ${d.a11yKeys.length} supplied; ${d.a11yKeys.length - a.length} spoken in English`); }
-  if (d.staffKeys) { const a = d.staffKeys.filter((k) => d.strings[id]?.[k]); console.log(`${''.padEnd(10)} staff refusal page (L377): ${a.length} of ${d.staffKeys.length} supplied; a missing string shows in English`); }
+  if (d.staffKeys) for (const k of d.staffKeys) { // L378: a supplied staff string carries the mark until reviewed
+    const st = d.staffStrings?.[id]?.[k];
+    if (st && st.review !== 'REVIEWED' && !st.display.endsWith(d.unreviewedMark)) failures.push(`${id}.${k} is an unreviewed staff string displayed without its marker`);
+    if (st && st.review === 'REVIEWED' && st.display !== st.value) failures.push(`${id}.${k} is reviewed but still carries the marker`);
+  }
+  if (d.staffKeys) { const a = d.staffKeys.filter((k) => d.staffStrings?.[id]?.[k]); console.log(`${''.padEnd(10)} staff refusal page (L377): ${a.length} of ${d.staffKeys.length} supplied; a missing string shows in English`); }
   if (have.length < d.keys.length && !d.incomplete.includes(id)) failures.push(`${id} has missing strings but is not flagged incomplete (silent fallback)`);
   for (const k of have) {
     const s = table[k];

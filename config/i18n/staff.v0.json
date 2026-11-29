@@ -31,7 +31,7 @@
       "meaning": "reason, when nobody is signed in"
     },
     "staff_gate_not_saved": {
-      "EN": "Nothing was done. What you sent was not saved.",
+      "EN": "What you sent was not saved.",
       "meaning": "added when he tried to send or change something"
     },
     "staff_gate_check_title": {
@@ -59,8 +59,12 @@
       "meaning": "the one next step when the sign-in check failed: the same page again"
     },
     "staff_gate_languages_missing": {
-      "EN": "Some languages are not available on this page yet.",
-      "meaning": "shown while any of the five languages lacks any of these strings"
+      "EN": "Not yet available in:",
+      "meaning": "before the list of languages this page is not yet in"
+    },
+    "staff_gate_nothing_done": {
+      "EN": "Nothing was done.",
+      "meaning": "on every refusal: the request did nothing"
     }
   }
 }

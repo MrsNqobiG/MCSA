@@ -58,3 +58,48 @@ describe('every /admin handler checks the admin role first, behind the hook as w
     for (const f of files) expect(everyHandlerIsAdminFirst(strip(fs.readFileSync(f, 'utf8'))), f).toBe(true);
   });
 });
+
+/**
+ * L378 (gate TR-6): the same second layer for the four areas L377 added to the hook. Every handler in every route under
+ * /verify, /expert, /moderate and /review must call requireStaff(locals, …) before its first await (the roles
+ * themselves are checked against the gate's in tests/unit/staff-gate.test.ts). The pending-expert redirect on /expert
+ * may come first: it is a throw, never an await.
+ */
+describe('every handler under the other staff areas checks the role itself (L378)', () => {
+  const areaFiles = (area: string) => {
+    const out: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) { walk(p); continue; }
+        if (!/^\+(page\.server|server)\.ts$/.test(e.name)) continue;
+        const url = '/' + path.relative('src/routes', dir).split(path.sep).filter((s) => s && !/^\(.*\)$/.test(s)).join('/');
+        if (new RegExp(`^/${area}(/|$)`).test(url)) out.push(p.split(path.sep).join('/'));
+      }
+    };
+    walk('src/routes');
+    return out.sort();
+  };
+  const roleFirst = (src: string) => {
+    const starts = [...src.matchAll(HANDLER)].map((m) => m.index ?? 0);
+    if (!starts.length) return false;
+    return starts.every((start, i) => {
+      const body = src.slice(start, starts[i + 1] ?? src.length);
+      const role = body.search(/requireStaff\(locals,/);
+      const firstAwait = body.search(/\bawait\b/);
+      return role > -1 && (firstAwait === -1 || role < firstAwait);
+    });
+  };
+  it('the rule catches a handler that forgets, or checks after an await (fixtures)', () => {
+    expect(roleFirst(strip("export const load = async ({ locals }) => {\n  const me = requireStaff(locals, STAFF, 'x');\n  await q();\n};"))).toBe(true);
+    expect(roleFirst(strip("export const load = async ({ locals }) => {\n  await q();\n  requireStaff(locals, STAFF, 'x');\n};"))).toBe(false);
+    expect(roleFirst(strip("export const actions = {\n  claim: async ({ locals }) => {\n    await q();\n  }\n};"))).toBe(false);
+  });
+  for (const area of ['verify', 'expert', 'moderate', 'review']) {
+    it(`/${area}: every load, action and endpoint method`, () => {
+      const files = areaFiles(area);
+      expect(files.length, `/${area} has route files`).toBeGreaterThan(0);
+      for (const f of files) expect(roleFirst(strip(fs.readFileSync(f, 'utf8'))), f).toBe(true);
+    });
+  }
+});

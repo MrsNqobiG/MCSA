@@ -78,8 +78,10 @@ export async function drainAuditQueue(): Promise<{ replayed: number; failed: num
         break;
       }
     }
-    if (replayed) writeAll(events.slice(replayed));
-    return { replayed, failed, remaining: events.length - replayed };
+    // L378 (gate CR-1): re-read before writing back, so an event buffered WHILE this drain ran (a failed write elsewhere)
+    // is kept; only the replayed lines, which are the first ones of the file, are removed
+    if (replayed) writeAll(readAll().slice(replayed));
+    return { replayed, failed, remaining: Math.max(0, queueStats().depth) };
   } finally {
     draining = false;
   }

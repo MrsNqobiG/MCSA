@@ -15,6 +15,7 @@
 | 9 | Contact for pilot feedback | a contact route the professional chooses to give | operational | **Consent** (declinable without losing access) | **Consent** (SC3) | Addendum SC3 |
 | 10 | Anonymised practice-shift figures for training improvement | de-identified aggregates | analytics (de-identified at capture) | **Consent** (declinable) — or none needed if genuinely anonymous; lawyer to decide | **Consent** (SC3) | Addendum SC3; Data-Lifecycle type 3 |
 | 11 | Recovery codes and passphrase resets | hashed codes, reset events | operational + audit | As 1 | **Notice** | Gate 0.4 sign-in design |
+| 12 | A refused attempt on a staff page by ANY signed-in account (members too, not only staff) — L377/L378 | the account id, SvelteKit's route pattern (or `/<area>/(unmatched)`), the method, the time; never the path typed, the query or anything sent | audit (hash-chained, append-only) | Legitimate interest — security of the staff areas (proposed) | **Neither yet: not in any notice** (question 6) | Operator 26 Nov "Yes, audit event"; 29 Nov "log every refused attempt" |
 
 ## Questions for the lawyer
 
@@ -23,5 +24,6 @@
 3. Row 3's duration — the operator will set it once advised; the privacy centre already shows "retention policy pending sign-off".
 4. Whether the notice (rows 1–8) satisfies s18 as one document acknowledged at onboarding and re-acknowledged on change (SC4), or must be delivered per purpose.
 5. Cross-border: none of this leaves the SA region by design (hosting decision, Fly.io `jnb`); confirm no s72 analysis is needed for staff data.
+6. Row 12 (L377/L378): a member who opens a staff address (possibly from a link on another site: the session cookie is SameSite=Lax) is written into the audit log by account id, route and method, and sees it in his own s23 export. The page tells him nothing was done but not that the attempt was recorded. Does s18 (notice) require the page or the privacy notice to say so; is legitimate interest a sound basis under s11(1)(f); does the retention of these entries need its own duration; and must signed-out attempts (not recorded today) be treated differently? (s18, s19, s22, s23)
 
 Until the lawyer answers, SC2–SC4 are not built; the notice screens exist only as the proposal in `docs/proposals/staff-notice-consent.md`.

@@ -1,11 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { staffGate, gateResponse, normalisePath, refusalEvent, makeRefusalLimiter } from '../../src/lib/server/staff-gate';
+import { staffGate, gateResponse, normalisePath, refusalEvent, buildGateContext } from '../../src/lib/server/staff-gate';
 import { isStaff, type StaffRole } from '../../src/lib/server/authz';
 import { MODERATORS } from '../../src/lib/server/reports';
 import { palette } from '../../src/lib/generated/tokens';
-import { STRINGS, STAFF_KEYS, LOCALES, UNREVIEWED_FOOTNOTE } from '../../src/lib/generated/i18n';
+import { STRINGS, LOCALES, UNREVIEWED_FOOTNOTE, INCOMPLETE_SUFFIX } from '../../src/lib/generated/i18n';
+import { STAFF_KEYS, STAFF_STRINGS } from '../../src/lib/generated/staff-i18n';
+// @ts-expect-error SvelteKit's own (untyped, internal) negotiate: the gate must answer as it does
+import { negotiate as kitNegotiate } from '../../node_modules/@sveltejs/kit/src/utils/http.js';
+
+const T = (k: string) => STAFF_STRINGS.EN[k].value;
 
 const adminGate = (p: string, s: App.Locals['session']) => staffGate(p, s, 'GET');
 const R403 = { status: 403, area: 'admin' } as const;
@@ -84,9 +89,12 @@ describe('the /admin role gate at the hook (L374)', () => {
     expect(inUser).not.toContain('href="/signin"');
   });
 
-  it('a refused POST says plainly that nothing was done and nothing was saved; a GET does not', async () => {
-    expect(await html(gateResponse(R403, ctx({ method: 'POST' })))).toContain('Nothing was done. What you sent was not saved.');
-    expect(await html(gateResponse(R403, ctx()))).not.toContain('Nothing was done');
+  it('every refusal says nothing was done; only a refused write adds that what he sent was not saved', async () => {
+    const post = await html(gateResponse(R403, ctx({ method: 'POST' })));
+    expect(post).toContain(`<p>${T('staff_gate_nothing_done')}</p><p>${T('staff_gate_not_saved')}</p>`);
+    const get = await html(gateResponse(R403, ctx()));
+    expect(get).toContain(`<p>${T('staff_gate_nothing_done')}</p>`);
+    expect(get).not.toContain(T('staff_gate_not_saved'));
   });
 
   it('a failed sign-in check is an honest 503, never "you are not signed in"', async () => {
@@ -98,7 +106,7 @@ describe('the /admin role gate at the hook (L374)', () => {
     expect(out).toMatch(/Sorry/);
     expect(out, 'the one next step is the same page again, never away from his queue').toContain('<a class="go" href="">Try again</a>');
     expect(out).not.toContain('Back to the start');
-    expect(out).toContain('Nothing was done. What you sent was not saved.');
+    expect(out).toContain(`<p>${T('staff_gate_nothing_done')}</p><p>${T('staff_gate_not_saved')}</p>`);
     expect(out).not.toMatch(/not signed in/i);
     expect(firstLinkHref(out)).toBe('/help');
   });
@@ -115,6 +123,15 @@ describe('the /admin role gate at the hook (L374)', () => {
     const a403 = gateResponse(R403, ctx({ isAction: true, method: 'POST' }));
     expect(a403.status).toBe(403);
     expect((await a403.json())).toMatchObject({ type: 'error', error: { message: expect.stringMatching(/nothing was done/i) } });
+  });
+
+  it('a failed sign-in check answers page data and enhanced actions with an honest 503 in SvelteKit\'s shapes', async () => {
+    const d = gateResponse(R403, ctx({ lookupFailed: true, isDataRequest: true }));
+    expect([d.status, d.headers.get('content-type'), d.headers.get('retry-after')]).toEqual([503, 'application/json', '30']);
+    expect((await d.json()).message).toBe(`${T('staff_gate_check_failed')} ${T('staff_gate_nothing_done')}`);
+    const a = gateResponse(R403, ctx({ lookupFailed: true, isAction: true, method: 'POST' }));
+    expect([a.status, a.headers.get('retry-after')]).toEqual([503, '30']);
+    expect(await a.json()).toEqual({ type: 'error', error: { message: [T('staff_gate_check_failed'), T('staff_gate_nothing_done'), T('staff_gate_not_saved')].join(' ') } });
   });
 
   it("the page's one style block is allowed by hash and nothing else is (48 dp links under a strict policy)", async () => {
@@ -147,7 +164,7 @@ describe('the /admin role gate at the hook (L374)', () => {
  * L377 (operator, 26 Nov: "Yes, all staff areas"; "Yes, audit event"; the refusal page in the website look, wording
  * through the i18n files). The hook's gate now covers /verify, /expert, /moderate and /review as it does /admin: a
  * route added later under any of them is refused to the wrong role even if its handler forgets requireStaff.
- * Session A's constraints for /expert are kept: a pending expert's GET still goes to the E3 wall, his POSTs are 403,
+* Session A's constraints for /expert (confirmed by Session A via the supervisor, 29 Nov: no clash) are kept: a pending expert's GET still goes to the E3 wall, his POSTs are 403,
  * a verified expert without a second factor still goes to enrol. Written before the gate was widened.
  */
 const ROLES: Record<string, readonly StaffRole[]> = {
@@ -212,79 +229,102 @@ describe('deny by default on every staff area (L377)', () => {
   });
 });
 
-describe('the refusal page: wording from the i18n files, the look from the tokens (L377)', () => {
+describe('the refusal page: wording from the i18n files, the look from the tokens (L377/L378)', () => {
   const ctx = { method: 'GET', isDataRequest: false, isAction: false, signedIn: true, lookupFailed: false };
-  type T = Parameters<typeof gateResponse>[2];
-  const page = (area: string, c: Partial<typeof ctx> & { pendingExpert?: boolean } = {}, table?: T) => gateResponse({ status: 403, area } as never, { ...ctx, ...c }, table).text();
+  type Tbl = Parameters<typeof gateResponse>[2];
+  const page = (area: string, c: Partial<typeof ctx> & { expertStatus?: string } = {}, table?: Tbl) => gateResponse({ status: 403, area } as never, { ...ctx, ...c }, table).text();
   const text = (out: string) => out.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, '\n').split('\n').map((x) => x.trim()).filter(Boolean);
+  const helpLines = LOCALES.map((l) => STRINGS[l.id]?.need?.display).filter(Boolean) as string[];
 
-  it('every word on the page is an English string in the i18n table; none is typed into the code; each is marked NEEDS-SOURCE', async () => {
+  it('every word on the page comes from the i18n tables; none is typed into the code; each staff string is marked NEEDS-SOURCE', async () => {
     expect(STAFF_KEYS.length).toBeGreaterThan(8);
     for (const k of STAFF_KEYS) {
-      expect(STRINGS.EN[k]?.value, k).toBeTruthy();
-      expect(STRINGS.EN[k].source, `${k}: the build's own wording waits for the operator`).toContain('NEEDS-SOURCE');
+      expect(STAFF_STRINGS.EN[k]?.value, k).toBeTruthy();
+      expect(STAFF_STRINGS.EN[k].source, `${k}: the build's own wording waits for the operator`).toContain('NEEDS-SOURCE');
     }
     const cfg = JSON.parse(fs.readFileSync('config/i18n/staff.v0.json', 'utf8'));
     expect(cfg.note).toContain('⟦NEEDS-SOURCE');
-    expect(cfg.note).toContain('COPY-UNREVIEWED');
-    const table = new Set([...STAFF_KEYS.map((k) => STRINGS.EN[k].value), STRINGS.EN.need.value, UNREVIEWED_FOOTNOTE]);
-    for (const area of Object.keys(ROLES)) for (const c of [{}, { signedIn: false }, { method: 'POST' }, { lookupFailed: true }, { pendingExpert: true }]) {
-      const out = await page(area, c);
-      for (const w of text(out)) expect(table.has(w), `"${w}" is in the i18n table`).toBe(true);
+    expect(Object.keys(cfg.keys).sort()).toEqual([...STAFF_KEYS].sort());
+    const names: string[] = LOCALES.map((l) => l.id as string).filter((id) => id !== 'EN');
+    const missingLine = (w: string) => w.startsWith(T('staff_gate_languages_missing') + ' ') && w.slice(T('staff_gate_languages_missing').length + 1).split(', ').every((n) => names.includes(n));
+    const table = new Set([...STAFF_KEYS.map((k) => T(k)), ...helpLines, UNREVIEWED_FOOTNOTE]);
+    for (const area of Object.keys(ROLES)) for (const c of [{}, { signedIn: false }, { method: 'POST' }, { lookupFailed: true }, { expertStatus: 'pending' }]) {
+      for (const w of text(await page(area, c))) expect(table.has(w) || missingLine(w), `"${w}" is in the i18n tables`).toBe(true);
     }
-    expect(await page('expert')).toContain(`<h1>${STRINGS.EN.staff_gate_title_expert.value}</h1>`);
+    expect(await page('expert')).toContain(`<h1>${T('staff_gate_title_expert')}</h1>`);
     const src = fs.readFileSync('src/lib/server/staff-gate.ts', 'utf8');
-    for (const k of STAFF_KEYS) expect(src.includes(STRINGS.EN[k].value), `${k} is not retyped in the code`).toBe(false);
+    for (const k of STAFF_KEYS) expect(src.includes(T(k)), `${k} is not retyped in the code`).toBe(false);
   });
 
-  it('the help link is the design\'s own "I need help now", first on the page', async () => {
+  it('the staff strings never reach the phone: they are not in the table the app imports', () => {
+    for (const k of STAFF_KEYS) expect(STRINGS.EN[k], k).toBeUndefined();
+    const client = fs.readFileSync('src/lib/generated/i18n.ts', 'utf8');
+    expect(client).not.toContain('staff_gate_');
+    for (const f of ['src/lib/mockup-runtime/wire.js', 'src/lib/MockupApp.svelte']) if (fs.existsSync(f)) expect(fs.readFileSync(f, 'utf8')).not.toContain('staff-i18n');
+  });
+
+  it('the help link comes first: in English, then in every language that has the design\'s help line (marked)', async () => {
     const out = await page('review');
-    expect((out.match(/<a\b[^>]*href="([^"]*)"[^>]*>([^<]*)</) ?? []).slice(1)).toEqual(['/help', STRINGS.EN.need.value]);
+    const links = [...out.matchAll(/<a class="go" href="\/help" lang="([a-z]+)">([^<]*)</g)].map((m) => [m[1], m[2]]);
+    expect(links[0]).toEqual(['en', STRINGS.EN.need.value]);
+    for (const l of LOCALES.filter((x) => x.id !== 'EN' && STRINGS[x.id]?.need)) expect(links, l.id).toContainEqual([l.bcp47, STRINGS[l.id].need.display]);
+    expect(links.length).toBe(1 + LOCALES.filter((x) => x.id !== 'EN' && STRINGS[x.id]?.need).length);
+    expect((out.match(/<a\b[^>]*href="([^"]*)"/) ?? [])[1]).toBe('/help');
+    if (links.length > 1) expect(out).toContain(UNREVIEWED_FOOTNOTE);
   });
 
-  it('a pending expert is told his account is not verified yet, not that he lacks the role', async () => {
-    const out = await page('expert', { method: 'POST', pendingExpert: true });
-    expect(out).toContain(STRINGS.EN.staff_gate_why_pending.value);
-    expect(out).not.toContain(STRINGS.EN.staff_gate_why_signed_in.value);
+  it('"not verified yet" only for an expert still waiting, and only where a verified expert may go', async () => {
+    for (const area of ['expert', 'review']) expect(await page(area, { method: 'POST', expertStatus: 'pending' }), area).toContain(T('staff_gate_why_pending'));
+    for (const area of ['admin', 'verify', 'moderate']) {
+      const out = await page(area, { expertStatus: 'pending' });
+      expect(out, area).not.toContain(T('staff_gate_why_pending'));
+      expect(out, area).toContain(T('staff_gate_why_signed_in'));
+    }
+    const declined = await page('expert', { method: 'POST', expertStatus: 'declined' });
+    expect(declined).not.toContain(T('staff_gate_why_pending'));
+    expect(declined).toContain(T('staff_gate_why_signed_in'));
+    const data = await gateResponse({ status: 403, area: 'admin' } as never, { ...ctx, isDataRequest: true, expertStatus: 'pending' }).json();
+    expect(data.message).not.toContain(T('staff_gate_why_pending'));
   });
 
-  it('today no other language has these strings: one English block, and the page says languages are missing', async () => {
+  it('today no language has this page\'s own strings: one English block, and the languages missing are named', async () => {
     const out = await page('expert');
     expect(out.match(/<section /g)).toHaveLength(1);
     expect(out).toContain('<section lang="en">');
-    expect(out).toContain(STRINGS.EN.staff_gate_languages_missing.value);
+    const missing = LOCALES.map((l) => l.id).filter((id) => id !== 'EN');
+    expect(out).toContain(`${T('staff_gate_languages_missing')} ${missing.join(', ')}`);
   });
 
   // a made-up table (TEST words, never shipped): what the page does the day a translator supplies strings
   const supplied = (review: string, v: string) => ({ value: v, display: review === 'REVIEWED' ? v : v + '*', review });
-  const withLanguages = (full: string[], partial: string[], review = 'UNREVIEWED'): T => {
-    const t: Record<string, Record<string, { value: string; display: string; review: string }>> = JSON.parse(JSON.stringify(STRINGS));
+  type Row = Record<string, { value: string; display: string; review: string } | undefined>;
+  const base = (): Record<string, Row> => Object.fromEntries(LOCALES.map((l) => [l.id, { ...STAFF_STRINGS[l.id], need: STRINGS[l.id]?.need }]));
+  const withLanguages = (full: string[], partial: string[], review = 'UNREVIEWED') => {
+    const t = base();
     for (const id of full) for (const k of STAFF_KEYS) t[id][k] = supplied(review, `${id}:${k}`);
     for (const id of partial) t[id].staff_gate_title_expert = supplied(review, `${id}:title`);
-    return t as T;
+    return t as unknown as Tbl;
   };
 
-  it('a supplied language gets its own block, marked unreviewed with the footnote; a missing string in it is English, never invented', async () => {
+  it('a supplied language gets its own block, named and marked; a missing string in it is English in lang="en", and the block says it is incomplete', async () => {
     const out = await page('expert', {}, withLanguages(['isiZulu'], ['Afrikaans']));
-    expect(out).toContain('<section lang="zu">');
-    expect(out).toContain('<h1>isiZulu:staff_gate_title_expert*</h1>');
+    expect(out).toContain('<section lang="zu"><p class="note">isiZulu</p><h1>isiZulu:staff_gate_title_expert*</h1>');
     expect(out).toContain('isiZulu:staff_gate_why_signed_in*');
-    expect(out).toContain(`>${STRINGS.isiZulu.need.display}<`); // the design's own unreviewed help line, with its mark
-    expect(out).toContain('<section lang="af"><p><a class="go" href="/help">I need help now</a></p><h1>Afrikaans:title*</h1><p>' + STRINGS.EN.staff_gate_why_signed_in.value + '</p>');
-    expect(out).not.toContain('lang="tn"'); // nothing supplied for this page: no block, and the page says so
-    expect(out).not.toContain('lang="xh"');
-    expect(out).toContain(STRINGS.EN.staff_gate_languages_missing.value);
+    expect(out).toContain(`<section lang="af"><p class="note">Afrikaans${INCOMPLETE_SUFFIX}</p><h1>Afrikaans:title*</h1><p><span lang="en">${T('staff_gate_why_signed_in')}</span></p>`);
+    expect(out).not.toContain('<section lang="tn"');
+    expect(out).not.toContain('<section lang="xh"');
     expect(out).toContain(UNREVIEWED_FOOTNOTE);
+    expect(out).toMatch(new RegExp(`${T('staff_gate_languages_missing')} [^<]*Setswana`));
   });
 
-  it('when every language has every string, reviewed: five blocks, no mark on these strings, and no "missing" line', async () => {
-    const all = LOCALES.map((l) => l.id).filter((id) => id !== 'EN');
-    const t = withLanguages(all, [], 'REVIEWED') as unknown as Record<string, Record<string, { value: string; display: string; review: string }>>;
-    for (const id of all) t[id].need = supplied('REVIEWED', `${id}:need`);
-    const out = await page('expert', {}, t as T);
+  it('when every language has every string and the help line, reviewed: five blocks, no mark, nothing named missing', async () => {
+    const t = withLanguages(LOCALES.map((l) => l.id).filter((id) => id !== 'EN'), [], 'REVIEWED') as unknown as Record<string, Row>;
+    for (const l of LOCALES) if (l.id !== 'EN') t[l.id].need = supplied('REVIEWED', `${l.id}:need`);
+    const out = await page('expert', {}, t as unknown as Tbl);
     expect(out.match(/<section /g)).toHaveLength(5);
-    expect(out).not.toContain(STRINGS.EN.staff_gate_languages_missing.value);
+    expect(out).not.toContain(T('staff_gate_languages_missing'));
     expect(out).not.toContain(UNREVIEWED_FOOTNOTE);
+    expect(out).not.toContain(INCOMPLETE_SUFFIX);
     expect(out).not.toContain('*');
   });
 
@@ -299,15 +339,43 @@ describe('the refusal page: wording from the i18n files, the look from the token
   });
 });
 
-describe('an audit event for a refused staff attempt (L377)', () => {
+describe('the context the hook gives the gate (L378)', () => {
+  const H = (h: Record<string, string> = {}) => new Headers(h);
+  const base = { method: 'GET', headers: H(), isDataRequest: false, session: null as S, lookupFailed: false, operationalConfigured: true };
+  it('a failed session read, or no operational store, is "could not check", never "not signed in"', () => {
+    expect(buildGateContext({ ...base, lookupFailed: true }).lookupFailed).toBe(true);
+    expect(buildGateContext({ ...base, operationalConfigured: false }).lookupFailed).toBe(true);
+    expect(buildGateContext(base).lookupFailed).toBe(false);
+  });
+  it('signedIn and the expert status come from the session; only an expert carries a status', () => {
+    expect(buildGateContext(base)).toMatchObject({ signedIn: false, expertStatus: undefined });
+    expect(buildGateContext({ ...base, session: sess('expert', { expertStatus: 'pending' }) })).toMatchObject({ signedIn: true, expertStatus: 'pending' });
+    expect(buildGateContext({ ...base, session: sess('moderator', { expertStatus: 'pending' }) }).expertStatus).toBeUndefined();
+  });
+  it("an enhanced action is decided by SvelteKit's own rule (x-sveltekit-action, or Accept preferring JSON over HTML)", () => {
+    const act = (method: string, h: Record<string, string>) => buildGateContext({ ...base, method, headers: H(h) }).isAction;
+    expect(act('POST', { 'x-sveltekit-action': 'true' })).toBe(true);
+    expect(act('GET', { accept: 'application/json' })).toBe(false);
+    expect(act('POST', { accept: 'text/html' })).toBe(false);
+    expect(act('POST', { accept: 'application/json' })).toBe(true);
+    // the same answer as SvelteKit's own negotiate (is_action_json_request), case by case
+    for (const accept of ['application/json, text/html', 'text/html, application/json', 'text/html;q=0.5, application/json', 'application/json;q=0.4, */*',
+      '*/*', 'text/*, application/json;q=0.9', 'application/*', 'image/png', 'text/html;q=0, application/json;q=0', 'garbage'])
+      expect(act('POST', { accept }), accept).toBe(kitNegotiate(accept, ['application/json', 'text/html']) === 'application/json');
+    expect(act('POST', {}), 'no Accept: SvelteKit reads */*').toBe(kitNegotiate('*/*', ['application/json', 'text/html']) === 'application/json');
+  });
+});
+
+describe('an audit event for every refused staff attempt (L377/L378)', () => {
   const g = (area: string) => ({ status: 403, area }) as never;
   const A = '00000000-0000-4000-8000-000000000001';
   it("a signed-in account refused: who (account id) and which route (the method and the build's own route pattern); nothing else", () => {
     expect(refusalEvent(g('admin'), sess('member'), 'POST', false, '/admin/decrypt')).toEqual({ actor: A, eventType: 'staff.area_refused', meta: { route: '/admin/decrypt', method: 'POST' } });
     expect(refusalEvent(g('admin'), sess('member'), 'GET', false, '/admin/chain')!.meta.route).toBe('/admin/chain');
   });
-  it('a path no route answers is "unmatched": his own text never reaches the log', () => {
-    expect(refusalEvent(g('admin'), sess('member'), 'GET', false, null)!.meta).toEqual({ route: 'unmatched', method: 'GET' });
+  it('a path no route answers is "/<area>/(unmatched)": the area is kept, his own text never reaches the log', () => {
+    expect(refusalEvent(g('admin'), sess('member'), 'GET', false, null)!.meta).toEqual({ route: '/admin/(unmatched)', method: 'GET' });
+    expect(refusalEvent(g('review'), sess('member'), 'GET', false, null)!.meta.route).toBe('/review/(unmatched)');
   });
   it('no event when nobody is signed in, when the gate redirected, or when the sign-in check itself failed', () => {
     expect(refusalEvent(g('expert'), null, 'GET', false, '/expert')).toBeNull();
@@ -318,24 +386,22 @@ describe('an audit event for a refused staff attempt (L377)', () => {
   it('the method is one of a fixed list: an invented method never reaches the log', () => {
     expect(refusalEvent(g('admin'), sess('member'), 'PROPFIND<script>', false, '/admin')!.meta.method).toBe('OTHER');
   });
-  it('the same refused request is written once in ten minutes; another one is always written', () => {
-    const first = makeRefusalLimiter();
-    expect(first('a GET /expert', 0)).toBe(true);
-    expect(first('a GET /expert', 599_999)).toBe(false);
-    expect(first('a POST /expert', 1)).toBe(true);
-    expect(first('a GET /admin/decrypt', 1)).toBe(true);
-    expect(first('b GET /expert', 2)).toBe(true);
-    expect(first('a GET /expert', 600_001)).toBe(true);
+  it('nothing holds a refusal back: no window, no cap (operator 29 Nov: log every refused attempt)', () => {
+    const src = fs.readFileSync('src/lib/server/staff-gate.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    expect(src).not.toMatch(/Limiter|windowMs|firstInWindow|new Map/);
   });
-  it('the limiter never grows without bound', () => {
-    const first = makeRefusalLimiter(100);
-    for (let i = 0; i < 1000; i++) first('acct-' + i, i);
-    expect(first.size()).toBeLessThanOrEqual(100);
-  });
-  it("the hook records the refusal in the gate branch with SvelteKit's route id, and never waits on the audit store", () => {
+  it("the hook records the refusal in the gate branch with SvelteKit's route id and the built context, and never waits on the audit store", () => {
     const src = fs.readFileSync('src/hooks.server.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    expect(src).toMatch(/void recordRefusal\(gate, event\.locals\.session, event\.request\.method, failed, event\.route\.id\)/);
+    expect(src).toMatch(/void recordRefusal\(gate, event\.locals\.session, event\.request\.method, ctx\.lookupFailed, event\.route\.id\)/);
+    expect(src).toMatch(/gateResponse\(gate, ctx\)/);
+    expect(src.indexOf('buildGateContext(')).toBeLessThan(src.indexOf('recordRefusal('));
     expect(src.indexOf('recordRefusal(')).toBeGreaterThan(src.indexOf('staffGate('));
     expect(src.indexOf('recordRefusal(')).toBeLessThan(src.indexOf('await resolve(event'));
+  });
+  it("the worker shows the gate's own answer as it is (its honest 503 included), never its own page in place of it", () => {
+    const sw = fs.readFileSync('src/service-worker.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const pass = sw.indexOf("if (staff && res.headers.get('x-mcsa-gate')) return res;");
+    expect(pass, 'the pass-through exists').toBeGreaterThan(-1);
+    expect(pass, 'before a 5xx is treated as no answer').toBeLessThan(sw.indexOf('if (failedAnswer(res.status))'));
   });
 });

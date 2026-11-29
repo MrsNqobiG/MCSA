@@ -80,7 +80,7 @@ test('the refusal page: help link first and 48 dp tall, axe-clean at 320 px', as
   await page.setViewportSize({ width: 320, height: 640 });
   const res = await page.goto('/admin/security');
   expect(res?.status()).toBe(403);
-  const help = page.getByRole('link', { name: /Need help now/ });
+  const help = page.getByRole('link', { name: 'I need help now' }).first();
   await expect(help).toBeVisible();
   expect((await help.boundingBox())!.height).toBeGreaterThanOrEqual(48);
   expect((await page.getByRole('link', { name: 'Sign in' }).boundingBox())!.height).toBeGreaterThanOrEqual(48);

@@ -1,6 +1,13 @@
 /// <reference types="@sveltejs/kit" />
 /// <reference lib="webworker" />
-import { build, files, version } from '$service-worker';
+// L909b (Kit 3): $service-worker was removed. build → immutable and files → assets (both $app/manifest, now { path }
+// objects relative to the base path), version → $app/env. Paths are made absolute ('/…') so the url.pathname match below
+// is unchanged; this app has no base path.
+import { immutable, assets } from '$app/manifest';
+import { version } from '$app/env';
+const abs = (p: string) => '/' + p.replace(/^\/+/, '');
+const build = immutable.map((x) => abs(x.path));
+const files = assets.map((x) => abs(x.path));
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackText } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';

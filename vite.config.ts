@@ -1,5 +1,6 @@
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import adapter from '@sveltejs/adapter-node';
+import { defineConfig } from 'vitest/config'; // L909b: Vite 8's type has no test block; Vitest's adds it
 import fs from 'node:fs';
 
 // L77: the browser tests run over HTTPS (WebKit drops Secure cookies on http://localhost). Set only by
@@ -10,7 +11,35 @@ const https = tlsDir
   : undefined;
 
 export default defineConfig({
-  plugins: [sveltekit()],
+  // L909b (Kit 3): svelte.config.js is no longer read; the SvelteKit config is passed to the plugin here (moved verbatim)
+  plugins: [
+    sveltekit({
+      adapter: adapter(),
+      // L909b: Kit 3 renamed $lib to #lib; keeping $lib (its documented option) avoids rewriting every import, and the
+      // Semgrep rules / audits that match '$lib/...' paths keep matching
+      alias: { $lib: 'src/lib' },
+      // L63: a default of 'self' for every resource type, each named. Scripts stay 'self' + SvelteKit's
+      // per-response nonce, never 'unsafe-inline' (CLAUDE.md §4). Styles allow inline because the design
+      // is ~600 inline style attributes (the converted mock-up); style injection cannot run script.
+      // No third party anywhere: no CDN, font, analytics or frame host is allowed, by construction.
+      csp: {
+        directives: {
+          'default-src': ['self'],
+          'script-src': ['self'],
+          'style-src': ['self', 'unsafe-inline'],
+          'img-src': ['self'],
+          'font-src': ['self'],
+          'connect-src': ['self'],
+          'worker-src': ['self'],
+          'manifest-src': ['self'],
+          'form-action': ['self'],
+          'frame-ancestors': ['none'],
+          'object-src': ['none'],
+          'base-uri': ['self']
+        }
+      }
+    })
+  ],
   server: { https },
   preview: { https },
   build: {

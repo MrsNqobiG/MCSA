@@ -1,0 +1,43 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+
+/**
+ * L909b (SvelteKit 3): only variables declared in src/env.ts reach `$env/dynamic/private`. A variable the zod schema in
+ * src/lib/server/env.ts reads but src/env.ts does not declare is always undefined at runtime — for AGE_POLICY or
+ * SESSION_SECRET the app refuses to start; for an optional one (FIELD_KEYS, ANTHROPIC_API_KEY) it silently reads as unset.
+ */
+const keysOf = (src: string, from: RegExp, to: RegExp) => {
+  const start = src.search(from);
+  const rest = src.slice(start);
+  const block = rest.slice(0, rest.search(to));
+  return [...block.matchAll(/^\s+([A-Z][A-Z0-9_]+)\s*:/gm)].map((m) => m[1]).sort();
+};
+
+describe('src/env.ts declares every variable the server reads through $env/dynamic/private', () => {
+  const declared = keysOf(fs.readFileSync('src/env.ts', 'utf8'), /defineEnvVars\(\{/, /^\}\);/m);
+  it('the zod schema and the Kit declaration list the same variables (plus CI and SHOWCASE)', () => {
+    const schema = keysOf(fs.readFileSync('src/lib/server/env.ts', 'utf8'), /EnvSchema = /, /^\}\)/m);
+    expect(schema.length).toBeGreaterThanOrEqual(17); // not vacuous
+    expect(declared).toEqual([...schema, 'CI', 'SHOWCASE'].sort());
+  });
+  it('every NAME read from $env/dynamic/private anywhere in src is declared', () => {
+    const files: string[] = [];
+    const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (/\.(ts|js|svelte)$/.test(e.name)) files.push(p); } };
+    walk('src');
+    const read = new Set<string>();
+    for (const f of files) {
+      const s = fs.readFileSync(f, 'utf8');
+      const m = s.match(/import \{ env(?: as (\w+))? \} from '\$env\/dynamic\/private'/);
+      if (!m) continue;
+      const name = m[1] ?? 'env';
+      for (const x of s.matchAll(new RegExp(`\\b${name}\\.([A-Z][A-Z0-9_]+)`, 'g'))) read.add(x[1]);
+    }
+    for (const k of fs.readFileSync('src/lib/server/showcase.ts', 'utf8').matchAll(/\be\.([A-Z][A-Z0-9_]+)/g)) read.add(k[1]);
+    expect([...read].filter((k) => !declared.includes(k))).toEqual([]);
+  });
+  it('nothing is public or inlined at build time (no secret in a bundle)', () => {
+    const src = fs.readFileSync('src/env.ts', 'utf8');
+    expect(src).toContain('public: false, static: false');
+    expect(src).not.toMatch(/public:\s*true|static:\s*true/);
+  });
+});

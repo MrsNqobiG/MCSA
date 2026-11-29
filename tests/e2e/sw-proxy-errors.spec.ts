@@ -43,7 +43,7 @@ test('a 502 from a proxy on a page with no kept copy: the help card, never the p
   await expect(page).toHaveTitle('Talk to someone now');
 });
 
-test('/help with no kept card and a proxy error: the numbers as plain text, never the proxy page', async ({ context }) => {
+test('/help with no kept card and a proxy error: the worker\'s own tap-to-call page saying the server is not answering, never the proxy page', async ({ context }) => {
   const page = await installWorker(context, proxy);
   await page.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('mcsa-help')) await caches.delete(k); });
   expect(await page.evaluate(async () => Boolean(await caches.match('/help'))), 'no kept card anywhere after the delete').toBe(false);
@@ -53,13 +53,19 @@ test('/help with no kept card and a proxy error: the numbers as plain text, neve
   await open(page, '/help?no-kept-copy=' + Date.now());
   expect(proxy.hits('/help')).toBeGreaterThan(0);
   await expect(page.locator('body')).not.toContainText(PROXY_PAGE);
-  // the worker's own last-resort answer (offline-fallback.ts), not a kept card that happened to survive: EVERY call line,
-  // name and number. Its opening words are not pinned here: they say "Offline" although here a proxy answered (L326).
-  expect(await page.evaluate(() => document.contentType)).toBe('text/plain');
+  // the worker's own last-resort page (offline-fallback.ts), not a kept card that happened to survive: EVERY call line
+  // as a tap-to-call link at least 48 dp tall, and (L328) it says the server is not answering, never "No connection",
+  // because here a proxy answered
+  expect(await page.evaluate(() => document.contentType)).toBe('text/html');
   const calls = crisisLines.filter((l) => l.href.startsWith('tel:'));
   expect(calls.length).toBeGreaterThan(0);
-  const body = await page.locator('body').innerText();
-  for (const l of calls) expect(body, `the last-resort text lists ${l.name}`).toContain(`${l.name}: ${l.number}`);
+  for (const l of calls) {
+    const link = page.locator(`a[href="${l.href}"]`);
+    await expect(link, `the last-resort page lists ${l.name}`).toContainText(`${l.name}: ${l.number}`);
+    expect((await link.boundingBox())!.height, `${l.name} is at least 48 dp tall`).toBeGreaterThanOrEqual(48);
+  }
+  await expect(page.locator('body')).toContainText('not answering');
+  await expect(page.locator('body')).not.toContainText(/No connection|Offline/);
 });
 
 test('our own 404 still reaches him: only proxy and server failures are replaced', async ({ context }) => {
@@ -104,6 +110,18 @@ test('a staff page whose server stalls: the wait ends (the 30 s limit) with the 
   expect(proxy.hits('/expert')).toBeGreaterThan(0);
 });
 
+test('/help with no kept card and NO connection: the tap-to-call page says "No connection" (L328)', async ({ context }) => {
+  const page = await installWorker(context, proxy);
+  await page.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('mcsa-help')) await caches.delete(k); });
+  proxy.fault('/help', { kind: 'drop' });
+  await open(page, '/help?no-kept-copy=' + Date.now());
+  expect(proxy.hits('/help')).toBeGreaterThan(0);
+  await expect(page.locator('body')).toContainText('No connection');
+  await expect(page.locator('body')).not.toContainText('not answering');
+  const first = crisisLines.find((l) => l.href.startsWith('tel:'))!;
+  await expect(page.locator(`a[href="${first.href}"]`)).toBeVisible();
+});
+
 for (const path of ['/expert', '/moderate', '/review', '/verify', '/mfa', '/mfa/enrol']) {
   test(`staff page ${path} with no signal: "No connection" and a link to the numbers, not the help card`, async ({ context }) => {
     const page = await installWorker(context, proxy);
@@ -112,6 +130,7 @@ for (const path of ['/expert', '/moderate', '/review', '/verify', '/mfa', '/mfa/
     expect(proxy.hits(path)).toBeGreaterThan(0);
     await expect(page).toHaveTitle('No connection');
     await expect(page.locator('a[href="/help"]')).toBeVisible();
+    expect((await page.locator('a[href="/help"]').boundingBox())!.height, 'L328: the link to the numbers is at least 48 dp tall').toBeGreaterThanOrEqual(48);
   });
 }
 

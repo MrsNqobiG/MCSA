@@ -22,7 +22,7 @@ describe("the worker's last-resort page (L328)", () => {
     for (const l of crisisLines.filter((x) => !x.href.startsWith('tel:'))) expect(html).not.toContain(l.number);
   });
   it('a line not yet checked by phone says so, beside the number', () => {
-    const pending = crisisLines.find((l) => l.pending && l.href.startsWith('tel:'));
+    const pending = (crisisLines as readonly { name: string; number: string; href: string; pending?: boolean }[]).find((l) => l.pending && l.href.startsWith('tel:'));
     if (pending) expect(offlineFallbackPage(crisisLines, 'offline').html).toContain(`${pending.number} (Not yet checked by phone.)`);
   });
   it('says why: "no connection" only when nothing answered; "not answering" when a proxy or the server answered badly or too slowly', () => {

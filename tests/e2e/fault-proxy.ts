@@ -1,4 +1,5 @@
 import https from 'node:https';
+import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
@@ -36,14 +37,20 @@ export interface FaultProxy {
   close(): Promise<void>;
 }
 
-export async function startFaultProxy(): Promise<FaultProxy> {
+/**
+ * `plain`: listen on http://127.0.0.1 (a secure context without a certificate, so the worker still registers). L326:
+ * Chromium and WebKit keep NO HTTP cache for an origin with a certificate error, and the throwaway test certificate is
+ * one: a test about the browser's own copy of the card could never fail there. Only for tests that need no sign-in
+ * (the app's cookies are Secure).
+ */
+export async function startFaultProxy(opts: { plain?: boolean } = {}): Promise<FaultProxy> {
   const upstream = new URL(BASE);
   const faults = new Map<string, Fault>();
   const counts = new Map<string, number>();
   const seen = new Map<string, number[]>();
   const tls = { key: fs.readFileSync(path.join(CERT_DIR, 'localhost.key')), cert: fs.readFileSync(path.join(CERT_DIR, 'localhost.crt')) };
 
-  const server = https.createServer(tls, (req, res) => {
+  const handler = (req: http.IncomingMessage, res: http.ServerResponse) => {
     const pathname = new URL(req.url ?? '/', 'https://localhost').pathname;
     const f = req.method === 'GET' ? faults.get(pathname) : undefined;
     const pass = () => {
@@ -64,12 +71,13 @@ export async function startFaultProxy(): Promise<FaultProxy> {
     if (f.kind === 'serve') { res.writeHead(f.status, f.headers); res.end(f.body); return; }
     res.writeHead(f.status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
     res.end(`<!doctype html><title>Proxy ${f.status}</title><p>${PROXY_PAGE} ${f.status}</p>`);
-  });
+  };
+  const server = opts.plain ? http.createServer(handler) : https.createServer(tls, handler);
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
   const { port } = server.address() as AddressInfo;
 
   return {
-    origin: `https://127.0.0.1:${port}`, // loopback only (the certificate names IP:127.0.0.1); never every interface
+    origin: `${opts.plain ? 'http' : 'https'}://127.0.0.1:${port}`, // loopback only (the certificate names IP:127.0.0.1); never every interface
     fault: (p, f) => { faults.set(p, f); },
     hits: (p) => counts.get(p) ?? 0,
     statuses: (p) => [...(seen.get(p) ?? [])],

@@ -1,29 +1,79 @@
 {
   "name": "l326-help-card",
-  "db": "mcsa_sa1_test",
-  "specs": ["tests/e2e/sw-help-card.spec.ts", "tests/e2e/help-guard.spec.ts"],
-  "green": ["chromium", "firefox", "webkit", "mobile-chrome", "mobile-safari"],
-  "mutantEngines": ["chromium", "firefox", "webkit"],
+  "db": "mcsa_cs_test",
+  "specs": [
+    "tests/e2e/sw-help-card.spec.ts",
+    "tests/e2e/help-guard.spec.ts"
+  ],
+  "green": [
+    "chromium",
+    "firefox",
+    "webkit",
+    "mobile-chrome",
+    "mobile-safari"
+  ],
+  "mutantEngines": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
   "mutants": [
-    { "id": "N1-no-6s-race", "file": "src/service-worker.ts",
+    {
+      "id": "N1-no-6s-race",
+      "file": "src/service-worker.ts",
       "find": "const fresh = await Promise.race([refresh, new Promise<undefined>((r) => setTimeout(() => r(undefined), 6000))]);",
       "replace": "const fresh = await refresh;",
-      "killTitles": ["^no kept card and a server that never answers"] },
-    { "id": "N2-refresh-through-browser-cache", "file": "src/service-worker.ts",
-      "find": "fetch(new Request(HELP_URL, { cache: 'no-cache' }))",
-      "replace": "fetch(new Request(HELP_URL))",
-      "killTitles": ["^a corrected card reaches a phone", "^an unchanged card costs an empty 304"] },
-    { "id": "N3-install-through-browser-cache", "file": "src/service-worker.ts",
+      "killTitles": [
+        "^no kept card and a server that never answers"
+      ]
+    },
+    {
+      "id": "N2-refresh-through-browser-cache",
+      "file": "src/service-worker.ts",
+      "find": "{ cache: 'no-store', headers: etag ? { 'If-None-Match': etag } : undefined }",
+      "replace": "{ headers: etag ? { 'If-None-Match': etag } : undefined }",
+      "killTitles": [
+        "^no kept card and a server that never answers"
+      ]
+    },
+    {
+      "id": "N3-install-through-browser-cache",
+      "file": "src/service-worker.ts",
       "find": "help.add(new Request(HELP_URL, { cache: 'reload' }))",
       "replace": "help.add(HELP_URL)",
-      "killTitles": ["^a new worker never stores the card"] },
-    { "id": "N4-timeout-says-no-connection", "file": "src/service-worker.ts",
+      "killTitles": [
+        "^a new worker never stores the card"
+      ]
+    },
+    {
+      "id": "N4-timeout-says-no-connection",
+      "file": "src/service-worker.ts",
       "find": "answeredBadly || timedOut ? STAFF_UNAVAILABLE",
       "replace": "answeredBadly ? STAFF_UNAVAILABLE",
-      "killTitles": ["^a staff page whose server stalls past the 30 s limit"] },
-    { "id": "N5-no-etag-match", "file": "src/routes/help/+server.ts",
-      "find": "  if (!ifNoneMatch) return false;",
-      "replace": "  return false;",
-      "killTitles": ["^an unchanged card costs an empty 304"] }
+      "killTitles": [
+        "^a staff page whose server stalls past the 30 s limit"
+      ]
+    },
+    {
+      "id": "N6-no-validator-sent",
+      "file": "src/service-worker.ts",
+      "find": "headers: etag ? { 'If-None-Match': etag } : undefined",
+      "replace": "headers: undefined",
+      "killTitles": [
+        "^an unchanged card costs an empty 304"
+      ]
+    },
+    {
+      "id": "N7-browser-keeps-the-workers-answer",
+      "file": "src/service-worker.ts",
+      "find": "    return new Response(card.body, { status: card.status, statusText: card.statusText, headers });",
+      "replace": "    return card;",
+      "killTitles": [
+        "^a corrected card reaches a phone"
+      ]
+    }
+  ],
+  "notes": [
+    "N5 (the route never answers 304) was removed 29 Nov: SvelteKit itself answers a matching If-None-Match with 304 for any response carrying an ETag (kit respond.js), so no browser test can see the route's own check; tests/unit/help-etag.test.ts proves it."
   ]
 }

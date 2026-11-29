@@ -86,6 +86,22 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+/**
+ * L326: the card as the WORKER hands it to the page is marked no-store. WebKit kept the worker's answer in its own
+ * cache for the card's day-long lifetime and showed it again without asking the worker (measured 29 Nov: the old card
+ * on every later open, no request made), so a corrected card never showed. The kept copy and the server's own headers
+ * are untouched. On any failure the card goes out exactly as kept: nothing here may stand between him and the numbers.
+ */
+function notKeptByBrowser(card: Response): Response {
+  try {
+    const headers = new Headers(card.headers);
+    headers.set('cache-control', 'no-store');
+    return new Response(card.body, { status: card.status, statusText: card.statusText, headers });
+  } catch {
+    return card;
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
@@ -95,19 +111,22 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         const cached = await caches.match(HELP_URL);
-        // L326: the refresh re-checks the card with the server ('no-cache'), never the browser's own day-long copy, so a
-        // corrected card reaches the phone on his next open with signal; /help's ETag keeps an unchanged check to a 304.
-        const refresh = fetch(new Request(HELP_URL, { cache: 'no-cache' }))
+        // L326: the refresh asks the server itself ('no-store': never the browser's own day-long copy), so a corrected
+        // card reaches the phone on his next open with signal. The worker sends the kept card's own ETag, so an
+        // unchanged card costs an empty 304 in every browser (WebKit sent no validator of its own: the whole card
+        // again on each open, measured 29 Nov); a 304 is not ok, so the kept card simply stays.
+        const etag = cached?.headers.get('etag');
+        const refresh = fetch(new Request(HELP_URL, { cache: 'no-store', headers: etag ? { 'If-None-Match': etag } : undefined }))
           .then(async (res) => {
             if (res.ok) await (await caches.open(HELP)).put(HELP_URL, res.clone());
             return res;
           })
           .catch(() => { beacon('help_fetch_failed'); return undefined; });
         event.waitUntil(refresh.then(() => undefined)); // a late answer still refreshes the kept card
-        if (cached) return cached;
+        if (cached) return notKeptByBrowser(cached);
         // L326: no kept card: wait at most 6 s (as a man's page does), then his numbers; never a blank load for minutes
         const fresh = await Promise.race([refresh, new Promise<undefined>((r) => setTimeout(() => r(undefined), 6000))]);
-        if (fresh?.ok) return fresh; // L164: never a proxy's error page in place of the numbers
+        if (fresh?.ok) return notKeptByBrowser(fresh); // L164: never a proxy's error page in place of the numbers
         return new Response(offlineFallbackText(crisisLines), {
           status: 503,
           headers: { 'content-type': 'text/plain; charset=utf-8' }

@@ -10,13 +10,17 @@ import { startFaultProxy, installWorker, openFromPage, PROXY_PAGE, type FaultPro
  *  2. The worker fetched the card through the browser's own HTTP cache (/help is max-age=86400): its install and its
  *     background refresh could store a day-old card, so a corrected number could stay on a phone (pre-mortem C10).
  *     help-guard.spec.ts planted staleness only in the worker's cache, where the HTTP cache then hid this. Now the
- *     install reloads from the network and the refresh re-checks it (an ETag keeps that check to an empty 304).
- * Every engine; each test counts its fault's hits at the proxy.
+ *     install reloads from the network and the refresh asks the server itself, sending the kept card's ETag (an
+ *     unchanged card costs an empty 304 in every engine).
+ *  3. (29 Nov, first browser run) WebKit kept the worker's own answer for the card's lifetime and showed it again without
+ *     asking the worker: the worker's answer is now marked no-store.
+ * Every engine; each test counts its fault's hits at the proxy. The proxy is plain http on loopback here: Chromium and
+ * WebKit keep no HTTP cache for an origin with a certificate error, so over the test certificate these could not fail.
  */
 test.use({ serviceWorkers: 'allow' });
 
 let proxy: FaultProxy;
-test.beforeEach(async () => { proxy = await startFaultProxy(); });
+test.beforeEach(async () => { proxy = await startFaultProxy({ plain: true }); });
 test.afterEach(async () => { await proxy?.close(); });
 
 const firstNumber = crisisLines.find((l) => l.href.startsWith('tel:'))?.number ?? '';
@@ -56,6 +60,9 @@ test('a corrected card reaches a phone whose browser still holds the old one: th
   await openFromPage(page, '/help');
   await expect(page.locator('#old-card')).toHaveCount(0);
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  // the worker's answer is never kept by the browser itself: WebKit showed its own copy of the old card on every later
+  // open without asking the worker (29 Nov). The header is checked in every engine; the opens above prove it in WebKit.
+  expect(await page.evaluate(async () => (await fetch('/help')).headers.get('cache-control'))).toBe('no-store');
 });
 
 test('a new worker never stores the card the browser kept from before a correction', async ({ context }) => {

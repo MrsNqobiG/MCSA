@@ -1,7 +1,7 @@
-# Crisis and security: status (29 Nov 2026, ~21:00 UTC, cloud session)
+# Crisis and security: status (29 Nov 2026, ~22:00 UTC, cloud session)
 **For the supervisor / operator**
-1. Screens: the refusal-page components I need are in requests/screens-staff-refusal-page.md (one inline CSS string, script-free). The staff gate waits for it.
-2. Answered 29 Nov (supervisor): refusal audit kept as built; console now watches staff.area_refused (L386); O3/O9 parked.
+1. Gates released 29 Nov ~21:55 UTC. Running: L323 + L324 full gates (wip/ff-sw-proxy de4e449). Then L326, staff unit (now with the website look, L387 9fccac1), L379, L381.
+2. Staff look: Screens' K1 wired (style file + 2 fonts copied from 842c0a4; their generator NOT taken: it needs the website theme files and would restyle every screen on this branch; regenerates identically on merge).
 
 **Done (all UNGATED: weekly-usage pause on new gates):**
 - L323 Firefox help card: proof run ALL CHECKS HELD at 1055f91 (5 engines, 5 mutants).

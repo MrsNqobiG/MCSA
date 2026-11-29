@@ -446,7 +446,7 @@ export function wire(logic, host) {
       const rk = s.roomId ?? ROOMS[0].id;
       askOnce('about:' + rk, () => host.loadRoomAbout(rk));
       const ab = own(s.x_roomAbout, rk);
-      if (ab) {
+      if (ab && !ab.denied) { // CI fix: { denied } (a members-only room he has not joined) has no rules or pins
         const W = { live: 'live now', ended: 'ended for this week', no_moderator: 'waits for its moderator' };
         const held = ab.heldBy ? 'Held by ' + ab.heldBy : 'House rules';
         v.roomResources = [

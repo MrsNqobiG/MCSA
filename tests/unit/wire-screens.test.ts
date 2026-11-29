@@ -347,6 +347,14 @@ describe('Firesides on the phone (L613)', () => {
     expect(res.some((r: { kind: string; title: string; by: string }) => r.kind === 'Pinned' && r.title === 'Debt counselling explained' && /expert/i.test(r.by))).toBe(true);
     expect(res.some((r: { title: string }) => /Fathers 4 Justice/.test(r.title))).toBe(false); // never the design's invented helpline row once real data is in
   });
+  it('a members-only room he has not joined (about = { denied }): the room still renders, no server rows (CI recovery-feed rooms)', () => {
+    // MockupApp stores { denied: true } on 404 bad_room; reading .rules of it threw inside renderVals and froze the screen
+    const { logic, v } = harness({ start: 'room' });
+    logic.setState({ roomId: 'bmj', x_roomAbout: { bmj: { denied: true } } });
+    expect(() => v()).not.toThrow();
+    const before = harness({ start: 'room' }); before.logic.setState({ roomId: 'bmj' });
+    expect(v().roomResources).toEqual(before.v().roomResources); // as before any server data: the design's labelled list
+  });
   it('no rules written yet: the house rules show, held by his handle', () => {
     const { logic, v } = harness({ start: 'room' });
     logic.setState({ roomId: 'money', x_roomAbout: { money: { heldBy: null, rules: ['No hate speech.'], pins: [], weekly: null } } });

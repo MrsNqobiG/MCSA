@@ -8,10 +8,9 @@ rules:
     paths:
       include: ["/src/"]
     pattern-either:
+      # (semgrep reads `a += b` as `a = a + b`, so these two also catch += ; the fixture keeps both forms)
       - pattern: $E.innerHTML = $V
-      - pattern: $E.innerHTML += $V
       - pattern: $E.outerHTML = $V
-      - pattern: $E.outerHTML += $V
       - pattern: $E.srcdoc = $V
       - pattern: $E.insertAdjacentHTML(...)
       - pattern: $E.setHTMLUnsafe(...)

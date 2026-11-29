@@ -5,7 +5,9 @@ on:
   pull_request:
   # L908 (operator via supervisor, 28 Nov): a push to build/** runs Chromium only; all five browsers run nightly and on a
   # manual run. A schedule fires from the DEFAULT branch's copy of this file, so it starts only once this file is on main;
-  # it then tests build/evidence (the integration branch), not main.
+  # it then tests build/evidence (the integration branch), not main. workflow_dispatch likewise appears in the Actions UI only once
+# this file is on main; until then neither the nightly nor the manual five-browser run exists (L908a).
+# Once on main, the nightly runs MAIN's step list against build/evidence's code: keep main's ci.yml current.
   schedule:
     - cron: '17 0 * * *' # 02:17 SAST
   workflow_dispatch:
@@ -19,7 +21,8 @@ permissions:
 
 # L46: a newer push on the same branch cancels the older run — twelve stuck runs burned Actions minutes on 23 Sep
 concurrency:
-  group: ci-${{ github.ref }}
+  # L908a: the event is part of the group, so a push never cancels a nightly or manual five-browser run (and vice versa)
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 # L79: shared by every job (synthetic values only)
@@ -68,7 +71,7 @@ jobs:
         with: { ref: "${{ github.event_name == 'schedule' && 'build/evidence' || '' }}" }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, cache: npm }
-      - run: mkdir -p "$RUNNER_TEMP/ci-out"
+      - run: mkdir -p "$RUNNER_TEMP/ci-out" && git rev-parse HEAD > "$RUNNER_TEMP/ci-out/TESTED_SHA" # L908a: the commit really tested
 
       - id: install
         continue-on-error: true
@@ -147,7 +150,9 @@ jobs:
           # drops out silently: demand "N/N: ... All tests passed" with N = the number of rule ids (L903b)
           N=$(cat scripts/semgrep/*.yml | grep -c '^  - id: ')
           grep -Eq "^${N}/${N}: .*All tests passed" "$RUNNER_TEMP/ci-out/05c-semgrep.log"
-          "$SG" scan --metrics=off --disable-version-check --config scripts/semgrep --error src 2>&1 | tee -a "$RUNNER_TEMP/ci-out/05c-semgrep.log"
+          # L903c: --strict (a file that fails to parse is an error, not a silent skip); --disable-nosem (an inline nosemgrep
+          # cannot switch an MCSA invariant off)
+          "$SG" scan --metrics=off --disable-version-check --strict --disable-nosem --config scripts/semgrep --error src 2>&1 | tee -a "$RUNNER_TEMP/ci-out/05c-semgrep.log"
           # L903b positive control: --test ignores paths filters, so prove each rule fires on a probe at a REAL path it covers
           node tools/semgrep-probe.mjs "$SG" 2>&1 | tee -a "$RUNNER_TEMP/ci-out/05c-semgrep.log"
       - id: tier1
@@ -195,7 +200,8 @@ jobs:
         timeout-minutes: 20
         run: |
           set -o pipefail
-          export SCREENS_OUT="$RUNNER_TEMP/ci-out/screens/${GITHUB_SHA::7}"
+          # L908a: the commit actually checked out (a nightly checks out build/evidence; GITHUB_SHA is then main's head)
+          sha=$(git rev-parse HEAD); export SCREENS_OUT="$RUNNER_TEMP/ci-out/screens/${sha::7}"
           npx playwright test --config playwright.screens.config.ts 2>&1 | tee "$RUNNER_TEMP/ci-out/07c-screens.log"
       - id: load
         continue-on-error: true
@@ -350,7 +356,8 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/ci-out"
           {
-            echo "commit: ${{ github.sha }}"
+            # L908a: the commit the main job checked out (on a nightly that is build/evidence, not github.sha = main)
+            echo "commit: $(cat ci-main/TESTED_SHA 2>/dev/null || echo "${{ github.sha }} (TESTED_SHA missing)")"
             echo "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             if [ -f ci-main/OUTCOMES.txt ]; then cat ci-main/OUTCOMES.txt; else echo "main:      missing"; fi
             if [ -f ci-scorecard/OUTCOMES.txt ]; then cat ci-scorecard/OUTCOMES.txt; else echo "scorecard: missing"; fi
@@ -368,7 +375,7 @@ jobs:
             if [ -f ci-main/interaction-latency.json ]; then node -e 'const r=require(process.argv[1]); console.log("  interaction latency (" + r.cpuSlowdown + "x CPU, budget " + r.budgetMs + " ms): " + r.rows.map((x) => x.interaction + " " + x.worstEventMs + " ms").join("; "))' "$PWD/ci-main/interaction-latency.json"; fi
             # L77: on WebKit the offline-card test may step down to a cache-level proof (a Playwright limit); say which happened
             for p in webkit mobile-safari; do
-              if [ ! -f "ci-$p/e2e-report.json" ]; then echo "  $p offline card: UNKNOWN (no test report published)"; elif grep -q "cache-level proof" "ci-$p/e2e-report.json"; then echo "  $p offline card: cache-level proof (Playwright WebKit did not complete the offline navigation)"; elif grep -q "offline: card served from service-worker cache" "ci-$p/e2e-report.json"; then echo "  $p offline card: full offline load from the service worker"; else echo "  $p offline card: UNKNOWN (test not found in the report)"; fi
+              if [ "$CHROMIUM_ONLY" = 1 ]; then echo "  $p offline card: not run on a build/** push (nightly and manual runs only)"; elif [ ! -f "ci-$p/e2e-report.json" ]; then echo "  $p offline card: UNKNOWN (no test report published)"; elif grep -q "cache-level proof" "ci-$p/e2e-report.json"; then echo "  $p offline card: cache-level proof (Playwright WebKit did not complete the offline navigation)"; elif grep -q "offline: card served from service-worker cache" "ci-$p/e2e-report.json"; then echo "  $p offline card: full offline load from the service worker"; else echo "  $p offline card: UNKNOWN (test not found in the report)"; fi
             done
           } > SUMMARY.txt
           cat SUMMARY.txt
@@ -387,7 +394,7 @@ jobs:
           git config user.name "mcsa-ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A
-          git commit -q -m "ci results for ${{ github.sha }}"
+          git commit -q -m "ci results for $(cat ci-main/TESTED_SHA 2>/dev/null || echo '${{ github.sha }}') (${{ github.event_name }})"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "$RESULTS_BRANCH"
       - name: gate
         env:

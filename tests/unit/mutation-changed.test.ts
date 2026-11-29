@@ -84,7 +84,7 @@ afterAll(() => { for (const d of repos) fs.rmSync(d, { recursive: true, force: t
 const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('PG_URL') && k !== 'CLINICAL_FIELD_KEY'));
 const testDbEnv = { ...baseEnv, CLINICAL_FIELD_KEY: 'x', ...Object.fromEntries(['OWNER', 'OPERATIONAL', 'CLINICAL', 'AUDIT', 'MONITOR'].map((k) => [`PG_URL_${k}`, 'postgres://u:p@localhost:5432/mcsa_stub_test'])) };
 /** a stub runner: writes a Stryker-shaped report for the module from STUB_MUTANTS, as the real one would */
-const STUB = `import fs from 'node:fs';const k=process.argv[2];fs.mkdirSync('reports/mutation',{recursive:true});fs.writeFileSync('reports/mutation/'+k+'.json',JSON.stringify({files:{'x':{mutants:JSON.parse(process.env.STUB_MUTANTS||'[]')}}}));`;
+const STUB = `import fs from 'node:fs';const k=process.argv[2];if(process.env.STUB_FAIL)process.exit(1);fs.mkdirSync('reports/mutation',{recursive:true});fs.writeFileSync('reports/mutation/'+k+'.json',JSON.stringify({files:{'x':{mutants:JSON.parse(process.env.STUB_MUTANTS||'[]')}}}));`;
 
 function makeRepo(opts: { runner: 'real' | 'stub'; baseline: object; change: (dir: string) => void }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mc space '));
@@ -157,6 +157,15 @@ describe('mutation-changed CLI', () => {
     const r = run(dir, ['--base', 'HEAD'], { ...testDbEnv, STUB_MUTANTS: JSON.stringify(Array(9).fill({ status: 'Killed' }).concat([{ status: 'Survived' }])) });
     expect(r.stdout).toContain('AT OR ABOVE BASELINE');
     expect(r.status).toBe(0);
+  });
+  it('L902d: a run that fails writes nothing, and an OLD report left on disk is never scored as this run (exit 1)', () => {
+    const dir = makeRepo({ runner: 'stub', baseline: BASELINE, change: (d) => fs.writeFileSync(path.join(d, 'src/lib/lexicon.js'), '// v2\n') });
+    fs.mkdirSync(path.join(dir, 'reports/mutation'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'reports/mutation/lexicon.json'), JSON.stringify({ files: { x: { mutants: Array(10).fill({ status: 'Killed' }) } } })); // last week's 100%
+    const r = run(dir, ['--base', 'HEAD'], { ...testDbEnv, STUB_FAIL: '1' });
+    expect(r.stdout).toContain('no report written (the run failed)');
+    expect(r.stdout).not.toContain('AT OR ABOVE BASELINE');
+    expect(r.status).not.toBe(0);
   });
   it('a "kill" that was an infrastructure crash fails the run (exit 1)', () => {
     const dir = makeRepo({ runner: 'stub', baseline: BASELINE, change: (d) => fs.writeFileSync(path.join(d, 'src/lib/lexicon.js'), '// v2\n') });

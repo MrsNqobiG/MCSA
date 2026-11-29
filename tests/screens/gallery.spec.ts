@@ -84,4 +84,7 @@ test('a picture of every screen, 375 px, light mode', async ({ page, browser }) 
   // every public screen must be pictured; in CI every staff page too (CI sets the demo moderator passphrase)
   const mustHave = (r: Row) => !!process.env.CI || TARGETS.some((t) => t.name === r.screen);
   expect(rows.filter((r) => !r.file && mustHave(r)).map((r) => `${r.screen}: ${r.note}`), 'screens not captured').toEqual([]);
+  // L904c: in CI a staff page that was redirected (e.g. to sign-in) pictured the wrong page; that is not a capture
+  const staff = (r: Row) => !TARGETS.some((t) => t.name === r.screen);
+  if (process.env.CI) expect(rows.filter((r) => staff(r) && r.note).map((r) => `${r.screen}: ${r.note}`), 'staff pages pictured as something else').toEqual([]);
 });

@@ -9,6 +9,8 @@ export function render(el: HTMLElement, text: string) {
   // ruleid: mcsa-no-raw-html-dom
   document.write(text);
   // ruleid: mcsa-no-raw-html-dom
+  document.writeln(text);
+  // ruleid: mcsa-no-raw-html-dom
   el.innerHTML += text;
   // ruleid: mcsa-no-raw-html-dom
   el.outerHTML += text;

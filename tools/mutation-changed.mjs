@@ -74,6 +74,8 @@ if (p.modules.length) {
   try { dbName = decodeURIComponent(new URL(/** @type {string} */ (process.env.PG_URL_OWNER)).pathname.slice(1)); } catch { /* checked below */ }
   if (!dbName.includes('test')) setupError(`refused: PG_URL_OWNER names '${dbName || '?'}', not a test database (a run resets it hundreds of times; use a name containing 'test')`);
   for (const k of p.modules) {
+    // L902d: a report left by an EARLIER run must never be scored as this run's (a failed run writes nothing)
+    fs.rmSync(path.join(ROOT, 'reports', 'mutation', `${k}.json`), { force: true });
     // one module at a time; MUTATION_NO_REPORT keeps the tracked docs/demo/stryker-report.md untouched
     try { execFileSync(process.execPath, [path.join(ROOT, 'tools', 'mutation-run.mjs'), k], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, MUTATION_NO_REPORT: '1' } }); }
     catch { /* below baseline per the working tree's file, or failed: judged again below against the merge-base */ }

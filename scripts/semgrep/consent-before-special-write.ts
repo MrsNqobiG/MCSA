@@ -88,3 +88,61 @@ export async function otherTable(a: string) {
   // ok: mcsa-consent-before-checkin-write
   await pool.query(`INSERT INTO clinical.ticket_events (ticket_id) VALUES ($1)`, [a]);
 }
+
+// L903c: an INSERT built as a template literal WITH ${...} interpolation is still an INSERT
+export async function interpolatedCheckin(a: string, cols: string) {
+  // ruleid: mcsa-consent-before-checkin-write
+  await pool.query(`INSERT INTO clinical.checkins (account_ref, ${cols}) VALUES ($1)`, [a]);
+}
+
+export async function interpolatedReviewItemObject(a: string, cols: string) {
+  // ruleid: mcsa-consent-before-review-item-write
+  await pool.query({ text: `INSERT INTO clinical.review_items (account_ref, ${cols}) VALUES ($1)`, values: [a] });
+}
+
+export async function reviewItemObject(a: string) {
+  // ruleid: mcsa-consent-before-review-item-write
+  await pool.query({ text: `INSERT INTO clinical.review_items (account_ref) VALUES ($1)`, values: [a] });
+}
+
+export async function interpolatedInTheElse(a: string, cols: string) {
+  if (await hasConsent(a, 'special_info_feelings')) {
+    log();
+  } else {
+    // ruleid: mcsa-consent-before-checkin-write
+    await pool.query(`INSERT INTO clinical.checkins (account_ref, ${cols}) VALUES ($1)`, [a]);
+  }
+}
+
+export async function interpolatedGated(a: string, cols: string) {
+  if (!(await hasConsent(a, 'special_info_feelings'))) return;
+  // ok: mcsa-consent-before-checkin-write
+  await pool.query(`
+    INSERT INTO clinical.checkins (account_ref, ${cols}) VALUES ($1)`, [a]);
+}
+
+// L903c: each early-exit and block form, for each table, is an OK case of its own (deleting one exclusion must fail --test)
+export async function checkinInBlock(a: string) {
+  if (await hasConsent(a, 'special_info_feelings')) {
+    // ok: mcsa-consent-before-checkin-write
+    await pool.query(`INSERT INTO clinical.checkins (account_ref) VALUES ($1)`, [a]);
+  }
+}
+
+export async function reviewItemEarly(a: string) {
+  if (!(await hasConsent(a, 'crisis_features'))) return { ok: false };
+  // ok: mcsa-consent-before-review-item-write
+  await pool.query(`INSERT INTO clinical.review_items (account_ref) VALUES ($1)`, [a]);
+}
+
+export async function reviewItemEarlyBare(a: string) {
+  if (!(await hasConsent(a, 'crisis_features'))) return;
+  // ok: mcsa-consent-before-review-item-write
+  await pool.query(`INSERT INTO clinical.review_items (account_ref) VALUES ($1)`, [a]);
+}
+
+export async function reviewItemThrow(a: string) {
+  if (!(await hasConsent(a, 'crisis_features'))) throw new Error('consent_required');
+  // ok: mcsa-consent-before-review-item-write
+  await pool.query(`INSERT INTO clinical.review_items (account_ref) VALUES ($1)`, [a]);
+}

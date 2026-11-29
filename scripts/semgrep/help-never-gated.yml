@@ -10,14 +10,14 @@ rules:
     pattern-either:
       - pattern: hasConsent(...)
       - pattern: $O.hasConsent(...)
+      # (this also matches `hasConsent as other`: L903c, checked by deleting each pattern)
       - pattern: import { ..., hasConsent, ... } from '$X'
-      - pattern: import { ..., hasConsent as $Y, ... } from '$X'
       - pattern: import * as $X from '=~/server\/identity/'
 
   - id: mcsa-crisis-response-carries-help
     message: >-
       Every crisis-route response points at the help card (helpUrl), so no refusal, error or outage ever leaves a man
-      without the numbers (CLAUDE.md §2 and §4: the help path fails open). Return json({ ..., helpUrl: '/help' }) — or the
+      without the numbers (CLAUDE.md §2 and §4: the help path fails open). Return json({ ..., helpUrl: '/help' }) with that exact value — or the
       shared NOT_YOURS, whose helpUrl is pinned by tests/unit/queued-by-help.test.ts.
     severity: ERROR
     languages: [typescript, javascript]
@@ -26,9 +26,13 @@ rules:
     pattern-either:
       - patterns:
           - pattern: json($BODY, ...)
-          - pattern-not: "json({..., helpUrl: $U, ...}, ...)"
+          # L903c: the value is pinned to '/help' (helpUrl: undefined or another URL is no help card)
+          - pattern-not: "json({..., helpUrl: '/help', ...}, ...)"
           - pattern-not: json(NOT_YOURS, ...)
       - pattern: error(...)
       - pattern: fail(...)
       - pattern: text(...)
       - pattern: new Response(...)
+      - pattern: Response.json(...)
+      - pattern: Response.redirect(...)
+      - pattern: redirect(...)

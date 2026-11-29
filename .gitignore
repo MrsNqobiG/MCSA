@@ -38,3 +38,5 @@ handoff/ACCOUNTS.md
 
 # L903b: semgrep-probe positive-control files (always removed; ignored in case a run is killed)
 src/**/__semgrep_probe_*
+src/service-worker__semgrep_probe_*
+src/lib/server/checkin__semgrep_probe_*

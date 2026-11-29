@@ -13,9 +13,12 @@ rules:
       include: ["/src/"]
     pattern-either:
       - patterns:
-          - pattern-either:
-              - pattern: $C.query("=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b/", ...)
-              - pattern: '$C.query({..., text: "=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b/", ...}, ...)'
+          # L903c: a metavariable-regex on the SQL's source text, so a template literal with ${...} is matched too. $SQL also
+          # binds a query OBJECT ({ text: `INSERT ...`, values }), whose source text holds the INSERT, so one pattern covers both
+          - pattern: $C.query($SQL, ...)
+          - metavariable-regex:
+              metavariable: $SQL
+              regex: '(?i)[\s\S]*?INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b'
           - pattern-not-inside: |
               if (await hasConsent($A, 'special_info_feelings')) { ... }
           - pattern-not-inside: |
@@ -33,9 +36,11 @@ rules:
               if (await hasConsent($A, 'special_info_feelings')) { ... } else $ELSE
           - metavariable-pattern:
               metavariable: $ELSE
-              pattern-either:
-                - pattern: $C.query("=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b/", ...)
-                - pattern: '$C.query({..., text: "=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b/", ...}, ...)'
+              patterns:
+                - pattern: $C.query($SQL, ...)
+                - metavariable-regex:
+                    metavariable: $SQL
+                    regex: '(?i)[\s\S]*?INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b'
           - focus-metavariable: $ELSE
 
   - id: mcsa-consent-before-review-item-write
@@ -50,9 +55,12 @@ rules:
       include: ["/src/"]
     pattern-either:
       - patterns:
-          - pattern-either:
-              - pattern: $C.query("=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b/", ...)
-              - pattern: '$C.query({..., text: "=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b/", ...}, ...)'
+          # L903c: a metavariable-regex on the SQL's source text, so a template literal with ${...} is matched too. $SQL also
+          # binds a query OBJECT ({ text: `INSERT ...`, values }), whose source text holds the INSERT, so one pattern covers both
+          - pattern: $C.query($SQL, ...)
+          - metavariable-regex:
+              metavariable: $SQL
+              regex: '(?i)[\s\S]*?INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b'
           - pattern-not-inside: |
               if (await hasConsent($A, 'crisis_features')) { ... }
           - pattern-not-inside: |
@@ -69,7 +77,9 @@ rules:
               if (await hasConsent($A, 'crisis_features')) { ... } else $ELSE
           - metavariable-pattern:
               metavariable: $ELSE
-              pattern-either:
-                - pattern: $C.query("=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b/", ...)
-                - pattern: '$C.query({..., text: "=~/(?i)INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b/", ...}, ...)'
+              patterns:
+                - pattern: $C.query($SQL, ...)
+                - metavariable-regex:
+                    metavariable: $SQL
+                    regex: '(?i)[\s\S]*?INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b'
           - focus-metavariable: $ELSE

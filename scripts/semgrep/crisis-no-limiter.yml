@@ -12,9 +12,10 @@ rules:
         - "/src/routes/expert/" # L903b: the claim view is on the never-shed list (load-shed.js, L137)
         - "/src/routes/api/checkin/" # L906: a heavy check-in raises a crisis ticket (checkin.ts); its consent gate is by design, a limiter is not
         - "/src/service-worker*"
+        - "/src/lib/server/checkin*" # L906b: checkin.ts raises the crisis ticket (insertTicket); the route file alone was not enough
     pattern-either:
-      # any import of the limiter module, in any form (named, default, namespace, dynamic)
-      - pattern: import $X from '=~/ratelimit/'
+      # any import of the limiter module, in any form (named and default, namespace, dynamic)
+      # (`import { ... }` also matches a default import, and `import rl, { x }`: L903c, checked by deleting each pattern)
       - pattern: import { ... } from '=~/ratelimit/'
       - pattern: import * as $X from '=~/ratelimit/'
       - pattern: import('=~/ratelimit/')

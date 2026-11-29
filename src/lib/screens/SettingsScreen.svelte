@@ -13,6 +13,8 @@
   const ICON = { best: 'spark', offline: 'cloud', saver: 'battery' };
   /** @param {'best' | 'offline' | 'saver'} id */
   function pick(id) { if (look.mode !== id) said = chooseMode(id); }
+  /** J1: only plain same-site paths become links, whatever arrives */
+  const doors = $derived((v.doors ?? []).filter((/** @type {{ href: string }} */ d) => /^\/[a-z][a-z/-]*$/.test(String(d?.href ?? ''))));
 </script>
 
 <div class="lk" data-screen-label="S1 Settings">
@@ -37,11 +39,21 @@
     <p class="said" role="status" aria-live="polite">{#if said}<span class="tick"><Icon name="check" size={16} /></span>{said}{/if}</p>
 
     <div class="lk-card lk-rows">
-      <button class="lk-row"><span class="lead"><Icon name="user" /></span><span class="tx"><b>Account</b><small>Handle, avatar, grootman</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      <div class="lk-row soon" data-soon="account"><span class="lead"><Icon name="user" /></span><span class="tx"><b>Account</b><small>Handle, avatar, grootman</small></span><span class="soon-tag">Coming soon</span></div>
       <button class="lk-row" data-action="goPrivacy" onclick={v.goPrivacy}><span class="lead"><Icon name="shield" /></span><span class="tx"><b>Privacy &amp; data</b><small>Your data. Your call.</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
-      <button class="lk-row"><span class="lead"><Icon name="bell" /></span><span class="tx"><b>Notifications</b><small>Once a day, batched</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      <div class="lk-row soon" data-soon="notifications"><span class="lead"><Icon name="bell" /></span><span class="tx"><b>Notifications</b><small>Once a day, batched</small></span><span class="soon-tag">Coming soon</span></div>
       <button class="lk-row" data-action="goHelp" onclick={v.goHelp}><span class="lead"><Icon name="buoy" /></span><span class="tx"><b>Help &amp; safety</b><small>Crisis numbers, guidelines</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
     </div>
+    <!-- J1: the pages this account can open, listed by the server (/api/me doors). Links only: each page checks the
+         session and role itself. Only same-site paths are ever rendered as links. Absent when signed out. -->
+    {#if doors.length}
+      <div class="lk-sec"><h2 id="your-places">Your places</h2></div>
+      <nav class="lk-card lk-rows" aria-labelledby="your-places">
+        {#each doors as d}
+          <a class="lk-row" href={d.href} data-door={d.href} data-sveltekit-reload><span class="tx"><b>{d.title}</b><small>{d.what}</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
+        {/each}
+      </nav>
+    {/if}
     <div class="lk-card lk-rows">
       <a class="lk-row" href="/access" data-access-link="settings"><span class="lead"><Icon name="access" /></span><span class="tx"><b>Accessibility and read-aloud</b><small>Text size, contrast, calm screen, read aloud</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
       <div class="lk-row wrap"><span class="lead"><Icon name="globe" /></span><span class="tx"><b>Language</b><small>Help page always shows all three</small></span>
@@ -79,5 +91,7 @@
   .lk-card.lk-rows { margin-top: 16px; }
   .wrap { flex-wrap: wrap; }
   .langs { flex-basis: 100%; padding-left: calc(22px + var(--rel-md)); }
+  /* operator, 11 Nov: what is not built is shown, marked, never presented as working. Not a control: nothing to tap. */
+  .soon-tag { flex: none; padding: 2px 8px; border: 1px dashed var(--t-line); border-radius: var(--lk-radius-card); color: var(--t-muted); font-size: calc(12px * var(--lk-a)); white-space: nowrap; }
   .out { display: flex; justify-content: center; margin-top: 20px; }
 </style>

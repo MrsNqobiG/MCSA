@@ -1,0 +1,63 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { doorsFor } from '../../src/lib/server/doors';
+import { harness } from './wire-screens.test';
+
+/**
+ * J1 (Dec 1 journeys) — "Your places": the pages each signed-in account can really open, listed by the SERVER from his
+ * role and whether he mentors anyone. Before this the app linked to none of /tools, /journal, /goals, /firesides,
+ * /grootman or /admin: each worked only if he typed the address. A door is a link, never access: every page still
+ * checks the session and role itself.
+ */
+const hrefs = (role: string, expertStatus = 'none', mentors = false) =>
+  doorsFor({ role, expertStatus } as never, { mentors }).map((d) => d.href);
+
+describe('doorsFor: one list per role', () => {
+  it('a man: his Better Man pages and Firesides, no staff page', () => {
+    expect(hrefs('member')).toEqual(['/tools', '/journal', '/goals', '/firesides', '/directory']);
+  });
+  it('a man who mentors someone also gets "Your men"; a man who does not, never', () => {
+    expect(hrefs('member', 'none', true)).toContain('/grootman');
+    expect(hrefs('member')).not.toContain('/grootman');
+  });
+  it('a verified pro: the expert desk; a pending or declined one: no desk at all', () => {
+    expect(hrefs('expert', 'verified')).toEqual(['/expert', '/directory']);
+    expect(hrefs('expert', 'pending')).toEqual(['/directory']);
+    expect(hrefs('expert', 'declined')).toEqual(['/directory']);
+  });
+  it('a moderator: the two queues, kept apart; never the admin desk', () => {
+    expect(hrefs('moderator')).toEqual(['/moderate', '/review', '/directory']);
+  });
+  it('an admin: the admin desk first, then the queues', () => {
+    expect(hrefs('admin')).toEqual(['/admin', '/moderate', '/review', '/directory']);
+  });
+  it('an unknown role gets nothing but the public directory (deny by default)', () => {
+    expect(hrefs('root')).toEqual(['/directory']);
+  });
+  it('every door is a page that exists, with a title and a line saying what it is', () => {
+    for (const [role, st, m] of [['member', 'none', true], ['expert', 'verified', false], ['admin', 'none', false]] as const) {
+      for (const d of doorsFor({ role, expertStatus: st } as never, { mentors: m })) {
+        expect(fs.existsSync(`src/routes${d.href}/+page.svelte`), d.href).toBe(true);
+        expect(d.title.length).toBeGreaterThan(2);
+        expect(d.what.length).toBeGreaterThan(8);
+      }
+    }
+  });
+});
+
+describe('S1 Settings shows the doors the server sent', () => {
+  const DOORS = [{ href: '/goals', title: 'Goals', what: 'One small step a day.' }];
+  it('signed in: exactly the server list', () => {
+    const { logic, v } = harness({ start: 'settings' });
+    logic.setState({ x_doors: DOORS });
+    expect(v().doors).toEqual(DOORS);
+  });
+  it('signed out: none, even if an earlier list is still in memory', () => {
+    const { logic, v } = harness({ start: 'settings', signedIn: false });
+    logic.setState({ x_doors: DOORS });
+    expect(v().doors).toEqual([]);
+  });
+  it('nothing from the server yet: none', () => {
+    expect(harness({ start: 'settings' }).v().doors).toEqual([]);
+  });
+});

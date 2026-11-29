@@ -5408,3 +5408,13 @@ RED: the unchanged specs on a crowded DB (full Tier-1 run first): 4 failed, exac
 **CI-DESIGN ITEM (handoff, supervisor):** CI runs vitest and e2e on one database, so e2e starts with ~520 open tickets; e2e should start from a clean seeded DB. Not changed here (`.github/workflows/ci.yml` is shared).
 **NOT MINE:** expert-onboarding (the "I agree — verify me" button stays disabled) is the website-look consent gate; fixed on claude/website-look 873d7ae (redesign session).
 GUARD: `tests/e2e/expert-queue.ts` (+ the three specs; a ticket on no page fails); `tests/e2e/expert-refresh.spec.ts` (mutation-checked against L147).
+
+## J1 — "Your places": each role can reach its pages from inside the app (Dec 1 journeys, 29 Nov)
+FINDING: the app linked to none of /tools, /journal, /goals, /firesides, /grootman, /admin; no role's journey ran end to end without typing an address. Now `/api/me` carries `doors` (`src/lib/server/doors.ts`, by role + "mentors anyone"), shown on S1 Settings; links only, every page still checks the role. Admin sign-in lands on /admin. S1's two dead buttons (Account, Notifications) are marked "Coming soon", not tappable.
+**CHECKS:** unit+Tier-1 1432/1432; audits 25/25; Chromium vs production build: journeys 6/6 (man, grootman, pro, moderator, admin, signed-out), a11y, crisis-path, look-modes, scan-steps, staff-authz green. One reviewer (not the full gate; non-crisis). Words ⟦COPY-UNREVIEWED⟧.
+GUARD: `tests/e2e/journeys.spec.ts`
+GUARD: `tests/unit/doors.test.ts`
+
+## J2 — DEFECT: a long expert handle clipped on A22 at 320 px under the text-spacing override (likely the CI text-spacing failure)
+The result depended on which specs ran first (a synthetic `a11y_expert_…` handle from another spec). RED made deterministic (the spec now always meets one long handle: "experts: 1 clipped"); fix: the name wraps (`overflow-wrap: anywhere`). GREEN after.
+GUARD: `tests/e2e/text-spacing.spec.ts`

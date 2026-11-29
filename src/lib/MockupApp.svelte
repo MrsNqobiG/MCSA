@@ -637,6 +637,7 @@
       x_myRooms: me.rooms ?? [],
       x_stats: me.stats ?? null, // L601: his own counts for A14
       x_me: { handle: me.handle ?? '', joinedAt: me.joinedAt ?? null }, // L620: A14's header
+      x_doors: Array.isArray(me.doors) ? me.doors : [], // J1: "Your places" on S1
       x_role: me.role ?? 'member', // L608: experts never send stickers (the server decides; the phone says why)
       consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
       checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn,

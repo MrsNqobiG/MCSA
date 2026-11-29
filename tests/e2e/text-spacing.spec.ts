@@ -21,6 +21,9 @@ test('text spacing override clips nothing on any screen at 320 px', async ({ pag
   await page.setViewportSize({ width: 320, height: 640 });
   const rows: string[] = [];
   const unexpected: string[] = [];
+  // J2: the result must not depend on which specs ran before (a long verified-expert handle from another spec clipped A22
+  // in CI and passed on a fresh database). Every run now meets one long handle with no place to break.
+  await page.route('**/api/experts', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, experts: [{ handle: 'a11y_expert_longhandle_0123456789', profession: 'Counsellor', languages: ['English', 'isiZulu'] }] }) }));
   for (const { name, url } of TARGETS) {
     await page.goto(url);
     await page.addStyleTag({ content: OVERRIDE });

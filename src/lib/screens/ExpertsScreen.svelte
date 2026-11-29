@@ -35,7 +35,7 @@
   .big { width: 56px; height: 56px; }
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .nm { display: flex; align-items: center; flex-wrap: wrap; gap: var(--rel-xs); }
-  .n { font: 500 calc(22px * var(--lk-a)) / 1.1 var(--lk-display); color: var(--t-text); }
+  .n { font: 500 calc(22px * var(--lk-a)) / 1.1 var(--lk-display); color: var(--t-text); min-width: 0; overflow-wrap: anywhere; } /* J2: a long handle wraps, never clips */
   .verified { font: 700 calc(9.5px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.14em; color: var(--t-accent); background: var(--t-wash); padding: 5px 7px; border-radius: 3px; text-transform: uppercase; }
   .role { font-weight: 600; font-size: calc(14px * var(--lk-a)); color: var(--t-text); overflow-wrap: anywhere; }
   .next { margin-top: 4px; color: var(--w-ember-text); font-weight: 600; font-size: calc(13.5px * var(--lk-a)); }

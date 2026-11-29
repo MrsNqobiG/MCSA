@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { currentConsents } from '$lib/server/identity';
 import { getPool } from '$lib/server/db';
 import { myRooms } from '$lib/server/posts';
+import { doorsFor } from '$lib/server/doors';
 import gbv from '../../../../config/gbv.v0.json';
 
 export const GET: RequestHandler = async ({ locals }) => {
@@ -24,8 +25,15 @@ export const GET: RequestHandler = async ({ locals }) => {
                  AND room_id <> $2 AND room_id NOT LIKE 'fs-%')::int AS posts,
               (SELECT count(*) FROM operational.reactions WHERE account_id = $1 AND kind = 'respect')::int AS respect`, [id, gbv.room.id])).rows[0];
   } catch { st = undefined; }
+  // J1: whether he mentors anyone (a count only). A failed read means no "Your men" door, never a failed session answer.
+  let mentors = false;
+  try {
+    mentors = ((await getPool('operational').query(
+      `SELECT 1 FROM operational.mentorship WHERE grootman_id = $1 AND status = 'active' LIMIT 1`, [id])).rowCount ?? 0) > 0;
+  } catch { mentors = false; }
   return json({
     signedIn: true,
+    doors: doorsFor(locals.session, { mentors }), // J1: links only; each page checks the role itself
     stats: st ? { posts: st.posts ?? 0, respectGiven: st.respect ?? 0 } : null, // null: not known (the profile shows a dash)
     handle: locals.session.handle,
     role: locals.session.role,

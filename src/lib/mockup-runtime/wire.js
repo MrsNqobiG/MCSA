@@ -774,6 +774,8 @@ export function wire(logic, host) {
       v.downloadData = host.downloadData;
       v.deleteData = host.requestDelete;
       v.logOut = host.logOut;
+      // J1: the pages this account can open, exactly as /api/me listed them; none when signed out
+      v.doors = host.signedIn() && Array.isArray(s.x_doors) ? s.x_doors : [];
     }
 
     if (host && typeof v.share === 'function') {

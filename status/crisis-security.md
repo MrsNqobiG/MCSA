@@ -1,11 +1,13 @@
-# Crisis and security: status (29 Nov 2026, ~17:30 UTC, cloud session)
+# Crisis and security: status (29 Nov 2026, ~19:45 UTC, cloud session)
 **For the supervisor / operator**
-1. CONFLICT on /help max-age: the supervisor relayed "shorten it"; the operator typed "keep" directly in this session (29 Nov). I followed the direct answer: /help unchanged. Operator: say which stands.
-2. Session A must be told BEFORE merge (operator's 26 Nov condition): the hook now answers /expert before the route (wrong role 403; pending expert GET still 303 to /?screen=pro3, his POSTs 403; no second factor 303 to /mfa/enrol). I cannot message other sessions from here.
-3. Operator decisions wanted (staff refusal): approve the 14 English strings in config/i18n/staff.v0.json (NEEDS-SOURCE); is "same refused request logged once per 10 min" acceptable, or log every one?
-4. Operator to-do (real iPhone): offline, open an app page, help card within about 10 s; repeat after toggling flight mode.
+1. Staff refusal page, 'Website look' (gate blocker): accept the tokens-only page for now, or does it wait for the website-look kit? ⟦OPEN-OPERATOR⟧
+2. Refusal audit: a member's GET from a link on another site counts as a refused attempt; signed-out attempts are not logged; the event covers all five staff areas (your words were "admin attempts"). Keep all three as built? Should the security console watch staff.area_refused?
+3. No reply can reach a man after sign-out (until he signs back in) or after deletion (never): marked as a known limitation in the honesty report; a clinician question, not built around.
+4. O3 and O9: where are they defined? Only the worklist/tracker name them (I may not read those).
 
-**Blocked:** full gates. The first full gate hit the account's usage limit: 5 of 9 lenses and the critic did not run.
-**Done (none GATED clean):** L377 staff deny-by-default built on wip/staff-deny-default (e6f708b); gate = NOT COMPLETE + BLOCK (3 blockers), fixes built (L378), re-gate and e2e owed. L323/L324/L326 fixes on wip/ff-sw-proxy (1055f91): WebKit per-test browser isolation 84/84; two Firefox wait races fixed.
-**Current:** third proof run of mutant plans l323, l324, l326 at 1055f91.
-**Next:** ledger + full gates L323/L324/L326 when usage allows; e2e for L377; L322; L376 gate; O6, O3, O9.
+**Done (all UNGATED: weekly-usage pause on new gates):**
+- L323 Firefox help card: proof run ALL CHECKS HELD at 1055f91 (5 engines, 5 mutants).
+- Staff deny-by-default: full re-gate (9 lenses) = BLOCK; all findings fixed in L380 (179f800, wip/staff-deny-default): every refusal logged, Session A's no-clash recorded. vitest 687, 18 mutations killed. Re-gate + e2e owed.
+- L379 /api/checkin helpUrl on every answer (wip/checkin-helpurl 43dd341). L381 deletion keeps the in-flight ticket unlinked (wip/delete-keeps-ticket d279922); UCA-26 added.
+- Reviewed Screens' L651: the ticket 503 on a failed session check keeps a queued help request (retry, not drop); no weakening.
+**Current:** proof runs L324 then L326 at 1055f91. **Next:** gates (when the weekly resets): L323, L324, L326, staff, L379, L381; staff e2e; L322; L376; O6.

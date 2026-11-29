@@ -16,7 +16,9 @@
   import { cachesToWipe } from './device-wipe.js';
   // L635: set when a wipe of his private journal/goals did not finish; the next open tries again (localStorage, no content)
   const PRIVATE_LEFT = 'mcsa.private.wipe-pending.v1';
-  /** L635: '' | 'signout' — sign-out finished but his private journal/goals are still on this phone */
+  /** L635: '' | 'signout' — sign-out finished but his private journal/goals are still on this phone.
+   *  L651: 'failed' | 'failed-left' — the sign-out call did not reach the server (the session cookie is httpOnly, so only
+   *  the server can end it): never "Signed out."; the phone was cleared all the same ('-left': except the private stores) */
   let privateLeft = $state('');
   // L638 (gate BLOCKER; supervisor 23 Nov: "help must never be interrupted"): a log-out that finishes while he is on the
   // help or crisis screen never moves him off it; the move to the start waits until he leaves. One log-out at a time.
@@ -25,6 +27,10 @@
   let privateRetryLine = $state('');
   // ⟦COPY-UNREVIEWED⟧ (L635): plain, never "wiped" when it was not
   const PRIVATE_LEFT_LINE = 'Your private journal and goals are still on this phone. The phone would not let us clear them just now.';
+  // ⟦COPY-UNREVIEWED⟧ (L651): what is true when the server was not reached
+  const SIGNOUT_FAILED_LINE = 'We could not sign you out on our server: it did not answer. This phone can still open your account. What was kept on this phone has been cleared. Try again when you have signal.';
+  const WIPE_WARNING = 'Your private journal and goals are kept only on this phone. They are cleared from it now and cannot be brought back.';
+  let loggingOutShown = $state(false);
   const PRIVATE_STILL_LINE = 'Still not cleared. Close any other tabs of this app and try again. We will also try the next time you open the app.';
   async function clearPrivateNow(/** @type {() => void} */ onDone) {
     privateRetryLine = '';
@@ -451,17 +457,30 @@
         api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
       } catch { /* unchanged on failure */ }
     },
-    logOut: async () => {
-      if (loggingOut) return; // L638: a second tap never starts a second log-out
-      loggingOut = true;
-      try {
-        await api('/api/auth/signout', {}).catch(() => {});
-        const { privateGone } = await wipeDevice();
-        if (!privateGone) { privateLeft = 'signout'; return; } // L635: never "wiped" falsely; he is told, with a retry
-        leaveToStart();
-      } finally { loggingOut = false; }
-    }
+    logOut: () => logOut()
   });
+
+  async function logOut() {
+    if (loggingOut) return; // L638: a second tap never starts a second log-out
+    loggingOut = true; loggingOutShown = true;
+    try {
+      // L651 (gate 3): the answer is kept. Only the server can end the session, so "signed out" is said only on ok:true.
+      const out = await api('/api/auth/signout', {}).catch(() => null);
+      const serverOut = out?.ok === true;
+      const t = logic.state.x_ticket;
+      const asking = t === 'sending' || t === 'queued';
+      // L638 keeps this page alive after a log-out (on help, or behind a panel): it must then BE signed out, or help
+      // would still offer "I'm not safe" under his old name and a kept request could go as his.
+      if (serverOut) { signedIn = false; hinted = false; sessionFailed = false; myHandle = ''; }
+      const { privateGone } = await wipeDevice();
+      // the wipe stops a help request still in flight: he is told so under the numbers, never left with silence
+      logic.setState({ x_askNow: '', ...(asking ? { x_ticket: serverOut ? 'signedOut' : 'notSaved' } : {}) });
+      if (!serverOut) { privateLeft = privateGone ? 'failed' : 'failed-left'; return; }
+      if (!privateGone) { privateLeft = 'signout'; return; } // L635: never "wiped" falsely; he is told, with a retry
+      privateLeft = '';
+      leaveToStart();
+    } finally { loggingOut = false; loggingOutShown = false; }
+  }
 
   // Device storage policy (operator, 28 Nov, supersedes Gate 0.5's "deletion wipes the lot"): sign-out AND account
   // deletion wipe everything user-linked on this phone but KEEP the offline crisis card, the app shell and the worker that
@@ -498,7 +517,7 @@
     busy = true;
     try {
       const res = await api('/api/me/delete', { confirm: 'DELETE' });
-      if (res?.ok) { signedIn = false; sessionFailed = false; const { privateGone } = await wipeDevice(); del = privateGone ? 'done' : 'done-private-left'; } // L635: the account is deleted either way (s24)
+      if (res?.ok) { signedIn = false; hinted = false; sessionFailed = false; myHandle = ''; const { privateGone } = await wipeDevice(); del = privateGone ? 'done' : 'done-private-left'; } // L635: the deletion is requested either way (s24); the server removes the data after the grace period
       else notice = 'That did not work. Try again.';
     } catch { notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }
@@ -803,7 +822,7 @@
     <!-- the design's own tab-bar HELP badge, for screens that lack any help route. The join/codes
          panels sit on A2b (a badge screen) and are only HIDDEN while he is on the help screen —
          recovery codes are never discarded by asking for help. -->
-    <button class="help-badge" data-action="goHelp" onclick={() => { del = null; v.goHelp(); }} aria-label="Help — talk to someone now">
+    <button class="help-badge" data-action="goHelp" onclick={() => { if (del === 'confirm' && !busy) del = null; v.goHelp(); }} aria-label="Help — talk to someone now">
       <span>HELP</span>
     </button>
   {/if}
@@ -857,6 +876,17 @@
       <div class="foot">
         <button class="primary" disabled={busy} data-action="clearPrivateNow" onclick={() => clearPrivateNow(() => { privateLeft = ''; leaveToStart(); })}>{busy ? 'One moment…' : 'Clear them now'}</button>
         <a class="ghost link" href="/" data-sveltekit-reload>Continue</a>
+        <a class="ghost link" href="/help">Help — talk to someone now</a>
+      </div>
+    </div>
+  {/if}
+
+  {#if (privateLeft === 'failed' || privateLeft === 'failed-left') && !v.is?.help && !v.is?.crisis}
+    <!-- L651 (gate 3): the sign-out call did not reach the server. Never "Signed out."; never on top of the numbers -->
+    <div class="panel" data-host-screen="signout-failed">
+      <div class="head" role="status"><h1>Not signed out yet.</h1><p>{SIGNOUT_FAILED_LINE}</p>{#if privateLeft === 'failed-left'}<p>{PRIVATE_LEFT_LINE}</p>{/if}</div>
+      <div class="foot">
+        <button class="primary" disabled={loggingOutShown} data-action="logOutAgain" onclick={logOut}>{loggingOutShown ? 'One moment…' : 'Try again'}</button>
         <a class="ghost link" href="/help">Help — talk to someone now</a>
       </div>
     </div>
@@ -978,13 +1008,15 @@
     </div>
   {/if}
 
-  {#if del}
+  {#if del && !(v.is?.help || v.is?.crisis)}
+    <!-- L651 (gate 3): no deletion panel is ever drawn over the numbers; its result waits until he leaves help (L638's rule) -->
     <div class="panel" data-host-screen="delete-{del}">
       {#if del === 'confirm'}
         <div class="head">
           <h1>Delete your data</h1>
           <p>Gone in 30 days. Help page still works after.</p>
           <p class="more">You will be signed out now. Your handle, posts, check-ins and consent history are removed after the 30 days. Sign in again before then and you can cancel. After that it cannot be undone.</p>
+          <p class="more">{WIPE_WARNING}</p>
         </div>
         {#if notice}<p class="error" role="alert">{notice}</p>{/if}
         <div class="foot">
@@ -993,13 +1025,14 @@
         </div>
       {:else if del === 'done-private-left'}
         <div class="head" role="status">
-          <h1>Account deleted.</h1>
+          <h1>Deletion started.</h1>
           <p>You're signed out and your data is set to be removed. {PRIVATE_LEFT_LINE}</p>
           {#if privateRetryLine}<p>{privateRetryLine}</p>{/if}
         </div>
         <div class="foot">
           <button class="primary" disabled={busy} data-action="clearPrivateNow" onclick={() => clearPrivateNow(() => { del = 'done'; })}>{busy ? 'One moment…' : 'Clear them now'}</button>
           <a class="ghost link" href="/" data-sveltekit-reload>Back to the start</a>
+          <a class="ghost link" href="/help">Help — talk to someone now</a>
         </div>
       {:else if del === 'done'}
         <div class="head">

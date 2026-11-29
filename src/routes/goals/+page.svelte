@@ -90,17 +90,27 @@
   }
   /** after a share or a stop: show the server's answer, re-read the shares (the load no longer carries them), and put focus
    *  on the goal (or the list) because the button he pressed has gone */
-  const refreshAfter = (focus: string) => () => async ({ result, update }: { result: { type: string; data?: { message?: string } }; update: (o?: { reset?: boolean }) => Promise<void> }) => {
-    await focusId('my-goals'); // the button he pressed may go while the list is re-read
-    if (result.type === 'error') {
-      // no signal or the server failed: never the error page in place of his goals (L436 re-gate)
-      await say("Sorry, that didn't reach us, so nothing changed. Try again when you have signal.");
-    } else {
-      await update({ reset: false });
-      await say(result.data?.message ?? '');
-    }
-    await loadShares();
-    await focusId(document.getElementById(focus) ? focus : 'my-goals');
+  /** L651 (gate 3): one share or stop at a time. A second tap while one is in flight is ignored, and he is told it is working. */
+  let acting = $state(false);
+  const refreshAfter = (focus: string) => ({ cancel }: { cancel: () => void }) => {
+    if (acting) { cancel(); return; }
+    acting = true;
+    say('One moment…');
+    return async ({ result, update }: { result: { type: string; data?: { message?: string } }; update: (o?: { reset?: boolean }) => Promise<void> }) => {
+      try {
+        await focusId('my-goals'); // the button he pressed may go while the list is re-read
+        if (result.type === 'error') {
+          // no answer we can read (no signal, a busy server's page): say only what is known, never "nothing changed" (it may
+          // have gone through), and never the error page in place of his goals. The re-read below shows what is shared now.
+          await say("Sorry, we got no answer, so we can't tell if that went through. The list below shows what is shared now.");
+        } else {
+          await update({ reset: false });
+          await say(result.data?.message ?? '');
+        }
+        await loadShares();
+        await focusId(document.getElementById(focus) ? focus : 'my-goals');
+      } finally { acting = false; }
+    };
   };
   const showedUp = $derived(daysShowedUp(rows.map((r) => r.goal)));
   const theme = (id: string) => THEMES.find((t) => t.id === id);
@@ -290,7 +300,7 @@
                   {#if sh.tweak}<p class="share-tweak">He suggested: {sh.tweak}</p>{/if}
                   <form method="POST" action="?/stopShare" use:enhance={refreshAfter(`goal-${r.id}`)}>
                     <input type="hidden" name="shareId" value={sh.shareId} />
-                    <button class="share-stop" aria-describedby="goal-{r.id}">Stop sharing</button>
+                    <button disabled={acting} class="share-stop" aria-describedby="goal-{r.id}">Stop sharing</button>
                   </form>
                 </div>
               {/if}
@@ -303,7 +313,7 @@
                     <input type="hidden" name="step" value={ifThen(r.goal.step)} />
                     <input type="hidden" name="days" value={daysShowedUp([r.goal])} />
                     <label class="share-agree"><input type="checkbox" name="consented" required /> {grootman.consent.yes}</label>
-                    <button class="share-go">Share this goal</button>
+                    <button disabled={acting} class="share-go">Share this goal</button>
                   </form>
                 </details>
               {/if}
@@ -360,7 +370,7 @@
             {#if sh.tweak}<p class="share-tweak">He suggested: {sh.tweak}</p>{/if}
             <form method="POST" action="?/stopShare" use:enhance={refreshAfter('orphan-shares')}>
               <input type="hidden" name="shareId" value={sh.shareId} />
-              <button class="share-stop" aria-label="Stop sharing: {sh.title}">Stop sharing</button>
+              <button disabled={acting} class="share-stop" aria-label="Stop sharing: {sh.title}">Stop sharing</button>
             </form>
           </li>
         {/each}

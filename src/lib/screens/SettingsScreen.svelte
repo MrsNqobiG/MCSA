@@ -52,6 +52,8 @@
       <div class="lk-row"><span class="lead"><Icon name="info" /></span><span class="tx"><b>About</b><small>Version 1.0.0 · Men's Conference SA</small></span></div>
     </div>
     <div class="out"><button class="lk-btn ghost" data-action="logOut" onclick={v.logOut}><Icon name="logout" size={18} />Log out</button></div>
+    <!-- L651 (gate 3): log-out is one tap and clears his private journal and goals from this phone for good: said before, not after. ⟦COPY-UNREVIEWED⟧ -->
+    <p class="out-note" data-logout-note>Logging out clears your private journal and goals from this phone. They are kept nowhere else and cannot be brought back.</p>
   </div>
 </div>
 
@@ -79,5 +81,6 @@
   .lk-card.lk-rows { margin-top: 16px; }
   .wrap { flex-wrap: wrap; }
   .langs { flex-basis: 100%; padding-left: calc(22px + var(--rel-md)); }
+  .out-note { margin: 10px 24px 0; text-align: center; color: var(--t-muted); font-size: calc(13px * var(--lk-a)); line-height: 1.45; }
   .out { display: flex; justify-content: center; margin-top: 20px; }
 </style>

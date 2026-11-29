@@ -56,26 +56,35 @@ export function wipeDb(name, waitMs = WIPE_WAIT_MS) {
  * Storage blocked: no mark can be read, so nothing is judged and false is returned. @returns {Promise<boolean>}
  */
 export async function wipeStale() {
-  let current = null;
-  try { current = localStorage.getItem(MARK); } catch { return false; }
+  try { localStorage.getItem(MARK); } catch { return false; }
   // L646: never trust indexedDB.databases() here: it can lag behind a reload, and a store it missed would be skipped
-  // while the marker was cleared. Each known store is opened by name instead (an absent one is created empty, then deleted).
+  // while the marker was cleared. Each known store is opened by name instead.
   let all = true;
   for (const name of PRIVATE_DBS) {
-    const stored = await new Promise((resolve) => {
+    /** @type {{ absent: boolean, mark?: unknown }} */
+    const found = await new Promise((resolve) => {
       try {
         const req = indexedDB.open(name);
+        // L651 (gate 3; L650): an open with no version CREATES an absent store, empty and with no tables, and a journal
+        // opened in that moment met a store it could not use. Abort the creating upgrade: absent stays absent.
+        let absent = false;
+        req.onupgradeneeded = () => { absent = true; try { req.transaction?.abort(); } catch { /* already ended */ } };
         req.onsuccess = () => {
           const db = req.result;
-          if (!db.objectStoreNames.contains(KEYS)) { db.close(); resolve(undefined); return; }
+          if (!db.objectStoreNames.contains(KEYS)) { db.close(); resolve({ absent: false }); return; }
           const g = db.transaction(KEYS).objectStore(KEYS).get('mark');
-          g.onsuccess = () => { db.close(); resolve(g.result); };
-          g.onerror = () => { db.close(); resolve(undefined); };
+          g.onsuccess = () => { db.close(); resolve({ absent: false, mark: g.result }); };
+          g.onerror = () => { db.close(); resolve({ absent: false }); };
         };
-        req.onerror = () => resolve(undefined);
-      } catch { resolve(undefined); }
+        req.onerror = () => resolve({ absent, mark: undefined });
+      } catch { resolve({ absent: false }); }
     });
-    if (current && stored === current) continue; // this life's own store
+    if (found.absent) continue; // nothing there: nothing to delete, and nothing was created
+    // L651 (gate 3): the mark is read again for EACH store, just before it is judged: the wipe of an earlier store can wait
+    // seconds, and a store written meanwhile in the new signed-in life carries a mark the first read never saw.
+    let current = null;
+    try { current = localStorage.getItem(MARK); } catch { return false; }
+    if (current && found.mark === current) continue; // this life's own store
     if (!(await wipeDb(name))) all = false;
   }
   return all;

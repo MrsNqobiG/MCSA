@@ -17,8 +17,11 @@ export const load: PageServerLoad = async ({ setHeaders }) => {
 const Share = z.object({ title: z.string().min(1).max(300), step: z.string().min(1).max(300), days: z.coerce.number().int().min(0).max(100000), consented: z.literal('on') });
 const Stop = z.object({ shareId: z.string().uuid() });
 
+const COULD_NOT_CHECK = "Sorry, our server couldn't check who you are just now. Nothing changed. Try again in a moment."; // ⟦COPY-UNREVIEWED⟧
+
 export const actions: Actions = {
   share: async ({ locals, request }) => {
+    if (!locals.session && locals.sessionError) return fail(503, { message: COULD_NOT_CHECK }); // L651: a failed lookup is not "signed out"
     if (!locals.session) return fail(401, { message: 'Sign in first to share a goal.' });
     const parsed = Share.safeParse(Object.fromEntries(await request.formData()));
     if (!parsed.success) return fail(400, { message: 'Tick the box to share, and keep the goal under 300 characters.' });
@@ -30,6 +33,7 @@ export const actions: Actions = {
     return fail(400, { message: 'Could not share that. Nothing was sent.' });
   },
   stopShare: async ({ locals, request }) => {
+    if (!locals.session && locals.sessionError) return fail(503, { message: COULD_NOT_CHECK });
     if (!locals.session) return fail(401, { message: 'Sign in first.' });
     const parsed = Stop.safeParse(Object.fromEntries(await request.formData()));
     if (!parsed.success) return fail(400, { message: 'That share is already gone.' });

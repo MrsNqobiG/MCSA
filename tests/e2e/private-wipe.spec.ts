@@ -140,22 +140,27 @@ test('L638: a log-out that finishes while he is on help never moves him off the 
   await openScreen(page, '?screen=settings');
   let release: () => void = () => {};
   const held = new Promise<void>((r) => { release = r; });
-  await page.route('**/api/auth/signout', async (r) => { await held; await r.continue(); });
+  let signouts = 0;
+  await page.route('**/api/auth/signout', async (r) => { signouts++; await held; await r.continue(); });
   await page.locator('[data-action="logOut"]').click();
-  await page.locator('[data-action="logOut"]').click({ trial: false }).catch(() => {}); // a second tap starts nothing new
+  await page.locator('[data-action="logOut"]').click(); // a second tap starts nothing new (asserted below)
   await page.locator('[data-action="goHelp"]').first().click();
   await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await expect(page.locator('[data-host="help-not-safe"] button'), 'signed in and on help: he can still ask for a person').toBeVisible();
   const url = page.url();
   release();
   await page.waitForTimeout(3000); // the sign-out and the wipe finish meanwhile
   expect(page.url()).toBe(url); // never moved
   await expect(page.locator(NUMBERS).first()).toBeVisible();
+  expect(signouts, 'one log-out at a time').toBe(1);
+  // gate 3: he is signed out now, so help is the honest signed-out one: numbers only, no "I'm not safe" that could reach nobody
+  await expect(page.locator('[data-host="help-not-safe"] button')).toHaveCount(0);
   await page.locator('[data-action="back"]').first().click(); // he leaves help: now he goes to the start
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect((await call(page, '/api/me')).json.signedIn).toBe(false);
 });
 
-test('L639: deletion while the wipe is blocked: "Account deleted." (never "Done."), and "Clear them now" then shows "Done."', async ({ page }) => {
+test('L639: deletion while the wipe is blocked: "Deletion started." (never "Done.", never "Account deleted": it is only scheduled), and "Clear them now" then shows "Done."', async ({ page }) => {
   await join(page);
   await openScreen(page, '?screen=privacy');
   await seedStores(page, true);
@@ -165,7 +170,10 @@ test('L639: deletion while the wipe is blocked: "Account deleted." (never "Done.
   await expect(left).toBeVisible({ timeout: 12_000 });
   await expect(page.locator('[data-host-screen="delete-done"]')).toHaveCount(0);
   await expect(left).toContainText('still on this phone');
-  expect((await call(page, '/api/me')).json.signedIn).toBe(false); // the account is deleted either way (s24)
+  await expect(left.getByRole('heading')).toHaveText('Deletion started.');
+  await expect(left).not.toContainText(/Account deleted/i); // the server removes it after the 30 days; he can still cancel
+  await expect(left.locator('a[href="/help"]')).toBeVisible();
+  expect((await call(page, '/api/me')).json.signedIn).toBe(false); // signed out; the deletion is requested either way (s24)
   await unblockAndSettle(page);
   await seedStores(page);
   await left.locator('[data-action="clearPrivateNow"]').click();
@@ -197,4 +205,44 @@ test('L639: the next open retries a wipe left pending, but only an earlier life\
   await page.reload();
   await expect.poll(() => storesLeft(page), { timeout: 10_000 }).toEqual(['mcsa-goals']);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('mcsa.private.wipe-pending.v1'))).toBe(null);
+});
+
+test('gate 3: a deletion that finishes while he is on help never opens over the numbers; its result waits until he leaves', async ({ page }) => {
+  await join(page);
+  await openScreen(page, '?screen=privacy');
+  let release: () => void = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/api/me/delete', async (r) => { await held; await r.continue(); });
+  await page.locator('[data-action="deleteData"]').click();
+  const confirm = page.locator('[data-host-screen="delete-confirm"]');
+  await expect(confirm).toContainText(/journal and goals/i); // he is told before, not after, what leaves this phone
+  await confirm.locator('button.primary').click();
+  await page.locator('.help-badge').click();
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  release();
+  await page.waitForTimeout(3000); // the delete call and the wipe finish meanwhile
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await expect(page.locator('[data-host-screen^="delete-"]')).toHaveCount(0); // nothing on top of the numbers
+  await page.locator('[data-action="back"]').first().click();
+  await expect(page.locator('[data-host-screen="delete-done"]')).toBeVisible(); // now he is told
+});
+
+test('gate 3: the sign-out call does not reach the server: never "Signed out."; he is told plainly, the phone is still cleared, and Try again works', async ({ page }) => {
+  await join(page);
+  await openScreen(page, '?screen=settings');
+  await expect(page.locator('[data-logout-note]')).toContainText(/journal and goals/i); // told before the one-tap log-out
+  await seedStores(page);
+  await page.route('**/api/auth/signout', (r) => r.abort('internetdisconnected'));
+  await page.locator('[data-action="logOut"]').click();
+  const panel = page.locator('[data-host-screen="signout-failed"]');
+  await expect(panel).toBeVisible({ timeout: 15_000 });
+  await expect(panel).not.toContainText('Signed out');
+  await expect(panel).toContainText('could not sign you out');
+  await expect(panel.locator('a[href="/help"]')).toBeVisible();
+  expect(await storesLeft(page)).toEqual([]); // his private journal and goals left this phone all the same
+  expect((await call(page, '/api/me')).json.signedIn).toBe(true); // the truth: the server still holds his session
+  await page.unroute('**/api/auth/signout');
+  await panel.locator('[data-action="logOutAgain"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  expect((await call(page, '/api/me')).json.signedIn).toBe(false);
 });

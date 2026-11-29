@@ -27,4 +27,11 @@ describe('which caches a sign-out or a deletion removes', () => {
     expect(app).not.toMatch(/keepCrisisCard/);
     expect(app).not.toMatch(/for \(const k of await caches\.keys\(\)\) await caches\.delete\(k\)/);
   });
+  it('the approved device storage policy says the same as the code (gate 3: it said the opposite)', () => {
+    const policy = fs.readFileSync('docs/gate0/05-device-storage-policy.md', 'utf8');
+    expect(policy).not.toMatch(/clear all Cache Storage/);
+    expect(policy).not.toMatch(/the crisis card included/);
+    for (const kept of [HELP_CACHE, SHELL_PREFIX, 'mcsa-journal', 'mcsa-goals', 'mcsa.private.wipe-pending.v1']) expect(policy, kept).toContain(kept);
+    expect(fs.readFileSync('operator/OPERATOR_ANSWERS_2026-11-08.md', 'utf8')).toContain('sign out keeps crisis card');
+  });
 });

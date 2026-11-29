@@ -5438,3 +5438,12 @@ GUARD: `tests/tier1/session-error.test.ts`
 1 in 40 Chromium runs timed out in `seedStores`: the spec set the wipe-pending flag after a bare `goto`, the app could mount afterwards and run `wipeStale` against the store being seeded (opened with no tables, so the seed never resolved). The spec now waits for the app's start-up `/api/me` first. After: 200/200.
 **LISTED, not fixed:** the same window exists for a second tab opening the journal while another tab's `wipeStale` runs (`open(name)` creates an empty store before deleting it); it errors once and heals on the next open. No deterministic RED found, so no code change.
 GUARD: `tests/e2e/private-wipe.spec.ts`
+
+## L651 — DEFECT: gate 3 (full, on `097c758`) = BLOCK and NOT COMPLETE; its findings fixed (29 Nov)
+Gate 3 ran 8 of 9 lenses (test-rigour, every skeptic and the critic did not run: spend limit): 64 findings, 15 blocker entries. Fixed, RED first: "Account deleted." was false (now "Deletion started."); no deletion or sign-out panel is ever drawn over help; a completed log-out makes the page signed out (help offered "I'm not safe" under the old name); a sign-out call that fails is never "Signed out." (phone still cleared, Try again); a failed session lookup is now read correctly by the goals actions, `/api/me` (503, no `signedIn`), sign-out (ends the session by its cookie) and a QUEUED help request (503 "try again": it used to be dropped as "not yours"); `wipeStale` never creates a store and re-reads the mark per store; he is told before log-out/deletion that his journal and goals go; share/stop cannot be double-tapped; `docs/gate0/05` and `operator/` now record the 28 Nov rule.
+**CHECKS:** unit+Tier-1 1374/1374; audits 25/25; Chromium vs production build 173/173. **ASK Crisis and security:** review `src/routes/api/crisis/tickets/+server.ts` (one early 503 for a queued request on a flagged lookup), `/api/me`, sign-out, hooks.
+**OPEN, not fixed:** a shared goal outlives an ended mentorship (lawyer + operator; L433); whether a log-out should cancel a help request still in flight (operator/clinician; today it does, and he is told); no time limit on the share/stop form post; "sign out keeps crisis card" covering deletion is the supervisor's relay (⟦OPERATOR-TO-CONFIRM⟧). Re-gate (gate 4) due.
+GUARD: `tests/tier1/session-error.test.ts`
+GUARD: `tests/unit/wipe-stale.test.ts`
+GUARD: `tests/e2e/private-wipe.spec.ts`
+GUARD: `tests/unit/wipe-caches.test.ts`

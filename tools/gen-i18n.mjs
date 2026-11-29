@@ -23,7 +23,7 @@ const fail = (m) => { console.error(`gen-i18n FAILED: ${m}`); process.exit(1); }
 const strings = {};
 for (const { id } of cfg.locales) {
   strings[id] = {};
-  if (id === 'EN') { for (const k of KEYS) strings.EN[k] = { value: mock.EN[k], source: 'mock-up (design source language)', review: 'SOURCE' }; for (const k of A11Y_KEYS) strings.EN[k] = { value: a11y.keys[k].EN, source: 'config/i18n/a11y.v0.json (build wording, COPY-UNREVIEWED)', review: 'SOURCE' }; for (const k of STAFF_KEYS) strings.EN[k] = { value: staff.keys[k].EN, source: 'config/i18n/staff.v0.json (build wording, COPY-UNREVIEWED)', review: 'SOURCE' }; continue; }
+  if (id === 'EN') { for (const k of KEYS) strings.EN[k] = { value: mock.EN[k], source: 'mock-up (design source language)', review: 'SOURCE' }; for (const k of A11Y_KEYS) strings.EN[k] = { value: a11y.keys[k].EN, source: 'config/i18n/a11y.v0.json (build wording, COPY-UNREVIEWED)', review: 'SOURCE' }; for (const k of STAFF_KEYS) strings.EN[k] = { value: staff.keys[k].EN, source: 'config/i18n/staff.v0.json (build wording: NEEDS-SOURCE operator approval, COPY-UNREVIEWED)', review: 'SOURCE' }; continue; }
   for (const k of KEYS) if (mock[id]?.[k]) strings[id][k] = { value: mock[id][k], source: 'mock-up (docs/extracted/lang.json)', suppliedBy: 'design', date: null, review: 'UNREVIEWED' };
 }
 
@@ -32,7 +32,7 @@ for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => x.endsWit
   const j = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   if (!cfg.locales.some((l) => l.id === j.language) || j.language === 'EN') fail(`${f}: unknown language "${j.language}"`);
   for (const s of j.strings ?? []) {
-    if (!KEYS.includes(s.id) && !A11Y_KEYS.includes(s.id) && !STAFF_KEYS.includes(s.id)) fail(`${f}: "${s.id}" is not one of the design's switchable strings (${KEYS.join(', ')}) or accessible names (${A11Y_KEYS.join(', ')})`);
+    if (!KEYS.includes(s.id) && !A11Y_KEYS.includes(s.id) && !STAFF_KEYS.includes(s.id)) fail(`${f}: "${s.id}" is not one of the design's switchable strings (${KEYS.join(', ')}), accessible names (${A11Y_KEYS.join(', ')}) or staff refusal strings (${STAFF_KEYS.join(', ')})`);
     for (const need of ['value', 'source', 'suppliedBy', 'date', 'review']) if (!s[need]) fail(`${f}: string "${s.id}" has no ${need} — every translation must carry its provenance`);
     if (!['UNREVIEWED', 'REVIEWED'].includes(s.review)) fail(`${f}: string "${s.id}" review must be UNREVIEWED or REVIEWED`);
     if (s.review === 'REVIEWED' && (!s.reviewedBy || !s.reviewedOn)) fail(`${f}: string "${s.id}" is marked REVIEWED without reviewedBy/reviewedOn`);
@@ -43,7 +43,7 @@ for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => x.endsWit
 // crisis strings that are translated but unreviewed are DISPLAYED with the marker, everywhere
 for (const [loc, table] of Object.entries(strings)) {
   for (const [k, s] of Object.entries(table)) {
-    s.display = loc !== 'EN' && cfg.crisisKeys.includes(k) && s.review !== 'REVIEWED' ? s.value + cfg.unreviewedMark : s.value;
+    s.display = loc !== 'EN' && (cfg.crisisKeys.includes(k) || STAFF_KEYS.includes(k)) && s.review !== 'REVIEWED' ? s.value + cfg.unreviewedMark : s.value; // L377: staff refusal strings carry the mark too
   }
 }
 

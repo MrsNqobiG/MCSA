@@ -25,29 +25,28 @@ describe.skipIf(!HAVE_DB)('a refused staff attempt is an audit event (Tier 1)', 
     return async () => { await au.end(); };
   });
 
-  it('a member refused at /expert: exactly one linked entry with the area, method and role, and nothing else', async () => {
+  it('a member refused on two admin routes: two linked entries that can be told apart, holding the route pattern and method only', async () => {
     const s = sess('member');
-    const gate = gateMod.staffGate('/expert/anything?q=his-own-words', s, 'POST');
-    expect(gate).toEqual({ status: 403, area: 'expert' });
-    expect(await gateMod.recordRefusal(gate, s, 'POST', false)).toBe(true);
+    const gate = gateMod.staffGate('/admin/decrypt', s, 'POST');
+    expect(gate).toEqual({ status: 403, area: 'admin' });
+    expect(await gateMod.recordRefusal(gate, s, 'POST', false, '/admin/decrypt')).toBe(true);
+    expect(await gateMod.recordRefusal(gateMod.staffGate('/admin/chain', s, 'GET'), s, 'GET', false, '/admin/chain')).toBe(true);
+    expect(await gateMod.recordRefusal(gateMod.staffGate('/admin/his-own-words', s, 'GET'), s, 'GET', false, null)).toBe(true);
     const got = await rows(s!.accountId);
-    expect(got).toHaveLength(1);
-    expect(got[0].event_type).toBe('staff.area_refused');
-    expect(got[0].meta).toEqual({ area: 'expert', method: 'POST', role: 'member', expertStatus: 'none' });
-    expect(JSON.stringify(got[0])).not.toContain('his-own-words');
-    expect(got[0].hash, 'linked into the chain').toBeTruthy();
-    expect(got[0].prev_hash).toBeTruthy();
+    expect(got.map((r) => r.event_type)).toEqual(['staff.area_refused', 'staff.area_refused', 'staff.area_refused']);
+    expect(got.map((r) => r.meta)).toEqual([{ route: '/admin/decrypt', method: 'POST' }, { route: '/admin/chain', method: 'GET' }, { route: 'unmatched', method: 'GET' }]);
+    for (const r of got) { expect(r.hash, 'linked into the chain').toBeTruthy(); expect(r.prev_hash).toBeTruthy(); }
   });
 
-  it('a second refusal in the same ten minutes writes nothing; another area, or after the window, writes again', async () => {
+  it('the same refused request again within ten minutes writes nothing; a write after a read, or after the window, writes again', async () => {
     const s = sess('moderator');
     const t0 = Date.now();
-    const g = (p: string) => gateMod.staffGate(p, s, 'GET');
-    expect(await gateMod.recordRefusal(g('/admin'), s, 'GET', false, t0)).toBe(true);
-    expect(await gateMod.recordRefusal(g('/admin/security'), s, 'GET', false, t0 + 60_000)).toBe(false);
-    expect(await gateMod.recordRefusal(g('/expert'), s, 'GET', false, t0 + 60_000)).toBe(true);
-    expect(await gateMod.recordRefusal(g('/admin'), s, 'GET', false, t0 + 600_001)).toBe(true);
-    expect((await rows(s!.accountId)).map((r) => r.meta.area)).toEqual(['admin', 'expert', 'admin']);
+    const g = gateMod.staffGate('/admin', s, 'GET');
+    expect(await gateMod.recordRefusal(g, s, 'GET', false, '/admin/security', t0)).toBe(true);
+    expect(await gateMod.recordRefusal(g, s, 'GET', false, '/admin/security', t0 + 60_000)).toBe(false);
+    expect(await gateMod.recordRefusal(g, s, 'POST', false, '/admin/security', t0 + 60_000)).toBe(true);
+    expect(await gateMod.recordRefusal(g, s, 'GET', false, '/admin/security', t0 + 600_001)).toBe(true);
+    expect((await rows(s!.accountId)).map((r) => r.meta.method)).toEqual(['GET', 'POST', 'GET']);
   });
 
   it('nothing is written for a signed-out attempt, a redirect (the E3 wall, enrolment), or a failed sign-in check', async () => {
@@ -55,11 +54,11 @@ describe.skipIf(!HAVE_DB)('a refused staff attempt is an audit event (Tier 1)', 
     const pendingExpert = sess('expert', { expertStatus: 'pending' });
     const noMfa = sess('admin', { mfaEnrolled: false });
     const member = sess('member');
-    expect(await gateMod.recordRefusal(gateMod.staffGate('/expert', null, 'GET'), null, 'GET', false)).toBe(false);
-    expect(await gateMod.recordRefusal(gateMod.staffGate('/expert', pendingExpert, 'GET'), pendingExpert, 'GET', false)).toBe(false);
-    expect(await gateMod.recordRefusal(gateMod.staffGate('/admin', noMfa, 'GET'), noMfa, 'GET', false)).toBe(false);
-    expect(await gateMod.recordRefusal(gateMod.staffGate('/admin', member, 'GET'), member, 'GET', true)).toBe(false);
-    expect(await gateMod.recordRefusal(gateMod.staffGate('/help', member, 'GET'), member, 'GET', false)).toBe(false);
+    expect(await gateMod.recordRefusal(gateMod.staffGate('/expert', null, 'GET'), null, 'GET', false, '/expert')).toBe(false);
+    expect(await gateMod.recordRefusal(gateMod.staffGate('/expert', pendingExpert, 'GET'), pendingExpert, 'GET', false, '/expert')).toBe(false);
+    expect(await gateMod.recordRefusal(gateMod.staffGate('/admin', noMfa, 'GET'), noMfa, 'GET', false, '/admin')).toBe(false);
+    expect(await gateMod.recordRefusal(gateMod.staffGate('/admin', member, 'GET'), member, 'GET', true, '/admin')).toBe(false);
+    expect(await gateMod.recordRefusal(gateMod.staffGate('/help', member, 'GET'), member, 'GET', false, '/help')).toBe(false);
     const after = Number((await au.query(`SELECT count(*) FROM audit.log WHERE event_type = 'staff.area_refused'`)).rows[0].count);
     expect(after).toBe(before);
   });

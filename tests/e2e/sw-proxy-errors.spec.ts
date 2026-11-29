@@ -86,9 +86,10 @@ test('a slow staff page (over 6 s) is waited for, and our own answer arrives —
   const hits = await routePath(context, '/expert', async (route) => { await new Promise((r) => setTimeout(r, 8000)); await route.continue(); });
   await open(page, '/expert');
   expect(hits.n).toBeGreaterThan(0);
-  // signed out, our server answers 403 "verified expert role required": its own page arrived, after the 8 s hold
-  await expect(page).toHaveTitle('Something went wrong');
-  await expect(page.locator('main.err h1')).toHaveText('403');
+  // signed out, our server answers 403 with the staff refusal page (L377: the hook answers before the route): its own
+  // page arrived, after the 8 s hold
+  await expect(page).toHaveTitle('This page is for verified experts only');
+  await expect(page.locator('a[href="/help"]').first()).toBeVisible();
   // (this proves the wait is longer than 8 s; the 30 s figure itself is not pinned)
 });
 

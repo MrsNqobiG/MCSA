@@ -5,7 +5,7 @@ import { staffGate, gateResponse, normalisePath, refusalEvent, makeRefusalLimite
 import { isStaff, type StaffRole } from '../../src/lib/server/authz';
 import { MODERATORS } from '../../src/lib/server/reports';
 import { palette } from '../../src/lib/generated/tokens';
-import { STRINGS, STAFF_KEYS, LOCALES } from '../../src/lib/generated/i18n';
+import { STRINGS, STAFF_KEYS, LOCALES, UNREVIEWED_FOOTNOTE } from '../../src/lib/generated/i18n';
 
 const adminGate = (p: string, s: App.Locals['session']) => staffGate(p, s, 'GET');
 const R403 = { status: 403, area: 'admin' } as const;
@@ -95,6 +95,9 @@ describe('the /admin role gate at the hook (L374)', () => {
     expect(r.headers.get('retry-after')).toBeTruthy();
     const out = await html(r);
     expect(out).toContain('could not check your sign-in');
+    expect(out).toMatch(/Sorry/);
+    expect(out, 'the one next step is the same page again, never away from his queue').toContain('<a class="go" href="">Try again</a>');
+    expect(out).not.toContain('Back to the start');
     expect(out).toContain('Nothing was done. What you sent was not saved.');
     expect(out).not.toMatch(/not signed in/i);
     expect(firstLinkHref(out)).toBe('/help');
@@ -211,31 +214,78 @@ describe('deny by default on every staff area (L377)', () => {
 
 describe('the refusal page: wording from the i18n files, the look from the tokens (L377)', () => {
   const ctx = { method: 'GET', isDataRequest: false, isAction: false, signedIn: true, lookupFailed: false };
-  const page = (area: string, c = ctx) => gateResponse({ status: 403, area } as never, c).text();
+  type T = Parameters<typeof gateResponse>[2];
+  const page = (area: string, c: Partial<typeof ctx> & { pendingExpert?: boolean } = {}, table?: T) => gateResponse({ status: 403, area } as never, { ...ctx, ...c }, table).text();
+  const text = (out: string) => out.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, '\n').split('\n').map((x) => x.trim()).filter(Boolean);
 
-  it('every word on the page is an English string in the i18n table, marked for review; none is typed into the code', async () => {
+  it('every word on the page is an English string in the i18n table; none is typed into the code; each is marked NEEDS-SOURCE', async () => {
     expect(STAFF_KEYS.length).toBeGreaterThan(8);
-    for (const k of STAFF_KEYS) expect(STRINGS.EN[k]?.value, k).toBeTruthy();
-    const cfg = JSON.parse(fs.readFileSync('config/i18n/staff.v0.json', 'utf8'));
-    expect(cfg.note).toContain('COPY-UNREVIEWED');
-    for (const area of Object.keys(ROLES)) {
-      const out = await page(area);
-      expect(out).toContain(`<h1>${STRINGS.EN['staff_gate_title_' + area].value}</h1>`);
-      const words = out.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, '\n').split('\n').map((x) => x.trim()).filter(Boolean);
-      const table = new Set(STAFF_KEYS.map((k) => STRINGS.EN[k].value));
-      for (const w of words) expect(table.has(w), `"${w}" is in the i18n table`).toBe(true);
+    for (const k of STAFF_KEYS) {
+      expect(STRINGS.EN[k]?.value, k).toBeTruthy();
+      expect(STRINGS.EN[k].source, `${k}: the build's own wording waits for the operator`).toContain('NEEDS-SOURCE');
     }
+    const cfg = JSON.parse(fs.readFileSync('config/i18n/staff.v0.json', 'utf8'));
+    expect(cfg.note).toContain('⟦NEEDS-SOURCE');
+    expect(cfg.note).toContain('COPY-UNREVIEWED');
+    const table = new Set([...STAFF_KEYS.map((k) => STRINGS.EN[k].value), STRINGS.EN.need.value, UNREVIEWED_FOOTNOTE]);
+    for (const area of Object.keys(ROLES)) for (const c of [{}, { signedIn: false }, { method: 'POST' }, { lookupFailed: true }, { pendingExpert: true }]) {
+      const out = await page(area, c);
+      for (const w of text(out)) expect(table.has(w), `"${w}" is in the i18n table`).toBe(true);
+    }
+    expect(await page('expert')).toContain(`<h1>${STRINGS.EN.staff_gate_title_expert.value}</h1>`);
     const src = fs.readFileSync('src/lib/server/staff-gate.ts', 'utf8');
     for (const k of STAFF_KEYS) expect(src.includes(STRINGS.EN[k].value), `${k} is not retyped in the code`).toBe(false);
   });
 
-  it('a language with none of these strings supplied is not invented: the page is English and says so', async () => {
-    const others = LOCALES.map((l) => l.id).filter((id) => id !== 'EN');
-    const supplied = others.filter((id) => STAFF_KEYS.every((k) => STRINGS[id]?.[k]));
+  it('the help link is the design\'s own "I need help now", first on the page', async () => {
+    const out = await page('review');
+    expect((out.match(/<a\b[^>]*href="([^"]*)"[^>]*>([^<]*)</) ?? []).slice(1)).toEqual(['/help', STRINGS.EN.need.value]);
+  });
+
+  it('a pending expert is told his account is not verified yet, not that he lacks the role', async () => {
+    const out = await page('expert', { method: 'POST', pendingExpert: true });
+    expect(out).toContain(STRINGS.EN.staff_gate_why_pending.value);
+    expect(out).not.toContain(STRINGS.EN.staff_gate_why_signed_in.value);
+  });
+
+  it('today no other language has these strings: one English block, and the page says languages are missing', async () => {
     const out = await page('expert');
-    expect(out).toMatch(/<html lang="en">/);
-    if (supplied.length < others.length) expect(out).toContain(STRINGS.EN.staff_gate_english_only.value);
-    for (const id of others) if (!supplied.includes(id)) expect(out).not.toContain(`lang="${LOCALES.find((l) => l.id === id)!.bcp47}"`);
+    expect(out.match(/<section /g)).toHaveLength(1);
+    expect(out).toContain('<section lang="en">');
+    expect(out).toContain(STRINGS.EN.staff_gate_languages_missing.value);
+  });
+
+  // a made-up table (TEST words, never shipped): what the page does the day a translator supplies strings
+  const supplied = (review: string, v: string) => ({ value: v, display: review === 'REVIEWED' ? v : v + '*', review });
+  const withLanguages = (full: string[], partial: string[], review = 'UNREVIEWED'): T => {
+    const t: Record<string, Record<string, { value: string; display: string; review: string }>> = JSON.parse(JSON.stringify(STRINGS));
+    for (const id of full) for (const k of STAFF_KEYS) t[id][k] = supplied(review, `${id}:${k}`);
+    for (const id of partial) t[id].staff_gate_title_expert = supplied(review, `${id}:title`);
+    return t as T;
+  };
+
+  it('a supplied language gets its own block, marked unreviewed with the footnote; a missing string in it is English, never invented', async () => {
+    const out = await page('expert', {}, withLanguages(['isiZulu'], ['Afrikaans']));
+    expect(out).toContain('<section lang="zu">');
+    expect(out).toContain('<h1>isiZulu:staff_gate_title_expert*</h1>');
+    expect(out).toContain('isiZulu:staff_gate_why_signed_in*');
+    expect(out).toContain(`>${STRINGS.isiZulu.need.display}<`); // the design's own unreviewed help line, with its mark
+    expect(out).toContain('<section lang="af"><p><a class="go" href="/help">I need help now</a></p><h1>Afrikaans:title*</h1><p>' + STRINGS.EN.staff_gate_why_signed_in.value + '</p>');
+    expect(out).not.toContain('lang="tn"'); // nothing supplied for this page: no block, and the page says so
+    expect(out).not.toContain('lang="xh"');
+    expect(out).toContain(STRINGS.EN.staff_gate_languages_missing.value);
+    expect(out).toContain(UNREVIEWED_FOOTNOTE);
+  });
+
+  it('when every language has every string, reviewed: five blocks, no mark on these strings, and no "missing" line', async () => {
+    const all = LOCALES.map((l) => l.id).filter((id) => id !== 'EN');
+    const t = withLanguages(all, [], 'REVIEWED') as unknown as Record<string, Record<string, { value: string; display: string; review: string }>>;
+    for (const id of all) t[id].need = supplied('REVIEWED', `${id}:need`);
+    const out = await page('expert', {}, t as T);
+    expect(out.match(/<section /g)).toHaveLength(5);
+    expect(out).not.toContain(STRINGS.EN.staff_gate_languages_missing.value);
+    expect(out).not.toContain(UNREVIEWED_FOOTNOTE);
+    expect(out).not.toContain('*');
   });
 
   it('the colours are the palette tokens (ink on white), flat: no shadow, blur or gradient', async () => {
@@ -251,36 +301,40 @@ describe('the refusal page: wording from the i18n files, the look from the token
 
 describe('an audit event for a refused staff attempt (L377)', () => {
   const g = (area: string) => ({ status: 403, area }) as never;
-  it('a signed-in account refused: who (account id), which area, the method, his role; never the path or anything he sent', () => {
-    const e = refusalEvent(g('expert'), sess('member'), 'POST', false);
-    expect(e).toEqual({ actor: '00000000-0000-4000-8000-000000000001', eventType: 'staff.area_refused', meta: { area: 'expert', method: 'POST', role: 'member', expertStatus: 'none' } });
+  const A = '00000000-0000-4000-8000-000000000001';
+  it("a signed-in account refused: who (account id) and which route (the method and the build's own route pattern); nothing else", () => {
+    expect(refusalEvent(g('admin'), sess('member'), 'POST', false, '/admin/decrypt')).toEqual({ actor: A, eventType: 'staff.area_refused', meta: { route: '/admin/decrypt', method: 'POST' } });
+    expect(refusalEvent(g('admin'), sess('member'), 'GET', false, '/admin/chain')!.meta.route).toBe('/admin/chain');
+  });
+  it('a path no route answers is "unmatched": his own text never reaches the log', () => {
+    expect(refusalEvent(g('admin'), sess('member'), 'GET', false, null)!.meta).toEqual({ route: 'unmatched', method: 'GET' });
   });
   it('no event when nobody is signed in, when the gate redirected, or when the sign-in check itself failed', () => {
-    expect(refusalEvent(g('expert'), null, 'GET', false)).toBeNull();
-    expect(refusalEvent({ status: 303, location: '/mfa/enrol', area: 'admin' }, sess('admin', { mfaEnrolled: false }), 'GET', false)).toBeNull();
-    expect(refusalEvent({ status: 303, location: '/?screen=pro3', area: 'expert' }, pending, 'GET', false)).toBeNull();
-    expect(refusalEvent(g('admin'), sess('member'), 'GET', true)).toBeNull();
+    expect(refusalEvent(g('expert'), null, 'GET', false, '/expert')).toBeNull();
+    expect(refusalEvent({ status: 303, location: '/mfa/enrol', area: 'admin' }, sess('admin', { mfaEnrolled: false }), 'GET', false, '/admin')).toBeNull();
+    expect(refusalEvent({ status: 303, location: '/?screen=pro3', area: 'expert' }, pending, 'GET', false, '/expert')).toBeNull();
+    expect(refusalEvent(g('admin'), sess('member'), 'GET', true, '/admin')).toBeNull();
   });
   it('the method is one of a fixed list: an invented method never reaches the log', () => {
-    expect(refusalEvent(g('admin'), sess('member'), 'PROPFIND<script>', false)!.meta.method).toBe('OTHER');
+    expect(refusalEvent(g('admin'), sess('member'), 'PROPFIND<script>', false, '/admin')!.meta.method).toBe('OTHER');
   });
-  it('one event per account and area in ten minutes: repeated attempts cannot fill the append-only log', () => {
+  it('the same refused request is written once in ten minutes; another one is always written', () => {
     const first = makeRefusalLimiter();
-    const a = '00000000-0000-4000-8000-000000000001', b = '00000000-0000-4000-8000-000000000002';
-    expect(first(a, 'expert', 0)).toBe(true);
-    expect(first(a, 'expert', 599_999)).toBe(false);
-    expect(first(a, 'admin', 1)).toBe(true);
-    expect(first(b, 'expert', 2)).toBe(true);
-    expect(first(a, 'expert', 600_001)).toBe(true);
+    expect(first('a GET /expert', 0)).toBe(true);
+    expect(first('a GET /expert', 599_999)).toBe(false);
+    expect(first('a POST /expert', 1)).toBe(true);
+    expect(first('a GET /admin/decrypt', 1)).toBe(true);
+    expect(first('b GET /expert', 2)).toBe(true);
+    expect(first('a GET /expert', 600_001)).toBe(true);
   });
   it('the limiter never grows without bound', () => {
     const first = makeRefusalLimiter(100);
-    for (let i = 0; i < 1000; i++) first('acct-' + i, 'expert', i);
+    for (let i = 0; i < 1000; i++) first('acct-' + i, i);
     expect(first.size()).toBeLessThanOrEqual(100);
   });
-  it('the hook records the refusal in the gate branch, and never waits on the audit store to answer', () => {
+  it("the hook records the refusal in the gate branch with SvelteKit's route id, and never waits on the audit store", () => {
     const src = fs.readFileSync('src/hooks.server.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    expect(src).toMatch(/void recordRefusal\(/);
+    expect(src).toMatch(/void recordRefusal\(gate, event\.locals\.session, event\.request\.method, failed, event\.route\.id\)/);
     expect(src.indexOf('recordRefusal(')).toBeGreaterThan(src.indexOf('staffGate('));
     expect(src.indexOf('recordRefusal(')).toBeLessThan(src.indexOf('await resolve(event'));
   });

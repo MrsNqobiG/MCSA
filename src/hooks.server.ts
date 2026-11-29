@@ -2,6 +2,7 @@ import type { Handle } from '@sveltejs/kit';
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
 import { staffGate, gateResponse, normalisePath, recordRefusal } from './lib/server/staff-gate';
+import { isPendingExpert } from './lib/server/authz';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { log } from './lib/server/log';
@@ -137,7 +138,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   if (gate) {
     if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {}); // L48: drain, or Node resets
     const failed = lookupFailed || !storeConfigured('operational');
-    void recordRefusal(gate, event.locals.session, event.request.method, failed); // L377: an audit event; the answer never waits on the audit store
+    void recordRefusal(gate, event.locals.session, event.request.method, failed, event.route.id); // L377: an audit event; the answer never waits on the audit store
     // L375: the answer (page, SvelteKit JSON for page data and enhanced actions, honest 503) is built and unit-tested in staff-gate.ts
     return secure(gateResponse(gate, {
       method: event.request.method, isDataRequest: event.isDataRequest,
@@ -145,7 +146,7 @@ export const handle: Handle = async ({ event, resolve }) => {
       isAction: event.request.method === 'POST' && (event.request.headers.get('x-sveltekit-action') === 'true'
         || ((event.request.headers.get('accept') ?? '').includes('application/json') && !(event.request.headers.get('accept') ?? '').includes('text/html'))),
       // no operational store means the sign-in could not be checked at all: say so, never a false "not signed in"
-      signedIn: event.locals.session !== null, lookupFailed: failed
+      signedIn: event.locals.session !== null, lookupFailed: failed, pendingExpert: isPendingExpert(event.locals.session)
     }));
   }
 

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import pg from 'pg';
 
 /**
  * M3.0 — through the real server: an account created with role 'expert' (pending) cannot reach
@@ -48,8 +49,8 @@ const AREAS = ['verify', 'expert', 'moderate', 'review'] as const;
 for (const who of ['signed out', 'a member'] as const) {
   test(`${who}: refused at the hook on every staff area, including a page not built yet`, async ({ page, request, context }) => {
     await page.goto('/help');
+    const handle = 'mem_' + Math.random().toString(36).slice(2, 10);
     if (who === 'a member') {
-      const handle = 'mem_' + Math.random().toString(36).slice(2, 10);
       const status = await page.evaluate(async (h) => {
         const r = await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) });
         return r.status;
@@ -74,7 +75,24 @@ for (const who of ['signed out', 'a member'] as const) {
     expect(res?.status()).toBe(403);
     await expect(page.getByRole('heading', { name: 'This page is for verified experts only' })).toBeVisible();
     expect(await page.locator('a').first().getAttribute('href')).toBe('/help');
+    await expect(page.locator('a').first()).toHaveText('I need help now');
     await expect(page.getByRole('link', { name: who === 'a member' ? 'Back to the start' : 'Sign in' })).toBeVisible();
+    // the hook itself wrote the audit entries (L377 gate: nothing else drives the hook's wiring): for the member, one per
+    // refused request, holding the route pattern and method only; for a signed-out visitor, none
+    if (who === 'a member') {
+      expect(process.env.PG_URL_OWNER, 'the audit log can be read (scripts/dev/e2e.sh or CI)').toBeTruthy();
+      const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+      await db.connect();
+      try {
+        const id = (await db.query(`SELECT id FROM operational.accounts WHERE handle = $1`, [handle])).rows[0]?.id;
+        expect(id, 'the member has an account').toBeTruthy();
+        await expect.poll(async () => (await db.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'staff.area_refused'`, [id])).rows.length, { timeout: 10_000 }).toBeGreaterThanOrEqual(8);
+        const metas = (await db.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'staff.area_refused' ORDER BY id`, [id])).rows.map((r) => `${r.meta.method} ${r.meta.route}`);
+        for (const a of AREAS) for (const want of [`GET /${a}`, `POST /${a}`, 'GET unmatched']) expect(metas, want).toContain(want);
+        for (const m of metas) expect(m).toMatch(/^(GET|POST) (\/(verify|expert|moderate|review)|unmatched)$/);
+        expect(JSON.stringify(metas)).not.toContain('zz-not-built-yet');
+      } finally { await db.end(); }
+    }
     // his own pages and the help card are never gated
     for (const open of ['/help', '/', '/directory']) expect((await request.get(open, { headers: { cookie } })).headers()['x-mcsa-gate'], open).toBeUndefined();
   });

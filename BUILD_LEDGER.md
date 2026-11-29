@@ -4008,7 +4008,7 @@ MODE: A (new `src/lib/server/admin-gate.ts`; `src/hooks.server.ts`, a shared fil
 - RED, with the gate taken out of the hook: 2 failed (marker undefined).
 - GREEN: admin-gate + admin-chain + admin-decrypt + lockdown + admin-evidence-ui + help-csp, 20 passed, under the lock, `--workers=1`.
 - Fast audits PASS: type-ratchet, staff-authz, security-boundary, no-raw-html, secret-scan, log-scan.
-GUARD: `tests/unit/admin-gate.test.ts`; `tests/e2e/admin-gate.spec.ts`
+GUARD: `tests/unit/staff-gate.test.ts`; `tests/e2e/admin-gate.spec.ts`
 **STATUS (25 Nov, supervisor):** L374 is committed but UNGATED. The operator requires the FULL quality gate on every unit, and it did not fit under this round's 27% weekly cap. L374 must NOT be merged into build/evidence until the full gate is clean. The full gate runs first thing next round.
 
 ## L375 · FIXES for the FULL quality gate on L374 (BLOCK: 1 blocker, 3 major, 19 minor, 0 refuted) — 26 Nov 2026
@@ -4047,7 +4047,7 @@ MODE: A (`src/lib/server/admin-gate.ts`, `src/hooks.server.ts`, tests). **UNGATE
 - Unit: admin-gate + admin-handlers, 15 passed.
 - E2E (on the code before the reviewer's 3 fixes): 69 of 70 passed under the lock. The 1 failure: a11y staff pages, `browserContext.close: target closed` (the browser was closed, not an assertion). Rerun owed on the final code.
 - Fast audits PASS: type-ratchet, token-diff, no-raw-html, staff-authz.
-GUARD: `tests/unit/admin-gate.test.ts`; `tests/unit/admin-handlers.test.ts`; `tests/e2e/admin-gate.spec.ts`
+GUARD: `tests/unit/staff-gate.test.ts`; `tests/unit/admin-handlers.test.ts`; `tests/e2e/admin-gate.spec.ts`
 
 ## L376 · DEFECT (supervisor review finding, 26 Nov; POPIA s24): one failing account in the deletion sweep undid the others' deletions and left them unaudited — 27 Nov 2026
 
@@ -4075,4 +4075,10 @@ GUARD: `tests/tier1/purge-atomic.test.ts`
 - Operator 26 Nov ("Yes, all staff areas", "Yes, audit event"). `staffGate` (was adminGate) now covers /verify, /expert, /moderate, /review: wrong role 403 before any route; pending expert GET /expert keeps the 303 to the E3 wall, his writes 403; no second factor 303 to enrol. Refusal words in `config/i18n/staff.v0.json` (COPY-UNREVIEWED; English only until every language is supplied, and the page says so); colours from the tokens module. A refused SIGNED-IN attempt writes `staff.area_refused` (account id, area, method, role; never the path), once per account and area per 10 min. **FINDING:** before this, a route added under these four areas was open unless its handler remembered requireStaff.
 - Evidence: unit staff-gate 28/28, Tier-1 staff-refusal-audit 3/3 (real DB), full vitest 670 pass, audits 23 PASS + bundle-budget SKIP; 17 hand mutations all killed (Stryker's own run was not trusted: it reported a disabled gate as surviving). Engineering principles: 17 deny by default, help never gated (lookalike + help paths tested); 3 the limiter is per process, bounded.
 - NOT done: e2e (`tests/e2e/staff-authz.spec.ts`, `admin-gate.spec.ts`) not run yet; full quality gate; the website-look kit is not on this branch (tokens only); ⟦LAWYER⟧ s19/s22 on the audit record; signed-out attempts are not audited (anyone could fill the chain).
+- GUARD: `tests/unit/staff-gate.test.ts`, `tests/tier1/staff-refusal-audit.test.ts`, `tests/e2e/staff-authz.spec.ts`
+
+## L378 — full quality gate on L374 + L375 + L377 = NOT COMPLETE and BLOCK; fixes built, NOT re-gated (29 Nov 2026)
+- Gate: 4 of 9 lenses ran (fidelity, correctness, crisis-safety, clinical-fit); legal, security, experience, architecture, test-rigour and the critic were stopped by a usage limit, no skeptic ran. The 4 gave 3 blockers, about 15 majors. **FINDINGS fixed here:** the audit entry now holds the route pattern and method only (was the area plus role and expert status; `unmatched` for an unbuilt path); the same refused request is written once in 10 min, a different route or a write always (⟦OPEN-OPERATOR⟧: no limit was asked for); the page shows a block per supplied language with English for a missing string and the unreviewed mark (it had no language mechanism); the 14 build-written strings are ⟦NEEDS-SOURCE⟧ for the operator; the failed-check page says sorry and offers the same page again; a pending expert is told he is not verified yet; the help link is the design's "I need help now"; a committed `node_modules` link removed; UCA-25 added; L374/L375 GUARD paths corrected.
+- NOT done: re-gate (all 9 lenses); e2e on this branch not run; **Session A not told that the hook covers /expert (the operator's 26 Nov condition): NOT FOR MERGE until told**; 'Website look' NOT BUILT (kit not on this branch; redesign session not consulted); on a worker-controlled page the worker shows its own page in place of the hook's 503; an outside link can make a member's GET count as a refused attempt (⟦LAWYER⟧ s18/s19/s23).
+- Evidence: vitest 675 pass, audits 23 PASS + bundle-budget SKIP, 15 hand mutations killed (1 equivalent removed).
 - GUARD: `tests/unit/staff-gate.test.ts`, `tests/tier1/staff-refusal-audit.test.ts`, `tests/e2e/staff-authz.spec.ts`

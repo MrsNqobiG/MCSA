@@ -9,27 +9,27 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export const openRow = (ex: Page, ticketId: string): Locator =>
   ex.locator('li.ticket:not(.mine)').filter({ has: ex.locator(`input[name="ticketId"][value="${ticketId}"]`) });
 
-/** From the page he is on, follow "Next" until the ticket's row is shown; fails if the last page is reached without it. */
+/**
+ * From the page he is on, follow "Next" until the ticket's row is shown. The queue is live and each page is its own
+ * snapshot: a ticket claimed on an earlier page moves the rest up by one, so a walk can step past the ticket (the page
+ * itself says "check page 1 again", L301). So a walk that ends without it starts again from page 1, up to three walks,
+ * and only then fails (L321, quality gate).
+ */
 export async function findOpenTicket(ex: Page, ticketId: string): Promise<Locator> {
-  for (let hops = 0; hops < 200; hops++) {
-    const row = openRow(ex, ticketId);
-    if (await row.count()) return row;
-    const next = ex.locator('a.next-page');
-    if (!(await next.count())) break;
-    const href = (await next.getAttribute('href')) ?? '';
-    await next.click();
-    await ex.waitForURL((u) => u.search === href || u.href.endsWith(href));
-    await ex.waitForLoadState('domcontentloaded');
+  for (let walk = 0; walk < 3; walk++) {
+    if (walk > 0) { await ex.goto('/expert'); await ex.waitForLoadState('domcontentloaded'); }
+    for (let hops = 0; hops < 200; hops++) {
+      const row = openRow(ex, ticketId);
+      if (await row.count()) return row;
+      const next = ex.locator('a.next-page');
+      if (!(await next.count())) break;
+      const href = (await next.getAttribute('href')) ?? '';
+      await next.click();
+      await ex.waitForURL((u) => u.search === href || u.href.endsWith(href));
+      await ex.waitForLoadState('domcontentloaded');
+    }
   }
-  await expect(openRow(ex, ticketId), `ticket ${ticketId} is on no page of the open queue`).toHaveCount(1);
+  await expect(openRow(ex, ticketId), `ticket ${ticketId} is on no page of the open queue (three walks)`).toHaveCount(1);
   return openRow(ex, ticketId);
 }
 
-/** The whole queue's count from the status line ("N open tickets, M Tier 1."): changes whatever page is shown. */
-export async function openTotal(ex: Page): Promise<number> {
-  const text = (await ex.locator('.status-line').textContent()) ?? '';
-  if (/No open tickets/.test(text)) return 0;
-  const m = text.match(/(\d+) open ticket/);
-  if (!m) throw new Error('no queue count on the status line: ' + text);
-  return Number(m[1]);
-}

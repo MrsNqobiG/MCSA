@@ -15,6 +15,8 @@
  * Alert summaries carry counts, rates and thresholds. Never a person, never a ticket id.
  */
 
+import { AGE_BUCKETS } from '../help-queue-age.js';
+
 /** Exponentially-weighted mean/variance update (West's incremental form). */
 export function ewmaUpdate(b, x, lambda) {
   if (b.n === 0) return { n: 1, mean: x, variance: 0 };
@@ -115,6 +117,23 @@ const DETECTORS = {
         WHERE event = ANY($3) AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1 GROUP BY 1, 2 ORDER BY 3 DESC`,
       [now, c.windowSeconds, c.events]);
     return rows.length ? { failures: rows.map((r) => ({ event: r.event, deviceClass: r.device_class, n: r.n })), windowSeconds: c.windowSeconds } : null;
+  },
+  // O6: a help request kept on a man's phone is still unsent after a flush (the page's content-free beacon). Counts per
+  // age bucket and device class only. A phone with no signal cannot say so: this sees only phones that reach us.
+  /** @param {{ q: (sql: string, params?: unknown[]) => Promise<{ rows: { age_bucket: string, device_class: string, n: number }[] }>, now: Date, c: { windowSeconds: number } }} ctx */
+  async help_queue_stuck({ q, now, c }) {
+    const { rows } = await q(
+      `SELECT coalesce(props->>'ageBucket', 'unknown') AS age_bucket, coalesce(props->>'deviceClass', 'unknown') AS device_class, count(*)::int AS n
+         FROM analytics.events WHERE event = 'help_queue_stuck' AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1
+        GROUP BY 1, 2`, [now, c.windowSeconds]);
+    if (!rows.length) return null;
+    const order = /** @type {string[]} */ (AGE_BUCKETS.map((b) => b.label)); // the one list the page and the endpoint use (O9: no hand copy)
+    /** @param {string} b */
+    const rank = (b) => { const i = order.indexOf(b); return i < 0 ? -1 : i; };
+    const stuck = rows.map((r) => ({ ageBucket: r.age_bucket, deviceClass: r.device_class, n: r.n }))
+      .sort((a, b) => rank(a.ageBucket) - rank(b.ageBucket) || a.deviceClass.localeCompare(b.deviceClass));
+    const oldestBucket = stuck.reduce((/** @type {string} */ o, s) => (rank(s.ageBucket) > rank(o) ? s.ageBucket : o), stuck[0].ageBucket);
+    return { stuck, oldestBucket, windowSeconds: c.windowSeconds };
   },
   async audit_chain_broken({ q }) {
     const { rows } = await q('SELECT monitor.audit_chain_broken_at() AS broken');

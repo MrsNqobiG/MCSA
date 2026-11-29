@@ -1,3 +1,7 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
 import type { Locator, Page } from '@playwright/test';
 import { generate } from 'otplib';
 
@@ -76,11 +80,37 @@ export async function submitForm(page: Page, button: Locator): Promise<void> {
  * it locked him out and turned staff tests into skips. Wait for a fresh step instead of spending a failure.
  */
 const spentStep = new Map<string, number>();
+/**
+ * J5: `spentStep` is per worker, but the seeded demo staff share ONE secret across every worker. Two workers typing a
+ * code from the same 30-second step made one sign-in fail, and each failure counts toward the account's lockout, so a
+ * busy run locked the demo moderator out (seen 29 Nov: a retry was not enough). Steps are now RESERVED across workers in
+ * a small file under the OS temp folder, guarded by an atomic mkdir: each caller gets a step nobody else has, and waits
+ * for it to start. Keyed by the run id, so one run never reads another's reservations.
+ */
+const STEP_DIR = path.join(os.tmpdir(), `mcsa-totp-${process.env.E2E_RUN_ID ?? process.ppid}`);
+async function reserveStep(secret: string): Promise<number> {
+  fs.mkdirSync(STEP_DIR, { recursive: true });
+  const file = path.join(STEP_DIR, createHash('sha256').update(secret).digest('hex').slice(0, 16));
+  const lock = file + '.lock';
+  for (let i = 0; ; i++) {
+    try { fs.mkdirSync(lock); break; } catch {
+      try { if (Date.now() - fs.statSync(lock).mtimeMs > 10_000) fs.rmdirSync(lock); } catch { /* another worker released it */ }
+      if (i > 400) throw new Error('could not reserve a one-time-code step');
+      await new Promise((r) => setTimeout(r, 25));
+    }
+  }
+  try {
+    const last = Number(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : -1);
+    const step = Math.max(Math.floor(Date.now() / 30_000), last + 1, (spentStep.get(secret) ?? -1) + 1);
+    fs.writeFileSync(file, String(step));
+    return step;
+  } finally { fs.rmdirSync(lock); }
+}
 async function freshCode(page: Page, secret: string): Promise<string> {
-  const last = spentStep.get(secret) ?? -1;
-  const now = Math.floor(Date.now() / 30_000);
-  if (now <= last) await page.waitForTimeout((last + 1) * 30_000 - Date.now() + 1_000);
-  spentStep.set(secret, Math.floor(Date.now() / 30_000));
+  const step = await reserveStep(secret);
+  const wait = step * 30_000 - Date.now();
+  if (wait > 0) await page.waitForTimeout(wait + 1_000);
+  spentStep.set(secret, step);
   return generate({ secret });
 }
 

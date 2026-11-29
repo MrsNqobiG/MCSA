@@ -126,6 +126,11 @@ test('a moderator: Settings → Moderator desk and the separate distress queue; 
   expect(await places(page)).toContain('/review');
   await door(page, 'Distress queue').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Distress review queue' })).toBeVisible();
+  // J5: a staff page is not a dead end: one link back to the app, where his places are
+  await page.locator('[data-app-link]').click();
+  await expect(page.getByRole('navigation', { name: 'Your places' })).toBeVisible();
+  await door(page, 'Moderator desk').click();
+  await expect(page.locator('[data-app-link]')).toBeVisible();
 });
 
 test('an admin: sign-in lands on the admin desk; Settings → Admin desk → the audit chain check', async ({ page }) => {

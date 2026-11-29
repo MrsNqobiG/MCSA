@@ -1,5 +1,6 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import AppLink from '$lib/AppLink.svelte';
   // Reviewer surface: plain copy, no kasi voice. Never shows a tier; the man himself is
   // never told he was "flagged" — that word appears nowhere he can see.
   let { data } = $props();
@@ -35,6 +36,7 @@
       </article>
     {/each}
   {/if}
+  <AppLink />
 </main>
 
 <style>

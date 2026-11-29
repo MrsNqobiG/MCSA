@@ -5429,3 +5429,9 @@ GUARD: `tests/e2e/targets.ts`
 `ON_THE_FIRE` carried sticker, profile, member, search and the moderator queue although the inventory's own L616 update lists them as working or partly working. Now tagged: exactly A13, A17, A25 (DEMO ONLY) and D1, D3, E5 (their own content is the design's sample). The inventory's 17 stale headings corrected to its L616 statement. **Count: 29 of 40 WORKS, 8 PARTLY, 3 DEMO ONLY**, held by a unit test; a re-read of the record, not a fresh walk of each screen.
 **CHECKS:** unit+Tier-1 1432/1432; audits 25/25; Chromium 134/134 (look-modes, a11y, crisis-path, scan-steps, screens-*, journeys). No reviewer run (usage pause).
 GUARD: `tests/unit/website-components.test.ts`
+
+## J5 — staff pages lead back to the app; DEFECT: the shared demo moderator's one-time code still collided across test workers
+`/moderate` and `/review` now end with "Back to the app" (`src/lib/AppLink.svelte`, to Settings, where "Your places" is); `/expert` left to Crisis. Harness: J3's single retry was not enough (a busy run locked the demo moderator out again: the journeys moderator test failed after 1.8 min). One-time-code steps are now reserved across workers in a temp file under an atomic mkdir (`tests/e2e/targets.ts` `reserveStep`), so no two workers use the same 30-second step.
+**CHECKS:** Chromium 125/125 twice in a row (journeys, a11y, scan-steps, text-spacing, reports, staff-authz, crisis-path, admin, expert-onboarding); the staff runs take about 1.5 min longer. No reviewer (usage pause). Test-harness only: no app code reads the reservation.
+GUARD: `tests/e2e/journeys.spec.ts`
+GUARD: `tests/e2e/targets.ts`

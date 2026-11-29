@@ -1,11 +1,10 @@
 # Integration and CI: status (29 Nov 2026)
-- **Done (local, NOT pushed):** build/evidence = backup/build-evidence + 6afaa72 (L908) + 5de989e (L903c; L902d/L904c/L906b/L908a) + 436643e (L903d: full-gate blockers/majors fixed) + 2ebf9c0 (L903e audit fix). Audits 0 FAIL locally (DB audits skip here); semgrep 9/9, 59/59 pattern deletions caught, 19 probes.
-- **Tooling gate (L902/L904/L906/L908):** one reviewer done; all findings fixed except one minor (deleted Tier-1 test reads "nothing to mutation-test").
-- **L903 full gate:** 18/19 lenses ran (critic refused by spend limit): 4 blockers + 12 major, all fixed in L903d. OPEN: consent rule for crisis_tickets/care_messages; 26 minors not yet worked. Re-run of the critic held until the weekly reset.
-- **Blocked:** push held: operator said push only after a clean gate; re-gate paused by supervisor until the weekly limit resets.
-- **Operator answers (via supervisor, 29 Nov) applied:** review-item rule INFO + ⟦CLINICIAN-UNSIGNED⟧ (CI fails on ERROR only). /api/checkin helpUrl: my rule extends once Crisis and security land the route change.
-- **depaudit (§12.3):** upgrade to kit 2.70.4 / adapter-node 5.5.8 / vitest 5.1.2 approved via supervisor, but this session's permission layer refused `npm install` on a relayed approval; asked the operator directly.
-- **Nightly/manual 5-browser runs** only exist once ci.yml reaches main (GitHub reads schedule/dispatch from the default branch).
-- **Merges:** none: no workstream status file reports a ready branch yet.
-- **Latest CI (bc82a6f, before my commits):** chromium 405 passed / 2 failed (recovery-feed timeout; text-spacing experts page: screens); gameday FAIL (DB drop mid-claim, help without numbers: crisis); depaudit, scorecard fail; other browsers 2–30 failed.
-- **Next:** fix the gate findings (mechanical ones need no answer), re-gate after the reset, push once, triage CI.
+- **Done (local, NOT pushed; all MrsNqobiG):** 6afaa72 L908 · 5de989e L903c+L902d/L904c/L906b/L908a · 436643e L903d · 2ebf9c0 L903e · 650284f L909 deps · 71121e4 L902e+L903f · a6c9de2 L903g. Locally with Postgres: vitest 1380 passed (Tier-1 incl.), unit 925, audits 0 FAIL / 0 SKIP, build OK, semgrep 10/10, probe 20 + sentinel.
+- **L903 gate:** every blocker, major and minor finding worked (L903d/f/g); one minor declined with reason (bind $A to the row). Critic re-run pending.
+- **L909 deps:** kit 2.70.4, adapter-node 5.5.8, vitest 5.1.2 (exact). Runtime audit clean. Whole-tree high audit STILL FAILS: GHSA-3r8g-jcqq-3p5j (Kit 2.42–3.1.0; remote functions, which the app does not use) is fixed only in Kit ≥3.1.1 (major). Operator question.
+- **Blocked:** push held until the gate passes (operator); re-gate (L903 critic + L909) held until the weekly reset (supervisor).
+- **For Crisis and security:** (1) /api/checkin: every response carries helpUrl '/help' (operator "Yes, always carry it"); then I extend mcsa-crisis-response-carries-help to it. (2) hooks.server.ts has no handleError: an exception escaping /api/crisis gets SvelteKit's default body with no helpUrl (gate minor 15). Suggest handleError returning helpUrl for /api/crisis/* + a test that forces a throw.
+- **Nightly/manual 5-browser runs** exist only once ci.yml is on main.
+- **Merges:** none: no workstream status file reports a ready branch.
+- **Latest CI (bc82a6f, before my commits):** chromium 405 passed / 2 failed (recovery-feed timeout; text-spacing experts: Screens); gameday FAIL (DB drop mid-claim: Crisis); depaudit, scorecard fail.
+- **Next:** after the reset: critic re-run + L909 gate → push once → triage CI by spec:line and owner.

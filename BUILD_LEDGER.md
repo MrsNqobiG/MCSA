@@ -5435,3 +5435,8 @@ GUARD: `tests/unit/website-components.test.ts`
 **CHECKS:** Chromium 125/125 twice in a row (journeys, a11y, scan-steps, text-spacing, reports, staff-authz, crisis-path, admin, expert-onboarding); the staff runs take about 1.5 min longer. No reviewer (usage pause). Test-harness only: no app code reads the reservation.
 GUARD: `tests/e2e/journeys.spec.ts`
 GUARD: `tests/e2e/targets.ts`
+
+## K1 — the website look for a script-less, server-built page (operator, 29 Nov, relayed: "speed up the website look"; refusal page "Website look, 5 languages")
+`tools/gen-tokens.mjs` now also writes `src/lib/generated/look-static.ts`: `LOOK_STATIC_CSS` (one style block, 1.9 KB, from `theme.website.json` + `config/fonts.v0.json`; styles body, main, nav, section, h1, p, a.go, .note, which is the staff refusal page's own markup) and `LOOK_STATIC_CSP_FONT_SRC`. Help links in `nav` stay plain. Light only (no script can read his theme choice). RED: the module did not exist; unit 6/6 after (colours from the theme file, 4.5:1 computed, 48 dp, focus ring, only /fonts URLs).
+**CHECKS:** unit+Tier-1 1438/1438 on a fresh DB; audits 25/25 (token-diff included); looked at 375 px, no overflow at 320 px (a mock of the refusal markup; the real page is Crisis's). **NOT DONE:** not wired into `staff-gate.ts` (Crisis's branch `wip/staff-deny-default`); no reviewer. Seen in passing: `tests/tier1/firesides.test.ts` "audit log records that he joined" fails on a DB with leftover e2e data (passes fresh): its owner's.
+GUARD: `tests/unit/look-static.test.ts`

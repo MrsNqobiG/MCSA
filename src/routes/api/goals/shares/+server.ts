@@ -10,6 +10,8 @@ import { mySharesForPage } from '$lib/server/grootman';
 const NO_STORE = { 'cache-control': 'no-store' };
 
 export const GET: RequestHandler = async ({ locals }) => {
+  // L649: a failed session lookup is "we couldn't check", never "signed out" (he would be told to sign in while signed in)
+  if (!locals.session && locals.sessionError) return json({ ok: false, reason: 'unavailable' }, { status: 503, headers: NO_STORE });
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401, headers: NO_STORE });
   try {
     return json({ ok: true, ...(await mySharesForPage(locals.session.accountId)) }, { headers: NO_STORE });

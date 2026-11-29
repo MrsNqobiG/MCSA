@@ -5427,3 +5427,14 @@ Branch `wip/privacy-wipe-together` = build/evidence `bc82a6f` + `5734f27` + `ce2
 **CHECKS:** unit+Tier-1 1364/1364 (`mcsa_sc_test`); audits 25/25 (bundle 183.9 KB gz); Chromium vs the production build 96/96 (crisis-path, offline-*, private-wipe, privacy-checkin, goals*, grootman). Dev-server runs fail offline/landing specs here (no worker) - environment, not code.
 **NOT DONE:** full gate on the combined diff still due; blocker 5 (hooks session error) open with Crisis; other engines run in CI.
 GUARD: `tests/e2e/goals-shares.spec.ts`
+
+## L649 — a failed session lookup is flagged, never read as "signed out" (L436 gate-2 blocker 5; supervisor 28 Nov "go ahead")
+`hooks.server.ts` catch sets `locals.sessionError = true` and keeps `session = null` (nothing granted); `GET /api/goals/shares` answers 503 `unavailable` on the flag, 401 only when truly signed out. /help never reads the flag.
+**RED (written first):** `expected undefined to be true` (flag) and `expected 401 to be 503` (shares). The /help-through-the-hook test was green before and after by design; mutation (try/catch removed) turns it red.
+**L436 scope (operator, 28 Nov, word for word): "Leak fix only (Recommended)".** Findings present at `d6dd66f` (no report control on the tweak, 300-char step limit, s23 export naming past grootmen, `goal_shares.member_id` index) move to the L433 re-gate, which stays BLOCKED. **ASK: Crisis and security to review the hooks change.**
+GUARD: `tests/tier1/session-error.test.ts`
+
+## L650 — the L639 "next open retries" spec hang: cause found (a test race), fixed
+1 in 40 Chromium runs timed out in `seedStores`: the spec set the wipe-pending flag after a bare `goto`, the app could mount afterwards and run `wipeStale` against the store being seeded (opened with no tables, so the seed never resolved). The spec now waits for the app's start-up `/api/me` first. After: 200/200.
+**LISTED, not fixed:** the same window exists for a second tab opening the journal while another tab's `wipeStale` runs (`open(name)` creates an empty store before deleting it); it errors once and heals on the next open. No deterministic RED found, so no code change.
+GUARD: `tests/e2e/private-wipe.spec.ts`

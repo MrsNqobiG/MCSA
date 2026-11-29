@@ -186,7 +186,10 @@ test('L639: a retry while still blocked says "Still not cleared" and never moves
 });
 
 test('L639: the next open retries a wipe left pending, but only an earlier life\'s stores: a new journal is kept', async ({ page }) => {
-  await page.goto('/');
+  // L650: wait until the app has mounted (its start-up /api/me has answered) before setting the pending flag. With a bare
+  // goto the app could mount AFTER the flag was set and run its own retry against the stores being seeded: the seed then
+  // met a store with no tables and never resolved (1 in 40 runs timed out; this was L639's "cause not found").
+  await openScreen(page, '');
   // an earlier life left mcsa-journal (no mark / an old mark); this life (mark NEW) has written mcsa-goals
   await page.evaluate(() => { localStorage.setItem('mcsa.journal.mark.v1', 'NEW'); localStorage.setItem('mcsa.private.wipe-pending.v1', '1'); });
   await seedStores(page, false, 'OLD', ['mcsa-journal']);

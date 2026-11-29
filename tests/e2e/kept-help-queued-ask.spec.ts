@@ -91,12 +91,17 @@ test('his kept help request refused for consent at the flush: taken to help, num
 
   // Yes: this one request goes as his, and says how long he has waited since his first tap
   const sent = p3.waitForResponse((r) => new URL(r.url()).pathname === TICKET && r.request().method() === 'POST' && r.request().postDataJSON()?.askedNow === true);
+  // at least 5 s since his first tap, on any machine (a fast one answered in 2 s: the old ">= 3" then failed, 29 Nov), so
+  // a wait counted from the Yes (about 0) can never pass for the wait since the tap
+  await p3.waitForTimeout(Math.max(0, 5000 - (Date.now() - tappedAt)));
+  const before = Math.floor((Date.now() - tappedAt) / 1000);
   await p3.locator('[data-action="askNowYes"]').click();
   const res = await sent;
   expect(res.status()).toBe(200);
-  const waited = Math.floor((Date.now() - tappedAt) / 1000);
-  expect(Number(res.request().postDataJSON().attemptedSeconds), 'his wait since the first tap reaches the on-call person').toBeGreaterThanOrEqual(waited - 30);
-  expect(Number(res.request().postDataJSON().attemptedSeconds)).toBeGreaterThanOrEqual(3);
+  const after = Math.ceil((Date.now() - tappedAt) / 1000);
+  const said = Number(res.request().postDataJSON().attemptedSeconds);
+  expect(said, 'his wait since the first tap reaches the on-call person').toBeGreaterThanOrEqual(before - 2);
+  expect(said).toBeLessThanOrEqual(after + 2);
   await expect(p3.locator('[data-host="ticket-status"]')).toContainText('Sent to the on-call team');
   await expect.poll(() => keptCount(p3), { timeout: 10_000 }).toBe(0);
 });
@@ -115,8 +120,9 @@ test('No to the question: nothing is sent, the waiting copy goes, the line still
   expect(posts.filter((x) => x.body.askedNow === true)).toHaveLength(0);
   await p2.close();
   const p3 = await context.newPage();
+  const me = p3.waitForResponse((r) => r.url().endsWith('/api/me')); // listening BEFORE the open (Firefox answered first, 29 Nov)
   await p3.goto('/?screen=home');
-  await p3.waitForResponse((r) => r.url().endsWith('/api/me'));
+  await me;
   await p3.waitForTimeout(3000);
   await expect(p3.locator('[data-host="ask-now"]')).toHaveCount(0);
 });

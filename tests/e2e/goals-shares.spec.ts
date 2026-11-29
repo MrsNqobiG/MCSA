@@ -72,7 +72,8 @@ test.describe('the share list read on /goals', () => {
     await expect(page.locator('.shared-note')).toHaveCount(0); // never the stale "Shared with your grootman."
     await expect(page.locator('details.share')).toHaveCount(0); // and no Share while unknown
     await expect(page.getByText(/our server isn't answering properly right now/)).toBeVisible();
-    await expect(page.locator('#my-goals')).toBeFocused();
+    // the goal is still on this phone, so focus lands on it (refreshAfter), never on the page body
+    await expect(page.getByRole('heading', { level: 3, name: 'Stretch daily' })).toBeFocused();
   });
 
   test('no connection says so, and offers no Share', async ({ page, request, baseURL }) => {
@@ -89,7 +90,7 @@ test.describe('the share list read on /goals', () => {
     const held = new Promise<void>((res) => { release = res; });
     await page.route(SHARES, async (r) => { await held; await r.fulfill({ status: 503, body: '{}' }).catch(() => {}); });
     await page.reload();
-    await expect(page.getByText('Checking which goals you share with your grootman…')).toBeVisible();
+    await expect(page.getByText('Checking which goals you share with a grootman…')).toBeVisible();
     await expect(page.locator('details.share')).toHaveCount(0);
     await expect(page.locator('.shared-note')).toHaveCount(0);
     // the page's own 8 s limit fires first
@@ -106,7 +107,7 @@ test.describe('the share list read on /goals', () => {
     await expect(page.locator('.shared-note')).toContainText('Shared with your grootman.');
     // deleting it here says the grootman's copy stays, and does NOT stop the share
     await page.getByRole('button', { name: `Delete the goal: ${title}` }).click();
-    await expect(page.locator('#confirm-q')).toContainText('the copy with your grootman stays until you press Stop sharing');
+    await expect(page.locator('#confirm-q')).toContainText('the shared copy stays until you press Stop sharing');
     await page.getByRole('button', { name: 'Yes, delete this goal' }).click();
     const orphans = page.getByRole('region', { name: 'Shared goals not on this phone' });
     await expect(orphans).toContainText(title);

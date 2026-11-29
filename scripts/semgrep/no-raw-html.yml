@@ -17,6 +17,11 @@ rules:
       - pattern: $E.createContextualFragment(...)
       - pattern: document.write(...)
       - pattern: document.writeln(...)
+      # L903g (gate minor 25): the same sinks by setAttribute or through Object.assign (computed el['innerHTML']: own file)
+      - pattern: $E.setAttribute('srcdoc', ...)
+      - pattern: $E.setAttribute('innerHTML', ...)
+      - pattern: 'Object.assign($E, {..., innerHTML: $V, ...})'
+      - pattern: 'Object.assign($E, {..., outerHTML: $V, ...})'
   - id: mcsa-no-raw-html-svelte
     message: >-
       {@html} (any spacing; Svelte allows whitespace, a newline too, after the brace) renders raw HTML; user text is

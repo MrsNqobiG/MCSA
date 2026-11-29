@@ -14,11 +14,14 @@ rules:
     pattern-either:
       - patterns:
           # L903c: a metavariable-regex on the SQL's source text, so a template literal with ${...} is matched too. $SQL also
-          # binds a query OBJECT ({ text: `INSERT ...`, values }), whose source text holds the INSERT, so one pattern covers both
-          - pattern: $C.query($SQL, ...)
+          # binds a query OBJECT ({ text: `INSERT ...`, values }), whose source text holds the INSERT, so one pattern covers both.
+          # L903g: ANY call (a query wrapper such as monitor.ts's q()), and constant-propagation so SQL kept in a module or
+          # local const still matches; checkins also UPDATE. LIMIT: SQL built by string concatenation is not seen
+          - pattern: $F($SQL, ...)
           - metavariable-regex:
               metavariable: $SQL
-              regex: '(?i)[\s\S]*?INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b'
+              regex: '(?i)[\s\S]*?(?:INSERT\s+INTO|UPDATE)\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b'
+              constant-propagation: true
           - pattern-not-inside: |
               if (await hasConsent($A, 'special_info_feelings')) { ... }
           - pattern-not-inside: |
@@ -37,10 +40,11 @@ rules:
           - metavariable-pattern:
               metavariable: $ELSE
               patterns:
-                - pattern: $C.query($SQL, ...)
+                - pattern: $F($SQL, ...)
                 - metavariable-regex:
                     metavariable: $SQL
-                    regex: '(?i)[\s\S]*?INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b'
+                    regex: '(?i)[\s\S]*?(?:INSERT\s+INTO|UPDATE)\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b'
+                    constant-propagation: true
           - focus-metavariable: $ELSE
 
   - id: mcsa-consent-before-review-item-write
@@ -61,11 +65,14 @@ rules:
     pattern-either:
       - patterns:
           # L903c: a metavariable-regex on the SQL's source text, so a template literal with ${...} is matched too. $SQL also
-          # binds a query OBJECT ({ text: `INSERT ...`, values }), whose source text holds the INSERT, so one pattern covers both
-          - pattern: $C.query($SQL, ...)
+          # binds a query OBJECT ({ text: `INSERT ...`, values }), whose source text holds the INSERT, so one pattern covers both.
+          # L903g: ANY call (a query wrapper such as monitor.ts's q()), and constant-propagation so SQL kept in a module or
+          # local const still matches; checkins also UPDATE. LIMIT: SQL built by string concatenation is not seen
+          - pattern: $F($SQL, ...)
           - metavariable-regex:
               metavariable: $SQL
               regex: '(?i)[\s\S]*?INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b'
+              constant-propagation: true
           - pattern-not-inside: |
               if (await hasConsent($A, 'crisis_features')) { ... }
           - pattern-not-inside: |
@@ -83,8 +90,9 @@ rules:
           - metavariable-pattern:
               metavariable: $ELSE
               patterns:
-                - pattern: $C.query($SQL, ...)
+                - pattern: $F($SQL, ...)
                 - metavariable-regex:
                     metavariable: $SQL
                     regex: '(?i)[\s\S]*?INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b'
+                    constant-propagation: true
           - focus-metavariable: $ELSE

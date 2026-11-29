@@ -52,7 +52,8 @@ defaults:
 
 jobs:
   build-audit-test:
-    runs-on: ubuntu-latest
+    # L903g: a fixed image, not ubuntu-latest: its CPython 3.12 matches scripts/semgrep/requirements.lock (hash-pinned wheels)
+    runs-on: ubuntu-24.04
     timeout-minutes: 45 # L46: a normal run takes ~10 min; nothing may run for GitHub's 6-hour default
     services:
       postgres:

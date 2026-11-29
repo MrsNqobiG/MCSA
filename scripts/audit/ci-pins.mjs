@@ -47,6 +47,9 @@ for (const f of files) {
     const projects = [...cfg.matchAll(/name: '([a-z-]+)', use:/g)].map((m) => m[1]);
     const matrix = (text.match(/project: \[([^\]]*)\]/) ?? [null, ''])[1].split(',').map((s) => s.trim()).filter(Boolean);
     for (const p of projects) if (p !== 'chromium' && !matrix.includes(p)) fails.push(`${f}: browser project "${p}" is not in the e2e matrix (L79)`);
+    // L903g (gate minor 18): scripts/semgrep/requirements.lock is hash-pinned for CPython 3.12 / manylinux; ubuntu-latest moves
+    // to a new image (and Python) without notice, so the job that installs it runs on a fixed image
+    if (!/\n  build-audit-test:\n(?:\s+#.*\n)*\s+runs-on: ubuntu-24\.04\b/.test(jobsText)) fails.push(`${f}: build-audit-test must run on the fixed ubuntu-24.04 image (its Python matches the Semgrep lock) (L903g)`);
     if (!text.includes('--project=chromium')) fails.push(`${f}: the main job no longer runs the chromium project (L79)`);
     // L908: Chromium-only on build/** pushes; all five nightly and on manual run
     if (!/^  schedule:\s*\n\s+- cron: '[^']+'/m.test(text) || !/^  workflow_dispatch:/m.test(text)) fails.push(`${f}: the nightly schedule or the manual (workflow_dispatch) trigger is missing; the four other browsers run only there (L908)`);
@@ -54,7 +57,7 @@ for (const f of files) {
     if (bIf === undefined) fails.push(`${f}: the e2e-browsers job must open with its condition (L908a: an if: elsewhere, or none, is not checked)`);
     else if (bIf.trim() !== "github.event_name != 'push' || !startsWith(github.ref, 'refs/heads/build/')") fails.push(`${f}: the e2e-browsers condition may skip only a push to build/** (L908), found: ${bIf}`);
     const CHROMIUM_ONLY = `CHROMIUM_ONLY: "${'${{'} github.event_name == 'push' && startsWith(github.ref, 'refs/heads/build/') && needs.e2e-browsers.result == 'skipped' && '1' || '0' }}"`;
-    if (text.split(CHROMIUM_ONLY).length - 1 < 2 || /group: ci-\$\{\{ github\.ref \}\}/.test(text) || !text.includes('floor=31; [ "$CHROMIUM_ONLY" = 1 ] && floor=19')) fails.push(`${f}: the report must lower its floor only when the browser matrix was skipped by design (needs.e2e-browsers.result == 'skipped') (L908)`);
+    if (text.split(CHROMIUM_ONLY).length - 1 < 2 || !text.includes('\n  group: ci-${{ github.event_name }}-${{ github.ref }}\n') || !text.includes('floor=31; [ "$CHROMIUM_ONLY" = 1 ] && floor=19')) fails.push(`${f}: the report must lower its floor only when the browser matrix was skipped by design (needs.e2e-browsers.result == 'skipped') (L908)`);
   }
   if (f === 'ci.yml' && !text.includes('npm audit --audit-level=high')) fails.push(`${f}: the whole-tree audit (npm audit --audit-level=high) is missing (L81: shipped framework code is listed as dev)`);
   if (f === 'ci.yml' && !(text.includes('node tools/alloy-check.mjs') && text.includes('sha256sum -c') && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);
@@ -70,12 +73,16 @@ for (const f of files) {
   if (f === 'ci.yml' && !(nc.includes('--require-hashes --only-binary=:all: -r scripts/semgrep/requirements.lock') && nc.includes('--test --metrics=off --disable-version-check scripts/semgrep') && nc.includes('All tests passed" "$RUNNER_TEMP/ci-out/05c-semgrep.log"') && nc.includes('^${N}/${N}: ') && nc.includes('--metrics=off --disable-version-check --strict --disable-nosem --severity ERROR --config scripts/semgrep --error src') && nc.includes('node tools/semgrep-probe.mjs')))
     fails.push(`${f}: the Semgrep step (hash-pinned install from scripts/semgrep/requirements.lock, --test on scripts/semgrep with N/N demanded, scan --strict --disable-nosem --severity ERROR --config scripts/semgrep --error src, the semgrep-probe positive control, --metrics=off) is missing or changed`);
   // L903c: the probe must scan as CI does, or a nosemgrep comment / parse failure passes it silently
-  if (f === 'ci.yml' && !/execFileSync\(SG, \['scan',[^\]]*'--strict', '--disable-nosem'/.test(fs.readFileSync(path.join(ROOT, 'tools/semgrep-probe.mjs'), 'utf8'))) fails.push('tools/semgrep-probe.mjs: the probe scan must pass --strict and --disable-nosem (L903c)');
+  if (f === 'ci.yml' && !/sg\(\['scan',[^\]]*'--strict', '--disable-nosem'/.test(fs.readFileSync(path.join(ROOT, 'tools/semgrep-probe.mjs'), 'utf8'))) fails.push('tools/semgrep-probe.mjs: the probe scan must pass --strict and --disable-nosem (L903c)');
   if (f === 'ci.yml' && !/^semgrep==\d+\.\d+\.\d+ \\$/m.test(fs.readFileSync(path.join(ROOT, 'scripts/semgrep/requirements.lock'), 'utf8'))) fails.push('scripts/semgrep/requirements.lock: semgrep is not pinned to an exact version with hashes');
   // L903b: ANY registry rule source, in any form (long or short flag, quoted, SEMGREP_RULES, `semgrep ci`), never only on a line naming semgrep
   // (YAML comment lines are left out: they may name what is forbidden)
   const code = text.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
-  if (/(?:--config|\s-c)[ =]['"]?(auto|p\/|r\/|https?:)|SEMGREP_RULES|\bsemgrep\s+ci\b/.test(code)) fails.push(`${f}: Semgrep may use local rules only (operator §12.3), never --config auto, -c auto, a registry pack, SEMGREP_RULES or semgrep ci`);
+  // L903g (gate minor 7): -f is semgrep's alias of --config, and a flag may sit on a backslash-continued line. The short
+  // flags are checked only on lines that run semgrep ("$SG" or semgrep), because `git push -f "https://..."` is not one.
+  const joined = code.replace(/\\\n\s*/g, ' ');
+  const sgLines = joined.split('\n').filter((l) => /"\$SG"|\bsemgrep\b|\$SG\b/.test(l)).join('\n');
+  if (/--config[ =]['"]?(auto|p\/|r\/|https?:)|SEMGREP_RULES|\bsemgrep\s+ci\b/.test(joined) || /(?:^|\s)-[cf](?:\s+|=)['"]?(auto|p\/|r\/|https?:)/m.test(sgLines)) fails.push(`${f}: Semgrep may use local rules only (operator §12.3), never --config auto, -c auto, a registry pack, SEMGREP_RULES or semgrep ci`);
   // L902c: the weekly mutation matrix is hand-typed; it must list exactly the shared module map, or a new module is never measured
   if (f === 'mutation.yml') {
     const { MODULES } = await import('../../tools/mutation-modules.mjs');

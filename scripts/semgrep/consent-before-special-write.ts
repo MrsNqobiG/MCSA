@@ -2,6 +2,8 @@
 declare const pool: { query: (sql: string | { text: string; values: unknown[] }, args?: unknown[]) => Promise<unknown> };
 declare function hasConsent(a: string, p: string): Promise<boolean>;
 declare function log(): void;
+declare function q(sql: string, params: unknown[]): Promise<unknown>;
+const MODULE_SQL = `INSERT INTO clinical.checkins (account_ref) VALUES ($1)`;
 
 export async function gatedEarly(a: string) {
   if (!(await hasConsent(a, 'special_info_feelings'))) return { ok: false };
@@ -163,5 +165,40 @@ export async function elseSelectReviewItems(a: string) {
   } else {
     // ok: mcsa-consent-before-review-item-write
     await pool.query(`SELECT 1 FROM clinical.review_items WHERE account_ref = $1`, [a]);
+  }
+}
+
+// L903g (gate minors 6/9/13/14): SQL in a module or local const, a query wrapper, an UPDATE of checkins
+export async function moduleConst(a: string) {
+  // ruleid: mcsa-consent-before-checkin-write
+  await pool.query(MODULE_SQL, [a]);
+}
+
+export async function localConst(a: string) {
+  const SQL = `INSERT INTO clinical.review_items (account_ref) VALUES ($1)`;
+  // ruleid: mcsa-consent-before-review-item-write
+  await pool.query(SQL, [a]);
+}
+
+export async function viaWrapper(a: string) {
+  // ruleid: mcsa-consent-before-checkin-write
+  await q(`INSERT INTO clinical.checkins (account_ref) VALUES ($1)`, [a]);
+}
+
+export async function updateCheckin(a: string) {
+  // ruleid: mcsa-consent-before-checkin-write
+  await pool.query(`UPDATE clinical.checkins SET mood_enc = $2 WHERE account_ref = $1`, [a, 'x']);
+}
+
+export async function moduleConstGated(a: string) {
+  if (!(await hasConsent(a, 'special_info_feelings'))) return;
+  // ok: mcsa-consent-before-checkin-write
+  await pool.query(MODULE_SQL, [a]);
+}
+
+export async function wrapperGated(a: string) {
+  if (await hasConsent(a, 'special_info_feelings')) {
+    // ok: mcsa-consent-before-checkin-write
+    await q(`INSERT INTO clinical.checkins (account_ref) VALUES ($1)`, [a]);
   }
 }

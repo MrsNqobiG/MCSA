@@ -11,7 +11,7 @@ import path from 'node:path';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const failures = [];
 // L903b: += forms, outerHTML, srcdoc and the newer HTML sinks too (the Semgrep rule does not parse .svelte <script> blocks)
-const PATTERNS = [/\{\s*@html/, /\bbind:innerHTML\b/, /\binnerHTML\s*\+?=/, /\bouterHTML\s*\+?=/, /\bsrcdoc\s*=/, /insertAdjacentHTML/, /setHTMLUnsafe/, /createContextualFragment/, /document\.write\s*\(/];
+const PATTERNS = [/\{\s*@html/, /\bbind:innerHTML\b/, /\binnerHTML\s*\+?=/, /\bouterHTML\s*\+?=/, /\bsrcdoc\s*=/, /insertAdjacentHTML/, /setHTMLUnsafe/, /\[\s*['"](inner|outer)HTML['"]\s*\]\s*\+?=/, /setAttribute\(\s*['"](srcdoc|innerHTML)['"]/, /\b(inner|outer)HTML\s*:/, /createContextualFragment/, /document\.write\s*\(/];
 
 function* walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

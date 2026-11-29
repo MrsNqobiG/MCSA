@@ -15,6 +15,16 @@ rules:
       # (this also matches `hasConsent as other`: L903c, checked by deleting each pattern)
       - pattern: import { ..., hasConsent, ... } from '$X'
       - pattern: import * as $X from '=~/server\/identity/'
+      # L903g (gate minors 5/11): every consent purpose at once, and a raw read of the consent table
+      - pattern: currentConsents(...)
+      - pattern: $O.currentConsents(...)
+      - pattern: import { ..., currentConsents, ... } from '$X'
+      - patterns:
+          - pattern: $F($SQL, ...)
+          - metavariable-regex:
+              metavariable: $SQL
+              regex: '(?i)[\s\S]*?consent_records'
+              constant-propagation: true
 
   - id: mcsa-crisis-response-carries-help
     message: >-
@@ -31,6 +41,28 @@ rules:
           # L903c: the value is pinned to '/help' (helpUrl: undefined or another URL is no help card)
           - pattern-not: "json({..., helpUrl: '/help', ...}, ...)"
           - pattern-not: json(NOT_YOURS, ...)
+      # L903g (gate minors 4/17/24): the NOT_YOURS exemption holds only for the pinned export of $lib/server/queued-by
+      # (tests/unit/queued-by-help.test.ts); a local binding of that name, or one imported from elsewhere, is flagged
+      # (semgrep's `var` pattern also matches const and let: checked by deleting each pattern)
+      - pattern: var NOT_YOURS = $V
+      - patterns:
+          - pattern: import { ..., NOT_YOURS, ... } from '$P'
+          - metavariable-regex:
+              metavariable: $P
+              regex: '^(?!\$lib/server/queued-by$)'
+      # L903g (gate minor 19): an aliased response helper escapes the bare-name patterns
+      - pattern: import { ..., json as $A, ... } from '@sveltejs/kit'
+      - pattern: import { ..., error as $A, ... } from '@sveltejs/kit'
+      - pattern: import { ..., text as $A, ... } from '@sveltejs/kit'
+      - pattern: import { ..., fail as $A, ... } from '@sveltejs/kit'
+      - pattern: import { ..., redirect as $A, ... } from '@sveltejs/kit'
+      - pattern: Response.error(...)
+      # L903g (gate minor 15): an exception escaping a crisis route gets SvelteKit's default page with no helpUrl
+      - patterns:
+          - pattern: throw $E;
+          # (this also matches `catch { }` with no binding: checked by deleting each pattern; the fixture keeps both forms)
+          - pattern-not-inside: |
+              try { ... } catch ($X) { ... }
       - pattern: error(...)
       - pattern: fail(...)
       - pattern: text(...)

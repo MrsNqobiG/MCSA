@@ -5,10 +5,11 @@ import fs from 'node:fs';
  * Integration finding (29 Nov, via the supervisor): hooks.server.ts had no handleError, so an exception escaping a
  * /api/crisis route got SvelteKit's default body, { message: 'Internal Error' }, with NO helpUrl, breaking "every
  * crisis response carries helpUrl". This forces a real throw out of the tickets route (the store throws mid-request),
- * then runs it through SvelteKit's own error path (handle_error_and_jsonify) with our handleError, and checks the body
+ * (a throw from the store check, which runs before the route's own catch-all), then runs it through SvelteKit's own error path (handle_error_and_jsonify) with our handleError, and checks the body
  * the phone would get. Outside /api/crisis nothing changes. No error text, stack or request data is ever returned.
  */
-vi.mock('$lib/server/db', () => ({ storeConfigured: () => true, getPool: () => ({ query: async () => { throw new Error('db down: SECRET-DETAIL'); } }) }));
+// the store check runs BEFORE the route's own try/catch (which already answers with helpUrl): a throw there escapes
+vi.mock('$lib/server/db', () => ({ storeConfigured: () => { throw new Error('config broken: SECRET-DETAIL'); }, getPool: () => ({ query: async () => { throw new Error('db down'); } }) }));
 vi.mock('$lib/server/triage', () => ({ raiseTicket: async () => { throw new Error('db down: SECRET-DETAIL'); } }));
 vi.mock('$lib/server/crisis-consent', () => ({ ticketIdentity: async () => ({ ok: true, raisedBy: null }) }));
 vi.mock('$lib/server/flood', () => ({ floodMark: async () => {} }));

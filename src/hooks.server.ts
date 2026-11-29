@@ -1,4 +1,5 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle, HandleServerError } from '@sveltejs/kit';
+import { crisisErrorBody } from './lib/server/crisis-error';
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
 import { storeConfigured } from './lib/server/db';
@@ -120,4 +121,13 @@ export const handle: Handle = async ({ event, resolve }) => {
   response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   response.headers.set('X-Frame-Options', 'DENY');
   return response;
+};
+
+/**
+ * An unexpected error (a route threw). On /api/crisis/* the body carries helpUrl, so the phone still points him at the
+ * numbers; elsewhere SvelteKit's default. Logged by route and status only: never the error text, a body or a header.
+ */
+export const handleError: HandleServerError = ({ event, status, message }) => {
+  log.error('unexpected_error', { route: event.route.id ?? 'unmatched', status });
+  return crisisErrorBody(event.url.pathname, status, message);
 };

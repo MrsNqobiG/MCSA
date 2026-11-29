@@ -105,16 +105,20 @@ test('a grootman: Settings → Your men → his man → co-signs the shared goal
   }
 });
 
+test.describe.configure({ timeout: 240_000 }); // a staff sign-in may wait for a fresh code, twice
+
 test('a pro: Settings → Expert desk → the on-call queue; no member or moderator door', async ({ page }) => {
-  test.skip(!(await signInAsSyntheticExpert(page)), 'no SEED_MOD_PASSPHRASE — this journey DID NOT RUN');
-  expect(await places(page)).toEqual(['/expert', '/directory']);
+  test.skip(!process.env.SEED_MOD_PASSPHRASE, 'no SEED_MOD_PASSPHRASE — this journey DID NOT RUN');
+  expect(await signInAsSyntheticExpert(page), 'the pro signs in (a failed sign-in is a failure, never a skip)').toBeTruthy();
+  expect(await places(page)).toEqual(['/expert', '/review', '/directory']);
   await door(page, 'Expert desk').click();
   await expect(page.getByRole('heading', { level: 1, name: 'On-call queue' })).toBeVisible();
   await helpIsOneTap(page);
 });
 
 test('a moderator: Settings → Moderator desk and the separate distress queue; never the admin desk', async ({ page }) => {
-  test.skip(!(await signInAsDemoModerator(page)), 'no SEED_MOD_PASSPHRASE — this journey DID NOT RUN');
+  test.skip(!process.env.SEED_MOD_PASSPHRASE, 'no SEED_MOD_PASSPHRASE — this journey DID NOT RUN');
+  expect(await signInAsDemoModerator(page), 'the moderator signs in (a failed sign-in is a failure, never a skip)').toBe(true);
   expect(await places(page)).toEqual(['/moderate', '/review', '/directory']);
   await door(page, 'Moderator desk').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Reports queue' })).toBeVisible();
@@ -125,7 +129,7 @@ test('a moderator: Settings → Moderator desk and the separate distress queue; 
 });
 
 test('an admin: sign-in lands on the admin desk; Settings → Admin desk → the audit chain check', async ({ page }) => {
-  test.skip(!(await signInAsSyntheticAdmin(page)), 'NO DATABASE — this journey DID NOT RUN');
+  expect(await signInAsSyntheticAdmin(page), 'the admin signs in (a failed sign-in is a failure, never a skip)').toBeTruthy();
   const next = await page.request.get('/signin/next', { maxRedirects: 0 });
   expect(next.status()).toBe(303);
   expect(next.headers().location).toBe('/admin');
@@ -133,6 +137,33 @@ test('an admin: sign-in lands on the admin desk; Settings → Admin desk → the
   await door(page, 'Admin desk').click();
   await expect(page.getByRole('heading', { level: 1, name: 'The house tonight' })).toBeVisible();
   await helpIsOneTap(page);
+  // the desk itself leads on to the queues and back to the app (review: sign-in lands here, so it must not be a dead end)
+  for (const href of ['/moderate', '/review', '/']) await expect(page.locator(`main a[href="${href}"]`)).toBeVisible();
+  await page.locator('main a[href="/moderate"]').click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Reports queue' })).toBeVisible();
+  await page.goBack();
   await page.getByRole('link', { name: /Audit chain/ }).click();
   await expect(page.getByRole('button', { name: 'Check the chain' })).toBeVisible();
+});
+
+test('a man who has JUST joined in the app sees his places without a reload', async ({ page }) => {
+  const handle = 'J_' + randomBytes(4).toString('hex');
+  await page.goto('/');
+  await page.locator('[data-action="goRole"]').click();
+  await page.locator('[data-action="goPopiaMember"]').click();
+  for (const c of await page.locator('[data-action="pc.toggle"]').all()) await c.click();
+  await page.locator('[data-action="popiaContinue"]').click();
+  await page.locator('[data-action="goAvatar"]').click();
+  await page.fill('input[name="handle"]', handle);
+  await page.fill('input[name="passphrase"]', 'correct horse battery');
+  await page.locator('[data-host-screen="join"] button.primary').click();
+  await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check();
+  await page.locator('[data-host-screen="codes"] button.primary').click();
+  await page.locator('[data-action="goHome"]').first().click();
+  await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'home');
+  // in the app, no reload: You → Settings
+  await page.locator('[data-action="tb.go"]', { hasText: 'You' }).click();
+  await page.locator('[data-action="goSettings"]').first().click();
+  await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'settings');
+  await expect(page.getByRole('navigation', { name: 'Your places' }).locator('a[data-door="/goals"]')).toBeVisible();
 });

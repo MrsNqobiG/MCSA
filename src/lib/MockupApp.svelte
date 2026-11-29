@@ -731,6 +731,9 @@
         myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
         hintWrite = rememberSignedIn(myHandle).catch(() => {});
         codes = res.recoveryCodes;
+        // J1 (review): a man who has just joined gets his own places now, not after a reload; never the last account's
+        logic.setState({ x_doors: [] });
+        api('/api/me').then((me) => { if (me?.signedIn && myHandle === me.handle) logic.setState({ x_doors: Array.isArray(me.doors) ? me.doors : [] }); }).catch(() => {});
         if (join.payload?.role === 'expert') loadExpertStatus();
       } else if (res?.reason === 'attestation_required' || res?.reason === 'special_consent_required') {
         // he reached A2b without the A2 tick-boxes (e.g. a deep link) — send him back to them

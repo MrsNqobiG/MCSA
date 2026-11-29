@@ -21,7 +21,7 @@ describe('doorsFor: one list per role', () => {
     expect(hrefs('member')).not.toContain('/grootman');
   });
   it('a verified pro: the expert desk; a pending or declined one: no desk at all', () => {
-    expect(hrefs('expert', 'verified')).toEqual(['/expert', '/directory']);
+    expect(hrefs('expert', 'verified')).toEqual(['/expert', '/review', '/directory']);
     expect(hrefs('expert', 'pending')).toEqual(['/directory']);
     expect(hrefs('expert', 'declined')).toEqual(['/directory']);
   });

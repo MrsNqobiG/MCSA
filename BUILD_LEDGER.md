@@ -5418,3 +5418,9 @@ GUARD: `tests/unit/doors.test.ts`
 ## J2 — DEFECT: a long expert handle clipped on A22 at 320 px under the text-spacing override (likely the CI text-spacing failure)
 The result depended on which specs ran first (a synthetic `a11y_expert_…` handle from another spec). RED made deterministic (the spec now always meets one long handle: "experts: 1 clipped"); fix: the name wraps (`overflow-wrap: anywhere`). GREEN after.
 GUARD: `tests/e2e/text-spacing.spec.ts`
+
+## J3 — DEFECT: J1 review (one reviewer) = BLOCK, 4 majors; all fixed, RED first where a test could show it
+(1) admin sign-in landed on a desk with no way to the queues or the app: /admin now links /moderate, /review, the app. (2) `node_modules` was committed as a symlink: removed, ignore rule fixed. (3) a man who had just joined saw no places until a reload: sign-up now reads his doors. (4) three journeys skipped on a failed sign-in: they now fail. Also: a verified expert gets the /review door; ended mentorship covered; text-spacing asserts its stub rendered.
+FINDING (harness): the shared demo moderator's one-time code collided across parallel workers, failing whichever staff spec lost the race; `signInAsDemoModerator` retries once after the 30 s step. Chromium 127/127 (journeys 7/7, a11y, admin, onboarding, staff-authz, crisis-path, reports, text-spacing). Not re-reviewed (spend limit); listed: staff pages still have no "back to the app" link except /admin.
+GUARD: `tests/e2e/journeys.spec.ts`
+GUARD: `tests/e2e/targets.ts`

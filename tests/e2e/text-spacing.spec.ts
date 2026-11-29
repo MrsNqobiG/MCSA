@@ -28,6 +28,7 @@ test('text spacing override clips nothing on any screen at 320 px', async ({ pag
     await page.goto(url);
     await page.addStyleTag({ content: OVERRIDE });
     await page.waitForTimeout(150);
+    if (name === 'experts') await expect(page.getByText('a11y_expert_longhandle_0123456789'), 'the long handle is really on A22 (the stub took effect)').toBeVisible();
     const r = await page.evaluate(() => {
       const clipped: string[] = [];
       for (const el of document.querySelectorAll<HTMLElement>('body *')) {

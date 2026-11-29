@@ -11,6 +11,12 @@
     { href: '/admin/decrypt', title: 'Decryption monitor', what: data.holds ? `${data.holds} read${data.holds === 1 ? '' : 's'} held for review. ${data.readsToday} today.` : `${data.readsToday} read${data.readsToday === 1 ? '' : 's'} of a record today. None held.`, live: true },
     { href: '/admin/security', title: 'Security console', what: 'Fixed rules act, AI only flags. Help is never touched, even in a lockdown.' }
   ]);
+  // J1 (review): sign-in lands here, so the desk leads on to the queues and back to the app. Links only: each page checks the role.
+  const queues = [
+    { href: '/moderate', title: 'Moderator desk', what: 'Reports, rally requests and Fireside requests.', live: false },
+    { href: '/review', title: 'Distress queue', what: 'Posts a person must look at. Kept apart from reports.', live: false },
+    { href: '/', title: 'Back to the app', what: 'The rooms, as members see them.', live: false }
+  ];
   const people = $derived([
     { href: '/verify', title: 'Experts waiting for a check', what: data.pendingExperts ? `${data.pendingExperts} application${data.pendingExperts === 1 ? '' : 's'} waiting for a person.` : 'None waiting. A person verifies every expert.', live: true }
   ]);
@@ -43,6 +49,19 @@
     <h2 id="adm-people" class="adm-lab">People</h2>
     <ul class="adm-rows">
       {#each people as r (r.href)}
+        <li><a class="adm-row" href={r.href} data-sveltekit-reload>
+          <span class="adm-dot" class:adm-live={r.live}></span>
+          <span class="adm-tx"><b>{r.title}</b><span>{r.what}</span></span>
+          <svg class="adm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </a></li>
+      {/each}
+    </ul>
+  </section>
+
+  <section aria-labelledby="adm-queues">
+    <h2 id="adm-queues" class="adm-lab">Queues and the app</h2>
+    <ul class="adm-rows">
+      {#each queues as r (r.href)}
         <li><a class="adm-row" href={r.href} data-sveltekit-reload>
           <span class="adm-dot" class:adm-live={r.live}></span>
           <span class="adm-tx"><b>{r.title}</b><span>{r.what}</span></span>

@@ -36,6 +36,9 @@ describe.skipIf(!HAVE_DB)('/api/me doors', () => {
     expect(await doors(groot)).toContain('/grootman');
     expect(await doors(man)).not.toContain('/grootman');
     expect(await doors(man)).toContain('/goals');
+    // an ended mentorship is no longer a door
+    await op.query(`UPDATE operational.mentorship SET status = 'ended' WHERE grootman_id = $1`, [groot.accountId]);
+    expect(await doors(groot)).not.toContain('/grootman');
   });
 
   it('signed out: no doors field at all', async () => {

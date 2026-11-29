@@ -105,7 +105,20 @@ export async function enrolMfaIfAsked(page: Page): Promise<string | undefined> {
   return secret;
 }
 
+/**
+ * J1: the seeded moderator's second factor is shared by every worker, and the server refuses a code from a 30-second step
+ * it has already accepted (spentStep above is per worker). Two workers signing him in inside one step made one sign-in
+ * fail, in whichever spec lost the race (a11y, expert-onboarding, journeys: seen 29 Nov once journeys.spec.ts added more
+ * staff sign-ins). One more try after the step has passed; a second failure is a real failure.
+ */
 export async function signInAsDemoModerator(page: Page): Promise<boolean> {
+  if (await demoModeratorSignIn(page)) return true;
+  if (!process.env.SEED_MOD_PASSPHRASE) return false;
+  await page.waitForTimeout(31_000);
+  await page.context().clearCookies();
+  return demoModeratorSignIn(page);
+}
+async function demoModeratorSignIn(page: Page): Promise<boolean> {
   const pass = process.env.SEED_MOD_PASSPHRASE;
   if (!pass) return false;
   const health = await (await page.request.get('/api/health')).json();
@@ -202,3 +215,4 @@ export async function signInAsSyntheticAdmin(page: Page): Promise<string | false
   const res = await page.goto('/admin/chain');
   return res?.status() === 200 && new URL(page.url()).pathname === '/admin/chain' ? handle : false;
 }
+

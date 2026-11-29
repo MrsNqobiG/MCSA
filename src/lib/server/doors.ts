@@ -26,7 +26,7 @@ const DIRECTORY: Door = { href: '/directory', title: 'Find help near you', what:
 export function doorsFor(who: Who, facts: { mentors: boolean }): Door[] {
   const doors: Door[] = [];
   if (who.role === 'member') { doors.push(...MAN); if (facts.mentors) doors.push(YOUR_MEN); }
-  else if (who.role === 'expert') { if (who.expertStatus === 'verified') doors.push(EXPERT); }
+  else if (who.role === 'expert') { if (who.expertStatus === 'verified') doors.push(EXPERT, REVIEW); } // a verified expert is a reviewer too (review/+page.server.ts)
   else if (who.role === 'moderator') doors.push(MODERATE, REVIEW);
   else if (who.role === 'admin') doors.push(ADMIN, MODERATE, REVIEW);
   doors.push(DIRECTORY);

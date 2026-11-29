@@ -40,3 +40,5 @@ handoff/ACCOUNTS.md
 src/**/__semgrep_probe_*
 src/service-worker__semgrep_probe_*
 src/lib/server/checkin__semgrep_probe_*
+src/lib/server/*__semgrep_probe_*
+src/hooks__semgrep_probe_*

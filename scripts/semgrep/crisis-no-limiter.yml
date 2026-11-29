@@ -13,6 +13,14 @@ rules:
         - "/src/routes/api/checkin/" # L906: a heavy check-in raises a crisis ticket (checkin.ts); its consent gate is by design, a limiter is not
         - "/src/service-worker*"
         - "/src/lib/server/checkin*" # L906b: checkin.ts raises the crisis ticket (insertTicket); the route file alone was not enough
+        # L903d (gate): the modules a crisis request actually runs through — raise/claim/sweep, broadcast, queued-by, the
+        # expert stream, ticketIdentity. NOT flood.ts: it imports count() from ratelimit by design (floodMark), so it would
+        # fire on a legitimate use; a limiter reached only through flood.ts is outside this rule (L903 LIMITS)
+        - "/src/lib/server/triage*"
+        - "/src/lib/server/alert-outbox*"
+        - "/src/lib/server/queued-by*"
+        - "/src/lib/server/expert-stream*"
+        - "/src/lib/server/crisis-consent*"
     pattern-either:
       # any import of the limiter module, in any form (named and default, namespace, dynamic)
       # (`import { ... }` also matches a default import, and `import rl, { x }`: L903c, checked by deleting each pattern)
@@ -26,3 +34,4 @@ rules:
       - pattern: $O.limited(...)
       - pattern: $O.overLimit(...)
       - pattern: $O.guardedAttempt(...)
+

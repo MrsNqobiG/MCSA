@@ -1,0 +1,11 @@
+rules:
+  # L903d (gate): a contenteditable bound with bind:innerHTML is a raw-HTML sink Svelte supports. Its own file, so its
+  # fixture is parsed by the generic engine only (in the TS rules' fixture this line breaks semgrep --test).
+  - id: mcsa-no-raw-html-svelte-bind
+    message: >-
+      bind:innerHTML renders raw HTML; user text is rendered as text always (CLAUDE.md §4). Use bind:textContent.
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include: ["/src/**/*.svelte"]
+    pattern-regex: '\bbind:innerHTML\b'

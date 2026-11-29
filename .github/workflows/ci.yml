@@ -152,7 +152,9 @@ jobs:
           grep -Eq "^${N}/${N}: .*All tests passed" "$RUNNER_TEMP/ci-out/05c-semgrep.log"
           # L903c: --strict (a file that fails to parse is an error, not a silent skip); --disable-nosem (an inline nosemgrep
           # cannot switch an MCSA invariant off)
-          "$SG" scan --metrics=off --disable-version-check --strict --disable-nosem --config scripts/semgrep --error src 2>&1 | tee -a "$RUNNER_TEMP/ci-out/05c-semgrep.log"
+          # L903d: ERROR rules fail the step; INFO rules (⟦CLINICIAN-UNSIGNED⟧ provisional choices) are printed, never fail it
+          "$SG" scan --metrics=off --disable-version-check --strict --disable-nosem --severity ERROR --config scripts/semgrep --error src 2>&1 | tee -a "$RUNNER_TEMP/ci-out/05c-semgrep.log"
+          "$SG" scan --metrics=off --disable-version-check --strict --disable-nosem --severity INFO --config scripts/semgrep src 2>&1 | tee -a "$RUNNER_TEMP/ci-out/05c-semgrep-info.log"
           # L903b positive control: --test ignores paths filters, so prove each rule fires on a probe at a REAL path it covers
           node tools/semgrep-probe.mjs "$SG" 2>&1 | tee -a "$RUNNER_TEMP/ci-out/05c-semgrep.log"
       - id: tier1
@@ -362,7 +364,7 @@ jobs:
             if [ -f ci-main/OUTCOMES.txt ]; then cat ci-main/OUTCOMES.txt; else echo "main:      missing"; fi
             if [ -f ci-scorecard/OUTCOMES.txt ]; then cat ci-scorecard/OUTCOMES.txt; else echo "scorecard: missing"; fi
             for p in firefox webkit mobile-chrome mobile-safari; do
-              if [ "$CHROMIUM_ONLY" = 1 ]; then echo "$p | job:       not run on a build/** push (all five browsers run nightly and on manual run)"
+              if [ "$CHROMIUM_ONLY" = 1 ]; then echo "$p | job:       not run on a build/** push; the nightly/manual five-browser run exists only once this ci.yml is on main"
               elif [ -f "ci-$p/OUTCOMES.txt" ]; then sed "s/^/$p | /" "ci-$p/OUTCOMES.txt"; else echo "$p | job:       missing"; fi
             done
             grep -h "passed\|skipped\|failed\|flaky" ci-*/07-e2e-playwright.log 2>/dev/null | grep -E "^ +[0-9]+ (passed|skipped|failed|flaky)" | sed 's/^ */  /' || true
@@ -375,7 +377,7 @@ jobs:
             if [ -f ci-main/interaction-latency.json ]; then node -e 'const r=require(process.argv[1]); console.log("  interaction latency (" + r.cpuSlowdown + "x CPU, budget " + r.budgetMs + " ms): " + r.rows.map((x) => x.interaction + " " + x.worstEventMs + " ms").join("; "))' "$PWD/ci-main/interaction-latency.json"; fi
             # L77: on WebKit the offline-card test may step down to a cache-level proof (a Playwright limit); say which happened
             for p in webkit mobile-safari; do
-              if [ "$CHROMIUM_ONLY" = 1 ]; then echo "  $p offline card: not run on a build/** push (nightly and manual runs only)"; elif [ ! -f "ci-$p/e2e-report.json" ]; then echo "  $p offline card: UNKNOWN (no test report published)"; elif grep -q "cache-level proof" "ci-$p/e2e-report.json"; then echo "  $p offline card: cache-level proof (Playwright WebKit did not complete the offline navigation)"; elif grep -q "offline: card served from service-worker cache" "ci-$p/e2e-report.json"; then echo "  $p offline card: full offline load from the service worker"; else echo "  $p offline card: UNKNOWN (test not found in the report)"; fi
+              if [ "$CHROMIUM_ONLY" = 1 ]; then echo "  $p offline card: not run on a build/** push (the nightly/manual run exists only once this ci.yml is on main)"; elif [ ! -f "ci-$p/e2e-report.json" ]; then echo "  $p offline card: UNKNOWN (no test report published)"; elif grep -q "cache-level proof" "ci-$p/e2e-report.json"; then echo "  $p offline card: cache-level proof (Playwright WebKit did not complete the offline navigation)"; elif grep -q "offline: card served from service-worker cache" "ci-$p/e2e-report.json"; then echo "  $p offline card: full offline load from the service worker"; else echo "  $p offline card: UNKNOWN (test not found in the report)"; fi
             done
           } > SUMMARY.txt
           cat SUMMARY.txt

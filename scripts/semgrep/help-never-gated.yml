@@ -1,8 +1,10 @@
 rules:
   - id: mcsa-help-never-gated-by-consent
     message: >-
-      Consent gates data use, never help (CLAUDE.md §2, NODE A4). The crisis routes must not read consent directly (use
-      ticketIdentity, which decides identity only and never refuses help).
+      Consent gates data use, never help (CLAUDE.md §2, NODE A4). The crisis routes must not read consent directly.
+      ticketIdentity (src/lib/server/crisis-consent.ts) is the only permitted consent read on the ticket path. It CAN
+      withhold an identified ticket (consent_required 403, signed_out 401, store_unavailable 503) while the help card is
+      still returned; this rule does not check what it decides, nor consent read through any other helper (L903d).
     severity: ERROR
     languages: [typescript, javascript]
     paths:

@@ -60,10 +60,17 @@ for (const f of files) {
   if (f === 'ci.yml' && !(text.includes('node tools/alloy-check.mjs') && text.includes('sha256sum -c') && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);
   // workflow v2 §5 + operator §12.3: Semgrep CE runs MCSA's own rules (scripts/semgrep/) with their fixtures, pinned, metrics off,
   // local rules only — a registry pack or --config auto would send code-derived requests to semgrep.dev
-  if (f === 'ci.yml' && !(text.includes('--require-hashes --only-binary=:all: -r scripts/semgrep/requirements.lock') && text.includes('--test --metrics=off --disable-version-check scripts/semgrep') && text.includes('All tests passed" "$RUNNER_TEMP/ci-out/05c-semgrep.log"') && text.includes('^${N}/${N}: ') && text.includes('--metrics=off --disable-version-check --strict --disable-nosem --config scripts/semgrep --error src') && text.includes('node tools/semgrep-probe.mjs')))
-    fails.push(`${f}: the Semgrep step (hash-pinned install from scripts/semgrep/requirements.lock, --test on scripts/semgrep with N/N demanded, scan --strict --disable-nosem --config scripts/semgrep --error src, the semgrep-probe positive control, --metrics=off) is missing or changed`);
+  // L903d (gate): the Semgrep pins read the workflow with YAML and shell comment lines removed (a commented-out scan still
+  // "included" the text), and no line of the semgrep step may swallow its failure with || true, || : or ; true
+  const nc = text.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  if (f === 'ci.yml') {
+    const step = nc.slice(nc.indexOf('- id: semgrep'), nc.indexOf('- id: tier1'));
+    if (/\|\|\s*(?:true\b|:(?=\s|$))|;\s*true\b/m.test(step)) fails.push(`${f}: a line of the semgrep step swallows its failure (|| true, || : or ; true) (L903d)`);
+  }
+  if (f === 'ci.yml' && !(nc.includes('--require-hashes --only-binary=:all: -r scripts/semgrep/requirements.lock') && nc.includes('--test --metrics=off --disable-version-check scripts/semgrep') && nc.includes('All tests passed" "$RUNNER_TEMP/ci-out/05c-semgrep.log"') && nc.includes('^${N}/${N}: ') && nc.includes('--metrics=off --disable-version-check --strict --disable-nosem --severity ERROR --config scripts/semgrep --error src') && nc.includes('node tools/semgrep-probe.mjs')))
+    fails.push(`${f}: the Semgrep step (hash-pinned install from scripts/semgrep/requirements.lock, --test on scripts/semgrep with N/N demanded, scan --strict --disable-nosem --severity ERROR --config scripts/semgrep --error src, the semgrep-probe positive control, --metrics=off) is missing or changed`);
   // L903c: the probe must scan as CI does, or a nosemgrep comment / parse failure passes it silently
-  if (f === 'ci.yml' && !/'--strict', '--disable-nosem'/.test(fs.readFileSync(path.join(ROOT, 'tools/semgrep-probe.mjs'), 'utf8'))) fails.push('tools/semgrep-probe.mjs: the probe scan must pass --strict and --disable-nosem (L903c)');
+  if (f === 'ci.yml' && !/execFileSync\(SG, \['scan',[^\]]*'--strict', '--disable-nosem'/.test(fs.readFileSync(path.join(ROOT, 'tools/semgrep-probe.mjs'), 'utf8'))) fails.push('tools/semgrep-probe.mjs: the probe scan must pass --strict and --disable-nosem (L903c)');
   if (f === 'ci.yml' && !/^semgrep==\d+\.\d+\.\d+ \\$/m.test(fs.readFileSync(path.join(ROOT, 'scripts/semgrep/requirements.lock'), 'utf8'))) fails.push('scripts/semgrep/requirements.lock: semgrep is not pinned to an exact version with hashes');
   // L903b: ANY registry rule source, in any form (long or short flag, quoted, SEMGREP_RULES, `semgrep ci`), never only on a line naming semgrep
   // (YAML comment lines are left out: they may name what is forbidden)

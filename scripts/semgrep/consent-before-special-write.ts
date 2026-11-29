@@ -146,3 +146,22 @@ export async function reviewItemThrow(a: string) {
   // ok: mcsa-consent-before-review-item-write
   await pool.query(`INSERT INTO clinical.review_items (account_ref) VALUES ($1)`, [a]);
 }
+
+// L903d (gate): the ELSE branch holding some OTHER query is fine; only the target INSERT there is a finding (pins the inner regex)
+export async function elseOtherTable(a: string) {
+  if (await hasConsent(a, 'special_info_feelings')) {
+    log();
+  } else {
+    // ok: mcsa-consent-before-checkin-write
+    await pool.query(`INSERT INTO clinical.ticket_events (ticket_id) VALUES ($1)`, [a]);
+  }
+}
+
+export async function elseSelectReviewItems(a: string) {
+  if (await hasConsent(a, 'crisis_features')) {
+    log();
+  } else {
+    // ok: mcsa-consent-before-review-item-write
+    await pool.query(`SELECT 1 FROM clinical.review_items WHERE account_ref = $1`, [a]);
+  }
+}

@@ -1,0 +1,20 @@
+rules:
+  # L903d (gate): hooks.server.ts runs in front of EVERY /help and /api/crisis request. It imports purgeRateBuckets from the
+  # limiter module by design (housekeeping), so this rule has no import pattern: it flags a limiter CALL only.
+  - id: mcsa-hooks-no-limiter-call
+    message: >-
+      The crisis path fails open (CLAUDE.md §4): src/hooks.server.ts runs before every /help and /api/crisis request, so a
+      limiter called here stands between a man and the numbers. Limit in the route that needs it, never in the global hook.
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include: ["/src/hooks*"]
+    pattern-either:
+      - pattern: limited(...)
+      - pattern: overLimit(...)
+      - pattern: guardedAttempt(...)
+      - pattern: count(...)
+      - pattern: $O.limited(...)
+      - pattern: $O.overLimit(...)
+      - pattern: $O.guardedAttempt(...)
+      - pattern: $O.count(...)

@@ -23,6 +23,10 @@ const PROBES = [
   { from: 'scripts/semgrep/crisis-no-limiter.ts', to: 'src/routes/api/checkin/__semgrep_probe_limiter.ts', rules: ['mcsa-crisis-no-limiter'] },
   // L906b: the check-in module that raises the ticket
   { from: 'scripts/semgrep/crisis-no-limiter.ts', to: 'src/lib/server/checkin__semgrep_probe_limiter.ts', rules: ['mcsa-crisis-no-limiter'] },
+  // L903d (gate): the modules a crisis request runs through, the global hook, and the innerHTML binding
+  ...['triage', 'alert-outbox', 'queued-by', 'expert-stream', 'crisis-consent'].map((m) => ({ from: 'scripts/semgrep/crisis-no-limiter.ts', to: `src/lib/server/${m}__semgrep_probe_limiter.ts`, rules: ['mcsa-crisis-no-limiter'] })),
+  { from: 'scripts/semgrep/hooks-no-limiter.ts', to: 'src/hooks__semgrep_probe_limiter.ts', rules: ['mcsa-hooks-no-limiter-call'] },
+  { from: 'scripts/semgrep/no-raw-html-bind.svelte', to: 'src/lib/__semgrep_probe_bind.svelte', rules: ['mcsa-no-raw-html-svelte-bind'] },
   // L903c: the service worker's glob ("/src/service-worker*") had no probe
   { from: 'scripts/semgrep/crisis-no-limiter.ts', to: 'src/service-worker__semgrep_probe_limiter.ts', rules: ['mcsa-crisis-no-limiter'] },
   { from: 'scripts/semgrep/help-never-gated.ts', to: 'src/routes/api/crisis/__semgrep_probe_help.ts', rules: ['mcsa-help-never-gated-by-consent', 'mcsa-crisis-response-carries-help'] },

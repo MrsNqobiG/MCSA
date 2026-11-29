@@ -19,9 +19,10 @@ rules:
       - pattern: document.writeln(...)
   - id: mcsa-no-raw-html-svelte
     message: >-
-      {@html} renders raw HTML; user text is rendered as text always (CLAUDE.md §4). Remove it.
+      {@html} (any spacing; Svelte allows whitespace, a newline too, after the brace) renders raw HTML; user text is
+      rendered as text always (CLAUDE.md §4). Remove it.
     severity: ERROR
     languages: [generic]
     paths:
       include: ["/src/**/*.svelte"]
-    pattern-regex: '\{@html\b'
+    pattern-regex: '\{\s*@html\b'

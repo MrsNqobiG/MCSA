@@ -206,11 +206,11 @@ Limits first, then what you changed (with the path list for my yes), then your c
 - **Blocker 5 (`hooks.server.ts`):** the supervisor's answer: go ahead, test-first, full gate, Crisis and security to review (built as L649, widened by gate 3 as L651).
 - **Until 1 Dec:** the full quality gate runs on "Crisis/consent/security only"; the Dec 1 goal is "a fully working app".
 
-## 29 Nov 2026, ~17:30 UTC: deletion and the crisis card; a help request in flight at log-out (the operator's choices, relayed word for word by the supervisor session to the Screens and look cloud session, which did not hear them directly)
+## 29 Nov 2026, about 16:50 UTC (received by this session; the time the operator answered is not known to it): deletion and the crisis card; a help request in flight at log-out (the operator's choices, relayed word for word by the supervisor session to the Screens and look cloud session, which did not hear them directly)
 - **Does "sign out keeps crisis card" also cover account deletion?** **"Yes, deletion keeps it"**. Deleting the account wipes everything tied to him EXCEPT the offline crisis card and the app shell. Confirms L647/L630 as built.
 - **A help request still in flight when he logs out:** **"Let it complete"**. This changes the behaviour: the request is not cancelled by a log-out; it completes so the on-call expert still receives it, and he is told it was sent. Built as L652. Open with Crisis and security: how the expert's response reaches a man who has since signed out (or that it may not); the ticket side of `/api/crisis/tickets`.
 
-## 29 Nov 2026, ~18:45 UTC: deletion with a help request in flight; the shared-phone trap (the operator's choices, relayed word for word by the supervisor session; not heard directly by the Screens and look cloud session)
+## 29 Nov 2026, about 17:05 UTC (received by this session; the time the operator answered is not known to it): deletion with a help request in flight; the shared-phone trap (the operator's choices, relayed word for word by the supervisor session; not heard directly by the Screens and look cloud session)
 - **Account deletion with a help request in flight:** **"Let it complete too"**. Match the log-out behaviour: a help request already going completes even if he then deletes; the identity link is still erased, only the already-raised ticket lives on.
 - **The shared-phone trap (a kept, not-yet-sent request stops him logging out):** **"Add 'log out anyway'"**. He may log out and abandon the KEPT request, told plainly it won't be sent; the numbers stay reachable, no panel over them.
 - **The STPA row for this control action:** Crisis and security owns the safety file and adds it. Built as L653.

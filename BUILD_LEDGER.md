@@ -4093,3 +4093,7 @@ GUARD: `tests/tier1/purge-atomic.test.ts`
 - Operator via the supervisor, 29 Nov: "YES, have the security console watch staff.area_refused"; also: keep the refusal audit as built (all five areas, every attempt, signed-out not logged). New watched kind `staff_refused` in `config/security-watch.v0.json` (ceiling 3 per 5-minute bucket: a PROPOSAL, synthetic only); staff accounts only, as every kind; the console's line says nothing was opened (⟦COPY-UNREVIEWED⟧); the isolation forest ignores the kind (not trained on it).
 - Evidence: anomaly unit tests 17/17 incl. a burst flagged, two refusals not, the explanation line (RED shown); security-console Tier-1 passes.
 - GUARD: `tests/unit/security-anomaly.test.ts`
+
+## L387 — the staff refusal page in the website look (K1 wired) (29 Nov 2026, gate next)
+- Operator 29 Nov: "speed up the website look", no tokens-only interim. Screens' K1 (`claude/journeys-dec1` 842c0a4) wired: `src/lib/generated/look-static.ts` copied unchanged (its generator needs the website theme files, which would restyle every screen on this branch; on merge it regenerates identically), its two font files and their OFL licences copied from the same commit; `STYLE = LOOK_STATIC_CSS`, policy adds `font-src 'self'` only. The website look supersedes "no shadows" for the app (OPERATOR_DECISIONS "Match the website"); the help links stay plain.
+- Evidence: unit staff-gate 38/38 (the look test now pins the kit's block, its hash, same-origin fonts, the font files exist), vitest 690, audits 23 PASS + bundle-budget SKIP.

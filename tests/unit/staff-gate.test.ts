@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { staffGate, gateResponse, normalisePath, refusalEvent, buildGateContext } from '../../src/lib/server/staff-gate';
 import { isStaff, type StaffRole } from '../../src/lib/server/authz';
 import { MODERATORS } from '../../src/lib/server/reports';
-import { palette } from '../../src/lib/generated/tokens';
+import { LOOK_STATIC_CSS, LOOK_STATIC_CSP_FONT_SRC } from '../../src/lib/generated/look-static';
 import { STRINGS, LOCALES, UNREVIEWED_FOOTNOTE, INCOMPLETE_SUFFIX } from '../../src/lib/generated/i18n';
 import { STAFF_KEYS, STAFF_STRINGS } from '../../src/lib/generated/staff-i18n';
 // @ts-expect-error SvelteKit's own (untyped, internal) negotiate: the gate must answer as it does
@@ -328,14 +328,18 @@ describe('the refusal page: wording from the i18n files, the look from the token
     expect(out).not.toContain('*');
   });
 
-  it('the colours are the palette tokens (ink on white), flat: no shadow, blur or gradient', async () => {
-    const out = await page('moderate');
-    const css = (out.match(/<style>([\s\S]*?)<\/style>/) ?? [])[1] ?? '';
-    expect(css).toContain(`color:${palette.INK}`);
-    expect(css).toContain('background:#fff');
-    expect(css).not.toMatch(/shadow|blur|gradient/);
-    for (const hex of css.match(/#[0-9a-fA-F]{3,8}/g) ?? []) expect(['#fff', ...Object.values(palette)] as string[], hex).toContain(hex);
-    expect(css).toMatch(/:focus-visible\{outline:/);
+  it("the look is the website kit's generated block, unchanged, allowed by its hash; fonts from our own origin only", async () => {
+    const r = gateResponse({ status: 403, area: 'moderate' } as never, ctx);
+    const out = await r.text();
+    expect(out).toContain(`<style>${LOOK_STATIC_CSS}</style>`);
+    expect((out.match(/<style>/g) ?? []).length, 'one style block').toBe(1);
+    const csp = r.headers.get('content-security-policy') ?? '';
+    expect(csp).toContain("style-src 'sha256-" + createHash('sha256').update(LOOK_STATIC_CSS).digest('base64') + "'");
+    expect(csp).toContain(LOOK_STATIC_CSP_FONT_SRC);
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).not.toMatch(/unsafe-inline|https?:/);
+    for (const u of LOOK_STATIC_CSS.match(/url\("([^"]+)"\)/g) ?? []) expect(u, 'a font from our own origin').toMatch(/^url\("\/fonts\//);
+    for (const f of [...LOOK_STATIC_CSS.matchAll(/url\("\/fonts\/([^"]+)"\)/g)].map((m) => m[1])) expect(fs.existsSync(`static/fonts/${f}`), f).toBe(true);
   });
 });
 

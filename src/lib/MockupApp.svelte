@@ -481,8 +481,10 @@
 
   // Ground rule 3: demo data is always labelled. These screens show no seeded people/posts.
   const NO_DEMO_CONTENT = new Set(['landing', 'role', 'popia', 'consent', 'avatar', 'crisis', 'help']);
-  // L425: DEMO ONLY in the screen inventory (10 Nov): built as a design, nothing saved yet
-  const ON_THE_FIRE = new Set(['sticker', 'map', 'profile', 'member', 'search', 'saved', 'bigbro', 'session', 'health', 'mod', 'escalation']);
+  // L425: DEMO ONLY in the screen inventory: built as a design, nothing saved yet. J4 (29 Nov): the list had gone stale; five
+  // screens that work (stickers, profile, member, search, the moderator queue's real counts) still said "Not live yet".
+  // Now exactly the inventory's DEMO ONLY and ON THE FIRE screens (tests/unit/website-components.test.ts holds the two together).
+  const ON_THE_FIRE = new Set(['map', 'saved', 'bigbro', 'session', 'health', 'escalation']);
   let tick = $state(0);
   logic.onChange = () => tick++;
   const v = $derived.by(() => {

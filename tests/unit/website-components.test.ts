@@ -107,7 +107,11 @@ describe('help and crisis stay plain', () => {
 describe('StatusTag on every DEMO ONLY screen', () => {
   it('the ON THE FIRE screens are exactly the inventory\'s DEMO ONLY screens', () => {
     const ids = JSON.parse((app.match(/const ON_THE_FIRE = new Set\((\[[^\]]*\])\)/)?.[1] ?? '[]').replace(/'/g, '"')) as string[];
-    const demoOnly = [...inv.matchAll(/^\*\*([A-Z]\d+[a-z]?) [^*]*\*\* · new look · DEMO ONLY/gm)].map((m) => m[1]).sort();
+    // J4: a screen is tagged when its inventory heading says DEMO ONLY, or ON THE FIRE (its own content is still the design's sample)
+    const demoOnly = [...inv.matchAll(/^\*\*([A-Z]\d+[a-z]?) [^*]*\*\* · new look · (?:DEMO ONLY|[^\n]*ON THE FIRE)/gm)].map((m) => m[1]).sort();
+    expect(demoOnly).toEqual(['A13', 'A17', 'A25', 'D1', 'D3', 'E5']); // and nothing that works is tagged "Not live yet"
+    const works = [...inv.matchAll(/^\*\*([A-Z]\d+[a-z]?)[^*]*\*\* · (?:new look|plain) · WORKS/gm)].length;
+    expect(works + 1, 'A19 and A21 share one heading: 29 of the 40 screens work').toBe(29);
     const code: Record<string, string> = { sticker: 'A6', map: 'A13', profile: 'A14', member: 'A15', search: 'A16', saved: 'A17', bigbro: 'A25', session: 'E5', health: 'D1', mod: 'D2', escalation: 'D3' };
     expect(ids.map((i) => code[i]).sort()).toEqual(demoOnly);
     expect(app).toContain('Still cooking. Not live yet.');

@@ -107,7 +107,7 @@ Legend for each control: **S** = server call (route → table), **L** = local on
 - **Feeling and visibility picks (L, never sent).**
 - Talk to someone now → A7 (L). Back (L). Text box (L).
 
-**A6 Sticker picker** · new look · DEMO ONLY · class B
+**A6 Sticker picker** · new look · WORKS (after L616; this heading corrected 29 Nov, J4) · class B
 - Category tabs (L). Close (L). **Send (N: closes the sheet; no sticker is saved or shown on the post).**
 - Route/table: none. (Reactions are real; stickers are not.)
 
@@ -115,17 +115,17 @@ Legend for each control: **S** = server call (route → table), **L** = local on
 - Mood (S when signed in: `POST /api/checkin` → `clinical.checkins`, field-encrypted, consent-gated, queued offline; the heaviest mood can raise a ticket server-side). Close (L).
 - **Open (worklist rows found 8–9 Nov):** a refused tap still shows "Checked in". The start-up race (L159) is fixed on `build/v2-next`, not here yet.
 
-**A10 Room** · new look · PARTLY · class A (wire.js)
+**A10 Room** · new look · WORKS (after L616; this heading corrected 29 Nov, J4) · class A (wire.js)
 - Back, Room settings (L). Feed / Members / Resources tabs (L; **Members and Resources are demo**).
 - Message box + Send (S: `POST /api/posts` → `operational.posts`). Report on a message: real (S `/api/reports`), demo (notice).
 - JOIN pill (S: `POST /api/rooms/join` → `operational.room_members`).
 - Data: `GET /api/rooms/:id/posts` after the design's demo thread.
 
-**A11 Room discovery** · new look · PARTLY · class B
+**A11 Room discovery** · new look · WORKS (after L616; this heading corrected 29 Nov, J4) · class B
 - Open a room (L, then A10 loads its real posts).
 - Data: the design's fixed room list plus the Better Man Journey room; member faces are demo. Rows in `operational.rooms` are created by the server from the same list (`src/lib/server/posts.ts:43`).
 
-**A12 Rally moment** · new look · PARTLY · class A (wire.js)
+**A12 Rally moment** · new look · WORKS (after L616; this heading corrected 29 Nov, J4) · class A (wire.js)
 - Real rally: comment + Send (S: `POST /api/posts` with a parent → `operational.posts`); data `GET /api/rally/:id`.
 - **Solidarity on the rally post (N on a real rally: the design's local toggle only; `wire.js` does not wrap `rallyPost.solidarity`).**
 - Demo rally (opened from E4 or a demo post): everything local.
@@ -133,22 +133,22 @@ Legend for each control: **S** = server call (route → table), **L** = local on
 **A13 Brotherhood map** · new look · DEMO ONLY · class B
 - Back (L). Map pins are demo. Route/table: none.
 
-**A14 Profile** · new look · DEMO ONLY · class B
+**A14 Profile** · new look · WORKS (after L616; this heading corrected 29 Nov, J4) · class B
 - Eight navigation rows (L). His avatar is his choice from A3.
 - **"Your rooms" shows the first three design rooms, not the rooms he joined (`logic.js:193`).** Stats are demo.
 
-**A15 Member profile** · new look · DEMO ONLY · class A (report path in wire.js)
+**A15 Member profile** · new look · PARTLY (after L616; this heading corrected 29 Nov, J4) · class A (report path in wire.js)
 - Back (L). Message → demo DM (L).
 - Report (S: `POST /api/reports`, but **the ref sent is the demo person's display name**, `wire.js:459`).
 
-**A16 Search** · new look · DEMO ONLY · class B
+**A16 Search** · new look · PARTLY (after L616; this heading corrected 29 Nov, J4) · class B
 - Back, tab filter, open a result (L).
 - **The search box has no handler: typing does nothing.** Five fixed results. Route/table: none.
 
 **A17 Saved** · new look · DEMO ONLY · class A (it lists a help number)
 - Back (L). Four fixed demo rows, one of them a helpline row (withdrawn numbers are dropped, `wire.js:339`). Route/table: none.
 
-**A18 Room settings** · new look · PARTLY · class B (membership via wire.js: A)
+**A18 Room settings** · new look · WORKS (after L616; this heading corrected 29 Nov, J4) · class B (membership via wire.js: A)
 - Leave / Join this room (S: `POST /api/rooms/join|leave` → `operational.room_members`).
 - **Four switches (Notify me, check-in colour, who may message me, show on profile): N, held on the phone only.**
 
@@ -169,13 +169,13 @@ Legend for each control: **S** = server call (route → table), **L** = local on
 
 ### Experts and booking
 
-**A22 Find an expert** · new look · PARTLY · class B
+**A22 Find an expert** · new look · WORKS (after L616; this heading corrected 29 Nov, J4) · class B
 - Filter (L). Open (L). Data: `GET /api/experts` (verified experts: handle, profession, languages). **When no expert is verified, the design's demo experts show.**
 
-**A23 Expert profile** · new look · PARTLY · class B
+**A23 Expert profile** · new look · WORKS (after L616; this heading corrected 29 Nov, J4) · class B
 - Book → A24 (L). Message: real expert (S: `POST /api/dm`), demo expert (notice).
 
-**A24 Book a session** · new look · PARTLY · class B
+**A24 Book a session** · new look · WORKS (after L616; this heading corrected 29 Nov, J4) · class B
 - Mode, day, time (L). Confirm: real expert (S: `POST /api/bookings` → `operational.bookings`), demo expert (notice).
 - **The five days are fixed design dates ("Mon 15" … "Fri 19").**
 
@@ -188,26 +188,26 @@ Legend for each control: **S** = server call (route → table), **L** = local on
 **E3 Verification status** · new look · WORKS · class B
 - Data: `GET /api/expert/status`. Expert view: verified → the real `/expert` claim view; otherwise stays. Home (L).
 
-**E4 Expert dashboard** · new look · PARTLY · class A (crisis queue)
+**E4 Expert dashboard** · new look · WORKS (after L616; this heading corrected 29 Nov, J4) · class A (crisis queue)
 - On-call switch (S: `POST /api/expert/oncall` → `operational.on_call`).
 - **Queue items and Session: demo** (they open a demo rally and E5). The real claim queue is the `/expert` page, outside the 40.
 
-**E5 Session thread** · new look · DEMO ONLY · class B
+**E5 Session thread** · new look · PARTLY · ON THE FIRE (its controls open the real staff pages; the screen itself is the design's sample; corrected 29 Nov, J4) · class B
 - Back (L). Route/table: none. (Bookings are real; there is no session thread behind them.)
 
 ### Moderator (in-phone views; the real moderator pages are `/moderate` and `/review`, outside the 40)
 
-**D1 Room health** · new look · DEMO ONLY · class B · no controls.
+**D1 Room health** · new look · PARTLY · ON THE FIRE (its controls open the real staff pages; the screen itself is the design's sample; corrected 29 Nov, J4) · class B · no controls.
 
-**D2 Moderator queue** · new look · DEMO ONLY · class A (it mixes rally requests near distress; the two-queue rule)
+**D2 Moderator queue** · new look · PARTLY (after L616; this heading corrected 29 Nov, J4) · class A (it mixes rally requests near distress; the two-queue rule)
 - Tabs, filter, Escalation (L). **Approve / decline a rally request (N: local only).**
 
-**D3 Escalation** · new look · DEMO ONLY · class A (escalation wording)
+**D3 Escalation** · new look · PARTLY · ON THE FIRE (its controls open the real staff pages; the screen itself is the design's sample; corrected 29 Nov, J4) · class A (escalation wording)
 - Back (L). Escalation path pick (L, nothing sent).
 
 ### Settings and learning
 
-**S1 Settings** · new look · PARTLY · class A (links to help)
+**S1 Settings** · new look · WORKS (after L616; this heading corrected 29 Nov, J4) · class A (links to help)
 - Privacy, Help (L). Log out (S: `POST /api/auth/signout`). **Language (L, never saved; lost on reload).**
 
 **S2 Privacy centre** · new look · WORKS · class A (consent)

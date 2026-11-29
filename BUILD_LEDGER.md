@@ -5424,3 +5424,8 @@ GUARD: `tests/e2e/text-spacing.spec.ts`
 FINDING (harness): the shared demo moderator's one-time code collided across parallel workers, failing whichever staff spec lost the race; `signInAsDemoModerator` retries once after the 30 s step. Chromium 127/127 (journeys 7/7, a11y, admin, onboarding, staff-authz, crisis-path, reports, text-spacing). Not re-reviewed (spend limit); listed: staff pages still have no "back to the app" link except /admin.
 GUARD: `tests/e2e/journeys.spec.ts`
 GUARD: `tests/e2e/targets.ts`
+
+## J4 — DEFECT: five working screens still said "On the fire. Not live yet."; the inventory's per-screen headings were stale
+`ON_THE_FIRE` carried sticker, profile, member, search and the moderator queue although the inventory's own L616 update lists them as working or partly working. Now tagged: exactly A13, A17, A25 (DEMO ONLY) and D1, D3, E5 (their own content is the design's sample). The inventory's 17 stale headings corrected to its L616 statement. **Count: 29 of 40 WORKS, 8 PARTLY, 3 DEMO ONLY**, held by a unit test; a re-read of the record, not a fresh walk of each screen.
+**CHECKS:** unit+Tier-1 1432/1432; audits 25/25; Chromium 134/134 (look-modes, a11y, crisis-path, scan-steps, screens-*, journeys). No reviewer run (usage pause).
+GUARD: `tests/unit/website-components.test.ts`

@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import { signInAsDemoModerator, signInAsSyntheticAdmin } from './targets';
+import { STAFF_STRINGS } from '../../src/lib/generated/staff-i18n';
 
 /**
  * L374/L375: the /admin role gate in hooks.server.ts, as a browser meets it. The routes are READ FROM src/routes when the
@@ -54,7 +55,7 @@ async function expectGated(req: APIRequestContext, baseURL: string, who: string)
     for (const a of dir ? actionsOf(dir) : []) {
       const post = await req.post(`${url}?/${a}`, { headers: { origin: baseURL, accept: 'text/html' }, form: { reason: 'gate test (synthetic)' }, maxRedirects: 0 });
       expect([post.status(), post.headers()['x-mcsa-gate']], `${who} POST ${url}?/${a}`).toEqual([403, 'admin']);
-      expect(await post.text(), `${who} POST ${url}?/${a} says nothing was done`).toContain('Nothing was done. What you sent was not saved.');
+      expect(await post.text(), `${who} POST ${url}?/${a} says nothing was done and nothing was saved`).toContain(`<p>${STAFF_STRINGS.EN.staff_gate_nothing_done.value}</p><p>${STAFF_STRINGS.EN.staff_gate_not_saved.value}</p>`);
     }
     for (const m of dir ? endpointMethods(dir) : []) {
       const r = await req.fetch(url, { method: m, headers: { origin: baseURL }, form: { reason: 'gate test (synthetic)' }, maxRedirects: 0 });

@@ -1,5 +1,6 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import AppLink from '$lib/AppLink.svelte';
   // Verification staff surface: plain copy, no kasi voice. Shows what a verifier needs and nothing
   // a member could ever see. Every document link is an audited privileged read.
   let { data, form } = $props();
@@ -62,6 +63,7 @@
     {/each}
     </ul>
   {/if}
+  <AppLink />
 </main>
 
 <style>

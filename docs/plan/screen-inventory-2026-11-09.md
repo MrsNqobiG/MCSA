@@ -108,8 +108,7 @@ Legend for each control: **S** = server call (route → table), **L** = local on
 - Talk to someone now → A7 (L). Back (L). Text box (L).
 
 **A6 Sticker picker** · new look · WORKS (after L616; this heading corrected 29 Nov, J4) · class B
-- Category tabs (L). Close (L). **Send (N: closes the sheet; no sticker is saved or shown on the post).**
-- Route/table: none. (Reactions are real; stickers are not.)
+- Category tabs (L). Close (L). Send: on a real post the sticker is saved, one per man per post (L608); on a demo post nothing is sent. Art is a placeholder. (Bullet corrected 29 Nov, J6; it described 9 Nov.)
 
 **A9 Daily check-in** · new look · WORKS · class A (crisis path)
 - Mood (S when signed in: `POST /api/checkin` → `clinical.checkins`, field-encrypted, consent-gated, queued offline; the heaviest mood can raise a ticket server-side). Close (L).
@@ -135,7 +134,7 @@ Legend for each control: **S** = server call (route → table), **L** = local on
 
 **A14 Profile** · new look · WORKS (after L616; this heading corrected 29 Nov, J4) · class B
 - Eight navigation rows (L). His avatar is his choice from A3.
-- **"Your rooms" shows the first three design rooms, not the rooms he joined (`logic.js:193`).** Stats are demo.
+- "Your rooms" are the rooms he joined, never a private Fireside; the counts are his own from `/api/me` (L601). (Bullet corrected 29 Nov, J6; it described 9 Nov.)
 
 **A15 Member profile** · new look · PARTLY (after L616; this heading corrected 29 Nov, J4) · class A (report path in wire.js)
 - Back (L). Message → demo DM (L).
@@ -143,7 +142,7 @@ Legend for each control: **S** = server call (route → table), **L** = local on
 
 **A16 Search** · new look · PARTLY (after L616; this heading corrected 29 Nov, J4) · class B
 - Back, tab filter, open a result (L).
-- **The search box has no handler: typing does nothing.** Five fixed results. Route/table: none.
+- The box filters on the phone: rooms, verified experts, tracks, his loaded real posts (L600). Still design copy: the "Recent searches" chips. (Bullet corrected 29 Nov, J6; it described 9 Nov.)
 
 **A17 Saved** · new look · DEMO ONLY · class A (it lists a help number)
 - Back (L). Four fixed demo rows, one of them a helpline row (withdrawn numbers are dropped, `wire.js:339`). Route/table: none.

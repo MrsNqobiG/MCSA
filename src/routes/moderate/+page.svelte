@@ -133,7 +133,7 @@
     {/each}
     <h2 class="section">Reports</h2>
     {#if data.items.length === 0}<p class="empty">Nothing waiting.</p>{/if}
-    {#each data.items as item (item.id)}
+    {#each data.items as item, n (item.id)}
       <article class="item">
         <h2>Report about {what(item.kind)}{item.isDemo ? ' (demo content)' : ''}</h2>
         <p class="meta">Filed {new Date(item.createdAt).toLocaleString()}{item.roomId ? ` · room ${item.roomId}` : ''}</p>
@@ -149,7 +149,7 @@
         {#if data.ai && item.kind === 'post'}
           {@const s = data.suggestions[item.id]}
           <!-- L75: advice from an AI model, labelled as such; the decision below is the moderator's -->
-          <section class="ai" aria-label="AI suggestion">
+          <section class="ai" aria-label={`AI suggestion, report ${n + 1}`}><!-- J6: each landmark needs its own name; two reports gave two identical ones (axe landmark-unique) -->
             {#if !s}
               <!-- keeps his logged reason in the address, so the queue comes back after the request -->
               <form method="POST" action={`?why=${encodeURIComponent(data.why)}&/suggest`}>

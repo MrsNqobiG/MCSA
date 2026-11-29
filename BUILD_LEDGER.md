@@ -5440,3 +5440,10 @@ GUARD: `tests/e2e/targets.ts`
 `tools/gen-tokens.mjs` now also writes `src/lib/generated/look-static.ts`: `LOOK_STATIC_CSS` (one style block, 1.9 KB, from `theme.website.json` + `config/fonts.v0.json`; styles body, main, nav, section, h1, p, a.go, .note, which is the staff refusal page's own markup) and `LOOK_STATIC_CSP_FONT_SRC`. Help links in `nav` stay plain. Light only (no script can read his theme choice). RED: the module did not exist; unit 6/6 after (colours from the theme file, 4.5:1 computed, 48 dp, focus ring, only /fonts URLs).
 **CHECKS:** unit+Tier-1 1438/1438 on a fresh DB; audits 25/25 (token-diff included); looked at 375 px, no overflow at 320 px (a mock of the refusal markup; the real page is Crisis's). **NOT DONE:** not wired into `staff-gate.ts` (Crisis's branch `wip/staff-deny-default`); no reviewer. Seen in passing: `tests/tier1/firesides.test.ts` "audit log records that he joined" fails on a DB with leftover e2e data (passes fresh): its owner's.
 GUARD: `tests/unit/look-static.test.ts`
+
+## J6 — DEFECT: reviewer on J3–J5 + K1 = BLOCK (1 major, 6 minors); all fixed
+Major: a verified expert's sign-in landed on `/expert` with no way back to the app or his places: `AppLink` now on `/expert` and `/verify` too, asserted in the pro journey. Minors: one-time-code queue fails by name past 90 s and clears a stale lock by rename; the demo moderator's session is reused per worker (22 staff specs now 2.0 min); the K1 generator test regenerates into a temp folder and compares byte for byte; `token-diff` now reads `look-static.ts`; help links keep a plain focus ring; headings wrap; three stale inventory bullets corrected. Found by the sweep meanwhile: two reports on `/moderate` gave two identical "AI suggestion" landmarks (axe landmark-unique): each is now named by its report.
+**CHECKS:** unit+Tier-1 1439/1439 (fresh DB); audits 25/25; Chromium 158/158 (every staff spec, crisis-path, text-spacing). Not re-reviewed after these fixes.
+GUARD: `tests/e2e/journeys.spec.ts`
+GUARD: `tests/unit/look-static.test.ts`
+GUARD: `tests/e2e/a11y.spec.ts`

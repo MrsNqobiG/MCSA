@@ -114,6 +114,9 @@ test('a pro: Settings → Expert desk → the on-call queue; no member or modera
   await door(page, 'Expert desk').click();
   await expect(page.getByRole('heading', { level: 1, name: 'On-call queue' })).toBeVisible();
   await helpIsOneTap(page);
+  // review (J6): his sign-in lands on this desk, so it must lead back to the app and his other places
+  await page.locator('[data-app-link]').click();
+  expect(await places(page)).toContain('/review');
 });
 
 test('a moderator: Settings → Moderator desk and the separate distress queue; never the admin desk', async ({ page }) => {

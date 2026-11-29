@@ -1,5 +1,6 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import AppLink from '$lib/AppLink.svelte';
   import ExpertLiveBanner from '$lib/ExpertLiveBanner.svelte'; // L313
   // E4 Expert dashboard — M1 slice: Tier-1 claim view. Expert surfaces stay plain
   // (no kasi voice). Enhance-progressively: forms work without JS.
@@ -157,6 +158,7 @@
       {#if data.queue.page < data.queue.pages}<a class="next-page" href="?page={data.queue.page + 1}" data-sveltekit-reload>Next {data.queue.nextCount}</a>{/if}
     </nav>
   {/if}
+  <AppLink />
 </main>
 
 <style>

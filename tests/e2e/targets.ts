@@ -94,7 +94,9 @@ async function reserveStep(secret: string): Promise<number> {
   const lock = file + '.lock';
   for (let i = 0; ; i++) {
     try { fs.mkdirSync(lock); break; } catch {
-      try { if (Date.now() - fs.statSync(lock).mtimeMs > 10_000) fs.rmdirSync(lock); } catch { /* another worker released it */ }
+      // a holder that crashed: move the stale lock aside FIRST (a rename is atomic, so two workers cannot both clear it and
+      // one of them remove a lock a third has just taken), then remove what was moved
+      try { if (Date.now() - fs.statSync(lock).mtimeMs > 10_000) { const aside = `${lock}.${process.pid}.${Date.now()}`; fs.renameSync(lock, aside); fs.rmdirSync(aside); } } catch { /* another worker released or cleared it */ }
       if (i > 400) throw new Error('could not reserve a one-time-code step');
       await new Promise((r) => setTimeout(r, 25));
     }
@@ -102,6 +104,9 @@ async function reserveStep(secret: string): Promise<number> {
   try {
     const last = Number(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : -1);
     const step = Math.max(Math.floor(Date.now() / 30_000), last + 1, (spentStep.get(secret) ?? -1) + 1);
+    // review (J6): never queue silently past a test's time limit. More than three steps ahead means too many sign-ins of
+    // one shared account at once: fail by name, so it is not read as an app fault or a mystery timeout.
+    if (step - Math.floor(Date.now() / 30_000) > 3) throw new Error('one-time-code queue for the shared demo staff is over 90 s long: too many sign-ins of one account at once (tests/e2e/targets.ts reserveStep)');
     fs.writeFileSync(file, String(step));
     return step;
   } finally { fs.rmdirSync(lock); }
@@ -141,7 +146,21 @@ export async function enrolMfaIfAsked(page: Page): Promise<string | undefined> {
  * fail, in whichever spec lost the race (a11y, expert-onboarding, journeys: seen 29 Nov once journeys.spec.ts added more
  * staff sign-ins). One more try after the step has passed; a second failure is a real failure.
  */
+/** J6: the demo moderator's session, kept per worker, so most tests need no new one-time code at all */
+let modCookies: { name: string }[] | null = null;
 export async function signInAsDemoModerator(page: Page): Promise<boolean> {
+  if (modCookies) {
+    await page.context().addCookies(modCookies as never);
+    const me = await (await page.request.get('/api/me')).json().catch(() => null);
+    if (me?.signedIn === true && me.role === 'moderator') return true;
+    modCookies = null; // signed out or rotated by another test: sign in afresh
+    await page.context().clearCookies();
+  }
+  const ok = await demoModeratorSignInOnce(page);
+  if (ok) modCookies = (await page.context().cookies()).filter((c) => c.name === 'mcsa_session');
+  return ok;
+}
+async function demoModeratorSignInOnce(page: Page): Promise<boolean> {
   if (await demoModeratorSignIn(page)) return true;
   if (!process.env.SEED_MOD_PASSPHRASE) return false;
   await page.waitForTimeout(31_000);

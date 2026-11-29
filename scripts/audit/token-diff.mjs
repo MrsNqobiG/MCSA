@@ -39,6 +39,13 @@ if (fs.existsSync(genPath)) {
     if (!allowed.has(hex.toLowerCase())) failures.push(`generated tokens.css has non-source colour ${hex}`);
   }
 } else failures.push('src/lib/generated/tokens.css missing — run npm run gen');
+// 1b (J6 review): the static look (K1) is generated too, and must hold only the theme's own colours (allowed above)
+const staticPath = path.join(ROOT, 'src', 'lib', 'generated', 'look-static.ts');
+if (fs.existsSync(staticPath)) {
+  for (const hex of fs.readFileSync(staticPath, 'utf8').match(/#[0-9a-fA-F]{3,8}\b/g) ?? []) {
+    if (!allowed.has(hex.toLowerCase())) failures.push(`generated look-static.ts has non-source colour ${hex}`);
+  }
+} else failures.push('src/lib/generated/look-static.ts missing — run npm run gen');
 
 // 2. no raw hex in handwritten src (generated dir exempt — it IS the tokens module)
 for (const f of walk(path.join(ROOT, 'src'))) {

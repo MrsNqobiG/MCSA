@@ -6,8 +6,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  * consent, a bad mood, a stored check-in, and a server fault (the store throws: an honest 503, never a bare 500).
  * Integration's Semgrep crisis rule will require the same. Written before the route was changed.
  */
-const store = vi.fn();
-vi.mock('$lib/server/checkin', () => ({ storeCheckin: (...a: unknown[]) => store(...a) }));
+// a plain function, not vi.fn: this test runner fails a test whose spy threw, even when the route caught it
+let impl: () => Promise<unknown> = async () => ({ ok: true });
+const store = { mockReset: () => { impl = async () => ({ ok: true }); }, mockResolvedValue: (v: unknown) => { impl = async () => v; }, mockImplementation: (f: () => Promise<unknown>) => { impl = f; } };
+vi.mock('$lib/server/checkin', () => ({ storeCheckin: () => impl() }));
 const { POST } = await import('../../src/routes/api/checkin/+server');
 
 const call = async (body: unknown, session: unknown = { accountId: 'a1', handle: 'h1' }) => {
@@ -36,8 +38,18 @@ describe('POST /api/checkin always carries the help link (L379)', () => {
     expect(r).toEqual({ status, body: { ...out, helpUrl: '/help' } });
   });
   it('a server fault: an honest 503 with helpUrl, never a bare 500', async () => {
-    store.mockRejectedValue(new Error('db down'));
+    store.mockImplementation(async () => { throw new Error('db down'); });
     const r = await call({ moodId: 'okay' });
     expect(r).toEqual({ status: 503, body: { ok: false, reason: 'unavailable', helpUrl: '/help' } });
+  });
+});
+
+describe('the phone keeps a check-in the server could not store (L379)', () => {
+  it("the new 503 'unavailable' is 'retry': the kept copy stays on the phone, never dropped as refused", async () => {
+    const { classifyAnswer } = await import('../../src/lib/server-answer.js');
+    expect(classifyAnswer(503, { ok: false, reason: 'unavailable', helpUrl: '/help' })).toBe('retry');
+    // helpUrl beside a definite refusal changes nothing
+    expect(classifyAnswer(403, { ok: false, reason: 'consent_required', helpUrl: '/help' })).toBe('refused');
+    expect(classifyAnswer(200, { ok: true, helpUrl: '/help' })).toBe('sent');
   });
 });

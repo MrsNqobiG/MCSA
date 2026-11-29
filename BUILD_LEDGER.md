@@ -5536,3 +5536,11 @@ GUARD: scripts/audit/run-all.mjs (stpa-trace, pro-marks) runs in CI's audits ste
 ## L909 · Dependencies: @sveltejs/kit 2.70.3→2.70.4, @sveltejs/adapter-node 5.5.7→5.5.8, vitest 5.0.1→5.1.2 (exact pins) — 29 Nov 2026 (Integration and CI workstream)
 Operator: "Upgrade (Recommended)" (relayed by supervisor) and "close all that's still open" (in session). Runtime audit (`--omit=dev --audit-level=moderate`): 0 vulnerabilities. Whole-tree high audit STILL FAILS: GHSA-3r8g-jcqq-3p5j (Kit >=2.42 <=3.1.0, remote-functions `form` DoS; this app uses no remote functions, grep-checked) is fixed only in Kit >=3.1.1, a major upgrade: operator question. Moderates left (fast-uri, qs, minimatch; dev/transitive) do not fail the gate.
 Checks: build OK; tests/unit 920 passed; audits 0 FAIL; Tier-1 and e2e need Postgres (CI). Gate before merge per operator: pending (weekly limit).
+
+## L902e · DEFECT (tooling reviewer, minor): deleting a Tier-1 test a module lists read "nothing to mutation-test" — 29 Nov 2026 (Integration and CI workstream)
+collectChanged() now also returns deleted unit/Tier-1 test paths (`--diff-filter=D`); plan() maps them to the module that lists them, whose run then fails for the missing test.
+GUARD: tests/unit/mutation-changed.test.ts "L902d: a DELETED unit/Tier-1 test is returned" + the updated git-call list (both red without the fix).
+
+## L903f · Gate finding closed by design: no Semgrep consent rule for clinical.crisis_tickets or clinical.care_messages — 29 Nov 2026 (Integration and CI workstream)
+A crisis ticket is help: consent never gates it (CLAUDE.md §2, NODE A4); whether HIS identity is attached is ticketIdentity's decision. A care thread opens only on his own consented ticket (care.ts header). A hasConsent-before-INSERT rule would be wrong for both.
+GUARD: tests/tier1/crisis-ask-now.test.ts (consent_required / signed_out never his; anonymous never refused) and tests/tier1/care-thread.test.ts:129 (no thread for an anonymous ticket).

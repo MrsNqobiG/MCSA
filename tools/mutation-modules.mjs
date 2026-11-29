@@ -73,7 +73,9 @@ export function plan(changed, modules) {
 /**
  * L902b/L902c: every changed path since `base` (committed since the merge-base, uncommitted edits, new untracked files),
  * repo-relative, NUL-separated (-z, so a path with a space, quote or non-ASCII byte is never quoted), and only paths that
- * still exist (a file added in the range and then deleted in the working tree is gone).
+ * still exist (a file added in the range and then deleted in the working tree is gone) — EXCEPT a deleted unit/Tier-1
+ * test file (L902d): deleting a test a module lists weakens that module, so it is returned and plan() maps it to the
+ * module, whose run then fails for the missing test instead of reading "nothing to mutation-test".
  * @param {(args: string[]) => string} git runs git (from the repo root) with these arguments and returns stdout
  * @param {string} base
  * @param {(f: string) => boolean} exists
@@ -88,7 +90,11 @@ export function collectChanged(git, base, exists) {
     ...list(['diff', '--name-only', '-z', '--diff-filter=d', 'HEAD']),
     ...list(['ls-files', '-z', '--full-name', '--others', '--exclude-standard'])
   ])].filter((f) => exists(f));
-  return { mergeBase, changed };
+  const deletedTests = [
+    ...list(['diff', '--name-only', '-z', '--diff-filter=D', `${mergeBase}...HEAD`]),
+    ...list(['diff', '--name-only', '-z', '--diff-filter=D', 'HEAD'])
+  ].filter((f) => UNIT_TESTS.test(f) && !exists(f));
+  return { mergeBase, changed: [...new Set([...changed, ...deletedTests])] };
 }
 
 /**

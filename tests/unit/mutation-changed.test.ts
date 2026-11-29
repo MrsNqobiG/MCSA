@@ -40,16 +40,25 @@ describe('plan()', () => {
 });
 
 describe('collectChanged()', () => {
+  it('L902d: a DELETED unit/Tier-1 test is returned (it weakens the module that lists it); other deleted files are not', () => {
+    const out: Record<string, string> = { 'merge-base': 'm\n', 'D m...HEAD': 'tests/tier1/crisis-spine.test.ts\0src/old.ts\0', 'D HEAD': 'tests/e2e/x.spec.ts\0' };
+    const git = (a: string[]) => { const k = a[0] === 'merge-base' ? 'merge-base' : a.includes('ls-files') ? 'ls-files' : (a.includes('--diff-filter=D') ? 'D ' : '') + a[a.length - 1]; return out[k] ?? ''; };
+    const r = collectChanged(git, 'origin/x', () => false);
+    expect(r.changed).toEqual(['tests/tier1/crisis-spine.test.ts']);
+    expect(plan(r.changed, MODULES).modules).toEqual(['lexicon', 'triage']);
+  });
   it('asks git for committed, uncommitted and untracked (repo-relative) paths, NUL-separated, unquoted; drops vanished files', () => {
     const calls: string[][] = [];
     const out: Record<string, string> = { 'merge-base': 'abc123\n', 'abc123...HEAD': 'src/a.ts\0src/gone.ts\0', HEAD: 'src/b c.ts\0src/a.ts\0', 'ls-files': 'src/new.ts\0' };
-    const git = (a: string[]) => { calls.push(a); const k = a[0] === 'merge-base' ? 'merge-base' : a.includes('ls-files') ? 'ls-files' : a[a.length - 1]; return out[k] ?? ''; };
+    const git = (a: string[]) => { calls.push(a); const k = a[0] === 'merge-base' ? 'merge-base' : a.includes('ls-files') ? 'ls-files' : (a.includes('--diff-filter=D') ? 'D ' : '') + a[a.length - 1]; return out[k] ?? ''; };
     expect(collectChanged(git, 'origin/x', (f) => f !== 'src/gone.ts')).toEqual({ mergeBase: 'abc123', changed: ['src/a.ts', 'src/b c.ts', 'src/new.ts'] });
     expect(calls).toEqual([
       ['merge-base', 'origin/x', 'HEAD'],
       ['-c', 'core.quotePath=false', 'diff', '--name-only', '-z', '--diff-filter=d', 'abc123...HEAD'],
       ['-c', 'core.quotePath=false', 'diff', '--name-only', '-z', '--diff-filter=d', 'HEAD'],
-      ['-c', 'core.quotePath=false', 'ls-files', '-z', '--full-name', '--others', '--exclude-standard']
+      ['-c', 'core.quotePath=false', 'ls-files', '-z', '--full-name', '--others', '--exclude-standard'],
+      ['-c', 'core.quotePath=false', 'diff', '--name-only', '-z', '--diff-filter=D', 'abc123...HEAD'],
+      ['-c', 'core.quotePath=false', 'diff', '--name-only', '-z', '--diff-filter=D', 'HEAD'],
     ]);
   });
 });

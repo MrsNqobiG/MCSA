@@ -161,14 +161,6 @@ Limits first, then what you changed (with the path list for my yes), then your c
 - **10 Nov 2026, about 01:45 SAST, to session A (workstream 1), regressions for the post-demo build (word for word):**
   > only do one thorough regression at the after building everything
   Read as: each loop still gets its failing test first, its targeted tests and its 2-agent review; the full regression runs once, after the post-demo building is done, and before any merge into `build/v2-refresh`.
-- **10 Nov 2026, session C's screens work (word for word, given to Cowork):**
-  > "what about all the firesides and the different screens and accounts and all their functionalities"
-
-  Earlier he asked for "full screens, full operation". Session C (`build/screens`, ledger L600 onwards) builds it per `SESSION_C_SCREENS_PROMPT_2026-11-10.md`.
-- **10 Nov 2026, about 12:30 SAST, to session C, the pace (word for word):**
-  > build first and build only, do a thorough regression pass at the end
-
-  Read as: session C builds every unit (each unit's failing test written first, unit tests run as it goes); browser specs, the 2-agent reviews and the full regression run once, at the end, before anything is merged.
 - **10 Nov 2026, the website look (word for word, given to Cowork; recorded by session B with `WEBSITE_LOOK_PROMPT_2026-11-10.md`):**
   > "i told you to use the manus ui and make it look like the website"
 
@@ -177,6 +169,15 @@ Limits first, then what you changed (with the path list for my yes), then your c
   > "all the stuff you said would be there isnt?"
 
   > "i want to showcase everything we've built bro"
+
+- **10 Nov 2026, session C's screens work (word for word, given to Cowork):**
+  > "what about all the firesides and the different screens and accounts and all their functionalities"
+
+  Earlier he asked for "full screens, full operation". Session C (`build/screens`, ledger L600 onwards) builds it per `SESSION_C_SCREENS_PROMPT_2026-11-10.md`.
+- **10 Nov 2026, about 12:30 SAST, to session C, the pace (word for word):**
+  > build first and build only, do a thorough regression pass at the end
+
+  Read as: session C builds every unit (each unit's failing test written first, unit tests run as it goes); browser specs, the 2-agent reviews and the full regression run once, at the end, before anything is merged.
 - **20 Nov 2026, ~21:58 SAST, the expert new-request banner's update mechanism (asked by session A via the supervisor; operator's word for word):** **"live push"** — server-sent events, not refresh-on-focus. Built after #44 loop 1. Rules unchanged: on-screen only, no paid push (the outbox stays pending until a §12.3 provider is approved), no polling loop. The SSE path stays clear of the crisis path; if the stream fails or times out the page keeps working (fail-open); each connection makes a server-side auth check; staff must stay signed in to receive it.
   - **Clarified same evening (session 1's relay, operator's choice "Both"):** SSE while the page is open, PLUS a one-shot re-check on return (tab focus, visibility, online) in case the stream dropped while he was away. This is not a polling loop (§9): a single re-check on an event, as L309 uses `online`. The page falls back to the "Check for new tickets" button if the stream drops. This supersedes the "live push"-only wording above by adding the re-check; the SSE half, the auth, the no-paid-push and the fail-open rules are the same.
 - **20 Nov 2026, ~22:05 SAST, four screen decisions (RELAYED, not heard directly: given in the operator's chat with the "Session supervision and quality management" session, which relayed them word for word to session C; recorded by session C):**
@@ -196,3 +197,4 @@ Limits first, then what you changed (with the path list for my yes), then your c
 - **Feelings consent re-grant (L709): "Privacy centre".** The give-again stays in S2 as built: a deliberate act, the purposes shown, a tick, then the button. Closes the L709 question "S2 vs A2-only".
 - **Sign-out and account deletion:** both wipe everything user-linked on the phone EXCEPT the offline crisis card and the app shell ("sign out keeps crisis card"). This supersedes docs/gate0/05's "deletion clears all caches, crisis card included", which is being corrected.
 - **Full quality gate on every unit; a BLOCK is never recorded as clean** (restated by the fresh supervisor, 28 Nov).
+- **23 Nov 2026, ~23:30 SAST, where the live banner's "Reload the list" takes the expert when the queue runs past one page (asked by session A via the supervisor; the operator's answer as relayed):** **"Top of queue"**: Reload goes to page 1, to the request to claim next (Tier 1 first, then the longest waiting); the count line says how many are waiting, and the banner says a new one arrived. No jump to the newest: the fair order stands. This matches what was built (L313's link is `/expert`; L301's status line counts the whole queue), so no app change; recorded in L320.

@@ -191,7 +191,12 @@ describe.skipIf(!HAVE_DB)('who has seen my record (Tier 1)', () => {
     expect(calls('src/routes/moderate/+page.server.ts', 'report_review')).toBe(true);
     expect(calls('src/routes/moderate/+page.server.ts', 'report_filed')).toBe(true);
     expect(calls('src/routes/moderate/+page.server.ts', 'rally_review')).toBe(true);
-    expect(calls('src/routes/verify/+page.server.ts', 'expert_file')).toBe(true);
+    // L365: the verify page logs through recordQueueView, which records the read on EVERY render (never inside a condition)
+    expect(/^\s*await recordQueueView\(me, /m.test(code('src/routes/verify/+page.server.ts'))).toBe(true);
+    expect(/^  await recordStaffRead\(me, shown, 'expert_file'\);/m.test(code('src/lib/server/verify-log.ts'))).toBe(true);
+    // and the only thing that can skip the opening entry is the action's own server-side mark, never the address or method
+    expect(code('src/routes/verify/+page.server.ts')).toContain('{ afterReveal: locals.verifyRevealed === true }');
+    expect(/url\.searchParams\.get\('\/reveal'\)|request\.method/.test(code('src/routes/verify/+page.server.ts'))).toBe(false);
     expect(calls('src/routes/expert/+page.server.ts', 'booking')).toBe(true);
   });
 });

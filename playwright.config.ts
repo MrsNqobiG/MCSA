@@ -6,6 +6,10 @@ import { BASE } from './tests/e2e/base';
 // http://localhost, and production is HTTPS-only anyway. The certificate is self-signed and test-only.
 ensureDevCert();
 
+// L801: one id per test run, set where the run starts; workers (and a worker restarted after a failure) inherit it.
+// Reports written row by row (tests/e2e/latency-record.ts) use it to tell this run's file from an old one.
+process.env.E2E_RUN_ID ??= `${Date.now()}-${process.pid}`;
+
 /**
  * L77 (operator, 1 Oct: "all tests to pass... including chromium etc"): five browser projects.
  * Each project runs on its OWN server and database — in CI a separate matrix job each, locally one

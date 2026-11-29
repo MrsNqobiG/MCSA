@@ -15,7 +15,7 @@ export { recordStaffRead, type ReadKind } from './staff-read';
  * Words marked ⟦COPY-UNREVIEWED⟧: plain English written by the build, not yet reviewed.
  */
 import type { ReadKind } from './staff-read';
-type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision';
+type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision' | 'expert_registration';
 type Role = 'expert' | 'moderator' | 'admin' | 'staff';
 
 
@@ -35,7 +35,8 @@ const PURPOSE: Record<Kind, string> = {
   expert_file: 'read your professional details, to verify you',
   fireside_request: 'read your Fireside request, to decide on it', // L622 (session C) ⟦COPY-UNREVIEWED⟧
   expert_document: 'opened one of your professional documents, to verify you',
-  expert_decision: 'made a verification decision about you'
+  expert_decision: 'made a verification decision about you',
+  expert_registration: 'read your registration number, to verify you'
 };
 
 const READ_WINDOW_MS = 10 * 60_000;
@@ -56,7 +57,8 @@ export async function accessLogFor(accountId: string, limit = 200): Promise<Acce
             (event_type = 'record.read' AND meta->'subjects' ? $1)
          OR (event_type = 'clinical.decrypt' AND lower(meta->>'ticketId') = ANY($2))
          OR (event_type = 'credential.viewed' AND lower(meta->>'credentialId') = ANY($3))
-         OR (event_type IN ('expert.verified', 'expert.declined') AND lower(meta->>'accountId') = $1))
+         OR (event_type IN ('expert.verified', 'expert.declined') AND lower(meta->>'accountId') = $1)
+         OR (event_type = 'registration.decrypt' AND lower(meta->>'accountId') = $1))
       ORDER BY chain_seq DESC NULLS LAST, id DESC LIMIT $4`,
     [me, tickets, creds, Math.min(Math.max(1, limit), 500)]
   );
@@ -78,6 +80,7 @@ export async function accessLogFor(accountId: string, limit = 200): Promise<Acce
       r.event_type === 'record.read' ? ((['distress_review', 'report_review', 'report_filed', 'rally_review', 'booking', 'expert_file', 'fireside_request'] as const).find((k) => k === r.what) ?? null)
       : r.event_type === 'clinical.decrypt' ? 'help_request'
       : r.event_type === 'credential.viewed' ? 'expert_document'
+      : r.event_type === 'registration.decrypt' ? 'expert_registration'
       : 'expert_decision';
     // clinical.decrypt is only ever done by a verified expert (expert/+page.server.ts); a reader whose account is gone is "a staff member"
     const role: Role = asRole(r.role) ?? actorRoles.get(r.actor) ?? (r.event_type === 'clinical.decrypt' ? 'expert' : 'staff');

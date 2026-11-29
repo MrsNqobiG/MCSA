@@ -130,15 +130,33 @@ describe.skipIf(!HAVE_DB)('decryption monitor and hold (Tier 1)', () => {
   it('the monitor shows counts and a keyed staff reference only: no account id, no ticket id, no reason', async () => {
     const ex = staff();
     const ticket = randomUUID();
+    // the monitor lists the 200 busiest references today; in a shared test database a one-read account can fall off it,
+    // so this account is made one of the busiest (earlier reads written straight to the log), then the read under test is added
+    // L372: clock-independent. The read under test is logged first; the 60 earlier reads are written at that SAME
+    // instant; the monitor is asked about that instant's day. No midnight can fall between them.
     await audit.auditEvent(ex.accountId, 'clinical.decrypt', { ticketId: ticket, reason: 'secret-monitor-reason' });
-    const m = await guard.decryptMonitor();
+    const at = (await owner.query(`SELECT max(at) AS at FROM audit.log WHERE actor = $1 AND event_type = 'clinical.decrypt'`, [ex.accountId])).rows[0].at as Date;
+    for (let i = 0; i < 60; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'clinical.decrypt', '{}', $2)`, [ex.accountId, at]);
+    const m = await guard.decryptMonitor({ at });
     const text = JSON.stringify(m);
     expect(text).not.toContain(ex.accountId);
     expect(text).not.toContain(ticket);
     expect(text).not.toContain('secret-monitor-reason');
     expect(guard.staffRef(ex.accountId)).toMatch(/^S-[0-9a-f]{10}$/);
-    expect(m.today.find((r) => r.staffRef === guard.staffRef(ex.accountId))).toMatchObject({ reads: 1, state: 'logged' });
+    expect(m.today.find((r) => r.staffRef === guard.staffRef(ex.accountId))).toMatchObject({ reads: 61, state: 'logged' });
     expect(m.perWindow).toBe(LIMIT);
+  });
+
+  it('the monitor counts one SAST calendar day, bounded at both ends, for the day it is asked about (L372)', async () => {
+    const ex = staff();
+    const w = (iso: string) => owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'clinical.decrypt', '{}', $2::timestamptz)`, [ex.accountId, iso]);
+    await w('2020-03-09T23:59:59+02:00'); // the day before: not counted
+    await w('2020-03-10T00:00:00+02:00'); // first instant of the day: counted
+    await w('2020-03-10T23:59:59+02:00'); // last second of the day: counted
+    await w('2020-03-11T00:00:00+02:00'); // the next day: not counted
+    const row = (await guard.decryptMonitor({ at: new Date('2020-03-10T12:00:00+02:00') })).today.find((r) => r.staffRef === guard.staffRef(ex.accountId));
+    expect(row).toMatchObject({ reads: 2 });
+    expect((await guard.decryptMonitor({ at: new Date('2020-03-12T12:00:00+02:00') })).today.find((r) => r.staffRef === guard.staffRef(ex.accountId))).toBeUndefined();
   });
 
   it('a held expert can still claim a ticket: the hold stops reading, never the care path', async () => {
@@ -150,16 +168,70 @@ describe.skipIf(!HAVE_DB)('decryption monitor and hold (Tier 1)', () => {
     expect(await triage.claimResult(t, ex.accountId)).toBe('won');
   });
 
+  // L372 (quality gate on L371): an admin page may import the guard only if EVERY handler it exports (load and each form
+  // action) checks the admin role first, before any await. One guarded action beside an open load is not enough.
+  function everyHandlerIsAdminFirst(src: string): boolean {
+    const starts = [...src.matchAll(/export const load\b|export async function load\b|^\s+\w+: async\s*\(/gm)].map((m) => m.index ?? 0);
+    if (!starts.length) return false;
+    return starts.every((start, i) => {
+      const body = src.slice(start, starts[i + 1] ?? src.length);
+      const role = body.search(/requireStaff\(locals, \['admin'\]\s*[,)]/);
+      const firstAwait = body.search(/\bawait\b/);
+      return role > -1 && (firstAwait === -1 || role < firstAwait);
+    });
+  }
+
+  it('the admin-page check rejects an open load, a late check and a wider role; accepts a fully guarded page (L372)', () => {
+    const guarded = `export const load = async ({ locals }) => {
+  requireStaff(locals, ['admin'], 'admin role');
+  return { m: await decryptMonitor() };
+};
+export const actions = {
+  release: async ({ locals, request }) => {
+    const me = requireStaff(locals, ['admin'], 'admin role');
+    await releaseHold(me, 'x', 'y');
+  }
+};`;
+    const openLoad = `export const load = async () => ({ m: await decryptMonitor() });
+export const actions = {
+  release: async ({ locals }) => {
+    const me = requireStaff(locals, ['admin'], 'admin role');
+  }
+};`;
+    const lateCheck = `export const load = async ({ locals }) => {
+  const m = await decryptMonitor();
+  requireStaff(locals, ['admin'], 'admin role');
+  return { m };
+};`;
+    const wider = `export const load = async ({ locals }) => {
+  requireStaff(locals, ['admin', 'moderator'], 'staff');
+  return { m: await decryptMonitor() };
+};`;
+    expect(everyHandlerIsAdminFirst(guarded)).toBe(true);
+    expect(everyHandlerIsAdminFirst(openLoad)).toBe(false);
+    expect(everyHandlerIsAdminFirst(lateCheck)).toBe(false);
+    expect(everyHandlerIsAdminFirst(wider)).toBe(false);
+  });
+
   it('the expert view refuses a held read before it decrypts; only staff pages import the guard (source check)', () => {
     const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     const view = strip(fs.readFileSync('src/routes/expert/+page.server.ts', 'utf8'));
-    const g = view.search(/const guard = await beforeDecrypt\(me, \{ ticketId, reason: why, claimed: true \}\);[^\n]*\n\s*if \(!guard\.ok && guard\.lockdown\) return fail\(403[^\n]*\n\s*if \(!guard\.ok\) return fail\(403/);
+    const g = view.search(/const guard = await beforeDecrypt\(me, \{ ticketId, reason: why, claimed: true \}\);[^\n]*\n\s*if \(!guard\.ok && guard\.lockdown\) return fail\(403[^\n]*\n\s*if \(!guard\.ok\) \{[\s\S]*?return fail\(403/); // L368: the held branch hands the ticket back first, then refuses
     expect(g).toBeGreaterThan(-1);
     expect(g).toBeLessThan(view.indexOf('decryptField(rows[0].content_enc)'));
     expect(view).not.toMatch(/auditEvent\([^)]*'clinical\.decrypt'/); // logged once, by the guard, before the answer
     const importers: string[] = [];
     const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(ts|js|svelte)$/.test(e.name) && /decrypt-guard/.test(strip(fs.readFileSync(p, 'utf8')))) importers.push(p.replace(/\\/g, '/')); } };
     walk('src');
-    expect(importers.sort()).toEqual(['src/routes/admin/decrypt/+page.server.ts', 'src/routes/expert/+page.server.ts']);
+    // L371: a rule, not a fixed list, so a new ADMIN page (the admin home shows the monitor's counts) is allowed and
+    // nothing else is: the guard is imported only by experts.ts (the verifier's reveal, L362), the expert view, and
+    // admin pages that check the admin role on the server. Member pages, the help path and the crisis API never import it.
+    const required = ['src/lib/server/experts.ts', 'src/routes/admin/decrypt/+page.server.ts', 'src/routes/expert/+page.server.ts'];
+    for (const r of required) expect(importers, r).toContain(r);
+    for (const p of importers) {
+      if (required.includes(p)) continue;
+      expect(p, 'only admin page servers may import the guard').toMatch(/^src\/routes\/admin\/(.+\/)?\+page\.server\.ts$/);
+      expect(everyHandlerIsAdminFirst(strip(fs.readFileSync(p, 'utf8'))), `${p}: every load and action must check the admin role before anything else`).toBe(true);
+    }
   });
 });

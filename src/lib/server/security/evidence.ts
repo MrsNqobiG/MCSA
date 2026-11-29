@@ -28,7 +28,7 @@ export async function exportEvidence(admin: { accountId: string; role: string },
   if (!why) throw new Error('A reason is required to export evidence (logged).');
   if (!(q.from instanceof Date) || !(q.to instanceof Date) || isNaN(+q.from) || isNaN(+q.to) || q.to <= q.from || +q.to - +q.from > MAX_DAYS * 864e5) throw new Error(`The range must be a real span of at most ${MAX_DAYS} days.`);
   const { rows } = await getPool('audit').query(
-    `SELECT id::text AS id, chain_seq, at::text AS at_text, actor, event_type, meta::text AS meta_text,
+    `SELECT id::text AS id, chain_seq, audit.chain_at_text(at) AS at_text, actor, event_type, meta::text AS meta_text,
             encode(prev_hash, 'hex') AS prev_hash, encode(hash, 'hex') AS hash
        FROM audit.log
       -- review fix: the range is found by time, then taken as one unbroken stretch of the chain, so an entry whose time

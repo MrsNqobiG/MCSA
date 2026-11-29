@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import pg from 'pg';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 
@@ -16,7 +18,7 @@ if (!HAVE_DB) console.error('TIER-1 evidence SKIPPED: database not configured. N
 
 describe.skipIf(!HAVE_DB)('S6 evidence export (Tier 1)', () => {
   let ev: typeof import('../../src/lib/server/security/evidence');
-  let verify: (pack: unknown) => { ok: boolean; checked: number; brokenAt: number | null; why?: string };
+  let verify: typeof import('../../tools/verify-evidence.mjs').verifyEvidence;
   let au: pg.Pool;
   const admin = { accountId: randomUUID(), role: 'admin' };
   let from: Date, to: Date;
@@ -78,12 +80,12 @@ describe.skipIf(!HAVE_DB)('S6 evidence export (Tier 1)', () => {
       prev = e.hash;
       return e;
     });
-    expect(verify({ format: 'mcsa-audit-evidence/v1', entries }).ok).toBe(true);
+    expect(verify({ format: 'mcsa-audit-evidence/v1', count: entries.length, entries }).ok).toBe(true); // L365: a stated count is required; an inventor writes one too
   });
 
   it('the command-line verifier gives the same answer on a file', async () => {
     const pack = await ev.exportEvidence(admin, { from, to, why: 'drill' });
-    const dir = fs.mkdtempSync('test-results/evidence-');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcsa-evidence-')); // L371: a clean checkout has no test-results/ folder
     const f = `${dir}/pack.json`;
     fs.writeFileSync(f, JSON.stringify(pack));
     expect(execFileSync(process.execPath, ['tools/verify-evidence.mjs', f], { encoding: 'utf8' })).toMatch(/^VERIFIED \d+ entries/);

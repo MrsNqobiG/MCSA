@@ -1,9 +1,9 @@
 import { fail } from '@sveltejs/kit';
+import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
-import { pendingExperts, decideVerification } from '$lib/server/experts';
-import { auditEvent } from '$lib/server/audit';
-import { recordStaffRead } from '$lib/server/staff-read';
+import { pendingExperts, decideVerification, revealRegistration } from '$lib/server/experts';
+import { recordQueueView } from '$lib/server/verify-log';
 
 /**
  * Human verification of experts (M3.3). Moderator | admin, server-side; opening the queue is a
@@ -12,18 +12,42 @@ import { recordStaffRead } from '$lib/server/staff-read';
  * recorded in operational.verification_decisions; it never deletes a credential (SC5).
  */
 const STAFF = ['moderator', 'admin'] as const;
+// L362: one registration number at a time, through the decryption guard, logged with the queue's own reason
+const Reveal = z.object({ accountId: z.string().uuid(), why: z.string().max(200) });
 
 export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, STAFF, 'verification staff role');
-  const why = (url.searchParams.get('why') ?? '').trim();
-  if (!why) return { needsWhy: true, items: [] as Awaited<ReturnType<typeof pendingExperts>> };
-  await auditEvent(me.accountId, 'verify.queue_viewed', { reason: why.slice(0, 200) });
+  const why = (url.searchParams.get('why') ?? '').trim().slice(0, 200);
+  if (!why) return { needsWhy: true, why: '', items: [] as Awaited<ReturnType<typeof pendingExperts>> };
   const items = await pendingExperts();
-  await recordStaffRead(me, items.map((i) => i.accountId as string), 'expert_file'); // L350: each waiting expert sees this read (N33)
-  return { needsWhy: false, items: items.map((i) => ({ ...i, submittedAt: i.submittedAt ? new Date(i.submittedAt).toISOString() : null, documents: i.documents.map((d) => ({ ...d, uploaded_at: new Date(d.uploaded_at).toISOString() })) })) };
+  // L362 review, L363, L365 (security review F3): every render of the queue is a read of each expert on it, always
+  // logged; the opening entry is skipped only after a successful reveal (marked server-side by the action) by a verifier
+  // who opened the queue in the last ten minutes. Never decided by the address or the method.
+  await recordQueueView(me, why, items.map((i) => i.accountId as string), { afterReveal: locals.verifyRevealed === true });
+  return { needsWhy: false, why, items: items.map((i) => ({ ...i, submittedAt: i.submittedAt ? new Date(i.submittedAt).toISOString() : null, documents: i.documents.map((d) => ({ ...d, uploaded_at: new Date(d.uploaded_at).toISOString() })) })) };
 };
 
 export const actions: Actions = {
+  reveal: async ({ locals, request }) => {
+    const me = requireStaff(locals, STAFF, 'verification staff role');
+    const parsed = Reveal.safeParse(Object.fromEntries(await request.formData()));
+    if (!parsed.success) return fail(400, { message: 'Open the queue with a reason first; the reason is logged with each number you reveal.' });
+    const res = await revealRegistration({ accountId: me.accountId, role: me.role }, parsed.data.accountId, parsed.data.why);
+    if (res.ok) {
+      locals.verifyRevealed = true; // server-side, this request only: the page re-rendered after it is not a new view
+      return { revealed: { accountId: parsed.data.accountId, registration: res.registration } };
+    }
+    // ⟦COPY-UNREVIEWED⟧
+    const message = {
+      forbidden: 'Only verification staff can see a registration number.',
+      reason_required: 'Open the queue with a reason first; the reason is logged with each number you reveal.',
+      not_found: 'That expert is no longer waiting for review, or gave no registration number.',
+      held: 'Your reads are held for review: many numbers or help requests were read from this account in a short time. An admin reviews it.',
+      lockdown: 'Reading numbers is paused for every staff account: a security lockdown. Two admins review it.',
+      unavailable: 'Numbers cannot be shown right now: the record of who read what is not reachable. Try again in a few minutes.'
+    }[res.reason];
+    return fail(res.reason === 'not_found' ? 404 : res.reason === 'reason_required' ? 400 : res.reason === 'unavailable' ? 503 : 403, { message });
+  },
   decide: async ({ locals, request }) => {
     const me = requireStaff(locals, STAFF, 'verification staff role');
     const form = await request.formData();

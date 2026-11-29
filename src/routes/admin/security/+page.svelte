@@ -32,6 +32,13 @@
     </form>
   {:else}
     <p>Not locked down.</p>
+    {#if data.readiness.admins < 2}
+      <!-- L370: the rule will not start a lockdown nobody could end (L368) ⟦COPY-UNREVIEWED⟧ -->
+      <p class="err" role="note" data-testid="lockdown-readiness">Only {data.readiness.admins} admin{data.readiness.admins === 1 ? '' : 's'} with two-factor sign-in can agree to unlock, and it takes two. So the fixed rule will not start an automatic lockdown, and one you start here could not be ended. Add a second admin.</p>
+    {/if}
+    {#if data.readiness.notStartedAt}
+      <p class="err" role="note" data-testid="lockdown-not-started">At {when(data.readiness.notStartedAt)} the overall read ceiling was passed, but no lockdown was started: fewer than two admins could have ended it.</p>
+    {/if}
     <form method="POST" action="?/lock" class="stack">
       <label for="lock-reason">Why are you locking down? (logged)</label>
       <input id="lock-reason" name="reason" required maxlength="300" />
@@ -64,7 +71,7 @@
   </details>
 
   <h2>Evidence for a report</h2>
-  <p>The audit entries for a range, with their hashes. Check the file with <code>node tools/verify-evidence.mjs</code>. It holds pseudonymous ids and staff's typed reasons: the lawyer decides what may be handed on.</p>
+  <p>The audit entries for a range, with their hashes. Check a file on <a href="/admin/security/verify">Check an evidence file</a> (in this browser; the file is not sent anywhere), or with <code>node tools/verify-evidence.mjs</code>. It holds pseudonymous ids and staff's typed reasons: the lawyer decides what may be handed on.</p>
   <form method="POST" action="/admin/security/evidence" class="stack">
     <label for="ev-from">From</label>
     <input id="ev-from" name="from" type="date" required value={today} />

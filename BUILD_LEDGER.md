@@ -5532,3 +5532,7 @@ GUARD: pattern deletion (59/59 make `semgrep --test` miss 9/9); tools/semgrep-pr
 ## L903e · DEFECT: 436643e was committed with stpa-trace and pro-marks failing (my command did not stop on them) — 29 Nov 2026 (Integration and CI workstream)
 STPA UCA-3 named `flood.ts` bare (read as a missing GUARD file): now the full path. The new ⟦CLINICIAN-UNSIGNED⟧ mark is in docs/submission/PRO_SIGNOFF_REGISTER.md (regenerated). Not pushed in between, so CI never saw the broken commit.
 GUARD: scripts/audit/run-all.mjs (stpa-trace, pro-marks) runs in CI's audits step and fails the report gate; locally 0 FAIL after the fix.
+
+## L909 · Dependencies: @sveltejs/kit 2.70.3→2.70.4, @sveltejs/adapter-node 5.5.7→5.5.8, vitest 5.0.1→5.1.2 (exact pins) — 29 Nov 2026 (Integration and CI workstream)
+Operator: "Upgrade (Recommended)" (relayed by supervisor) and "close all that's still open" (in session). Runtime audit (`--omit=dev --audit-level=moderate`): 0 vulnerabilities. Whole-tree high audit STILL FAILS: GHSA-3r8g-jcqq-3p5j (Kit >=2.42 <=3.1.0, remote-functions `form` DoS; this app uses no remote functions, grep-checked) is fixed only in Kit >=3.1.1, a major upgrade: operator question. Moderates left (fast-uri, qs, minimatch; dev/transitive) do not fail the gate.
+Checks: build OK; tests/unit 920 passed; audits 0 FAIL; Tier-1 and e2e need Postgres (CI). Gate before merge per operator: pending (weekly limit).

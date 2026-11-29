@@ -35,8 +35,8 @@
     "@playwright/test": "1.63.0",
     "@stryker-mutator/core": "10.0.0",
     "@stryker-mutator/vitest-runner": "10.0.0",
-    "@sveltejs/adapter-node": "5.5.7",
-    "@sveltejs/kit": "2.70.3",
+    "@sveltejs/adapter-node": "5.5.8",
+    "@sveltejs/kit": "2.70.4",
     "@types/node": "24.19.2",
     "@types/pg": "8.23.1",
     "fast-check": "4.10.2",
@@ -45,6 +45,6 @@
     "svelte-check": "4.7.8",
     "typescript": "6.0.3",
     "vite": "8.3.6",
-    "vitest": "5.0.1"
+    "vitest": "5.1.2"
   }
 }

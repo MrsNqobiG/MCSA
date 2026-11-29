@@ -75,3 +75,60 @@ test('while a request is still going (no answer yet), the button is hidden: one 
   await expect(page.locator(STATUS)).toContainText('Sent to the on-call team');
   expect(posts).toHaveLength(1);
 });
+
+// L652 (operator, 29 Nov, relayed by the supervisor: a help request still in flight at log-out — "Let it complete").
+// Before this a log-out cancelled the request and deleted its kept copy: the on-call team never heard from him.
+async function toSettingsInApp(page: Page) {
+  await page.locator('[data-action="back"]').first().click(); // leave help, in the app (no reload: the request lives in this page)
+  await page.locator('[data-action="tb.go"]', { hasText: 'You' }).click();
+  await page.locator('[data-action="goSettings"]').first().click();
+  await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'settings');
+}
+
+test('L652: log-out waits for a help request still being sent; it reaches the team, he is told it was sent, THEN he is signed out', async ({ page }) => {
+  await join(page, [true, true, false, false]);
+  await openHelpFromHome(page);
+  let release: () => void = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  let signouts = 0;
+  const ticketStatus: number[] = [];
+  await page.route('**/api/crisis/tickets', async (r) => { await held; await r.continue(); });
+  page.on('response', (r) => { if (r.request().method() === 'POST' && r.url().endsWith('/api/crisis/tickets')) ticketStatus.push(r.status()); });
+  page.on('request', (r) => { if (r.url().endsWith('/api/auth/signout')) signouts++; });
+  await page.locator(BUTTON).click();
+  await toSettingsInApp(page);
+  await page.locator('[data-action="logOut"]').click();
+  const wait = page.locator('[data-host-screen="logout-help-first"]');
+  await expect(wait).toBeVisible();
+  await expect(wait.locator('a[href="/help"]')).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(signouts, 'no sign-out while his request is still going').toBe(0);
+  release();
+  await expect(wait).toContainText('Sent to the on-call team', { timeout: 15_000 }); // he is told, before the page moves on
+  await wait.getByRole('button', { name: 'Log out now' }).click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  expect(ticketStatus).toEqual([200]); // one request, accepted, as his (the session was still his)
+  expect(signouts).toBe(1);
+  expect((await (await page.request.get('/api/me')).json()).signedIn).toBe(false);
+});
+
+test('L652: no signal, the request is kept on the phone: log-out does not cancel it; he stays signed in and is told why', async ({ page }) => {
+  await join(page, [true, true, false, false]);
+  await openHelpFromHome(page);
+  let signouts = 0;
+  await page.route('**/api/crisis/tickets', (r) => r.abort('internetdisconnected'));
+  page.on('request', (r) => { if (r.url().endsWith('/api/auth/signout')) signouts++; });
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText('Saved on this phone, not sent yet');
+  await toSettingsInApp(page);
+  await page.locator('[data-action="logOut"]').click();
+  const hold = page.locator('[data-host-screen="logout-help-first"]');
+  await expect(hold).toContainText('has not gone yet', { timeout: 20_000 });
+  await expect(hold.locator('a[href="/help"]')).toBeVisible();
+  expect(signouts, 'not signed out: signing out would stop the request').toBe(0);
+  expect((await (await page.request.get('/api/me')).json()).signedIn).toBe(true);
+  await hold.getByRole('button', { name: 'Stay signed in' }).click();
+  // the kept request is still there and still says so
+  await page.locator('[data-action="goHelp"]').first().click();
+  await expect(page.locator(STATUS)).toContainText('Saved on this phone, not sent yet');
+});

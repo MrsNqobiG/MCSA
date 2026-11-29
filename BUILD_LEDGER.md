@@ -5447,3 +5447,10 @@ GUARD: `tests/tier1/session-error.test.ts`
 GUARD: `tests/unit/wipe-stale.test.ts`
 GUARD: `tests/e2e/private-wipe.spec.ts`
 GUARD: `tests/unit/wipe-caches.test.ts`
+
+## L652 — a help request in flight is never cancelled by a log-out (operator, 29 Nov, relayed: "Let it complete"); deletion keeping the card confirmed ("Yes, deletion keeps it")
+FINDING: log-out cancelled a help request still being sent and deleted its kept copy; the team never heard from him. Now log-out waits for it (`help-request.js` `whenSettled`, one attempt's time at most). Sent: he is told, then taps "Log out now". Still not gone (no signal, kept on the phone): he is NOT signed out, so it can still go as his, and he is told why. Never drawn over help. RED first: unit `whenSettled is not a function`; e2e both L652 cases failed on the old build.
+**CHECKS:** unit+Tier-1 1378/1378; audits 25/25; Chromium vs production build 172/172. Not gated (usage pause): gate 4 covers L651 + L652.
+**HONESTY / OPEN:** the ticket runs on after he signs out, on a pseudonymous account: this app cannot show him the expert's answer on that phone once he is out (the panel says so); how a response reaches him is open with Crisis and security. A man with no signal and a kept request cannot log out on a shared phone until it goes (his journal and goals stay until then). Account DELETION with a request in flight still cancels it: not asked, not changed. No STPA row added yet for this control action. Words ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+GUARD: `tests/unit/help-request-settled.test.ts`
+GUARD: `tests/e2e/help-not-safe.spec.ts`

@@ -31,6 +31,14 @@
   const SIGNOUT_FAILED_LINE = 'We could not sign you out on our server: it did not answer. This phone can still open your account. What was kept on this phone has been cleared. Try again when you have signal.';
   const WIPE_WARNING = 'Your private journal and goals are kept only on this phone. They are cleared from it now and cannot be brought back.';
   let loggingOutShown = $state(false);
+  /** L652: '' | 'waiting' | 'sent' | 'held' — a help request comes before a log-out */
+  let helpFirst = $state('');
+  let helpFirstDone = false; // he read "sent" and chose to log out now
+  const HELP_FIRST_WAIT_MS = 13000; // one attempt's own time limit (config/crisis-retry.v0.json attemptTimeoutMs) and a second
+  // ⟦COPY-UNREVIEWED⟧ and ⟦CLINICIAN-UNSIGNED⟧ (L652): plain crisis voice
+  const HELP_FIRST_WAITING = 'Sending your help request to the on-call team first. Then you can log out.';
+  const HELP_FIRST_SENT = 'Sent to the on-call team. You can log out now. After you log out, this app cannot show you their answer on this phone: the numbers on the help page always work.';
+  const HELP_FIRST_HELD = 'Your help request has not gone yet: there is no signal. You are still signed in, so it can go to the on-call team when signal returns. Logging out now would stop it. Please use a number on the help page now.';
   const PRIVATE_STILL_LINE = 'Still not cleared. Close any other tabs of this app and try again. We will also try the next time you open the app.';
   async function clearPrivateNow(/** @type {() => void} */ onDone) {
     privateRetryLine = '';
@@ -464,6 +472,22 @@
     if (loggingOut) return; // L638: a second tap never starts a second log-out
     loggingOut = true; loggingOutShown = true;
     try {
+      // L652 (operator, 29 Nov, relayed: a help request in flight at log-out — "Let it complete"). A request still being
+      // sent, or kept on this phone for when there is signal, is never cancelled by a log-out. Log-out waits for it (one
+      // attempt's time at most). Sent: he is told, and then chooses to log out. Still not gone: he stays signed in, so it
+      // can still go as his, and he is told why. Nothing here touches the numbers.
+      if (!helpFirstDone) {
+        const helpKept = async () => { try { return ((await keptByPath())['/api/crisis/tickets'] ?? 0) > 0; } catch { return false; } };
+        const t0 = logic.state.x_ticket;
+        if (t0 === 'sending' || t0 === 'queued' || await helpKept()) {
+          helpFirst = 'waiting';
+          const how = await helpRequester.whenSettled(t0 === 'sending' ? HELP_FIRST_WAIT_MS : 3000);
+          if (how !== 'sent') await flushQueue().catch(() => {}); // a copy kept by an earlier open of the app: one try now
+          helpFirst = (await helpKept()) || (how === 'pending' && logic.state.x_ticket !== 'sent') ? 'held' : (how === 'sent' || logic.state.x_ticket === 'sent') ? 'sent' : '';
+          if (helpFirst) return; // 'sent': he reads it, then "Log out now"; 'held': he stays signed in
+        }
+      }
+      helpFirstDone = false; helpFirst = '';
       // L651 (gate 3): the answer is kept. Only the server can end the session, so "signed out" is said only on ok:true.
       const out = await api('/api/auth/signout', {}).catch(() => null);
       const serverOut = out?.ok === true;
@@ -876,6 +900,18 @@
       <div class="foot">
         <button class="primary" disabled={busy} data-action="clearPrivateNow" onclick={() => clearPrivateNow(() => { privateLeft = ''; leaveToStart(); })}>{busy ? 'One moment…' : 'Clear them now'}</button>
         <a class="ghost link" href="/" data-sveltekit-reload>Continue</a>
+        <a class="ghost link" href="/help">Help — talk to someone now</a>
+      </div>
+    </div>
+  {/if}
+
+  {#if helpFirst && !v.is?.help && !v.is?.crisis}
+    <!-- L652: a help request comes before a log-out. Never on top of the numbers; help stays one tap away -->
+    <div class="panel" data-host-screen="logout-help-first">
+      <div class="head" role="status"><h1>{helpFirst === 'sent' ? 'Help request sent.' : helpFirst === 'held' ? 'Not logged out.' : 'One moment.'}</h1><p>{helpFirst === 'sent' ? HELP_FIRST_SENT : helpFirst === 'held' ? HELP_FIRST_HELD : HELP_FIRST_WAITING}</p></div>
+      <div class="foot">
+        {#if helpFirst === 'sent'}<button class="primary" onclick={() => { helpFirstDone = true; helpFirst = ''; logOut(); }}>Log out now</button>{/if}
+        {#if helpFirst !== 'waiting'}<button class="ghost" onclick={() => { helpFirst = ''; }}>Stay signed in</button>{/if}
         <a class="ghost link" href="/help">Help — talk to someone now</a>
       </div>
     </div>

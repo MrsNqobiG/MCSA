@@ -29,6 +29,13 @@ export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
   /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, askedNow: boolean, onOnline: () => void } | null} */
   let cur = null;
+  // L652: log-out waits here for a request still going (whenSettled). 'sent' = the server said yes; 'none' = it ended
+  // another way (a definite refusal, the question asked instead, cancel). A waiter is never the reason anything stops.
+  /** @type {((how: 'sent' | 'none') => void)[]} */
+  let waiters = [];
+  /** @type {'sent' | 'none' | null} how the current request ended; null while it has not gone (trying, or kept for later) */
+  let ended = null;
+  const settle = (/** @type {'sent' | 'none'} */ how) => { ended = how; const w = waiters; waiters = []; for (const f of w) f(how); };
 
   async function attempt(run) {
     if (run !== cur || run.done) return;
@@ -52,6 +59,7 @@ export function createHelpRequester(deps) {
       deps.setState(outcome === 'sent' ? 'sent' : '');
       if (outcome === 'ask') deps.askNow?.(); // L133: ask him in the moment instead of falling silent
       await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref).catch(() => {});
+      settle(outcome === 'sent' ? 'sent' : 'none'); // after the kept copy is gone, so a waiter never sees a stale copy
       return;
     }
     run.attempt++;
@@ -80,6 +88,7 @@ export function createHelpRequester(deps) {
       const run = { ref: newClientRef(), tappedAt: Date.now(), timer: null, attempt: 0, done: false, kept: false, askedNow: opts.askedNow === true, onOnline: () => {} };
       run.onOnline = () => attempt(run);
       cur = run;
+      ended = null;
       window.addEventListener('online', run.onOnline);
       deps.setState('sending');
       // B first, so the request is safe on the phone before the first network attempt can fail or the app close
@@ -94,12 +103,28 @@ export function createHelpRequester(deps) {
       if (!cur || cur.ref !== ref) return;
       finish(cur);
       deps.setState(sent ? 'sent' : '');
+      settle(sent ? 'sent' : 'none');
+    },
+    /**
+     * L652 (operator, 29 Nov: a help request in flight at log-out — "Let it complete"): wait up to `ms` for the current
+     * request to end. 'none': nothing is in flight; 'sent': the server took it while we waited; 'pending': it has still
+     * not gone (being tried, or kept on the phone for when there is signal). Cancels nothing.
+     * @param {number} ms @returns {Promise<'none' | 'sent' | 'pending'>}
+     */
+    whenSettled(ms) {
+      if (!cur || ended) return Promise.resolve('none');
+      return new Promise((resolve) => {
+        const t = setTimeout(() => { waiters = waiters.filter((f) => f !== done); resolve('pending'); }, ms);
+        const done = (/** @type {'sent' | 'none'} */ how) => { clearTimeout(t); resolve(how); };
+        waiters.push(done);
+      });
     },
     /** Sign-out, deletion, wipe: nothing more is sent. */
     cancel() {
       if (cur) finish(cur);
       cur = null;
       deps.setState('');
+      settle('none');
     },
   };
 }

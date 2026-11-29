@@ -52,7 +52,7 @@ function ticketPosts(page: Page) {
   });
   return posts;
 }
-const NOT_SENT_ASK = 'Not sent: your Crisis features switch is off';
+const NOT_SENT_ASK = 'Your saved request for help was not sent: Crisis features is switched off.';
 
 test('his kept help request refused for consent at the flush: taken to help, numbers first, told it was not sent, asked; the copy stays until he answers, even across a closed page', async ({ page, context }) => {
   test.setTimeout(180_000);

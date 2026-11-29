@@ -165,6 +165,8 @@ The build carries `Dockerfile`, `fly.toml` (region `jnb`, a mounted volume for t
     - **Decided by the operator, 1 Oct (L72):** a check-in that waited offline for hours **still escalates**, routed as usual and carrying its age to the human. A clinician's confirmation is still recommended.
     - **F-008 (from the moderator spec; open):** a distress review has no outcome. The only action is "Mark reviewed", and the page's claim that the moderator "offers help" is untrue: no such action exists. The fix is proposed (`docs/proposals/distress-review-outcomes.md`), not built.
 
+- **(29 Nov, L326) A corrected crisis number can take up to a day to reach a brand-new phone.** `/help` tells the browser to keep the card for 24 hours (operator, 29 Nov: "Keep 24h (what's built)"), which is what keeps it working with JavaScript off or before the app's worker exists. On such a phone a card opened before a correction can be shown for up to a day after it. A phone where the app has been opened once re-checks the card on every open with signal. Whether a real iPhone shows the help card within about 10 s when offline is an unrun real-device check (operator's to-do).
+
 ## 9. Algorithms (operator showcase addendum v2.3) — what each does, what it measurably achieved, what it touched
 
 **None of these three blocks is machine learning, and no model output decides anything about a person.** The addendum's boundary is enforced by the database and the build, not by a promise. *Since 1 Oct (L75, operator decision):* one AI feature exists, outside these blocks. It is a **moderator assistant** that suggests (never decides) on a reported post when a moderator asks.

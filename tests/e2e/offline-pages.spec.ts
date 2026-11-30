@@ -124,8 +124,10 @@ test('install keeps no avatar art or photographs, and with no signal the worker 
 // failed or very slow chunk on a cheap phone) and the worker must still register and keep the help card.
 test('the crisis-card worker registers even when the app bundle never loads', async ({ context }) => {
   const page = await context.newPage();
-  await page.route('**/_app/immutable/**', (r) => r.abort());
+  let aborted = 0;
+  await page.route('**/_app/immutable/**', (r) => { aborted++; return r.abort(); });
   await page.goto('/');
+  expect(aborted, 'the app bundle really was blocked (not vacuous)').toBeGreaterThan(0);
   const kept = await page.evaluate(async () => {
     if (!('serviceWorker' in navigator)) return 'no-sw';
     try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 10000))]); } catch { return 'not-ready'; }
@@ -147,4 +149,36 @@ test('a controlled page answers /_app/version.json from the worker, with its pol
   const res = await page!.evaluate(async () => { const r = await fetch('/_app/version.json'); return { csp: r.headers.get('content-security-policy'), body: await r.json() }; });
   expect(res.body.version).toBeTruthy();
   expect(res.csp).toContain("default-src 'none'");
+});
+
+// L909i (crisis path): a built chunk that never finishes (a stalled connection) must not hold back registration
+test('the crisis-card worker registers while an app chunk hangs forever', async ({ context }) => {
+  expect(Boolean(process.env.CI || process.env.E2E_PREVIEW), 'run on the production build').toBe(true);
+  const page = await context.newPage();
+  let hung = 0;
+  await page.route('**/_app/immutable/**/*.css', (r) => { if (hung++ === 0) return new Promise(() => {}); return r.continue(); });
+  await page.goto('/', { waitUntil: 'commit' });
+  const kept = await page.evaluate(async () => {
+    for (let i = 0; i < 60; i++) {
+      for (const k of await caches.keys()) if (k.startsWith('mcsa-help') && (await (await caches.open(k)).match('/help'))) return 'kept';
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return 'not-kept';
+  });
+  expect(hung, 'a chunk really hung').toBeGreaterThan(0);
+  expect(kept).toBe('kept');
+});
+
+// L909i (crisis path): on the production build the registration that succeeds is the CLASSIC one, never the module retry
+test('production: the worker is registered as a classic script', async ({ context }) => {
+  expect(Boolean(process.env.CI || process.env.E2E_PREVIEW), 'run on the production build').toBe(true);
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const orig = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+    (window as unknown as { __reg: unknown[] }).__reg = [];
+    navigator.serviceWorker.register = (url: string | URL, opts?: RegistrationOptions) => orig(url, opts).then((r) => { (window as unknown as { __reg: unknown[] }).__reg.push(opts ?? null); return r; });
+  });
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __reg: unknown[] }).__reg.length)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => (window as unknown as { __reg: unknown[] }).__reg[0])).toBeNull();
 });

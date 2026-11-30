@@ -17,6 +17,11 @@ describe('Kit 3 config keeps the crisis card on classic workers and adds no poll
     const reg = fs.readFileSync('static/sw-register.js', 'utf8');
     // the FIRST registration is classic (no options); a module retry exists only for Kit 3's dev server
     expect(reg).toMatch(/register\('\/service-worker\.js'\)\['catch'\]/);
+    // L909i: at once, waiting for no page event (a hung stylesheet delays even DOMContentLoaded for deferred scripts)
+    expect(reg.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/addEventListener|readyState/);
+    // and loaded before %sveltekit.head% (Kit's stylesheets and chunks), never deferred
+    const html = fs.readFileSync('src/app.html', 'utf8');
+    expect(html.indexOf('/sw-register.js')).toBeLessThan(html.indexOf('%sveltekit.head%'));
     // ES5 only, for the oldest browsers with service workers: no arrow functions, let/const, template literals or classes
     const code = reg.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(code).not.toMatch(/=>|\blet\b|\bconst\b|`|\bclass\b/);

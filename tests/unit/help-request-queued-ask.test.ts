@@ -31,11 +31,11 @@ describe('ticketOutcome: the final decision on our answer, for the in-app attemp
   });
 });
 
-type Seen = { states: string[]; asked: { ref: string; tappedAt: number }[]; awaiting: string[]; removed: number; ref: string; bodies: Record<string, unknown>[] };
-function requester(answer: () => Response | Promise<Response> = () => { throw new Error('no signal'); }) {
-  const seen: Seen = { states: [], asked: [], awaiting: [], removed: 0, ref: '', bodies: [] };
+type Seen = { states: string[]; asked: { ref: string; tappedAt: number; kept: Record<string, unknown>[] }[]; awaiting: string[]; removed: number; ref: string; bodies: Record<string, unknown>[] };
+function requester(answer: () => Response | Promise<Response> = () => { throw new Error('no signal'); }, canKeep = true) {
+  const seen: Seen = { states: [], asked: [], awaiting: [], removed: 0, ref: '', bodies: [], kept: [] };
   const r = createHelpRequester({
-    enqueue: async (_p: string, body: { clientRef: string }) => { seen.ref = body.clientRef; },
+    enqueue: async (_p: string, body: { clientRef: string }) => { if (!canKeep) throw new Error('no storage'); seen.ref = body.clientRef; seen.kept.push(body); },
     removeQueued: async () => { seen.removed++; },
     markAwaiting: async (ref: string) => { seen.awaiting.push(ref); },
     setState: (s: string) => { seen.states.push(s); },
@@ -132,5 +132,54 @@ describe('the in-app attempt: other answers', () => {
     await r.start();
     expect(seen.states.at(-1)).toBe('notSent');
     expect(seen.removed).toBe(1);
+  });
+});
+
+/**
+ * L324 gate (30 Nov). (1) His single-use consent must be stamped when he said YES, never at his first tap: the Yes run
+ * sends answeredSeconds (0 at the Yes) beside attemptedSeconds (since the first tap, for the on-call person), and the
+ * kept copy keeps answeredAt so a flush hours later still says when he answered. (2) "Your saved request…" is said only
+ * when the request WAS saved; when the phone could not keep it the line stays as before L324 (no approved wording yet).
+ */
+describe('the consent time and the wait are two different times (L324 gate)', () => {
+  it('a Yes about an earlier request: attemptedSeconds counts from the first tap, answeredSeconds from the Yes', async () => {
+    const { r, seen } = requester(() => json(200, { ok: true, ticketId: 't' }));
+    const firstTap = Date.now() - 3 * 3600_000;
+    const yesAt = Date.now();
+    await r.start({ askedNow: true, tappedAt: firstTap });
+    expect(Number(seen.bodies[0].attemptedSeconds)).toBeGreaterThanOrEqual(3 * 3600 - 2);
+    expect(Number(seen.bodies[0].answeredSeconds)).toBeLessThan(3);
+    const kept = seen.kept[0] as { tappedAt: number; answeredAt: number };
+    expect(kept.tappedAt).toBe(firstTap);
+    expect(kept.answeredAt).toBeGreaterThanOrEqual(yesAt);
+  });
+  it('a request that is not a Yes carries no answer time at all', async () => {
+    const { r, seen } = requester(() => json(200, { ok: true, ticketId: 't' }));
+    await r.start();
+    expect(seen.bodies[0]).not.toHaveProperty('answeredSeconds');
+    expect(seen.kept[0]).not.toHaveProperty('answeredAt');
+  });
+});
+
+describe('"saved" is said only when it was saved (L324 gate)', () => {
+  it('consent refusal for a request the phone could NOT keep: asked, but the line makes no "saved" claim', async () => {
+    const { r, seen } = requester(() => json(403, CONSENT), false);
+    await r.start();
+    expect(seen.asked).toHaveLength(1);
+    expect(seen.states).not.toContain('notSentAsk');
+    expect(seen.awaiting).toEqual([]);
+  });
+  it('other refusal for a request the phone could NOT keep: no "saved" claim either', async () => {
+    const { r, seen } = requester(() => json(400, { ok: false, helpUrl: '/help' }), false);
+    await r.start();
+    expect(seen.states).not.toContain('notSent');
+  });
+  it('the same answers for a request that WAS kept keep the operator-approved lines', async () => {
+    const a = requester(() => json(403, CONSENT));
+    await a.r.start();
+    expect(a.seen.states.at(-1)).toBe('notSentAsk');
+    const b = requester(() => json(400, { ok: false, helpUrl: '/help' }));
+    await b.r.start();
+    expect(b.seen.states.at(-1)).toBe('notSent');
   });
 });

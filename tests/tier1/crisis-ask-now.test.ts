@@ -85,6 +85,24 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" asked in the moment (N2, Tier 1)', ()
     for (const x of r) expect(x).toEqual({ ok: true, raisedBy: a });
     expect(await onceRecords(a)).toHaveLength(1);
   });
+  it('L324 gate: through the route, the Yes is stamped from answeredSeconds, NEVER from attemptedSeconds (his first tap)', async () => {
+    const tickets = await import('../../src/routes/api/crisis/tickets/+server');
+    const a = await member(false);
+    const post = (body: Record<string, unknown>) => (tickets.POST as unknown as (e: unknown) => Promise<Response>)({
+      request: new Request('https://localhost/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+      locals: { session: { accountId: a, handle: 'x', role: 'member', expertStatus: 'none', mfaEnrolled: false } }, getClientAddress: () => '127.0.0.1'
+    });
+    const stamp = async () => new Date((await op.query(`SELECT captured_at FROM operational.consent_records WHERE account_id = $1 AND purpose = 'crisis_request_once' ORDER BY captured_at DESC LIMIT 1`, [a])).rows[0].captured_at).getTime();
+    // waited three hours since his first tap; said Yes 10 s ago
+    const r1 = await post({ source: 'help', hint: 'not_safe', clientRef: crypto.randomUUID(), consented: true, askedNow: true, attemptedSeconds: 3 * 3600, answeredSeconds: 10 });
+    expect(r1.status).toBe(200);
+    expect(Math.abs(await stamp() - (Date.now() - 10_000))).toBeLessThan(3000);
+    // an old phone that sends no answer time: stamped now, never at the first tap
+    const r2 = await post({ source: 'help', hint: 'not_safe', clientRef: crypto.randomUUID(), consented: true, askedNow: true, attemptedSeconds: 3 * 3600 });
+    expect(r2.status).toBe(200);
+    expect(Date.now() - await stamp()).toBeLessThan(3000);
+  });
+
   it('the Yes is stamped when he said it, not when a kept copy arrived', async () => {
     const a = await member(false);
     const askedAt = new Date(Date.now() - 2 * 3600 * 1000);

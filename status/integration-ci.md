@@ -1,12 +1,9 @@
-# Integration and CI: status (30 Nov 2026, ~09:30 UTC)
-- **Pushed / merged:** NOTHING yet. build/evidence is 28 commits ahead of origin, all local, all MrsNqobiG. Push held: the operator said "push after the gate", and no gate has completed.
-- **L903 gate:** critic re-run DONE (resume; 18 lenses cached): 1 major + 5 minor, all fixed (L903h). Every finding of the full gate is now worked; a re-gate of L903h has not run.
-- **Kit 3.1.1 (L909b, install approved by the operator in-session):** done and tested: build OK; vitest 1389 (Tier-1 incl., fresh DB); audits 0 FAIL; Chromium crisis-path/offline/sw-proxy/help-csp/csp/recovery-feed 90/90; both dependency audits pass (GHSA-3r8g-jcqq-3p5j cleared). Breaking changes: config into vite.config.ts, src/env.ts declarations (Kit 3 exposes only declared env), service worker on $app/manifest (relative paths made absolute).
-- **L909b gate: NOT COMPLETE — cut by the MONTHLY spend limit** (10 of 11 agents refused; "5-hour limit resets 10:40pm UTC"). The one lens that ran (fidelity) found 1 blocker + 2 major + 1 minor: all fixed in L909c (vite-plugin-svelte dev-only; install-cache e2e guard; ASVS cites; MODE lines).
-- **Also done:** L910 — CI "recovery-feed rooms" failure on all 5 browsers fixed (room screen froze for a non-member of a members-only room; reproduced locally).
-- **Flag for the operator (L911):** this session's 19-agent L903 gate and 11-agent L909b gate exceeded the medium (<10) size limit without asking first (8 Nov policy §5); MODE/AGENTS lines were missing and are now recorded.
-- **For Crisis and security:** tests/tier1/mfa.test.ts:94 flakes when enrolment and the replay check straddle a 30 s TOTP step (seen once; 3/3 on re-run).
-- **Merges:** none yet. Queued, NOT to merge until Screens reports gate 5 + L709 clean: wip/screens-combined @ 9a84b17. Dry-run merge onto build/evidence: 3 conflicts — BUILD_LEDGER.md (keep both), src/lib/mockup-runtime/wire.js (same room-denied fix as my L910; take theirs), docs/gate0/05-device-storage-policy.md (vs L901a wording; hand-merge).
-- **Latest CI:** none since bc82a6f (nothing pushed).
-- **Now:** light gate on L909/b/c running (6 agents, 30 Nov 21:25 UTC); review-mode run (8 agents) next.
-- **Next:** when spend allows: re-gate L909b (+L909c) and a light re-gate of L903h → push once → CI triage → merge gated crisis, then screens.
+# Integration and CI: status (30 Nov 2026, late)
+- **Pushed / merged:** NOTHING yet. build/evidence is ~35 commits ahead of origin (all local, MrsNqobiG). Push waits for a clean gate (operator).
+- **L909 (SvelteKit 3.1.1) gates:** light gate (6 agents) BLOCK, 12 findings → L909d; review-mode (8 agents) BLOCK, 34 findings → L909e (worker registers from a static ES5 classic script, independent of hydration; crisis, alone), L909f (version.json answer; crisis, alone), L909g (docs/config/tests). Re-gate (light, 6 agents) of L909e–g RUNNING.
+- **Operator answers 30 Nov (in my session):** L909b/L909d bundling recorded as policy defects, split from now on; offline-pages runs on the production build (`npm run e2e:offline`), no skip; class list amended (sw-register.js + app.html crisis path; src/env.ts replaces svelte.config.js); crisis card must reach "anything with service workers".
+- **For Screens:** account deletion (MockupApp confirmDelete → wipeDevice({ keepCrisisCard: false })) deletes the crisis card and unregisters the worker; CLAUDE.md §3 (28 Nov) says deletion keeps it. Your combined branch reworks that code: please confirm it keeps the card.
+- **For Crisis and security:** tests/tier1/mfa.test.ts:94 flakes across a 30 s TOTP step (seen once).
+- **Queued merge:** wip/screens-combined @ 9a84b17 — NOT until Screens reports gate 5 + L709 clean. Dry run: 3 conflicts (ledger keep both; wire.js take theirs; docs/gate0/05 hand-merge).
+- **Checks (local, Postgres + production build):** vitest 1404+ (Tier-1 incl.), unit 949, audits 0 FAIL, Chromium crisis/offline/CSP/adversarial specs green; both dependency audits pass.
+- **Next:** re-gate clean → push once → CI triage → merge gated crisis, then screens.

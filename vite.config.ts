@@ -22,7 +22,7 @@ export default defineConfig({
       // L909d/L909e: Kit 3 would register the worker as an ES module; static/sw-register.js registers it as a classic script
       serviceWorker: { register: false },
       // L909d: Kit 3's default polls /_app/version.json hourly (Kit 2: 0). No polling loops (CLAUDE.md §9). The focus and
-      // visibility checks Kit 3 also runs cannot be configured off: the service worker answers that request (no data used)
+      // visibility checks Kit 3 also runs cannot be configured off: the worker answers them for pages it controls (L909f)
       version: { pollInterval: 0 },
       // L63: a default of 'self' for every resource type, each named. Scripts stay 'self' + SvelteKit's
       // per-response nonce, never 'unsafe-inline' (CLAUDE.md §4). Styles allow inline because the design

@@ -27,7 +27,10 @@ describe('Kit 3 config keeps the crisis card on classic workers and adds no poll
     expect(cfg).toMatch(/version:\s*\{\s*pollInterval:\s*0\s*\}/);
   });
   it('the service worker answers /_app/version.json itself (the focus/visibility checks use no data)', () => {
-    expect(fs.readFileSync('src/service-worker.ts', 'utf8')).toMatch(/url\.pathname === '\/_app\/version\.json'/);
+    const sw = fs.readFileSync('src/service-worker.ts', 'utf8');
+    // L909f: only while no newer worker is pending (its version would be stale), and with the worker's own policy headers
+    expect(sw).toMatch(/url\.pathname === '\/_app\/version\.json' && !self\.registration\.installing && !self\.registration\.waiting/);
+    expect(sw).toMatch(/JSON\.stringify\(\{ version \}\)[^\n]*\.\.\.PLAIN_HEADERS/);
   });
   // only when a production build is present (CI builds before vitest runs)
   const sw = path.join('build', 'client', 'service-worker.js');

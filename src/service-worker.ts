@@ -107,11 +107,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
 
-  // L909d: Kit 3 checks /_app/version.json on every focus and every time the tab becomes visible (not configurable). No
-  // data for that (CLAUDE.md §9): the worker answers with its own build version. Nothing in the app reads `updated`; a new
-  // deployment still arrives through the worker's own update (a new service-worker.js, a new mcsa-shell-<version>).
-  if (url.pathname === '/_app/version.json') {
-    event.respondWith(new Response(JSON.stringify({ version }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }));
+  // L909d/L909f: Kit 3 checks /_app/version.json on every focus and every time the tab becomes visible (not configurable).
+  // For a page this worker CONTROLS, the worker answers with its own build version and no data is used (CLAUDE.md §9).
+  // A page it does not control (no service-worker support, the first visit, a private window) still makes that one small
+  // request; Kit 3 gives no way to switch it off. Nothing in the app reads `updated`; a new deployment arrives through the
+  // worker's own update. While a NEWER worker is installing or waiting, this one's version is stale: then the network
+  // answers, as before the upgrade.
+  if (url.pathname === '/_app/version.json' && !self.registration.installing && !self.registration.waiting) {
+    event.respondWith(new Response(JSON.stringify({ version }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...PLAIN_HEADERS } }));
     return;
   }
 

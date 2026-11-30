@@ -137,3 +137,13 @@ test('the crisis-card worker registers even when the app bundle never loads', as
   test.skip(kept === 'no-sw', 'NO SERVICE WORKER in this browser: the leg DID NOT RUN');
   expect(kept).toBe('kept');
 });
+
+// L909f (crisis path): on a page the worker controls, Kit 3's focus/visibility version check uses no data
+test('a controlled page answers /_app/version.json from the worker, with its policy headers', async ({ context }) => {
+  const page = await installWorker(context);
+  test.skip(!page, 'NO SERVICE WORKER: the leg DID NOT RUN');
+  // the server's own /_app/version.json (static, no hook) carries no policy: the header proves the worker answered
+  const res = await page!.evaluate(async () => { const r = await fetch('/_app/version.json'); return { csp: r.headers.get('content-security-policy'), body: await r.json() }; });
+  expect(res.body.version).toBeTruthy();
+  expect(res.csp).toContain("default-src 'none'");
+});

@@ -62,7 +62,9 @@ export default defineConfig({
   webServer: {
     // CI runs against the production build (so the service-worker/offline leg really
     // runs); locally the dev server is lighter on a memory-starved machine.
-    command: process.env.CI
+    // L909g (operator, 30 Nov: "run offline-pages on preview"): E2E_PREVIEW=1 runs the production build locally too
+    // (`npm run e2e:offline`), so the offline legs never need a dev-server skip
+    command: process.env.CI || process.env.E2E_PREVIEW
       ? 'npm run preview -- --port 4173 --strictPort'
       : 'npm run dev -- --port 4173 --strictPort',
     url: BASE,

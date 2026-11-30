@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
+import fs from 'node:fs';
 import { BASE } from './base';
 
 /**
@@ -90,4 +91,16 @@ test('cross-site POST is refused and a signed-out session cannot be replayed', a
   const replay = await request.post('/api/consent', { data: { purpose: 'app_experience', granted: true }, headers: { cookie: `${session!.name}=${session!.value}`, origin: BASE } });
   expect(replay.status()).toBe(401);
   await ctx.close();
+});
+
+// L909g (L909 review-mode gate, security): SvelteKit 3 reimplemented the CSRF check that guards every FORM action
+// (sign-in, recovery, MFA, and clinical decryption). A form POST from a foreign origin must be refused with 403 — the
+// framework's check, not ours (the hook's own origin check covers /api/* only).
+test('cross-site FORM posts to form actions are refused by the framework (Kit 3)', async ({ request }) => {
+  for (const path of ['/signin', '/admin/decrypt', '/recover']) {
+    const r = await request.post(path, { form: { handle: 'x', passphrase: 'y' }, headers: { origin: 'https://evil.example' }, maxRedirects: 0 });
+    expect(r.status(), `${path}: a foreign-origin form post`).toBe(403);
+  }
+  // and no trusted origin was configured that would let one through
+  expect(fs.readFileSync('vite.config.ts', 'utf8')).not.toMatch(/trustedOrigins/);
 });

@@ -80,7 +80,7 @@ jobs:
       - id: depaudit
         continue-on-error: true
         # L64: the dependencies that ship (runtime only). Fails at moderate or worse; lows are logged
-        # and read by a person (the known one, cookie <0.7.0 via SvelteKit, is dev-side and recorded).
+        # and read by a person (no known lows since L909b: SvelteKit 3.1.1 brought cookie 2.0.2).
         # L81: ALSO the whole tree at high or worse — SvelteKit and Svelte are listed as dev dependencies here, yet
         # their runtime code (e.g. devalue) is bundled into the server; --omit=dev alone missed a HIGH in devalue.
         run: |

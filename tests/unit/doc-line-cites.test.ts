@@ -33,3 +33,23 @@ describe('ASVS map: src/hooks.server.ts header cites point at the header', () =>
   }
   it('checks the header cites (not vacuous)', () => { expect(checked.length).toBeGreaterThanOrEqual(5); });
 });
+
+// L909g (L909 review-mode gate): the vite.config.ts CSP cites went stale in the same loop that moved them
+describe('ASVS map: vite.config.ts CSP cites point at the directive', () => {
+  const vc = fs.readFileSync('vite.config.ts', 'utf8').split('\n');
+  const rows = fs.readFileSync('docs/standards/asvs-5.0-map.md', 'utf8').split('\n');
+  const DIRECTIVES = ['frame-ancestors', 'connect-src', 'object-src', 'base-uri', 'script-src', 'default-src', 'form-action'];
+  let n = 0;
+  for (const row of rows) for (const m of row.matchAll(/vite\.config\.ts:(\d+)(?:-(\d+))?/g)) {
+    const from = Number(m[1]), to = Number(m[2] ?? m[1]);
+    const before = row.slice(Math.max(0, (m.index ?? 0) - 100), m.index);
+    const named = DIRECTIVES.filter((d) => before.includes(d)).pop();
+    const want = to > from ? 'csp: {' : named;
+    if (!want) continue;
+    n++;
+    it(`${want} at vite.config.ts:${from}${to > from ? '-' + to : ''}`, () => {
+      expect(vc.slice(from - 1, to).join('\n')).toContain(to > from ? 'csp: {' : `'${want}'`);
+    });
+  }
+  it('checks the cites (not vacuous)', () => { expect(n).toBeGreaterThanOrEqual(3); });
+});

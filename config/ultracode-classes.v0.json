@@ -1,11 +1,11 @@
 {
   "_note": "Operator's Ultracode policy, 8 Nov 2026 (operator/OPERATOR_ANSWERS_2026-11-08.md). Approved 9 Nov. A loop takes the class of the most sensitive file it touches. Unlisted docs are C, and anything else unlisted is class A.",
-  "status": "approved by the operator, 9 Nov 2026, as drafted",
+  "status": "approved by the operator, 9 Nov 2026, as drafted; amended 30 Nov 2026 with the operator's yes (L909g: static/sw-register.js + src/app.html to crisis path, src/env.ts replaces the deleted svelte.config.js)",
   "byContent": "Class A whatever the path: any wording (screens, notifications, lock screen, USSD/SMS, errors, onboarding) that names, links to, describes or promises help, crisis support or consent. So a change to tools/convert-mockup.mjs, src/lib/mockup/**, copy overrides or i18n that alters such words is class A. A path cannot show this: check the diff's words.",
   "A": {
     "crisis path": [
       "static/help-card.html", "src/routes/help/**", "src/routes/api/crisis/**", "src/routes/api/checkin/**", "src/routes/review/**", "src/routes/expert/**",
-      "src/service-worker.ts", "src/lib/HelpLink.svelte", "src/lib/help-request.js", "src/lib/crisis-merge.js", "src/lib/offline-fallback.ts", "src/lib/offline-queue.js", "src/lib/client-ref.js", "src/lib/lexicon.js", "src/lib/clinical-signature.js",
+      "src/service-worker.ts", "static/sw-register.js", "src/app.html", "src/lib/HelpLink.svelte", "src/lib/help-request.js", "src/lib/crisis-merge.js", "src/lib/offline-fallback.ts", "src/lib/offline-queue.js", "src/lib/client-ref.js", "src/lib/lexicon.js", "src/lib/clinical-signature.js",
       "src/lib/MockupApp.svelte", "src/lib/mockup-runtime/**",
       "src/lib/server/triage.ts", "src/lib/server/alert-outbox.ts", "src/lib/server/flood.ts", "src/lib/server/crisis-consent.ts", "src/lib/server/checkin.ts", "src/lib/server/notifications.ts", "src/lib/server/posts.ts", "src/lib/server/load-shed.js", "src/lib/server/run-once.ts", "src/lib/server/monitor.ts", "src/lib/server/monitor-core.js",
       "src/lib/generated/crisis-lines.ts", "src/lib/generated/crisis-card.html", "tools/gen-crisis-card.mjs", "docs/extracted/crisis-lines.json", "docs/extracted/overrides/crisis-lines.override.json",
@@ -15,7 +15,7 @@
       "src/hooks.server.ts", "src/lib/passkey-client.ts", "src/lib/ai-governance.js", "src/lib/server/ai/**", "config/ai-governance.v0.json",
       "src/lib/server/auth.ts", "src/lib/server/authz.ts", "src/lib/server/mfa.ts", "src/lib/server/passkeys.ts", "src/lib/server/identity.ts", "src/lib/server/ratelimit.ts", "src/lib/server/crypto.ts", "src/lib/server/env.ts", "src/lib/server/handle.ts", "src/lib/server/http.ts", "src/lib/server/queued-by.ts", "src/lib/server/log.ts", "src/lib/server/db.ts",
       "src/routes/signin/**", "src/routes/mfa/**", "src/routes/recover/**", "src/routes/verify/**", "src/routes/moderate/**", "src/routes/api/auth/**", "src/routes/api/passkeys/**", "src/routes/api/verify/**",
-      ".env.example", "Dockerfile", "fly.toml", "svelte.config.js"
+      ".env.example", "Dockerfile", "fly.toml", "src/env.ts"
     ],
     "consent, audit log, migrations": [
       "src/lib/server/consent-wording.ts", "src/lib/server/rights.ts", "src/lib/server/audit.ts", "src/lib/server/audit-queue.ts", "src/routes/api/consent/**", "src/routes/api/me/**", "src/lib/generated/i18n.ts", "src/lib/generated/i18n.data.json", "src/lib/generated/lang.ts",

@@ -106,8 +106,9 @@ test('install keeps no avatar art or photographs, and with no signal the worker 
   });
   const paths = shell.flatMap((x) => x.paths);
   expect(paths.filter((p) => p.startsWith('/avatars/') || p.startsWith('/look/')), 'art and photographs are never pre-downloaded').toEqual([]);
-  // Kit 3: $app/manifest immutable is EMPTY under the dev server, so the built-app legs need the production build (CI)
-  test.skip(!process.env.CI, 'dev server: no built assets to keep (Kit 3 $app/manifest) — production-build legs NOT RUN');
+  // Kit 3: $app/manifest immutable is EMPTY under the dev server. No skip (operator, 30 Nov): run this file on the
+  // production build — CI does; locally `npm run build && npm run e2e:offline` (E2E_PREVIEW=1).
+  expect(Boolean(process.env.CI || process.env.E2E_PREVIEW), 'run offline-pages.spec.ts on the production build: npm run build && npm run e2e:offline').toBe(true);
   // the shell cache is named for the real build version ($app/env in the worker)
   const built = await (await page!.request.get('/_app/version.json')).json().catch(() => null);
   expect(shell.map((x) => x.name), 'the shell cache carries the build version').toContain(`mcsa-shell-${built?.version}`);

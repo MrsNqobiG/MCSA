@@ -31,7 +31,7 @@ describe('ticketOutcome: the final decision on our answer, for the in-app attemp
   });
 });
 
-type Seen = { states: string[]; asked: { ref: string; tappedAt: number; kept: Record<string, unknown>[] }[]; awaiting: string[]; removed: number; ref: string; bodies: Record<string, unknown>[] };
+type Seen = { states: string[]; asked: { ref: string; tappedAt: number }[]; awaiting: string[]; removed: number; ref: string; bodies: Record<string, unknown>[]; kept: Record<string, unknown>[] };
 function requester(answer: () => Response | Promise<Response> = () => { throw new Error('no signal'); }, canKeep = true) {
   const seen: Seen = { states: [], asked: [], awaiting: [], removed: 0, ref: '', bodies: [], kept: [] };
   const r = createHelpRequester({

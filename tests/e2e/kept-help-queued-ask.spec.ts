@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { NUMBERS } from './lines';
+import pg from 'pg';
 
 /**
  * Q1 / L324 (supervisor finding, 28 Nov; operator 28 Nov: "Take him to help"). With Crisis features ON he taps "I'm not
@@ -24,7 +25,8 @@ const keptCount = (page: Page) => page.evaluate(async () => {
 
 /** Signed up with Crisis features ON; "I'm not safe" with no signal keeps the request; then the switch goes OFF on the
  * server (another phone) while this phone still believes it is on. Returns the time of his tap. */
-async function keptWithSwitchOff(page: Page): Promise<number> {
+async function keptWithSwitchOff(page: Page): Promise<number> { return (await keptWithSwitchOffH(page)).tappedAt; }
+async function keptWithSwitchOffH(page: Page): Promise<{ tappedAt: number; handle: string }> {
   const health = await (await page.request.get('/api/health')).json();
   test.skip(!health.accounts, 'NO DATABASE — this test DID NOT RUN');
   await page.goto('/help');
@@ -41,7 +43,7 @@ async function keptWithSwitchOff(page: Page): Promise<number> {
   const off = await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: false }) })).status);
   expect(off).toBe(200);
   await page.close(); // the in-app attempts die with the page: only the kept copy is left
-  return tappedAt;
+  return { tappedAt, handle };
 }
 /** Every help-request POST the page makes, with what it sent. */
 function ticketPosts(page: Page) {
@@ -125,4 +127,68 @@ test('No to the question: nothing is sent, the waiting copy goes, the line still
   await me;
   await p3.waitForTimeout(3000);
   await expect(p3.locator('[data-host="ask-now"]')).toHaveCount(0);
+});
+
+
+/**
+ * L324 gate (30 Nov). Three behaviours the first gate found wrong or unproven, through the real app and server:
+ *  1. his single-use consent is stamped when he said YES, never at his first tap (a POPIA record must be true);
+ *  2. if the server says his switch is ON again by the next open, he is not asked and the kept copy goes as an ordinary
+ *     request, and his switch on the phone is not overwritten;
+ *  3. a kept request refused for another reason shows the operator-approved line (b), never a blank line.
+ */
+const owner = () => new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+
+test('his Yes is stamped when he said it, not at his first tap (POPIA consent record)', async ({ page, context }) => {
+  test.setTimeout(180_000);
+  expect(process.env.PG_URL_OWNER, 'the consent record can be read (scripts/dev/e2e.sh or CI)').toBeTruthy();
+  const { tappedAt, handle } = await keptWithSwitchOffH(page);
+  const p2 = await context.newPage();
+  await p2.goto('/?screen=home');
+  await expect(p2.locator('[data-host="ask-now"]')).toBeVisible({ timeout: 20_000 });
+  await p2.waitForTimeout(Math.max(0, 6000 - (Date.now() - tappedAt))); // a clear gap between the first tap and the Yes
+  const yesAt = Date.now();
+  const sent = p2.waitForResponse((r) => new URL(r.url()).pathname === TICKET && r.request().method() === 'POST' && r.request().postDataJSON()?.askedNow === true);
+  await p2.locator('[data-action="askNowYes"]').click();
+  const res = await sent;
+  expect(res.status()).toBe(200);
+  expect(Number(res.request().postDataJSON().answeredSeconds), 'answered seconds are counted from the Yes').toBeLessThan(5);
+  const db = owner(); await db.connect();
+  try {
+    const row = (await db.query(`SELECT r.captured_at FROM operational.consent_records r JOIN operational.accounts a ON a.id = r.account_id WHERE a.handle = $1 AND r.purpose = 'crisis_request_once'`, [handle])).rows[0];
+    expect(row, 'the single-use consent was recorded').toBeTruthy();
+    expect(new Date(row.captured_at).getTime(), 'not before he said Yes').toBeGreaterThanOrEqual(yesAt - 2000);
+  } finally { await db.end(); }
+});
+
+test('switch back ON by the next open: not asked, the kept copy goes as an ordinary request, the switch stays on', async ({ page, context }) => {
+  test.setTimeout(180_000);
+  await keptWithSwitchOff(page);
+  const p2 = await context.newPage();
+  await p2.goto('/?screen=home');
+  await expect(p2.locator('[data-host="ask-now"]')).toBeVisible({ timeout: 20_000 });
+  await p2.close(); // he leaves without answering: the copy waits
+  // he turns Crisis features back on (another phone, or the privacy centre)
+  const p3 = await context.newPage();
+  await p3.goto('/help');
+  expect(await p3.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
+  const posts = ticketPosts(p3);
+  await p3.goto('/?screen=home');
+  await expect.poll(() => posts.filter((x) => 'queuedBy' in x.body).length, { timeout: 20_000 }).toBeGreaterThan(0);
+  const q = posts.filter((x) => 'queuedBy' in x.body)[0];
+  expect([q.status, q.body.askedNow]).toEqual([200, undefined]);
+  await expect.poll(() => keptCount(p3), { timeout: 10_000 }).toBe(0);
+  await expect(p3.locator('[data-host="ask-now"]')).toHaveCount(0);
+  expect(await p3.evaluate(async () => (await (await fetch('/api/me')).json()).consents?.crisis_features ?? null)).toBe(true); // askNow, the only thing that overwrites the phone's switch, never ran (not asked, above)
+});
+
+test("a kept request refused for another reason: the operator's line (b), never a blank line", async ({ page, context }) => {
+  test.setTimeout(180_000);
+  await keptWithSwitchOff(page);
+  const p2 = await context.newPage();
+  await p2.route('**' + TICKET, (r) => r.request().method() === 'POST' ? r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ ok: false, helpUrl: '/help' }) }) : r.continue());
+  await p2.goto('/?screen=help');
+  await expect(p2.locator('[data-host="ticket-status"]')).toContainText('Your saved request for help was not sent. The numbers above work now.', { timeout: 20_000 });
+  await expect(p2.locator('[data-host="ask-now"]')).toHaveCount(0);
+  await expect(p2.locator(NUMBERS).first()).toBeVisible();
 });

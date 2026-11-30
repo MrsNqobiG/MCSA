@@ -42,15 +42,19 @@ export function ticketOutcome(status, json, askedNow) {
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, askedNow: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number, answeredAt: number, timer: any, attempt: number, done: boolean, kept: boolean, askedNow: boolean, onOnline: () => void } | null} */
   let cur = null;
   /** L324: requests he has been asked about (or has answered) in this app open: each is asked at most once */
   const asked = new Set();
-  /** @param {string} ref @param {number} tappedAt */
-  function ask(ref, tappedAt) {
+  /**
+   * @param {string} ref @param {number} tappedAt
+   * @param {boolean} saved the request was kept on the phone. L324 gate: "Your saved request…" only then; a request the
+   * phone could not keep keeps the line as before L324 (no approved wording for that case).
+   */
+  function ask(ref, tappedAt, saved) {
     if (asked.has(ref)) return;
     asked.add(ref);
-    deps.setState('notSentAsk');
+    deps.setState(saved ? 'notSentAsk' : '');
     deps.askNow?.({ ref, tappedAt });
   }
 
@@ -61,7 +65,7 @@ export function createHelpRequester(deps) {
     const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
     let outcome = 'retry';
     try {
-      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000) };
+      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true, answeredSeconds: Math.max(0, Math.round((Date.now() - run.answeredAt) / 1000)) } : {}), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000) };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       const json = await res.json().catch(() => null);
       outcome = ticketOutcome(res.status, json, run.askedNow);
@@ -73,12 +77,12 @@ export function createHelpRequester(deps) {
       // answer (never resent), so a page that dies before he answers loses nothing; his answer removes it.
       finish(run);
       if (run.kept) await deps.markAwaiting?.(/** @type {string} */ (run.ref)).catch(() => {});
-      ask(/** @type {string} */ (run.ref), run.tappedAt);
+      ask(/** @type {string} */ (run.ref), run.tappedAt, run.kept);
       return;
     }
     if (outcome === 'sent' || outcome === 'refused') {
       finish(run);
-      deps.setState(outcome === 'sent' ? 'sent' : 'notSent'); // L324: a refusal is said, never a blank line
+      deps.setState(outcome === 'sent' ? 'sent' : run.kept ? 'notSent' : ''); // L324: a refused SAVED request is said; an unsaved one as before
       await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref).catch(() => {});
       return;
     }
@@ -111,14 +115,14 @@ export function createHelpRequester(deps) {
       if (cur && !cur.done) return; // one request at a time: a second tap is the same request
       const now = Date.now();
       const first = Number(opts.tappedAt);
-      const run = { ref: newClientRef(), tappedAt: Number.isFinite(first) && first > 0 && first <= now ? first : now, timer: null, attempt: 0, done: false, kept: false, askedNow: opts.askedNow === true, onOnline: () => {} };
+      const run = { ref: newClientRef(), tappedAt: Number.isFinite(first) && first > 0 && first <= now ? first : now, answeredAt: now, timer: null, attempt: 0, done: false, kept: false, askedNow: opts.askedNow === true, onOnline: () => {} };
       run.onOnline = () => attempt(run);
       cur = run;
       window.addEventListener('online', run.onOnline);
       deps.setState('sending');
       // B first, so the request is safe on the phone before the first network attempt can fail or the app close
       try {
-        await deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), tappedAt: run.tappedAt });
+        await deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true, answeredAt: run.answeredAt } : {}), tappedAt: run.tappedAt });
         run.kept = true;
       } catch { run.kept = false; }
       await attempt(run);
@@ -136,7 +140,7 @@ export function createHelpRequester(deps) {
       const otherGoing = Boolean(cur && !cur.done && !mine);
       if (mine && cur) finish(cur);
       if (outcome === 'ask') {
-        if (!otherGoing && ref) ask(ref, Number(tappedAt) || Date.now());
+        if (!otherGoing && ref) ask(ref, Number(tappedAt) || Date.now(), true); // a flush answer is always about a kept copy
         return;
       }
       if (mine || !otherGoing) deps.setState(outcome === 'sent' ? 'sent' : 'notSent');

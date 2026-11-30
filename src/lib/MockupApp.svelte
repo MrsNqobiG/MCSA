@@ -9,7 +9,7 @@
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed } from './mockup-runtime/wire.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
-  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, markAwaiting, awaitingAnswers } from './offline-queue.js';
+  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, markAwaiting, awaitingAnswers, unmarkAwaiting } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { createHelpRequester, ticketOutcome } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
@@ -171,9 +171,20 @@
     pendingAsk = null;
     for (const ref of refs) helpRequester.answered(ref);
     if (refs.size) await removeWhere((p, b) => p === '/api/crisis/tickets' && refs.has(b?.clientRef)).catch(() => {});
+    // L324 gate: the copy he answered may have been all that kept the "not sent yet" line up: re-check, never leave it stale
+    if (queuedNotice === QUEUED_LINE) {
+      try { const kept = await keptByPath(); if (!Object.values(kept).some((n) => n > 0)) queuedNotice = ''; } catch { /* unknown: leave it */ }
+    }
   }
   /** L324: on open, a request of his still waiting for his answer (the page died before he answered): ask him again. */
   async function askWaiting() {
+    // L324 gate: applyMe has just loaded his switches from the server. If Crisis features is ON, nothing waits on him: the
+    // copy is sent as an ordinary request (the server reads his consent at the send), he is not asked, and his switch on
+    // the phone is never overwritten from a refusal that is no longer true.
+    if (logic.state.consents?.[1] === true) {
+      if (await unmarkAwaiting(myHandle).catch(() => 0)) void flushQueue();
+      return;
+    }
     const waiting = await awaitingAnswers(myHandle);
     const latest = waiting.sort((a, b) => b.tappedAt - a.tappedAt)[0];
     if (latest) helpRequester.settledByQueue(latest.ref, 'ask', latest.tappedAt);

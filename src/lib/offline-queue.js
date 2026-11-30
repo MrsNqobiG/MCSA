@@ -1,9 +1,11 @@
+import retryCfg from '../../config/crisis-retry.v0.json';
 /**
  * The on-device queue the approved device-storage policy promised (Gate 0.5,
  * docs/gate0/05-device-storage-policy.md): consent changes and daily check-ins that could not
  * reach the server are kept ENCRYPTED in IndexedDB (AES-GCM via WebCrypto, a NON-EXTRACTABLE
  * key stored alongside) and sent the next time the app opens with signal. Each item is deleted
- * the moment the server has answered it. G1 (gap report, 30 Sep): before this, a failed write
+ * the moment the server has answered it (L324 exception, ⟦OPEN-OPERATOR⟧: a help request refused only because his switch is
+ * off is kept, marked as waiting for his answer, with a maximum age; see docs/gate0/05 row 13). G1 (gap report, 30 Sep): before this, a failed write
  * was dropped silently.
  *
  * L93 (F-009 B; operator approved 17 Oct, ledger L88 — this changes the Gate 0.5 storage policy as recorded there):
@@ -185,7 +187,13 @@ export async function pending() {
 async function rewrite(db, k, id, msg) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(msg))));
-  await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).put({ id, iv, ct }));
+  // L324 gate: encrypt first (a transaction auto-commits across an await), then in ONE transaction write only if the item
+  // is still there: his answer may have removed it while a send was in flight, and a blind put would bring it back
+  const tx = db.transaction(ITEMS, 'readwrite');
+  const store = tx.objectStore(ITEMS);
+  const req = store.get(id);
+  req.onsuccess = () => { if (req.result) store.put({ id, iv, ct }); };
+  await new Promise((resolve, reject) => { tx.oncomplete = () => resolve(undefined); tx.onerror = tx.onabort = () => reject(tx.error); });
 }
 
 /**
@@ -213,6 +221,8 @@ export async function flush(send, owner) {
     const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
     /** @type {string | null} L309: the signed-in man's tag, to match a request kept under the hint */
     let myTag = null;
+    /** @type {Set<number>} L324 gate: copies waiting for his answer are not "waiting to be sent": never counted in `left` */
+    const awaitingIds = new Set();
     // decrypt everything first, so the order is decided on what each item IS (its path), not when it was queued
     /** @type {{ id: number, path: string, msg: any }[]} */
     const readable = [];
@@ -228,7 +238,7 @@ export async function flush(send, owner) {
         if (msg.ownerTag === myTag) msg.owner = me;
       }
       if (msg.owner !== me) { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); continue; }
-      if (msg.awaitingAnswer === true) continue; // L324: waiting for HIS answer to the question, never resent; his answer removes it
+      if (msg.awaitingAnswer === true) { awaitingIds.add(it.id); continue; } // L324: waiting for HIS answer, never resent; his answer removes it
       readable.push({ id: it.id, path: msg.path, msg });
     }
     /** @type {{ id: number, path: string, body: Record<string, unknown>, msg: Record<string, unknown> }[]} L315: help requests to ask again after the rest */
@@ -244,7 +254,7 @@ export async function flush(send, owner) {
         if (!still) continue;
         const again = await send(l.path, l.body, true);
         if (again === 'retry') { later.length = 0; return false; }
-        if (again === 'awaiting') { await rewrite(db, k, l.id, { ...l.msg, awaitingAnswer: true }); continue; } // L324
+        if (again === 'awaiting') { await rewrite(db, k, l.id, { ...l.msg, awaitingAnswer: true, awaitingSince: Date.now() }); awaitingIds.add(l.id); continue; } // L324
         await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(l.id));
         sent++;
       }
@@ -259,8 +269,10 @@ export async function flush(send, owner) {
       let body = { ...msg.body, queuedBy: msg.owner };
       if (msg.path === '/api/checkin') body = { ...body, queuedSeconds };
       else if (msg.path === '/api/crisis/tickets') {
-        const { tappedAt, ...rest } = body;
+        const { tappedAt, answeredAt, ...rest } = body;
         body = { ...rest, attemptedSeconds: Math.max(0, Math.round((Date.now() - Number(tappedAt || msg.queuedAt || Date.now())) / 1000)) };
+        // L324 gate: a kept Yes says when he SAID it, so his single-use consent is never dated to his first tap
+        if (rest.askedNow === true && Number(answeredAt) > 0) body = { ...body, answeredSeconds: Math.max(0, Math.round((Date.now() - Number(answeredAt)) / 1000)) };
       }
       const answer = await send(msg.path, body, false);
       if (answer === 'retry') { stopped = true; break; }
@@ -268,12 +280,13 @@ export async function flush(send, owner) {
       // this phone yet — it is later in this same queue. Keep it, and ask once more after the rest has been sent.
       if (answer === 'after_consent') { later.push({ id: it.id, path: msg.path, body, msg }); continue; }
       // L324: refused only because his switch is off: he is being asked; the copy stays, marked, until he answers
-      if (answer === 'awaiting') { await rewrite(db, k, it.id, { ...msg, awaitingAnswer: true }); continue; }
+      if (answer === 'awaiting') { await rewrite(db, k, it.id, { ...msg, awaitingAnswer: true, awaitingSince: Date.now() }); awaitingIds.add(it.id); continue; }
       await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id));
       sent++;
     }
     if (!stopped) await reask(); // nothing came after the consent moves (or there were none)
-    return { sent, left: await done(db.transaction(ITEMS).objectStore(ITEMS).count()) };
+    const ids = /** @type {number[]} */ (await done(db.transaction(ITEMS).objectStore(ITEMS).getAllKeys()));
+    return { sent, left: ids.filter((id) => !awaitingIds.has(id)).length };
   } finally {
     db.close();
   }
@@ -344,7 +357,7 @@ export async function markAwaiting(ref) {
     for (const it of items) {
       let msg;
       try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)) }, k, /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct))))); } catch { continue; }
-      if (msg.path === '/api/crisis/tickets' && msg.body?.clientRef === ref) await rewrite(db, k, it.id, { ...msg, awaitingAnswer: true });
+      if (msg.path === '/api/crisis/tickets' && msg.body?.clientRef === ref) await rewrite(db, k, it.id, { ...msg, awaitingAnswer: true, awaitingSince: Date.now() });
     }
   } finally {
     db.close();
@@ -367,16 +380,58 @@ export async function awaitingAnswers(owner) {
     const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
     /** @type {{ ref: string, tappedAt: number }[]} */
     const out = [];
+    /** @type {string | null} */
+    let myTag = null;
+    const maxAgeMs = Number(retryCfg.awaitingAnswerMaxHours) * 3600_000 || 0;
     for (const it of items) {
       let msg;
       try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)) }, k, /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct))))); } catch { continue; }
-      if (msg.awaitingAnswer === true && msg.owner === me && msg.path === '/api/crisis/tickets' && typeof msg.body?.clientRef === 'string')
-        out.push({ ref: msg.body.clientRef, tappedAt: Number(msg.body.tappedAt) || Number(msg.queuedAt) || Date.now() });
+      if (msg.awaitingAnswer !== true || msg.path !== '/api/crisis/tickets' || typeof msg.body?.clientRef !== 'string') continue;
+      // L324 gate: a copy kept under the offline hint (L309) has a tag, not an owner: his if the tag matches, as in flush
+      let owner = msg.owner;
+      if (owner === undefined && typeof msg.ownerTag === 'string') { if (myTag === null) myTag = await tagOf(db, me); if (msg.ownerTag === myTag) owner = me; }
+      if (owner !== me) continue;
+      // ⟦OPEN-OPERATOR⟧ a copy waiting longer than the configured maximum is deleted unasked (config/crisis-retry.v0.json)
+      const since = Number(msg.awaitingSince) || Number(msg.queuedAt) || 0;
+      if (maxAgeMs > 0 && Date.now() - since > maxAgeMs) { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); continue; }
+      out.push({ ref: msg.body.clientRef, tappedAt: Number(msg.body.tappedAt) || Number(msg.queuedAt) || Date.now() });
     }
     return out;
   } catch { return []; } finally {
     db.close();
   }
+}
+
+/**
+ * L324 gate: the server now says his Crisis-features switch is ON (he turned it on since the refusal): his copies waiting
+ * for an answer no longer wait on him. The mark is taken off, so the next flush sends them as ordinary requests (the
+ * server reads his standing consent at that send). Only his own. @param {string} owner @returns {Promise<number>}
+ */
+export async function unmarkAwaiting(owner) {
+  const me = ownerOf(owner);
+  if (!me) return 0;
+  let db;
+  try { db = await openExisting(); } catch { return 0; }
+  let n = 0;
+  try {
+    const k = await key(db);
+    /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
+    const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    /** @type {string | null} */
+    let myTag = null;
+    for (const it of items) {
+      let msg;
+      try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)) }, k, /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct))))); } catch { continue; }
+      if (msg.awaitingAnswer !== true || msg.path !== '/api/crisis/tickets') continue;
+      let owner = msg.owner;
+      if (owner === undefined && typeof msg.ownerTag === 'string') { if (myTag === null) myTag = await tagOf(db, me); if (msg.ownerTag === myTag) owner = me; }
+      if (owner !== me) continue;
+      const { awaitingAnswer: _a, awaitingSince: _s, ...rest } = msg;
+      await rewrite(db, k, it.id, rest);
+      n++;
+    }
+  } catch { /* unreadable: nothing changed */ } finally { db.close(); }
+  return n;
 }
 
 /** Log-out and deletion: the queue and its key go with everything else user-linked. */

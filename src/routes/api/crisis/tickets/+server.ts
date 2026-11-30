@@ -29,6 +29,9 @@ const Body = z.object({
   askedNow: z.boolean().optional(),
   // L93: seconds since he tapped (a retried or queued request), so the human knows how late it is. A sanity bound only.
   attemptedSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional(),
+  // L324 gate: seconds since he said YES to the question (askedNow only). His single-use consent is stamped from this,
+  // never from attemptedSeconds (his first tap, which can be hours before he was asked). Missing: stamped now.
+  answeredSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional(),
   // L94: set on a request that waited in the phone's queue — whose it was. Another man's session never sends it.
   queuedBy: z.string().max(64).optional()
 });
@@ -65,7 +68,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       ticketIdentity({
         accountId: locals.session?.accountId ?? null, consented: parsed.data.consented === true, askedNow: parsed.data.askedNow === true,
         ref: parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : null,
-        askedAt: parsed.data.attemptedSeconds !== undefined ? new Date(Date.now() - parsed.data.attemptedSeconds * 1000) : null
+        askedAt: parsed.data.answeredSeconds !== undefined ? new Date(Date.now() - parsed.data.answeredSeconds * 1000) : new Date()
       }),
       floodMark(address)
     ]);

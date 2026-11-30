@@ -1,0 +1,21 @@
+{
+  "name": "l328-sw-fallback",
+  "db": "mcsa_cs_test",
+  "specs": ["tests/e2e/sw-proxy-errors.spec.ts", "tests/e2e/sw-help-card.spec.ts"],
+  "green": ["chromium", "firefox", "webkit", "mobile-chrome", "mobile-safari"],
+  "mutantEngines": ["chromium", "firefox"],
+  "mutants": [
+    { "id": "F1-always-offline", "file": "src/service-worker.ts",
+      "find": "const reason: FallbackReason = networkFailed && !fresh ? 'offline' : 'not_answering';",
+      "replace": "const reason: FallbackReason = 'offline';",
+      "killTitles": ["^/help with no kept card and a proxy error"] },
+    { "id": "F2-never-offline", "file": "src/service-worker.ts",
+      "find": "const reason: FallbackReason = networkFailed && !fresh ? 'offline' : 'not_answering';",
+      "replace": "const reason: FallbackReason = 'not_answering';",
+      "killTitles": ["^/help with no kept card and NO connection"] },
+    { "id": "F3-staff-links-small", "file": "src/service-worker.ts",
+      "find": "<p><a class=\"call\" href=\"/help\">Help numbers</a></p>",
+      "replace": "<p><a href=\"/help\">Help numbers</a></p>",
+      "killTitles": ["^staff page .* with no signal"] }
+  ]
+}

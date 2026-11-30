@@ -2,7 +2,7 @@
 /// <reference lib="webworker" />
 import { build, files, version } from '$service-worker';
 import { crisisLines } from '$lib/generated/crisis-lines';
-import { offlineFallbackText } from '$lib/offline-fallback';
+import { offlineFallbackPage, FALLBACK_STYLE, FALLBACK_CSP, type FallbackReason } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
 
 declare const self: ServiceWorkerGlobalScope;
@@ -45,7 +45,8 @@ function beacon(event: 'sw_install_failed' | 'help_fetch_failed') {
 const STAFF = /^\/(expert|moderate|review|verify|mfa)(\/|$)/;
 // ⟦COPY-UNREVIEWED⟧. Honest about what the worker knows (7 Nov "details" rules): it cannot know whether anything sent
 // just before arrived, and a server that answered "busy" is not "no connection" (step 5 review, 9 Nov).
-const staffPage = (title: string, line: string) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><body><h1>${title}</h1><p>${line} Anything you sent just before this may not have arrived: check it when the page loads.</p><p><a href="">Try again</a></p><p><a href="/help">Help numbers</a></p></body></html>`;
+// L328: its links are 48 dp tall (they were about 19 px), with the same hashed style as the last-resort page.
+const staffPage = (title: string, line: string) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>${FALLBACK_STYLE}</style><body><main><h1>${title}</h1><p>${line} Anything you sent just before this may not have arrived: check it when the page loads.</p><p><a class="call" href="">Try again</a></p><p><a class="call" href="/help">Help numbers</a></p></main></body></html>`;
 const STAFF_OFFLINE = staffPage('No connection', 'This page could not be loaded: there is no connection.');
 const STAFF_UNAVAILABLE = staffPage('Server not answering', 'The server is busy or down, so this page could not be loaded.');
 /** L164: a gateway, server or rate-limit answer (a proxy's 502/530/429, or a 5xx) is no answer: treat it like no signal. */
@@ -116,20 +117,25 @@ self.addEventListener('fetch', (event) => {
         // unchanged card costs an empty 304 in every browser (WebKit sent no validator of its own: the whole card
         // again on each open, measured 29 Nov); a 304 is not ok, so the kept card simply stays.
         const etag = cached?.headers.get('etag');
+        let networkFailed = false; // L328: the fetch itself failed (no connection), as against an answer that was bad or late
         const refresh = fetch(new Request(HELP_URL, { cache: 'no-store', headers: etag ? { 'If-None-Match': etag } : undefined }))
           .then(async (res) => {
             if (res.ok) await (await caches.open(HELP)).put(HELP_URL, res.clone());
             return res;
           })
-          .catch(() => { beacon('help_fetch_failed'); return undefined; });
+          .catch(() => { networkFailed = true; beacon('help_fetch_failed'); return undefined; });
         event.waitUntil(refresh.then(() => undefined)); // a late answer still refreshes the kept card
         if (cached) return notKeptByBrowser(cached);
         // L326: no kept card: wait at most 6 s (as a man's page does), then his numbers; never a blank load for minutes
         const fresh = await Promise.race([refresh, new Promise<undefined>((r) => setTimeout(() => r(undefined), 6000))]);
         if (fresh?.ok) return notKeptByBrowser(fresh); // L164: never a proxy's error page in place of the numbers
-        return new Response(offlineFallbackText(crisisLines), {
+        // L328: say why. Nothing answered → "no connection"; a proxy or our server answered badly, or not within 6 s →
+        // "not answering" (a late answer can still come). The page lists every phone line as a tap-to-call link.
+        const reason: FallbackReason = networkFailed && !fresh ? 'offline' : 'not_answering';
+        const fallback = offlineFallbackPage(crisisLines, reason);
+        return new Response(fallback.html, {
           status: 503,
-          headers: { 'content-type': 'text/plain; charset=utf-8' }
+          headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': fallback.csp, 'cache-control': 'no-store' }
         });
       })()
     );
@@ -184,7 +190,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         } catch {
-          if (staff) return new Response(answeredBadly || timedOut ? STAFF_UNAVAILABLE : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+          if (staff) return new Response(answeredBadly || timedOut ? STAFF_UNAVAILABLE : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': FALLBACK_CSP } });
           // no signal: this exact page if it was kept → the app page (opens on its first screen) → the crisis card
           const cached = await caches.match(event.request);
           if (cached) return cached;

@@ -15,9 +15,15 @@ export default defineConfig({
   plugins: [
     sveltekit({
       adapter: adapter(),
-      // L909b: Kit 3 renamed $lib to #lib; keeping $lib (its documented option) avoids rewriting every import, and the
+      // L909b: Kit 3 renamed $lib to #lib; keeping $lib via the alias option (DEPRECATED in Kit 3, to be removed: move to #lib
+      // and $app/env/private before the next Kit minor — open item) avoids rewriting every import, and the
       // Semgrep rules / audits that match '$lib/...' paths keep matching
       alias: { $lib: 'src/lib' },
+      // L909d: Kit 3 would register the worker as an ES module; src/routes/+layout.svelte registers it as a classic script
+      serviceWorker: { register: false },
+      // L909d: Kit 3's default polls /_app/version.json hourly (Kit 2: 0). No polling loops (CLAUDE.md §9). The focus and
+      // visibility checks Kit 3 also runs cannot be configured off: the service worker answers that request (no data used)
+      version: { pollInterval: 0 },
       // L63: a default of 'self' for every resource type, each named. Scripts stay 'self' + SvelteKit's
       // per-response nonce, never 'unsafe-inline' (CLAUDE.md §4). Styles allow inline because the design
       // is ~600 inline style attributes (the converted mock-up); style injection cannot run script.

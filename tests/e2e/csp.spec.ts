@@ -19,6 +19,9 @@ test('every page carries default-src, and no screen triggers a CSP violation', a
   expect(csp).toMatch(/default-src 'self'/);
   expect(csp).toMatch(/script-src 'self'/);
   expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/); // CLAUDE.md §4: never inline scripts
+  // L909d (L909b gate): the policy moved from svelte.config.js into vite.config.ts; every directive is pinned, not two
+  for (const d of ["frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "connect-src 'self'", "img-src 'self'", "font-src 'self'", "worker-src 'self'", "manifest-src 'self'"]) expect(csp).toContain(d);
+  expect(csp).toMatch(/script-src[^;]*'nonce-/); // SvelteKit's per-response nonce
   const violations: string[] = [];
   for (const { name, url } of TARGETS) {
     await page.goto(url);

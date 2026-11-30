@@ -92,17 +92,29 @@ test('with no signal: a staff page is still never kept, and /help still answers'
   await expect(page!.locator('a[href^="tel:"]').first()).toBeVisible();
 });
 
-// L909c (L909b gate, fidelity): Kit 3's $app/manifest paths are RELATIVE; the worker makes them absolute. Without that,
-// the /avatars/ and /look/ filters match nothing (~6.5 MB of art pre-downloaded on prepaid data, CLAUDE.md §9) and the
-// cache-first match on url.pathname never hits. This reads what the install itself put in the shell cache.
-test('install keeps no avatar art or photographs, and keeps the built assets under absolute paths', async ({ context }) => {
+// L909c/L909d (L909b gates): Kit 3's $app/manifest paths are RELATIVE; the worker makes them absolute. Without that, the
+// /avatars/ and /look/ filters match nothing (~6.5 MB of art pre-downloaded on prepaid data, CLAUDE.md §9), and the
+// cache-first match on url.pathname never hits, so built JS/CSS goes to the network. Cache keys are always absolute
+// (Cache.addAll resolves against the worker URL), so the second leg proves the MATCH offline, not the key shape.
+test('install keeps no avatar art or photographs, and with no signal the worker serves the built app it kept', async ({ context, browserName }) => {
   const page = await installWorker(context);
   test.skip(!page, 'NO SERVICE WORKER: the install leg DID NOT RUN');
-  const paths = await page!.evaluate(async () => {
-    const out: string[] = [];
-    for (const k of await caches.keys()) if (k.startsWith('mcsa-shell-')) for (const r of await (await caches.open(k)).keys()) out.push(new URL(r.url).pathname);
+  const shell = await page!.evaluate(async () => {
+    const out: { name: string; paths: string[] }[] = [];
+    for (const k of await caches.keys()) if (k.startsWith('mcsa-shell-')) out.push({ name: k, paths: (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname) });
     return out;
   });
+  const paths = shell.flatMap((x) => x.paths);
   expect(paths.filter((p) => p.startsWith('/avatars/') || p.startsWith('/look/')), 'art and photographs are never pre-downloaded').toEqual([]);
-  expect(paths.some((p) => p.startsWith('/_app/immutable/')), 'the built app is kept at install').toBe(true);
+  // Kit 3: $app/manifest immutable is EMPTY under the dev server, so the built-app legs need the production build (CI)
+  test.skip(!process.env.CI, 'dev server: no built assets to keep (Kit 3 $app/manifest) — production-build legs NOT RUN');
+  // the shell cache is named for the real build version ($app/env in the worker)
+  const built = await (await page!.request.get('/_app/version.json')).json().catch(() => null);
+  expect(shell.map((x) => x.name), 'the shell cache carries the build version').toContain(`mcsa-shell-${built?.version}`);
+  // one built script this page actually loaded, then: no signal, and the worker must answer it (cache-first match)
+  const asset = await page!.evaluate(() => performance.getEntriesByType('resource').map((e) => new URL(e.name).pathname).find((p) => p.startsWith('/_app/immutable/') && p.endsWith('.js')));
+  expect(asset, 'the page loaded a built script').toBeTruthy();
+  await goTrulyOffline(context, page!, browserName);
+  const status = await page!.evaluate(async (a) => { try { return (await fetch(a, { cache: 'no-store' })).status; } catch { return 0; } }, asset!);
+  expect(status, `with no signal the worker serves ${asset} from the shell cache`).toBe(200);
 });

@@ -1,0 +1,41 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+
+/**
+ * L909d (L909b gate): two Kit 3 defaults changed behaviour the build relies on.
+ * 1. Kit 3 registers the service worker as an ES MODULE (forced). Older browsers that support service workers but not
+ *    module workers would never get the offline crisis card, so Kit's registration is off and the layout registers a
+ *    CLASSIC worker; the built worker must therefore contain no import/export.
+ * 2. Kit 3 polls /_app/version.json hourly by default (Kit 2: never). CLAUDE.md §9: no polling loops.
+ */
+describe('Kit 3 config keeps the crisis card on classic workers and adds no polling', () => {
+  const cfg = fs.readFileSync('vite.config.ts', 'utf8');
+  it('Kit registration is off, and the layout registers the worker without { type: module }', () => {
+    expect(cfg).toMatch(/serviceWorker:\s*\{\s*register:\s*false\s*\}/);
+    const layout = fs.readFileSync('src/routes/+layout.svelte', 'utf8');
+    expect(layout).toContain("navigator.serviceWorker.register('/service-worker.js')");
+    expect(layout).not.toMatch(/register\([^)]*type/);
+  });
+  it('version polling is off', () => {
+    expect(cfg).toMatch(/version:\s*\{\s*pollInterval:\s*0\s*\}/);
+  });
+  it('the service worker answers /_app/version.json itself (the focus/visibility checks use no data)', () => {
+    expect(fs.readFileSync('src/service-worker.ts', 'utf8')).toMatch(/url\.pathname === '\/_app\/version\.json'/);
+  });
+  // only when a production build is present (CI builds before vitest runs)
+  const sw = path.join('build', 'client', 'service-worker.js');
+  it.runIf(fs.existsSync(sw))('the built worker is a classic script: no import or export statement', () => {
+    const text = fs.readFileSync(sw, 'utf8');
+    expect(text).not.toMatch(/(^|[;}\s])import\s*[\w{*'"`]|(^|[;}\s])export\s*[\w{*]/m);
+  });
+  it.runIf(fs.existsSync(path.join('build', 'client', '_app', 'immutable')))('the built client starts no version.json timer', () => {
+    const dir = path.join('build', 'client', '_app', 'immutable');
+    const files: string[] = [];
+    const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith('.js')) files.push(p); } };
+    walk(dir);
+    const withCheck = files.map((f) => fs.readFileSync(f, 'utf8')).filter((t) => t.includes('_app/version.json'));
+    expect(withCheck.length).toBeGreaterThan(0); // not vacuous: Kit's checker is in the build
+    for (const t of withCheck) expect(t).not.toMatch(/setTimeout\([\w.$]*\.check\s*,\s*[\w$]+\)/);
+  });
+});

@@ -461,7 +461,7 @@ A keyword search of `docs/submission/HONESTY_REPORT.md`, `BUILD_LEDGER.md` and `
 
 | ID | Level | Requirement (≤12 words) | Status | Evidence / gap |
 |---|---|---|---|---|
-| 17.1.1 | L2 | TURN restricts access to reserved IP ranges | **N/A** | V17 does not apply: no WebRTC (grep `RTCPeerConnection`/`getUserMedia`/`webrtc`: none; Permissions-Policy denies camera and microphone, `src/hooks.server.ts:109`). |
+| 17.1.1 | L2 | TURN restricts access to reserved IP ranges | **N/A** | V17 does not apply: no WebRTC (grep `RTCPeerConnection`/`getUserMedia`/`webrtc`: none; Permissions-Policy denies camera and microphone, `src/hooks.server.ts:83`). |
 | 17.2.1 | L2 | DTLS certificate key managed per policy | **N/A** | No WebRTC. |
 | 17.2.2 | L2 | Media server uses approved DTLS cipher suites | **N/A** | No WebRTC. |
 | 17.2.3 | L2 | SRTP authentication checked at media server | **N/A** | No WebRTC. |

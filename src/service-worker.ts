@@ -107,6 +107,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
 
+  // L909d: Kit 3 checks /_app/version.json on every focus and every time the tab becomes visible (not configurable). No
+  // data for that (CLAUDE.md §9): the worker answers with its own build version. Nothing in the app reads `updated`; a new
+  // deployment still arrives through the worker's own update (a new service-worker.js, a new mcsa-shell-<version>).
+  if (url.pathname === '/_app/version.json') {
+    event.respondWith(new Response(JSON.stringify({ version }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }));
+    return;
+  }
+
   // Crisis card: cache-first, refresh in background. On ANY doubt, the cache answers.
   if (url.pathname === HELP_URL || url.pathname === `${HELP_URL}/`) {
     event.respondWith(

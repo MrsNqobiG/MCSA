@@ -104,6 +104,8 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.locals.session = await getSession(event.cookies.get('mcsa_session'));
   } catch {
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
+    // L399: a lookup FAULT is not "signed out": a help request then goes through anonymous at once and is linked later
+    event.locals.sessionLookupFailed = Boolean(event.cookies.get('mcsa_session'));
   }
 
   const response = await resolve(event);

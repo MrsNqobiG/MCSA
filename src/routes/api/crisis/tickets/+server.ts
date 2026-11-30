@@ -7,6 +7,7 @@ import { ticketIdentity } from '$lib/server/crisis-consent';
 import { queuedByMismatch, NOT_YOURS } from '$lib/server/queued-by';
 import { floodMark } from '$lib/server/flood';
 import { requestTick } from '$lib/server/alert-outbox';
+import { linkWhenKnown } from '$lib/server/ticket-link';
 
 /**
  * Raise a crisis ticket. DELIBERATELY NO RATE LIMITER on this route — the crisis
@@ -37,7 +38,7 @@ const Body = z.object({
 });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const POST: RequestHandler = async ({ request, locals, getClientAddress }) => {
+export const POST: RequestHandler = async ({ request, locals, cookies, getClientAddress }) => {
   let parsed;
   try {
     parsed = Body.safeParse(await request.json());
@@ -56,10 +57,15 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     return json(NOT_YOURS, { status: 409 });
   }
   try {
-    // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27;
-    // operator decision 23 Sep); without it the ticket is raised as the help path always could — anonymous
-    // L93: a FAILED consent lookup is not a "no" — for his own request it is "try again" (503), so an outage never
-    // silently stops the phone's retries. Without the consented flag the old fail-open behaviour stands (anonymous).
+    // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27; operator
+    // decision 23 Sep). What happens, exactly (L399 corrected this comment):
+    //   · no consent flag from the phone → raised anonymous, as the help path always could;
+    //   · consent flag, standing consent (or his Yes now) → raised as his;
+    //   · consent flag but his switch is off → 403 consent_required (the phone asks him there and then);
+    //   · consent flag and NO session (signed out) → 401 signed_out (the phone keeps the request: L309);
+    //   · consent flag and the sign-in or consent LOOKUP itself failed → L399 (operator 30 Nov, "do both"): raised
+    //     ANONYMOUSLY AT ONCE (help is never blocked), and linked to him in the background if the lookup recovers and his
+    //     consent stands (ticket-link.ts). Before L399 this answered 401 or 503 and help waited on the phone's retries.
 
     // L95: the flood mark is counted alongside the consent lookup (never after it), within the limiter's small budget;
     // it only labels a burst for the humans and can never refuse, delay or re-route this request
@@ -72,14 +78,15 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       }),
       floodMark(address)
     ]);
-    if (!who.ok) {
+    const lookupFault = !who.ok && ((who.reason === 'signed_out' && (locals as { sessionLookupFailed?: boolean }).sessionLookupFailed === true) || who.reason === 'store_unavailable');
+    if (!who.ok && !lookupFault) {
       // never a refusal of HELP: the numbers are already on his screen; this is the consent rule for HIS ticket.
       // store_unavailable is 'try again' (503), so an outage never silently stops the phone's retries (L93).
       const status = who.reason === 'store_unavailable' ? 503 : who.reason === 'signed_out' ? 401 : 403;
       return json({ ok: false, helpUrl: '/help', reason: who.reason }, { status });
     }
     const res = await raiseTicket({
-      raisedBy: who.raisedBy,
+      raisedBy: who.ok ? who.raisedBy : null, // L399: a lookup fault raises it anonymous now
       source: parsed.data.source,
       hint: parsed.data.hint,
       text: parsed.data.text,
@@ -89,6 +96,15 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     // L101: a Tier-1 request alerts the on-call experts NOW (the 10 s tick is the safety net). Never awaited: the
     // answer to his phone never waits on an alert.
     if (res.broadcast) requestTick(); // L103: debounced
+    if (lookupFault) {
+      const cookie = cookies.get('mcsa_session');
+      const want = { consented: parsed.data.consented === true, askedNow: parsed.data.askedNow === true,
+        ref: parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : null,
+        askedAt: parsed.data.answeredSeconds !== undefined ? new Date(Date.now() - parsed.data.answeredSeconds * 1000) : new Date() };
+      // the lookup is retried from the session cookie (a known session whose consent lookup failed: the same path)
+      if (cookie) linkWhenKnown(res.ticketId, cookie, want);
+      return json({ ok: true, ticketId: res.ticketId, tier: res.tier, identity: 'pending', helpUrl: '/help' });
+    }
     return json({ ok: true, ticketId: res.ticketId, tier: res.tier, helpUrl: '/help' });
   } catch {
     return json({ ok: false, helpUrl: '/help', reason: 'error' }, { status: 500 });

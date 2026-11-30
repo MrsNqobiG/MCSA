@@ -204,22 +204,74 @@ export function refusalEvent(gate: GateAnswer, session: App.Locals['session'], m
 }
 
 /**
- * Write the refusal to the audit log, every time (operator 29 Nov). L380 gate (CORR-1): accounts are free, so refusals
- * must never crowd the crisis path's own audit writes off the shared pool. They go through ONE serial writer (at most one
- * refusal insert at a time); past REFUSAL_BACKLOG waiting, each further refusal is appended to the durable on-disk audit
- * queue (drained in order, AD1) instead: nothing is dropped. Limitation, stated: up to REFUSAL_BACKLOG refusals waiting
- * in memory are lost if the process stops hard before they are written. Never throws; the hook does not wait on it.
+ * Write the refusal to the audit log. L380 gate (CORR-1): accounts are free, so refusals must never crowd the crisis
+ * path's own audit writes off the shared pool. They go through ONE serial writer (at most one refusal insert at a time);
+ * past REFUSAL_BACKLOG waiting, each further entry is appended to the durable on-disk audit queue (drained in order, AD1)
+ * instead (the `overflow` segment, replayed by the drain every 30 s on its own connection, one insert at a time and after
+ * any crisis event waiting in the main queue: so up to two refusal inserts can be in flight, never more; L395 gate CORR-F).
+ * L395 (operator 30 Nov, after the full gate showed one free account could flood the log, the crisis monitors and the
+ * server: "Cap per account"): each account's first REFUSAL_CAP_PER_HOUR refusals in a clock hour are written one by one;
+ * past that they are COUNTED, and one `staff.area_refused_more {count, from, to}` entry records how many more there were
+ * in that hour. The count is written when the hour has ended (flushRefusalTallies, on the hook's timer), or as soon as he
+ * is refused in a later hour, or when the tally is full and his entry is the oldest: a count is never dropped.
+ * Limitations, stated: what waits in memory (up to REFUSAL_BACKLOG entries, and the counts of the current hour) is lost
+ * if the process stops hard before it is written; each server keeps its own tally, so with N servers an account can
+ * leave up to N x 30 single entries an hour; accounts are free, so many accounts still mean many entries (each bounded).
+ * Never throws; the hook does not wait on it.
  */
 export const REFUSAL_BACKLOG = 200;
+export const REFUSAL_CAP_PER_HOUR = 30;
+export const REFUSAL_TALLY_MAX = 10_000;
+const HOUR = 3600e3;
 let writer: Promise<unknown> = Promise.resolve();
 let waiting = 0;
-export async function recordRefusal(gate: GateAnswer, session: App.Locals['session'], method: string, lookupFailed: boolean, routeId: string | null): Promise<boolean> {
-  const e = refusalEvent(gate, session, method, lookupFailed, routeId);
-  if (!e) return false;
-  if (waiting >= REFUSAL_BACKLOG) { enqueueAuditEvent(e.actor, e.eventType, e.meta); return true; }
+type Tally = { hour: number; logged: number; more: number };
+const tally = new Map<string, Tally>(); // oldest first (an account is moved to the end when its hour changes)
+
+async function write(actor: string, eventType: string, meta: Record<string, unknown>): Promise<void> {
+  if (waiting >= REFUSAL_BACKLOG) { enqueueAuditEvent(actor, eventType, meta, new Date(), 'overflow'); return; }
   waiting++;
-  const run = writer.then(() => auditEvent(e.actor, e.eventType, e.meta)).finally(() => { waiting--; });
+  const run = writer.then(() => auditEvent(actor, eventType, meta)).finally(() => { waiting--; });
   writer = run.catch(() => {});
   await run.catch(() => {});
+}
+function summary(actor: string, t: Tally): Promise<void> | null {
+  if (!t.more) return null;
+  return write(actor, 'staff.area_refused_more', { count: t.more, from: new Date(t.hour * HOUR).toISOString(), to: new Date((t.hour + 1) * HOUR).toISOString() });
+}
+
+export async function recordRefusal(gate: GateAnswer, session: App.Locals['session'], method: string, lookupFailed: boolean, routeId: string | null, now = Date.now()): Promise<boolean> {
+  const e = refusalEvent(gate, session, method, lookupFailed, routeId);
+  if (!e) return false;
+  const hour = Math.floor(now / HOUR);
+  const pending: Promise<void>[] = [];
+  let t = tally.get(e.actor);
+  if (t && t.hour !== hour) { const s = summary(e.actor, t); if (s) pending.push(s); tally.delete(e.actor); t = undefined; }
+  if (!t) {
+    while (tally.size >= REFUSAL_TALLY_MAX) {
+      const [oldActor, oldT] = tally.entries().next().value as [string, Tally];
+      tally.delete(oldActor);
+      const s = summary(oldActor, oldT); if (s) pending.push(s);
+    }
+    t = { hour, logged: 0, more: 0 };
+    tally.set(e.actor, t);
+  }
+  if (t.logged < REFUSAL_CAP_PER_HOUR) { t.logged++; pending.push(write(e.actor, e.eventType, e.meta)); }
+  else t.more++;
+  await Promise.all(pending);
   return true;
 }
+
+/** Write the count of every hour that has ended (the hook calls this every minute). Never throws. */
+export async function flushRefusalTallies(now = Date.now()): Promise<void> {
+  const hour = Math.floor(now / HOUR);
+  const pending: Promise<void>[] = [];
+  for (const [actor, t] of [...tally]) {
+    if (t.hour >= hour) continue;
+    tally.delete(actor);
+    const s = summary(actor, t); if (s) pending.push(s);
+  }
+  await Promise.all(pending);
+}
+/** Tests only. */
+export const _refusalTallySize = (): number => tally.size;

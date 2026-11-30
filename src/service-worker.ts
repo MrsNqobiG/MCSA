@@ -53,7 +53,7 @@ const STAFF_UNAVAILABLE = staffPage('Server not answering', 'The server is busy 
 /** L164: a gateway, server or rate-limit answer (a proxy's 502/530/429, or a 5xx) is no answer: treat it like no signal. */
 const failedAnswer = (status: number) => status >= 500 || status === 429 || status === 408;
 
-// L380 gate: the staff refusal page's fonts (~69 KB) are never precached on a man's phone: that page loads them itself
+// L380 gate: the staff refusal page's fonts (~60 KB, the two woff2 files; their licence texts are excluded too) are never precached on a man's phone: that page loads them itself
 const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/fonts/'))];
 const ART = 'mcsa-art-v1';
 
@@ -156,7 +156,7 @@ self.addEventListener('fetch', (event) => {
           // L164: a gateway, server or rate-limit page (a proxy's 502/530/429, or our own 5xx) is treated as no signal:
           // he gets the kept app or the card, never that page. Our own 4xx pages (a wrong address, sign in) still show.
           // L378 (gate): the staff gate's own answer (marked x-mcsa-gate; only our hook sets it, a proxy page never carries
-          // it) is shown as it is: its honest 503 says the sign-in could not be checked, with the numbers first
+          // it) is shown as it is: its honest 503 says the sign-in could not be checked, with the help link (the numbers one tap away) first
           if (staff && res.headers.get('x-mcsa-gate')) return res;
           if (failedAnswer(res.status)) { answeredBadly = true; throw new Error('failed answer'); }
           // the app page (any ?screen=) is kept under its own address for the next open with no signal;

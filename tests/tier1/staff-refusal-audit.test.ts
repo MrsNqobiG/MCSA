@@ -1,6 +1,12 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const QUEUE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mcsa-refusal-queue-')), 'audit-queue.jsonl');
+process.env.AUDIT_QUEUE_PATH = QUEUE; // before the modules load: overflow never lands in the repo's data/
 
 /**
  * L377/L378 (operator, 26 Nov: "Yes, audit event ... when, which route, and a staff or pseudonymous reference only. No
@@ -79,5 +85,54 @@ describe.skipIf(!HAVE_DB)('a refused staff attempt is an audit event (Tier 1)', 
     expect(mine).toHaveLength(1);
     expect([mine[0].route, mine[0].method, mine[0].by_you]).toEqual(['/admin/decrypt', 'POST', true]);
     for (const r of out.accessLog.filter((x) => x.event_type !== 'staff.area_refused')) expect([r.route, r.method]).toEqual([null, null]);
+  });
+  it('L395: his export is never cut and never one giant query: it is read in pages and streamed; past his 30 an hour, the count shows', async () => {
+    const id = await import('../../src/lib/server/identity');
+    const rights = await import('../../src/lib/server/rights');
+    const { randomBytes } = await import('node:crypto');
+    const res = await id.signUp({ handle: 'RP_' + randomBytes(5).toString('hex'), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
+    if (!res.ok) throw new Error('signup failed');
+    const me = { accountId: res.accountId, role: 'member', expertStatus: 'none', mfaEnrolled: false } as unknown as S;
+    const g = gateMod.staffGate('/admin', me, 'GET');
+    const H = Date.UTC(2026, 10, 30, 9);
+    for (let i = 0; i < 33; i++) await gateMod.recordRefusal(g, me, 'GET', false, '/admin', H + i);
+    await gateMod.flushRefusalTallies(H + 3600e3);
+    const whole = await rights.exportData(res.accountId, { pageSize: 7 }) as unknown as { accessLog: { event_type: string; count: number | null }[] };
+    expect(whole.accessLog.filter((r) => r.event_type === 'staff.area_refused')).toHaveLength(30);
+    expect(whole.accessLog.filter((r) => r.event_type === 'staff.area_refused_more').map((r) => r.count)).toEqual([3]);
+    const ids = (await au.query(`SELECT id FROM audit.log WHERE actor = $1 ORDER BY id DESC`, [res.accountId])).rows.map((r) => String(r.id));
+    expect(whole.accessLog.length, 'pages of 7 lose nothing and repeat nothing').toBeGreaterThanOrEqual(31);
+    expect(new Set(ids).size).toBe(ids.length);
+    // the streamed body is the same JSON, read page by page
+    const body = await new Response(await rights.exportStream(res.accountId, { pageSize: 7 })).text();
+    const streamed = JSON.parse(body) as { accessLog: unknown[]; notice: string };
+    expect(streamed.accessLog.length).toBe(whole.accessLog.length + 1); // + the first download's own subject.access_export entry
+    expect(streamed.notice).toMatch(/may not show yet/);
+  });
+  it('L395 (gate TR-12): refusals past the backlog go to the overflow file, and a drain puts each into the chain, linked, with its route and method', async () => {
+    const queue = await import('../../src/lib/server/audit-queue');
+    const rights = await import('../../src/lib/server/rights');
+    const id = await import('../../src/lib/server/identity');
+    const { randomBytes } = await import('node:crypto');
+    const res = await id.signUp({ handle: 'RO_' + randomBytes(5).toString('hex'), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
+    if (!res.ok) throw new Error('signup failed');
+    await queue.drainAuditQueue();
+    const others = Array.from({ length: gateMod.REFUSAL_BACKLOG }, () => sess('member'));
+    const me = { accountId: res.accountId, role: 'member', expertStatus: 'none', mfaEnrolled: false } as unknown as S;
+    // fill the serial writer's backlog with other accounts, then his refusal arrives: it must go to the overflow file
+    const all = [...others.map((o) => gateMod.recordRefusal(gateMod.staffGate('/admin', o, 'GET'), o, 'GET', false, '/admin')),
+      gateMod.recordRefusal(gateMod.staffGate('/admin/chain', me, 'POST'), me, 'POST', false, '/admin/chain')];
+    await Promise.all(all);
+    const overflow = QUEUE.replace(/\.jsonl$/, '') + '.overflow.jsonl';
+    expect(fs.readFileSync(overflow, 'utf8')).toContain(res.accountId);
+    expect((await rows(res.accountId)).filter((r) => r.event_type === 'staff.area_refused'), 'not in the log until the drain').toHaveLength(0);
+    await queue.drainAuditQueue();
+    const mine = (await rows(res.accountId)).filter((r) => r.event_type === 'staff.area_refused');
+    expect(mine).toHaveLength(1);
+    expect([mine[0].meta.route, mine[0].meta.method, mine[0].meta.replayed]).toEqual(['/admin/chain', 'POST', true]);
+    expect(await linked(mine[0])).toBe(true);
+    const out = await rights.exportData(res.accountId) as unknown as { accessLog: { event_type: string; route: string | null; method: string | null }[] };
+    expect(out.accessLog.filter((r) => r.event_type === 'staff.area_refused').map((r) => [r.route, r.method])).toEqual([['/admin/chain', 'POST']]);
+    expect(queue.queueStats().depth).toBe(0);
   });
 });

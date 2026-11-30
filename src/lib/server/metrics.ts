@@ -25,9 +25,9 @@ export function setLagGauge(fn: typeof lagGauge): void { lagGauge = fn; }
 export function loadStatus(): { eventLoopLagMs: number; maxLagMs: number; shed: Record<ShedTier, number> } { return { ...lagGauge(), shed: { ...shedTotal } }; }
 
 /** AD1: cumulative audit-queue counts, plus a gauge (depth, oldest age) the queue module registers. */
-const auditQueue = { buffered: 0, replayed: 0, lost: 0 };
+const auditQueue = { buffered: 0, replayed: 0, lost: 0, overflow: 0 }; // overflow: L395, refused staff tries queued because the serial writer was full (the store was fine)
 let auditQueueGauge: () => { depth: number; oldestAgeSeconds: number } = () => ({ depth: 0, oldestAgeSeconds: 0 });
-export function auditQueueCount(kind: 'buffered' | 'replayed' | 'lost'): void { auditQueue[kind]++; }
+export function auditQueueCount(kind: 'buffered' | 'replayed' | 'lost' | 'overflow'): void { auditQueue[kind]++; }
 export function setAuditQueueGauge(fn: typeof auditQueueGauge): void { auditQueueGauge = fn; }
 
 /** Called from hooks.server.ts for POST /api/crisis/tickets only. 5xx counts as an error. */

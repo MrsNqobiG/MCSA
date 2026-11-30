@@ -109,12 +109,29 @@ describe('refused staff-area attempts are watched (L386)', () => {
     const few = [{ at: at(0), kind: 'staff_refused', key: 'S-2' }, { at: at(1) + B, kind: 'staff_refused', key: 'S-2' }];
     expect(watch(few, cfg, now).filter((f) => f.kind === 'staff_refused')).toEqual([]);
   });
+  // L395 (gate TR-10): the rule's two edges, anchored to the bucket boundary the watcher uses, not to timing
+  it('exactly the ceiling inside one bucket is not flagged; ceiling + 1 split across two ADJACENT buckets is', () => {
+    const ceiling = (cfg.ceilingPerBucket as Record<string, number>).staff_refused;
+    const edge = Math.floor((now - 20 * 60_000) / B) * B; // a bucket boundary inside the watched window
+    const inOne = Array.from({ length: ceiling }, (_, i) => ({ at: edge + 1000 + i * 1000, kind: 'staff_refused', key: 'S-3' }));
+    expect(watch(inOne, cfg, now).filter((f) => f.kind === 'staff_refused')).toEqual([]);
+    const across = Array.from({ length: ceiling + 1 }, (_, i) => ({ at: i < 2 ? edge - 2000 + i * 1000 : edge + 1000 + i * 1000, kind: 'staff_refused', key: 'S-4' }));
+    expect(new Set(across.map((e) => Math.floor(e.at / B))).size, 'two buckets').toBe(2);
+    expect(watch(across, cfg, now).some((f) => f.kind === 'staff_refused' && f.key === 'S-4')).toBe(true);
+  });
+  it('the hourly count past an account\'s 30 is watched as the same kind (L395)', async () => {
+    const { kindOf } = await import('../../src/lib/server/security/anomaly');
+    expect(kindOf(cfg, 'staff.area_refused_more')).toBe('staff_refused');
+  });
   it('the console explains the flag in words, and says nothing was opened', async () => {
     const { explain } = await import('../../src/lib/server/security/explain');
     const lines = explain([{ at: now, key: 'S-0123456789', kind: 'staff_refused', method: 'ceiling', value: 5, limit: 3 }], []);
-    expect(lines[0].what).toBe('S-0123456789: 5 refused tries at staff pages it may not open, more than the fixed limit in five minutes.');
+    expect(lines[0].what).toBe('S-0123456789: 5 refused requests to staff pages it may not open, more than the fixed limit in five minutes.');
     expect(lines[0].touched).toBe('Nothing was opened: every try was refused before any page ran.');
     expect(lines[0].next).toMatch(/Ask the person/);
+    // L395 (gate LEGAL-D): the record cannot show intent (an outside link counts too), so neither line claims it
+    expect(lines[0].what + lines[0].next).not.toMatch(/kept trying|tries|misuse/);
+    expect(lines[0].next).toMatch(/cannot show intent/);
     expect(JSON.stringify(lines)).not.toContain('undefined');
   });
 });

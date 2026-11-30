@@ -41,7 +41,10 @@ for (const f of walk(path.join(ROOT, DIR))) {
   const text = strip(fs.readFileSync(f, 'utf8'));
   for (const bad of FORBIDDEN) if (bad.test(text)) fails.push(`${r}: the security folder reaches toward content or the crisis path (${bad})`);
   for (const m of text.matchAll(/getPool\(\s*['"](\w+)['"]\s*\)/g)) if (!ALLOWED_POOLS.has(m[1])) fails.push(`${r}: uses the ${m[1]} store (only audit and operational)`);
-  if (!/evidence\.ts$/.test(r) && /SELECT[^;`]*\bmeta\b/i.test(text)) fails.push(`${r}: reads the audit log's meta (only evidence.ts may, for a person)`);
+  // L395 (gate CORR-F): one field of meta is allowed, the replayed event's original time (`meta->>'originalAt'`): a time,
+  // never a reason or content. Any other read of meta still fails.
+  const metaText = text.replace(/\(meta->>'originalAt'\)::timestamptz/g, 'ORIGINAL_AT');
+  if (!/evidence\.ts$/.test(r) && /SELECT[^;`]*\bmeta\b/i.test(metaText)) fails.push(`${r}: reads the audit log's meta (only evidence.ts may, for a person)`);
 }
 
 // the import graph of src, to check who reaches the folder and what reaches the learned model

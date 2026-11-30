@@ -12,7 +12,12 @@ import path from 'node:path';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const DOC = path.join(ROOT, 'docs', 'safety', 'stpa-crisis-path.md');
 if (!fs.existsSync(DOC)) { console.log('FAIL stpa-trace — docs/safety/stpa-crisis-path.md is missing'); process.exit(1); }
-const rows = fs.readFileSync(DOC, 'utf8').split('\n').filter((l) => /^\|\s*UCA-\d+\s*\|/.test(l));
+const docText = fs.readFileSync(DOC, 'utf8');
+const rows = docText.split('\n').filter((l) => /^\|\s*UCA-\d+\s*\|/.test(l));
+// L395 (gate CRISIS-5): each row's type is made of letters the legend defines (N, P, T, D, joined by '/'); whether the
+// letter is RIGHT for the hazard is the reviewer's judgement, not this script's
+const LEGEND = new Set([...docText.matchAll(/^- \*\*([A-Z])\*\* = /gm)].map((m) => m[1]));
+if (LEGEND.size < 4) { console.log('FAIL stpa-trace — the UCA type legend did not parse'); process.exit(1); }
 const fails = [];
 let guarded = 0;
 const open = [];
@@ -22,6 +27,9 @@ for (const row of rows) {
   const id = cells[1];
   const last = cells[cells.length - 2] ?? '';
   if (ids.has(id)) fails.push(`${id}: listed twice`);
+  const type = (cells[4] ?? '').match(/^([A-Z](?:\/[A-Z])*)(?::|\s|$)/);
+  if (!type) fails.push(`${id}: the type cell does not start with a type letter`);
+  else for (const t of type[1].split('/')) if (!LEGEND.has(t)) fails.push(`${id}: type ${t} is not in the legend`);
   ids.add(id);
   const paths = (last.match(/[\w./-]+\.(?:ts|mjs|js|json|md)\b/g) ?? []);
   const missing = paths.filter((p) => !fs.existsSync(path.join(ROOT, p)));

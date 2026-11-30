@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -90,7 +90,8 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     }
     const lines = fs.readFileSync(QUEUE, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
     const last = lines[lines.length - 1];
-    expect(Object.keys(last).sort()).toEqual(['actor', 'at', 'eventType', 'meta']);
+    expect(Object.keys(last).sort()).toEqual(['actor', 'at', 'eventType', 'meta', 'qid']); // qid: a random queue id (L395), never content
+    expect(last.qid).toMatch(/^[0-9a-f-]{36}$/);
     expect(last.meta).toEqual({ reportId: '00000000-0000-4000-8000-000000000001', reason: 'a short reason' });
     expect(JSON.stringify(last)).not.toMatch(/body|content|mood|passphrase|handle/);
     await queue.drainAuditQueue();
@@ -135,27 +136,88 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     const seqs = (await au.query(`SELECT meta->>'seq' AS seq FROM audit.log WHERE event_type = $1 ORDER BY id`, ['test.' + tag])).rows.map((r) => r.seq);
     expect(seqs).toEqual(['1', '2', '3']);
   });
-  it('a damaged line never stops the drain: it is set aside once, the rest are written in order (L380 gate)', async () => {
+  it('a damaged line never stops the drain, even one torn WITHOUT its newline: set aside as time, length and sha256 only (L395, gate TR-8/LEGAL-A)', async () => {
     const tag = 'bad-' + Math.random().toString(36).slice(2, 8);
     await queue.drainAuditQueue();
     queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 1 });
-    fs.appendFileSync(QUEUE, '{"at":"2026-11-30T00:00:00Z","actor":"x","eventT\n'); // a crash mid-append
+    const torn = '{"at":"2026-11-30T00:00:00Z","actor":"x","eventT';
+    fs.appendFileSync(QUEUE, torn); // a crash mid-append: no newline after it
     queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 2 });
     const r = await queue.drainAuditQueue();
     expect(r.failed).toBe(0);
     const seqs = (await au.query(`SELECT meta->>'seq' AS seq FROM audit.log WHERE event_type = $1 ORDER BY id`, ['test.' + tag])).rows.map((x) => x.seq);
-    expect(seqs).toEqual(['1', '2']);
+    expect(seqs, 'the torn line never swallows the next event').toEqual(['1', '2']);
     expect(queue.queueStats().depth).toBe(0);
-    expect(fs.readFileSync(QUEUE.replace(/\.jsonl$/, '') + '.bad.jsonl', 'utf8')).toContain('"eventT');
+    const bad = fs.readFileSync(QUEUE.replace(/\.jsonl$/, '') + '.bad.jsonl', 'utf8');
+    expect(bad, 'its content is not kept').not.toContain('eventT');
+    const { createHash } = await import('node:crypto');
+    expect(bad).toContain(createHash('sha256').update(torn).digest('hex'));
   });
-  it('a long queue is written back as it drains, so a stop mid-drain cannot replay it all (L380 gate)', async () => {
-    const tag = 'long-' + Math.random().toString(36).slice(2, 8);
+
+  it('a HARD stop mid-drain (an insert that never returns) then a restart: every event exactly once, none lost (L395, gate CRISIS-3/TR-3/SEC-4)', async () => {
+    const tag = 'stop-' + Math.random().toString(36).slice(2, 8);
     await queue.drainAuditQueue();
     for (let i = 1; i <= 60; i++) queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: i });
+    // a second copy of the module, as a separate process would be, whose 30th insert hangs for ever (the process "stops")
+    vi.resetModules();
+    let inserts = 0;
+    const real = au;
+    vi.doMock('../../src/lib/server/db', () => ({
+      storeConfigured: () => true,
+      getPool: () => ({ query: (sql: string, p: unknown[]) => (/^INSERT/.test(sql) && ++inserts >= 30 ? new Promise(() => {}) : real.query(sql, p)) })
+    }));
+    const dying = await import('../../src/lib/server/audit-queue');
+    void dying.drainAuditQueue();
+    await vi.waitFor(() => expect(inserts).toBe(30), { timeout: 10_000 });
+    vi.doUnmock('../../src/lib/server/db');
+    vi.resetModules();
+    const cursor = Number(fs.readFileSync(QUEUE + '.cursor', 'utf8'));
+    expect(cursor, 'progress was saved after each insert, not every 25').toBe(29);
+    const restarted = await import('../../src/lib/server/audit-queue'); // a fresh process: no memory of the dead one
+    const r = await restarted.drainAuditQueue();
+    expect(r.replayed).toBe(31);
+    const seqs = (await au.query(`SELECT meta->>'seq' AS seq FROM audit.log WHERE event_type = $1 ORDER BY id`, ['test.' + tag])).rows.map((x) => Number(x.seq));
+    expect(seqs).toEqual(Array.from({ length: 60 }, (_, i) => i + 1));
+    expect(restarted.queueStats().depth).toBe(0);
+  });
+
+  it('a stop AFTER an insert but BEFORE its progress was saved: the queue id stops a second copy (L395, gate ARCH-6)', async () => {
+    const tag = 'dup-' + Math.random().toString(36).slice(2, 8);
+    await queue.drainAuditQueue();
+    queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 1 });
+    const kept = fs.readFileSync(QUEUE, 'utf8');
+    await queue.drainAuditQueue();
+    fs.writeFileSync(QUEUE, kept); // the queue as it was before the drain: the insert happened, nothing else did
+    queue._reseed();
     const r = await queue.drainAuditQueue();
-    expect(r.replayed).toBe(60);
-    expect(queue.queueStats().depth).toBe(0);
+    expect(r.replayed, 'already in the log: not written again').toBe(0);
     const n = (await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = $1`, ['test.' + tag])).rows[0].n;
-    expect(n, 'each event exactly once').toBe(60);
+    expect(n).toBe(1);
+    expect(queue.queueStats().depth).toBe(0);
+  });
+
+  it('refusal overflow has its own file and is replayed AFTER the main queue, so it never sits in front of a crisis event (L395, gate CRISIS-1)', async () => {
+    const tag = 'seg-' + Math.random().toString(36).slice(2, 8);
+    await queue.drainAuditQueue();
+    queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 'overflow' }, new Date(), 'overflow');
+    queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 'crisis' });
+    expect(fs.existsSync(QUEUE.replace(/\.jsonl$/, '') + '.overflow.jsonl')).toBe(true);
+    expect(fs.readFileSync(QUEUE, 'utf8')).not.toContain('"overflow"');
+    expect(queue.queueStats().depth).toBe(2);
+    await queue.drainAuditQueue();
+    const seqs = (await au.query(`SELECT meta->>'seq' AS seq FROM audit.log WHERE event_type = $1 ORDER BY id`, ['test.' + tag])).rows.map((x) => x.seq);
+    expect(seqs).toEqual(['crisis', 'overflow']);
+  });
+
+  it('the gauge reads no file once seeded: a scrape costs nothing however long the queue (L395, gate CORR-C/SEC-2)', async () => {
+    await queue.drainAuditQueue();
+    for (let i = 0; i < 5; i++) queue.enqueueAuditEvent('synthetic-gauge', 'test.gauge', { i });
+    const spy = vi.spyOn(fs, 'readFileSync');
+    try {
+      expect(queue.queueStats().depth).toBe(5);
+      expect(spy).not.toHaveBeenCalled();
+    } finally { spy.mockRestore(); }
+    await queue.drainAuditQueue();
+    expect(queue.queueStats().depth).toBe(0);
   });
 });

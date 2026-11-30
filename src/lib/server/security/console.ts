@@ -11,7 +11,8 @@ import { explain } from './explain';
 /**
  * The security console's data (/admin/security): S1 flags, S2 flags (labelled "learned model, synthetic"), S3 groups
  * and the S4 timeline, for the last 24 hours. It reads the audit log's METADATA only — who (as a keyed staff
- * reference), what kind of event, when — never `meta`, never a reason, never content. Nothing here acts: S5's fixed
+ * reference), what kind of event, when (a replayed event's original time, meta->>'originalAt', L395) — never any other
+ * part of `meta`, never a reason, never content. Nothing here acts: S5's fixed
  * rules act, and a person reads this.
  * S2's forest is trained on synthetic days only (no real traffic has ever trained it), and then scores today's real
  * sessions. Its flags say so.
@@ -29,11 +30,12 @@ function syntheticForest(): Forest {
   return forest;
 }
 
-const MAX_ROWS = 200_000;   // a flood is cut here and the page says so
+const MAX_ROWS_PER_SOURCE = 20_000;   // per account and event type; a flood is cut here and the page says so
 // review history: a 30 s cache here once showed a timeline from before a lockdown ended (L358). The page is rare and the
-// query is bounded (index on audit.log(at), MAX_ROWS), so every load is fresh: a security console must never lag.
-export async function securityOverview(now = Date.now()) {
-  return compute(now);
+// query is bounded (indexes on audit.log(at) and (event_type, actor, at), migration 0040; a per-source row cap), so every
+// load is fresh: a security console must never lag.
+export async function securityOverview(now = Date.now(), { maxRowsPerSource = MAX_ROWS_PER_SOURCE } = {}) {
+  return compute(now, maxRowsPerSource);
 }
 
 /** Kept for the callers that cleared the old cache; there is no cache now. */
@@ -41,25 +43,37 @@ export function forgetOverview(): void {}
 /** Tests only. */
 export const _forgetCache = forgetOverview;
 
-async function compute(now: number) {
+async function compute(now: number, maxRows: number) {
   const types = Object.values(CFG.kinds).flat();
-  // L380 gate (CORR-2): members can now write a watched event (staff.area_refused) without limit, so the staff filter runs
-  // IN the query, before the cut, and the newest rows are kept: a member's flood can never push staff events out
-  const staffIds = (await getPool('operational').query(`SELECT id::text AS id FROM operational.accounts WHERE role IN ('expert', 'moderator', 'admin')`)).rows.map((r) => String(r.id));
+  // L395 (gate CORR-A/SEC-1/ARCH-3): "staff" is a VERIFIED expert, a moderator or an admin (anyone can open a pending
+  // expert account). The cut is per source, newest first within (event type, account): one account's flood of one kind,
+  // even a real staff member's, can never push another account's events, or another kind, out of view. A replayed event
+  // counts at its ORIGINAL time (it may have been written to the log long after it happened); the window filter keeps
+  // the index on `at` usable because a replay is always written after the moment it records. Reads meta->>'originalAt'
+  // only, never any other part of meta.
+  const staffIds = (await getPool('operational').query(
+    `SELECT id::text AS id FROM operational.accounts WHERE role IN ('moderator', 'admin') OR (role = 'expert' AND expert_status = 'verified')`)).rows.map((r) => String(r.id));
   const rows = (await getPool('audit').query(
-    `SELECT actor, event_type, at FROM audit.log WHERE at > to_timestamp($1 / 1000.0) AND at <= to_timestamp($2 / 1000.0)
-        AND ((event_type = ANY($3) AND actor = ANY($5)) OR event_type = ANY($6)) ORDER BY at DESC LIMIT $4`,
-    [now - 25 * 3600e3, now, types, MAX_ROWS + 1, staffIds, RESPONSE_TYPES])).rows;
-  const truncated = rows.length > MAX_ROWS;
+    `SELECT actor, event_type, t AS at, n FROM (
+       SELECT actor, event_type, COALESCE((meta->>'originalAt')::timestamptz, at) AS t,
+              ROW_NUMBER() OVER (PARTITION BY event_type, actor ORDER BY COALESCE((meta->>'originalAt')::timestamptz, at) DESC) AS n
+         FROM audit.log
+        WHERE at > to_timestamp($1 / 1000.0)
+          AND COALESCE((meta->>'originalAt')::timestamptz, at) > to_timestamp($1 / 1000.0) AND at <= to_timestamp($2 / 1000.0)
+          AND ((event_type = ANY($3) AND actor = ANY($5)) OR event_type = ANY($6))
+     ) x WHERE n <= $4 + 1 ORDER BY t DESC`,
+    [now - 25 * 3600e3, now, types, maxRows, staffIds, RESPONSE_TYPES])).rows;
+  const truncated = rows.some((r) => Number(r.n) > maxRows);
+  const kept = rows.filter((r) => Number(r.n) <= maxRows);
   // review fix: STAFF only. A man's own sign-ins or data download are never watched (Amendment 01 §4d)
-  const actors = [...new Set(rows.map((r) => String(r.actor)).filter((a) => /^[0-9a-f-]{36}$/i.test(a)))];
+  const actors = [...new Set(kept.map((r) => String(r.actor)).filter((a) => /^[0-9a-f-]{36}$/i.test(a)))];
   const staff = new Set<string>();
   for (let i = 0; i < actors.length; i += 5000) {
-    for (const r of (await getPool('operational').query(`SELECT id::text AS id FROM operational.accounts WHERE id = ANY($1::uuid[]) AND role IN ('expert', 'moderator', 'admin')`, [actors.slice(i, i + 5000)])).rows) staff.add(String(r.id).toLowerCase());
+    for (const r of (await getPool('operational').query(`SELECT id::text AS id FROM operational.accounts WHERE id = ANY($1::uuid[]) AND (role IN ('moderator', 'admin') OR (role = 'expert' AND expert_status = 'verified'))`, [actors.slice(i, i + 5000)])).rows) staff.add(String(r.id).toLowerCase());
   }
   const events: Ev[] = [];
   const responses: ResponseIn[] = [];
-  for (const r of rows.slice(0, MAX_ROWS)) {
+  for (const r of kept) {
     const at = (r.at as Date).getTime();
     const actor = String(r.actor);
     const isSystem = actor.startsWith('system');

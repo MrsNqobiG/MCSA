@@ -42,4 +42,29 @@ describe.skipIf(!HAVE_DB)('security console on the real audit log (Tier 1)', () 
     expect(text).not.toContain('console-secret-reason');
     expect(o.s2Label).toBe('learned model, synthetic');
   });
+
+  it('L395: a flood of one kind by one account never pushes another staff member\'s events out; a pending expert is not staff; a replayed event counts at its ORIGINAL time', async () => {
+    const { securityOverview } = await import('../../src/lib/server/security/console');
+    const id = await import('../../src/lib/server/identity');
+    const mk = async (role: string, status = 'verified') => {
+      const r = await id.signUp({ handle: 'SF_' + randomUUID().slice(0, 8), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
+      if (!r.ok) throw new Error('signup failed');
+      await owner.query(`UPDATE operational.accounts SET role = $2, expert_status = $3 WHERE id = $1`, [r.accountId, role, role === 'expert' ? status : 'none']);
+      return r.accountId as string;
+    };
+    const now = Date.now() + 600_000;
+    const base = (await securityOverview(now, { maxRowsPerSource: 5 })).events;
+    const quiet = await mk('expert');
+    const flooder = await mk('admin');
+    const pending = await mk('expert', 'pending');
+    for (let i = 0; i < 3; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'clinical.decrypt', '{}', now() - make_interval(secs => $2))`, [quiet, 3000 + i]);
+    for (let i = 0; i < 50; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'staff.area_refused', '{}', now() - make_interval(secs => $2))`, [flooder, 10 + i]);
+    for (let i = 0; i < 50; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'staff.area_refused', '{}', now() - make_interval(secs => $2))`, [pending, 10 + i]);
+    // replayed now, but it happened 30 hours ago: outside the 25-hour window
+    await owner.query(`INSERT INTO audit.log (actor, event_type, meta) VALUES ($1, 'clinical.decrypt', $2)`, [quiet, JSON.stringify({ replayed: true, originalAt: new Date(Date.now() - 30 * 3600e3).toISOString() })]);
+    const o = await securityOverview(now, { maxRowsPerSource: 5 });
+    expect(o.truncated, 'the flood was cut, and the page says so').toBe(true);
+    // quiet's 3 older reads survive the newer flood; the flooder keeps 5; the pending expert counts for nothing; the 30-hour-old replay is out
+    expect(o.events - base).toBe(3 + 5);
+  });
 });

@@ -14,7 +14,7 @@ import { log } from './log';
 export const deletionGraceDays = (): number => retention.deletionGraceDays;
 
 /** s23 — everything we hold about him, in plain form, for HIM. Never secrets. */
-export async function exportData(accountId: string) {
+async function exportHead(accountId: string) {
   const op = getPool('operational');
   const cl = getPool('clinical');
 
@@ -51,23 +51,74 @@ export async function exportData(accountId: string) {
 
   // "Every access to your data is logged and you can read that log" (the design's S2 copy)
   const refs = [accountId, ...ticketRows.map((t) => t.id)];
-  const accessLog = (await getPool('audit').query(
-    // L378 (gate LEGAL-1): for his OWN refused staff attempts, the route and method the entry holds (never another's meta)
-    `SELECT at, event_type, (actor = $1) AS by_you,
-            CASE WHEN actor = $1 AND event_type = 'staff.area_refused' THEN meta->>'route' END AS route,
-            CASE WHEN actor = $1 AND event_type = 'staff.area_refused' THEN meta->>'method' END AS method
-       FROM audit.log
-      WHERE actor = $1 OR meta->>'ticketId' = ANY($2) OR meta->>'accountRef' = $1
-      ORDER BY id DESC`, [accountId, refs])).rows; // L380 gate: his own record is never cut (his refusals are unbounded now)
-
   await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length });
   return {
-    generatedAt: new Date().toISOString(),
-    notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there.',
-    account, profile, consentHistory, rooms, posts, reactions, checkIns, helpRequests,
-    postsShownToAReviewer: reviewed,
-    accessLog
+    head: {
+      generatedAt: new Date().toISOString(),
+      notice: EXPORT_NOTICE,
+      account, profile, consentHistory, rooms, posts, reactions, checkIns, helpRequests,
+      postsShownToAReviewer: reviewed
+    },
+    refs
   };
+}
+
+/**
+ * His access log, newest first, read in keyset pages (L395 gate CORR-B/CRISIS-2/ARCH-4: one unbounded query could time
+ * out on a long history or hold it all in the server that also answers crisis requests). His own record is never cut:
+ * every row is delivered, page by page. For his OWN refused staff attempts, the route and method the entry holds (L378
+ * gate LEGAL-1, never another's meta), and for an hour past his 30 the count of the rest (L395).
+ */
+async function* accessLogPages(accountId: string, refs: string[], pageSize: number) {
+  let last: string | null = null;
+  for (;;) {
+    const rows: Record<string, unknown>[] = (await getPool('audit').query(
+      `SELECT id, at, event_type, (actor = $1) AS by_you,
+              CASE WHEN actor = $1 AND event_type = 'staff.area_refused' THEN meta->>'route' END AS route,
+              CASE WHEN actor = $1 AND event_type = 'staff.area_refused' THEN meta->>'method' END AS method,
+              CASE WHEN actor = $1 AND event_type = 'staff.area_refused_more' THEN (meta->>'count')::int END AS count
+         FROM audit.log
+        WHERE (actor = $1 OR meta->>'ticketId' = ANY($2) OR meta->>'accountRef' = $1) AND ($3::bigint IS NULL OR id < $3::bigint)
+        ORDER BY id DESC LIMIT $4`, [accountId, refs, last, pageSize])).rows;
+    if (!rows.length) return;
+    last = String(rows[rows.length - 1].id);
+    yield rows.map(({ id: _id, ...r }) => r);
+    if (rows.length < pageSize) return;
+  }
+}
+
+const EXPORT_NOTICE = 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. An entry the server was still waiting to write to its log (when the log store was briefly unreachable) may not show yet; it will in a later download.'; // ⟦COPY-UNREVIEWED⟧ L395 (gate LEGAL-C)
+
+/** s23 — everything we hold about him, in plain form, for HIM. Never secrets. Whole, in memory (tests and small callers). */
+export async function exportData(accountId: string, { pageSize = 1000 } = {}) {
+  const { head, refs } = await exportHead(accountId);
+  const accessLog: Record<string, unknown>[] = [];
+  for await (const page of accessLogPages(accountId, refs, pageSize)) accessLog.push(...page);
+  return { ...head, accessLog };
+}
+
+/** The same JSON, streamed: the access log is written page by page, never held whole (the download route uses this). */
+export async function exportStream(accountId: string, { pageSize = 1000 } = {}): Promise<ReadableStream<Uint8Array>> {
+  const { head, refs } = await exportHead(accountId);
+  const enc = new TextEncoder();
+  const pages = accessLogPages(accountId, refs, pageSize);
+  let first = true, started = false;
+  return new ReadableStream<Uint8Array>({
+    async pull(ctl) {
+      if (!started) { started = true; ctl.enqueue(enc.encode(JSON.stringify(head, null, 2).replace(/\n}$/, ',\n  "accessLog": [\n'))); return; }
+      try {
+        const next = await pages.next();
+        if (next.done) { ctl.enqueue(enc.encode('\n  ]\n}\n')); ctl.close(); return; }
+        const text = next.value.map((r) => '    ' + JSON.stringify(r)).join(',\n');
+        ctl.enqueue(enc.encode((first ? '' : ',\n') + text));
+        first = false;
+      } catch {
+        log.error('export_stream_failed', {});
+        ctl.error(new Error('export_stream_failed')); // a cut download is never a valid file that looks whole
+      }
+    },
+    async cancel() { await pages.return(undefined); }
+  });
 }
 
 /** s24 step 1 — the request: recorded, every session revoked at once. */

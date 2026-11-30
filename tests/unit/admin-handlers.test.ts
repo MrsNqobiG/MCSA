@@ -10,12 +10,11 @@ import path from 'node:path';
  * must call requireStaff(locals, ['admin']…) before its first await. Source check, comments removed; the rule is
  * proven on fixtures first.
  */
-const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-// L380 gate (CORR-7): every exported handler shape, async or not, HEAD/OPTIONS/fallback, and actions as methods or arrows
-const HANDLER = /export (?:const|async function|function) (?:load|GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|fallback)\b|^\s+\w+: (?:async\s*)?\([^()]*\)\s*(?::\s*[^=]+)?=>|^\s+async \w+\s*\(/gm;
+import { strip, handlerStarts, unclassifiedExports } from '../shared/handler-shapes';
+// L380 gate (CORR-7) / L395 (gate TR-11): every exported handler shape, read by the helper the e2e walk shares
 
 function everyHandlerIsAdminFirst(src: string): boolean {
-  const starts = [...src.matchAll(HANDLER)].map((m) => m.index ?? 0);
+  const starts = handlerStarts(src);
   if (!starts.length) return false;
   return starts.every((start, i) => {
     const body = src.slice(start, starts[i + 1] ?? src.length);
@@ -66,7 +65,6 @@ describe('every /admin handler checks the admin role first, behind the hook as w
  * themselves are checked against the gate's in tests/unit/staff-gate.test.ts). The pending-expert redirect on /expert
  * may come first: it is a throw, never an await.
  */
-const roleFirstAny = (src: string) => { const starts = [...src.matchAll(HANDLER)].map((m) => m.index ?? 0); return starts.length > 0 && starts.every((st, i) => { const b = src.slice(st, starts[i + 1] ?? src.length); const r = b.search(/requireStaff\(locals,/); const w = b.search(/\bawait\b/); return r > -1 && (w === -1 || r < w); }); };
 describe('every handler under the other staff areas checks the role itself (L378)', () => {
   const areaFiles = (area: string) => {
     const out: string[] = [];
@@ -83,7 +81,7 @@ describe('every handler under the other staff areas checks the role itself (L378
     return out.sort();
   };
   const roleFirst = (src: string) => {
-    const starts = [...src.matchAll(HANDLER)].map((m) => m.index ?? 0);
+    const starts = handlerStarts(src);
     if (!starts.length) return false;
     return starts.every((start, i) => {
       const body = src.slice(start, starts[i + 1] ?? src.length);
@@ -104,8 +102,26 @@ describe('every handler under the other staff areas checks the role itself (L378
       for (const f of files) expect(roleFirst(strip(fs.readFileSync(f, 'utf8'))), f).toBe(true);
     });
   }
-  it('the handler rule also finds non-async exports, HEAD/OPTIONS/fallback and arrow actions (L380 gate fixtures)', () => {
-    for (const src of ["export function GET({ locals }) {\n  await q();\n}", "export const fallback = async ({ locals }) => {\n  await q();\n};", "export const actions = {\n  claim: ({ locals }) => {\n    await q();\n  }\n};"])
-      expect(roleFirstAny(strip(src)), src).toBe(false);
+  // L395 (gate TR-2): each new shape is placed AFTER a guarded, always-found handler, so "found nothing" cannot pass as
+  // "found it unguarded"; and each shape guarded is accepted, so both directions are pinned
+  const SHAPES: [string, string][] = [
+    ['non-async export function GET', "export function GET({ locals }) {\n  BODY\n}"],
+    ['fallback', "export const fallback = async ({ locals }) => {\n  BODY\n};"],
+    ['HEAD', "export const HEAD = async ({ locals }) => {\n  BODY\n};"],
+    ['OPTIONS', "export async function OPTIONS({ locals }) {\n  BODY\n}"],
+    ['non-async arrow action', "export const actions = {\n  claim: ({ locals }) => {\n    BODY\n  }\n};"],
+    ['non-async method action', "export const actions = {\n  claim({ locals }) {\n    BODY\n  }\n};"]
+  ];
+  const FIRST = "export const load = async ({ locals }) => {\n  requireStaff(locals, STAFF, 'x');\n  await q();\n};\n";
+  for (const [name, shape] of SHAPES) {
+    it(`the handler rule finds a ${name}: unguarded is refused, guarded is accepted (L395 gate TR-2)`, () => {
+      expect(roleFirst(strip(FIRST + shape.replace('BODY', 'await q();'))), 'unguarded').toBe(false);
+      expect(roleFirst(strip(FIRST + shape.replace('BODY', "requireStaff(locals, STAFF, 'x');\n  await q();"))), 'guarded').toBe(true);
+    });
+  }
+  it('no staff route file holds an export the shared reading cannot classify (L395 gate TR-11)', () => {
+    for (const area of ['admin', 'verify', 'expert', 'moderate', 'review'])
+      for (const f of areaFiles(area)) expect(unclassifiedExports(fs.readFileSync(f, 'utf8')), f).toEqual([]);
+    expect(unclassifiedExports('export const helper = 1;')).toEqual(['helper']);
   });
 });

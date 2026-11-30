@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { staffGate, gateResponse, normalisePath, refusalEvent, buildGateContext } from '../../src/lib/server/staff-gate';
@@ -104,6 +104,8 @@ describe('the /admin role gate at the hook (L374)', () => {
     const out = await html(r);
     expect(out).toContain('could not check your sign-in');
     expect(out).toMatch(/Sorry/);
+    // L395 (gate EXP-1): what the worker's pass-through relies on: the page's first link is the help route
+    expect(out.match(/<a [^>]*href="([^"]+)"/)?.[1]).toBe('/help');
     expect(out, 'the one next step is the same page again, never away from his queue').toContain('<a class="go" href="">Try again</a>');
     expect(out).not.toContain('Back to the start');
     expect(out).toContain(`<p>${T('staff_gate_nothing_done')}</p><p>${T('staff_gate_not_saved')}</p>`);
@@ -392,9 +394,11 @@ describe('an audit event for every refused staff attempt (L377/L378)', () => {
   it('the method is one of a fixed list: an invented method never reaches the log', () => {
     expect(refusalEvent(g('admin'), sess('member'), 'PROPFIND<script>', false, '/admin')!.meta.method).toBe('OTHER');
   });
-  it('nothing holds a refusal back: no window, no cap (operator 29 Nov: log every refused attempt)', () => {
+  it('no refusal is thrown away: the only cap is the operator\'s 30-an-hour, past which each one is COUNTED (30 Nov supersedes 29 Nov for volume)', () => {
     const src = fs.readFileSync('src/lib/server/staff-gate.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    expect(src).not.toMatch(/Limiter|windowMs|firstInWindow|new Map/);
+    expect(src).not.toMatch(/Limiter|windowMs|firstInWindow/);
+    expect(src.match(/new Map/g), 'one map: the per-account tally').toHaveLength(1);
+    expect(src).toMatch(/else t\.more\+\+;/);
   });
   it("the hook records the refusal in the gate branch with SvelteKit's route id and the built context, and never waits on the audit store", () => {
     const src = fs.readFileSync('src/hooks.server.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
@@ -420,8 +424,8 @@ describe('refusals never crowd the crisis path off the audit pool (L380 gate COR
     vi.doMock('../../src/lib/server/audit', () => ({ auditEvent: async () => { active++; peak = Math.max(peak, active); await new Promise((r) => setTimeout(r, 2)); active--; inserted++; } }));
     vi.doMock('../../src/lib/server/audit-queue', () => ({ enqueueAuditEvent: (_a: string, t: string) => { queued.push(t); return true; } }));
     const g = await import('../../src/lib/server/staff-gate');
-    const s = sess('member');
-    const calls = Array.from({ length: g.REFUSAL_BACKLOG + 50 }, () => g.recordRefusal({ status: 403, area: 'admin' }, s, 'GET', false, '/admin'));
+    // one account per call, so the per-account cap (L395) never applies here: this test is about the backlog alone
+    const calls = Array.from({ length: g.REFUSAL_BACKLOG + 50 }, (_, i) => g.recordRefusal({ status: 403, area: 'admin' }, sess('member', { accountId: `acct-${i}` }), 'GET', false, '/admin'));
     const results = await Promise.all(calls);
     expect(results.every(Boolean)).toBe(true);
     expect(peak, 'never more than one refusal insert at a time').toBe(1);
@@ -430,5 +434,99 @@ describe('refusals never crowd the crisis path off the audit pool (L380 gate COR
     vi.doUnmock('../../src/lib/server/audit');
     vi.doUnmock('../../src/lib/server/audit-queue');
     vi.resetModules();
+  });
+});
+
+describe('refusals are capped per account per hour, and the rest are COUNTED (L395, operator 30 Nov: "Cap per account")', () => {
+  type W = { actor: string; type: string; meta: Record<string, unknown> };
+  async function load() {
+    vi.resetModules();
+    const written: W[] = [];
+    vi.doMock('../../src/lib/server/audit', () => ({ auditEvent: async (actor: string, type: string, meta: Record<string, unknown>) => { written.push({ actor, type, meta }); } }));
+    vi.doMock('../../src/lib/server/audit-queue', () => ({ enqueueAuditEvent: (actor: string, type: string, meta: Record<string, unknown>) => { written.push({ actor, type, meta }); return true; } }));
+    const g = await import('../../src/lib/server/staff-gate');
+    return { g, written };
+  }
+  afterEach(() => { vi.doUnmock('../../src/lib/server/audit'); vi.doUnmock('../../src/lib/server/audit-queue'); vi.resetModules(); });
+  const H = Date.UTC(2026, 10, 30, 9); // 09:00 UTC, the start of an hour
+  const refuse = (g: typeof import('../../src/lib/server/staff-gate'), id: string, at: number) =>
+    g.recordRefusal({ status: 403, area: 'admin' }, sess('member', { accountId: id }), 'GET', false, '/admin', at);
+
+  it('the first 30 in an hour are written one by one; the next 70 are counted, and ONE entry for that hour says 70', async () => {
+    const { g, written } = await load();
+    expect(g.REFUSAL_CAP_PER_HOUR).toBe(30);
+    for (let i = 0; i < 100; i++) expect(await refuse(g, 'a', H + i * 1000)).toBe(true);
+    expect(written.filter((w) => w.type === 'staff.area_refused')).toHaveLength(30);
+    expect(written.filter((w) => w.type === 'staff.area_refused_more'), 'nothing summarised before the hour ends').toHaveLength(0);
+    await g.flushRefusalTallies(H + 3600e3 - 1);
+    expect(written.filter((w) => w.type === 'staff.area_refused_more'), 'the hour has not ended yet').toHaveLength(0);
+    await g.flushRefusalTallies(H + 3600e3);
+    const more = written.filter((w) => w.type === 'staff.area_refused_more');
+    expect(more).toHaveLength(1);
+    expect(more[0]).toEqual({ actor: 'a', type: 'staff.area_refused_more', meta: { count: 70, from: new Date(H).toISOString(), to: new Date(H + 3600e3).toISOString() } });
+    await g.flushRefusalTallies(H + 7200e3);
+    expect(written.filter((w) => w.type === 'staff.area_refused_more'), 'written once, never twice').toHaveLength(1);
+  });
+
+  it('exactly 30 leaves no summary (nothing more to count)', async () => {
+    const { g, written } = await load();
+    for (let i = 0; i < 30; i++) await refuse(g, 'a', H + i);
+    await g.flushRefusalTallies(H + 3600e3);
+    expect(written.map((w) => w.type)).toEqual(Array(30).fill('staff.area_refused'));
+  });
+
+  it('a new hour starts a new 30, and the last hour\'s count is written as soon as he is refused again', async () => {
+    const { g, written } = await load();
+    for (let i = 0; i < 35; i++) await refuse(g, 'a', H + i);
+    await refuse(g, 'a', H + 3600e3 + 5);
+    expect(written.at(-2)).toMatchObject({ type: 'staff.area_refused_more', meta: { count: 5 } });
+    expect(written.at(-1)).toMatchObject({ type: 'staff.area_refused' });
+    expect(written.filter((w) => w.type === 'staff.area_refused')).toHaveLength(31);
+  });
+
+  it('each account has its own 30', async () => {
+    const { g, written } = await load();
+    for (let i = 0; i < 40; i++) { await refuse(g, 'a', H + i); await refuse(g, 'b', H + i); }
+    expect(written.filter((w) => w.actor === 'a' && w.type === 'staff.area_refused')).toHaveLength(30);
+    expect(written.filter((w) => w.actor === 'b' && w.type === 'staff.area_refused')).toHaveLength(30);
+  });
+
+  it('the tally is bounded: an account pushed out early has its count WRITTEN, never dropped', async () => {
+    const { g, written } = await load();
+    for (let i = 0; i < 31; i++) await refuse(g, 'first', H + i); // 30 written + 1 counted
+    for (let n = 0; n < g.REFUSAL_TALLY_MAX; n++) await refuse(g, `other-${n}`, H + 100);
+    expect(written.filter((w) => w.type === 'staff.area_refused_more' && w.actor === 'first')).toEqual([
+      { actor: 'first', type: 'staff.area_refused_more', meta: { count: 1, from: new Date(H).toISOString(), to: new Date(H + 3600e3).toISOString() } }
+    ]);
+    expect(g._refusalTallySize()).toBeLessThanOrEqual(g.REFUSAL_TALLY_MAX);
+  });
+
+  it('the hook flushes the counts on a timer, and the console watches the summary as a staff refusal', () => {
+    const hooks = fs.readFileSync('src/hooks.server.ts', 'utf8');
+    expect(hooks).toMatch(/setInterval\(\(\) => \{\s*flushRefusalTallies\(\)/);
+    const watchCfg = JSON.parse(fs.readFileSync('config/security-watch.v0.json', 'utf8'));
+    expect(watchCfg.kinds.staff_refused).toEqual(['staff.area_refused', 'staff.area_refused_more']);
+  });
+});
+
+describe('the refusal page\'s look is pinned to the website theme it was copied from (L395, gate TR-9/TR-7/F4)', () => {
+  it('every colour in look-static.ts is in fdc0927\'s docs/extracted/overrides/theme.website.json, the set pinned here exactly', () => {
+    // provenance: `git show fdc0927:docs/extracted/overrides/theme.website.json` (sha256 03a62c28…4d19793b), the eight
+    // colours the static look uses, read on 30 Nov. Until that branch merges (its token-diff rule 1b then covers this),
+    // a changed colour fails here even if someone also updates the sha pin.
+    const THEME_USED = ['#1b120c', '#2b1d14', '#4b3a2e', '#4f311f', '#85573a', '#f7f0e6', '#fffaf4', '#ffffff'];
+    const found = [...new Set((LOOK_STATIC_CSS.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).map((h) => h.toLowerCase()))].sort();
+    expect(found).toEqual(THEME_USED);
+  });
+  it('the worker never filters out a font the app\'s own styles load (only the refusal page\'s are left out)', () => {
+    const sw = fs.readFileSync('src/service-worker.ts', 'utf8');
+    const filter = sw.match(/const shellAssets = \[\.\.\.build, \.\.\.files\.filter\(\(f\) => (.*)\)\];/);
+    expect(filter, 'the shell asset filter is where the test expects it').not.toBeNull();
+    const keep = new Function('f', `return ${filter![1]};`) as (f: string) => boolean;
+    const appFonts = new Set<string>();
+    const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (/\.(css|svelte)$/.test(e.name)) for (const m of fs.readFileSync(p, 'utf8').matchAll(/url\(["']?(\/fonts\/[^"')]+)/g)) appFonts.add(m[1]); } };
+    walk('src');
+    for (const f of appFonts) expect(keep(f), `${f} is used by the app and must be precached`).toBe(true);
+    for (const f of LOOK_STATIC_CSS.match(/\/fonts\/[^"')]+/g) ?? []) if (!appFonts.has(f)) expect(keep(f), `${f}: the refusal page's own font is not precached`).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import type { Handle } from '@sveltejs/kit';
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
-import { staffGate, gateResponse, normalisePath, recordRefusal, buildGateContext } from './lib/server/staff-gate';
+import { staffGate, gateResponse, normalisePath, recordRefusal, flushRefusalTallies, buildGateContext } from './lib/server/staff-gate';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { log } from './lib/server/log';
@@ -50,6 +50,11 @@ function initOnce() {
       drainAuditQueue().catch(() => { log.error('audit_drain_failed', {}); recordFailOpen('audit_drain_failed'); });
     }, 30_000).unref();
   }
+  // L395 (operator 30 Nov, "Cap per account"): the count of refused staff-page tries past each account's 30 an hour is
+  // written once that hour has ended
+  setInterval(() => {
+    flushRefusalTallies().catch(() => { log.error('refusal_tally_flush_failed', {}); });
+  }, 60_000).unref();
   // rooms come from the mock-up's own list + operator-approved additions; idempotent
   if (storeConfigured('operational')) ensureRooms().catch(() => { log.error('ensure_rooms_failed', {}); recordFailOpen('ensure_rooms_failed'); });
   // s24: deletion requests past their grace period are purged (eligibility-checked) hourly

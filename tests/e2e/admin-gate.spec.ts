@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { signInAsDemoModerator, signInAsSyntheticAdmin } from './targets';
 import { STAFF_STRINGS } from '../../src/lib/generated/staff-i18n';
+import { actionNames, endpointMethodNames, unclassifiedExports } from '../shared/handler-shapes';
 
 /**
  * L374/L375: the /admin role gate in hooks.server.ts, as a browser meets it. The routes are READ FROM src/routes when the
@@ -25,19 +26,18 @@ function adminRoutes(): { url: string; dir: string }[] {
   walk('src/routes');
   return out.sort((a, b) => a.url.localeCompare(b.url));
 }
-function actionsOf(dir: string): string[] {
-  const p = path.join(dir, '+page.server.ts');
-  if (!fs.existsSync(p)) return [];
+// L395 (gate TR-11): the same reading of a handler as the unit source check; a file holding an export neither knows fails
+function routeSrc(dir: string, file: string): string | null {
+  const p = path.join(dir, file);
+  if (!fs.existsSync(p)) return null;
   const src = fs.readFileSync(p, 'utf8');
-  const i = src.indexOf('export const actions');
-  if (i < 0) return [];
-  // property form `name: async (` and method form `async name(` both count
-  return [...src.slice(i).matchAll(/^\s+(?:(\w+): async\b|async (\w+)\s*\()/gm)].map((m) => m[1] ?? m[2]);
+  expect(unclassifiedExports(src), p + ': an export the walk cannot classify').toEqual([]);
+  return src;
 }
+function actionsOf(dir: string): string[] { const s = routeSrc(dir, '+page.server.ts'); return s ? actionNames(s) : []; }
 function endpointMethods(dir: string): string[] {
-  const p = path.join(dir, '+server.ts');
-  if (!fs.existsSync(p)) return [];
-  return [...fs.readFileSync(p, 'utf8').matchAll(/export (?:const|async function) (GET|POST|PUT|PATCH|DELETE)\b/g)].map((m) => m[1]);
+  const s = routeSrc(dir, '+server.ts');
+  return s ? endpointMethodNames(s).map((m) => (m === 'fallback' ? 'PATCH' : m)) : []; // a fallback answers any method; PATCH stands for it
 }
 const FUTURE = '/admin/zz-not-built-yet/deep';
 const health = async (req: APIRequestContext) => { try { return Boolean((await (await req.get('/api/health')).json()).accounts); } catch { return false; } };

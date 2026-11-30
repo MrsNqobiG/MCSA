@@ -1,13 +1,10 @@
-# Crisis and security: status (29 Nov 2026, ~22:00 UTC, cloud session)
-**For the supervisor / operator**
-1. Gates released 29 Nov ~21:55 UTC. Running: L323 + L324 full gates (wip/ff-sw-proxy de4e449). Then L326, staff unit (now with the website look, L387 9fccac1), L379, L381.
-2. Staff look: Screens' K1 wired (style file + 2 fonts copied from 842c0a4; their generator NOT taken: it needs the website theme files and would restyle every screen on this branch; regenerates identically on merge).
-
-**Done (all UNGATED: weekly-usage pause on new gates):**
-- L323 Firefox help card: proof run ALL CHECKS HELD at 1055f91 (5 engines, 5 mutants).
-- Staff deny-by-default: full re-gate (9 lenses) = BLOCK; all findings fixed in L380 (179f800, wip/staff-deny-default): every refusal logged, Session A's no-clash recorded. vitest 687, 18 mutations killed. Re-gate + e2e owed.
-- L379 /api/checkin helpUrl on every answer (wip/checkin-helpurl 43dd341). L381 deletion keeps the in-flight ticket unlinked (wip/delete-keeps-ticket d279922); UCA-26 added.
-- O6 merged onto the crisis tip and squared with L324: a request held for his answer never pages staff as stuck (wip/o6-queue-alert-3 60d19dc). UCA rows renumbered: 30 hook /expert, 31 sign-out/delete (Screens' details in), 32 O6 (25-29 taken on the help-card branch). Integration: keep these numbers on merge.
-- Reviewed Screens' L651: the ticket 503 on a failed session check keeps a queued help request (retry, not drop); no weakening.
-- L323, L324, L326 ALL CHECKS HELD (de4e449). L328 worker fallback page, L385 crisis handleError (helpUrl on unexpected errors), L386 console watch: built, ungated.
-**Current:** L322 proof, then staff-gate and O6 browser tests, then L328 proof. **Next:** gates (when the weekly resets): L323, L324, L326, staff, L379, L381; staff e2e; L322; L376; O6.
+# Crisis and security: status (30 Nov 2026, ~08:30 UTC, cloud session)
+**Gate results (all hit the monthly spend cap mid-run, 29 Nov ~22:00 UTC: NOT COMPLETE, and BLOCK on what ran):**
+- L323 (wip/ff-sw-proxy de4e449): 9/9 lenses, critic cut. 4 blockers, 12 majors (skeptics partly cut). BLOCK.
+- L324 (same): 9/9 lenses, skeptics/critic cut. 16 blockers, 15 majors, incl. a confirmed blocker: "Yes" back-dates his one-time consent to his first tap. BLOCK.
+- L326 (same): 8/9 lenses. 8 blockers, 21 majors (e.g. last-resort text has no tel: links: done in L328). BLOCK.
+- Staff unit (wip/staff-deny-default b23656a): 2/9 lenses only. 5 majors (29 Nov answers not in operator/; console ignores members' refusals). NOT COMPLETE.
+**Proofs:** L322 ALL CHECKS HELD (wip/l322-final 72c721b); L328 ALL CHECKS HELD (wip/l328-sw-fallback 5f805a1). O6 browser specs green Chromium+Firefox (wip/o6-queue-alert-3 1d3bb65). Staff e2e: Chromium green; Firefox 21/29 FAILED (investigating).
+**Ready for Integration:** nothing gated clean yet.
+**Now:** fixing the gate findings (L324 blocker first), then full re-gates one at a time.
+**For the operator (via supervisor):** should the security console also watch MEMBERS' refused staff-page attempts (today it watches staff accounts only, so the likeliest prober is never flagged)?

@@ -43,7 +43,7 @@ describe.skipIf(!HAVE_DB)('security console on the real audit log (Tier 1)', () 
     expect(o.s2Label).toBe('learned model, synthetic');
   });
 
-  it('L395: a flood of one kind by one account never pushes another staff member\'s events out; a pending expert is not staff; a replayed event counts at its ORIGINAL time', async () => {
+  it('L395/L398: a flood of one kind by one account never pushes another account\'s events out; a replayed event counts at its ORIGINAL time', async () => {
     const { securityOverview } = await import('../../src/lib/server/security/console');
     const id = await import('../../src/lib/server/identity');
     const mk = async (role: string, status = 'verified') => {
@@ -59,12 +59,46 @@ describe.skipIf(!HAVE_DB)('security console on the real audit log (Tier 1)', () 
     const pending = await mk('expert', 'pending');
     for (let i = 0; i < 3; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'clinical.decrypt', '{}', now() - make_interval(secs => $2))`, [quiet, 3000 + i]);
     for (let i = 0; i < 50; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'staff.area_refused', '{}', now() - make_interval(secs => $2))`, [flooder, 10 + i]);
-    for (let i = 0; i < 50; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'staff.area_refused', '{}', now() - make_interval(secs => $2))`, [pending, 10 + i]);
+    // a never-verified pending expert's OTHER events are not watched (he is not staff)
+    for (let i = 0; i < 4; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'clinical.decrypt', '{}', now() - make_interval(secs => $2))`, [pending, 10 + i]);
     // replayed now, but it happened 30 hours ago: outside the 25-hour window
     await owner.query(`INSERT INTO audit.log (actor, event_type, meta) VALUES ($1, 'clinical.decrypt', $2)`, [quiet, JSON.stringify({ replayed: true, originalAt: new Date(Date.now() - 30 * 3600e3).toISOString() })]);
     const o = await securityOverview(now, { maxRowsPerSource: 5 });
     expect(o.truncated, 'the flood was cut, and the page says so').toBe(true);
-    // quiet's 3 older reads survive the newer flood; the flooder keeps 5; the pending expert counts for nothing; the 30-hour-old replay is out
+    // quiet's 3 older reads survive the newer flood; the flooder keeps 5; the pending expert's reads are not watched; the 30-hour-old replay is out
     expect(o.events - base).toBe(3 + 5);
+  });
+
+  it('L398: staff for the console = moderator, admin, or an expert verified NOW or EVER (declined later, or resubmitted); never a never-verified pending expert or a member', async () => {
+    const { staffAccountIds } = await import('../../src/lib/server/security/console');
+    const id = await import('../../src/lib/server/identity');
+    const mk = async () => { const r = await id.signUp({ handle: 'SV_' + randomUUID().slice(0, 8), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }); if (!r.ok) throw new Error('signup failed'); return r.accountId as string; };
+    const [admin, verified, declinedLater, resubmitted, neverVerified, member] = [await mk(), await mk(), await mk(), await mk(), await mk(), await mk()];
+    await owner.query(`UPDATE operational.accounts SET role = 'admin' WHERE id = $1`, [admin]);
+    for (const [a, st] of [[verified, 'verified'], [declinedLater, 'declined'], [resubmitted, 'pending'], [neverVerified, 'pending']] as const)
+      await owner.query(`UPDATE operational.accounts SET role = 'expert', expert_status = $2 WHERE id = $1`, [a, st]);
+    for (const a of [declinedLater, resubmitted])
+      await owner.query(`INSERT INTO operational.verification_decisions (account_id, decided_by, decision, note) VALUES ($1, $2, 'verified', 'synthetic')`, [a, admin]);
+    const got = new Set(await staffAccountIds([admin, verified, declinedLater, resubmitted, neverVerified, member]));
+    expect([admin, verified, declinedLater, resubmitted, neverVerified, member].map((a) => got.has(a))).toEqual([true, true, true, true, false, false]);
+    const all = new Set(await staffAccountIds());
+    expect(all.has(resubmitted) && !all.has(neverVerified) && !all.has(member)).toBe(true);
+  });
+
+  it('L398 (operator 30 Nov: "Yes, watch member attempts"): a MEMBER\'s burst of refused staff-page tries is flagged; an hourly count entry counts as its count', async () => {
+    const { securityOverview } = await import('../../src/lib/server/security/console');
+    const { staffRef } = await import('../../src/lib/server/security/ref');
+    const id = await import('../../src/lib/server/identity');
+    const r = await id.signUp({ handle: 'SM_' + randomUUID().slice(0, 8), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
+    if (!r.ok) throw new Error('signup failed');
+    const member = r.accountId as string;
+    const now = Date.now() + 600_000;
+    const base = (await securityOverview(now)).events;
+    for (let i = 0; i < 6; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'staff.area_refused', '{}', now() - make_interval(secs => $2))`, [member, 60 + i]);
+    await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'staff.area_refused_more', '{"count": 40}', now() - make_interval(secs => 30))`, [member]);
+    const o = await securityOverview(now);
+    expect(o.events - base).toBe(6 + 40);
+    expect(o.s1.some((f: { key: string; kind: string }) => f.key === staffRef(member) && f.kind === 'staff_refused')).toBe(true);
+    expect(JSON.stringify(o)).not.toContain(member);
   });
 });

@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { isStaff, isPendingExpert, needsMfaEnrolment, type StaffRole } from './authz';
-import { auditEvent } from './audit';
+import { getPool, storeConfigured } from './db';
+import { log } from './log';
+import { recordFailOpen } from './metrics';
 import { enqueueAuditEvent } from './audit-queue';
 import { LOOK_STATIC_CSS, LOOK_STATIC_CSP_FONT_SRC } from '../generated/look-static';
 import { STRINGS, LOCALES, UNREVIEWED_FOOTNOTE, INCOMPLETE_SUFFIX } from '../generated/i18n';
@@ -205,58 +207,124 @@ export function refusalEvent(gate: GateAnswer, session: App.Locals['session'], m
 
 /**
  * Write the refusal to the audit log. L380 gate (CORR-1): accounts are free, so refusals must never crowd the crisis
- * path's own audit writes off the shared pool. They go through ONE serial writer (at most one refusal insert at a time);
- * past REFUSAL_BACKLOG waiting, each further entry is appended to the durable on-disk audit queue (drained in order, AD1)
- * instead (the `overflow` segment, replayed by the drain every 30 s on its own connection, one insert at a time and after
- * any crisis event waiting in the main queue: so up to two refusal inserts can be in flight, never more; L395 gate CORR-F).
- * L395 (operator 30 Nov, after the full gate showed one free account could flood the log, the crisis monitors and the
- * server: "Cap per account"): each account's first REFUSAL_CAP_PER_HOUR refusals in a clock hour are written one by one;
- * past that they are COUNTED, and one `staff.area_refused_more {count, from, to}` entry records how many more there were
- * in that hour. The count is written when the hour has ended (flushRefusalTallies, on the hook's timer), or as soon as he
- * is refused in a later hour, or when the tally is full and his entry is the oldest: a count is never dropped.
- * Limitations, stated: what waits in memory (up to REFUSAL_BACKLOG entries, and the counts of the current hour) is lost
- * if the process stops hard before it is written; each server keeps its own tally, so with N servers an account can
- * leave up to N x 30 single entries an hour; accounts are free, so many accounts still mean many entries (each bounded).
+ * path's own audit writes off the shared pool. They go through ONE serial writer (at most one refusal insert at a time).
+ * L395 (operator 30 Nov, "Cap per account"): each account's first REFUSAL_CAP_PER_HOUR refusals in a clock hour (UTC) are
+ * written one by one; the rest of that hour are COUNTED, and one `staff.area_refused_more {count, from, to}` entry says how
+ * many. L398 (full gate on L395):
+ *   · the writer inserts itself (same logging and fail-open counting as auditEvent), so a refusal whose insert FAILS goes
+ *     to the queue's own `overflow` segment, never the main queue that carries crisis events; past REFUSAL_BACKLOG
+ *     waiting, a refusal goes straight to overflow;
+ *   · operator 30 Nov ("have our cake and eat it"): when the overflow file has no room (its budget, or the disk's reserve
+ *     for crisis entries), the refusal is COUNTED into that account's hourly count instead: nothing is lost, the crisis
+ *     record keeps its room. The count therefore means "refusals that hour not written one by one";
+ *   · the tally never forgets an account in its current hour (that re-armed the cap). Past REFUSAL_TALLY_MAX accounts in
+ *     one hour (operator 30 Nov: "Count them together"), a NEW account's refusals that hour are counted in one shared entry
+ *     (`actor: system:staff-refusals`, meta `{count, from, to, shared: true}`): the cap holds for everyone, and who did
+ *     those is not told apart;
+ *   · counts are written when the hour has ended (flushRefusalTallies, every minute), when he is refused in a later hour,
+ *     and at shutdown (flushAllRefusals on SvelteKit's shutdown event, which waits for the writer).
+ * Limitations, stated: a hard crash loses the current hour's counts and up to REFUSAL_BACKLOG entries waiting in memory;
+ * after any restart an account starts a fresh 30 in that hour; each server keeps its own tally (N servers: up to N x 30).
  * Never throws; the hook does not wait on it.
  */
 export const REFUSAL_BACKLOG = 200;
 export const REFUSAL_CAP_PER_HOUR = 30;
 export const REFUSAL_TALLY_MAX = 10_000;
+export const SHARED_ACTOR = 'system:staff-refusals';
+/**
+ * L398 (operator 30 Nov via the supervisor: "Add a per-IP bound", set GENEROUSLY: many men share one mobile-network
+ * address). Past REFUSAL_CAP_PER_SOURCE single entries from one source address in a clock hour, further refusals from it
+ * are COUNTED into each account's hourly count instead of written one by one: nothing is lost, and throwaway accounts
+ * from one place cannot flood. The address is never written anywhere: only its sha256 is held, in memory, for the hour.
+ * Past REFUSAL_SOURCE_MAX addresses in one hour, a new address has no source bound that hour (the per-account cap still
+ * applies): stated, not hidden.
+ */
+export const REFUSAL_CAP_PER_SOURCE = 300;
+export const REFUSAL_SOURCE_MAX = 10_000;
+const sources = new Map<string, { hour: number; singles: number }>();
+/** May this source address have one more single entry this hour? Counts it if so. */
+function sourceAllows(source: string | null, hour: number): boolean {
+  if (!source) return true;
+  const key = createHash('sha256').update(source).digest('base64');
+  let st = sources.get(key);
+  if (st && st.hour !== hour) { sources.delete(key); st = undefined; }
+  if (!st) {
+    if (sources.size >= REFUSAL_SOURCE_MAX) for (const [k, v] of [...sources]) if (v.hour < hour) sources.delete(k);
+    if (sources.size >= REFUSAL_SOURCE_MAX) return true; // stated limitation: no source bound for a new address this hour
+    st = { hour, singles: 0 };
+    sources.set(key, st);
+  }
+  if (st.singles >= REFUSAL_CAP_PER_SOURCE) return false;
+  st.singles++;
+  return true;
+}
 const HOUR = 3600e3;
 let writer: Promise<unknown> = Promise.resolve();
 let waiting = 0;
 type Tally = { hour: number; logged: number; more: number };
-const tally = new Map<string, Tally>(); // oldest first (an account is moved to the end when its hour changes)
+const tally = new Map<string, Tally>();
+let shared: { hour: number; more: number } | null = null;
 
+/** Count a refusal that could not be written (no room on disk) into its account's count for the hour. */
+function fold(actor: string, now: number): void {
+  if (actor === SHARED_ACTOR) { const h = Math.floor(now / HOUR); if (!shared || shared.hour !== h) shared = { hour: h, more: 0 }; shared.more++; return; }
+  const t = tally.get(actor);
+  if (t) t.more++;
+  else { const h = Math.floor(now / HOUR); if (!shared || shared.hour !== h) shared = { hour: h, more: 0 }; shared.more++; }
+}
+async function insert(actor: string, eventType: string, meta: Record<string, unknown>): Promise<void> {
+  if (!storeConfigured('audit')) { log.error('audit_store_unavailable', { eventType }); recordFailOpen('audit_store_unavailable'); }
+  else {
+    try { await getPool('audit').query('INSERT INTO audit.log (actor, event_type, meta) VALUES ($1, $2, $3)', [actor, eventType, JSON.stringify(meta)]); return; }
+    catch { log.error('audit_write_failed', { eventType }); recordFailOpen('audit_write_failed'); }
+  }
+  queueOrCount(actor, eventType, meta);
+}
+function queueOrCount(actor: string, eventType: string, meta: Record<string, unknown>): void {
+  if (enqueueAuditEvent(actor, eventType, meta, new Date(), 'overflow')) return;
+  // no room for it on disk: a single refusal is counted; a count entry itself goes to the main queue (one line per
+  // account and hour), and only if the disk refuses that too is it lost (counted lost by the queue)
+  if (eventType === 'staff.area_refused') fold(actor, Date.now());
+  else enqueueAuditEvent(actor, eventType, meta);
+}
 async function write(actor: string, eventType: string, meta: Record<string, unknown>): Promise<void> {
-  if (waiting >= REFUSAL_BACKLOG) { enqueueAuditEvent(actor, eventType, meta, new Date(), 'overflow'); return; }
+  if (waiting >= REFUSAL_BACKLOG) { queueOrCount(actor, eventType, meta); return; }
   waiting++;
-  const run = writer.then(() => auditEvent(actor, eventType, meta)).finally(() => { waiting--; });
+  const run = writer.then(() => insert(actor, eventType, meta)).finally(() => { waiting--; });
   writer = run.catch(() => {});
   await run.catch(() => {});
 }
+const span = (hour: number) => ({ from: new Date(hour * HOUR).toISOString(), to: new Date((hour + 1) * HOUR).toISOString() });
 function summary(actor: string, t: Tally): Promise<void> | null {
   if (!t.more) return null;
-  return write(actor, 'staff.area_refused_more', { count: t.more, from: new Date(t.hour * HOUR).toISOString(), to: new Date((t.hour + 1) * HOUR).toISOString() });
+  return write(actor, 'staff.area_refused_more', { count: t.more, ...span(t.hour) });
+}
+function sharedSummary(): Promise<void> | null {
+  if (!shared?.more) return null;
+  const s = shared; shared = null;
+  return write(SHARED_ACTOR, 'staff.area_refused_more', { count: s.more, ...span(s.hour), shared: true });
 }
 
-export async function recordRefusal(gate: GateAnswer, session: App.Locals['session'], method: string, lookupFailed: boolean, routeId: string | null, now = Date.now()): Promise<boolean> {
+export async function recordRefusal(gate: GateAnswer, session: App.Locals['session'], method: string, lookupFailed: boolean, routeId: string | null, now = Date.now(), source: string | null = null): Promise<boolean> {
   const e = refusalEvent(gate, session, method, lookupFailed, routeId);
   if (!e) return false;
   const hour = Math.floor(now / HOUR);
-  const pending: Promise<void>[] = [];
+  const pending: (Promise<void> | null)[] = [];
+  if (shared && shared.hour !== hour) pending.push(sharedSummary());
   let t = tally.get(e.actor);
-  if (t && t.hour !== hour) { const s = summary(e.actor, t); if (s) pending.push(s); tally.delete(e.actor); t = undefined; }
-  if (!t) {
-    while (tally.size >= REFUSAL_TALLY_MAX) {
-      const [oldActor, oldT] = tally.entries().next().value as [string, Tally];
-      tally.delete(oldActor);
-      const s = summary(oldActor, oldT); if (s) pending.push(s);
-    }
-    t = { hour, logged: 0, more: 0 };
-    tally.set(e.actor, t);
+  if (t && t.hour !== hour) { pending.push(summary(e.actor, t)); tally.delete(e.actor); t = undefined; }
+  if (!t && tally.size >= REFUSAL_TALLY_MAX) {
+    // make room from hours that have ended only (their counts are written); never forget an account's current hour
+    for (const [a, old] of [...tally]) { if (old.hour < hour) { tally.delete(a); pending.push(summary(a, old)); } }
   }
-  if (t.logged < REFUSAL_CAP_PER_HOUR) { t.logged++; pending.push(write(e.actor, e.eventType, e.meta)); }
+  if (!t && tally.size >= REFUSAL_TALLY_MAX) {
+    if (!shared || shared.hour !== hour) shared = { hour, more: 0 };
+    shared.more++; // operator 30 Nov: "Count them together"
+    await Promise.all(pending);
+    return true;
+  }
+  if (!t) { t = { hour, logged: 0, more: 0 }; tally.set(e.actor, t); }
+  if (t.logged < REFUSAL_CAP_PER_HOUR && sourceAllows(source, hour)) { t.logged++; pending.push(write(e.actor, e.eventType, e.meta)); }
   else t.more++;
   await Promise.all(pending);
   return true;
@@ -265,13 +333,24 @@ export async function recordRefusal(gate: GateAnswer, session: App.Locals['sessi
 /** Write the count of every hour that has ended (the hook calls this every minute). Never throws. */
 export async function flushRefusalTallies(now = Date.now()): Promise<void> {
   const hour = Math.floor(now / HOUR);
-  const pending: Promise<void>[] = [];
+  const pending: (Promise<void> | null)[] = [];
   for (const [actor, t] of [...tally]) {
     if (t.hour >= hour) continue;
     tally.delete(actor);
-    const s = summary(actor, t); if (s) pending.push(s);
+    pending.push(summary(actor, t));
   }
+  if (shared && shared.hour < hour) pending.push(sharedSummary());
   await Promise.all(pending);
+}
+/** At shutdown: write EVERY count, the current hour's too, and wait until the writer has finished. Never throws. */
+export async function flushAllRefusals(): Promise<void> {
+  const pending: (Promise<void> | null)[] = [];
+  for (const [actor, t] of [...tally]) { tally.delete(actor); pending.push(summary(actor, t)); }
+  pending.push(sharedSummary());
+  await Promise.all(pending);
+  await writer.catch(() => {});
 }
 /** Tests only. */
 export const _refusalTallySize = (): number => tally.size;
+/** Tests only: no address is ever exposed, only how many are held. */
+export const _refusalSourceCount = (): number => sources.size;

@@ -394,15 +394,15 @@ describe('an audit event for every refused staff attempt (L377/L378)', () => {
   it('the method is one of a fixed list: an invented method never reaches the log', () => {
     expect(refusalEvent(g('admin'), sess('member'), 'PROPFIND<script>', false, '/admin')!.meta.method).toBe('OTHER');
   });
-  it('no refusal is thrown away: the only cap is the operator\'s 30-an-hour, past which each one is COUNTED (30 Nov supersedes 29 Nov for volume)', () => {
+  it('no refusal is thrown away: the only bounds are the operator\'s (30 an account, 300 an address, an hour), past which each one is COUNTED', () => {
     const src = fs.readFileSync('src/lib/server/staff-gate.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     expect(src).not.toMatch(/Limiter|windowMs|firstInWindow/);
-    expect(src.match(/new Map/g), 'one map: the per-account tally').toHaveLength(1);
+    expect(src.match(/new Map/g), 'two maps: the per-account tally and the per-address count').toHaveLength(2);
     expect(src).toMatch(/else t\.more\+\+;/);
   });
   it("the hook records the refusal in the gate branch with SvelteKit's route id and the built context, and never waits on the audit store", () => {
     const src = fs.readFileSync('src/hooks.server.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    expect(src).toMatch(/void recordRefusal\(gate, event\.locals\.session, event\.request\.method, ctx\.lookupFailed, event\.route\.id\)/);
+    expect(src).toMatch(/void recordRefusal\(gate, event\.locals\.session, event\.request\.method, ctx\.lookupFailed, event\.route\.id, Date\.now\(\), source\)/);
     expect(src).toMatch(/gateResponse\(gate, ctx\)/);
     expect(src.indexOf('buildGateContext(')).toBeLessThan(src.indexOf('recordRefusal('));
     expect(src.indexOf('recordRefusal(')).toBeGreaterThan(src.indexOf('staffGate('));
@@ -416,38 +416,64 @@ describe('an audit event for every refused staff attempt (L377/L378)', () => {
   });
 });
 
-describe('refusals never crowd the crisis path off the audit pool (L380 gate CORR-1)', () => {
-  it('one refusal insert at a time; past the backlog, refusals go to the durable queue; none is dropped', async () => {
-    vi.resetModules();
-    let active = 0, peak = 0, inserted = 0;
-    const queued: string[] = [];
-    vi.doMock('../../src/lib/server/audit', () => ({ auditEvent: async () => { active++; peak = Math.max(peak, active); await new Promise((r) => setTimeout(r, 2)); active--; inserted++; } }));
-    vi.doMock('../../src/lib/server/audit-queue', () => ({ enqueueAuditEvent: (_a: string, t: string) => { queued.push(t); return true; } }));
-    const g = await import('../../src/lib/server/staff-gate');
+/** L398: the recorder inserts itself; this harness captures its inserts and its queue appends (with their segment). */
+type W = { actor: string; type: string; meta: Record<string, unknown>; via: 'insert' | 'main' | 'overflow' };
+async function loadGate(opts: { insertFails?: boolean; room?: boolean; slow?: boolean } = {}) {
+  vi.resetModules();
+  const written: W[] = [];
+  let active = 0, peak = 0;
+  vi.doMock('../../src/lib/server/db', () => ({
+    storeConfigured: () => true,
+    getPool: () => ({ query: async (_sql: string, p: unknown[]) => {
+      active++; peak = Math.max(peak, active);
+      try {
+        if (opts.slow) await new Promise((r) => setTimeout(r, 2));
+        if (opts.insertFails) throw new Error('store down');
+        written.push({ actor: String(p[0]), type: String(p[1]), meta: JSON.parse(String(p[2])), via: 'insert' });
+        return { rows: [] };
+      } finally { active--; }
+    } })
+  }));
+  vi.doMock('../../src/lib/server/audit-queue', () => ({ enqueueAuditEvent: (actor: string, type: string, meta: Record<string, unknown>, _at: Date, segment: 'main' | 'overflow' = 'main') => {
+    if (segment === 'overflow' && opts.room === false) return false;
+    written.push({ actor, type, meta, via: segment }); return true;
+  } }));
+  const g = await import('../../src/lib/server/staff-gate');
+  return { g, written, peak: () => peak };
+}
+function unmockGate() { vi.doUnmock('../../src/lib/server/db'); vi.doUnmock('../../src/lib/server/audit-queue'); vi.resetModules(); }
+
+describe('refusals never crowd the crisis path off the audit pool (L380 gate CORR-1, L398)', () => {
+  afterEach(unmockGate);
+  it('one refusal insert at a time; past the backlog, refusals go to the OVERFLOW segment; none is dropped', async () => {
+    const { g, written, peak } = await loadGate({ slow: true });
     // one account per call, so the per-account cap (L395) never applies here: this test is about the backlog alone
     const calls = Array.from({ length: g.REFUSAL_BACKLOG + 50 }, (_, i) => g.recordRefusal({ status: 403, area: 'admin' }, sess('member', { accountId: `acct-${i}` }), 'GET', false, '/admin'));
-    const results = await Promise.all(calls);
-    expect(results.every(Boolean)).toBe(true);
-    expect(peak, 'never more than one refusal insert at a time').toBe(1);
-    expect(inserted + queued.length, 'every refusal is written or queued durably').toBe(g.REFUSAL_BACKLOG + 50);
-    expect(queued.length).toBeGreaterThanOrEqual(50);
-    vi.doUnmock('../../src/lib/server/audit');
-    vi.doUnmock('../../src/lib/server/audit-queue');
-    vi.resetModules();
+    expect((await Promise.all(calls)).every(Boolean)).toBe(true);
+    expect(peak(), 'never more than one refusal insert at a time').toBe(1);
+    expect(written).toHaveLength(g.REFUSAL_BACKLOG + 50);
+    expect(written.filter((w) => w.via === 'overflow').length).toBeGreaterThanOrEqual(50);
+    expect(written.filter((w) => w.via === 'main'), 'never the main queue, which carries crisis events').toEqual([]);
+  });
+  it('a refusal whose INSERT fails goes to overflow, never main (L398 gate: it sat in front of crisis events)', async () => {
+    const { g, written } = await loadGate({ insertFails: true });
+    await g.recordRefusal({ status: 403, area: 'admin' }, sess('member', { accountId: 'a' }), 'GET', false, '/admin');
+    expect(written.map((w) => [w.type, w.via])).toEqual([['staff.area_refused', 'overflow']]);
+  });
+  it('no room on disk for it (operator 30 Nov: "have our cake and eat it"): it is COUNTED in his hour, never lost', async () => {
+    const { g, written } = await loadGate({ insertFails: true, room: false });
+    const H = Date.UTC(2026, 10, 30, 9);
+    for (let i = 0; i < 3; i++) await g.recordRefusal({ status: 403, area: 'admin' }, sess('member', { accountId: 'a' }), 'GET', false, '/admin', H + i);
+    expect(written).toEqual([]);
+    await g.flushRefusalTallies(H + 3600e3);
+    // the count entry itself could not be inserted or queued to overflow either: it goes to main, the last resort
+    expect(written).toEqual([{ actor: 'a', type: 'staff.area_refused_more', meta: { count: 3, from: new Date(H).toISOString(), to: new Date(H + 3600e3).toISOString() }, via: 'main' }]);
   });
 });
 
 describe('refusals are capped per account per hour, and the rest are COUNTED (L395, operator 30 Nov: "Cap per account")', () => {
-  type W = { actor: string; type: string; meta: Record<string, unknown> };
-  async function load() {
-    vi.resetModules();
-    const written: W[] = [];
-    vi.doMock('../../src/lib/server/audit', () => ({ auditEvent: async (actor: string, type: string, meta: Record<string, unknown>) => { written.push({ actor, type, meta }); } }));
-    vi.doMock('../../src/lib/server/audit-queue', () => ({ enqueueAuditEvent: (actor: string, type: string, meta: Record<string, unknown>) => { written.push({ actor, type, meta }); return true; } }));
-    const g = await import('../../src/lib/server/staff-gate');
-    return { g, written };
-  }
-  afterEach(() => { vi.doUnmock('../../src/lib/server/audit'); vi.doUnmock('../../src/lib/server/audit-queue'); vi.resetModules(); });
+  const load = () => loadGate();
+  afterEach(unmockGate);
   const H = Date.UTC(2026, 10, 30, 9); // 09:00 UTC, the start of an hour
   const refuse = (g: typeof import('../../src/lib/server/staff-gate'), id: string, at: number) =>
     g.recordRefusal({ status: 403, area: 'admin' }, sess('member', { accountId: id }), 'GET', false, '/admin', at);
@@ -463,7 +489,7 @@ describe('refusals are capped per account per hour, and the rest are COUNTED (L3
     await g.flushRefusalTallies(H + 3600e3);
     const more = written.filter((w) => w.type === 'staff.area_refused_more');
     expect(more).toHaveLength(1);
-    expect(more[0]).toEqual({ actor: 'a', type: 'staff.area_refused_more', meta: { count: 70, from: new Date(H).toISOString(), to: new Date(H + 3600e3).toISOString() } });
+    expect(more[0]).toEqual({ actor: 'a', type: 'staff.area_refused_more', meta: { count: 70, from: new Date(H).toISOString(), to: new Date(H + 3600e3).toISOString() }, via: 'insert' });
     await g.flushRefusalTallies(H + 7200e3);
     expect(written.filter((w) => w.type === 'staff.area_refused_more'), 'written once, never twice').toHaveLength(1);
   });
@@ -491,16 +517,56 @@ describe('refusals are capped per account per hour, and the rest are COUNTED (L3
     expect(written.filter((w) => w.actor === 'b' && w.type === 'staff.area_refused')).toHaveLength(30);
   });
 
-  it('the tally is bounded: an account pushed out early has its count WRITTEN, never dropped', async () => {
+  it('a full tally never forgets an account\'s current hour; past 10,000 accounts, NEW ones are counted together (L398, operator 30 Nov: "Count them together")', async () => {
     const { g, written } = await load();
-    for (let i = 0; i < 31; i++) await refuse(g, 'first', H + i); // 30 written + 1 counted
-    for (let n = 0; n < g.REFUSAL_TALLY_MAX; n++) await refuse(g, `other-${n}`, H + 100);
-    expect(written.filter((w) => w.type === 'staff.area_refused_more' && w.actor === 'first')).toEqual([
-      { actor: 'first', type: 'staff.area_refused_more', meta: { count: 1, from: new Date(H).toISOString(), to: new Date(H + 3600e3).toISOString() } }
-    ]);
-    expect(g._refusalTallySize()).toBeLessThanOrEqual(g.REFUSAL_TALLY_MAX);
+    for (let i = 0; i < 30; i++) await refuse(g, 'first', H + i);
+    for (let n = 1; n < g.REFUSAL_TALLY_MAX; n++) await refuse(g, `other-${n}`, H + 100);
+    expect(g._refusalTallySize()).toBe(g.REFUSAL_TALLY_MAX);
+    for (let i = 0; i < 5; i++) await refuse(g, 'first', H + 200 + i); // same hour: still capped, counted
+    for (let i = 0; i < 4; i++) await refuse(g, `late-${i}`, H + 300); // tally full: counted together
+    expect(g._refusalTallySize()).toBe(g.REFUSAL_TALLY_MAX);
+    await g.flushRefusalTallies(H + 3600e3);
+    const singles = (a: string) => written.filter((w) => w.actor === a && w.type === 'staff.area_refused').length;
+    expect(singles('first'), 'never re-armed in the same hour').toBe(30);
+    expect(written.filter((w) => w.actor === 'first' && w.type === 'staff.area_refused_more').map((w) => w.meta.count)).toEqual([5]);
+    expect(written.filter((w) => w.actor.startsWith('late-'))).toEqual([]);
+    expect(written.filter((w) => w.actor === g.SHARED_ACTOR).map((w) => w.meta)).toEqual([{ count: 4, from: new Date(H).toISOString(), to: new Date(H + 3600e3).toISOString(), shared: true }]);
   });
-
+  it('a full tally makes room from ENDED hours first, writing their counts', async () => {
+    const { g, written } = await load();
+    for (let i = 0; i < 31; i++) await refuse(g, 'old', H + i);
+    for (let n = 1; n < g.REFUSAL_TALLY_MAX; n++) await refuse(g, `o-${n}`, H + 50);
+    await refuse(g, 'new', H + 3600e3 + 1); // next hour: the ended hour's entries make room
+    expect(written.filter((w) => w.actor === 'old' && w.type === 'staff.area_refused_more').map((w) => w.meta.count)).toEqual([1]);
+    expect(written.filter((w) => w.actor === 'new' && w.type === 'staff.area_refused')).toHaveLength(1);
+  });
+  it('at shutdown the CURRENT hour\'s counts are written too, and it waits for the writer (L398 gate F1)', async () => {
+    const { g, written } = await load();
+    const now = Date.now(); // the CURRENT hour: the minute timer would not write it
+    for (let i = 0; i < 33; i++) await refuse(g, 'a', now);
+    await g.flushRefusalTallies(now);
+    expect(written.filter((w) => w.type === 'staff.area_refused_more'), 'the timer leaves the current hour').toEqual([]);
+    await g.flushAllRefusals();
+    expect(written.filter((w) => w.type === 'staff.area_refused_more').map((w) => w.meta.count)).toEqual([3]);
+    expect(g._refusalTallySize()).toBe(0);
+    const hooks = fs.readFileSync('src/hooks.server.ts', 'utf8');
+    expect(hooks).toMatch(/\.on\('sveltekit:shutdown', \(\) => \{ void flushAllRefusals\(\)/);
+  });
+  it('per source address (L398, operator 30 Nov: "Add a per-IP bound", generous): past 300 singles an hour from one address, the rest are COUNTED per account; the address is never written', async () => {
+    const { g, written } = await load();
+    expect(g.REFUSAL_CAP_PER_SOURCE).toBe(300);
+    const ip = '198.51.100.7'; // documentation range (RFC 5737), synthetic
+    // 20 throwaway accounts x 20 refusals each from ONE address: 400 refusals, each account under its own 30
+    for (let a = 0; a < 20; a++) for (let i = 0; i < 20; i++) await g.recordRefusal({ status: 403, area: 'admin' }, sess('member', { accountId: `t-${a}` }), 'GET', false, '/admin', H + a * 100 + i, ip);
+    expect(written.filter((w) => w.type === 'staff.area_refused')).toHaveLength(300);
+    await g.flushRefusalTallies(H + 3600e3);
+    const counted = written.filter((w) => w.type === 'staff.area_refused_more').reduce((n, w) => n + Number(w.meta.count), 0);
+    expect(counted, 'none lost: 300 written + 100 counted').toBe(100);
+    expect(JSON.stringify(written)).not.toContain(ip);
+    // another address is not held back by the first
+    await g.recordRefusal({ status: 403, area: 'admin' }, sess('member', { accountId: 'other' }), 'GET', false, '/admin', H + 3000, '198.51.100.8');
+    expect(written.filter((w) => w.actor === 'other' && w.type === 'staff.area_refused')).toHaveLength(1);
+  });
   it('the hook flushes the counts on a timer, and the console watches the summary as a staff refusal', () => {
     const hooks = fs.readFileSync('src/hooks.server.ts', 'utf8');
     expect(hooks).toMatch(/setInterval\(\(\) => \{\s*flushRefusalTallies\(\)/);
@@ -528,5 +594,13 @@ describe('the refusal page\'s look is pinned to the website theme it was copied 
     walk('src');
     for (const f of appFonts) expect(keep(f), `${f} is used by the app and must be precached`).toBe(true);
     for (const f of LOOK_STATIC_CSS.match(/\/fonts\/[^"')]+/g) ?? []) if (!appFonts.has(f)) expect(keep(f), `${f}: the refusal page's own font is not precached`).toBe(false);
+  });
+});
+
+describe('the download route streams (L398 gate)', () => {
+  it('GET /api/me/export answers with exportStream, never one JSON string of everything', () => {
+    const src = fs.readFileSync('src/routes/api/me/export/+server.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    expect(src).toMatch(/new Response\(await exportStream\(locals\.session\.accountId\)/);
+    expect(src).not.toMatch(/exportData|JSON\.stringify/);
   });
 });

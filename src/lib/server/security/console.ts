@@ -18,6 +18,25 @@ import { explain } from './explain';
  * sessions. Its flags say so.
  */
 const CFG = cfg as unknown as WatchCfg; // the JSON's extra notes (_why, notMeasured) are not part of the watcher's shape
+/** L398 (operator 30 Nov: "Yes, watch member attempts"): refused staff-page tries are watched for EVERY signed-in account. */
+const REFUSAL_TYPES = (CFG.kinds as Record<string, string[]>).staff_refused ?? [];
+/** An hourly count entry stands for this many events at most (enough to flag; the explain line says it is a count). */
+const MORE_WEIGHT_MAX = 1000;
+/**
+ * Staff, for the console: a moderator, an admin, or an expert who is verified or was EVER verified (L398 gate: an expert
+ * declined after suspicious activity, or declined then resubmitted, keeps his past events in view). A pending expert who
+ * was never verified is not staff (anyone can open one).
+ */
+const STAFF_SQL = `(a.role IN ('moderator', 'admin') OR (a.role = 'expert' AND (a.expert_status = 'verified'
+  OR EXISTS (SELECT 1 FROM operational.verification_decisions d WHERE d.account_id = a.id AND d.decision = 'verified'))))`;
+export async function staffAccountIds(ids?: string[]): Promise<string[]> {
+  const op = getPool('operational');
+  if (!ids) return (await op.query(`SELECT a.id::text AS id FROM operational.accounts a WHERE ${STAFF_SQL}`)).rows.map((r) => String(r.id).toLowerCase());
+  const out: string[] = [];
+  for (let i = 0; i < ids.length; i += 5000)
+    for (const r of (await op.query(`SELECT a.id::text AS id FROM operational.accounts a WHERE a.id = ANY($1::uuid[]) AND ${STAFF_SQL}`, [ids.slice(i, i + 5000)])).rows) out.push(String(r.id).toLowerCase());
+  return out;
+}
 const RESPONSE_TYPES = ['lockdown.started', 'lockdown.unlock_vote', 'lockdown.ended', 'decrypt.held', 'decrypt.released'];
 
 let forest: Forest | null = null;
@@ -50,27 +69,25 @@ async function compute(now: number, maxRows: number) {
   // even a real staff member's, can never push another account's events, or another kind, out of view. A replayed event
   // counts at its ORIGINAL time (it may have been written to the log long after it happened); the window filter keeps
   // the index on `at` usable because a replay is always written after the moment it records. Reads meta->>'originalAt'
-  // only, never any other part of meta.
-  const staffIds = (await getPool('operational').query(
-    `SELECT id::text AS id FROM operational.accounts WHERE role IN ('moderator', 'admin') OR (role = 'expert' AND expert_status = 'verified')`)).rows.map((r) => String(r.id));
+  // and, for an hourly refusal count only, meta->>'count' (L398); never any other part of meta.
+  const staffIds = await staffAccountIds();
   const rows = (await getPool('audit').query(
-    `SELECT actor, event_type, t AS at, n FROM (
+    `SELECT actor, event_type, t AS at, n, c FROM (
        SELECT actor, event_type, COALESCE((meta->>'originalAt')::timestamptz, at) AS t,
+              CASE WHEN event_type = 'staff.area_refused_more' THEN (meta->>'count')::int END AS c,
               ROW_NUMBER() OVER (PARTITION BY event_type, actor ORDER BY COALESCE((meta->>'originalAt')::timestamptz, at) DESC) AS n
          FROM audit.log
         WHERE at > to_timestamp($1 / 1000.0)
           AND COALESCE((meta->>'originalAt')::timestamptz, at) > to_timestamp($1 / 1000.0) AND at <= to_timestamp($2 / 1000.0)
-          AND ((event_type = ANY($3) AND actor = ANY($5)) OR event_type = ANY($6))
+          AND ((event_type = ANY($3) AND actor = ANY($5)) OR event_type = ANY($6) OR event_type = ANY($7))
      ) x WHERE n <= $4 + 1 ORDER BY t DESC`,
-    [now - 25 * 3600e3, now, types, maxRows, staffIds, RESPONSE_TYPES])).rows;
+    [now - 25 * 3600e3, now, types, maxRows, staffIds, RESPONSE_TYPES, REFUSAL_TYPES])).rows;
   const truncated = rows.some((r) => Number(r.n) > maxRows);
   const kept = rows.filter((r) => Number(r.n) <= maxRows);
-  // review fix: STAFF only. A man's own sign-ins or data download are never watched (Amendment 01 §4d)
+  // review fix: STAFF only. A man's own sign-ins or data download are never watched (Amendment 01 §4d). The one
+  // exception, by operator decision (30 Nov): his refused tries at staff pages (REFUSAL_TYPES), which any account is watched for
   const actors = [...new Set(kept.map((r) => String(r.actor)).filter((a) => /^[0-9a-f-]{36}$/i.test(a)))];
-  const staff = new Set<string>();
-  for (let i = 0; i < actors.length; i += 5000) {
-    for (const r of (await getPool('operational').query(`SELECT id::text AS id FROM operational.accounts WHERE id = ANY($1::uuid[]) AND (role IN ('moderator', 'admin') OR (role = 'expert' AND expert_status = 'verified'))`, [actors.slice(i, i + 5000)])).rows) staff.add(String(r.id).toLowerCase());
-  }
+  const staff = new Set(await staffAccountIds(actors));
   const events: Ev[] = [];
   const responses: ResponseIn[] = [];
   for (const r of kept) {
@@ -78,9 +95,13 @@ async function compute(now: number, maxRows: number) {
     const actor = String(r.actor);
     const isSystem = actor.startsWith('system');
     if (RESPONSE_TYPES.includes(r.event_type)) { responses.push({ at, type: r.event_type, ref: isSystem ? null : staffRef(actor), count: 0 }); continue; }
-    if (!staff.has(actor.toLowerCase())) continue;
+    const refusal = REFUSAL_TYPES.includes(r.event_type);
+    if (!refusal && !staff.has(actor.toLowerCase())) continue;
     const kind = kindOf(CFG, r.event_type);
-    if (kind) events.push({ at, kind, key: staffRef(actor) });
+    if (!kind) continue;
+    // an hourly count entry (L395) stands for its count, up to MORE_WEIGHT_MAX: a count of 500 is not one event
+    const weight = r.event_type === 'staff.area_refused_more' ? Math.min(MORE_WEIGHT_MAX, Math.max(1, Number(r.c) || 1)) : 1;
+    for (let k = 0; k < weight; k++) events.push({ at, kind, key: staffRef(actor) });
   }
   const s1: Flag[] = watch(events, CFG, now);
   const s2: Flag[] = scoreSessions(syntheticForest(), sessionsFrom(events.filter((e) => e.at > now - 24 * 3600e3), CFG), CFG);

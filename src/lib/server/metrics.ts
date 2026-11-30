@@ -25,9 +25,9 @@ export function setLagGauge(fn: typeof lagGauge): void { lagGauge = fn; }
 export function loadStatus(): { eventLoopLagMs: number; maxLagMs: number; shed: Record<ShedTier, number> } { return { ...lagGauge(), shed: { ...shedTotal } }; }
 
 /** AD1: cumulative audit-queue counts, plus a gauge (depth, oldest age) the queue module registers. */
-const auditQueue = { buffered: 0, replayed: 0, lost: 0, overflow: 0 }; // overflow: L395, refused staff tries queued because the serial writer was full (the store was fine)
-let auditQueueGauge: () => { depth: number; oldestAgeSeconds: number } = () => ({ depth: 0, oldestAgeSeconds: 0 });
-export function auditQueueCount(kind: 'buffered' | 'replayed' | 'lost' | 'overflow'): void { auditQueue[kind]++; }
+const auditQueue = { buffered: 0, replayed: 0, lost: 0, overflow: 0, folded: 0 }; // overflow: refused staff tries queued to their own file (L395); folded: refused tries COUNTED instead because that file had no room (L398, operator 30 Nov)
+let auditQueueGauge: () => { depth: number; oldestAgeSeconds: number; overflowDepth: number; overflowOldestAgeSeconds: number } = () => ({ depth: 0, oldestAgeSeconds: 0, overflowDepth: 0, overflowOldestAgeSeconds: 0 });
+export function auditQueueCount(kind: 'buffered' | 'replayed' | 'lost' | 'overflow' | 'folded'): void { auditQueue[kind]++; }
 export function setAuditQueueGauge(fn: typeof auditQueueGauge): void { auditQueueGauge = fn; }
 
 /** Called from hooks.server.ts for POST /api/crisis/tickets only. 5xx counts as an error. */
@@ -44,7 +44,8 @@ export function recordFailOpen(name: FailOpen): void {
 export type MetricsSnapshot = {
   ticketEndpoint: { requests: number; errors: number };
   failOpen: Record<FailOpen, number>;
-  auditQueue: { buffered: number; replayed: number; lost: number; depth: number; oldestAgeSeconds: number };
+  /** depth/oldestAgeSeconds: the MAIN queue (crisis side, may page); overflow*: refused staff tries only (L398: never pages) */
+  auditQueue: { buffered: number; replayed: number; lost: number; overflow: number; folded: number; depth: number; oldestAgeSeconds: number; overflowDepth: number; overflowOldestAgeSeconds: number };
   load: { eventLoopLagMs: number; maxLagMs: number; shed: Record<ShedTier, number> };
 };
 export function snapshotAndReset(): MetricsSnapshot {

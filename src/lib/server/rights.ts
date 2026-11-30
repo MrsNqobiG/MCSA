@@ -57,6 +57,8 @@ async function exportHead(accountId: string) {
       generatedAt: new Date().toISOString(),
       notice: EXPORT_NOTICE,
       account, profile, consentHistory, rooms, posts, reactions, checkIns, helpRequests,
+      // L398 (gate: pre-existing since b6ecb37): an expert's own professional file was built here and then left out
+      ...(expertFile ? { expertFile } : {}),
       postsShownToAReviewer: reviewed
     },
     refs
@@ -72,14 +74,22 @@ async function exportHead(accountId: string) {
 async function* accessLogPages(accountId: string, refs: string[], pageSize: number) {
   let last: string | null = null;
   for (;;) {
+    // L398 (gate): each of the three ways an entry is his has its own index (migration 0041), so every page is three
+    // short index reads, never a walk of the whole log under the 8 s statement limit
     const rows: Record<string, unknown>[] = (await getPool('audit').query(
-      `SELECT id, at, event_type, (actor = $1) AS by_you,
-              CASE WHEN actor = $1 AND event_type = 'staff.area_refused' THEN meta->>'route' END AS route,
-              CASE WHEN actor = $1 AND event_type = 'staff.area_refused' THEN meta->>'method' END AS method,
-              CASE WHEN actor = $1 AND event_type = 'staff.area_refused_more' THEN (meta->>'count')::int END AS count
-         FROM audit.log
-        WHERE (actor = $1 OR meta->>'ticketId' = ANY($2) OR meta->>'accountRef' = $1) AND ($3::bigint IS NULL OR id < $3::bigint)
-        ORDER BY id DESC LIMIT $4`, [accountId, refs, last, pageSize])).rows;
+      `WITH mine AS (
+         (SELECT id FROM audit.log WHERE actor = $1 AND ($3::bigint IS NULL OR id < $3::bigint) ORDER BY id DESC LIMIT $4)
+         UNION
+         (SELECT id FROM audit.log WHERE meta ? 'ticketId' AND meta->>'ticketId' = ANY($2) AND ($3::bigint IS NULL OR id < $3::bigint) ORDER BY id DESC LIMIT $4)
+         UNION
+         (SELECT id FROM audit.log WHERE meta ? 'accountRef' AND meta->>'accountRef' = $1 AND ($3::bigint IS NULL OR id < $3::bigint) ORDER BY id DESC LIMIT $4)
+       )
+       SELECT l.id, l.at, l.event_type, (l.actor = $1) AS by_you,
+              CASE WHEN l.actor = $1 AND l.event_type = 'staff.area_refused' THEN l.meta->>'route' END AS route,
+              CASE WHEN l.actor = $1 AND l.event_type = 'staff.area_refused' THEN l.meta->>'method' END AS method,
+              CASE WHEN l.actor = $1 AND l.event_type = 'staff.area_refused_more' THEN (l.meta->>'count')::int END AS count
+         FROM audit.log l JOIN (SELECT id FROM mine ORDER BY id DESC LIMIT $4) m ON m.id = l.id
+        ORDER BY l.id DESC`, [accountId, refs, last, pageSize])).rows;
     if (!rows.length) return;
     last = String(rows[rows.length - 1].id);
     yield rows.map(({ id: _id, ...r }) => r);

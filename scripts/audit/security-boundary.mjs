@@ -43,7 +43,8 @@ for (const f of walk(path.join(ROOT, DIR))) {
   for (const m of text.matchAll(/getPool\(\s*['"](\w+)['"]\s*\)/g)) if (!ALLOWED_POOLS.has(m[1])) fails.push(`${r}: uses the ${m[1]} store (only audit and operational)`);
   // L395 (gate CORR-F): one field of meta is allowed, the replayed event's original time (`meta->>'originalAt'`): a time,
   // never a reason or content. Any other read of meta still fails.
-  const metaText = text.replace(/\(meta->>'originalAt'\)::timestamptz/g, 'ORIGINAL_AT');
+  // L398: and the hourly refusal count (`(meta->>'count')::int`), a number
+  const metaText = text.replace(/\(meta->>'originalAt'\)::timestamptz/g, 'ORIGINAL_AT').replace(/\(meta->>'count'\)::int/g, 'COUNT');
   if (!/evidence\.ts$/.test(r) && /SELECT[^;`]*\bmeta\b/i.test(metaText)) fails.push(`${r}: reads the audit log's meta (only evidence.ts may, for a person)`);
 }
 

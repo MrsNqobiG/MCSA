@@ -19,7 +19,7 @@ const NEXT: Record<string, string> = {
   decrypt: 'Ask the person what they were doing. If they cannot explain it, lock down (two admins unlock).',
   export: 'Check what was exported and why. An unexplained export may be a breach: open an incident.',
   tripwire: 'A record nobody should ever touch was touched. Treat it as a breach until shown otherwise: lock down and open an incident.',
-  staff_refused: 'Requests from this staff account were refused at pages its role does not allow. The record cannot show intent: a link opened from elsewhere counts too. Ask the person before drawing any conclusion.' // ⟦COPY-UNREVIEWED⟧ L386, reworded L395 (gate LEGAL-D)
+  staff_refused: 'Requests from this account (staff or member) were refused at staff pages it may not open. The record cannot show intent: a link opened from elsewhere counts too. Ask the person before drawing any conclusion.' // ⟦COPY-UNREVIEWED⟧ L386, reworded L395 (gate LEGAL-D), L398 (members watched too)
 };
 
 // review fix: only a reference ever reaches a line, never free text a caller passed by mistake

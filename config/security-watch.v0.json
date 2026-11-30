@@ -84,11 +84,10 @@
       "staff.area_refused_more"
     ]
   },
-  "_staffOnly": "Only events by STAFF accounts (expert, moderator, admin) are watched. A man's own sign-ins and his own data download are never watched (review fix, 10 Nov; Amendment 01 §4d).",
+  "_staffOnly": "Only events by STAFF accounts (a moderator, an admin, or an expert who is or was ever verified; L398) are watched. A man's own sign-ins and his own data download are never watched (review fix, 10 Nov; Amendment 01 §4d). One exception, by operator decision 30 Nov (\"Yes, watch member attempts\"): refused tries at staff pages are watched for EVERY signed-in account.",
   "notMeasured": {
     "requests per route": "Request counts live only in the process's metrics, not in a store the watcher reads. Listed, not faked.",
-    "tripwire hits": "No tripwires exist yet (Data Self-Defence D5 not built). The series is ready; it stays empty until D5.",
-    "members’ refused staff-page attempts": "Logged in the audit chain (every attempt, operator 29 Nov) but NOT watched: the console watches staff accounts only (Amendment 01 §4d). Whether to watch members too is put to the operator."
+    "tripwire hits": "No tripwires exist yet (Data Self-Defence D5 not built). The series is ready; it stays empty until D5."
   },
-  "_staffRefused": "L386 (operator 29 Nov via the supervisor: 'have the security console watch staff.area_refused'): a STAFF account refused at a staff area it may not enter is watched. Rule: up to three in five minutes are not flagged; four or more in one bucket, or across two adjacent buckets, are. Ceiling 3 is a PROPOSAL (synthetic only)."
+  "_staffRefused": "L386 (operator 29 Nov via the supervisor: 'have the security console watch staff.area_refused'): a STAFF account refused at a staff area it may not enter is watched. Rule: up to three in five minutes are not flagged; four or more in one bucket, or across two adjacent buckets, are. Ceiling 3 is a PROPOSAL (synthetic only). L398: members are watched for this kind too (operator 30 Nov), and an hourly count entry (staff.area_refused_more) counts as its count, up to 1000."
 }

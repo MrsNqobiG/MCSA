@@ -1,7 +1,7 @@
 import type { Handle } from '@sveltejs/kit';
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
-import { staffGate, gateResponse, normalisePath, recordRefusal, flushRefusalTallies, buildGateContext } from './lib/server/staff-gate';
+import { staffGate, gateResponse, normalisePath, recordRefusal, flushRefusalTallies, flushAllRefusals, buildGateContext } from './lib/server/staff-gate';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { log } from './lib/server/log';
@@ -55,6 +55,8 @@ function initOnce() {
   setInterval(() => {
     flushRefusalTallies().catch(() => { log.error('refusal_tally_flush_failed', {}); });
   }, 60_000).unref();
+  // L398 (gate F1): at shutdown (adapter-node emits this on SIGTERM/SIGINT), the current hour's counts are written too
+  (process as NodeJS.EventEmitter).on('sveltekit:shutdown', () => { void flushAllRefusals().catch(() => { log.error('refusal_tally_flush_failed', {}); }); });
   // rooms come from the mock-up's own list + operator-approved additions; idempotent
   if (storeConfigured('operational')) ensureRooms().catch(() => { log.error('ensure_rooms_failed', {}); recordFailOpen('ensure_rooms_failed'); });
   // s24: deletion requests past their grace period are purged (eligibility-checked) hourly
@@ -143,7 +145,9 @@ export const handle: Handle = async ({ event, resolve }) => {
     if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {}); // L48: drain, or Node resets
     const ctx = buildGateContext({ method: event.request.method, headers: event.request.headers, isDataRequest: event.isDataRequest,
       session: event.locals.session, lookupFailed, operationalConfigured: storeConfigured('operational') });
-    void recordRefusal(gate, event.locals.session, event.request.method, ctx.lookupFailed, event.route.id); // L377: every refusal audited; the answer never waits on the audit store
+    let source: string | null = null;
+    try { source = event.getClientAddress(); } catch { /* no address: the per-account cap still applies */ }
+    void recordRefusal(gate, event.locals.session, event.request.method, ctx.lookupFailed, event.route.id, Date.now(), source); // L377: every refusal audited; the answer never waits on the audit store. L398: the address bounds volume, in memory, never stored
     // L375: the answer (page, SvelteKit JSON for page data and enhanced actions, honest 503) is built and unit-tested in staff-gate.ts
     return secure(gateResponse(gate, ctx));
   }

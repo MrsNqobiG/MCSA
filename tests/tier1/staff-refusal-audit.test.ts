@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
@@ -28,7 +28,8 @@ describe.skipIf(!HAVE_DB)('a refused staff attempt is an audit event (Tier 1)', 
   const rows = async (actor: string) => (await au.query(`SELECT event_type, meta, prev_hash, hash, chain_seq FROM audit.log WHERE actor = $1 ORDER BY id`, [actor])).rows;
   /** each row's prev_hash is the hash of the row just before it in the chain (by chain_seq), not merely present */
   const linked = async (r: { prev_hash: Buffer; chain_seq: string }) => {
-    const prev = (await au.query(`SELECT hash FROM audit.log WHERE chain_seq = $1`, [Number(r.chain_seq) - 1])).rows[0];
+    // L398: the row just BEFORE it in the chain (a failed insert can leave a gap in chain_seq; exact seq-1 was flaky)
+    const prev = (await au.query(`SELECT hash FROM audit.log WHERE chain_seq < $1 ORDER BY chain_seq DESC LIMIT 1`, [r.chain_seq])).rows[0];
     return Boolean(prev) && Buffer.compare(prev.hash, r.prev_hash) === 0;
   };
 
@@ -97,16 +98,22 @@ describe.skipIf(!HAVE_DB)('a refused staff attempt is an audit event (Tier 1)', 
     const H = Date.UTC(2026, 10, 30, 9);
     for (let i = 0; i < 33; i++) await gateMod.recordRefusal(g, me, 'GET', false, '/admin', H + i);
     await gateMod.flushRefusalTallies(H + 3600e3);
-    const whole = await rights.exportData(res.accountId, { pageSize: 7 }) as unknown as { accessLog: { event_type: string; count: number | null }[] };
+    // L398 (gate): more than 1,000 more rows of his (as the owner role, fast), so a cap at any size up to that would show
+    const ownerPool = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    try { await ownerPool.query(`INSERT INTO audit.log (actor, event_type, meta) SELECT $1, 'test.export_bulk', jsonb_build_object('i', g) FROM generate_series(1, 1100) g`, [res.accountId]); }
+    finally { await ownerPool.end(); }
+    const whole = await rights.exportData(res.accountId, { pageSize: 7 }) as unknown as { accessLog: { at: string; event_type: string; count: number | null }[] };
     expect(whole.accessLog.filter((r) => r.event_type === 'staff.area_refused')).toHaveLength(30);
     expect(whole.accessLog.filter((r) => r.event_type === 'staff.area_refused_more').map((r) => r.count)).toEqual([3]);
-    const ids = (await au.query(`SELECT id FROM audit.log WHERE actor = $1 ORDER BY id DESC`, [res.accountId])).rows.map((r) => String(r.id));
-    expect(whole.accessLog.length, 'pages of 7 lose nothing and repeat nothing').toBeGreaterThanOrEqual(31);
-    expect(new Set(ids).size).toBe(ids.length);
+    // exactly the database's own rows for the same predicate, in the same order: nothing lost, nothing repeated
+    const db = (await au.query(`SELECT at, event_type FROM audit.log WHERE actor = $1 OR meta->>'accountRef' = $1 ORDER BY id DESC`, [res.accountId])).rows;
+    expect(whole.accessLog.length).toBeGreaterThan(1100);
+    expect(whole.accessLog.map((r) => [new Date(r.at).toISOString(), r.event_type])).toEqual(db.map((r) => [new Date(r.at).toISOString(), r.event_type]));
     // the streamed body is the same JSON, read page by page
     const body = await new Response(await rights.exportStream(res.accountId, { pageSize: 7 })).text();
     const streamed = JSON.parse(body) as { accessLog: unknown[]; notice: string };
     expect(streamed.accessLog.length).toBe(whole.accessLog.length + 1); // + the first download's own subject.access_export entry
+    expect((streamed.accessLog as { event_type: string }[]).slice(1).map((r) => r.event_type)).toEqual(whole.accessLog.map((r) => r.event_type));
     expect(streamed.notice).toMatch(/may not show yet/);
   });
   it('L395 (gate TR-12): refusals past the backlog go to the overflow file, and a drain puts each into the chain, linked, with its route and method', async () => {
@@ -134,5 +141,36 @@ describe.skipIf(!HAVE_DB)('a refused staff attempt is an audit event (Tier 1)', 
     const out = await rights.exportData(res.accountId) as unknown as { accessLog: { event_type: string; route: string | null; method: string | null }[] };
     expect(out.accessLog.filter((r) => r.event_type === 'staff.area_refused').map((r) => [r.route, r.method])).toEqual([['/admin/chain', 'POST']]);
     expect(queue.queueStats().depth).toBe(0);
+  });
+
+  it('L398: a failure in the middle of the streamed download ERRORS the stream, never a file that looks whole', async () => {
+    vi.resetModules();
+    let calls = 0;
+    const real = await import('../../src/lib/server/db');
+    vi.doMock('../../src/lib/server/db', () => ({ ...real, getPool: (store: string) => {
+      const p = real.getPool(store as never);
+      if (store !== 'audit') return p;
+      return { query: (sql: string, params: unknown[]) => (/WITH mine AS/.test(sql) && ++calls === 2 ? Promise.reject(new Error('store down')) : p.query(sql, params)) };
+    } }));
+    try {
+      const rights = await import('../../src/lib/server/rights');
+      const id = await import('../../src/lib/server/identity');
+      const res = await id.signUp({ handle: 'RS_' + randomUUID().slice(0, 8), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
+      if (!res.ok) throw new Error('signup failed');
+      const stream = await rights.exportStream(res.accountId, { pageSize: 1 });
+      await expect(new Response(stream).text()).rejects.toThrow();
+    } finally { vi.doUnmock('../../src/lib/server/db'); vi.resetModules(); }
+  });
+
+  it('L398 (gate, pre-existing): an expert\'s own professional file is in his download', async () => {
+    const rights = await import('../../src/lib/server/rights');
+    const id = await import('../../src/lib/server/identity');
+    const res = await id.signUp({ handle: 'RX_' + randomUUID().slice(0, 8), passphrase: 'correct horse battery', role: 'expert', acks: [true, true, true], consents: [true, true, false, false] });
+    if (!res.ok) throw new Error('signup failed');
+    const ownerPool = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    try { await ownerPool.query(`INSERT INTO operational.expert_profiles (account_id, profession, years_band) VALUES ($1, 'Counsellor', '5-10') ON CONFLICT (account_id) DO UPDATE SET profession = 'Counsellor'`, [res.accountId]); }
+    finally { await ownerPool.end(); }
+    const out = await rights.exportData(res.accountId) as unknown as { expertFile?: { profession?: string } };
+    expect(out.expertFile?.profession).toBe('Counsellor');
   });
 });

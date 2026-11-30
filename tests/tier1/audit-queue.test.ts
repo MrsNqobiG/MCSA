@@ -203,7 +203,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 'crisis' });
     expect(fs.existsSync(QUEUE.replace(/\.jsonl$/, '') + '.overflow.jsonl')).toBe(true);
     expect(fs.readFileSync(QUEUE, 'utf8')).not.toContain('"overflow"');
-    expect(queue.queueStats().depth).toBe(2);
+    expect(queue.queueStats()).toMatchObject({ depth: 1, overflowDepth: 1 }); // L398: the gauge keeps them apart
     await queue.drainAuditQueue();
     const seqs = (await au.query(`SELECT meta->>'seq' AS seq FROM audit.log WHERE event_type = $1 ORDER BY id`, ['test.' + tag])).rows.map((x) => x.seq);
     expect(seqs).toEqual(['crisis', 'overflow']);
@@ -211,6 +211,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
 
   it('the gauge reads no file once seeded: a scrape costs nothing however long the queue (L395, gate CORR-C/SEC-2)', async () => {
     await queue.drainAuditQueue();
+    queue.queueStats(); // seeded (by the gauge or a drain), never by an enqueue
     for (let i = 0; i < 5; i++) queue.enqueueAuditEvent('synthetic-gauge', 'test.gauge', { i });
     const spy = vi.spyOn(fs, 'readFileSync');
     try {
@@ -219,5 +220,102 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     } finally { spy.mockRestore(); }
     await queue.drainAuditQueue();
     expect(queue.queueStats().depth).toBe(0);
+  });
+
+  it('L398: a crisis-side event that arrives WHILE a long refusal backlog drains is replayed before the rest of it', async () => {
+    const tag = 'mid-' + Math.random().toString(36).slice(2, 8);
+    await queue.drainAuditQueue();
+    for (let i = 1; i <= 350; i++) queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 'r' + i }, new Date(), 'overflow');
+    // a second instance of the module whose 50th overflow insert first enqueues a crisis-side event (as a failed
+    // crisis write elsewhere in the process would), then goes on
+    vi.resetModules();
+    let inserts = 0;
+    let q2: typeof import('../../src/lib/server/audit-queue') | null = null;
+    vi.doMock('../../src/lib/server/db', () => ({
+      storeConfigured: () => true,
+      getPool: () => ({ query: async (sql: string, p: unknown[]) => {
+        if (/^INSERT/.test(sql) && ++inserts === 50) q2!.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 'crisis' });
+        return au.query(sql, p);
+      } })
+    }));
+    q2 = await import('../../src/lib/server/audit-queue');
+    await q2.drainAuditQueue();
+    vi.doUnmock('../../src/lib/server/db');
+    vi.resetModules();
+    const seqs = (await au.query(`SELECT meta->>'seq' AS seq FROM audit.log WHERE event_type = $1 ORDER BY id`, ['test.' + tag])).rows.map((x) => x.seq);
+    expect(seqs).toHaveLength(351);
+    const at = seqs.indexOf('crisis');
+    expect(at, 'within the next batch, not after all 350').toBeLessThanOrEqual(50 + 100);
+    expect(seqs.filter((x) => x !== 'crisis')).toEqual(Array.from({ length: 350 }, (_, i) => 'r' + (i + 1)));
+    queue._reseed();
+  });
+
+  it('L398: a line queued before L395 (no qid) gets the sha256 of its text, so a replay after a stop is not written twice', async () => {
+    const tag = 'old-' + Math.random().toString(36).slice(2, 8);
+    await queue.drainAuditQueue();
+    const legacy = JSON.stringify({ at: new Date().toISOString(), actor: 'synthetic-' + tag, eventType: 'test.' + tag, meta: { seq: 1 } });
+    fs.appendFileSync(QUEUE, '\n' + legacy + '\n');
+    queue._reseed();
+    await queue.drainAuditQueue();
+    fs.appendFileSync(QUEUE, '\n' + legacy + '\n'); // the same line again, as after a stop before its progress was saved
+    queue._reseed();
+    const r = await queue.drainAuditQueue();
+    expect(r.replayed).toBe(0);
+    const rows = (await au.query(`SELECT meta->>'qid' AS qid FROM audit.log WHERE event_type = $1`, ['test.' + tag])).rows;
+    expect(rows).toHaveLength(1);
+    const { createHash } = await import('node:crypto');
+    expect(rows[0].qid).toBe('sha256:' + createHash('sha256').update(legacy).digest('hex'));
+  });
+
+  it('L398 (operator 30 Nov, "have our cake and eat it"): past its budget the overflow takes nothing more (the caller counts it); main still takes crisis events', async () => {
+    const tag = 'full-' + Math.random().toString(36).slice(2, 8);
+    await queue.drainAuditQueue();
+    queue._setOverflowBudget(300);
+    try {
+      let written = 0;
+      for (let i = 0; i < 10; i++) if (queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: i }, new Date(), 'overflow')) written++;
+      expect(written, 'stops once the file is past its budget').toBeLessThan(10);
+      expect(written).toBeGreaterThan(0);
+      expect(queue.overflowHasRoom()).toBe(false);
+      expect(queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 'crisis' }), 'main is never refused for the budget').toBe(true);
+    } finally { queue._setOverflowBudget(50 * 1024 * 1024); }
+    await queue.drainAuditQueue();
+    expect(queue.queueStats()).toMatchObject({ depth: 0, overflowDepth: 0 });
+  });
+
+  it('L398 (operator 30 Nov, "make it safe"): a second live process writes its own files; the owner adopts the files of a process that is gone', async () => {
+    const tag = 'proc-' + Math.random().toString(36).slice(2, 8);
+    await queue.drainAuditQueue();
+    const stem = QUEUE.replace(/\.jsonl$/, '');
+    // a process that has gone (no such pid) left a queue file behind
+    const dead = 2 ** 22 + 12345;
+    fs.writeFileSync(`${stem}.p${dead}.jsonl`, '\n' + JSON.stringify({ at: new Date().toISOString(), actor: 'synthetic-' + tag, eventType: 'test.' + tag, meta: { seq: 'orphan' }, qid: 'q-' + tag }) + '\n');
+    await queue.drainAuditQueue();
+    expect(fs.existsSync(`${stem}.p${dead}.jsonl`), 'adopted and emptied').toBe(false);
+    expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = $1`, ['test.' + tag])).rows[0].n).toBe(1);
+    // another LIVE process owns the plain names: this one must not touch them
+    const ownerFile = stem + '.owner';
+    const mine = fs.readFileSync(ownerFile, 'utf8');
+    fs.writeFileSync(ownerFile, '1'); // pid 1 is alive in any container
+    queue._reseed();
+    try {
+      queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 'second' });
+      expect(fs.existsSync(`${stem}.p${process.pid}.jsonl`)).toBe(true);
+      await queue.drainAuditQueue();
+    } finally { fs.writeFileSync(ownerFile, mine); queue._reseed(); }
+    expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = $1`, ['test.' + tag])).rows[0].n).toBe(2);
+  });
+
+  it('L398 (gate: seed on the request path): an enqueue never reads a queue file, even right after a restart', async () => {
+    await queue.drainAuditQueue();
+    for (let i = 0; i < 3; i++) queue.enqueueAuditEvent('synthetic-seed', 'test.seed', { i }, new Date(), 'overflow');
+    queue._reseed(); // as after a restart: no gauge in memory
+    const spy = vi.spyOn(fs, 'readFileSync');
+    try {
+      queue.enqueueAuditEvent('synthetic-seed', 'test.seed', { i: 'crisis' });
+      expect(spy.mock.calls.filter((c) => /\.jsonl$/.test(String(c[0]))), 'only the tiny owner file may be read').toEqual([]);
+    } finally { spy.mockRestore(); }
+    expect(queue.queueStats()).toMatchObject({ depth: 1, overflowDepth: 3 }); // the gauge seeds from the files, counting both
+    await queue.drainAuditQueue();
   });
 });

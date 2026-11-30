@@ -87,6 +87,15 @@ const DETECTORS = {
     const stalled = a.depth > 0 && a.oldestAgeSeconds > c.maxAgeSeconds;
     return stalled || a.lost > 0 ? { queuedEvents: a.depth, oldestAgeSeconds: a.oldestAgeSeconds, lostEvents: a.lost, maxAgeSeconds: c.maxAgeSeconds } : null;
   },
+  // L398 (operator 30 Nov: "Crisis only pages"): the refusal overflow (members' refused staff-page tries) never pages.
+  // A backlog older than the limit, or refusals counted instead of queued because the file had no room, is reviewed.
+  /** @param {{ c: { maxAgeSeconds: number }, metrics?: { auditQueue?: { overflowDepth?: number, overflowOldestAgeSeconds?: number, folded?: number } } }} a */
+  async refusal_backlog({ c, metrics }) {
+    const a = metrics?.auditQueue;
+    if (!a) return null;
+    const old = (a.overflowDepth ?? 0) > 0 && (a.overflowOldestAgeSeconds ?? 0) > c.maxAgeSeconds;
+    return old || (a.folded ?? 0) > 0 ? { queuedRefusals: a.overflowDepth ?? 0, oldestAgeSeconds: a.overflowOldestAgeSeconds ?? 0, countedNotQueued: a.folded ?? 0, maxAgeSeconds: c.maxAgeSeconds } : null;
+  },
   // LF2: the fail-open paths that are counted but were not watched — a failed sweep, deletion purge,
   // audit-queue drain or room bootstrap. Investigative: a person looks; nothing is decided.
   async background_failures({ c, metrics }) {

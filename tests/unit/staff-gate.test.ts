@@ -1,10 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { staffGate, gateResponse, normalisePath, refusalEvent, buildGateContext } from '../../src/lib/server/staff-gate';
 import { isStaff, type StaffRole } from '../../src/lib/server/authz';
 import { MODERATORS } from '../../src/lib/server/reports';
-import { palette } from '../../src/lib/generated/tokens';
+import { LOOK_STATIC_CSS, LOOK_STATIC_CSP_FONT_SRC } from '../../src/lib/generated/look-static';
 import { STRINGS, LOCALES, UNREVIEWED_FOOTNOTE, INCOMPLETE_SUFFIX } from '../../src/lib/generated/i18n';
 import { STAFF_KEYS, STAFF_STRINGS } from '../../src/lib/generated/staff-i18n';
 // @ts-expect-error SvelteKit's own (untyped, internal) negotiate: the gate must answer as it does
@@ -328,14 +328,20 @@ describe('the refusal page: wording from the i18n files, the look from the token
     expect(out).not.toContain('*');
   });
 
-  it('the colours are the palette tokens (ink on white), flat: no shadow, blur or gradient', async () => {
-    const out = await page('moderate');
-    const css = (out.match(/<style>([\s\S]*?)<\/style>/) ?? [])[1] ?? '';
-    expect(css).toContain(`color:${palette.INK}`);
-    expect(css).toContain('background:#fff');
-    expect(css).not.toMatch(/shadow|blur|gradient/);
-    for (const hex of css.match(/#[0-9a-fA-F]{3,8}/g) ?? []) expect(['#fff', ...Object.values(palette)] as string[], hex).toContain(hex);
-    expect(css).toMatch(/:focus-visible\{outline:/);
+  it("the look is the website kit's generated block, unchanged, allowed by its hash; fonts from our own origin only", async () => {
+    const r = gateResponse({ status: 403, area: 'moderate' } as never, ctx);
+    const out = await r.text();
+    expect(out).toContain(`<style>${LOOK_STATIC_CSS}</style>`);
+    // a verbatim copy of Screens' fdc0927 until merge: any hand edit fails here (gate SF-3/CORR-8)
+    expect(createHash('sha256').update(LOOK_STATIC_CSS).digest('hex')).toBe('b7d7303819cf139d92232f689a7bc96131bb4709eea145d307f8862f37520324');
+    expect((out.match(/<style>/g) ?? []).length, 'one style block').toBe(1);
+    const csp = r.headers.get('content-security-policy') ?? '';
+    expect(csp).toContain("style-src 'sha256-" + createHash('sha256').update(LOOK_STATIC_CSS).digest('base64') + "'");
+    expect(csp).toContain(LOOK_STATIC_CSP_FONT_SRC);
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).not.toMatch(/unsafe-inline|https?:/);
+    for (const u of LOOK_STATIC_CSS.match(/url\("([^"]+)"\)/g) ?? []) expect(u, 'a font from our own origin').toMatch(/^url\("\/fonts\//);
+    for (const f of [...LOOK_STATIC_CSS.matchAll(/url\("\/fonts\/([^"]+)"\)/g)].map((m) => m[1])) expect(fs.existsSync(`static/fonts/${f}`), f).toBe(true);
   });
 });
 
@@ -403,5 +409,26 @@ describe('an audit event for every refused staff attempt (L377/L378)', () => {
     const pass = sw.indexOf("if (staff && res.headers.get('x-mcsa-gate')) return res;");
     expect(pass, 'the pass-through exists').toBeGreaterThan(-1);
     expect(pass, 'before a 5xx is treated as no answer').toBeLessThan(sw.indexOf('if (failedAnswer(res.status))'));
+  });
+});
+
+describe('refusals never crowd the crisis path off the audit pool (L380 gate CORR-1)', () => {
+  it('one refusal insert at a time; past the backlog, refusals go to the durable queue; none is dropped', async () => {
+    vi.resetModules();
+    let active = 0, peak = 0, inserted = 0;
+    const queued: string[] = [];
+    vi.doMock('../../src/lib/server/audit', () => ({ auditEvent: async () => { active++; peak = Math.max(peak, active); await new Promise((r) => setTimeout(r, 2)); active--; inserted++; } }));
+    vi.doMock('../../src/lib/server/audit-queue', () => ({ enqueueAuditEvent: (_a: string, t: string) => { queued.push(t); return true; } }));
+    const g = await import('../../src/lib/server/staff-gate');
+    const s = sess('member');
+    const calls = Array.from({ length: g.REFUSAL_BACKLOG + 50 }, () => g.recordRefusal({ status: 403, area: 'admin' }, s, 'GET', false, '/admin'));
+    const results = await Promise.all(calls);
+    expect(results.every(Boolean)).toBe(true);
+    expect(peak, 'never more than one refusal insert at a time').toBe(1);
+    expect(inserted + queued.length, 'every refusal is written or queued durably').toBe(g.REFUSAL_BACKLOG + 50);
+    expect(queued.length).toBeGreaterThanOrEqual(50);
+    vi.doUnmock('../../src/lib/server/audit');
+    vi.doUnmock('../../src/lib/server/audit-queue');
+    vi.resetModules();
   });
 });

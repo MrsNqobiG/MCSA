@@ -22,7 +22,20 @@ const QUEUE_PATH = () => process.env.AUDIT_QUEUE_PATH ?? path.join(process.cwd()
 function readAll(): QueuedEvent[] {
   const p = QUEUE_PATH();
   if (!fs.existsSync(p)) return [];
-  return (fs.readFileSync(p, 'utf8') as string).split('\n').filter((l: string) => l.trim()).map((l: string) => JSON.parse(l) as QueuedEvent);
+  const out: QueuedEvent[] = [];
+  let bad = 0;
+  // L380 gate (CORR-5): one damaged line (a crash mid-append) must never stop every later drain: it is set aside ONCE (to
+  // a .bad file beside the queue, kept for a person to look at), counted as lost, and the queue is rewritten without it
+  for (const l of (fs.readFileSync(p, 'utf8') as string).split('\n').filter((x: string) => x.trim())) {
+    try { out.push(JSON.parse(l) as QueuedEvent); }
+    catch {
+      bad++;
+      try { fs.appendFileSync(p.replace(/\.jsonl$/, '') + '.bad.jsonl', l + '\n'); } catch { /* the disk failed too */ }
+      auditQueueCount('lost'); log.error('audit_queue_bad_line', {});
+    }
+  }
+  if (bad) writeAll(out);
+  return out;
 }
 function writeAll(events: QueuedEvent[]): void {
   const p = QUEUE_PATH();
@@ -73,6 +86,8 @@ export async function drainAuditQueue(): Promise<{ replayed: number; failed: num
         ]);
         replayed++;
         auditQueueCount('replayed');
+        // L380 gate (CORR-4): write back as it goes, so a stop mid-drain replays at most 25 events, never the whole queue
+        if (replayed % 25 === 0) { writeAll(readAll().slice(25)); }
       } catch {
         failed = 1;
         break;
@@ -80,7 +95,7 @@ export async function drainAuditQueue(): Promise<{ replayed: number; failed: num
     }
     // L378 (gate CR-1): re-read before writing back, so an event buffered WHILE this drain ran (a failed write elsewhere)
     // is kept; only the replayed lines, which are the first ones of the file, are removed
-    if (replayed) writeAll(readAll().slice(replayed));
+    if (replayed % 25) writeAll(readAll().slice(replayed % 25));
     return { replayed, failed, remaining: Math.max(0, queueStats().depth) };
   } finally {
     draining = false;

@@ -58,7 +58,7 @@ export async function exportData(accountId: string) {
             CASE WHEN actor = $1 AND event_type = 'staff.area_refused' THEN meta->>'method' END AS method
        FROM audit.log
       WHERE actor = $1 OR meta->>'ticketId' = ANY($2) OR meta->>'accountRef' = $1
-      ORDER BY id DESC LIMIT 500`, [accountId, refs])).rows;
+      ORDER BY id DESC`, [accountId, refs])).rows; // L380 gate: his own record is never cut (his refusals are unbounded now)
 
   await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length });
   return {

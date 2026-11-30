@@ -11,7 +11,8 @@ import path from 'node:path';
  * proven on fixtures first.
  */
 const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-const HANDLER = /export const load\b|export async function load\b|export (?:const|async function) (?:GET|POST|PUT|PATCH|DELETE)\b|^\s+\w+: async\s*\(|^\s+async \w+\s*\(/gm;
+// L380 gate (CORR-7): every exported handler shape, async or not, HEAD/OPTIONS/fallback, and actions as methods or arrows
+const HANDLER = /export (?:const|async function|function) (?:load|GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|fallback)\b|^\s+\w+: (?:async\s*)?\([^()]*\)\s*(?::\s*[^=]+)?=>|^\s+async \w+\s*\(/gm;
 
 function everyHandlerIsAdminFirst(src: string): boolean {
   const starts = [...src.matchAll(HANDLER)].map((m) => m.index ?? 0);
@@ -65,6 +66,7 @@ describe('every /admin handler checks the admin role first, behind the hook as w
  * themselves are checked against the gate's in tests/unit/staff-gate.test.ts). The pending-expert redirect on /expert
  * may come first: it is a throw, never an await.
  */
+const roleFirstAny = (src: string) => { const starts = [...src.matchAll(HANDLER)].map((m) => m.index ?? 0); return starts.length > 0 && starts.every((st, i) => { const b = src.slice(st, starts[i + 1] ?? src.length); const r = b.search(/requireStaff\(locals,/); const w = b.search(/\bawait\b/); return r > -1 && (w === -1 || r < w); }); };
 describe('every handler under the other staff areas checks the role itself (L378)', () => {
   const areaFiles = (area: string) => {
     const out: string[] = [];
@@ -102,4 +104,8 @@ describe('every handler under the other staff areas checks the role itself (L378
       for (const f of files) expect(roleFirst(strip(fs.readFileSync(f, 'utf8'))), f).toBe(true);
     });
   }
+  it('the handler rule also finds non-async exports, HEAD/OPTIONS/fallback and arrow actions (L380 gate fixtures)', () => {
+    for (const src of ["export function GET({ locals }) {\n  await q();\n}", "export const fallback = async ({ locals }) => {\n  await q();\n};", "export const actions = {\n  claim: ({ locals }) => {\n    await q();\n  }\n};"])
+      expect(roleFirstAny(strip(src)), src).toBe(false);
+  });
 });

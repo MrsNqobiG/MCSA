@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { isStaff, isPendingExpert, needsMfaEnrolment, type StaffRole } from './authz';
 import { auditEvent } from './audit';
-import { palette, WHITE } from '../generated/tokens';
+import { enqueueAuditEvent } from './audit-queue';
+import { LOOK_STATIC_CSS, LOOK_STATIC_CSP_FONT_SRC } from '../generated/look-static';
 import { STRINGS, LOCALES, UNREVIEWED_FOOTNOTE, INCOMPLETE_SUFFIX } from '../generated/i18n';
 import { STAFF_KEYS, STAFF_STRINGS } from '../generated/staff-i18n';
 
@@ -26,7 +27,7 @@ import { STAFF_KEYS, STAFF_STRINGS } from '../generated/staff-i18n';
  * itself failed, and a refusal page that follows the 7 Nov errors rule (what failed, whether what he sent was kept, one
  * next step), with the help link first and 48 dp links under a policy that allows only its one hashed style block.
  * L377: the page's words come from the i18n table (config/i18n/staff.v0.json, NEEDS-SOURCE + COPY-UNREVIEWED) and its
- * colours from the tokens module (the website-look kit is NOT on this branch: 'Website look' is not built); a refused signed-in attempt is written to the audit log (refusalEvent / recordRefusal below).
+ * look from the website kit's generated block (src/lib/generated/look-static.ts, K1); a refused signed-in attempt is written to the audit log (refusalEvent / recordRefusal below).
  */
 export type StaffArea = 'admin' | 'verify' | 'expert' | 'moderate' | 'review';
 export type GateAnswer = { status: 403; area: StaffArea } | { status: 303; location: '/mfa/enrol' | '/?screen=pro3'; area: StaffArea } | null;
@@ -62,11 +63,12 @@ export function staffGate(pathname: string, session: App.Locals['session'], meth
   return null;
 }
 
-// The look: ink on white from the tokens module, flat (no shadow, blur or gradient), system font, 48 dp links, a
-// visible focus ring. One style block, allowed by its hash under a policy that allows nothing else.
-const STYLE = `body{margin:0;padding:16px;background:${WHITE};color:${palette.INK};font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}main{max-width:40rem;margin:0 auto}section{margin-top:24px}h1{font-size:1.4rem;margin:16px 0 8px}p{margin:0 0 8px}a.go{display:flex;align-items:center;min-height:48px;padding:0 8px;font-weight:600;color:${palette.INK}}a.go:focus-visible{outline:3px solid ${palette.INK};outline-offset:2px}.note{color:${palette.MUTED}}`;
+// The look (K1, Screens and look, operator 29 Nov "speed up the website look"; the website look supersedes the old
+// flat palette for the app, OPERATOR_DECISIONS "Match the website"): one generated style block that styles this
+// page's markup as it is. Allowed by its hash; its two faces load from our own origin only.
+const STYLE = LOOK_STATIC_CSS;
 const STYLE_HASH = "'sha256-" + createHash('sha256').update(STYLE).digest('base64') + "'";
-const PAGE_CSP = `default-src 'none'; style-src ${STYLE_HASH}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
+const PAGE_CSP = `default-src 'none'; style-src ${STYLE_HASH}; ${LOOK_STATIC_CSP_FONT_SRC}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
 
 type Key = (typeof STAFF_KEYS)[number] | 'need';
 type Entry = { value: string; display: string; review: string };
@@ -190,8 +192,8 @@ export function buildGateContext(r: { method: string; headers: Headers; isDataRe
  * a refused attempt on a staff area by a SIGNED-IN account is an audit event: when (the log's own time), who (the account
  * id), and which route: the method and SvelteKit's own route pattern (the build's text, e.g. "/admin/decrypt"), or
  * "/<area>/(unmatched)" for a path no route answers (the area is one of five fixed words). Never the path he typed, the
- * query or anything he sent. ⟦OPEN-OPERATOR⟧ no event when nobody is signed in (no one to name; anyone could fill the
- * append-only log), and the event covers all five areas (the operator's words were "refused admin attempts"). No event
+ * query or anything he sent. No event when nobody is signed in (no one to name; anyone could fill the
+ * append-only log) and all five areas are covered: both settled by the operator 29 Nov (OPERATOR_ANSWERS_2026-11-08.md). No event
  * when the gate only redirected (the E3 wall, enrolment) or the sign-in check failed (nothing was decided). Pure.
  */
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -201,10 +203,23 @@ export function refusalEvent(gate: GateAnswer, session: App.Locals['session'], m
   return { actor: session.accountId, eventType: 'staff.area_refused', meta: { route: routeId ?? `/${gate.area}/(unmatched)`, method: METHODS.includes(method) ? method : 'OTHER' } };
 }
 
-/** Write the refusal to the audit log, every time. Never throws (auditEvent buffers a failed write); the hook does not wait on it. */
+/**
+ * Write the refusal to the audit log, every time (operator 29 Nov). L380 gate (CORR-1): accounts are free, so refusals
+ * must never crowd the crisis path's own audit writes off the shared pool. They go through ONE serial writer (at most one
+ * refusal insert at a time); past REFUSAL_BACKLOG waiting, each further refusal is appended to the durable on-disk audit
+ * queue (drained in order, AD1) instead: nothing is dropped. Limitation, stated: up to REFUSAL_BACKLOG refusals waiting
+ * in memory are lost if the process stops hard before they are written. Never throws; the hook does not wait on it.
+ */
+export const REFUSAL_BACKLOG = 200;
+let writer: Promise<unknown> = Promise.resolve();
+let waiting = 0;
 export async function recordRefusal(gate: GateAnswer, session: App.Locals['session'], method: string, lookupFailed: boolean, routeId: string | null): Promise<boolean> {
   const e = refusalEvent(gate, session, method, lookupFailed, routeId);
   if (!e) return false;
-  await auditEvent(e.actor, e.eventType, e.meta);
+  if (waiting >= REFUSAL_BACKLOG) { enqueueAuditEvent(e.actor, e.eventType, e.meta); return true; }
+  waiting++;
+  const run = writer.then(() => auditEvent(e.actor, e.eventType, e.meta)).finally(() => { waiting--; });
+  writer = run.catch(() => {});
+  await run.catch(() => {});
   return true;
 }

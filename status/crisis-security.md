@@ -1,10 +1,10 @@
-# Crisis and security: status (30 Nov 2026, ~08:30 UTC, cloud session)
-**Gate results (all hit the monthly spend cap mid-run, 29 Nov ~22:00 UTC: NOT COMPLETE, and BLOCK on what ran):**
-- L323 (wip/ff-sw-proxy de4e449): 9/9 lenses, critic cut. 4 blockers, 12 majors (skeptics partly cut). BLOCK.
-- L324 (same): 9/9 lenses, skeptics/critic cut. 16 blockers, 15 majors, incl. a confirmed blocker: "Yes" back-dates his one-time consent to his first tap. BLOCK.
-- L326 (same): 8/9 lenses. 8 blockers, 21 majors (e.g. last-resort text has no tel: links: done in L328). BLOCK.
-- Staff unit (wip/staff-deny-default b23656a): 2/9 lenses only. 5 majors (29 Nov answers not in operator/; console ignores members' refusals). NOT COMPLETE.
-**Proofs:** L322 ALL CHECKS HELD (wip/l322-final 72c721b); L328 ALL CHECKS HELD (wip/l328-sw-fallback 5f805a1). O6 browser specs green Chromium+Firefox (wip/o6-queue-alert-3 1d3bb65). Staff e2e: Chromium green; Firefox 21/29 FAILED (investigating).
-**Ready for Integration:** nothing gated clean yet.
-**Now:** fixing the gate findings (L324 blocker first), then full re-gates one at a time.
-**For the operator (via supervisor):** should the security console also watch MEMBERS' refused staff-page attempts (today it watches staff accounts only, so the likeliest prober is never flagged)?
+# Crisis and security: status (30 Nov 2026, ~11:30 UTC, cloud session)
+**For the supervisor / operator**
+1. s24 + ticket lifecycle (Screens' gate 4): fixed twice over. L381 (wip/delete-keeps-ticket): deletion no longer waits on open tickets (kept unlinked). L391 (same branch, 27fd366): an expert can close a ticket after first contact; s24 purge test passes. Closing's meaning/outcome words: CLINICIAN-UNSIGNED.
+2. Operator decisions wanted: (a) L324 keeps a refused help request on the phone until he answers: departs from Gate 0.5 row 13; approve it and a maximum age (placeholder 24 h)? (b) wording for a refused help request the phone could NOT save (today: as before L324). (c) /help also carries stale-while-revalidate=2592000: an old card can show once more within 30 days after the 24 h; keep or drop? (d) should the security console watch MEMBERS' refused staff-page attempts?
+**Gates (29 Nov, all cut by the spend cap, BLOCK on what ran) -> fixed 30 Nov, re-gates owed:**
+- L324 (wip/ff-sw-proxy 9cf5de5): consent back-dated to first tap (confirmed blocker) and 8 more fixed. Proof re-running.
+- L323 + L326 (wip/l326-gate-fixes 49c6d37, L328 merged in): all blockers/majors fixed (L389).
+- Staff unit (wip/staff-deny-default 524d75c): website look wired (Screens' J6); 2-lens gate findings fixed (L390). e2e: Chromium 80/80, Firefox staff specs 7/7.
+**Proven:** L322 (wip/l322-final), L328, O6 browser specs (Chromium+Firefox).
+**Next:** L324 proof result; then full re-gates one at a time: L324, L323+L326, staff, L379, L381+L391, L385, L382, L322.

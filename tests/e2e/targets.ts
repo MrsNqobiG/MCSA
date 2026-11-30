@@ -94,9 +94,17 @@ async function reserveStep(secret: string): Promise<number> {
   const lock = file + '.lock';
   for (let i = 0; ; i++) {
     try { fs.mkdirSync(lock); break; } catch {
-      // a holder that crashed: move the stale lock aside FIRST (a rename is atomic, so two workers cannot both clear it and
-      // one of them remove a lock a third has just taken), then remove what was moved
-      try { if (Date.now() - fs.statSync(lock).mtimeMs > 10_000) { const aside = `${lock}.${process.pid}.${Date.now()}`; fs.renameSync(lock, aside); fs.rmdirSync(aside); } } catch { /* another worker released or cleared it */ }
+      // a holder that crashed: move the lock aside, then look again at what was MOVED. The age check and the rename are
+      // two steps, so the lock moved may already be a new, live one another worker just took: if it is fresh, it is put
+      // back (or, if a third lock already stands, left for its owner's own stale check after 10 s). Crash-only path.
+      try {
+        if (Date.now() - fs.statSync(lock).mtimeMs > 10_000) {
+          const aside = `${lock}.${process.pid}.${Date.now()}`;
+          fs.renameSync(lock, aside);
+          if (Date.now() - fs.statSync(aside).mtimeMs > 10_000) fs.rmdirSync(aside);
+          else { try { fs.renameSync(aside, lock); } catch { fs.rmdirSync(aside); } }
+        }
+      } catch { /* another worker released or cleared it */ }
       if (i > 400) throw new Error('could not reserve a one-time-code step');
       await new Promise((r) => setTimeout(r, 25));
     }
@@ -148,8 +156,9 @@ export async function enrolMfaIfAsked(page: Page): Promise<string | undefined> {
  */
 /** J6: the demo moderator's session, kept per worker, so most tests need no new one-time code at all */
 let modCookies: { name: string }[] | null = null;
-export async function signInAsDemoModerator(page: Page): Promise<boolean> {
-  if (modCookies) {
+/** @param opts.fresh J7: always through the real form and the second factor (a test that times or shows that step) */
+export async function signInAsDemoModerator(page: Page, opts: { fresh?: boolean } = {}): Promise<boolean> {
+  if (modCookies && !opts.fresh) {
     await page.context().addCookies(modCookies as never);
     const me = await (await page.request.get('/api/me')).json().catch(() => null);
     if (me?.signedIn === true && me.role === 'moderator') return true;

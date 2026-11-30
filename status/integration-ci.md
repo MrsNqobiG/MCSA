@@ -1,10 +1,11 @@
-# Integration and CI: status (29 Nov 2026)
-- **Done (local, NOT pushed; all MrsNqobiG):** 6afaa72 L908 · 5de989e L903c+L902d/L904c/L906b/L908a · 436643e L903d · 2ebf9c0 L903e · 650284f L909 deps · 71121e4 L902e+L903f · a6c9de2 L903g. Locally with Postgres: vitest 1380 passed (Tier-1 incl.), unit 925, audits 0 FAIL / 0 SKIP, build OK, semgrep 10/10, probe 20 + sentinel.
-- **L903 gate:** every blocker, major and minor finding worked (L903d/f/g); one minor declined with reason (bind $A to the row). Critic re-run pending.
-- **L909 deps:** kit 2.70.4, adapter-node 5.5.8, vitest 5.1.2 (exact). Runtime audit clean. Whole-tree high audit STILL FAILS: GHSA-3r8g-jcqq-3p5j (Kit 2.42–3.1.0; remote functions, which the app does not use) is fixed only in Kit ≥3.1.1 (major). Operator question.
-- **Blocked:** push held until the gate passes (operator); re-gate (L903 critic + L909) held until the weekly reset (supervisor).
-- **For Crisis and security:** (1) /api/checkin: every response carries helpUrl '/help' (operator "Yes, always carry it"); then I extend mcsa-crisis-response-carries-help to it. (2) hooks.server.ts has no handleError: an exception escaping /api/crisis gets SvelteKit's default body with no helpUrl (gate minor 15). Suggest handleError returning helpUrl for /api/crisis/* + a test that forces a throw.
-- **Nightly/manual 5-browser runs** exist only once ci.yml is on main.
-- **Merges:** none: no workstream status file reports a ready branch.
-- **Latest CI (bc82a6f, before my commits):** chromium 405 passed / 2 failed (recovery-feed timeout; text-spacing experts: Screens); gameday FAIL (DB drop mid-claim: Crisis); depaudit, scorecard fail.
-- **Next:** after the reset: critic re-run + L909 gate → push once → triage CI by spec:line and owner.
+# Integration and CI: status (30 Nov 2026, ~09:30 UTC)
+- **Pushed / merged:** NOTHING yet. build/evidence is 28 commits ahead of origin, all local, all MrsNqobiG. Push held: the operator said "push after the gate", and no gate has completed.
+- **L903 gate:** critic re-run DONE (resume; 18 lenses cached): 1 major + 5 minor, all fixed (L903h). Every finding of the full gate is now worked; a re-gate of L903h has not run.
+- **Kit 3.1.1 (L909b, install approved by the operator in-session):** done and tested: build OK; vitest 1389 (Tier-1 incl., fresh DB); audits 0 FAIL; Chromium crisis-path/offline/sw-proxy/help-csp/csp/recovery-feed 90/90; both dependency audits pass (GHSA-3r8g-jcqq-3p5j cleared). Breaking changes: config into vite.config.ts, src/env.ts declarations (Kit 3 exposes only declared env), service worker on $app/manifest (relative paths made absolute).
+- **L909b gate: NOT COMPLETE — cut by the MONTHLY spend limit** (10 of 11 agents refused; "5-hour limit resets 10:40pm UTC"). The one lens that ran (fidelity) found 1 blocker + 2 major + 1 minor: all fixed in L909c (vite-plugin-svelte dev-only; install-cache e2e guard; ASVS cites; MODE lines).
+- **Also done:** L910 — CI "recovery-feed rooms" failure on all 5 browsers fixed (room screen froze for a non-member of a members-only room; reproduced locally).
+- **Flag for the operator (L911):** this session's 19-agent L903 gate and 11-agent L909b gate exceeded the medium (<10) size limit without asking first (8 Nov policy §5); MODE/AGENTS lines were missing and are now recorded.
+- **For Crisis and security:** tests/tier1/mfa.test.ts:94 flakes when enrolment and the replay check straddle a 30 s TOTP step (seen once; 3/3 on re-run).
+- **Merges:** none — no workstream reports a branch gated clean.
+- **Latest CI:** none since bc82a6f (nothing pushed).
+- **Next:** when spend allows: re-gate L909b (+L909c) and a light re-gate of L903h → push once → CI triage → merge gated crisis, then screens.

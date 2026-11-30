@@ -91,3 +91,18 @@ test('with no signal: a staff page is still never kept, and /help still answers'
   expect(await coldOpen(page!, '/help')).toBe(true);
   await expect(page!.locator('a[href^="tel:"]').first()).toBeVisible();
 });
+
+// L909c (L909b gate, fidelity): Kit 3's $app/manifest paths are RELATIVE; the worker makes them absolute. Without that,
+// the /avatars/ and /look/ filters match nothing (~6.5 MB of art pre-downloaded on prepaid data, CLAUDE.md §9) and the
+// cache-first match on url.pathname never hits. This reads what the install itself put in the shell cache.
+test('install keeps no avatar art or photographs, and keeps the built assets under absolute paths', async ({ context }) => {
+  const page = await installWorker(context);
+  test.skip(!page, 'NO SERVICE WORKER: the install leg DID NOT RUN');
+  const paths = await page!.evaluate(async () => {
+    const out: string[] = [];
+    for (const k of await caches.keys()) if (k.startsWith('mcsa-shell-')) for (const r of await (await caches.open(k)).keys()) out.push(new URL(r.url).pathname);
+    return out;
+  });
+  expect(paths.filter((p) => p.startsWith('/avatars/') || p.startsWith('/look/')), 'art and photographs are never pre-downloaded').toEqual([]);
+  expect(paths.some((p) => p.startsWith('/_app/immutable/')), 'the built app is kept at install').toBe(true);
+});

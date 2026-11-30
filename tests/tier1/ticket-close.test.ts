@@ -43,7 +43,7 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
     expect(ev[0].meta).toEqual({ expertId: EXPERT, outcome: outcome() });
     const a = (await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'ticket.closed' AND meta->>'ticketId' = $2`, [EXPERT, id])).rows;
     expect(a).toHaveLength(1);
-    expect(a[0].meta).toEqual({ ticketId: id, outcome: outcome() });
+    expect(a[0].meta, 'the audit log holds the event, never the clinical outcome (events, never health content)').toEqual({ ticketId: id });
   });
 
   it('never before first contact: a man nobody has reached is not closed', async () => {
@@ -65,11 +65,39 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
     expect(await triage.closeTicket(id, EXPERT, outcome()), 'closing twice').toEqual({ ok: false, reason: 'not_yours' });
   });
 
+  it("contact must be HIS, on THIS claim: an earlier claimer's contact before the ticket came back to the queue never lets another expert close it (gate)", async () => {
+    const id = await claimed();
+    await triage.recordProgress(id, EXPERT, 'contact');
+    // EXPERT's lease lapses: the sweep returns the ticket; OTHER claims it and tries to close at once
+    await cl.query(`UPDATE clinical.crisis_tickets SET lease_until = now() - interval '1 second' WHERE id = $1`, [id]);
+    await triage.sweepTimeouts();
+    expect(await triage.claimTicket(id, OTHER)).toBe(true);
+    expect(await triage.closeTicket(id, OTHER, outcome())).toEqual({ ok: false, reason: 'no_contact' });
+    expect((await row(id)).status).toBe('claimed');
+    // the first expert, whose claim was taken back, is told so
+    expect(await triage.closeTicket(id, EXPERT, outcome())).toEqual({ ok: false, reason: 'returned' });
+    expect((await triage.recordProgress(id, OTHER, 'contact')).ok).toBe(true);
+    expect(await triage.closeTicket(id, OTHER, outcome())).toEqual({ ok: true });
+  });
+
+  it('an expert whose reads are HELD for suspected misuse cannot close tickets (gate)', async () => {
+    const op = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    try {
+      const HELDX = '00000000-0000-4000-8000-00000000c103';
+      const t = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+      expect(await triage.claimTicket(t.ticketId, HELDX)).toBe(true);
+      await triage.recordProgress(t.ticketId, HELDX, 'contact');
+      await op.query(`INSERT INTO operational.staff_holds (account_id, reason, reads_in_window) VALUES ($1, 'decrypt_rate', 99)`, [HELDX]);
+      expect(await triage.closeTicket(t.ticketId, HELDX, outcome())).toEqual({ ok: false, reason: 'held' });
+      expect((await row(t.ticketId)).status).toBe('claimed');
+    } finally { await op.end(); }
+  });
+
   it('a closed ticket is never returned to the queue by the lease sweep or the Tier-1 timeout', async () => {
     const id = await claimed();
     await triage.recordProgress(id, EXPERT, 'contact');
     await triage.closeTicket(id, EXPERT, outcome());
-    await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = now() - interval '1 hour' WHERE id = $1`, [id]);
+    await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = now() - interval '1 hour', lease_until = now() - interval '1 hour' WHERE id = $1`, [id]);
     await triage.sweepTimeouts();
     expect((await row(id)).status).toBe('closed');
   });

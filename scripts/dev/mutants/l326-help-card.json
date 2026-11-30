@@ -21,7 +21,7 @@
     {
       "id": "N1-no-6s-race",
       "file": "src/service-worker.ts",
-      "find": "const fresh = await Promise.race([refresh, new Promise<undefined>((r) => setTimeout(() => r(undefined), 6000))]);",
+      "find": "const fresh = await Promise.race([refresh, new Promise<undefined>((r) => setTimeout(() => { late = true; r(undefined); }, 6000))]);",
       "replace": "const fresh = await refresh;",
       "killTitles": [
         "^no kept card and a server that never answers"
@@ -92,12 +92,23 @@
     {
       "id": "N10-fresh-card-not-kept",
       "file": "src/service-worker.ts",
-      "find": "event.waitUntil(caches.open(HELP).then((c) => c.put(HELP_URL, card.clone())).catch(() => {}));",
+      "find": "event.waitUntil(caches.open(HELP).then((c) => c.put(HELP_URL, copy)).catch(() => {}));",
       "replace": "",
       "killTitles": [
         "^no kept card and the card arrives",
-        "^a corrected card reaches a phone"
+        "^a corrected card reaches a phone",
+        "^a stale card in the cache is replaced"
       ]
+    },
+    {
+      "id": "N11-copy-taken-late",
+      "file": "src/service-worker.ts",
+      "find": "event.waitUntil(caches.open(HELP).then((c) => c.put(HELP_URL, copy)).catch(() => {}));",
+      "replace": "event.waitUntil(caches.open(HELP).then((c) => c.put(HELP_URL, card.clone())).catch(() => {}));",
+      "killTitles": [
+        "^no kept card and the card arrives"
+      ],
+      "_why": "L396: the defect the proof found 30 Nov: the copy for the cache taken after the page had started reading the card"
     }
   ],
   "notes": [

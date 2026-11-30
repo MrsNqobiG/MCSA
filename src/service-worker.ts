@@ -132,7 +132,8 @@ self.addEventListener('fetch', (event) => {
             if (!res.ok) return res;
             const body = await res.arrayBuffer(); // aborted with the rest at 30 s
             const card = new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
-            event.waitUntil(caches.open(HELP).then((c) => c.put(HELP_URL, card.clone())).catch(() => {}));
+            const copy = card.clone(); // taken NOW: by the time the cache opens, the page may already be reading the card (L326 proof, 30 Nov)
+            event.waitUntil(caches.open(HELP).then((c) => c.put(HELP_URL, copy)).catch(() => {}));
             return card;
           })
           .catch(() => { networkFailed = true; if (!cached) beacon('help_fetch_failed'); return undefined; })

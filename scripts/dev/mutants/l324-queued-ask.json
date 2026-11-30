@@ -30,7 +30,8 @@
       "replace": "        helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), final === 'ask' ? 'ask' : final === 'sent' ? 'sent' : 'refused', tappedAt);\n        if (final === 'ask') return 'retry';",
       "killTitles": [
         "^his kept help request refused for consent at the flush",
-        "^he leaves without answering"
+        "^he leaves without answering",
+        "^No to the question"
       ]
     },
     {

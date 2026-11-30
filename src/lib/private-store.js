@@ -96,6 +96,20 @@ export async function wipeAllPrivate() {
   return r.every(Boolean);
 }
 
+/**
+ * L654 (gate 4): a log-out or deletion in ONE tab cleared the stores, but another tab already showing his journal or
+ * goals kept his decrypted words on screen. The wipe announces itself (MockupApp wipeDevice); a page that shows private
+ * records calls this and blanks itself. No content travels: the message is one fixed word.
+ * @param {() => void} onWipe @returns {() => void} stop listening
+ */
+export function onPrivateWipe(onWipe) {
+  try {
+    const ch = new BroadcastChannel('mcsa-private-wipe');
+    ch.onmessage = () => onWipe();
+    return () => ch.close();
+  } catch { return () => {}; } // no BroadcastChannel: the stores are still gone at this tab's next open
+}
+
 /** this phone's marker (localStorage); null when storage is blocked */
 function phoneMark() {
   try {

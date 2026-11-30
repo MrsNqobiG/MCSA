@@ -231,6 +231,7 @@ test('gate 3: the sign-out call does not reach the server: never "Signed out."; 
   await join(page);
   await openScreen(page, '?screen=settings');
   await expect(page.locator('[data-logout-note]')).toContainText(/journal and goals/i); // told before the one-tap log-out
+  await expect(page.locator('[data-logout-note]')).not.toContainText(/nowhere else/i); // a shared goal has a copy with his grootman
   await seedStores(page);
   await page.route('**/api/auth/signout', (r) => r.abort('internetdisconnected'));
   await page.locator('[data-action="logOut"]').click();
@@ -245,4 +246,24 @@ test('gate 3: the sign-out call does not reach the server: never "Signed out."; 
   await panel.locator('[data-action="logOutAgain"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect((await call(page, '/api/me')).json.signedIn).toBe(false);
+});
+
+test('L654 (gate 4): an older shell cache that still holds /goals with his words loses that page at log-out; the shell and the card stay', async ({ page }) => {
+  await join(page);
+  await openScreen(page, '?screen=settings');
+  await page.evaluate(async () => {
+    const old = await caches.open('mcsa-shell-1700000000000'); // as a pre-L436 build left it
+    await old.put('/goals', new Response('<p>Walk every morning</p><p>shared with grootman_x</p>', { headers: { 'content-type': 'text/html' } }));
+    await old.put('/access', new Response('<p>access page</p>', { headers: { 'content-type': 'text/html' } }));
+  });
+  await page.locator('[data-action="logOut"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  const left = await page.evaluate(async () => {
+    const c = await caches.open('mcsa-shell-1700000000000');
+    return { goals: Boolean(await c.match('/goals')), journal: Boolean(await c.match('/journal')), access: Boolean(await c.match('/access')), keys: await caches.keys() };
+  });
+  expect(left.goals, 'his words are gone from the old shell').toBe(false);
+  expect(left.journal).toBe(false);
+  expect(left.access, 'the rest of the shell stays (no personal data)').toBe(true);
+  expect(left.keys).toContain('mcsa-help-v1');
 });

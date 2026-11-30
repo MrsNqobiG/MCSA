@@ -12,7 +12,8 @@ import { classifyAnswer } from './server-answer.js';
  *       with no signal, or still unsent when the app closes, goes first the next time there is signal.
  * One clientRef for every attempt and the queued copy: the server keeps one ticket (L91 DG1).
  * Stops on: the server's yes; a definite refusal (e.g. Crisis-features consent withdrawn — the server reads it at
- * every attempt); sign-out or wipe (cancel()); the page closing.
+ * every attempt); a wipe (cancel()), which since L652–L654 a log-out or deletion reaches only after the request was sent,
+ * refused, or he chose "Log out anyway" / "Delete anyway"; the page closing.
  */
 const TICKET = '/api/crisis/tickets';
 
@@ -29,13 +30,14 @@ export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
   /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, askedNow: boolean, onOnline: () => void } | null} */
   let cur = null;
-  // L652: log-out waits here for a request still going (whenSettled). 'sent' = the server said yes; 'none' = it ended
-  // another way (a definite refusal, the question asked instead, cancel). A waiter is never the reason anything stops.
-  /** @type {((how: 'sent' | 'none') => void)[]} */
+  // L652/L654: log-out and deletion wait here for a request still going (whenSettled). 'sent' = the server said yes;
+  // 'stopped' = it ended WITHOUT being sent (a definite refusal, the consent question asked instead, a cancel): the
+  // caller must tell him, never carry on as if nothing was asked. A waiter is never the reason anything stops.
+  /** @type {((how: 'sent' | 'stopped') => void)[]} */
   let waiters = [];
-  /** @type {'sent' | 'none' | null} how the current request ended; null while it has not gone (trying, or kept for later) */
+  /** @type {'sent' | 'stopped' | null} how the current request ended; null while it has not gone (trying, or kept for later) */
   let ended = null;
-  const settle = (/** @type {'sent' | 'none'} */ how) => { ended = how; const w = waiters; waiters = []; for (const f of w) f(how); };
+  const settle = (/** @type {'sent' | 'stopped'} */ how) => { ended = how; const w = waiters; waiters = []; for (const f of w) f(how); };
 
   async function attempt(run) {
     if (run !== cur || run.done) return;
@@ -59,7 +61,7 @@ export function createHelpRequester(deps) {
       deps.setState(outcome === 'sent' ? 'sent' : '');
       if (outcome === 'ask') deps.askNow?.(); // L133: ask him in the moment instead of falling silent
       await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref).catch(() => {});
-      settle(outcome === 'sent' ? 'sent' : 'none'); // after the kept copy is gone, so a waiter never sees a stale copy
+      settle(outcome === 'sent' ? 'sent' : 'stopped'); // after the kept copy is gone, so a waiter never sees a stale copy
       return;
     }
     run.attempt++;
@@ -103,19 +105,24 @@ export function createHelpRequester(deps) {
       if (!cur || cur.ref !== ref) return;
       finish(cur);
       deps.setState(sent ? 'sent' : '');
-      settle(sent ? 'sent' : 'none');
+      settle(sent ? 'sent' : 'stopped');
     },
     /**
+     * L654: is a request of this page still unsent? True while it is being tried on the schedule OR is only kept for
+     * later, whether or not the phone could keep a copy ('notSaved' is still being tried: gate 4 found it was missed).
+     */
+    active() { return Boolean(cur) && !ended; },
+    /**
      * L652 (operator, 29 Nov: a help request in flight at log-out — "Let it complete"): wait up to `ms` for the current
-     * request to end. 'none': nothing is in flight; 'sent': the server took it while we waited; 'pending': it has still
-     * not gone (being tried, or kept on the phone for when there is signal). Cancels nothing.
-     * @param {number} ms @returns {Promise<'none' | 'sent' | 'pending'>}
+     * request to end. 'none': nothing is in flight; 'sent': the server took it while we waited; 'stopped': it ended
+     * without being sent (refused, or the consent question was asked instead); 'pending': it has still not gone.
+     * Cancels nothing. @param {number} ms @returns {Promise<'none' | 'sent' | 'stopped' | 'pending'>}
      */
     whenSettled(ms) {
       if (!cur || ended) return Promise.resolve('none');
       return new Promise((resolve) => {
         const t = setTimeout(() => { waiters = waiters.filter((f) => f !== done); resolve('pending'); }, ms);
-        const done = (/** @type {'sent' | 'none'} */ how) => { clearTimeout(t); resolve(how); };
+        const done = (/** @type {'sent' | 'stopped'} */ how) => { clearTimeout(t); resolve(how); };
         waiters.push(done);
       });
     },
@@ -124,7 +131,7 @@ export function createHelpRequester(deps) {
       if (cur) finish(cur);
       cur = null;
       deps.setState('');
-      settle('none');
+      settle('stopped');
     },
   };
 }

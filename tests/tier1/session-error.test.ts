@@ -85,6 +85,7 @@ describe('the session lookup fails (database down)', () => {
     const body = await res.json();
     expect(classifyAnswer(res.status, body)).toBe('retry');
     expect(body.reason).not.toBe('queued_by_someone_else');
+    expect(body.reason, 'the L651 answer itself, not an earlier 503 such as store_unavailable').toBe('unavailable');
     expect(body.helpUrl).toBe('/help');
   });
 

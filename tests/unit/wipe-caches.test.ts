@@ -3,7 +3,7 @@
 // worker, so after deleting his account a man with no signal had no numbers. One rule now serves both paths.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { HELP_CACHE, SHELL_PREFIX, cachesToWipe } from '../../src/lib/device-wipe.js';
+import { HELP_CACHE, SHELL_PREFIX, PRIVATE_PAGES, cachesToWipe } from '../../src/lib/device-wipe.js';
 
 describe('which caches a sign-out or a deletion removes', () => {
   it('keeps the crisis card and the app shell, removes everything else', () => {
@@ -26,6 +26,13 @@ describe('which caches a sign-out or a deletion removes', () => {
     expect(app).not.toMatch(/\.unregister\(\)/);
     expect(app).not.toMatch(/keepCrisisCard/);
     expect(app).not.toMatch(/for \(const k of await caches\.keys\(\)\) await caches\.delete\(k\)/);
+  });
+  it('L654: the private pages are removed from every kept shell, and they are exactly the private pages the worker keeps', () => {
+    const app = fs.readFileSync('src/lib/MockupApp.svelte', 'utf8');
+    expect(app).toMatch(/for \(const p of PRIVATE_PAGES\) await c\.delete\(p\)/);
+    const kept = fs.readFileSync('src/service-worker.ts', 'utf8').match(/const KEPT_PAGE = \/\^\\\/\(([^)]*)\)/)?.[1] ?? '';
+    for (const p of PRIVATE_PAGES) expect(kept.split('|'), p).toContain(p.slice(1));
+    expect([...PRIVATE_PAGES].sort()).toEqual(['/goals', '/journal']);
   });
   it('the approved device storage policy says the same as the code (gate 3: it said the opposite)', () => {
     const policy = fs.readFileSync('docs/gate0/05-device-storage-policy.md', 'utf8');

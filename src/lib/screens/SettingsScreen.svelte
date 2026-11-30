@@ -51,9 +51,9 @@
     <div class="lk-card lk-rows">
       <div class="lk-row"><span class="lead"><Icon name="info" /></span><span class="tx"><b>About</b><small>Version 1.0.0 · Men's Conference SA</small></span></div>
     </div>
-    <div class="out"><button class="lk-btn ghost" data-action="logOut" onclick={v.logOut}><Icon name="logout" size={18} />Log out</button></div>
+    <div class="out"><button class="lk-btn ghost" data-action="logOut" onclick={v.logOut} aria-describedby="logout-note"><Icon name="logout" size={18} />Log out</button></div>
     <!-- L651 (gate 3): log-out is one tap and clears his private journal and goals from this phone for good: said before, not after. ⟦COPY-UNREVIEWED⟧ -->
-    <p class="out-note" data-logout-note>Logging out clears your private journal and goals from this phone. They are kept nowhere else and cannot be brought back.</p>
+    <p class="out-note" id="logout-note" data-logout-note>Logging out clears your private journal and goals from this phone, and they cannot be brought back. A goal you shared stays shared until you stop sharing it.</p>
   </div>
 </div>
 

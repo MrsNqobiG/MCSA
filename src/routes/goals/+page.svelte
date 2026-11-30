@@ -7,6 +7,9 @@
   // L433: a goal's words leave this phone ONLY when he explicitly shares it with his grootman. L436: the page also READS his
   // own share list (GET /api/goals/shares, no-store, sends nothing of his) when it opens and after a share or a stop.
   import { onMount, tick as settle } from 'svelte';
+  import { onPrivateWipe } from '$lib/private-store.js';
+  // L654: he logged out or deleted in another tab: never leave his words on this screen
+  onMount(() => onPrivateWipe(() => { location.reload(); }));
   import { enhance } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import { THEMES, LOOK_BACK, NOT_BUILT_ON_PAGE, newGoal, ifThen, tick, changeStep, setPaused, daysShowedUp, dayOf, lookBackDue, recordLookBack } from '$lib/goals.js';
@@ -92,11 +95,22 @@
    *  on the goal (or the list) because the button he pressed has gone */
   /** L651 (gate 3): one share or stop at a time. A second tap while one is in flight is ignored, and he is told it is working. */
   let acting = $state(false);
-  const refreshAfter = (focus: string) => ({ cancel }: { cancel: () => void }) => {
+  const SHARE_POST_LIMIT_MS = 15000; // L654 (gate 4): never a post that hangs forever behind a locked button
+  const refreshAfter = (focus: string) => ({ cancel, controller }: { cancel: () => void; controller: AbortController }) => {
     if (acting) { cancel(); return; }
     acting = true;
     say('One moment…');
+    // past the limit: stop waiting. SvelteKit calls nothing back for an aborted post, so this timer finishes the job: the
+    // re-read below shows what is shared now, and he can try again.
+    const limit = setTimeout(async () => {
+      controller.abort();
+      await say("Sorry, we got no answer in time, so we can't tell if that went through. The list below shows what is shared now.");
+      await loadShares();
+      acting = false;
+      await focusId('my-goals');
+    }, SHARE_POST_LIMIT_MS);
     return async ({ result, update }: { result: { type: string; data?: { message?: string } }; update: (o?: { reset?: boolean }) => Promise<void> }) => {
+      clearTimeout(limit);
       try {
         await focusId('my-goals'); // the button he pressed may go while the list is re-read
         if (result.type === 'error') {

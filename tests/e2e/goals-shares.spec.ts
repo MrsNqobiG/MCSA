@@ -116,3 +116,19 @@ test.describe('the share list read on /goals', () => {
     await expect(page.getByRole('heading', { name: 'Shared goals not on this phone' })).toHaveCount(0);
   });
 });
+
+test('L654 (gate 4): a share that never answers does not lock the buttons forever; he is told, and can try again', async ({ page, request, baseURL }) => {
+  const op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
+  try {
+    await manWithGoal(page, request, baseURL!, op, 'Drink water');
+    await page.route('**/goals?/share', () => { /* never answered */ });
+    await page.locator('details.share summary').first().click();
+    await page.locator('input[name="consented"]').check();
+    await page.getByRole('button', { name: 'Share this goal' }).click();
+    await expect(page.getByRole('status')).toHaveText('One moment…');
+    await expect(page.getByRole('status')).toContainText('no answer in time', { timeout: 25_000 });
+    await page.unroute('**/goals?/share');
+    await page.locator('details.share summary').first().click();
+    await expect(page.getByRole('button', { name: 'Share this goal' })).toBeEnabled();
+  } finally { await op.end(); }
+});

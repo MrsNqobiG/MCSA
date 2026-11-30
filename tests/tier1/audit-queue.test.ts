@@ -135,4 +135,27 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     const seqs = (await au.query(`SELECT meta->>'seq' AS seq FROM audit.log WHERE event_type = $1 ORDER BY id`, ['test.' + tag])).rows.map((r) => r.seq);
     expect(seqs).toEqual(['1', '2', '3']);
   });
+  it('a damaged line never stops the drain: it is set aside once, the rest are written in order (L380 gate)', async () => {
+    const tag = 'bad-' + Math.random().toString(36).slice(2, 8);
+    await queue.drainAuditQueue();
+    queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 1 });
+    fs.appendFileSync(QUEUE, '{"at":"2026-11-30T00:00:00Z","actor":"x","eventT\n'); // a crash mid-append
+    queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 2 });
+    const r = await queue.drainAuditQueue();
+    expect(r.failed).toBe(0);
+    const seqs = (await au.query(`SELECT meta->>'seq' AS seq FROM audit.log WHERE event_type = $1 ORDER BY id`, ['test.' + tag])).rows.map((x) => x.seq);
+    expect(seqs).toEqual(['1', '2']);
+    expect(queue.queueStats().depth).toBe(0);
+    expect(fs.readFileSync(QUEUE.replace(/\.jsonl$/, '') + '.bad.jsonl', 'utf8')).toContain('"eventT');
+  });
+  it('a long queue is written back as it drains, so a stop mid-drain cannot replay it all (L380 gate)', async () => {
+    const tag = 'long-' + Math.random().toString(36).slice(2, 8);
+    await queue.drainAuditQueue();
+    for (let i = 1; i <= 60; i++) queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: i });
+    const r = await queue.drainAuditQueue();
+    expect(r.replayed).toBe(60);
+    expect(queue.queueStats().depth).toBe(0);
+    const n = (await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = $1`, ['test.' + tag])).rows[0].n;
+    expect(n, 'each event exactly once').toBe(60);
+  });
 });

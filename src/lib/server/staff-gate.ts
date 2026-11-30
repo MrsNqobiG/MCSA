@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { isStaff, isPendingExpert, needsMfaEnrolment, type StaffRole } from './authz';
 import { auditEvent } from './audit';
+import { enqueueAuditEvent } from './audit-queue';
 import { LOOK_STATIC_CSS, LOOK_STATIC_CSP_FONT_SRC } from '../generated/look-static';
 import { STRINGS, LOCALES, UNREVIEWED_FOOTNOTE, INCOMPLETE_SUFFIX } from '../generated/i18n';
 import { STAFF_KEYS, STAFF_STRINGS } from '../generated/staff-i18n';
@@ -191,8 +192,8 @@ export function buildGateContext(r: { method: string; headers: Headers; isDataRe
  * a refused attempt on a staff area by a SIGNED-IN account is an audit event: when (the log's own time), who (the account
  * id), and which route: the method and SvelteKit's own route pattern (the build's text, e.g. "/admin/decrypt"), or
  * "/<area>/(unmatched)" for a path no route answers (the area is one of five fixed words). Never the path he typed, the
- * query or anything he sent. ⟦OPEN-OPERATOR⟧ no event when nobody is signed in (no one to name; anyone could fill the
- * append-only log), and the event covers all five areas (the operator's words were "refused admin attempts"). No event
+ * query or anything he sent. No event when nobody is signed in (no one to name; anyone could fill the
+ * append-only log) and all five areas are covered: both settled by the operator 29 Nov (OPERATOR_ANSWERS_2026-11-08.md). No event
  * when the gate only redirected (the E3 wall, enrolment) or the sign-in check failed (nothing was decided). Pure.
  */
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -202,10 +203,23 @@ export function refusalEvent(gate: GateAnswer, session: App.Locals['session'], m
   return { actor: session.accountId, eventType: 'staff.area_refused', meta: { route: routeId ?? `/${gate.area}/(unmatched)`, method: METHODS.includes(method) ? method : 'OTHER' } };
 }
 
-/** Write the refusal to the audit log, every time. Never throws (auditEvent buffers a failed write); the hook does not wait on it. */
+/**
+ * Write the refusal to the audit log, every time (operator 29 Nov). L380 gate (CORR-1): accounts are free, so refusals
+ * must never crowd the crisis path's own audit writes off the shared pool. They go through ONE serial writer (at most one
+ * refusal insert at a time); past REFUSAL_BACKLOG waiting, each further refusal is appended to the durable on-disk audit
+ * queue (drained in order, AD1) instead: nothing is dropped. Limitation, stated: up to REFUSAL_BACKLOG refusals waiting
+ * in memory are lost if the process stops hard before they are written. Never throws; the hook does not wait on it.
+ */
+export const REFUSAL_BACKLOG = 200;
+let writer: Promise<unknown> = Promise.resolve();
+let waiting = 0;
 export async function recordRefusal(gate: GateAnswer, session: App.Locals['session'], method: string, lookupFailed: boolean, routeId: string | null): Promise<boolean> {
   const e = refusalEvent(gate, session, method, lookupFailed, routeId);
   if (!e) return false;
-  await auditEvent(e.actor, e.eventType, e.meta);
+  if (waiting >= REFUSAL_BACKLOG) { enqueueAuditEvent(e.actor, e.eventType, e.meta); return true; }
+  waiting++;
+  const run = writer.then(() => auditEvent(e.actor, e.eventType, e.meta)).finally(() => { waiting--; });
+  writer = run.catch(() => {});
+  await run.catch(() => {});
   return true;
 }

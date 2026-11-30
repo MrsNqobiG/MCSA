@@ -43,9 +43,13 @@ export const _forgetCache = forgetOverview;
 
 async function compute(now: number) {
   const types = Object.values(CFG.kinds).flat();
+  // L380 gate (CORR-2): members can now write a watched event (staff.area_refused) without limit, so the staff filter runs
+  // IN the query, before the cut, and the newest rows are kept: a member's flood can never push staff events out
+  const staffIds = (await getPool('operational').query(`SELECT id::text AS id FROM operational.accounts WHERE role IN ('expert', 'moderator', 'admin')`)).rows.map((r) => String(r.id));
   const rows = (await getPool('audit').query(
-    `SELECT actor, event_type, at FROM audit.log WHERE at > to_timestamp($1 / 1000.0) AND at <= to_timestamp($2 / 1000.0) AND event_type = ANY($3) LIMIT $4`,
-    [now - 25 * 3600e3, now, [...types, ...RESPONSE_TYPES], MAX_ROWS + 1])).rows;
+    `SELECT actor, event_type, at FROM audit.log WHERE at > to_timestamp($1 / 1000.0) AND at <= to_timestamp($2 / 1000.0)
+        AND ((event_type = ANY($3) AND actor = ANY($5)) OR event_type = ANY($6)) ORDER BY at DESC LIMIT $4`,
+    [now - 25 * 3600e3, now, types, MAX_ROWS + 1, staffIds, RESPONSE_TYPES])).rows;
   const truncated = rows.length > MAX_ROWS;
   // review fix: STAFF only. A man's own sign-ins or data download are never watched (Amendment 01 §4d)
   const actors = [...new Set(rows.map((r) => String(r.actor)).filter((a) => /^[0-9a-f-]{36}$/i.test(a)))];

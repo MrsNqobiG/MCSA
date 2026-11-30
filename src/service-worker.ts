@@ -53,7 +53,8 @@ const STAFF_UNAVAILABLE = staffPage('Server not answering', 'The server is busy 
 /** L164: a gateway, server or rate-limit answer (a proxy's 502/530/429, or a 5xx) is no answer: treat it like no signal. */
 const failedAnswer = (status: number) => status >= 500 || status === 429 || status === 408;
 
-const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/'))];
+// L380 gate: the staff refusal page's fonts (~69 KB) are never precached on a man's phone: that page loads them itself
+const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/fonts/'))];
 const ART = 'mcsa-art-v1';
 
 self.addEventListener('install', (event) => {

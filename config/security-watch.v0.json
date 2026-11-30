@@ -86,7 +86,8 @@
   "_staffOnly": "Only events by STAFF accounts (expert, moderator, admin) are watched. A man's own sign-ins and his own data download are never watched (review fix, 10 Nov; Amendment 01 §4d).",
   "notMeasured": {
     "requests per route": "Request counts live only in the process's metrics, not in a store the watcher reads. Listed, not faked.",
-    "tripwire hits": "No tripwires exist yet (Data Self-Defence D5 not built). The series is ready; it stays empty until D5."
+    "tripwire hits": "No tripwires exist yet (Data Self-Defence D5 not built). The series is ready; it stays empty until D5.",
+    "members’ refused staff-page attempts": "Logged in the audit chain (every attempt, operator 29 Nov) but NOT watched: the console watches staff accounts only (Amendment 01 §4d). Whether to watch members too is put to the operator."
   },
-  "_staffRefused": "L386 (operator via the supervisor, 29 Nov): a STAFF account refused at a staff area it may not enter (staff.area_refused, L377) is watched. Ceiling 3 per bucket is a PROPOSAL (synthetic only): one or two wrong-door attempts are ordinary; more in five minutes is a person probing. Members' refusals are not watched (staff only)."
+  "_staffRefused": "L386 (operator 29 Nov via the supervisor: 'have the security console watch staff.area_refused'): a STAFF account refused at a staff area it may not enter is watched. Rule: up to three in five minutes are not flagged; four or more in one bucket, or across two adjacent buckets, are. Ceiling 3 is a PROPOSAL (synthetic only)."
 }

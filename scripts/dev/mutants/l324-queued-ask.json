@@ -29,7 +29,8 @@
       "find": "        if (final === 'ask') return 'awaiting';\n",
       "replace": "",
       "killTitles": [
-        "^his kept help request refused for consent at the flush"
+        "^his kept help request refused for consent at the flush",
+        "^switch back ON by the next open"
       ]
     },
     {
@@ -38,7 +39,8 @@
       "find": "await askWaiting(); });",
       "replace": "});",
       "killTitles": [
-        "^his kept help request refused for consent at the flush"
+        "^his kept help request refused for consent at the flush",
+        "^switch back ON by the next open"
       ]
     },
     {
@@ -86,5 +88,8 @@
         "^a kept request refused for another reason"
       ]
     }
+  ],
+  "notes": [
+    "30 Nov: Q1 and Q2 also kill 'switch back ON by the next open' by design: with the copy deleted early (Q1) or never looked at on open (Q2), there is no waiting copy to send."
   ]
 }

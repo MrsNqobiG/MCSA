@@ -29,8 +29,9 @@ For each: **OK**, or the words you want instead. Signed by: ________  Date: ____
 | 21 | The deletion got no readable answer, and a re-check could not tell | We got no answer from our server, so we cannot tell whether your deletion started. Open this again when you have signal to check. | |
 | 22 | The server answered but could not start the deletion | Our server could not start the deletion just now. Nothing was deleted. Try again in a moment. | |
 | 23 | In the delete confirmation, before he confirms | Deleting clears your private journal and goals from this phone at once, and they cannot be brought back. Goals you shared are deleted with your account. | |
-| 24 | A private wipe could not finish | Your private journal and goals are still on this phone. The phone would not let us clear them just now. | |
-| 25 | He tapped "Clear them now" and it still could not finish | Still not cleared. Close any other tabs of this app and try again. We will also try the next time you open the app. | |
+| 24 | In the delete confirmation, before he confirms (true until the operator's "Erase on schedule" lands; lawyer to confirm) | If you have asked the on-call team for help, your account is kept until the team has closed that request, then removed. | |
+| 25 | A private wipe could not finish | Your private journal and goals are still on this phone. The phone would not let us clear them just now. | |
+| 26 | He tapped "Clear them now" and it still could not finish | Still not cleared. Close any other tabs of this app and try again. We will also try the next time you open the app. | |
 
 ## Buttons
 

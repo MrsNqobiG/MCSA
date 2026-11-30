@@ -46,6 +46,7 @@ const rows = [
   ['DELETE_NO_ANSWER_LINE', 'The deletion got no readable answer, and a re-check could not tell'],
   ['DELETE_REFUSED_LINE', 'The server answered but could not start the deletion'],
   ['WIPE_WARNING', 'In the delete confirmation, before he confirms'],
+  ['DELETE_TICKET_HOLD_LINE', 'In the delete confirmation, before he confirms (true until the operator\'s "Erase on schedule" lands; lawyer to confirm)'],
   ['PRIVATE_LEFT_LINE', 'A private wipe could not finish'],
   ['PRIVATE_STILL_LINE', 'He tapped "Clear them now" and it still could not finish']
 ];

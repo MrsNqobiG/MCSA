@@ -38,6 +38,7 @@
   const LOGOUT_UNSENT_LINE = 'Something you changed with no signal (a privacy choice or a check-in) had not reached us, so it was not saved.';
   // ⟦COPY-UNREVIEWED⟧ (L655): before he confirms. Shared goals are deleted with his account (config/retention.v0.json goalSharesNote)
   const WIPE_WARNING = 'Deleting clears your private journal and goals from this phone at once, and they cannot be brought back. Goals you shared are deleted with your account.';
+  const DELETE_TICKET_HOLD_LINE = 'If you have asked the on-call team for help, your account is kept until the team has closed that request, then removed.';
   const DELETE_NO_ANSWER_LINE = 'We got no answer from our server, so we cannot tell whether your deletion started. Open this again when you have signal to check.';
   const DELETE_REFUSED_LINE = 'Our server could not start the deletion just now. Nothing was deleted. Try again in a moment.';
   let loggingOutShown = $state(false);
@@ -1258,6 +1259,9 @@
           <p>Gone in 30 days. Help page still works after.</p>
           <p class="more">You will be signed out now. Your handle, posts, check-ins and consent history are removed after the 30 days. Sign in again before then and you can cancel. After that it cannot be undone.</p>
           <p class="more">{WIPE_WARNING}</p>
+          <!-- L655: true today. The purge keeps an account while a help request he raised is still open (rights.ts); the
+               operator's 30 Nov "Erase on schedule" changes that (Crisis and security), and this line goes with it. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER⟧ -->
+          <p class="more" data-delete-ticket-hold>{DELETE_TICKET_HOLD_LINE}</p>
         </div>
         {#if notice}<p class="error" role="alert" tabindex="-1">{notice}</p>{/if}
         <div class="foot">

@@ -118,3 +118,22 @@ test('install keeps no avatar art or photographs, and with no signal the worker 
   const status = await page!.evaluate(async (a) => { try { return (await fetch(a, { cache: 'no-store' })).status; } catch { return 0; } }, asset!);
   expect(status, `with no signal the worker serves ${asset} from the shell cache`).toBe(200);
 });
+
+// L909e (crisis path): registration must not depend on the app bundle. Block every built chunk on the first open (a
+// failed or very slow chunk on a cheap phone) and the worker must still register and keep the help card.
+test('the crisis-card worker registers even when the app bundle never loads', async ({ context }) => {
+  const page = await context.newPage();
+  await page.route('**/_app/immutable/**', (r) => r.abort());
+  await page.goto('/');
+  const kept = await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) return 'no-sw';
+    try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 10000))]); } catch { return 'not-ready'; }
+    for (let i = 0; i < 40; i++) {
+      for (const k of await caches.keys()) if (k.startsWith('mcsa-help') && (await (await caches.open(k)).match('/help'))) return 'kept';
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return 'not-kept';
+  });
+  test.skip(kept === 'no-sw', 'NO SERVICE WORKER in this browser: the leg DID NOT RUN');
+  expect(kept).toBe('kept');
+});

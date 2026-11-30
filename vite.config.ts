@@ -19,7 +19,7 @@ export default defineConfig({
       // and $app/env/private before the next Kit minor — open item) avoids rewriting every import, and the
       // Semgrep rules / audits that match '$lib/...' paths keep matching
       alias: { $lib: 'src/lib' },
-      // L909d: Kit 3 would register the worker as an ES module; src/routes/+layout.svelte registers it as a classic script
+      // L909d/L909e: Kit 3 would register the worker as an ES module; static/sw-register.js registers it as a classic script
       serviceWorker: { register: false },
       // L909d: Kit 3's default polls /_app/version.json hourly (Kit 2: 0). No polling loops (CLAUDE.md §9). The focus and
       // visibility checks Kit 3 also runs cannot be configured off: the service worker answers that request (no data used)

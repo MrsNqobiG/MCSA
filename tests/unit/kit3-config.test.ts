@@ -11,11 +11,17 @@ import path from 'node:path';
  */
 describe('Kit 3 config keeps the crisis card on classic workers and adds no polling', () => {
   const cfg = fs.readFileSync('vite.config.ts', 'utf8');
-  it('Kit registration is off, and the layout registers the worker without { type: module }', () => {
+  it('Kit registration is off; a static classic script registers the worker, outside hydration (L909e)', () => {
     expect(cfg).toMatch(/serviceWorker:\s*\{\s*register:\s*false\s*\}/);
-    const layout = fs.readFileSync('src/routes/+layout.svelte', 'utf8');
-    expect(layout).toContain("navigator.serviceWorker.register('/service-worker.js')");
-    expect(layout).not.toMatch(/register\([^)]*type/);
+    expect(fs.readFileSync('src/app.html', 'utf8')).toContain('<script src="/sw-register.js"></script>');
+    const reg = fs.readFileSync('static/sw-register.js', 'utf8');
+    // the FIRST registration is classic (no options); a module retry exists only for Kit 3's dev server
+    expect(reg).toMatch(/register\('\/service-worker\.js'\)\['catch'\]/);
+    // ES5 only, for the oldest browsers with service workers: no arrow functions, let/const, template literals or classes
+    const code = reg.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(code).not.toMatch(/=>|\blet\b|\bconst\b|`|\bclass\b/);
+    // nothing in the app bundle registers it any more
+    expect(fs.readFileSync('src/routes/+layout.svelte', 'utf8')).not.toContain('serviceWorker.register');
   });
   it('version polling is off', () => {
     expect(cfg).toMatch(/version:\s*\{\s*pollInterval:\s*0\s*\}/);

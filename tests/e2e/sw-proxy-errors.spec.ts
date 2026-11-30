@@ -64,6 +64,7 @@ test('/help with no kept card and a proxy error: the worker\'s own tap-to-call p
     await expect(link, `the last-resort page lists ${l.name}`).toContainText(`${l.name}: ${l.number}`);
     expect((await link.boundingBox())!.height, `${l.name} is at least 48 dp tall`).toBeGreaterThanOrEqual(48);
   }
+  await expect(page.locator('main[data-mcsa-fallback="not_answering"]')).toHaveCount(1);
   await expect(page.locator('body')).toContainText('not answering');
   await expect(page.locator('body')).not.toContainText(/No connection|Offline/);
 });
@@ -140,10 +141,21 @@ test('/help with no kept card and NO connection: the tap-to-call page says "No c
   proxy.fault('/help', { kind: 'drop' });
   await open(page, '/help?no-kept-copy=' + Date.now());
   expect(proxy.hits('/help')).toBeGreaterThan(0);
+  await expect(page.locator('main[data-mcsa-fallback="offline"]')).toHaveCount(1);
   await expect(page.locator('body')).toContainText('No connection');
   await expect(page.locator('body')).not.toContainText('not answering');
   const first = crisisLines.find((l) => l.href.startsWith('tel:'))!;
   await expect(page.locator(`a[href="${first.href}"]`)).toBeVisible();
+});
+
+test('a page of his with NOTHING kept (no page, no app, no card) and no signal: the tap-to-call page, never the browser error page (L323 gate)', async ({ context }) => {
+  const page = await installWorker(context, proxy);
+  await page.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('mcsa-help')) await caches.delete(k); });
+  proxy.fault('/directory', { kind: 'drop' });
+  await open(page, '/directory');
+  expect(proxy.hits('/directory')).toBeGreaterThan(0);
+  await expect(page.locator('main[data-mcsa-fallback="offline"]')).toHaveCount(1);
+  await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
 });
 
 for (const path of ['/expert', '/moderate', '/review', '/verify', '/mfa', '/mfa/enrol']) {
@@ -166,6 +178,7 @@ for (const path of ['/expertise', '/directory', '/signin', '/recover']) {
     await open(page, path);
     expect(proxy.hits(path)).toBeGreaterThan(0);
     await expect(page).toHaveTitle('Talk to someone now');
+    await expect(page.locator('main[data-mcsa-fallback]'), 'the kept help card, not the worker last resort').toHaveCount(0);
   });
 }
 

@@ -124,25 +124,28 @@ self.addEventListener('fetch', (event) => {
         // is a separate best-effort step, so a full disk never throws away a card that did arrive
         const ctrl = new AbortController();
         const limit = setTimeout(() => ctrl.abort(), 30_000);
+        // L326 gate 3: the limit covers the WHOLE card, body included (read here, inside the limit), and the copy for the
+        // cache is taken at once, before anything reads the answer. A failed re-check is reported only when there was no
+        // kept card to show (with one, he already has the numbers: no noise for staff)
         const refresh = fetch(new Request(HELP_URL, { cache: 'no-store', signal: ctrl.signal, headers: etag ? { 'If-None-Match': etag } : undefined }))
-          .then((res) => {
-            if (res.ok) event.waitUntil(caches.open(HELP).then((c) => c.put(HELP_URL, res.clone())).catch(() => {}));
-            return res;
+          .then(async (res) => {
+            if (!res.ok) return res;
+            const body = await res.arrayBuffer(); // aborted with the rest at 30 s
+            const card = new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+            event.waitUntil(caches.open(HELP).then((c) => c.put(HELP_URL, card.clone())).catch(() => {}));
+            return card;
           })
-          .catch(() => { networkFailed = true; beacon('help_fetch_failed'); return undefined; })
+          .catch(() => { networkFailed = true; if (!cached) beacon('help_fetch_failed'); return undefined; })
           .finally(() => clearTimeout(limit));
         event.waitUntil(refresh.then(() => undefined)); // a late answer still refreshes the kept card
         if (cached) return notKeptByBrowser(cached);
         // L326: no kept card: wait at most 6 s (as a man's page does), then his numbers; never a blank load for minutes
-        const fresh = await Promise.race([refresh, new Promise<undefined>((r) => setTimeout(() => r(undefined), 6000))]);
+        let late = false;
+        const fresh = await Promise.race([refresh, new Promise<undefined>((r) => setTimeout(() => { late = true; r(undefined); }, 6000))]);
         if (fresh?.ok) return notKeptByBrowser(fresh); // L164: never a proxy's error page in place of the numbers
-        // L326 gate: the browser may still hold the full card (a visit with JavaScript off, or the install's own fetch):
-        // that tappable card before the worker's last resort, never a proxy's page
-        const held = await fetch(HELP_URL, { cache: 'only-if-cached', mode: 'same-origin' }).catch(() => undefined);
-        if (held?.ok) return notKeptByBrowser(held);
-        // L328: say why. Nothing answered → "no connection"; a proxy or our server answered badly, or not within 6 s →
-        // "not answering" (a late answer can still come). The page lists every phone line as a tap-to-call link.
-        const reason: FallbackReason = networkFailed && !fresh ? 'offline' : 'not_answering';
+        // L328 + gate 3: say only what the worker knows: the fetch failed -> "no connection"; an error answer -> "not
+        // answering"; nothing within 6 s -> "did not load in time" (a late answer still refreshes the kept card)
+        const reason: FallbackReason = networkFailed ? 'offline' : fresh ? 'not_answering' : late ? 'no_answer' : 'not_answering';
         const fallback = offlineFallbackPage(crisisLines, reason);
         return new Response(fallback.html, {
           status: 503,
@@ -184,7 +187,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         let answeredBadly = false;
-        let timedOut = false; // L326: a server that did not answer in time is "not answering", not "no connection"
+        let timedOut = false; // L326: nothing within the limit: neither "no connection" nor "not answering" is known
         try {
           const ctrl = new AbortController();
           const t = setTimeout(() => { timedOut = true; ctrl.abort(); }, staff ? 30_000 : 6000); // explicit timeout, always
@@ -212,7 +215,7 @@ self.addEventListener('fetch', (event) => {
           const card = await caches.match(HELP_URL);
           if (card) return notKeptByBrowser(card);
           // L323 gate: nothing kept at all: the worker's own tap-to-call page, never the browser's error page
-          const fallback = offlineFallbackPage(crisisLines, answeredBadly || timedOut ? 'not_answering' : 'offline');
+          const fallback = offlineFallbackPage(crisisLines, answeredBadly ? 'not_answering' : timedOut ? 'no_answer' : 'offline');
           return new Response(fallback.html, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': fallback.csp, 'cache-control': 'no-store' } });
         }
       })()

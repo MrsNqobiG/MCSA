@@ -1,6 +1,7 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { crisisLines } from '../../src/lib/generated/crisis-lines';
-import { startFaultProxy, installWorker, openFromPage, PROXY_PAGE, type FaultProxy } from './fault-proxy';
+import { startFaultProxy, installWorker, openFromPage, PROXY_PAGE, type FaultProxy, isolatedTest as test } from './fault-proxy';
+// L326 gate 3: each test in its own browser, as in sw-proxy-errors (WebKit carried a cut line into the next test)
 
 /**
  * L326 (FF1 gate, 28 Nov: two blockers on the help path, found while proving the worker's fallbacks in Firefox).
@@ -41,6 +42,20 @@ test('no kept card and a server that never answers: the numbers within 10 s, not
   expect(Date.now() - started, 'the numbers arrived within 10 s').toBeLessThan(10_000);
   expect(proxy.hits('/help')).toBeGreaterThan(0);
   await expect(page.locator('body')).not.toContainText(PROXY_PAGE);
+  // the worker's own page, and it says only what it knows: nothing came back in time (gate 3)
+  await expect(page.locator('main[data-mcsa-fallback="no_answer"]')).toHaveCount(1);
+  await expect(page.locator('body')).toContainText('your connection or our server may be down');
+  await expect(page.locator('body')).not.toContainText(/No connection|not answering/);
+});
+
+test('no kept card and the card arrives: it is shown AND kept for the next open with no signal (L326 gate 3)', async ({ context }) => {
+  const page = await installWorker(context, proxy);
+  await page.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('mcsa-help')) await caches.delete(k); });
+  proxy.fault('/help', { kind: 'delay', ms: 0 });
+  await openFromPage(page, '/help?fresh=' + Date.now());
+  await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await expect(page.locator('main[data-mcsa-fallback]')).toHaveCount(0);
+  await expect.poll(async () => (await keptCard(page)) ?? '', { timeout: 10_000, message: 'the card that arrived is kept' }).toContain('href="tel:');
 });
 
 test('a corrected card reaches a phone whose browser still holds the old one: the kept card is replaced', async ({ context }) => {

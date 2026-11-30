@@ -30,8 +30,8 @@
     {
       "id": "N2-refresh-through-browser-cache",
       "file": "src/service-worker.ts",
-      "find": "{ cache: 'no-store', headers: etag ? { 'If-None-Match': etag } : undefined }",
-      "replace": "{ headers: etag ? { 'If-None-Match': etag } : undefined }",
+      "find": "{ cache: 'no-store', signal: ctrl.signal, headers: etag ? { 'If-None-Match': etag } : undefined }",
+      "replace": "{ signal: ctrl.signal, headers: etag ? { 'If-None-Match': etag } : undefined }",
       "killTitles": [
         "^no kept card and a server that never answers"
       ],
@@ -77,6 +77,25 @@
       "find": "    return new Response(card.body, { status: card.status, statusText: card.statusText, headers });",
       "replace": "    return card;",
       "killTitles": [
+        "^a corrected card reaches a phone"
+      ]
+    },
+    {
+      "id": "N9-timeout-says-not-answering",
+      "file": "src/service-worker.ts",
+      "find": ": late ? 'no_answer' : 'not_answering';",
+      "replace": ": late ? 'not_answering' : 'not_answering';",
+      "killTitles": [
+        "^no kept card and a server that never answers"
+      ]
+    },
+    {
+      "id": "N10-fresh-card-not-kept",
+      "file": "src/service-worker.ts",
+      "find": "event.waitUntil(caches.open(HELP).then((c) => c.put(HELP_URL, card.clone())).catch(() => {}));",
+      "replace": "",
+      "killTitles": [
+        "^no kept card and the card arrives",
         "^a corrected card reaches a phone"
       ]
     }

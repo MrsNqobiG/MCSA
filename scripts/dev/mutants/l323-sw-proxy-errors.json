@@ -85,6 +85,15 @@
       "killTitles": [
         "^a page of his whose server stalls"
       ]
+    },
+    {
+      "id": "M8-nothing-kept-error-page",
+      "file": "src/service-worker.ts",
+      "find": "          const fallback = offlineFallbackPage(crisisLines, answeredBadly ? 'not_answering' : timedOut ? 'no_answer' : 'offline');\n          return new Response(fallback.html,",
+      "replace": "          return Response.error();\n          const fallback = offlineFallbackPage(crisisLines, answeredBadly ? 'not_answering' : timedOut ? 'no_answer' : 'offline');\n          return new Response(fallback.html,",
+      "killTitles": [
+        "^a page of his with NOTHING kept"
+      ]
     }
   ]
 }

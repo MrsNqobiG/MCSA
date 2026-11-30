@@ -3906,3 +3906,6 @@ GUARD: `tests/e2e/sw-proxy-errors.spec.ts` (proxy hits > 0 in every fault test; 
 - **DEFECT (crisis path):** the worker took the cache's copy of a newly arrived card inside `caches.open().then`, after the page had already started reading the card, so the copy failed silently and a man's first card was never kept: his next open with no signal had no kept card. Fixed in `src/service-worker.ts`: the copy is cloned at once, before the card is handed out.
 - Proof plan updated: N1's find text (the race now marks `late`), N10 kills help-guard's "a stale card in the cache is replaced" too, new N11 puts the late copy back.
 - GUARD: `tests/e2e/sw-help-card.spec.ts` ("no kept card and the card arrives… kept"), mutant N11 in `scripts/dev/mutants/l326-help-card.json`. sw-help-card 6/6 Chromium; full proof on 5 engines running.
+
+## L400 — L326 proof ALL CHECKS HELD at f14cf17 (5 engines, 35 checks), incl. N11 (the L396 defect put back is caught)
+- Earlier runs failed only because PLAYWRIGHT_BROWSERS_PATH (Firefox/WebKit live in /home/user/pw-extra) was not set: an operator error of the run, not of the code. L323 and L324 proofs queued next.

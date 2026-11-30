@@ -48,6 +48,17 @@ export default defineConfig({
   ],
   server: { https },
   preview: { https },
+  // L909h (operator, 30 Nov: worker floor "ES2017: Chrome 55+"): Kit builds the crisis-card worker in its own environment.
+  // es2017 lowers ?., ?? and object spread; Kit's own prelude assigns to `globalThis` (Chrome 71+), so a one-line banner
+  // defines it from `self` where it is missing. tests/unit/kit3-config.test.ts parses the built worker as ES2017.
+  environments: {
+    serviceWorker: {
+      build: {
+        target: 'es2017',
+        rolldownOptions: { output: { banner: "typeof globalThis==='undefined'&&(self.globalThis=self);" } }
+      }
+    }
+  },
   build: {
     // this machine runs near its RAM ceiling; gzip-size reporting is what the
     // bundle-budget audit does anyway (scripts/audit/bundle-budget.mjs)

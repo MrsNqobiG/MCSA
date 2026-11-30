@@ -34,6 +34,16 @@ describe('Kit 3 config keeps the crisis card on classic workers and adds no poll
   });
   // only when a production build is present (CI builds before vitest runs)
   const sw = path.join('build', 'client', 'service-worker.js');
+  // L909h (operator, 30 Nov: worker floor "ES2017: Chrome 55+"): the built worker must PARSE as an ES2017 classic script
+  // (acorn is in the tree through svelte), and define globalThis before Kit's prelude uses it (Chrome 55-70 lack it)
+  it.runIf(fs.existsSync(sw))('the built worker parses as an ES2017 classic script and defines globalThis first', async () => {
+    const acorn = await import('acorn');
+    const text = fs.readFileSync(sw, 'utf8');
+    expect(() => acorn.parse(text, { ecmaVersion: 2017, sourceType: 'script' })).not.toThrow();
+    expect(text.indexOf('self.globalThis=self')).toBeGreaterThanOrEqual(0);
+    expect(text.indexOf('self.globalThis=self')).toBeLessThan(text.indexOf('globalThis.__sveltekit'));
+    expect(text).not.toMatch(/\bimport\s*\.\s*meta\b|\bimport\s*\(/); // a classic worker cannot use these
+  });
   it.runIf(fs.existsSync(sw))('the built worker is a classic script: no import or export statement', () => {
     const text = fs.readFileSync(sw, 'utf8');
     expect(text).not.toMatch(/(^|[;}\s])import\s*[\w{*'"`]|(^|[;}\s])export\s*[\w{*]/m);

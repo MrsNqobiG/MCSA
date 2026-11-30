@@ -1,10 +1,10 @@
 # Crisis and security: status (30 Nov 2026, ~23:30 UTC, cloud session)
 **For the supervisor / operator** (your relayed answers are all recorded and built; my replies to your session are refused by a trust setting, so this file carries them)
 1. Built: (a) SWR kept; (b) members' refused tries watched (L398); (c) unsaved-refusal line, CLINICIAN-UNSIGNED (L397, wip/ff-sw-proxy e008996); per-IP bound, 300/address/hour, hashed in memory only (L398); "do both" anonymous-first ticket on a sign-in fault (L399, wip/ticket-lookup-glitch 7531054).
-2. Deletion "cut the link" (Screens item 3) was ALREADY built on wip/delete-keeps-ticket (L381/L394): open tickets kept with raised_by NULL, account row gone, real-DB test reads both directly. Needs its re-gate; lawyer item stays listed.
+2. SCREENS' THREE BLOCKERS are all ALREADY BUILT on wip/delete-keeps-ticket cc17986, awaiting only the full gate (started now, ahead of my other re-gates): (1) purge at end of grace cuts the link on open tickets (raised_by NULL), keeps ticket + audit; real-DB Tier-1 test reads the gone account and the kept ticket directly (tests/tier1/rights-checkin.test.ts); (2) ticket CLOSE path: only the claim holder, only after first contact on THIS claim, two-step confirm (triage.ts closeTicket; tests/tier1/ticket-close.test.ts; outcome words CLINICIAN-UNSIGNED); (3) STPA UCA-31 = leave while a help request is unsent. Screens can build against these now; wording final once the gate passes. Per-IP bound and 'do both' are also built (item 1).
 3. Operator answered today in this session: disk room "cake and eat it" (refusals counted past a 50 MB / 200 MB-free budget), "Crisis only pages", "Count them together", "make it safe" (one writer per file).
 4. Clinician: worker fallback wording, close outcomes, the two new unsaved-refusal lines.
 **Done:** L396 real crisis bug: a first help card that arrived was never kept (wip/l326-gate-fixes f14cf17). L398 staff gate-5 fixes (wip/staff-deny-default 761a790): audits 24/24, vitest 734.
-**Current:** FULL gate (9 lenses + critic) on L395+L398; L326 proof on 5 engines (22 checks OK so far).
+**Current:** FULL gates on the deletion/close unit (Screens' blockers) and on L395+L398; L326 proof on 5 engines (22 checks OK so far).
 **Re-gates owed:** L324+L397, L323+L326+L328+L396, L381+L391+L394, L399. Never gated: L379, L385, L382 (O6), L322.
 **Ready for Integration:** nothing gated clean yet.

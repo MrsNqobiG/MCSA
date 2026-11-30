@@ -76,6 +76,14 @@
       "value": "Your saved request for help was not sent: Crisis features is switched off. The numbers above work now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L324): the line under the numbers on A8, above the in-the-moment question, when his help request was refused because his Crisis features switch is off. Plain crisis voice, no kasi. Never promises contact. Wording approved by the operator 28 Nov (\"as written\"); still needs a clinician."
     },
+    "ticketNotSentUnsaved": {
+      "value": "Your request for help was not sent, and this phone could not keep it. The numbers above work now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L397, operator 30 Nov: \"Build + mark clinician-unsigned\"): the line under the numbers on A8 when our server refused a help request the phone could NOT keep. Written by the build; no \"saved\" claim. Plain crisis voice, no kasi. Never promises contact. Needs a clinician."
+    },
+    "ticketNotSentAskUnsaved": {
+      "value": "Your request for help was not sent: Crisis features is switched off, and this phone could not keep it. The numbers above work now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L397, operator 30 Nov: \"Build + mark clinician-unsigned\"): the line under the numbers on A8, above the in-the-moment question, when a help request the phone could NOT keep was refused because his Crisis features switch is off. Written by the build. Plain crisis voice, no kasi. Never promises contact. Needs a clinician."
+    },
     "dmBlock": {
       "value": "Block",
       "status": "COPY-UNREVIEWED — new; the design has no block control, the MDR requires an easy one"

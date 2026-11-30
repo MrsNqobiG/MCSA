@@ -34,7 +34,7 @@ export function ticketOutcome(status, json, askedNow) {
  * @param {{
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
- *   setState: (state: 'sending' | 'sent' | 'queued' | 'notSaved' | 'notSent' | 'notSentAsk' | '') => void,
+ *   setState: (state: 'sending' | 'sent' | 'queued' | 'notSaved' | 'notSent' | 'notSentAsk' | 'notSentUnsaved' | 'notSentAskUnsaved' | '') => void,
  *   askNow?: (pending: { ref: string, tappedAt: number }) => void,
  *   fetchImpl?: typeof fetch,
  * }} deps
@@ -48,12 +48,12 @@ export function createHelpRequester(deps) {
   /**
    * @param {string} ref @param {number} tappedAt
    * @param {boolean} saved the request was kept on the phone. @param {boolean} onScreen the line is about this request. L324 gate: "Your saved request…" only then; a request the
-   * phone could not keep keeps the line as before L324 (no approved wording for that case).
+   * phone could not keep gets its own line, with no "saved" claim (L397, operator 30 Nov: "Build + mark clinician-unsigned").
    */
   function ask(ref, tappedAt, saved, onScreen) {
     if (asked.has(ref)) return;
     asked.add(ref);
-    if (onScreen) deps.setState(saved ? 'notSentAsk' : ''); // L324 gate 3: never overwrite the line about ANOTHER request
+    if (onScreen) deps.setState(saved ? 'notSentAsk' : 'notSentAskUnsaved'); // L324 gate 3: never overwrite the line about ANOTHER request
     deps.askNow?.({ ref, tappedAt });
   }
 
@@ -81,7 +81,7 @@ export function createHelpRequester(deps) {
     }
     if (outcome === 'sent' || outcome === 'refused') {
       finish(run);
-      deps.setState(outcome === 'sent' ? 'sent' : run.kept ? 'notSent' : ''); // L324: a refused SAVED request is said; an unsaved one as before
+      deps.setState(outcome === 'sent' ? 'sent' : run.kept ? 'notSent' : 'notSentUnsaved'); // L324/L397: a refusal is always said; "saved" only when it was
       await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref).catch(() => {});
       return;
     }

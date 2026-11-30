@@ -3892,3 +3892,8 @@ GUARD: `tests/e2e/sw-proxy-errors.spec.ts` (proxy hits > 0 in every fault test; 
 - Also: an answer about an OLDER kept copy no longer overwrites the line about his current request; TECHNICAL_SUMMARY step 3 now states that a Yes reaching the server more than a day later is recorded at its arrival (the phone's clock is trusted for at most a day; Tier-1 case added); honesty report lists the open wording for an unsaved refused request.
 - Evidence: unit + Tier-1 300 pass, audits 23/23, e2e kept-help + ask-now 10/10 Chromium. Proof plan rebuilt (Q1 copy kept after answer, Q3, Q5, Q7).
 - GUARD: `tests/unit/help-request-queued-ask.test.ts`, `tests/unit/help-request-answers.test.ts`, `tests/e2e/kept-help-queued-ask.spec.ts`, `tests/tier1/crisis-ask-now.test.ts`
+
+## L397 — a refused help request the phone could NOT keep now has its own honest line (operator 30 Nov: "Build + mark clinician-unsigned")
+- Before: that case left the line under the numbers blank (no approved wording). Now `notSentUnsaved` / `notSentAskUnsaved` → "Your request for help was not sent, and this phone could not keep it. The numbers above work now." (+ the Crisis-features variant). No "saved" claim. COPY-UNREVIEWED, ⟦CLINICIAN-UNSIGNED⟧, listed in HONESTY_REPORT.
+- Operator's three 30 Nov answers recorded word for word (SWR kept; console to watch members, built on the staff branch).
+- Tests: `tests/unit/help-request-queued-ask.test.ts` (the two cases say their line; copy shape). Audits 23/23, vitest 573. Browser specs not run here (the L326 proof holds the browsers).

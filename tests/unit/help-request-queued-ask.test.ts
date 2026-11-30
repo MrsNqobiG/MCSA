@@ -165,12 +165,28 @@ describe('"saved" is said only when it was saved (L324 gate)', () => {
     await r.start();
     expect(seen.asked).toHaveLength(1);
     expect(seen.states).not.toContain('notSentAsk');
+    expect(seen.states.at(-1), 'L397 (operator 30 Nov: "Build + mark clinician-unsigned"): its own honest line, never blank').toBe('notSentAskUnsaved');
     expect(seen.awaiting).toEqual([]);
   });
   it('other refusal for a request the phone could NOT keep: no "saved" claim either', async () => {
     const { r, seen } = requester(() => json(400, { ok: false, helpUrl: '/help' }), false);
     await r.start();
     expect(seen.states).not.toContain('notSent');
+    expect(seen.states.at(-1), 'L397: its own honest line, never blank').toBe('notSentUnsaved');
+  });
+  it('L397: the two unsaved lines make no "saved" claim, say it was not sent, end on the numbers, and are marked clinician-unsigned', async () => {
+    const copy = (await import('../../config/copy-overrides.v0.json')).default as unknown as { additions: Record<string, { value: string; status: string }> };
+    for (const k of ['ticketNotSentUnsaved', 'ticketNotSentAskUnsaved']) {
+      const e = copy.additions[k];
+      expect(e.value).not.toMatch(/saved request/i);
+      expect(e.value).toMatch(/not sent/);
+      expect(e.value).toMatch(/could not keep it/);
+      expect(e.value).toMatch(/The numbers above work now\.$/);
+      expect(e.status).toMatch(/CLINICIAN-UNSIGNED/);
+    }
+    const wire = (await import('node:fs')).readFileSync('src/lib/mockup-runtime/wire.js', 'utf8');
+    expect(wire).toMatch(/notSentUnsaved: 'ticketNotSentUnsaved'/);
+    expect(wire).toMatch(/notSentAskUnsaved: 'ticketNotSentAskUnsaved'/);
   });
   it('the same answers for a request that WAS kept keep the operator-approved lines', async () => {
     const a = requester(() => json(403, CONSENT));

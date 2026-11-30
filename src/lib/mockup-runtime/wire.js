@@ -518,7 +518,7 @@ export function wire(logic, host) {
       // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
       // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
       // L324: a refused request is said, never a blank line (notSent), and the consent refusal says why (notSentAsk)
-      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut', notSent: 'ticketNotSent', notSentAsk: 'ticketNotSentAsk' };
+      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut', notSent: 'ticketNotSent', notSentAsk: 'ticketNotSentAsk', notSentUnsaved: 'ticketNotSentUnsaved', notSentAskUnsaved: 'ticketNotSentAskUnsaved' };
       const key = TICKET_LINES[/** @type {keyof typeof TICKET_LINES} */ (s.x_ticket)];
       v.ticketLine = key ? copyOverrides.additions[key].value : '';
       v.downloadData = host.downloadData;

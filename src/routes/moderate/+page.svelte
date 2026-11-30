@@ -133,9 +133,9 @@
     {/each}
     <h2 class="section">Reports</h2>
     {#if data.items.length === 0}<p class="empty">Nothing waiting.</p>{/if}
-    {#each data.items as item, n (item.id)}
+    {#each data.items as item (item.id)}
       <article class="item">
-        <h2>Report about {what(item.kind)}{item.isDemo ? ' (demo content)' : ''}</h2>
+        <h2 id="report-{item.id}">Report about {what(item.kind)}{item.isDemo ? ' (demo content)' : ''}</h2>
         <p class="meta">Filed {new Date(item.createdAt).toLocaleString()}{item.roomId ? ` · room ${item.roomId}` : ''}</p>
         {#if item.target}
           <p class="body">{item.target.body}</p>
@@ -149,7 +149,8 @@
         {#if data.ai && item.kind === 'post'}
           {@const s = data.suggestions[item.id]}
           <!-- L75: advice from an AI model, labelled as such; the decision below is the moderator's -->
-          <section class="ai" aria-label={`AI suggestion, report ${n + 1}`}><!-- J6: each landmark needs its own name; two reports gave two identical ones (axe landmark-unique) -->
+          <section class="ai" aria-labelledby="ai-{item.id} report-{item.id}"><!-- J6/J7: each landmark named by its own visible words ("AI suggestion" + the report's heading), so two are never alike -->
+            <span id="ai-{item.id}" class="sr-only">AI suggestion for:</span>
             {#if !s}
               <!-- keeps his logged reason in the address, so the queue comes back after the request -->
               <form method="POST" action={`?why=${encodeURIComponent(data.why)}&/suggest`}>
@@ -184,6 +185,7 @@
 </main>
 
 <style>
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .native { max-width: 480px; margin-inline: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
   h1 { font-size: 24px; margin: 0; }
   h2 { font-size: 16px; margin: 0; }

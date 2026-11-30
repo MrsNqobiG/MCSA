@@ -49,7 +49,7 @@ test('a man reports a post with a button; the moderator removes it; the distress
   // the moderator, through the real sign-in form
   const mctx = await browser.newContext();
   const mod = await mctx.newPage();
-  expect(await signInAsDemoModerator(mod)).toBe(true); // through the real form, then the second factor (M3.4)
+  expect(await signInAsDemoModerator(mod, { fresh: true })).toBe(true); // through the real form, then the second factor (M3.4)
   await mod.goto('/moderate?why=e2e%20report%20test');
   const item = mod.locator('article.item', { hasText: body });
   await expect(item).toBeVisible();

@@ -5549,3 +5549,9 @@ GUARD: `tests/e2e/private-wipe.spec.ts`
 GUARD: `tests/unit/wipe-caches.test.ts`
 GUARD: `tests/unit/copy-for-clinician.test.ts`
 GUARD: `tests/e2e/goals-shares.spec.ts`
+
+## J7 — DEFECT: third reviewer on J6 = BLOCK (1 major, 4 minors); fixed
+Major: reusing the demo moderator's session (J6) made the demo rehearsal time a "signs in with a second factor" step that never went through the form: submission evidence would have shown a fake step. `signInAsDemoModerator(page, { fresh: true })` now always uses the real form and second factor; the rehearsal and the reports spec use it. Minors: the stale-lock clear re-checks what it moved and puts back a live lock; the pro journey asserts where "Back to the app" goes; each "AI suggestion" landmark on /moderate is named by its own visible report heading (no invented number).
+**CHECKS:** unit+Tier-1 green, audits 25/25; Chromium 70/70 (journeys, demo-rehearsal, reports, ai-assist, a11y, admin-chain). Not re-reviewed.
+GUARD: `tests/e2e/demo-rehearsal.spec.ts`
+GUARD: `tests/e2e/journeys.spec.ts`

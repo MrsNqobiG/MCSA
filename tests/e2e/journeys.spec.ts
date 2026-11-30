@@ -114,8 +114,10 @@ test('a pro: Settings → Expert desk → the on-call queue; no member or modera
   await door(page, 'Expert desk').click();
   await expect(page.getByRole('heading', { level: 1, name: 'On-call queue' })).toBeVisible();
   await helpIsOneTap(page);
-  // review (J6): his sign-in lands on this desk, so it must lead back to the app and his other places
+  // review (J6, J7): his sign-in lands on this desk, so it must lead back to the app and his other places
+  await expect(page.locator('[data-app-link]')).toHaveAttribute('href', '/?screen=settings');
   await page.locator('[data-app-link]').click();
+  await expect(page).toHaveURL(/\/\?screen=settings$/);
   expect(await places(page)).toContain('/review');
 });
 

@@ -136,7 +136,7 @@ test('member, expert, moderator: one story across the roles', async ({ browser }
 
   // the moderator removes the reported post; the distress queue is a different queue
   const modCtx = await ctx(browser); const mod = await modCtx.newPage();
-  await timed('moderator', 'signs in with a second factor', async () => { expect(await signInAsDemoModerator(mod)).toBe(true); });
+  await timed('moderator', 'signs in with a second factor', async () => { expect(await signInAsDemoModerator(mod, { fresh: true })).toBe(true); }); // J7: the real form and second factor, never a reused session
   await timed('moderator', 'removes the reported post from the enforcement queue', async () => {
     await mod.goto('/moderate?why=demo%20rehearsal');
     const item = mod.locator('article.item', { hasText: postBody });

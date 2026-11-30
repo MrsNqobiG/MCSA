@@ -12,51 +12,60 @@ sig Ticket {
   tier: one Tier,              -- fixed at creation: Alloy has no way to change it (tierFixed by construction;
                                -- the code is held to it by tests/tier1/crisis-ticket-model.test.ts)
   var status: lone Status,     -- none = not raised yet
-  var claimer: lone Expert
+  var claimer: lone Expert,
+  var reached: lone Yes        -- L391: first contact recorded (a progress of kind 'contact')
 }
+one sig Yes {}
 
-fact init { no status and no claimer }
+fact init { no status and no claimer and no reached }
 
-pred others[t: Ticket] { all u: Ticket - t | u.status' = u.status and u.claimer' = u.claimer }
+pred others[t: Ticket] { all u: Ticket - t | u.status' = u.status and u.claimer' = u.claimer and u.reached' = u.reached }
 
 -- raiseTicket / raiseTicket
 pred raise[t: Ticket] {
   no t.status
   t.tier = T1 implies t.status' = Broadcast else t.status' = Open
-  no t.claimer'
+  no t.claimer' and no t.reached'
   others[t]
 }
 -- claimTicket: no other claim won (atomic UPDATE)
 pred claimEnabled[t: Ticket] { t.status in Open + Broadcast + Fallback }
 pred claim[t: Ticket, e: Expert] {
   claimEnabled[t]
-  t.status' = Claimed and t.claimer' = e
+  t.status' = Claimed and t.claimer' = e and t.reached' = t.reached
   others[t]
 }
 -- recordProgress: actor = claimedBy
 pred progress[t: Ticket, e: Expert] {
   t.status in Claimed and t.claimer = e
   t.status' = Claimed and t.claimer' = t.claimer
+  (t.reached' = t.reached or t.reached' = Yes)   -- 'still with him' keeps it; 'contact' records it
   others[t]
 }
 -- sweepTimeouts: the Tier-1 timeout has passed (sweep)
 pred timeoutEnabled[t: Ticket] { t.status in Broadcast }
 pred timeout[t: Ticket] {
   timeoutEnabled[t]
-  t.status' = Fallback and no t.claimer'
+  t.status' = Fallback and no t.claimer' and t.reached' = t.reached
   others[t]
 }
 -- sweepTimeouts: tier = 1 and the lease has passed with no progress (sweep)
 pred lapseEnabled[t: Ticket] { t.status in Claimed and t.tier = T1 }
 pred leaseLapse[t: Ticket] {
   lapseEnabled[t]
-  t.status' = Fallback and no t.claimer'
+  t.status' = Fallback and no t.claimer' and t.reached' = t.reached
   others[t]
 }
-pred stutter { status' = status and claimer' = claimer }
+-- closeTicket: actor = claimedBy and first contact recorded
+pred close[t: Ticket, e: Expert] {
+  t.status in Claimed and t.claimer = e and some t.reached
+  t.status' = Closed and no t.claimer' and t.reached' = t.reached
+  others[t]
+}
+pred stutter { status' = status and claimer' = claimer and reached' = reached }
 
 fact traces {
-  always (stutter or some t: Ticket | raise[t] or timeout[t] or leaseLapse[t] or some e: Expert | claim[t, e] or progress[t, e])
+  always (stutter or some t: Ticket | raise[t] or timeout[t] or leaseLapse[t] or some e: Expert | claim[t, e] or progress[t, e] or close[t, e])
 }
 
 -- the sweep runs (hooks interval): ASSUMED weak fairness, stated, not proven
@@ -65,8 +74,11 @@ pred sweepFair {
   all t: Ticket | (eventually always lapseEnabled[t]) implies (always eventually leaseLapse[t])
 }
 
--- A Tier-1 ticket is always broadcast, claimed or fallback: never 'open' (the slow queue) and never closed by the system.
-assert tier1NeverParked { always all t: Ticket | (t.tier = T1 and some t.status) implies t.status in Broadcast + Claimed + Fallback }
+-- A Tier-1 ticket is always broadcast, claimed or fallback, or closed by the expert who reached him (L391): never 'open' (the slow queue) and never closed by the system.
+assert tier1NeverParked { always all t: Ticket | (t.tier = T1 and some t.status) implies (t.status in Broadcast + Claimed + Fallback or (t.status = Closed and some t.reached)) }
+-- L391: only the expert holding the claim closes a ticket, and only after he recorded first contact; nothing else ever closes one.
+assert closedOnlyAfterContact { always all t: Ticket | t.status = Closed implies some t.reached }
+assert closedIsFinal { always all t: Ticket | t.status = Closed implies always t.status = Closed }
 -- A ticket is claimed exactly when it has a claimer.
 assert claimedIffClaimer { always all t: Ticket | t.status = Claimed iff some t.claimer }
 -- a held claim is never taken over by another expert without first returning (oneClaimer, onlyClaimerProgresses)
@@ -75,7 +87,7 @@ assert noTakeover { always all t: Ticket | (t.status = Claimed and t.status' = C
 assert sweepReachesTier1 { always all t: Ticket | (t.tier = T1 and t.status in Broadcast + Claimed) implies (timeoutEnabled[t] or lapseEnabled[t]) }
 -- Liveness, under a running sweep: a Tier-1 ticket cannot stay broadcast past its timeout, nor claimed past its lease without progress — it returns to fallback, where the backup roster is alerted and anyone may claim.
 assert tier1EventuallyHandled { sweepFair implies always all t: Ticket | t.status = Broadcast implies eventually t.status in Claimed + Fallback }
--- nothing ever goes back to "not raised", and nothing reaches 'closed' (knownGap: no code path closes a ticket)
+-- nothing ever goes back to "not raised"
 assert noUnraise { always all t: Ticket | some t.status implies always some t.status }
 
 check tier1NeverParked for 3 but 2 Expert, 1..12 steps expect 0
@@ -84,9 +96,12 @@ check noTakeover for 3 but 2 Expert, 1..12 steps expect 0
 check sweepReachesTier1 for 3 but 2 Expert, 1..12 steps expect 0
 check tier1EventuallyHandled for 2 but 2 Expert, 1..12 steps expect 0
 check noUnraise for 3 but 2 Expert, 1..12 steps expect 0
+check closedOnlyAfterContact for 3 but 2 Expert, 1..12 steps expect 0
+check closedIsFinal for 3 but 2 Expert, 1..12 steps expect 0
 
 -- sanity: the model is not vacuous — these behaviours must EXIST
 run claimThenLapseThenReclaim {
   some t: Ticket, e1, e2: Expert | t.tier = T1 and eventually (t.status = Claimed and t.claimer = e1 and eventually (t.status = Fallback and eventually (t.status = Claimed and t.claimer = e2)))
 } for 2 but 2 Expert, 1..10 steps expect 1
+run closeAfterContact { some t: Ticket | eventually t.status = Closed } for 2 but 1 Expert, 1..6 steps expect 1
 run timeoutFallsBack { some t: Ticket | eventually (t.status = Broadcast and after t.status = Fallback) } for 2 but 1 Expert, 1..6 steps expect 1

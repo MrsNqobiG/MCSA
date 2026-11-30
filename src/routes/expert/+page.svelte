@@ -45,6 +45,7 @@
 
   {#if form?.message}<p class="err">{form.message}</p>{/if}
   {#if form?.booked}<p class="ok" role="status">Session {form.booked}.</p>{/if}
+  {#if form?.closed}<p class="ok" role="status">Closed. It is no longer in your list or the queue.</p>{/if}
   {#if form?.progress}<p class="ok" role="status">{form.progress === 'contact' ? 'Recorded: first contact made. The claim stays yours.' : 'Recorded: still with him. The claim stays yours.'}</p>{/if}
 
   <!-- ST5: his claimed tickets are leases — a progress event keeps each one his; silence returns it to the queue -->
@@ -59,6 +60,12 @@
             <input type="hidden" name="ticketId" value={m.id} />
             <button name="kind" value="contact" aria-label="First contact made, ticket from {new Date(m.created_at).toLocaleTimeString()}">First contact made</button>
             <button name="kind" value="still_with_him" class="ghost" aria-label="Still with him, ticket from {new Date(m.created_at).toLocaleTimeString()}">Still with him</button>
+          </form>
+          <!-- L391: close, after first contact (the server refuses it before). Outcome words are CLINICIAN-UNSIGNED (config/triage.v0.json). -->
+          <form method="POST" action="?/close" class="row">
+            <input type="hidden" name="ticketId" value={m.id} />
+            <button name="outcome" value="supported" class="ghost" aria-label="Close: he was supported, ticket from {new Date(m.created_at).toLocaleTimeString()}">Close: supported</button>
+            <button name="outcome" value="referred_on" class="ghost" aria-label="Close: referred on, ticket from {new Date(m.created_at).toLocaleTimeString()}">Close: referred on</button>
           </form>
         </li>
       {/each}

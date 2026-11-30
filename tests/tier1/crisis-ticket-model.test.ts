@@ -21,7 +21,7 @@ const HAVE_DB = Boolean(process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT)
 if (!HAVE_DB) console.error('TIER-1 crisis-ticket model SKIPPED: database not configured.');
 
 type Status = (typeof lifecycle.states)[number];
-type Ticket = { id: string; tier: number | null; status: Status; claimedBy: string | null };
+type Ticket = { id: string; tier: number | null; status: Status; claimedBy: string | null; contactBy?: string | null };
 type Model = { tickets: Ticket[] };
 const EXPERTS = ['00000000-0000-4000-8000-00000000f701', '00000000-0000-4000-8000-00000000f702', '00000000-0000-4000-8000-00000000f703'];
 const SEED = Number(process.env.FC_SEED ?? 20261001);
@@ -56,7 +56,7 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
       expect(r.status, `status of a tier-${t.tier} ticket`).toBe(t.status);
       expect(r.claimed_by).toBe(t.claimedBy);
       expect(r.severity_tier, 'tierFixed').toBe(t.tier);
-      if (t.tier === 1) expect(['broadcast', 'claimed', 'fallback'], 'tier1NeverParked').toContain(r.status);
+      if (t.tier === 1) expect(['broadcast', 'claimed', 'fallback', 'closed'], 'tier1NeverParked').toContain(r.status);
       expect(r.status === 'claimed', 'claimedIffClaimer').toBe(r.claimed_by !== null);
     }
   }
@@ -119,6 +119,37 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
     toString = () => `progress(#${this.i}, expert${this.e})`;
   }
 
+  // L391: first contact (a progress kind that also makes the ticket closable), and the close itself
+  class Contact implements fc.AsyncCommand<Model, Model> {
+    constructor(readonly i: number, readonly e: number) {}
+    check = (m: Readonly<Model>) => m.tickets.length > 0;
+    async run(m: Model) {
+      const t = m.tickets[this.i % m.tickets.length];
+      const mine = t.status === 'claimed' && t.claimedBy === EXPERTS[this.e];
+      const res = await triage.recordProgress(t.id, EXPERTS[this.e], 'contact');
+      expect(res.ok, 'onlyClaimerProgresses').toBe(mine);
+      if (res.ok) { t.contactBy = EXPERTS[this.e]; await farDeadlines(t.id); }
+      await checkAll(m);
+    }
+    toString = () => `contact(#${this.i}, expert${this.e})`;
+  }
+
+  class Close implements fc.AsyncCommand<Model, Model> {
+    constructor(readonly i: number, readonly e: number) {}
+    check = (m: Readonly<Model>) => m.tickets.length > 0;
+    async run(m: Model) {
+      const t = m.tickets[this.i % m.tickets.length];
+      const res = await triage.closeTicket(t.id, EXPERTS[this.e], triage.CLOSE_OUTCOMES[0]);
+      // contact recorded by this expert while HE held the claim (a lapsed and re-claimed ticket keeps the event, which
+      // counts: someone reached him), so: the claim is his, and any contact event exists
+      const allowed = t.status === 'claimed' && t.claimedBy === EXPERTS[this.e] && Boolean(t.contactBy) && expected('close', t, t.tier) !== null;
+      expect(res.ok, 'onlyContactedCloses').toBe(allowed);
+      if (res.ok) { t.status = 'closed'; t.claimedBy = null; }
+      await checkAll(m);
+    }
+    toString = () => `close(#${this.i}, expert${this.e})`;
+  }
+
   class Timeout implements fc.AsyncCommand<Model, Model> {
     constructor(readonly i: number) {}
     check = (m: Readonly<Model>) => m.tickets.length > 0;
@@ -156,6 +187,8 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
         fc.tuple(idx, expert).map(([i, e]) => new Claim(i, e)),
         idx.map((i) => new ClaimRace(i)),
         fc.tuple(idx, expert).map(([i, e]) => new Progress(i, e)),
+        fc.tuple(idx, expert).map(([i, e]) => new Contact(i, e)),
+        fc.tuple(idx, expert).map(([i, e]) => new Close(i, e)),
         idx.map((i) => new Timeout(i)),
         idx.map((i) => new Lapse(i))
       ],

@@ -29,5 +29,10 @@
   "checkinEscalates": [
     "heavy"
   ],
-  "checkinEscalatesNote": "NODE A10: 'IF the mood indicates acute distress THEN GOTO NODE A7'. WHICH mood indicates that is a clinician decision — 'heavy' is a placeholder. The ticket carries no content and is never Tier 1 from a mood tap alone."
+  "checkinEscalatesNote": "NODE A10: 'IF the mood indicates acute distress THEN GOTO NODE A7'. WHICH mood indicates that is a clinician decision — 'heavy' is a placeholder. The ticket carries no content and is never Tier 1 from a mood tap alone.",
+  "closeOutcomes": [
+    "supported",
+    "referred_on"
+  ],
+  "closeOutcomesNote": "L391 ⟦CLINICIAN-UNSIGNED⟧: the words an expert picks when he closes a ticket he has reached (first contact recorded). 'supported' = he was supported and the conversation ended; 'referred_on' = he was handed to another service. What 'closed' means clinically, and whether these are the right outcomes, is a clinician's decision; the build only makes a ticket closable after contact (STPA UCA-20)."
 }

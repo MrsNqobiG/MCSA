@@ -1,22 +1,88 @@
 {
   "version": "v0",
   "status": "L80, 1 Oct 2026. The crisis ticket's states and transitions AS THE CODE IMPLEMENTS THEM (src/lib/server/triage.ts), written down once. Three things are checked against this one table, so none can drift from the others: (1) tests/tier1/crisis-ticket-model.test.ts drives the REAL code with random command sequences (fast-check) and compares it with this table after every step; (2) tools/gen-alloy.mjs turns it into docs/safety/models/crisis-ticket-gen.als, and Alloy checks the safety properties for every sequence within the stated scope; (3) docs/safety/stpa-crisis-path.md cites it. Durations (tier1TimeoutSeconds, claimLeaseSeconds) stay in config/triage.v0.json, CLINICIAN-UNSIGNED.",
-  "states": ["open", "broadcast", "claimed", "fallback", "closed"],
+  "states": [
+    "open",
+    "broadcast",
+    "claimed",
+    "fallback",
+    "closed"
+  ],
   "transitions": [
-    { "action": "raise", "from": [], "to": "broadcast", "when": "tier = 1", "code": "raiseTicket" },
-    { "action": "raise", "from": [], "to": "open", "when": "tier != 1", "code": "raiseTicket" },
-    { "action": "claim", "from": ["open", "broadcast", "fallback"], "to": "claimed", "when": "no other claim won (atomic UPDATE)", "sets": "claimedBy = actor; a lease if tier = 1", "code": "claimTicket" },
-    { "action": "progress", "from": ["claimed"], "to": "claimed", "when": "actor = claimedBy", "sets": "the lease renews", "code": "recordProgress" },
-    { "action": "timeout", "from": ["broadcast"], "to": "fallback", "when": "the Tier-1 timeout has passed (sweep)", "code": "sweepTimeouts" },
-    { "action": "leaseLapse", "from": ["claimed"], "to": "fallback", "when": "tier = 1 and the lease has passed with no progress (sweep)", "sets": "claimedBy cleared", "code": "sweepTimeouts" }
+    {
+      "action": "raise",
+      "from": [],
+      "to": "broadcast",
+      "when": "tier = 1",
+      "code": "raiseTicket"
+    },
+    {
+      "action": "raise",
+      "from": [],
+      "to": "open",
+      "when": "tier != 1",
+      "code": "raiseTicket"
+    },
+    {
+      "action": "claim",
+      "from": [
+        "open",
+        "broadcast",
+        "fallback"
+      ],
+      "to": "claimed",
+      "when": "no other claim won (atomic UPDATE)",
+      "sets": "claimedBy = actor; a lease if tier = 1",
+      "code": "claimTicket"
+    },
+    {
+      "action": "progress",
+      "from": [
+        "claimed"
+      ],
+      "to": "claimed",
+      "when": "actor = claimedBy",
+      "sets": "the lease renews",
+      "code": "recordProgress"
+    },
+    {
+      "action": "timeout",
+      "from": [
+        "broadcast"
+      ],
+      "to": "fallback",
+      "when": "the Tier-1 timeout has passed (sweep)",
+      "code": "sweepTimeouts"
+    },
+    {
+      "action": "leaseLapse",
+      "from": [
+        "claimed"
+      ],
+      "to": "fallback",
+      "when": "tier = 1 and the lease has passed with no progress (sweep)",
+      "sets": "claimedBy cleared",
+      "code": "sweepTimeouts"
+    },
+    {
+      "action": "close",
+      "from": [
+        "claimed"
+      ],
+      "to": "closed",
+      "when": "actor = claimedBy and first contact recorded",
+      "sets": "claimedBy and the lease cleared",
+      "code": "closeTicket"
+    }
   ],
   "properties": {
     "tierFixed": "A ticket's tier never changes after it is raised (reachability never lowers severity, CLAUDE.md §2).",
-    "tier1NeverParked": "A Tier-1 ticket is always broadcast, claimed or fallback: never 'open' (the slow queue) and never closed by the system.",
+    "tier1NeverParked": "A Tier-1 ticket is always broadcast, claimed or fallback, or closed by the expert who reached him (L391): never 'open' (the slow queue) and never closed by the system.",
     "claimedIffClaimer": "A ticket is claimed exactly when it has a claimer.",
     "oneClaimer": "Two experts claiming at once: exactly one wins.",
     "onlyClaimerProgresses": "Only the expert holding the claim can renew it.",
-    "tier1EventuallyHandled": "Liveness, under a running sweep: a Tier-1 ticket cannot stay broadcast past its timeout, nor claimed past its lease without progress — it returns to fallback, where the backup roster is alerted and anyone may claim."
+    "tier1EventuallyHandled": "Liveness, under a running sweep: a Tier-1 ticket cannot stay broadcast past its timeout, nor claimed past its lease without progress — it returns to fallback, where the backup roster is alerted and anyone may claim.",
+    "onlyContactedCloses": "L391: only the expert holding the claim closes a ticket, and only after he recorded first contact; nothing else ever closes one."
   },
-  "knownGap": "No code path closes a ticket: 'closed' exists in the schema (db/migrations/0004_clinical_crisis.sql) but nothing sets it. Recorded in the ledger (L80) and the STPA analysis as an open item for the operator and a clinician (what 'resolved' means is a clinical decision)."
+  "knownGap": "Closed since L391 (30 Nov): the expert holding the claim closes a ticket after first contact (closeTicket). What 'closed' means clinically, and the outcome words (config/triage.v0.json closeOutcomes), are ⟦CLINICIAN-UNSIGNED⟧."
 }

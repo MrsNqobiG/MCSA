@@ -172,6 +172,38 @@ export async function recordProgress(ticketId: string, expertId: string, kind: P
   return { ok: false, reason: (lapsed.rowCount ?? 0) > 0 ? 'returned' : 'not_yours' };
 }
 
+/** L391 ⟦CLINICIAN-UNSIGNED⟧ outcome words (config/triage.v0.json closeOutcomes). */
+export const CLOSE_OUTCOMES: readonly string[] = triageCfg.closeOutcomes;
+
+/**
+ * L391 (STPA UCA-20, open since L80): close a crisis ticket. Only the expert holding the claim, and only after he has
+ * recorded first contact (a ticket is never closed on a man nobody reached). One statement: closed, claim and lease
+ * cleared, a 'closed' event with who and how. The outbox cancels anything still waiting (it never alerts a ticket that
+ * is not waiting); the sweep never touches a closed ticket. Audited. The s24 purge then removes it with him (L381).
+ */
+export async function closeTicket(ticketId: string, expertId: string, outcome: string)
+  : Promise<{ ok: true } | { ok: false; reason: 'bad_outcome' | 'no_contact' | 'not_yours' }> {
+  if (!CLOSE_OUTCOMES.includes(outcome)) return { ok: false, reason: 'bad_outcome' };
+  const clinical = getPool('clinical');
+  const mine = await clinical.query(`SELECT 1 FROM clinical.crisis_tickets WHERE id = $1 AND status = 'claimed' AND claimed_by = $2`, [ticketId, expertId]);
+  if (!mine.rowCount) return { ok: false, reason: 'not_yours' };
+  const { rows } = await clinical.query(
+    `WITH closed AS (
+       UPDATE clinical.crisis_tickets t SET status = 'closed', claimed_by = NULL, lease_until = NULL
+        WHERE t.id = $1 AND t.status = 'claimed' AND t.claimed_by = $2
+          AND EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'progress' AND e.meta->>'kind' = 'contact')
+        RETURNING t.id
+     ), ev AS (
+       INSERT INTO clinical.ticket_events (ticket_id, kind, meta) SELECT id, 'closed', $3 FROM closed RETURNING 1
+     )
+     SELECT id FROM closed`,
+    [ticketId, expertId, JSON.stringify({ expertId, outcome })]
+  );
+  if (!rows.length) return { ok: false, reason: 'no_contact' };
+  await auditEvent(expertId, 'ticket.closed', { ticketId, outcome });
+  return { ok: true };
+}
+
 /**
  * L368 (security review F4; operator 11 Nov, "recommend and assume my agreement"): an expert whose reads are HELD
  * cannot read the words of the ticket he claimed, and while his claim stood no other expert could either; recording

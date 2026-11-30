@@ -4107,3 +4107,9 @@ GUARD: `tests/tier1/purge-atomic.test.ts`
 - Open: should the console also watch MEMBERS' refused attempts (operator; noted in security-watch notMeasured). Staff e2e: Chromium 80/80, Firefox staff specs 7/7 (the 21 Firefox failures are this branch's pre-L323 sw-proxy-errors spec, replaced at merge).
 - Evidence: vitest 694, audits 24/24.
 - GUARD: `tests/unit/staff-gate.test.ts`, `tests/unit/admin-handlers.test.ts`, `tests/tier1/audit-queue.test.ts`
+
+## L391 — a crisis ticket can be closed (by the expert who reached him); the s24 purge then completes (30 Nov 2026, UNGATED)
+- Screens' gate 4 via the supervisor. **FINDING:** no code path ever closed a ticket (UCA-20, open since L80), so the old deletion hold kept a man's account forever (L381 already removed that hold: open tickets are kept unlinked). Now `closeTicket`: only the expert holding the claim, only after first contact; status closed, claim and lease cleared, a `closed` event and a `ticket.closed` audit entry; the sweep and outbox never touch it; the expert page has "Close: supported" / "Close: referred on". Lifecycle table, random-sequence model test and Alloy model all carry the close (closedOnlyAfterContact, closedIsFinal: UNSAT). **FINDING (pre-existing):** tools/alloy-check.mjs skipped any command written over several lines, so the claimThenLapseThenReclaim sanity run was never checked; fixed, and it now fails if any command lacks an expect.
+- ⟦CLINICIAN-UNSIGNED⟧: what "closed" means, the outcome words (config/triage.v0.json closeOutcomes), and that a contact recorded by an earlier claimer counts. ⟦LAWYER⟧: retention of closed tickets is OPEN.
+- Evidence: Tier-1 ticket-close 5/5 (RED shown), model test 40 runs, Alloy 8 UNSAT + 3 SAT, vitest 699, audits 24/24, stpa-trace 0 OPEN.
+- GUARD: `tests/tier1/ticket-close.test.ts`, `tests/tier1/crisis-ticket-model.test.ts`, `tools/alloy-check.mjs`

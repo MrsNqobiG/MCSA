@@ -6,6 +6,7 @@
 - **Also done:** L910 — CI "recovery-feed rooms" failure on all 5 browsers fixed (room screen froze for a non-member of a members-only room; reproduced locally).
 - **Flag for the operator (L911):** this session's 19-agent L903 gate and 11-agent L909b gate exceeded the medium (<10) size limit without asking first (8 Nov policy §5); MODE/AGENTS lines were missing and are now recorded.
 - **For Crisis and security:** tests/tier1/mfa.test.ts:94 flakes when enrolment and the replay check straddle a 30 s TOTP step (seen once; 3/3 on re-run).
-- **Merges:** none — no workstream reports a branch gated clean.
+- **Merges:** none yet. Queued, NOT to merge until Screens reports gate 5 + L709 clean: wip/screens-combined @ 9a84b17. Dry-run merge onto build/evidence: 3 conflicts — BUILD_LEDGER.md (keep both), src/lib/mockup-runtime/wire.js (same room-denied fix as my L910; take theirs), docs/gate0/05-device-storage-policy.md (vs L901a wording; hand-merge).
 - **Latest CI:** none since bc82a6f (nothing pushed).
+- **Now:** light gate on L909/b/c running (6 agents, 30 Nov 21:25 UTC); review-mode run (8 agents) next.
 - **Next:** when spend allows: re-gate L909b (+L909c) and a light re-gate of L903h → push once → CI triage → merge gated crisis, then screens.

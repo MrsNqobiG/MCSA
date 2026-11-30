@@ -7,6 +7,9 @@ import { doorsFor } from '$lib/server/doors';
 import gbv from '../../../../config/gbv.v0.json';
 
 export const GET: RequestHandler = async ({ locals }) => {
+  // L651 (gate 3): the lookup FAILED. An answer with no signedIn boolean is a failed check to the phone (MockupApp onMe):
+  // it keeps his hint and any kept help request. `signedIn: false` here made it forget him and drop that request.
+  if (!locals.session && locals.sessionError) return json({ ok: false, reason: 'unavailable' }, { status: 503, headers: { 'cache-control': 'no-store' } });
   if (!locals.session) return json({ signedIn: false });
   const id = locals.session.accountId;
   const acc = (await getPool('operational').query(

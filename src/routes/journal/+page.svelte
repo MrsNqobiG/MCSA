@@ -4,6 +4,9 @@
   // States, as the 7 Nov rules ask: loading (words), empty (what is missing, why, a way out), saving, saved, a specific
   // error. Focus never falls to the page body when a button removes itself (review, L430).
   import { onMount, tick } from 'svelte';
+  import { onPrivateWipe } from '$lib/private-store.js';
+  // L654: he logged out or deleted in another tab: never leave his words on this screen
+  onMount(() => onPrivateWipe(() => { location.reload(); }));
   import HelpLink from '$lib/HelpLink.svelte';
   import { PROMPTS, PRIVACY_NOTE, CHECK_NOTE, BACKUP_LINE, journalCheck, exportText, newestFirst, when } from '$lib/journal.js';
   import { addEntry, listEntries, deleteEntry, wipeJournal } from '$lib/journal-store.js';

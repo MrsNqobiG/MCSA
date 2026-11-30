@@ -45,7 +45,11 @@ export async function exportData(accountId: string) {
   const checkIns = checkRows.map((r) => ({ at: r.at, mood: decryptField(r.mood_enc) }));
   const ticketRows = (await cl.query(
     `SELECT id, created_at, source, status, content_enc FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY created_at`, [accountId])).rows;
-  const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null }));
+  // L394 (gate): how each of his closed requests was closed (the clinical outcome is his information; it lives only here)
+  const closes = new Map((await cl.query(
+    `SELECT ticket_id, meta->>'outcome' AS outcome, at FROM clinical.ticket_events WHERE kind = 'closed' AND ticket_id = ANY($1::uuid[])`,
+    [ticketRows.map((t) => t.id)])).rows.map((e) => [e.ticket_id, { outcome: e.outcome, at: e.at }]));
+  const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null, closed: closes.get(r.id) ?? null }));
   const reviewed = (await cl.query(
     `SELECT post_ref, created_at, categories, status FROM clinical.review_items WHERE account_ref = $1 ORDER BY created_at`, [accountId])).rows;
 
@@ -127,15 +131,22 @@ async function purgeOnce(lock: pg.PoolClient, now: Date): Promise<{ purged: stri
       await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
       await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
       // L381 (operator 29 Nov, "let it complete"): a help request still in flight lives on, UNLINKED (raised_by NULL, as
-      // a signed-out request is): the expert still gets it, nothing points back at the deleted account. Repeatable.
-      let kept = 0;
-      if (retention.inFlightHelp === 'keep_unlinked')
-        kept = (await cl.query(`UPDATE clinical.crisis_tickets SET raised_by = NULL WHERE raised_by = $1 AND status <> 'closed'`, [id])).rowCount ?? 0;
-      await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // the rest (closed); ticket_events cascade
+      // a signed-out request is): the expert still gets it; the clinical store names him nowhere (the audit log still does).
+      // L394 (gate): ONE statement unlinks the open ones and deletes the closed ones, so no state between them exists; the
+      // number kept is audited when it happens (a retry after a later failure finds 0 to unlink and must not erase that)
+      const keep = retention.inFlightHelp === 'keep_unlinked';
+      const { rows: [r] } = await cl.query(
+        `WITH unlinked AS (
+           UPDATE clinical.crisis_tickets SET raised_by = NULL WHERE raised_by = $1 AND status <> 'closed' AND $2::boolean RETURNING 1
+         ), gone AS (
+           DELETE FROM clinical.crisis_tickets WHERE raised_by = $1 AND (status = 'closed' OR NOT $2::boolean) RETURNING 1
+         )
+         SELECT (SELECT count(*) FROM unlinked)::int AS kept`, [id, keep]); // ticket_events of deleted tickets cascade
+      if (r.kept > 0) await auditEvent('system', 'subject.tickets_unlinked', { accountRef: id, count: r.kept });
       step = 'identity';
       await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
       purged.push(id);
-      await auditEvent('system', 'subject.deleted', { accountRef: id, openTicketsKeptUnlinked: kept });
+      await auditEvent('system', 'subject.deleted', { accountRef: id });
     } catch {
       // ids and the step only: never the error text (it can carry values) and never content. The account stays due,
       // so the next sweep finishes it; the clinical deletes are safe to repeat.

@@ -32,7 +32,7 @@ pred raise[t: Ticket] {
 pred claimEnabled[t: Ticket] { t.status in Open + Broadcast + Fallback }
 pred claim[t: Ticket, e: Expert] {
   claimEnabled[t]
-  t.status' = Claimed and t.claimer' = e and t.reached' = t.reached
+  t.status' = Claimed and t.claimer' = e and no t.reached'   -- L394: contact counts on THIS claim only
   others[t]
 }
 -- recordProgress: actor = claimedBy
@@ -46,14 +46,14 @@ pred progress[t: Ticket, e: Expert] {
 pred timeoutEnabled[t: Ticket] { t.status in Broadcast }
 pred timeout[t: Ticket] {
   timeoutEnabled[t]
-  t.status' = Fallback and no t.claimer' and t.reached' = t.reached
+  t.status' = Fallback and no t.claimer' and no t.reached'
   others[t]
 }
 -- sweepTimeouts: tier = 1 and the lease has passed with no progress (sweep)
 pred lapseEnabled[t: Ticket] { t.status in Claimed and t.tier = T1 }
 pred leaseLapse[t: Ticket] {
   lapseEnabled[t]
-  t.status' = Fallback and no t.claimer' and t.reached' = t.reached
+  t.status' = Fallback and no t.claimer' and no t.reached'
   others[t]
 }
 -- closeTicket: actor = claimedBy and first contact recorded
@@ -77,7 +77,10 @@ pred sweepFair {
 -- A Tier-1 ticket is always broadcast, claimed or fallback, or closed by the expert who reached him (L391): never 'open' (the slow queue) and never closed by the system.
 assert tier1NeverParked { always all t: Ticket | (t.tier = T1 and some t.status) implies (t.status in Broadcast + Claimed + Fallback or (t.status = Closed and some t.reached)) }
 -- L391: only the expert holding the claim closes a ticket, and only after he recorded first contact; nothing else ever closes one.
-assert closedOnlyAfterContact { always all t: Ticket | t.status = Closed implies some t.reached }
+-- L394: the close is only ever taken from a claim on which first contact was recorded (reached is cleared on every claim and
+-- every return to the queue, so this cannot hold vacuously: a re-claim starts with no contact)
+assert closedOnlyAfterContact { always all t: Ticket | (t.status != Closed and after t.status = Closed) implies (t.status = Claimed and some t.reached) }
+assert contactIsPerClaim { always all t: Ticket | (t.status != Claimed and after t.status = Claimed) implies after no t.reached }
 assert closedIsFinal { always all t: Ticket | t.status = Closed implies always t.status = Closed }
 -- A ticket is claimed exactly when it has a claimer.
 assert claimedIffClaimer { always all t: Ticket | t.status = Claimed iff some t.claimer }
@@ -98,10 +101,12 @@ check tier1EventuallyHandled for 2 but 2 Expert, 1..12 steps expect 0
 check noUnraise for 3 but 2 Expert, 1..12 steps expect 0
 check closedOnlyAfterContact for 3 but 2 Expert, 1..12 steps expect 0
 check closedIsFinal for 3 but 2 Expert, 1..12 steps expect 0
+check contactIsPerClaim for 3 but 2 Expert, 1..12 steps expect 0
 
 -- sanity: the model is not vacuous — these behaviours must EXIST
 run claimThenLapseThenReclaim {
   some t: Ticket, e1, e2: Expert | t.tier = T1 and eventually (t.status = Claimed and t.claimer = e1 and eventually (t.status = Fallback and eventually (t.status = Claimed and t.claimer = e2)))
 } for 2 but 2 Expert, 1..10 steps expect 1
 run closeAfterContact { some t: Ticket | eventually t.status = Closed } for 2 but 1 Expert, 1..6 steps expect 1
+run reclaimThenCloseAfterOwnContact { some t: Ticket, e1, e2: Expert | e1 != e2 and t.tier = T1 and eventually (t.claimer = e1 and some t.reached and eventually (t.status = Fallback and eventually (t.claimer = e2 and eventually t.status = Closed))) } for 2 but 2 Expert, 1..12 steps expect 1
 run timeoutFallsBack { some t: Ticket | eventually (t.status = Broadcast and after t.status = Fallback) } for 2 but 1 Expert, 1..6 steps expect 1

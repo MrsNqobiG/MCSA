@@ -85,7 +85,7 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
       const to = expected('claim', t, t.tier);
       const won = await triage.claimTicket(t.id, EXPERTS[this.e]);
       expect(won, `claim from ${t.status}`).toBe(to !== null);
-      if (won) { t.status = to!; t.claimedBy = EXPERTS[this.e]; await farDeadlines(t.id); }
+      if (won) { t.status = to!; t.claimedBy = EXPERTS[this.e]; t.contactBy = null; await farDeadlines(t.id); }
       await checkAll(m);
     }
     toString = () => `claim(#${this.i}, expert${this.e})`;
@@ -99,7 +99,7 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
       const to = expected('claim', t, t.tier);
       const wins = await Promise.all([triage.claimTicket(t.id, EXPERTS[0]), triage.claimTicket(t.id, EXPERTS[1])]);
       expect(wins.filter(Boolean).length, 'oneClaimer').toBe(to !== null ? 1 : 0);
-      if (to !== null) { t.status = to; t.claimedBy = wins[0] ? EXPERTS[0] : EXPERTS[1]; await farDeadlines(t.id); }
+      if (to !== null) { t.status = to; t.claimedBy = wins[0] ? EXPERTS[0] : EXPERTS[1]; t.contactBy = null; await farDeadlines(t.id); }
       await checkAll(m);
     }
     toString = () => `claimRace(#${this.i})`;
@@ -140,9 +140,8 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
     async run(m: Model) {
       const t = m.tickets[this.i % m.tickets.length];
       const res = await triage.closeTicket(t.id, EXPERTS[this.e], triage.CLOSE_OUTCOMES[0]);
-      // contact recorded by this expert while HE held the claim (a lapsed and re-claimed ticket keeps the event, which
-      // counts: someone reached him), so: the claim is his, and any contact event exists
-      const allowed = t.status === 'claimed' && t.claimedBy === EXPERTS[this.e] && Boolean(t.contactBy) && expected('close', t, t.tier) !== null;
+      // L394: contact recorded by THIS expert on THIS claim (reset on every claim and every return to the queue)
+      const allowed = t.status === 'claimed' && t.claimedBy === EXPERTS[this.e] && t.contactBy === EXPERTS[this.e] && expected('close', t, t.tier) !== null;
       expect(res.ok, 'onlyContactedCloses').toBe(allowed);
       if (res.ok) { t.status = 'closed'; t.claimedBy = null; }
       await checkAll(m);
@@ -158,7 +157,7 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
       await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = now() - interval '1 second' WHERE id = $1 AND timeout_at IS NOT NULL`, [t.id]);
       await triage.sweepTimeouts();
       const to = t.tier === 1 ? expected('timeout', t, t.tier) : null;
-      if (to) { t.status = to; t.claimedBy = null; }
+      if (to) { t.status = to; t.claimedBy = null; t.contactBy = null; }
       await checkAll(m);
     }
     toString = () => `timeout(#${this.i})`;
@@ -172,11 +171,24 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
       await cl.query(`UPDATE clinical.crisis_tickets SET lease_until = now() - interval '1 second' WHERE id = $1 AND lease_until IS NOT NULL`, [t.id]);
       await triage.sweepTimeouts();
       const to = t.tier === 1 ? expected('leaseLapse', t, t.tier) : null;
-      if (to) { t.status = to; t.claimedBy = null; }
+      if (to) { t.status = to; t.claimedBy = null; t.contactBy = null; }
       await checkAll(m);
     }
     toString = () => `lapse(#${this.i})`;
   }
+
+  it("L394: an earlier claimer's contact never lets the next claimer close (a fixed sequence, not left to chance)", async () => {
+    const m: Model = { tickets: [] };
+    await new Raise(true).run(m);
+    await new Claim(0, 0).run(m);
+    await new Contact(0, 0).run(m);
+    await new Lapse(0).run(m);
+    await new Claim(0, 1).run(m);
+    await new Close(0, 1).run(m); // the oracle says refused; the code must agree
+    await new Contact(0, 1).run(m);
+    await new Close(0, 1).run(m); // now allowed
+    expect(m.tickets[0].status).toBe('closed');
+  });
 
   it('every random sequence keeps the code equal to the table, and every safety property holds', async () => {
     const idx = fc.nat({ max: 7 });

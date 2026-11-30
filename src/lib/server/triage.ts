@@ -176,22 +176,26 @@ export async function recordProgress(ticketId: string, expertId: string, kind: P
 export const CLOSE_OUTCOMES: readonly string[] = triageCfg.closeOutcomes;
 
 /**
- * L391 (STPA UCA-20, open since L80): close a crisis ticket. Only the expert holding the claim, and only after he has
- * recorded first contact (a ticket is never closed on a man nobody reached). One statement: closed, claim and lease
- * cleared, a 'closed' event with who and how. The outbox cancels anything still waiting (it never alerts a ticket that
- * is not waiting); the sweep never touches a closed ticket. Audited. The s24 purge then removes it with him (L381).
+ * L391 (STPA UCA-20, open since L80): close a crisis ticket. L394 (gate): only the expert holding the claim, only after HE
+ * recorded first contact on THIS claim (a contact event since the claim began: an earlier claimer's contact before the
+ * ticket came back to the queue never counts, as handBackHeld already scopes it), never while his reads are HELD. ONE
+ * statement decides and acts (no check-then-act: a lapse in between can never make a false answer). Closed, claim and
+ * lease cleared; a 'closed' event with who and the outcome IN THE CLINICAL STORE; the audit log gets the event only
+ * (events, never health content). The outbox cancels anything still waiting; the sweep never touches a closed ticket.
  */
 export async function closeTicket(ticketId: string, expertId: string, outcome: string)
-  : Promise<{ ok: true } | { ok: false; reason: 'bad_outcome' | 'no_contact' | 'not_yours' }> {
+  : Promise<{ ok: true } | { ok: false; reason: 'bad_outcome' | 'no_contact' | 'not_yours' | 'returned' | 'held' }> {
   if (!CLOSE_OUTCOMES.includes(outcome)) return { ok: false, reason: 'bad_outcome' };
+  const held = ((await getPool('operational').query(
+    `SELECT 1 FROM operational.staff_holds WHERE account_id = $1 AND released_at IS NULL LIMIT 1`, [expertId])).rowCount ?? 0) > 0;
+  if (held) return { ok: false, reason: 'held' };
   const clinical = getPool('clinical');
-  const mine = await clinical.query(`SELECT 1 FROM clinical.crisis_tickets WHERE id = $1 AND status = 'claimed' AND claimed_by = $2`, [ticketId, expertId]);
-  if (!mine.rowCount) return { ok: false, reason: 'not_yours' };
   const { rows } = await clinical.query(
     `WITH closed AS (
-       UPDATE clinical.crisis_tickets t SET status = 'closed', claimed_by = NULL, lease_until = NULL
+       UPDATE clinical.crisis_tickets t SET status = 'closed', claimed_by = NULL, claimed_at = NULL, lease_until = NULL
         WHERE t.id = $1 AND t.status = 'claimed' AND t.claimed_by = $2
-          AND EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'progress' AND e.meta->>'kind' = 'contact')
+          AND EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'progress'
+                        AND e.meta->>'kind' = 'contact' AND e.at >= t.claimed_at)
         RETURNING t.id
      ), ev AS (
        INSERT INTO clinical.ticket_events (ticket_id, kind, meta) SELECT id, 'closed', $3 FROM closed RETURNING 1
@@ -199,9 +203,16 @@ export async function closeTicket(ticketId: string, expertId: string, outcome: s
      SELECT id FROM closed`,
     [ticketId, expertId, JSON.stringify({ expertId, outcome })]
   );
-  if (!rows.length) return { ok: false, reason: 'no_contact' };
-  await auditEvent(expertId, 'ticket.closed', { ticketId, outcome });
-  return { ok: true };
+  if (rows.length) {
+    await auditEvent(expertId, 'ticket.closed', { ticketId });
+    return { ok: true };
+  }
+  // nothing changed: say why, read-only (the answer can never be a reason that was not true when it was read)
+  const now = (await clinical.query(`SELECT status, claimed_by FROM clinical.crisis_tickets WHERE id = $1`, [ticketId])).rows[0];
+  if (now && now.status === 'claimed' && now.claimed_by === expertId) return { ok: false, reason: 'no_contact' };
+  const lapsed = await clinical.query(
+    `SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'lease_lapsed' AND meta->>'expertId' = $2 LIMIT 1`, [ticketId, expertId]);
+  return { ok: false, reason: (lapsed.rowCount ?? 0) > 0 ? 'returned' : 'not_yours' };
 }
 
 /**

@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
-import { claimResult, sweepTimeouts, recordProgress, closeTicket, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
+import { claimResult, sweepTimeouts, recordProgress, closeTicket, CLOSE_OUTCOMES, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
@@ -58,16 +58,20 @@ export const actions: Actions = {
     if (res.reason === 'returned') return fail(409, { message: RETURNED_LINE });
     return fail(400, { message: res.reason === 'bad_kind' ? 'Bad request.' : 'That ticket is not claimed by you.' });
   },
-  // L391: close a ticket he holds and has reached (first contact recorded); the outcome words are CLINICIAN-UNSIGNED
+  // L391/L394: close a ticket he holds and has reached on this claim. Two steps (closing cannot be undone): the first tap
+  // asks him to confirm; only a confirmed post closes. The outcome words are CLINICIAN-UNSIGNED (config/triage.v0.json)
   close: async ({ locals, request }) => {
     const me = requireStaff(locals, ['expert'], 'verified expert role');
     const form = await request.formData();
     const ticketId = String(form.get('ticketId') ?? '');
     const outcome = String(form.get('outcome') ?? '');
-    if (!/^[0-9a-f-]{36}$/i.test(ticketId)) return fail(400, { message: 'Bad request.' });
+    if (!/^[0-9a-f-]{36}$/i.test(ticketId) || !CLOSE_OUTCOMES.includes(outcome)) return fail(400, { message: 'Bad request.' });
+    if (form.get('confirm') !== 'yes') return { confirmClose: { ticketId, outcome } };
     const res = await closeTicket(ticketId, me.accountId, outcome);
     if (res.ok) return { closed: true };
     if (res.reason === 'no_contact') return fail(409, { message: 'Record first contact before closing: a ticket is never closed on a man nobody has reached.' });
+    if (res.reason === 'returned') return fail(409, { message: RETURNED_LINE });
+    if (res.reason === 'held') return fail(403, { message: 'Your reads are on hold, so you cannot close tickets. An admin can release the hold.' });
     return fail(400, { message: res.reason === 'bad_outcome' ? 'Bad request.' : 'That ticket is not claimed by you.' });
   },
   oncall: async ({ locals, request }) => {

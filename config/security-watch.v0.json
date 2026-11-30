@@ -10,7 +10,8 @@
     "export_burst": 10,
     "tripwire": 10,
     "slow_decrypt_ramp": 60,
-    "staff_refused": 10
+    "staff_refused": 10,
+    "ticket_close": 10
   },
   "falseAlarmBudgetPerDay": 1,
   "ewma": {
@@ -32,7 +33,8 @@
     "decrypt": 12,
     "export": 5,
     "tripwire": 0,
-    "staff_refused": 3
+    "staff_refused": 3,
+    "ticket_close": 4
   },
   "group": {
     "_why": "S3: episodes join when their pattern distance is under the threshold. Proposal, tuned on synthetic attackers only.",
@@ -81,6 +83,9 @@
     ],
     "staff_refused": [
       "staff.area_refused"
+    ],
+    "ticket_close": [
+      "ticket.closed"
     ]
   },
   "_staffOnly": "Only events by STAFF accounts (expert, moderator, admin) are watched. A man's own sign-ins and his own data download are never watched (review fix, 10 Nov; Amendment 01 §4d).",
@@ -89,5 +94,6 @@
     "tripwire hits": "No tripwires exist yet (Data Self-Defence D5 not built). The series is ready; it stays empty until D5.",
     "members’ refused staff-page attempts": "Logged in the audit chain (every attempt, operator 29 Nov) but NOT watched: the console watches staff accounts only (Amendment 01 §4d). Whether to watch members too is put to the operator."
   },
-  "_staffRefused": "L386 (operator 29 Nov via the supervisor: 'have the security console watch staff.area_refused'): a STAFF account refused at a staff area it may not enter is watched. Rule: up to three in five minutes are not flagged; four or more in one bucket, or across two adjacent buckets, are. Ceiling 3 is a PROPOSAL (synthetic only)."
+  "_staffRefused": "L386 (operator 29 Nov via the supervisor: 'have the security console watch staff.area_refused'): a STAFF account refused at a staff area it may not enter is watched. Rule: up to three in five minutes are not flagged; four or more in one bucket, or across two adjacent buckets, are. Ceiling 3 is a PROPOSAL (synthetic only).",
+  "_ticketClose": "L394 (gate SEC-3): closing a ticket cannot be undone and cancels its alerts, so a burst of closes by one staff account is watched: up to four in five minutes are not flagged; five or more in one bucket or across two adjacent buckets are. A PROPOSAL (synthetic only)."
 }

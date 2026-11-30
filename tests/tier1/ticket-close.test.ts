@@ -83,7 +83,7 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
   it('an expert whose reads are HELD for suspected misuse cannot close tickets (gate)', async () => {
     const op = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
     try {
-      const HELDX = '00000000-0000-4000-8000-00000000c103';
+      const HELDX = crypto.randomUUID(); // its own data: a fixed id met a hold left by an earlier run
       const t = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
       expect(await triage.claimTicket(t.ticketId, HELDX)).toBe(true);
       await triage.recordProgress(t.ticketId, HELDX, 'contact');
@@ -112,6 +112,9 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
       const tid = await claimed(me.accountId);
       await triage.recordProgress(tid, EXPERT, 'contact');
       await triage.closeTicket(tid, EXPERT, outcome());
+      // his s23 export says how the request was closed (his information; never in the audit log)
+      const exp = await rights.exportData(me.accountId) as unknown as { helpRequests: { id: string; closed: { outcome: string } | null }[] };
+      expect(exp.helpRequests.find((h) => h.id === tid)?.closed?.outcome).toBe(outcome());
       await rights.requestDeletion(me.accountId);
       const done = await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
       expect(done.purged).toContain(me.accountId);

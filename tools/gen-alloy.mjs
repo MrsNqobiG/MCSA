@@ -65,7 +65,7 @@ pred raise[t: Ticket] {
 pred claimEnabled[t: Ticket] { t.status in ${set(claim.from)} }
 pred claim[t: Ticket, e: Expert] {
   claimEnabled[t]
-  t.status' = ${cap(claim.to)} and t.claimer' = e and t.reached' = t.reached
+  t.status' = ${cap(claim.to)} and t.claimer' = e and no t.reached'   -- L394: contact counts on THIS claim only
   others[t]
 }
 -- ${progress.code}: ${progress.when}
@@ -79,14 +79,14 @@ pred progress[t: Ticket, e: Expert] {
 pred timeoutEnabled[t: Ticket] { t.status in ${set(timeout.from)} }
 pred timeout[t: Ticket] {
   timeoutEnabled[t]
-  t.status' = ${cap(timeout.to)} and no t.claimer' and t.reached' = t.reached
+  t.status' = ${cap(timeout.to)} and no t.claimer' and no t.reached'
   others[t]
 }
 -- ${lapse.code}: ${lapse.when}
 pred lapseEnabled[t: Ticket] { t.status in ${set(lapse.from)} and t.tier = T1 }
 pred leaseLapse[t: Ticket] {
   lapseEnabled[t]
-  t.status' = ${cap(lapse.to)} and no t.claimer' and t.reached' = t.reached
+  t.status' = ${cap(lapse.to)} and no t.claimer' and no t.reached'
   others[t]
 }
 -- ${close.code}: ${close.when}
@@ -110,7 +110,10 @@ pred sweepFair {
 -- ${table.properties.tier1NeverParked}
 assert tier1NeverParked { always all t: Ticket | (t.tier = T1 and some t.status) implies (t.status in Broadcast + Claimed + Fallback or (t.status = Closed and some t.reached)) }
 -- ${table.properties.onlyContactedCloses}
-assert closedOnlyAfterContact { always all t: Ticket | t.status = Closed implies some t.reached }
+-- L394: the close is only ever taken from a claim on which first contact was recorded (reached is cleared on every claim and
+-- every return to the queue, so this cannot hold vacuously: a re-claim starts with no contact)
+assert closedOnlyAfterContact { always all t: Ticket | (t.status != Closed and after t.status = Closed) implies (t.status = Claimed and some t.reached) }
+assert contactIsPerClaim { always all t: Ticket | (t.status != Claimed and after t.status = Claimed) implies after no t.reached }
 assert closedIsFinal { always all t: Ticket | t.status = Closed implies always t.status = Closed }
 -- ${table.properties.claimedIffClaimer}
 assert claimedIffClaimer { always all t: Ticket | t.status = Claimed iff some t.claimer }
@@ -131,12 +134,14 @@ check tier1EventuallyHandled for 2 but 2 Expert, 1..12 steps expect 0
 check noUnraise for 3 but 2 Expert, 1..12 steps expect 0
 check closedOnlyAfterContact for 3 but 2 Expert, 1..12 steps expect 0
 check closedIsFinal for 3 but 2 Expert, 1..12 steps expect 0
+check contactIsPerClaim for 3 but 2 Expert, 1..12 steps expect 0
 
 -- sanity: the model is not vacuous — these behaviours must EXIST
 run claimThenLapseThenReclaim {
   some t: Ticket, e1, e2: Expert | t.tier = T1 and eventually (t.status = Claimed and t.claimer = e1 and eventually (t.status = Fallback and eventually (t.status = Claimed and t.claimer = e2)))
 } for 2 but 2 Expert, 1..10 steps expect 1
 run closeAfterContact { some t: Ticket | eventually t.status = Closed } for 2 but 1 Expert, 1..6 steps expect 1
+run reclaimThenCloseAfterOwnContact { some t: Ticket, e1, e2: Expert | e1 != e2 and t.tier = T1 and eventually (t.claimer = e1 and some t.reached and eventually (t.status = Fallback and eventually (t.claimer = e2 and eventually t.status = Closed))) } for 2 but 2 Expert, 1..12 steps expect 1
 run timeoutFallsBack { some t: Ticket | eventually (t.status = Broadcast and after t.status = Fallback) } for 2 but 1 Expert, 1..6 steps expect 1
 `;
 

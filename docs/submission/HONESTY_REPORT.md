@@ -92,7 +92,7 @@ CI, last green run on `main` (checkpoint `checkpoint-2026-09-23`, commit c1a32c2
 ## 4. Decisions the build made that the operator has not confirmed
 
 1. Pre-sorting a post is treated as a data use and is **consent-gated**: a man who switched "Crisis features" off can write GBV or distress wording and no human-review item is created. POPIA-cleaner; safety-weaker. One line to reverse.
-2. Deletion with a help request in flight (operator, 29 Nov: "let it complete", L381): the account and everything linked to it is erased, but a ticket that is not closed is kept with no link to him, so an expert still gets it (this replaced the earlier placeholder hold that paused the whole deletion). The ticket's own words stay in the clinical store with no identity: how long they may be kept is for the lawyer.
+2. Deletion with a help request in flight (operator, 29 Nov: "let it complete", L381): the account and everything linked to it is erased, but a ticket that is not closed is kept with no link to him in the clinical store (the append-only audit log still holds his account id beside it), so an expert still gets it (this replaced the earlier placeholder hold that paused the whole deletion). The ticket's own words stay in the clinical store with no identity: how long they may be kept is for the lawyer.
 3. Other men appear with a stock avatar and no mood ring.
 4. After a "Heavy" check-in the app does not take him to the help screens (the design doesn't); it quietly puts a content-free item in the human queue.
 5. Sign-up is limited to 60 per hour per IP (carrier-grade NAT puts thousands of men behind one address).
@@ -165,6 +165,8 @@ The build carries `Dockerfile`, `fly.toml` (region `jnb`, a mounted volume for t
     - **F-008 (from the moderator spec; open):** a distress review has no outcome. The only action is "Mark reviewed", and the page's claim that the moderator "offers help" is untrue: no such action exists. The fix is proposed (`docs/proposals/distress-review-outcomes.md`), not built.
 
 - **(29 Nov, L381/L652) Nobody can answer a man in the app after he signs out or deletes his account.** A help request already sent still reaches an on-call expert (sign-out and deletion both let it complete), but the app holds no contact for him by design (pseudonymous, no phone or email), so the expert's reply has nowhere to go: after sign-out he sees it only if he signs back in with the same handle; after deletion, never. The numbers on the help screen stay his route. Whether that is clinically acceptable is a clinician question; it is a known limitation, not built around.
+
+- **(30 Nov, L394) A help request from a man who has since deleted his account can never be closed truthfully.** Closing needs first contact on the current claim, and nobody can reach him. Such a ticket keeps returning to the queue until an expert records a contact that did not happen. Whether there should be an "unreachable" way to close, and who may use it, is a question for the operator and a clinician. Also unsigned by a clinician: the close outcome words ("supported", "referred on") and the rule that only contact on the current claim counts.
 
 ## 9. Algorithms (operator showcase addendum v2.3) — what each does, what it measurably achieved, what it touched
 

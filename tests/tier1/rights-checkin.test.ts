@@ -140,7 +140,8 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     // the audit says how many were kept, by count only
     const ev = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'subject.deleted' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
     expect(ev).toHaveLength(1);
-    expect(ev[0].meta.openTicketsKeptUnlinked).toBe(1);
+    const un = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'subject.tickets_unlinked' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
+    expect(un.map((x) => x.meta.count), 'the kept count is audited when the unlink happens').toEqual([1]);
     expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'subject.deletion_held' AND meta->>'accountRef' = $1`, [me.accountId])).rows[0].n).toBe(0);
   });
 

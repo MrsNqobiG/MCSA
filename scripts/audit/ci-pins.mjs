@@ -67,8 +67,27 @@ for (const f of files) {
   // "included" the text), and no line of the semgrep step may swallow its failure with || true, || : or ; true
   const nc = text.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
   if (f === 'ci.yml') {
-    const step = nc.slice(nc.indexOf('- id: semgrep'), nc.indexOf('- id: tier1'));
-    if (/\|\|\s*(?:true\b|:(?=\s|$))|;\s*true\b/m.test(step)) fails.push(`${f}: a line of the semgrep step swallows its failure (|| true, || : or ; true) (L903d)`);
+    // L903h (critic): the step ends at the NEXT step, whatever its name
+    const from = nc.indexOf('- id: semgrep');
+    const next = nc.indexOf('\n      - ', from + 1);
+    const step = nc.slice(from, next === -1 ? undefined : next);
+    if (/\|\|\s*(?:true\b|:(?=\s|$)|exit\b|echo\b)|;\s*true\b|\bset\s+\+e\b/m.test(step)) fails.push(`${f}: a line of the semgrep step swallows its failure (|| true, || :, || exit, || echo, ; true or set +e) (L903d/L903h)`);
+    if (/--exclude\b|--exclude-rule\b|--include\b/.test(step)) fails.push(`${f}: the semgrep step narrows what is scanned (--exclude, --exclude-rule or --include) (L903h)`);
+    // the failing scan line, exactly (a flag appended after `src` used to pass the substring pin)
+    const want = '"$SG" scan --metrics=off --disable-version-check --strict --disable-nosem --severity ERROR --config scripts/semgrep --error src 2>&1 | tee -a "$RUNNER_TEMP/ci-out/05c-semgrep.log"';
+    if (!step.split('\n').some((l) => l.trim() === want)) fails.push(`${f}: the failing Semgrep scan line is not exactly: ${want} (L903h)`);
+    // L903h (critic, major): the scan fails on ERROR only, so a rule's severity IS its enforcement. Every rule is ERROR
+    // except the one operator-approved INFO rule (⟦CLINICIAN-UNSIGNED⟧, 29 Nov); WARNING would appear in neither scan.
+    const INFO_OK = ['mcsa-consent-before-review-item-write'];
+    const sgDir = path.join(ROOT, 'scripts', 'semgrep');
+    for (const y of fs.readdirSync(sgDir).filter((x) => x.endsWith('.yml'))) {
+      for (const rule of fs.readFileSync(path.join(sgDir, y), 'utf8').split(/\n(?=  - id: )/).slice(1)) {
+        const id = rule.match(/^  - id: (\S+)/)?.[1];
+        const sev = rule.match(/\n    severity: (\S+)/)?.[1];
+        const expect = INFO_OK.includes(id ?? '') ? 'INFO' : 'ERROR';
+        if (sev !== expect) fails.push(`scripts/semgrep/${y}: rule ${id} has severity ${sev ?? '(none)'}; it must be ${expect} (L903h: only ERROR fails the CI scan)`);
+      }
+    }
   }
   if (f === 'ci.yml' && !(nc.includes('--require-hashes --only-binary=:all: -r scripts/semgrep/requirements.lock') && nc.includes('--test --metrics=off --disable-version-check scripts/semgrep') && nc.includes('All tests passed" "$RUNNER_TEMP/ci-out/05c-semgrep.log"') && nc.includes('^${N}/${N}: ') && nc.includes('--metrics=off --disable-version-check --strict --disable-nosem --severity ERROR --config scripts/semgrep --error src') && nc.includes('node tools/semgrep-probe.mjs')))
     fails.push(`${f}: the Semgrep step (hash-pinned install from scripts/semgrep/requirements.lock, --test on scripts/semgrep with N/N demanded, scan --strict --disable-nosem --severity ERROR --config scripts/semgrep --error src, the semgrep-probe positive control, --metrics=off) is missing or changed`);

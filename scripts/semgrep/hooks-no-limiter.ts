@@ -1,7 +1,13 @@
 // semgrep --test fixture for mcsa-hooks-no-limiter-call (never imported by the app)
 // ok: mcsa-hooks-no-limiter-call
 import { purgeRateBuckets } from './lib/server/ratelimit';
+// ruleid: mcsa-hooks-no-limiter-call
 import * as rl from './lib/server/ratelimit';
+// ruleid: mcsa-hooks-no-limiter-call
+import { purgeRateBuckets as purge2, limited as gate } from './lib/server/ratelimit';
+// ruleid: mcsa-hooks-no-limiter-call
+import { peek as look } from './lib/server/ratelimit';
+declare function peek(k: string): Promise<number>;
 declare function limited(k: string, n: number, ms: number): Promise<boolean>;
 declare function overLimit(k: string, n: number): Promise<boolean>;
 declare function guardedAttempt(k: string): Promise<boolean>;
@@ -26,6 +32,11 @@ export async function handle(ip: string) {
   if (await rl.guardedAttempt(`any:${ip}`)) return 429;
   // ruleid: mcsa-hooks-no-limiter-call
   if ((await rl.count(`any:${ip}`)) > 5) return 429;
+  // ruleid: mcsa-hooks-no-limiter-call
+  if ((await peek(`any:${ip}`)) > 5) return 429;
+  // ruleid: mcsa-hooks-no-limiter-call
+  if ((await rl.peek(`any:${ip}`)) > 5) return 429;
+  void [purge2, gate, look];
   return 200;
 }
 

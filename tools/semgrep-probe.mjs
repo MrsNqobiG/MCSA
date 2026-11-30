@@ -2,8 +2,10 @@
 /**
  * semgrep-probe — L903b positive control. `semgrep --test` ignores each rule's `paths:` filter, so the fixtures alone
  * cannot show that a rule's globs match the REAL files; a clean scan of src/ could just mean "the rule never looked".
- * This copies each fixture to a real path the rule must cover, scans exactly those probe files, and fails unless every
- * (rule, path) pair below produces a finding. The probes it created are always removed (finally), and are git-ignored;
+ * This copies each fixture to a real path the rule must cover, scans ALL of src as CI does (--no-git-ignore, since the
+ * probes are git-ignored), reads results only at the probe paths, and fails unless every (rule, path) pair below produces
+ * a finding. The probes it created are removed on normal exit, on an error and on SIGINT/SIGTERM/SIGHUP — not on SIGKILL
+ * (.gitignore keeps a leftover out of a commit). A sentinel then checks the consent rules still see the real INSERTs;
  * L903c: a file that already exists at a probe path is never touched (refused, and never deleted), and the scan runs with
  * --strict (a parse error fails) and --disable-nosem (an inline `nosemgrep` cannot hide a probe), as the CI scan does.
  *

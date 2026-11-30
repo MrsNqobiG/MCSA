@@ -63,6 +63,13 @@ rules:
           # (this also matches `catch { }` with no binding: checked by deleting each pattern; the fixture keeps both forms)
           - pattern-not-inside: |
               try { ... } catch ($X) { ... }
+      # L903h (critic): the exclusion above also covers the CATCH body, but a rethrow there always escapes the route
+      - patterns:
+          - pattern: try { ... } catch ($X) { $...C }
+          - metavariable-pattern:
+              metavariable: $...C
+              pattern: throw $E;
+          - focus-metavariable: $...C
       - pattern: error(...)
       - pattern: fail(...)
       - pattern: text(...)

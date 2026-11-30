@@ -2,7 +2,7 @@ import { defineEnvVars } from '@sveltejs/kit/env';
 
 /**
  * L909b (SvelteKit 3): Kit 3 exposes only the environment variables declared here; with no declaration,
- * `$env/dynamic/private` is EMPTY and the app refuses to start (AGE_POLICY unset). Every variable is private and
+ * the private dynamic env module is EMPTY and the app refuses to start (AGE_POLICY unset). Every variable is private and
  * read when the app STARTS (static: false), never inlined into the build, so no secret enters a bundle.
  *
  * Validation stays in ONE place, the zod schema in src/lib/server/env.ts (which also refuses to start on a bad value):

@@ -114,3 +114,14 @@ export async function shadowedAll(currentConsents: (a: string) => Promise<unknow
   // ruleid: mcsa-help-never-gated-by-consent
   return currentConsents(a);
 }
+
+// L903h: a rethrow inside catch escapes the route (no helpUrl)
+export function rethrows(g: () => void) {
+  try {
+    g();
+  } catch (err) {
+    // ruleid: mcsa-crisis-response-carries-help
+    throw err;
+  }
+  return json({ ok: true, helpUrl: '/help' });
+}

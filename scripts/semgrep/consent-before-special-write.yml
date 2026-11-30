@@ -15,9 +15,12 @@ rules:
       - patterns:
           # L903c: a metavariable-regex on the SQL's source text, so a template literal with ${...} is matched too. $SQL also
           # binds a query OBJECT ({ text: `INSERT ...`, values }), whose source text holds the INSERT, so one pattern covers both.
+          # L903h (critic): a closure handed to a wrapper (withTx(async (c) => { ... })) is not matched as the write (semgrep
+          # binds $SQL's text without the closure body); the INSERT call inside it is judged on its own (fixtures pin both)
           # L903g: ANY call (a query wrapper such as monitor.ts's q()), and constant-propagation so SQL kept in a module or
           # local const still matches; checkins also UPDATE. LIMIT: SQL built by string concatenation is not seen
           - pattern: $F($SQL, ...)
+          - pattern-not: $F(($...P) => { ... }, ...)
           - metavariable-regex:
               metavariable: $SQL
               regex: '(?i)[\s\S]*?(?:INSERT\s+INTO|UPDATE)\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b'
@@ -41,6 +44,7 @@ rules:
               metavariable: $ELSE
               patterns:
                 - pattern: $F($SQL, ...)
+                - pattern-not: $F(($...P) => { ... }, ...)
                 - metavariable-regex:
                     metavariable: $SQL
                     regex: '(?i)[\s\S]*?(?:INSERT\s+INTO|UPDATE)\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?checkins\b'
@@ -69,6 +73,7 @@ rules:
           # L903g: ANY call (a query wrapper such as monitor.ts's q()), and constant-propagation so SQL kept in a module or
           # local const still matches; checkins also UPDATE. LIMIT: SQL built by string concatenation is not seen
           - pattern: $F($SQL, ...)
+          - pattern-not: $F(($...P) => { ... }, ...)
           - metavariable-regex:
               metavariable: $SQL
               regex: '(?i)[\s\S]*?INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b'
@@ -91,6 +96,7 @@ rules:
               metavariable: $ELSE
               patterns:
                 - pattern: $F($SQL, ...)
+                - pattern-not: $F(($...P) => { ... }, ...)
                 - metavariable-regex:
                     metavariable: $SQL
                     regex: '(?i)[\s\S]*?INSERT\s+INTO\s+[\x22]?clinical[\x22]?\s*\.\s*[\x22]?review_items\b'

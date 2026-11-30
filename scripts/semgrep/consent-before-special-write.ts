@@ -3,6 +3,7 @@ declare const pool: { query: (sql: string | { text: string; values: unknown[] },
 declare function hasConsent(a: string, p: string): Promise<boolean>;
 declare function log(): void;
 declare function q(sql: string, params: unknown[]): Promise<unknown>;
+declare function withTx(fn: (c: typeof pool) => Promise<unknown>): Promise<unknown>;
 const MODULE_SQL = `INSERT INTO clinical.checkins (account_ref) VALUES ($1)`;
 
 export async function gatedEarly(a: string) {
@@ -201,4 +202,31 @@ export async function wrapperGated(a: string) {
     // ok: mcsa-consent-before-checkin-write
     await q(`INSERT INTO clinical.checkins (account_ref) VALUES ($1)`, [a]);
   }
+}
+
+// L903h: a gated INSERT inside a closure handed to a wrapper: only the inner call is judged
+export async function inTransaction(a: string) {
+  // ok: mcsa-consent-before-checkin-write
+  await withTx(async (c) => {
+    if (!(await hasConsent(a, 'special_info_feelings'))) return;
+    // ok: mcsa-consent-before-checkin-write
+    await c.query(`INSERT INTO clinical.checkins (account_ref) VALUES ($1)`, [a]);
+  });
+}
+
+export async function inTransactionUngated(a: string) {
+  // ok: mcsa-consent-before-checkin-write
+  await withTx(async (c) => {
+    // ruleid: mcsa-consent-before-checkin-write
+    await c.query(`INSERT INTO clinical.checkins (account_ref) VALUES ($1)`, [a]);
+  });
+}
+
+export async function inTransactionFunctionForm(a: string) {
+  // ok: mcsa-consent-before-checkin-write
+  await withTx(async function (c) {
+    if (!(await hasConsent(a, 'special_info_feelings'))) return;
+    // ok: mcsa-consent-before-checkin-write
+    await c.query(`INSERT INTO clinical.checkins (account_ref) VALUES ($1)`, [a]);
+  });
 }

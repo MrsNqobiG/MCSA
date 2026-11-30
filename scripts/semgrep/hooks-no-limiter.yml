@@ -10,6 +10,17 @@ rules:
     paths:
       include: ["/src/hooks*"]
     pattern-either:
+      # L903h (critic): any import from the limiter module beyond the housekeeping purgeRateBuckets (an alias too), and
+      # the whole module through a namespace
+      - patterns:
+          # (this also matches `$N as alias`: checked by deleting each pattern)
+          - pattern: import { ..., $N, ... } from '=~/ratelimit/'
+          - metavariable-regex:
+              metavariable: $N
+              regex: '^(?!purgeRateBuckets$)'
+      - pattern: import * as $M from '=~/ratelimit/'
+      - pattern: peek(...)
+      - pattern: $O.peek(...)
       - pattern: limited(...)
       - pattern: overLimit(...)
       - pattern: guardedAttempt(...)

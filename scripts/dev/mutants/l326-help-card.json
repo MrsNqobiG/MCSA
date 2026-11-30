@@ -56,8 +56,8 @@
     {
       "id": "N4-timeout-says-no-connection",
       "file": "src/service-worker.ts",
-      "find": "answeredBadly || timedOut ? STAFF_UNAVAILABLE",
-      "replace": "answeredBadly ? STAFF_UNAVAILABLE",
+      "find": "answeredBadly ? STAFF_UNAVAILABLE : timedOut ? STAFF_NO_ANSWER : STAFF_OFFLINE",
+      "replace": "answeredBadly || timedOut ? STAFF_UNAVAILABLE : STAFF_OFFLINE",
       "killTitles": [
         "^a staff page whose server stalls past the 30 s limit"
       ]

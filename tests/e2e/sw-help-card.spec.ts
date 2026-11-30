@@ -53,10 +53,11 @@ test('a corrected card reaches a phone whose browser still holds the old one: th
   expect(await keptCard(page)).toContain('old-card');
   // the corrected card is deployed: the proxy now passes /help to the real server, counting every request
   proxy.fault('/help', { kind: 'delay', ms: 0 });
+  const hitsBefore = proxy.hits('/help'); // the install's own fetch already counted: only the re-check's own hit proves it
   await openFromPage(page, '/help'); // cache-first: the old card at once, re-checked in the background
   await expect.poll(async () => (await keptCard(page)) ?? '', { timeout: 15_000, message: 'the kept card was replaced by the current one' }).toContain('href="tel:');
   expect(await keptCard(page)).not.toContain('old-card');
-  expect(proxy.hits('/help'), 'the re-check reached the network, not the browser cache').toBeGreaterThan(0);
+  expect(proxy.hits('/help') - hitsBefore, 'the re-check reached the network, not the browser cache').toBeGreaterThan(0);
   await openFromPage(page, '/help');
   await expect(page.locator('#old-card')).toHaveCount(0);
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
@@ -88,12 +89,13 @@ test('an unchanged card costs an empty 304 on the re-check, never the whole card
   expect(proxy.statuses('/help')).not.toContain(200);
 });
 
-test('a staff page whose server stalls past the 30 s limit: "Server not answering", not "No connection" (the line was there)', async ({ context }) => {
+test('a staff page whose server stalls past the 30 s limit: "No answer" (the worker cannot tell a stalled server from a stalled line), never "No connection" or "Server not answering"', async ({ context }) => {
   test.setTimeout(180_000);
   const page = await installWorker(context, proxy);
   proxy.fault('/expert', { kind: 'delay', ms: 45_000 });
   await openFromPage(page, '/expert', 45_000);
-  await expect(page).toHaveTitle('Server not answering', { timeout: 40_000 });
+  await expect(page).toHaveTitle('No answer', { timeout: 40_000 });
+  await expect(page.locator('body')).toContainText('your connection or our server may be down');
   await expect(page.locator('a[href="/help"]')).toBeVisible();
   expect(proxy.hits('/expert')).toBeGreaterThan(0);
 });

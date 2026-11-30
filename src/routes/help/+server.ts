@@ -9,7 +9,7 @@ import type { RequestHandler } from './$types';
  * also works with no server at all once a man has opened the app once.
  *
  * L326: a strong validator (ETag), fixed per build because the card is. The worker re-checks the card on every open
- * of /help with signal (cache: 'no-cache'), so a corrected card is never held back by the browser's own cache; when
+ * of /help with signal (cache: 'no-store', sending the kept card's own ETag), so a corrected card is never held back by the browser's own cache; when
  * nothing changed the check costs an empty 304 on prepaid data. The long max-age stays: it keeps the card for a browser
  * with no worker (JavaScript off, a first visit).
  */

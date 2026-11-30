@@ -24,6 +24,7 @@ A row with neither fails the build. The audit checks that the files exist, not t
 - **H3:** he is led to believe help is coming when it is not. → L1
 - **H4:** crisis or health data reaches someone without the right, or leaves the clinical store. → L2
 - **H5:** a request's severity is lowered, or the safety decision is made, by something other than a person. → L1
+- **H6:** a superseded (possibly wrong) number is on his screen as the help card. → L1
 
 ## 3. Control structure
 ```
@@ -55,6 +56,7 @@ UCA types:
 |---|---|---|---|---|---|
 | UCA-1 | App | Show the numbers | N: the server is down, the phone is offline, or JavaScript is off | H1 | GUARD: tests/e2e/crisis-path.spec.ts, tests/unit/sw-fallback.test.ts, tests/e2e/slow-response.spec.ts |
 | UCA-29 | App (service worker) | Show the numbers or the kept app | N: a proxy or gateway answers with its own error page (502/530/429/408/5xx), the server stalls, or the line drops, and that page or a long wait reaches him instead (L164, L323) | H1 | GUARD: tests/e2e/sw-proxy-errors.spec.ts, tests/e2e/fault-proxy.ts |
+| UCA-33 | App (service worker) | Show the kept help card, and refresh it | P: an outdated card is shown on the first open after a correction (cache-first); D: the refresh goes through the browser's own day-long copy, so a corrected card never reaches the phone; T: with no kept card, a stalled server holds him on a blank load | H6, H1 | GUARD: tests/e2e/sw-help-card.spec.ts (corrected card replaces the kept one; a new worker never stores the browser's old copy; no kept card: the numbers within 10 s), tests/unit/help-etag.test.ts, tests/unit/sw-fallback-page.test.ts. Known limitation: the first open after a correction still shows the old card (HONESTY_REPORT §8) |
 | UCA-2 | App | Show the numbers | T: they wait for the network, the session check or the ticket | H1 | GUARD: tests/e2e/crisis-ticket.spec.ts, tests/e2e/slow-response.spec.ts, tests/e2e/slow-network.spec.ts |
 | UCA-3 | Server | Serve help or accept a ticket | N: a rate limiter, consent gate or error stands in the way | H1 | GUARD: tests/e2e/no-limit-on-help.spec.ts, scripts/audit/crisis-override.mjs |
 | UCA-4 | App | Raise the ticket | N: the request is lost on a bad link (sent once, no retry) | H2 | GUARD: tests/e2e/crisis-retry.spec.ts, tests/tier1/f009-late-ticket.test.ts (L93: bounded retries + kept encrypted on the phone, one ref) |

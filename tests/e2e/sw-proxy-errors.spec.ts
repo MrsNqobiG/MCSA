@@ -93,8 +93,32 @@ test('a page of his whose server stalls, with no kept copy: the help card within
   const t0 = Date.now();
   await open(page, '/directory');
   await expect(page).toHaveTitle('Talk to someone now');
-  expect(Date.now() - t0, 'the card came from the 6 s limit, not the 20 s answer').toBeLessThan(10_000);
+  const took = Date.now() - t0;
+  expect(took, 'the card came from the 6 s limit, not the 20 s answer').toBeLessThan(8_500);
+  expect(took, 'and not before the 6 s limit (L323 gate: both sides)').toBeGreaterThanOrEqual(5_500);
   expect(proxy.hits('/directory')).toBeGreaterThan(0);
+});
+
+test('a page of his that is slow but arrives within the limit (4 s): the page itself, not the help card (L323 gate)', async ({ context }) => {
+  const page = await installWorker(context, proxy);
+  proxy.fault('/directory', { kind: 'delay', ms: 4000 });
+  const t0 = Date.now();
+  await open(page, '/directory');
+  expect(Date.now() - t0).toBeGreaterThanOrEqual(4000);
+  await expect(page).not.toHaveTitle('Talk to someone now');
+  expect(proxy.hits('/directory')).toBeGreaterThan(0);
+});
+
+test('a cut line, then signal back in the SAME browser: the numbers and his pages come back (L323 gate: the WebKit case)', async ({ context }) => {
+  const page = await installWorker(context, proxy);
+  proxy.fault('/directory', { kind: 'drop' });
+  await open(page, '/directory');
+  await expect(page).toHaveTitle('Talk to someone now');
+  proxy.fault('/directory', { kind: 'delay', ms: 0 }); // the line is back
+  await open(page, '/help');
+  await expect(page.locator('a[href^="tel:"]').first()).toBeVisible({ timeout: 6_000 });
+  await open(page, '/directory', 8_000);
+  await expect(page).not.toHaveTitle('Talk to someone now');
 });
 
 test('a staff page whose server stalls: the wait ends (the 30 s limit) with the staff page and the numbers link, never the help card', async ({ context }) => {
@@ -103,8 +127,8 @@ test('a staff page whose server stalls: the wait ends (the 30 s limit) with the 
   proxy.fault('/expert', { kind: 'delay', ms: 45_000 });
   const t0 = Date.now();
   await open(page, '/expert', 45_000);
-  // the wording ("No connection" today; L326 makes a timeout say "Server not answering") is not pinned here: the limit is
-  await expect(page).toHaveTitle(/^(No connection|Server not answering)$/, { timeout: 40_000 });
+  // the wording (a timeout says "No answer", L326 gate) is pinned in sw-help-card.spec.ts; here the limit is
+  await expect(page).toHaveTitle(/^(No connection|Server not answering|No answer)$/, { timeout: 40_000 });
   expect(Date.now() - t0, 'the staff wait ended at its limit, before the 45 s answer').toBeLessThan(40_000);
   await expect(page.locator('a[href="/help"]')).toBeVisible();
   expect(proxy.hits('/expert')).toBeGreaterThan(0);
@@ -134,7 +158,8 @@ for (const path of ['/expert', '/moderate', '/review', '/verify', '/mfa', '/mfa/
   });
 }
 
-for (const path of ['/expertise', '/directory']) {
+// /signin and /recover: operator 10 Nov (OPERATOR_ANSWERS_2026-11-08.md, "Keep the help card"): men use them too
+for (const path of ['/expertise', '/directory', '/signin', '/recover']) {
   test(`${path} is not a staff page: with no signal he gets the help card`, async ({ context }) => {
     const page = await installWorker(context, proxy);
     proxy.fault(path, { kind: 'drop' });

@@ -15,7 +15,9 @@
  *     scripts/audit/e2e-skips.mjs must pass on that run's own report.
  *  5. MUTANTS: for each, one exact text replacement in one file (it must occur exactly once), rebuilt, then run on the
  *     mutant engines. The run must fail EXACTLY the tests named by the mutant's title patterns, and pass the rest.
- *  6. Always: the worktree is removed and the lock released. Exit 0 only if every check held; any interrupt is a fail.
+ *  6. The worktree is removed and the lock released at the end. Exit 0 only if every check held. L323 gate: the run is
+ *     synchronous, so a signal handler does NOT run mid-run; an interrupted run simply never prints the final verdict (no
+ *     verdict = no result), and may leave its worktree and lock behind (remove them by hand, as the handoff says).
  * Each run's Playwright JSON report and list log are kept under scripts/dev/mutants/out/<plan>/ (git-ignored logs).
  * Plan: { name, db, specs: [..], green: [engines], mutantEngines: [engines],
  *         mutants: [{ id, file, find, replace, killTitles: [regex source..] }] }

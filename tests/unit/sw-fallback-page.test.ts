@@ -68,3 +68,23 @@ describe('the worker uses it (source check, L328)', () => {
     expect(sw).toMatch(/'content-security-policy': FALLBACK_CSP/);
   });
 });
+
+describe('the help card refresh and fallbacks (L326 gate, source check)', () => {
+  const sw = fs.readFileSync('src/service-worker.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  it('the background re-check of /help has an explicit limit and stores the card off the response path', () => {
+    expect(sw).toMatch(/const limit = setTimeout\(\(\) => ctrl\.abort\(\), 30_000\);/);
+    expect(sw).toMatch(/cache: 'no-store', signal: ctrl\.signal/);
+    expect(sw).toMatch(/\.finally\(\(\) => clearTimeout\(limit\)\)/);
+    expect(sw).toMatch(/if \(res\.ok\) event\.waitUntil\(caches\.open\(HELP\)\.then\(\(c\) => c\.put\(HELP_URL, res\.clone\(\)\)\)\.catch\(\(\) => \{\}\)\);/);
+    expect(sw).not.toMatch(/await \(await caches\.open\(HELP\)\)\.put/);
+  });
+  it('every kept answer the worker hands back for a navigation is marked so the browser never keeps it', () => {
+    expect(sw).toMatch(/if \(cached\) return notKeptByBrowser\(cached\);/);
+    expect(sw).toMatch(/if \(app\) return notKeptByBrowser\(app\);/);
+    expect(sw).toMatch(/if \(card\) return notKeptByBrowser\(card\);/);
+    expect(sw, 'nothing kept: the tap-to-call page, never the browser error page').not.toMatch(/Response\.error\(\)/);
+  });
+  it('a staff page that timed out says only what the worker knows', () => {
+    expect(sw).toMatch(/answeredBadly \? STAFF_UNAVAILABLE : timedOut \? STAFF_NO_ANSWER : STAFF_OFFLINE/);
+  });
+});

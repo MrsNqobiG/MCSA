@@ -48,6 +48,8 @@ export async function startFaultProxy(opts: { plain?: boolean } = {}): Promise<F
   const faults = new Map<string, Fault>();
   const counts = new Map<string, number>();
   const seen = new Map<string, number[]>();
+  /** L323 gate: a held request's timer, cleared when the proxy closes, so it never reaches the server during a later test */
+  const timers = new Set<ReturnType<typeof setTimeout>>();
   const tls = { key: fs.readFileSync(path.join(CERT_DIR, 'localhost.key')), cert: fs.readFileSync(path.join(CERT_DIR, 'localhost.crt')) };
 
   const handler = (req: http.IncomingMessage, res: http.ServerResponse) => {
@@ -67,7 +69,7 @@ export async function startFaultProxy(opts: { plain?: boolean } = {}): Promise<F
     if (!f) return pass();
     counts.set(pathname, (counts.get(pathname) ?? 0) + 1);
     if (f.kind === 'drop') return req.socket.destroy();
-    if (f.kind === 'delay') { setTimeout(pass, f.ms); return; }
+    if (f.kind === 'delay') { const t = setTimeout(() => { timers.delete(t); if (!req.destroyed) pass(); }, f.ms); timers.add(t); return; } // L323 gate: cleared on close
     if (f.kind === 'serve') { res.writeHead(f.status, f.headers); res.end(f.body); return; }
     res.writeHead(f.status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
     res.end(`<!doctype html><title>Proxy ${f.status}</title><p>${PROXY_PAGE} ${f.status}</p>`);
@@ -81,7 +83,7 @@ export async function startFaultProxy(opts: { plain?: boolean } = {}): Promise<F
     fault: (p, f) => { faults.set(p, f); },
     hits: (p) => counts.get(p) ?? 0,
     statuses: (p) => [...(seen.get(p) ?? [])],
-    close: () => new Promise<void>((ok) => { server.closeAllConnections(); server.close(() => ok()); })
+    close: () => new Promise<void>((ok) => { for (const t of timers) clearTimeout(t); timers.clear(); server.closeAllConnections(); server.close(() => ok()); })
   };
 }
 

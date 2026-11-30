@@ -3,7 +3,7 @@ import { GET } from '../../src/routes/help/+server';
 
 /**
  * L326 (FF1 gate, 28 Nov): the worker now re-checks the card with the network on every open of /help with signal
- * (cache: 'no-cache'), so a corrected card can no longer be held back by the browser's own cache for a day. On prepaid
+ * (cache: 'no-store', sending the kept card's own ETag), so a corrected card can no longer be held back by the browser's own cache for a day. On prepaid
  * data that check must cost almost nothing when the card has not changed: /help carries a validator (ETag) and answers
  * a matching If-None-Match with an empty 304. The long max-age stays (it keeps the card for a browser with no worker).
  */

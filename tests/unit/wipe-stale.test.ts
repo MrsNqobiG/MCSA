@@ -60,7 +60,9 @@ describe('wipeStale', () => {
     const stores: Record<string, string | undefined> = { 'mcsa-journal': 'OLD', 'mcsa-goals': 'NEW' };
     vi.stubGlobal('indexedDB', fakeIdb(stores, log));
     let reads = 0;
-    vi.stubGlobal('localStorage', { getItem: () => (reads++ === 0 ? null : 'NEW') }); // no mark at the first read; set by the time the second store is judged
+    // read 0 is wipeStale's guard; read 1 judges the journal (no mark yet in this life); from read 2 on, the new life's mark
+    // exists, set while the journal's wipe ran (gate 5: the old fake changed it before the first store, so it proved nothing)
+    vi.stubGlobal('localStorage', { getItem: () => (reads++ <= 1 ? null : 'NEW') });
     const { wipeStale } = await import('../../src/lib/private-store.js');
     expect(await wipeStale()).toBe(true);
     expect(log).toContain('delete mcsa-journal');

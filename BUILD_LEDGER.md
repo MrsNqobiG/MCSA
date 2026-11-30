@@ -5470,3 +5470,16 @@ GUARD: `tests/e2e/private-wipe.spec.ts`
 GUARD: `tests/unit/wipe-caches.test.ts`
 GUARD: `tests/unit/copy-for-clinician.test.ts`
 GUARD: `tests/e2e/goals-shares.spec.ts`
+
+## L655 — DEFECT: gate 5 (full, COMPLETE, on `d904ad1`) = BLOCK (56 standing, 39 blocking, 1 refuted, 31 asks); the operator's four answers built; the rest fixed
+Operator, 30 Nov, asked directly in this session (recorded in `operator/OPERATOR_ANSWERS_2026-11-08.md`): "Erase on schedule" (server change for Crisis and security, `rights.ts`; until it lands the deletion screen promises no timing); "One more try first" ("Try once more, then log out: if it still cannot be sent, it will not be"); "No, deletion waits" (no "Delete anyway"; he can delete once it has gone); "Ask him" (storage unreadable: "Did you ask for help in the last few minutes?").
+Fixed, RED first where a test could show it: a request the phone could not keep and stopped trying is `stopped`, never "keeps trying" (unit RED `expected 'pending' to be 'stopped'`); no stale "sent" (counted per send); wording says kept / trying / unsure only when true, no "the numbers always work"; a lost sign-out or delete answer is re-checked before anything is said; kept privacy changes or check-ins get one more try and, if still unsent, are named on the way out; the other tab reloads only after the private pages are gone; an in-flight session check cannot sign him back in; panels take focus; the help link is on every panel state; shares list bounded; the false ticket-route comment, storage policy and honesty report corrected; clinician sheet states one wait (19 s) and the most in all (62 s) from the code. Tests that could not fail now can (tickets counted, queue read directly, second-tab test seeds entries); `crisis-retry` "signed out mid-retry" rewritten to the operator's rule.
+**CHECKS:** unit+Tier-1 1385/1385; audits 25/25; Chromium 183/184 twice (the one: offline-queue log-out, now asserting L655's named unsent change) then that spec 5/5.
+**OPEN:** Crisis: the purge change ("Erase on schedule"), a ticket-close path, the STPA row, a live request on a lookup fault (operator Q). Operator: a request started DURING the sign-out/delete call is still told "not sent". Lawyer: s24 hold, grootman seeing shares in the grace period. Clinician: the sheet (now 25 lines + 4 questions). Real device: storage-unreadable rate, waits, 320 px at largest font, TalkBack. Gate 6 due.
+GUARD: `tests/unit/help-request-settled.test.ts`
+GUARD: `tests/e2e/help-not-safe.spec.ts`
+GUARD: `tests/e2e/private-wipe.spec.ts`
+GUARD: `tests/e2e/crisis-retry.spec.ts`
+GUARD: `tests/e2e/offline-queue.spec.ts`
+GUARD: `tests/unit/wipe-stale.test.ts`
+GUARD: `tests/unit/copy-for-clinician.test.ts`

@@ -238,7 +238,7 @@ test('gate 3: the sign-out call does not reach the server: never "Signed out."; 
   const panel = page.locator('[data-host-screen="signout-failed"]');
   await expect(panel).toBeVisible({ timeout: 15_000 });
   await expect(panel).not.toContainText('Signed out');
-  await expect(panel).toContainText('could not sign you out');
+  await expect(panel).toContainText('no answer from our server'); // L655: said only what is known (no answer), never a cause
   await expect(panel.locator('a[href="/help"]')).toBeVisible();
   expect(await storesLeft(page)).toEqual([]); // his private journal and goals left this phone all the same
   expect((await call(page, '/api/me')).json.signedIn).toBe(true); // the truth: the server still holds his session
@@ -265,5 +265,27 @@ test('L654 (gate 4): an older shell cache that still holds /goals with his words
   expect(left.goals, 'his words are gone from the old shell').toBe(false);
   expect(left.journal).toBe(false);
   expect(left.access, 'the rest of the shell stays (no personal data)').toBe(true);
-  expect(left.keys).toContain('mcsa-help-v1');
+  expect(left.keys, 'the shell cache itself is kept').toContain('mcsa-shell-1700000000000');
+});
+
+test('L654/L655: a second tab showing his journal reloads when he logs out in the first, and shows nothing of his', async ({ page, context }) => {
+  await join(page);
+  const second = await context.newPage();
+  await second.goto('/journal');
+  await seedStores(second); // one entry in each private store, so "nothing of his" can fail
+  await second.evaluate(() => { (window as unknown as { __before: boolean }).__before = true; });
+  await openScreen(page, '?screen=settings');
+  await page.locator('[data-action="logOut"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  // the second tab reloaded (the marker set before is gone), and is no longer his: the journal stores are gone
+  await expect.poll(() => second.evaluate(() => (window as unknown as { __before?: boolean }).__before === true).catch(() => false), { timeout: 10_000 }).toBe(false);
+  // whatever the reloaded page opens is empty: none of his entries survive
+  const entries = await second.evaluate(async () => {
+    let n = 0;
+    for (const name of ['mcsa-journal', 'mcsa-goals']) {
+      n += await new Promise<number>((res) => { const r = indexedDB.open(name); r.onupgradeneeded = () => { r.transaction?.abort(); }; r.onerror = () => res(0); r.onsuccess = () => { const db = r.result; if (!db.objectStoreNames.contains('entries')) { db.close(); res(0); return; } const c = db.transaction('entries').objectStore('entries').count(); c.onsuccess = () => { db.close(); res(c.result); }; }; });
+    }
+    return n;
+  });
+  expect(entries).toBe(0);
 });

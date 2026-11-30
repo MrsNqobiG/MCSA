@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { createHelpRequester } from '../../src/lib/help-request.js';
 
 /**
@@ -78,5 +78,17 @@ describe('whenSettled: log-out waits for a help request, and never cancels it', 
     const ok = make((async () => json(200, { ok: true })) as typeof fetch);
     await ok.start();
     expect(ok.active()).toBe(false);
+  });
+  it('L655 (gate 5): not kept AND every in-app attempt spent: it is over and unsent ("stopped"), never "still trying"', async () => {
+    vi.useFakeTimers();
+    try {
+      const r = createHelpRequester({ enqueue: async () => { throw new Error('no storage'); }, removeQueued: async () => {}, setState: () => {}, fetchImpl: (async () => { throw new Error('offline'); }) as typeof fetch });
+      await r.start();
+      expect(r.kept()).toBe(false);
+      const waiting = r.whenSettled(10 * 60 * 1000);
+      for (let i = 0; i < 10; i++) await vi.advanceTimersByTimeAsync(5 * 60 * 1000 / 5);
+      expect(await waiting).toBe('stopped');
+      expect(r.active()).toBe(false);
+    } finally { vi.useRealTimers(); }
   });
 });

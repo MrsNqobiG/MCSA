@@ -215,3 +215,9 @@ Limits first, then what you changed (with the path list for my yes), then your c
 - **The shared-phone trap (a kept, not-yet-sent request stops him logging out):** **"Add 'log out anyway'"**. He may log out and abandon the KEPT request, told plainly it won't be sent; the numbers stay reachable, no panel over them.
 - **The STPA row for this control action:** Crisis and security owns the safety file and adds it. Built as L653.
 
+## 30 Nov 2026: four questions from gate 5 (asked by the Screens and look cloud session in its own chat; the operator chose, word for word)
+- **Deleting an account right after a help request** (today the purge keeps his whole account while any ticket he raised is open, and nothing closes a ticket): **"Erase on schedule (Recommended)"**: after the 30 days his account is erased as usual; the crisis ticket is kept, its link to him cut. Server change in `src/lib/server/rights.ts` (Crisis and security). ⟦LAWYER⟧ to confirm under POPIA s24/s14.
+- **"Log out anyway: my help request will not be sent"**: **"One more try first"**: the phone tries once more (up to about 19 s), and the button's words say so.
+- **Deleting while a help request is still unsent:** **"No, deletion waits"**: no "Delete anyway"; deletion stays held until the request is sent or refused. The numbers stay one tap away.
+- **The phone cannot read its own storage** (cannot tell whether a help request is kept): **"Ask him"**: a plain question, "Did you ask for help in the last few minutes?", and the log-out or deletion waits only if he says yes.
+

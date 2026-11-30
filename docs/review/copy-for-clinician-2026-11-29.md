@@ -7,32 +7,44 @@ For each: **OK**, or the words you want instead. Signed by: ________  Date: ____
 | # | When he sees it | The words | OK / change to |
 |---|---|---|---|
 | 1 | Log-out or deletion tapped while a help request has not been sent yet (heading "One moment.") | Sending your help request to the on-call team first. | |
-| 2 | Logged out after his help request was sent first (heading "Signed out.") | Your help request was sent to the on-call team first. Now that you are logged out, this app cannot show you their answer on this phone: the numbers on the help page always work. | |
-| 3 | The request has still not been sent; he has not been logged out (heading "Not logged out.") | Your help request has not been sent yet. This phone keeps trying, and it can only go while you are logged in, so you have not been logged out. Please use a number on the help page now. | |
-| 4 | The request was sent while that panel was open (heading "Help request sent.") | Your help request has now been sent to the on-call team. You are still logged in. | |
-| 5 | The server refused the request, or asked for his consent instead, while he waited (heading "Not logged out.") | Your help request was not sent. The help page shows why, and the numbers. You have not been logged out. | |
-| 6 | The same as 3, when he tapped "Delete everything" (in the delete confirmation) | Your help request has not been sent yet. This phone keeps trying, and it can only go while your account is here, so nothing has been deleted. Please use a number on the help page now. | |
-| 7 | The same as 5, for deletion | Your help request was not sent. The help page shows why, and the numbers. Nothing has been deleted. | |
-| 8 | The request was sent while the delete confirmation was open | Your help request has now been sent to the on-call team. Nothing has been deleted yet. | |
-| 9 | Deletion finished after his help request was sent first | Your help request was sent to the on-call team first. This app cannot show you their answer after this: the numbers on the help page always work. Your data is removed once the team has closed your request and the 30 days have passed. | |
-| 10 | A log-out or deletion could not reach the server, and his help request is still kept | Your help request is still kept on this phone and will be sent when it can be. | |
-| 11 | The sign-out call did not reach the server (heading "Not signed out yet.") | We could not sign you out on our server: it did not answer. This phone can still open your account. Try again when you have signal. | |
-| 12 | Shown with the line above, when his journal and goals were cleared | Your private journal and goals have been cleared from this phone. | |
-| 13 | In the delete confirmation, before he confirms | Your private journal and goals on this phone are cleared now and cannot be brought back. A goal you shared stays shared until you stop sharing it. | |
-| 14 | A private wipe could not finish | Your private journal and goals are still on this phone. The phone would not let us clear them just now. | |
-| 15 | He tapped "Clear them now" and it still could not finish | Still not cleared. Close any other tabs of this app and try again. We will also try the next time you open the app. | |
+| 2 | The phone cannot read its own storage, so it asks (heading "Before you log out"; also in the delete confirmation) | Did you ask for help in the last few minutes? This phone cannot check right now. | |
+| 3 | Not sent yet, kept on this phone; he has not been logged out (heading "Not logged out.") | Your help request has not been sent yet. It is kept on this phone and can only go while you are logged in, so you have not been logged out. If you need someone now, please use a number on the help page. | |
+| 4 | Not sent yet, not kept, still being tried; he has not been logged out | Your help request has not been sent yet. This phone is still trying, and it can only go while you are logged in, so you have not been logged out. If you need someone now, please use a number on the help page. | |
+| 5 | He said he asked for help, and the phone still cannot tell whether it was sent | We cannot tell whether your help request was sent. You have not been logged out. If you need someone now, please use a number on the help page. | |
+| 6 | He tapped "Try once more, then log out" (heading "One moment.") | Trying once more to send your help request. Then you will be logged out, sent or not. | |
+| 7 | The request was sent while the panel was open (heading "Help request sent.") | Your help request has now been sent to the on-call team. You are still logged in. | |
+| 8 | The request ended without being sent: refused, the consent question asked instead, or not kept and every attempt spent | Your help request was not sent. You have not been logged out. If you need someone now, please use a number on the help page. | |
+| 9 | Logged out after his help request was sent first (heading "Signed out.") | Your help request was sent to the on-call team first. Now that you are logged out, this app cannot show you their answer on this phone. If you need someone now, the numbers are on the help page. | |
+| 10 | Logged out while a privacy choice or check-in made with no signal had still not been sent | Something you changed with no signal (a privacy choice or a check-in) had not reached us, so it was not saved. | |
+| 11 | Deletion tapped: not sent yet, kept; nothing deleted (deletion waits, no "delete anyway") | Your help request has not been sent yet. It is kept on this phone and can only go while your account is here, so nothing has been deleted. You can delete once it has gone. If you need someone now, please use a number on the help page. | |
+| 12 | Deletion tapped: not sent yet, not kept, still being tried; nothing deleted | Your help request has not been sent yet. This phone is still trying, and it can only go while your account is here, so nothing has been deleted. You can delete once it has gone. If you need someone now, please use a number on the help page. | |
+| 13 | Deletion tapped: he said he asked for help, and the phone still cannot tell | We cannot tell whether your help request was sent, so nothing has been deleted. If you need someone now, please use a number on the help page. | |
+| 14 | The request was sent while the delete confirmation was open | Your help request has now been sent to the on-call team. Nothing has been deleted yet. | |
+| 15 | Deletion finished after his help request was sent first | Your help request was sent to the on-call team first, and the team keeps it. This app cannot show you their answer after this. If you need someone now, the numbers are on the help page. | |
+| 16 | Deletion finished after his help request was refused (not sent) | Your help request was not sent. If you need someone now, the numbers are on the help page. | |
+| 17 | A log-out or deletion did not go through, and his help request is really kept on this phone | Your help request is still kept on this phone. It goes when it can, while you are signed in. | |
+| 18 | The sign-out got no readable answer, and a re-check could not tell (heading "Not signed out yet.") | We got no answer from our server, so you may still be signed in there. This phone can still open your account if you are. Try again when you have signal. | |
+| 19 | The server answered but could not sign him out (heading "Not signed out yet.") | Our server could not sign you out just now. You are still signed in there. Try again in a moment. | |
+| 20 | Shown with one of the two lines above, when his journal and goals were cleared | Your private journal and goals have been cleared from this phone. | |
+| 21 | The deletion got no readable answer, and a re-check could not tell | We got no answer from our server, so we cannot tell whether your deletion started. Open this again when you have signal to check. | |
+| 22 | The server answered but could not start the deletion | Our server could not start the deletion just now. Nothing was deleted. Try again in a moment. | |
+| 23 | In the delete confirmation, before he confirms | Deleting clears your private journal and goals from this phone at once, and they cannot be brought back. Goals you shared are deleted with your account. | |
+| 24 | A private wipe could not finish | Your private journal and goals are still on this phone. The phone would not let us clear them just now. | |
+| 25 | He tapped "Clear them now" and it still could not finish | Still not cleared. Close any other tabs of this app and try again. We will also try the next time you open the app. | |
 
 ## Buttons
 
 | Words | Where | OK / change to |
 |---|---|---|
+| Yes, I asked for help | on "Before you log out" and in the delete confirmation | |
+| No, log me out | on "Before you log out" | |
+| No, delete everything | in the delete confirmation, when the phone cannot tell | |
 | Log out now | after "Help request sent." | |
-| Stay logged in | on "Not logged out." | |
-| Log out anyway: my help request will not be sent | on "Not logged out." (request not sent yet) | |
-| Log out anyway | on "Not logged out." (request refused) | |
-| Open the help page | on "Not logged out." (request refused) | |
-| Delete anyway: my help request will not be sent | in the delete confirmation | |
-| Go to the start | on "Signed out." after a help request was sent | |
+| Stay logged in | on "Not logged out." and "Help request sent." | |
+| Try once more, then log out: if it still cannot be sent, it will not be | on "Not logged out." (not sent yet, or cannot tell) | |
+| Log out | on "Not logged out." after a refusal | |
+| Keep my account | in the delete confirmation | |
+| Go to the start | on "Signed out." | |
 | Try again | on "Not signed out yet." | |
 | Clear them now | when a private wipe could not finish | |
 | Note under Log out (Settings): Logging out clears your private journal and goals from this phone, and they cannot be brought back. A goal you shared stays shared until you stop sharing it. | Settings | |
@@ -41,4 +53,5 @@ For each: **OK**, or the words you want instead. Signed by: ________  Date: ____
 
 1. After his request is sent and he is logged out, the panel says this app cannot show him the team's answer on that phone. Is that the right thing to say at that moment, and in those words?
 2. "Log out anyway" and "Delete anyway" let him abandon a request that has not been sent. Should the panel say more than "Please use a number on the help page now"?
-3. Before a log-out or deletion, the phone waits for a help request that has not been sent: at most 19 seconds ("One moment."), then he is told. Is that wait acceptable, or should it be shorter?
+3. Before a log-out or deletion, the phone waits for a help request that has not been sent: at most 19 seconds ("One moment."), then he is told. If he then taps "Try once more, then log out", the same wait comes again, then the sign-out itself: at most 62 seconds in all before he is logged out. The numbers stay one tap away throughout. Are these waits acceptable, or should they be shorter?
+4. When the phone could not keep his request and has stopped trying, or the server refused it, he reads "Your help request was not sent." and is pointed to the numbers. What else, if anything, should he be told, here and under the numbers on the help page?

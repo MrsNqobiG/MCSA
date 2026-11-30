@@ -67,7 +67,12 @@ export function createHelpRequester(deps) {
     run.attempt++;
     deps.setState(run.kept ? 'queued' : 'notSaved');
     if (run.attempt < cfg.attemptsAtSeconds.length) schedule(run);
-    else finish(run); // A is spent; B (the kept copy) still goes when there is signal
+    else {
+      finish(run); // A is spent; B (the kept copy) still goes when there is signal
+      // L655 (gate 5): with no kept copy, nothing will ever try it again: it is over, unsent. Waiters are told 'stopped',
+      // never left believing "this phone keeps trying".
+      if (!run.kept) settle('stopped');
+    }
   }
 
   function schedule(run) {
@@ -112,6 +117,8 @@ export function createHelpRequester(deps) {
      * later, whether or not the phone could keep a copy ('notSaved' is still being tried: gate 4 found it was missed).
      */
     active() { return Boolean(cur) && !ended; },
+    /** L655: is the current request kept on this phone (so it can still go later)? false when it could not be kept */
+    kept() { return Boolean(cur?.kept); },
     /**
      * L652 (operator, 29 Nov: a help request in flight at log-out — "Let it complete"): wait up to `ms` for the current
      * request to end. 'none': nothing is in flight; 'sent': the server took it while we waited; 'stopped': it ended

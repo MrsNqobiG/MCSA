@@ -104,7 +104,7 @@ export async function mySharesForPage(memberId: string): Promise<{ hasGrootman: 
   const r = await op.query(
     `SELECT s.id, s.title_enc, s.cosigned_at, s.tweak_enc, (m.status = 'active') AS current
        FROM operational.goal_shares s JOIN operational.mentorship m ON m.id = s.mentorship_id
-      WHERE s.member_id = $1 ORDER BY s.created DESC`, [memberId]);
+      WHERE s.member_id = $1 ORDER BY s.created DESC LIMIT 200`, [memberId]); // gate 5: bounded (shares under ended mentorships stay listed so he can stop them)
   return {
     hasGrootman: !!cur,
     shares: r.rows.map((x: { id: string; title_enc: Buffer; cosigned_at: Date | null; tweak_enc: Buffer | null; current: boolean }) => ({

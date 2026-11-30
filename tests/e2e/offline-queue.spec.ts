@@ -142,7 +142,7 @@ test.describe('with the consent endpoint faked by request routing', () => {
 // L77: see slow-response.spec.ts — on WebKit a service-worker-controlled page bypasses Playwright's routing,
 // so the worker is off for this test; the queue under test lives in the page, not the worker.
 test.use({ serviceWorkers: 'block' });
-test('log-out wipes the queue and its key (approved storage policy)', async ({ page }) => {
+test('log-out wipes the queue and its key (approved storage policy), and names a kept change it could not send (L655)', async ({ page }) => {
   await join(page);
   await open(page, '?screen=settings');
   // the consent endpoint alone is unreachable: the write is queued, and every later flush retries
@@ -155,6 +155,10 @@ test('log-out wipes the queue and its key (approved storage policy)', async ({ p
   await open(page, '?screen=settings'); // the flush on open retries, fails, keeps it
   expect((await queue(page)).n).toBe(1);
   await page.locator('[data-action="logOut"]').click();
+  // L655 (gate 5, legal): the log-out first tries once more to send it; what still cannot go is NAMED, never dropped in silence
+  const notes = page.locator('[data-host-screen="signed-out-notes"]');
+  await expect(notes).toContainText('was not saved', { timeout: 30_000 });
+  await notes.getByRole('button', { name: 'Go to the start' }).click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect((await queue(page)).exists).toBe(false);
 });

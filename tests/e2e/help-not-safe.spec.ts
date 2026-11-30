@@ -129,7 +129,7 @@ test('L652/L654: log-out waits for a help request still being sent; it reaches t
   await page.waitForTimeout(1500);
   expect(signouts.v, 'no sign-out while his request is still going').toBe(0);
   release();
-  const out = page.locator('[data-host-screen="signed-out-help-sent"]');
+  const out = page.locator('[data-host-screen="signed-out-notes"]');
   await expect(out).toContainText('was sent to the on-call team', { timeout: 15_000 }); // no second tap: the log-out he asked for happened
   expect(answers).toEqual([200]); // one request, accepted, while the session was still his
   expect(signouts.v).toBe(1);
@@ -170,6 +170,8 @@ test('L652/L654: the request cannot be sent: log-out does not cancel it; he stay
   await expect(hold).toContainText('has now been sent');
   await expect.poll(() => ids.size, { timeout: 10_000 }).toBe(1); // one ticket, however many sends
   await hold.locator('[data-action="logOutNow"]').click();
+  await expect(page.locator('[data-host-screen="signed-out-notes"]')).toContainText('was sent to the on-call team first'); // told, then he goes on
+  await page.locator('[data-host-screen="signed-out-notes"]').getByRole('button', { name: 'Go to the start' }).click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect(await signedIn(page)).toBe(false);
 });
@@ -193,10 +195,11 @@ test('L654: the server refuses the request while log-out waits: he is told it wa
   expect(await signedIn(page)).toBe(true);
 });
 
-test('L653: "Log out anyway" with the server reachable: he is signed out, and was told on the button that it will not be sent', async ({ page }) => {
+test('L655: "Try once more, then log out" with the server reachable but the request still failing: one more try, then he is signed out, and no ticket was raised', async ({ page }) => {
   await join(page, [true, true, false, false]);
   await openHelpFromHome(page);
-  const answers = ticketAnswers(page);
+  const ids = ticketIds(page);
+  const tries = count(page, '/api/crisis/tickets');
   await page.route(TICKETS, (r) => r.abort('internetdisconnected'));
   await page.locator(BUTTON).click();
   await expect(page.locator(STATUS)).toContainText('Saved on this phone, not sent yet');
@@ -205,14 +208,36 @@ test('L653: "Log out anyway" with the server reachable: he is signed out, and wa
   const hold = page.locator(FIRST);
   await expect(hold).toHaveAttribute('data-help-first', 'held', { timeout: 30_000 });
   const anyway = hold.locator('[data-action="logOutAnyway"]');
-  await expect(anyway).toContainText('will not be sent');
+  await expect(anyway).toContainText('Try once more'); // what it does is on the button itself (operator 30 Nov)
+  await expect(anyway).toContainText('if it still cannot be sent, it will not be');
+  const triesBefore = tries.v;
   await anyway.click();
-  await page.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 40_000 });
+  await expect(hold).toHaveAttribute('data-help-first', 'trying');
+  await page.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 60_000 });
+  expect(tries.v, 'it really was tried once more').toBeGreaterThan(triesBefore);
   expect(await signedIn(page)).toBe(false);
-  expect(answers, 'the abandoned request never reached the server').toEqual([]);
+  expect(ids.size, 'no ticket was raised').toBe(0); // counts tickets the server made, so it can fail (gate 5)
 });
 
-test('L654: "Log out anyway" when the sign-out cannot reach the server either: NOT signed out, and the help request is still kept and still goes', async ({ page }) => {
+test('L655: "Try once more, then log out" when the server can be reached again: the request goes first, then he is signed out and told', async ({ page }) => {
+  await join(page, [true, true, false, false]);
+  await openHelpFromHome(page);
+  const ids = ticketIds(page);
+  await page.route(TICKETS, (r) => r.abort('internetdisconnected'));
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText('Saved on this phone, not sent yet');
+  await toSettingsInApp(page);
+  await page.locator('[data-action="logOut"]').click();
+  const hold = page.locator(FIRST);
+  await expect(hold).toHaveAttribute('data-help-first', 'held', { timeout: 30_000 });
+  await page.unroute(TICKETS);
+  await hold.locator('[data-action="logOutAnyway"]').click();
+  await expect(page.locator('[data-host-screen="signed-out-notes"]')).toContainText('was sent to the on-call team first', { timeout: 40_000 });
+  expect(ids.size).toBe(1);
+  expect(await signedIn(page)).toBe(false);
+});
+
+test('L654/L655: "Try once more, then log out" when the sign-out cannot reach the server either: NOT signed out; the help request is still on the phone, and goes when signal returns', async ({ page }) => {
   await join(page, [true, true, false, false]);
   await openHelpFromHome(page);
   const ids = ticketIds(page);
@@ -228,7 +253,11 @@ test('L654: "Log out anyway" when the sign-out cannot reach the server either: N
   await expect(failed).toBeVisible({ timeout: 40_000 });
   await expect(failed).not.toContainText('Signed out');
   await expect(failed.locator('[data-help-kept]')).toContainText('still kept');
+  await expect(failed).toContainText('no answer from our server');
   expect(await signedIn(page)).toBe(true);
+  // gate 5: prove the queue itself still holds it (the in-page requester alone would also send it, so the send below cannot)
+  const queued = await page.evaluate(() => new Promise<number>((res) => { const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const db = r.result; if (!db.objectStoreNames.contains('items')) { db.close(); res(0); return; } const c = db.transaction('items').objectStore('items').count(); c.onsuccess = () => { db.close(); res(c.result); }; }; r.onerror = () => res(-1); }));
+  expect(queued, 'the kept copy is still in the queue').toBeGreaterThan(0);
   // signal returns: the kept request goes, as his
   await signalBack(page);
   await expect.poll(() => ids.size, { timeout: 20_000 }).toBe(1); // one ticket, as his
@@ -255,12 +284,12 @@ test('L653/L654: deletion waits for a help request still being sent; it reaches 
   const done = page.locator('[data-host-screen="delete-done"]');
   await expect(done).toBeVisible({ timeout: 20_000 });
   await expect(done).toContainText('help request was sent to the on-call team');
-  await expect(done).toContainText('once the team has closed your request'); // the server holds the deletion while a ticket is open
+  await expect(done).toContainText('the team keeps it'); // true today; no removal timing promised until Crisis's purge change lands (L655)
   expect(answers).toEqual([200]);
   expect(deletes.v).toBe(1);
 });
 
-test('L653/L654: deletion with an unsent request: nothing is deleted until he chooses; leaving and reopening the panel leaves no stale notice', async ({ page }) => {
+test('L655 (operator 30 Nov: "No, deletion waits"): deletion with an unsent request: nothing is deleted, there is no "delete anyway"; once the request goes, he can delete', async ({ page }) => {
   await join(page, [true, true, false, false]);
   await openHelpFromHome(page);
   const deletes = count(page, '/api/me/delete');
@@ -273,20 +302,45 @@ test('L653/L654: deletion with an unsent request: nothing is deleted until he ch
   await confirm.locator('button.primary').click();
   await expect(confirm.getByRole('alert')).toContainText('has not been sent yet', { timeout: 30_000 });
   await expect(confirm.getByRole('alert')).not.toContainText(/no signal/i);
+  await expect(confirm.locator('[data-action="deleteAnyway"]')).toHaveCount(0);
+  await expect(confirm.getByRole('button', { name: 'Delete everything' })).toHaveCount(0);
+  await expect(confirm.locator('a[href="/help"]')).toBeVisible();
   expect(deletes.v).toBe(0);
-  // he goes to help from the panel and comes back: the panel is the plain confirmation again
+  // he goes to help and comes back: no stale notice
   await page.locator('.help-badge').click();
   await expect(page.locator(NUMBERS).first()).toBeVisible();
   await page.locator('[data-action="back"]').first().click();
   await page.locator('[data-action="deleteData"]').click();
   await expect(confirm.getByRole('alert')).toHaveCount(0);
-  await expect(confirm.getByRole('button', { name: 'Delete everything' })).toBeVisible();
   await confirm.getByRole('button', { name: 'Delete everything' }).click();
-  const anyway = confirm.locator('[data-action="deleteAnyway"]');
-  await expect(anyway).toContainText('will not be sent', { timeout: 30_000 });
-  await anyway.click();
-  await expect(page.locator('[data-host-screen="delete-done"]')).toBeVisible({ timeout: 40_000 });
+  await expect(confirm.getByRole('alert')).toContainText('has not been sent yet', { timeout: 30_000 });
+  // signal returns while the confirmation is open: the request goes, the panel says so, and now he may delete
+  await signalBack(page);
+  await expect(confirm.getByRole('alert')).toContainText('has now been sent', { timeout: 20_000 });
+  await confirm.getByRole('button', { name: 'Delete everything' }).click();
+  await expect(page.locator('[data-host-screen="delete-done"]')).toContainText('help request was sent to the on-call team first', { timeout: 40_000 });
   expect(deletes.v).toBe(1);
+});
+
+test('L655 (operator 30 Nov: "Ask him"): the phone cannot read its storage: he is asked; "No" logs him out at once, "Yes" waits and never claims it was sent', async ({ page }) => {
+  await join(page, [true, true, false, false]);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
+  await page.evaluate(() => { (indexedDB as unknown as { databases: () => Promise<never> }).databases = () => Promise.reject(new Error('storage refused')); });
+  await page.locator('[data-action="logOut"]').click();
+  const panel = page.locator(FIRST);
+  await expect(panel).toHaveAttribute('data-help-first', 'ask');
+  await expect(panel).toContainText('Did you ask for help in the last few minutes?');
+  await expect(panel).not.toContainText('Sending your help request'); // never claimed for a man who may not have asked
+  await panel.locator('[data-action="askedYes"]').click();
+  await expect(panel).toHaveAttribute('data-help-first', 'unsure', { timeout: 30_000 });
+  await expect(panel).toContainText('cannot tell whether your help request was sent');
+  expect(await signedIn(page)).toBe(true);
+  await panel.getByRole('button', { name: 'Stay logged in' }).click();
+  await page.locator('[data-action="logOut"]').click();
+  await expect(panel).toHaveAttribute('data-help-first', 'ask');
+  await panel.locator('[data-action="askedNo"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 30_000 });
+  expect(await signedIn(page)).toBe(false);
 });
 
 test('L654: a server fault at the start-up session check (with signal) heals by itself: he is shown as signed in without a reload', async ({ page }) => {

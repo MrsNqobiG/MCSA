@@ -142,7 +142,7 @@ The build carries `Dockerfile`, `fly.toml` (region `jnb`, a mounted volume for t
     - **Closed later on 30 Sep. Verified locally, then in GitHub CI on 1 Oct (run 36801515541, merged to `main` as `cf0768a`):**
       - G4 (L59): the fallback text is imported from the crisis list.
       - G2 (L60): the tap-target rule is on, and all 53 targets pass.
-      - G1 (L61): the offline queue for consent and check-ins is built as Gate 0 promised. It is encrypted on the phone, sent on the next open or when signal returns, and wiped on log-out. He is told it was not sent.
+      - G1 (L61): the offline queue for consent and check-ins is built as Gate 0 promised. It is encrypted on the phone, sent on the next open or when signal returns. At log-out the phone first tries once more to send what is kept; anything that still cannot go is wiped and he is told it was not saved (L655). If the sign-out itself cannot reach the server, the kept writes stay, because he is still signed in there. He is told it was not sent.
       - **L62 (new, found by the build):** a database restart or failover would have **crashed the whole server**, because an idle connection ending was an unhandled error. Every pool now handles it, counts it and reconnects. The help card never depended on the server, but the Tier-1 sweep and broadcast did.
     - **Also 30 Sep, verified locally, then in GitHub CI on 1 Oct (same run):**
       - L63: the page security policy has a default.

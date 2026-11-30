@@ -16,29 +16,46 @@ const konst = (n) => {
   return m[1].replace(/\\'/g, "'");
 };
 const num = (n) => { const m = app.match(new RegExp(`const ${n} = (\\d+);`)); if (!m) throw new Error(`copy-for-clinician: ${n} not a number`); return Number(m[1]); };
-const waitMs = retry.attemptTimeoutMs + 1000 + num('HELP_FLUSH_WAIT_MS');
+const oneWait = retry.attemptTimeoutMs + 1000 + num('HELP_FLUSH_WAIT_MS');
+// the longest he can wait in all: the first wait, then his "Try once more" (the same again), then the sign-out call's own
+// limit (api() in MockupApp.svelte, 12 s) and one re-check of /api/me when that answer is lost (12 s)
+const apiMs = Number(app.match(/setTimeout\(\(\) => ctrl\.abort\(\), (\d+)\)/)?.[1] ?? NaN);
+if (!Number.isFinite(apiMs)) throw new Error('copy-for-clinician: the api() time limit was not found');
+const allMs = 2 * oneWait + 2 * apiMs;
 const rows = [
   ['HELP_FIRST_WAITING', 'Log-out or deletion tapped while a help request has not been sent yet (heading "One moment.")'],
+  ['HELP_FIRST_ASK', 'The phone cannot read its own storage, so it asks (heading "Before you log out"; also in the delete confirmation)'],
+  ['HELP_FIRST_HELD_KEPT', 'Not sent yet, kept on this phone; he has not been logged out (heading "Not logged out.")'],
+  ['HELP_FIRST_HELD_TRYING', 'Not sent yet, not kept, still being tried; he has not been logged out'],
+  ['HELP_FIRST_UNSURE', 'He said he asked for help, and the phone still cannot tell whether it was sent'],
+  ['HELP_FIRST_TRYING', 'He tapped "Try once more, then log out" (heading "One moment.")'],
+  ['HELP_FIRST_LATE', 'The request was sent while the panel was open (heading "Help request sent.")'],
+  ['HELP_FIRST_STOPPED', 'The request ended without being sent: refused, the consent question asked instead, or not kept and every attempt spent'],
   ['HELP_SENT_LINE', 'Logged out after his help request was sent first (heading "Signed out.")'],
-  ['HELP_FIRST_HELD', 'The request has still not been sent; he has not been logged out (heading "Not logged out.")'],
-  ['HELP_FIRST_LATE', 'The request was sent while that panel was open (heading "Help request sent.")'],
-  ['HELP_FIRST_STOPPED', 'The server refused the request, or asked for his consent instead, while he waited (heading "Not logged out.")'],
-  ['HELP_FIRST_HELD_DELETE', 'The same as 3, when he tapped "Delete everything" (in the delete confirmation)'],
-  ['HELP_FIRST_STOPPED_DELETE', 'The same as 5, for deletion'],
+  ['LOGOUT_UNSENT_LINE', 'Logged out while a privacy choice or check-in made with no signal had still not been sent'],
+  ['HELP_FIRST_HELD_DELETE_KEPT', 'Deletion tapped: not sent yet, kept; nothing deleted (deletion waits, no "delete anyway")'],
+  ['HELP_FIRST_HELD_DELETE_TRYING', 'Deletion tapped: not sent yet, not kept, still being tried; nothing deleted'],
+  ['HELP_FIRST_UNSURE_DELETE', 'Deletion tapped: he said he asked for help, and the phone still cannot tell'],
   ['HELP_LATE_DELETE', 'The request was sent while the delete confirmation was open'],
   ['HELP_SENT_BEFORE_DELETE', 'Deletion finished after his help request was sent first'],
-  ['HELP_STILL_KEPT_LINE', 'A log-out or deletion could not reach the server, and his help request is still kept'],
-  ['SIGNOUT_FAILED_LINE', 'The sign-out call did not reach the server (heading "Not signed out yet.")'],
-  ['PRIVATE_CLEARED_LINE', 'Shown with the line above, when his journal and goals were cleared'],
+  ['HELP_NOT_SENT_BEFORE_DELETE', 'Deletion finished after his help request was refused (not sent)'],
+  ['HELP_STILL_KEPT_LINE', 'A log-out or deletion did not go through, and his help request is really kept on this phone'],
+  ['SIGNOUT_NO_ANSWER_LINE', 'The sign-out got no readable answer, and a re-check could not tell (heading "Not signed out yet.")'],
+  ['SIGNOUT_REFUSED_LINE', 'The server answered but could not sign him out (heading "Not signed out yet.")'],
+  ['PRIVATE_CLEARED_LINE', 'Shown with one of the two lines above, when his journal and goals were cleared'],
+  ['DELETE_NO_ANSWER_LINE', 'The deletion got no readable answer, and a re-check could not tell'],
+  ['DELETE_REFUSED_LINE', 'The server answered but could not start the deletion'],
   ['WIPE_WARNING', 'In the delete confirmation, before he confirms'],
   ['PRIVATE_LEFT_LINE', 'A private wipe could not finish'],
   ['PRIVATE_STILL_LINE', 'He tapped "Clear them now" and it still could not finish']
 ];
 const buttons = [
-  ['Log out now', 'after "Help request sent."'], ['Stay logged in', 'on "Not logged out."'],
-  ['Log out anyway: my help request will not be sent', 'on "Not logged out." (request not sent yet)'], ['Log out anyway', 'on "Not logged out." (request refused)'],
-  ['Open the help page', 'on "Not logged out." (request refused)'], ['Delete anyway: my help request will not be sent', 'in the delete confirmation'],
-  ['Go to the start', 'on "Signed out." after a help request was sent'], ['Try again', 'on "Not signed out yet."'], ['Clear them now', 'when a private wipe could not finish']
+  ['Yes, I asked for help', 'on "Before you log out" and in the delete confirmation'], ['No, log me out', 'on "Before you log out"'],
+  ['No, delete everything', 'in the delete confirmation, when the phone cannot tell'], ['Log out now', 'after "Help request sent."'],
+  ['Stay logged in', 'on "Not logged out." and "Help request sent."'],
+  ['Try once more, then log out: if it still cannot be sent, it will not be', 'on "Not logged out." (not sent yet, or cannot tell)'],
+  ['Log out', 'on "Not logged out." after a refusal'], ['Keep my account', 'in the delete confirmation'],
+  ['Go to the start', 'on "Signed out."'], ['Try again', 'on "Not signed out yet."'], ['Clear them now', 'when a private wipe could not finish']
 ];
 for (const [b] of buttons) if (!app.includes(b)) throw new Error(`copy-for-clinician: button "${b}" is not in the build`);
 const note = settings.match(/data-logout-note>([^<]*)</)?.[1];
@@ -59,7 +76,8 @@ const out = [
   '', '## Questions only a clinician can answer', '',
   '1. After his request is sent and he is logged out, the panel says this app cannot show him the team\'s answer on that phone. Is that the right thing to say at that moment, and in those words?',
   '2. "Log out anyway" and "Delete anyway" let him abandon a request that has not been sent. Should the panel say more than "Please use a number on the help page now"?',
-  `3. Before a log-out or deletion, the phone waits for a help request that has not been sent: at most ${Math.round(waitMs / 1000)} seconds ("One moment."), then he is told. Is that wait acceptable, or should it be shorter?`,
+  `3. Before a log-out or deletion, the phone waits for a help request that has not been sent: at most ${Math.round(oneWait / 1000)} seconds ("One moment."), then he is told. If he then taps "Try once more, then log out", the same wait comes again, then the sign-out itself: at most ${Math.round(allMs / 1000)} seconds in all before he is logged out. The numbers stay one tap away throughout. Are these waits acceptable, or should they be shorter?`,
+  '4. When the phone could not keep his request and has stopped trying, or the server refused it, he reads "Your help request was not sent." and is pointed to the numbers. What else, if anything, should he be told, here and under the numbers on the help page?',
   ''
 ].join('\n');
 if (process.argv.includes('--check')) {

@@ -97,6 +97,11 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" asked in the moment (N2, Tier 1)', ()
     const r1 = await post({ source: 'help', hint: 'not_safe', clientRef: crypto.randomUUID(), consented: true, askedNow: true, attemptedSeconds: 3 * 3600, answeredSeconds: 10 });
     expect(r1.status).toBe(200);
     expect(Math.abs(await stamp() - (Date.now() - 10_000))).toBeLessThan(3000);
+    // a Yes that reaches the server more than a day after he gave it: recorded at its arrival (documented in
+    // TECHNICAL_SUMMARY step 3: the phone's clock is trusted for at most a day)
+    const r3 = await post({ source: 'help', hint: 'not_safe', clientRef: crypto.randomUUID(), consented: true, askedNow: true, attemptedSeconds: 31 * 3600, answeredSeconds: 30 * 3600 });
+    expect(r3.status).toBe(200);
+    expect(Date.now() - await stamp()).toBeLessThan(3000);
     // an old phone that sends no answer time: stamped now, never at the first tap
     const r2 = await post({ source: 'help', hint: 'not_safe', clientRef: crypto.randomUUID(), consented: true, askedNow: true, attemptedSeconds: 3 * 3600 });
     expect(r2.status).toBe(200);

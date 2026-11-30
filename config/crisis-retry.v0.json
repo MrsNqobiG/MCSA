@@ -12,7 +12,5 @@
   "jitterFraction": 0.2,
   "attemptTimeoutMs": 12000,
   "lateTicketMaxAgeSeconds": null,
-  "lateTicketMaxAgeStatus": "⟦CLINICIAN-UNSIGNED⟧ null = no cut-off: a late request is raised exactly like a live one and carries its delay to the human (as L61 does for late check-ins). Reachability never lowers the severity tier (CLAUDE.md §2); any cut-off is the clinician's severity ladder, not the build's.",
-  "awaitingAnswerMaxHours": 24,
-  "awaitingAnswerMaxHoursStatus": "⟦OPEN-OPERATOR⟧ L324 gate (30 Nov): the approved device-storage policy (docs/gate0/05, row 13) says his kept help request is purged once the server answers. L324 keeps it after a 403 consent_required, marked as waiting for HIS Yes/No, so a page that dies before he answers loses nothing; this is the most hours such a copy may wait before it is deleted unasked. 24 is a placeholder from the build, NOT an approved value: the operator must approve keeping it at all, and its maximum age."
+  "lateTicketMaxAgeStatus": "⟦CLINICIAN-UNSIGNED⟧ null = no cut-off: a late request is raised exactly like a live one and carries its delay to the human (as L61 does for late check-ins). Reachability never lowers the severity tier (CLAUDE.md §2); any cut-off is the clinician's severity ladder, not the build's."
 }

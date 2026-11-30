@@ -24,23 +24,13 @@
   ],
   "mutants": [
     {
-      "id": "Q1-flush-deletes-before-answer",
+      "id": "Q1-copy-kept-after-answer",
       "file": "src/lib/MockupApp.svelte",
-      "find": "        if (final === 'ask') return 'awaiting';\n",
-      "replace": "",
+      "find": "        helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), final === 'ask' ? 'ask' : final === 'sent' ? 'sent' : 'refused', tappedAt);",
+      "replace": "        helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), final === 'ask' ? 'ask' : final === 'sent' ? 'sent' : 'refused', tappedAt);\n        if (final === 'ask') return 'retry';",
       "killTitles": [
         "^his kept help request refused for consent at the flush",
-        "^switch back ON by the next open"
-      ]
-    },
-    {
-      "id": "Q2-not-asked-again-on-open",
-      "file": "src/lib/MockupApp.svelte",
-      "find": "await askWaiting(); });",
-      "replace": "});",
-      "killTitles": [
-        "^his kept help request refused for consent at the flush",
-        "^switch back ON by the next open"
+        "^he leaves without answering"
       ]
     },
     {
@@ -53,30 +43,12 @@
       ]
     },
     {
-      "id": "Q4-no-keeps-the-copy",
-      "file": "src/lib/mockup-runtime/wire.js",
-      "find": "host.askDeclined?.(); };",
-      "replace": "};",
-      "killTitles": [
-        "^No to the question"
-      ]
-    },
-    {
       "id": "Q5-consent-from-first-tap",
       "file": "src/routes/api/crisis/tickets/+server.ts",
       "find": "askedAt: parsed.data.answeredSeconds !== undefined ? new Date(Date.now() - parsed.data.answeredSeconds * 1000) : new Date()",
       "replace": "askedAt: parsed.data.attemptedSeconds !== undefined ? new Date(Date.now() - parsed.data.attemptedSeconds * 1000) : null",
       "killTitles": [
         "^his Yes is stamped when he said it"
-      ]
-    },
-    {
-      "id": "Q6-asks-though-switch-on",
-      "file": "src/lib/MockupApp.svelte",
-      "find": "    if (logic.state.consents?.[1] === true) {\n      if (await unmarkAwaiting(myHandle)",
-      "replace": "    if (false) {\n      if (await unmarkAwaiting(myHandle)",
-      "killTitles": [
-        "^switch back ON by the next open"
       ]
     },
     {
@@ -90,6 +62,6 @@
     }
   ],
   "notes": [
-    "30 Nov: Q1 and Q2 also kill 'switch back ON by the next open' by design: with the copy deleted early (Q1) or never looked at on open (Q2), there is no waiting copy to send."
+    "30 Nov, L324 gate 3: the kept copy is deleted once our server answers (Gate 0.5 row 13); the earlier awaiting/next-open mutants were removed with that behaviour."
   ]
 }

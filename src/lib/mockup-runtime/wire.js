@@ -514,7 +514,7 @@ export function wire(logic, host) {
       v.askNowYesLabel = askCopy.askNowYes.value;
       v.askNowNoLabel = askCopy.askNowNo.value;
       v.askNowYes = () => { logic.setState({ x_askNow: '' }); host.raiseTicket('not_safe', { askedNow: true }); };
-      v.askNowNo = () => { logic.setState({ x_askNow: '' }); host.askDeclined?.(); }; // L324: No removes the copy waiting for his answer
+      v.askNowNo = () => { logic.setState({ x_askNow: '' }); host.askDeclined?.(); }; // L324: No: nothing is sent, and that request is not asked about again
       // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
       // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
       // L324: a refused request is said, never a blank line (notSent), and the consent refusal says why (notSentAsk)

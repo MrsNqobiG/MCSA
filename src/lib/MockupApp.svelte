@@ -9,7 +9,7 @@
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed } from './mockup-runtime/wire.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
-  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, markAwaiting, awaitingAnswers, unmarkAwaiting } from './offline-queue.js';
+  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { createHelpRequester, ticketOutcome } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
@@ -114,7 +114,7 @@
     }
   }
 
-  /** @param {string} path @param {Record<string, unknown>} body @param {boolean} [last] @returns {Promise<'sent' | 'retry' | 'after_consent' | 'awaiting'>} answered (accepted or definitively refused) vs try later; L315 after_consent; L324 awaiting */
+  /** @param {string} path @param {Record<string, unknown>} body @param {boolean} [last] @returns {Promise<'sent' | 'retry' | 'after_consent'>} answered (accepted or definitively refused) vs try later; L315 after_consent */
   async function sendQueued(path, body, last = true) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
@@ -130,12 +130,12 @@
       if (ticket && outcome !== 'retry') {
         // L93: the kept help request was answered: the in-app attempts for it (same ref) stop, and the line says so.
         // L324 (operator 28 Nov, "Take him to help"): the same final decision as the in-app attempt (ticketOutcome). 'ask':
-        // he is asked on the help screen with the time of his first tap, and the flush KEEPS the copy, marked as waiting
-        // for his answer, so nothing is lost if the page dies first. Every other refusal is said on the line.
+        // he is taken to help and asked there and then, with the time of his first tap. The kept copy is DELETED, as the
+        // approved device-storage policy says once our server has answered (Gate 0.5 row 13; L324 gate 3): a Yes raises a
+        // new request; if he leaves without answering he is not asked again. Every other refusal is said on the line.
         const final = ticketOutcome(res.status, json, body?.askedNow === true);
         const tappedAt = Date.now() - Math.max(0, Number(body?.attemptedSeconds) || 0) * 1000;
         helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), final === 'ask' ? 'ask' : final === 'sent' ? 'sent' : 'refused', tappedAt);
-        if (final === 'ask') return 'awaiting';
       }
       const answered = outcome !== 'retry';
       if (outcome === 'refused') refusedKinds.add(path); // O4 loop 2: the honest line says it was not taken
@@ -151,7 +151,6 @@
     enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }), // L94: kept as HIS request (L309: under the hint's tag)
     removeQueued: removeWhere,
     setState: (st) => logic.setState({ x_ticket: st }),
-    markAwaiting, // L324: the in-app attempt's "ask" keeps the copy, marked, until he answers
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
     // L324 (operator 28 Nov, "Take him to help"): the question is asked on the help screen, numbers first; a request
     // refused at a flush on any other screen takes him there, and the question is scrolled into view under the numbers.
@@ -164,30 +163,10 @@
   });
   /** @type {{ ref: string, tappedAt: number } | null} L324: the request he is being asked about, with his first tap time */
   let pendingAsk = null;
-  /** L324: he answered (Yes or No): every copy of his waiting for an answer is removed, and none is asked about again. */
-  async function resolveAsk() {
-    const refs = new Set((await awaitingAnswers(myHandle)).map((a) => a.ref));
-    if (pendingAsk) refs.add(pendingAsk.ref);
+  /** L324: he answered (Yes or No): that request is never asked about again in this open. Nothing waits on the phone. */
+  function resolveAsk() {
+    if (pendingAsk) helpRequester.answered(pendingAsk.ref);
     pendingAsk = null;
-    for (const ref of refs) helpRequester.answered(ref);
-    if (refs.size) await removeWhere((p, b) => p === '/api/crisis/tickets' && refs.has(b?.clientRef)).catch(() => {});
-    // L324 gate: the copy he answered may have been all that kept the "not sent yet" line up: re-check, never leave it stale
-    if (queuedNotice === QUEUED_LINE) {
-      try { const kept = await keptByPath(); if (!Object.values(kept).some((n) => n > 0)) queuedNotice = ''; } catch { /* unknown: leave it */ }
-    }
-  }
-  /** L324: on open, a request of his still waiting for his answer (the page died before he answered): ask him again. */
-  async function askWaiting() {
-    // L324 gate: applyMe has just loaded his switches from the server. If Crisis features is ON, nothing waits on him: the
-    // copy is sent as an ordinary request (the server reads his consent at the send), he is not asked, and his switch on
-    // the phone is never overwritten from a refusal that is no longer true.
-    if (logic.state.consents?.[1] === true) {
-      if (await unmarkAwaiting(myHandle).catch(() => 0)) void flushQueue();
-      return;
-    }
-    const waiting = await awaitingAnswers(myHandle);
-    const latest = waiting.sort((a, b) => b.tappedAt - a.tappedAt)[0];
-    if (latest) helpRequester.settledByQueue(latest.ref, 'ask', latest.tappedAt);
   }
 
   /** @type {Promise<{ sent: number, left: number | null }> | null} O4: one flush at a time; a second caller joins the running one */
@@ -371,10 +350,10 @@
     // L133: opts.askedNow — he said Yes in the moment. L324: a Yes about an earlier request keeps his first tap time.
     raiseTicket: (_hint, opts) => {
       const first = opts?.askedNow && pendingAsk ? pendingAsk.tappedAt : undefined;
-      if (opts?.askedNow) void resolveAsk();
+      if (opts?.askedNow) resolveAsk();
       helpRequester.start({ ...opts, tappedAt: first });
     },
-    askDeclined: () => { void resolveAsk(); }, // L324: No: the waiting copy goes, the line still says it was not sent
+    askDeclined: () => { resolveAsk(); }, // L324: No: nothing is sent; the line still says it was not sent
     openRoom: (roomId) => { loadRoom(roomId); },
     react: (postId, kind, on) => { api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).catch(() => {}); },
     setMembership: async (roomId, member) => {
@@ -574,7 +553,7 @@
       // server, so the cached app page stays the same for everyone (L88: it holds nothing about who is signed in).
       // A deep link (?screen=) is always honoured.
       if (logic.state.screen === 'landing' && !new URL(location.href).searchParams.has('screen')) logic.go('home', { hist: [] });
-      flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } await askWaiting(); });
+      flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
       window.addEventListener('online', () => { flushQueue(); void sync.drain(); }); // the browser's own event; no polling
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
       loadDms(); // M5.4

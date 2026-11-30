@@ -36,7 +36,6 @@ export function ticketOutcome(status, json, askedNow) {
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
  *   setState: (state: 'sending' | 'sent' | 'queued' | 'notSaved' | 'notSent' | 'notSentAsk' | '') => void,
  *   askNow?: (pending: { ref: string, tappedAt: number }) => void,
- *   markAwaiting?: (ref: string) => Promise<void>,
  *   fetchImpl?: typeof fetch,
  * }} deps
  */
@@ -48,13 +47,13 @@ export function createHelpRequester(deps) {
   const asked = new Set();
   /**
    * @param {string} ref @param {number} tappedAt
-   * @param {boolean} saved the request was kept on the phone. L324 gate: "Your saved request…" only then; a request the
+   * @param {boolean} saved the request was kept on the phone. @param {boolean} onScreen the line is about this request. L324 gate: "Your saved request…" only then; a request the
    * phone could not keep keeps the line as before L324 (no approved wording for that case).
    */
-  function ask(ref, tappedAt, saved) {
+  function ask(ref, tappedAt, saved, onScreen) {
     if (asked.has(ref)) return;
     asked.add(ref);
-    deps.setState(saved ? 'notSentAsk' : '');
+    if (onScreen) deps.setState(saved ? 'notSentAsk' : ''); // L324 gate 3: never overwrite the line about ANOTHER request
     deps.askNow?.({ ref, tappedAt });
   }
 
@@ -73,11 +72,11 @@ export function createHelpRequester(deps) {
     finally { clearTimeout(t); }
     if (run !== cur || run.done) return;
     if (outcome === 'ask') {
-      // L133: ask him in the moment instead of falling silent. L324: the kept copy STAYS, marked as waiting for his
-      // answer (never resent), so a page that dies before he answers loses nothing; his answer removes it.
+      // L133: ask him in the moment instead of falling silent. The kept copy is deleted: our server has answered (Gate 0.5
+      // row 13). A Yes raises a new request with the time of his first tap.
       finish(run);
-      if (run.kept) await deps.markAwaiting?.(/** @type {string} */ (run.ref)).catch(() => {});
-      ask(/** @type {string} */ (run.ref), run.tappedAt, run.kept);
+      await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref).catch(() => {});
+      ask(/** @type {string} */ (run.ref), run.tappedAt, run.kept, true);
       return;
     }
     if (outcome === 'sent' || outcome === 'refused') {
@@ -139,11 +138,14 @@ export function createHelpRequester(deps) {
       const mine = Boolean(cur && cur.ref === ref);
       const otherGoing = Boolean(cur && !cur.done && !mine);
       if (mine && cur) finish(cur);
+      // L324 gate 3: the line under the numbers is about ONE request: an answer about an older kept copy speaks on it only
+      // when no request of this open is on screen (cur is null), never over the line of his current one
+      const onScreen = mine || !cur;
       if (outcome === 'ask') {
-        if (!otherGoing && ref) ask(ref, Number(tappedAt) || Date.now(), true); // a flush answer is always about a kept copy
+        if (!otherGoing && ref) ask(ref, Number(tappedAt) || Date.now(), true, onScreen); // a flush answer is always about a kept copy
         return;
       }
-      if (mine || !otherGoing) deps.setState(outcome === 'sent' ? 'sent' : 'notSent');
+      if (onScreen) deps.setState(outcome === 'sent' ? 'sent' : 'notSent');
     },
     /** L324: he answered the question about this request (Yes or No): never asked about it again. @param {string} ref */
     answered(ref) { asked.add(ref); },

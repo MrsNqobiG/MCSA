@@ -56,7 +56,7 @@ function ticketPosts(page: Page) {
 }
 const NOT_SENT_ASK = 'Your saved request for help was not sent: Crisis features is switched off.';
 
-test('his kept help request refused for consent at the flush: taken to help, numbers first, told it was not sent, asked; the copy stays until he answers, even across a closed page', async ({ page, context }) => {
+test('his kept help request refused for consent at the flush: taken to help, numbers first, told it was not sent, asked; the copy is deleted (server answered); Yes sends it with his first-tap wait', async ({ page, context }) => {
   test.setTimeout(180_000);
   const tappedAt = await keptWithSwitchOff(page);
 
@@ -74,22 +74,13 @@ test('his kept help request refused for consent at the flush: taken to help, num
   await expect(p2.locator('[data-host="ticket-status"]')).toContainText(NOT_SENT_ASK);
   const [numY, askY] = await Promise.all([p2.locator(NUMBERS).first().boundingBox(), ask.boundingBox()]);
   expect(numY!.y).toBeLessThan(askY!.y);
-  // the copy is NOT deleted before he answers: a page that dies now loses nothing
-  await p2.waitForTimeout(1500);
-  expect(await keptCount(p2)).toBe(1);
+  // L324 gate 3: our server answered, so the kept copy is deleted (Gate 0.5 row 13): nothing waits on the phone
+  await expect.poll(() => keptCount(p2), { timeout: 10_000 }).toBe(0);
   if (fs.existsSync(SHOT)) { // the operator's live board: the question as he sees it, under the numbers
     await ask.scrollIntoViewIfNeeded();
     await p2.screenshot({ path: `${SHOT}\L324-help-ask-after.png` });
   }
-  await p2.close(); // he locks the phone; the page is discarded before he answers
-
-  // the next open: asked again, and the waiting copy is never sent again on its own
-  const p3 = await context.newPage();
-  const posts3 = ticketPosts(p3);
-  await p3.goto('/?screen=home');
-  await expect(p3.locator('[data-host="ask-now"]')).toBeVisible({ timeout: 20_000 });
-  expect(posts3.filter((x) => 'queuedBy' in x.body)).toHaveLength(0);
-  expect(await keptCount(p3)).toBe(1);
+  const p3 = p2;
 
   // Yes: this one request goes as his, and says how long he has waited since his first tap
   const sent = p3.waitForResponse((r) => new URL(r.url()).pathname === TICKET && r.request().method() === 'POST' && r.request().postDataJSON()?.askedNow === true);
@@ -108,7 +99,7 @@ test('his kept help request refused for consent at the flush: taken to help, num
   await expect.poll(() => keptCount(p3), { timeout: 10_000 }).toBe(0);
 });
 
-test('No to the question: nothing is sent, the waiting copy goes, the line still says it was not sent, and he is not asked again', async ({ page, context }) => {
+test('No to the question: nothing is sent, nothing is kept, the line still says it was not sent, and he is not asked again', async ({ page, context }) => {
   test.setTimeout(120_000);
   await keptWithSwitchOff(page);
   const p2 = await context.newPage();
@@ -161,25 +152,23 @@ test('his Yes is stamped when he said it, not at his first tap (POPIA consent re
   } finally { await db.end(); }
 });
 
-test('switch back ON by the next open: not asked, the kept copy goes as an ordinary request, the switch stays on', async ({ page, context }) => {
+test('he leaves without answering: nothing waits on the phone, and the next open neither asks nor sends (L324 gate 3)', async ({ page, context }) => {
   test.setTimeout(180_000);
   await keptWithSwitchOff(page);
   const p2 = await context.newPage();
   await p2.goto('/?screen=home');
   await expect(p2.locator('[data-host="ask-now"]')).toBeVisible({ timeout: 20_000 });
-  await p2.close(); // he leaves without answering: the copy waits
-  // he turns Crisis features back on (another phone, or the privacy centre)
+  await expect.poll(() => keptCount(p2), { timeout: 10_000 }).toBe(0);
+  await p2.close(); // he locks the phone without answering
   const p3 = await context.newPage();
-  await p3.goto('/help');
-  expect(await p3.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
   const posts = ticketPosts(p3);
+  const me = p3.waitForResponse((r) => r.url().endsWith('/api/me'));
   await p3.goto('/?screen=home');
-  await expect.poll(() => posts.filter((x) => 'queuedBy' in x.body).length, { timeout: 20_000 }).toBeGreaterThan(0);
-  const q = posts.filter((x) => 'queuedBy' in x.body)[0];
-  expect([q.status, q.body.askedNow]).toEqual([200, undefined]);
-  await expect.poll(() => keptCount(p3), { timeout: 10_000 }).toBe(0);
+  await me;
+  await p3.waitForTimeout(3000);
   await expect(p3.locator('[data-host="ask-now"]')).toHaveCount(0);
-  expect(await p3.evaluate(async () => (await (await fetch('/api/me')).json()).consents?.crisis_features ?? null)).toBe(true); // askNow, the only thing that overwrites the phone's switch, never ran (not asked, above)
+  expect(posts).toHaveLength(0);
+  expect(await keptCount(p3)).toBe(0);
 });
 
 test("a kept request refused for another reason: the operator's line (b), never a blank line", async ({ page, context }) => {

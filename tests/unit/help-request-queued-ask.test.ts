@@ -37,7 +37,6 @@ function requester(answer: () => Response | Promise<Response> = () => { throw ne
   const r = createHelpRequester({
     enqueue: async (_p: string, body: { clientRef: string }) => { if (!canKeep) throw new Error('no storage'); seen.ref = body.clientRef; seen.kept.push(body); },
     removeQueued: async () => { seen.removed++; },
-    markAwaiting: async (ref: string) => { seen.awaiting.push(ref); },
     setState: (s: string) => { seen.states.push(s); },
     askNow: (p: { ref: string; tappedAt: number }) => { seen.asked.push(p); },
     fetchImpl: (async (_u: string, init: { body: string }) => { seen.bodies.push(JSON.parse(init.body)); return answer(); }) as unknown as typeof fetch
@@ -46,15 +45,14 @@ function requester(answer: () => Response | Promise<Response> = () => { throw ne
 }
 
 describe('the in-app attempt answered consent_required', () => {
-  it('asks him with the request and its first tap time, and keeps the copy marked as waiting (never deleted yet)', async () => {
+  it('asks him with the request and its first tap time; the kept copy is DELETED (our server answered: Gate 0.5 row 13)', async () => {
     const { r, seen } = requester(() => json(403, CONSENT));
     const before = Date.now();
     await r.start();
     expect(seen.asked).toHaveLength(1);
     expect(seen.asked[0].ref).toBe(seen.ref);
     expect(seen.asked[0].tappedAt).toBeGreaterThanOrEqual(before);
-    expect(seen.awaiting).toEqual([seen.ref]);
-    expect(seen.removed).toBe(0);
+    expect(seen.removed, 'the copy goes once the server has answered').toBe(1);
     expect(seen.states.at(-1)).toBe('notSentAsk');
   });
   it('a later flush answer for the same request never asks a second time', async () => {
@@ -181,5 +179,22 @@ describe('"saved" is said only when it was saved (L324 gate)', () => {
     const b = requester(() => json(400, { ok: false, helpUrl: '/help' }));
     await b.r.start();
     expect(b.seen.states.at(-1)).toBe('notSent');
+  });
+});
+
+describe('the line under the numbers is about one request (L324 gate 3)', () => {
+  it("an answer about an OLDER kept copy never overwrites the line about the request he made in this open", async () => {
+    const { r, seen } = requester(() => json(200, { ok: true, ticketId: 't' }));
+    await r.start(); // his request in this open: sent
+    expect(seen.states.at(-1)).toBe('sent');
+    r.settledByQueue('older-ref', 'refused');
+    r.settledByQueue('older-ref-2', 'ask', Date.now() - 60_000);
+    expect(seen.states.at(-1), 'the line still says his request was sent').toBe('sent');
+    expect(seen.asked.map((a) => a.ref), 'he is still asked about the older one').toEqual(['older-ref-2']);
+  });
+  it('with no request of this open on screen, the older one is said on the line', () => {
+    const { r, seen } = requester();
+    r.settledByQueue('older-ref', 'refused');
+    expect(seen.states.at(-1)).toBe('notSent');
   });
 });

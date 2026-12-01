@@ -11,7 +11,7 @@ import path from 'node:path';
  */
 describe('Kit 3 config keeps the crisis card on classic workers and adds no polling', () => {
   const cfg = fs.readFileSync('vite.config.ts', 'utf8');
-  it('Kit registration is off; a static classic script registers the worker, outside hydration (L909e)', () => {
+  it('Kit registration is off; a static classic script registers the worker, outside hydration (L909e)', async () => {
     expect(cfg).toMatch(/serviceWorker:\s*\{\s*register:\s*false\s*\}/);
     expect(fs.readFileSync('src/app.html', 'utf8')).toContain('<script src="/sw-register.js"></script>');
     const reg = fs.readFileSync('static/sw-register.js', 'utf8');
@@ -25,6 +25,9 @@ describe('Kit 3 config keeps the crisis card on classic workers and adds no poll
     // ES5 only, for the oldest browsers with service workers: no arrow functions, let/const, template literals or classes
     const code = reg.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(code).not.toMatch(/=>|\blet\b|\bconst\b|`|\bclass\b/);
+    // L909k: a real ES5 parse, not only a regex (catches spread, destructuring, defaults, for...of, ?.)
+    const acorn = await import('acorn');
+    expect(() => acorn.parse(reg, { ecmaVersion: 5, sourceType: 'script' })).not.toThrow();
     // nothing in the app bundle registers it any more
     expect(fs.readFileSync('src/routes/+layout.svelte', 'utf8')).not.toContain('serviceWorker.register');
   });

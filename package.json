@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "engines": {
-    "node": ">=22.17"
+    "node": "^22.18.0 || >=24.11.0"
   },
   "scripts": {
     "dev": "vite dev",
@@ -20,7 +20,7 @@
     "audit:all": "node scripts/audit/run-all.mjs",
     "mutation:changed": "node tools/mutation-changed.mjs",
     "convert:mockup": "node tools/convert-mockup.mjs",
-    "e2e:offline": "E2E_PREVIEW=1 playwright test tests/e2e/offline-pages.spec.ts"
+    "e2e:offline": "npm run build && E2E_PREVIEW=1 playwright test tests/e2e/offline-pages.spec.ts tests/e2e/adversarial-api.spec.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.131.0",

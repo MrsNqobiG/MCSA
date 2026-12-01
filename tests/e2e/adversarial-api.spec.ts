@@ -97,10 +97,17 @@ test('cross-site POST is refused and a signed-out session cannot be replayed', a
 // (sign-in, recovery, MFA, and clinical decryption). A form POST from a foreign origin must be refused with 403 — the
 // framework's check, not ours (the hook's own origin check covers /api/* only).
 test('cross-site FORM posts to form actions are refused by the framework (Kit 3)', async ({ request }) => {
-  for (const path of ['/signin', '/admin/decrypt', '/recover']) {
+  // L909k: Kit 3 skips this check in dev (respond.js: !__SVELTEKIT_DEV__); it is proven on the production build only
+  expect(Boolean(process.env.CI || process.env.E2E_PREVIEW), 'run on the production build (CI, or E2E_PREVIEW=1)').toBe(true);
+  for (const path of ['/signin', '/admin/decrypt', '/recover', '/mfa']) {
     const r = await request.post(path, { form: { handle: 'x', passphrase: 'y' }, headers: { origin: 'https://evil.example' }, maxRedirects: 0 });
     expect(r.status(), `${path}: a foreign-origin form post`).toBe(403);
   }
+  // the other form encodings a browser can send cross-site without a preflight
+  const plain = await request.post('/signin', { data: 'handle=x', headers: { origin: 'https://evil.example', 'content-type': 'text/plain' }, maxRedirects: 0 });
+  expect(plain.status(), '/signin: a foreign-origin text/plain post').toBe(403);
+  const multi = await request.post('/signin', { multipart: { handle: 'x' }, headers: { origin: 'https://evil.example' }, maxRedirects: 0 });
+  expect(multi.status(), '/signin: a foreign-origin multipart post').toBe(403);
   // and no trusted origin was configured that would let one through
   expect(fs.readFileSync('vite.config.ts', 'utf8')).not.toMatch(/trustedOrigins/);
 });

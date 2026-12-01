@@ -6,7 +6,7 @@ Read `CLAUDE.md` first: it is the constitution, and it wins over anything here. 
 
 ## 0. What you need
 
-Node 22.17 or later (SvelteKit 3.1.1 requires it), npm, git. PostgreSQL 16 only if you want the database-backed tests locally — CI runs them for you on every push, and the results are readable without any login:
+Node 22.18 or later in the 22 line, or 24.11 or later (SvelteKit 3.1.1 needs 22.17+, the mutation tool's Babel 22.18+/24.11+), npm, git. PostgreSQL 16 only if you want the database-backed tests locally — CI runs them for you on every push, and the results are readable without any login:
 
 ```bash
 git fetch -f origin ci-results:refs/remotes/origin/ci-results

@@ -1,6 +1,6 @@
 {
   "_note": "Operator's Ultracode policy, 8 Nov 2026 (operator/OPERATOR_ANSWERS_2026-11-08.md). Approved 9 Nov. A loop takes the class of the most sensitive file it touches. Unlisted docs are C, and anything else unlisted is class A.",
-  "status": "approved by the operator, 9 Nov 2026, as drafted; amended 30 Nov 2026 with the operator's yes (L909g: static/sw-register.js + src/app.html to crisis path, src/env.ts replaces the deleted svelte.config.js)",
+  "status": "approved by the operator, 9 Nov 2026, as drafted; amended 30 Nov 2026 with the operator's yes (operator/OPERATOR_DECISIONS_2026-10-19.md, 30 Nov section; L909g: static/sw-register.js + src/app.html to crisis path, src/env.ts replaces the deleted svelte.config.js)",
   "byContent": "Class A whatever the path: any wording (screens, notifications, lock screen, USSD/SMS, errors, onboarding) that names, links to, describes or promises help, crisis support or consent. So a change to tools/convert-mockup.mjs, src/lib/mockup/**, copy overrides or i18n that alters such words is class A. A path cannot show this: check the diff's words.",
   "A": {
     "crisis path": [

@@ -1005,3 +1005,11 @@ The operator asked to be covered for letting applicants read the public wall. **
 - **Phone-mode words: true today, plus "Coming".** Until Offline-ready's extra saving and Battery saver's sync-on-open are built, each mode says only what it does today, and the planned behaviour is shown on its own line marked "Coming" (src/lib/phone-mode.js, BUILT flags). ⟦COPY-UNREVIEWED⟧
 - **Text-size test:** the "more than 300 font-size rules" floor is replaced by a stricter per-screen rule: every one of the 40 screens carries text-scaled sizes, none fixed ("Per-screen check").
 - **Installs:** go-ahead to "install all the things that need my go-ahead" for this work, and "inform the other sessions" (done 11 Nov). Installed: the Caveat Brush font file (OFL); fontTools in a scratch-folder venv (not the repo). Not installed: impeccable's installer (it adds edit hooks); Tailwind (not needed for the look; the operator may still ask for it).
+
+## 30 Nov — SvelteKit 3 upgrade and the crisis-card worker (operator, in the Integration and CI session; answers to multiple-choice questions, quoted as chosen)
+- **SvelteKit 3.1.1:** "i approve the kit 3.1.1" (the install, in this session; it clears GHSA-3r8g-jcqq-3p5j). Done as L909b, with adapter-node 6.0.6, svelte 5.57.1 and @sveltejs/vite-plugin-svelte 7.3.2 as a devDependency.
+- **Crisis-path bundling in L909b and L909d:** "Record + split going forward (Recommended)". Recorded as policy defects; no rewrite of past commits; later crisis-path fixes land alone (L909e, f, h, i, j).
+- **The offline spec on the dev server:** "Run offline-pages on preview (Recommended)". No skip: the spec runs on the production build (`npm run e2e:offline`, E2E_PREVIEW=1) and fails loudly under dev.
+- **Change-class list:** "Yes: layout + env.ts to class A (Recommended)". config/ultracode-classes.v0.json: static/sw-register.js and src/app.html in class A crisis path (the registration moved there from the layout); src/env.ts replaces the deleted svelte.config.js under security.
+- **Oldest browser for the crisis card:** "Anything with service workers", then for the worker itself "ES2017: Chrome 55+ (Recommended)": the registrar is ES5, the worker is built to ES2017 with globalThis defined (Chrome/WebView 55+, Samsung Internet 6.2+, Firefox 52+, Safari 11.1+).
+- **This record:** "Yes, add a 30 Nov section (Recommended)".

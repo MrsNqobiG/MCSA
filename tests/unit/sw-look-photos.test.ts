@@ -25,8 +25,9 @@ describe('the worker and the photographs', () => {
     expect(block).not.toContain('caches.open(SHELL)');
   });
   it('a photograph request has an explicit timeout (CLAUDE.md §4: every network call)', () => {
-    expect(lookBlock()).toContain('setTimeout(() => ctrl.abort(), 8000)');
-    expect(lookBlock()).toContain('signal: ctrl.signal');
+    expect(lookBlock()).toContain('timedFetch(event.request, 8000)'); // L909l: timer-raced, AbortController only behind typeof
+    expect(sw).toMatch(/function timedFetch[\s\S]*?setTimeout\([\s\S]*?reject\(new Error\('timeout'\)\)/);
+    expect(sw).toContain('fetch(req, ctrl ? { signal: ctrl.signal } : undefined)'); // L909l: inside timedFetch
   });
   it('a failed photograph is an honest empty answer, never a stand-in picture and never a thrown error', () => {
     const block = lookBlock();
@@ -34,7 +35,7 @@ describe('the worker and the photographs', () => {
     expect(block).not.toContain('avatarPlaceholder');
   });
   it('the help card is still precached first and alone (unchanged)', () => {
-    expect(sw).toContain('await help.add(HELP_URL)');
+    expect(sw).toContain('await keep(help, HELP_URL)'); // L909m: timed fetch + put; still first, still fails the install
   });
 });
 

@@ -5620,3 +5620,8 @@ GUARD: tests/unit/kit3-config.test.ts "calls no API above the operator floor" (a
 Crisis-path unit ALONE. Install fetches each file with timedFetch (20 s) and keeps only an ok, same-origin answer; the card still fails the install loudly if it cannot be kept; shell assets, the app page and the kept pages are fetched ALL IN PARALLEL, each failure or timeout tolerated (comment and this entry say so). Tests moved to tests/e2e/offline-install.spec.ts, listed Chromium-only in playwright.config.ts (Playwright sees a worker's own requests on Chromium alone) — re-gate 2 found the L909j test would fail on firefox/webkit/mobile-safari.
 MODE: A · AGENTS: 0 · SESSION: Integration and CI cloud session, started 28 Nov 2026 · REVIEW-FOUND: n/a · FIXES: L909j (A).
 GUARD: tests/e2e/offline-install.spec.ts "a built chunk that hangs during install" (red on the L909l worker: "not-ready") + "fails during install". Proven on Chromium only.
+
+## L909m-a · DEFECT: b6e740f (L909m) was committed with 3 unit tests failing — source-text pins on the old worker lines (shell.add, ctrl.abort, help.add); my command did not stop on the test result — 1 Dec 2026 (Integration and CI workstream)
+The three pins now read the L909l/L909m code (keep(shell, page), timedFetch(event.request, 8000) + the timer race inside timedFetch, await keep(help, HELP_URL)); each still asserts the behaviour it was written for (none loosened). Not pushed in between.
+MODE: A · AGENTS: 0 · SESSION: Integration and CI cloud session, started 28 Nov 2026 · REVIEW-FOUND: n/a · FIXES: L909m (A).
+GUARD: CI's tier1 step (npx vitest run) fails the report gate on any red unit test; locally, commits now go only after a `&&`-gated test run.

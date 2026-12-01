@@ -21,7 +21,7 @@ describe('kept pages', () => {
       expect(KEPT.test(p), p).toBe(false);
   });
   it('the worker really uses both lists (install and fetch)', () => {
-    expect(sw).toContain('PRECACHED_PAGES.map((page) => shell.add(page))');
+    expect(sw).toContain('PRECACHED_PAGES.map((page) => keep(shell, page))'); // L909m: keep() = timed fetch + put
     expect(sw).toContain('KEPT_PAGE.test(url.pathname)');
   });
   it('never a near-miss address', () => {

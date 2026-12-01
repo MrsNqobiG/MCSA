@@ -221,3 +221,13 @@ Limits first, then what you changed (with the path list for my yes), then your c
 - **Deleting while a help request is still unsent:** **"No, deletion waits"**: no "Delete anyway"; deletion stays held until the request is sent or refused. The numbers stay one tap away.
 - **The phone cannot read its own storage** (cannot tell whether a help request is kept): **"Ask him"**: a plain question, "Did you ask for help in the last few minutes?", and the log-out or deletion waits only if he says yes.
 
+## 30 Nov – 1 Dec 2026: eight open questions after gate 5 (asked by the Screens and look cloud session in its own chat; the operator's choices, word for word, with the session's reading where the answer was free text)
+- **A help request started WHILE a log-out or deletion is talking to the server:** **"Hold the log-out for it (Recommended)"**: before the session ends, the phone checks again and lets a new request go first ("Let it complete").
+- **A database fault in the session lookup when he taps "I'm not safe":** **"do both"**. Reading: raise an anonymous Tier-1 ticket at once (fail open, no identity), AND keep his identified copy on the phone to go as his when the lookup works; the team may see both, marked as the same moment. Server side: Crisis and security.
+- **An older kept request when a newer one already reached the team:** **"wait and date them"**. Reading: log-out waits for the older one too, and every request carries the time he made it (the team sees when; his panels name it).
+- **His grootman during the 30-day deletion grace:** **"Stop sharing at once (Recommended)"**: asking for deletion stops all goal sharing straight away. ⟦LAWYER⟧ still confirms.
+- **The help page after a refused request:** **"option 1 + or try again"**. Reading: a plain line under the numbers, "Your request did not reach the on-call team. Please call a number above now, or try again." with the request able to be asked again. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+- **The waits (19 s; about 62 s in all after "Try once more"):** **"Keep, clinician decides (Recommended)"**.
+- **The deletion line once "Erase on schedule" lands:** **"Crisis removes it with the change (Recommended)"**: the purge change and the wording change land together, with a test that fails if the old line stays.
+- **Real-phone checks** (largest font at 320 px, TalkBack, real waits, unreadable storage): **"List them for after 1 Dec"**: kept in the honesty report as not done.
+

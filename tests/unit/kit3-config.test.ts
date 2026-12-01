@@ -52,6 +52,16 @@ describe('Kit 3 config keeps the crisis card on classic workers and adds no poll
     expect(text.indexOf('self.globalThis=self')).toBeLessThan(text.indexOf('globalThis.__sveltekit'));
     expect(text).not.toMatch(/\bimport\s*\.\s*meta\b|\bimport\s*\(/); // a classic worker cannot use these
   });
+  // L909l: the floor is a RUNTIME floor. APIs above Chrome 55 / Firefox 52 / Safari 11.1 must not be called by the worker
+  // (syntax is checked by the ES2017 parse above). AbortController is allowed only behind a typeof guard.
+  it.runIf(fs.existsSync(sw))('the built worker calls no API above the operator floor (Chrome 55+, Firefox 52+, Safari 11.1+)', () => {
+    const text = fs.readFileSync(sw, 'utf8');
+    const ABOVE = [/\ballSettled\b/, /\bfromEntries\b/, /\.flat\(/, /\.flatMap\(/, /\.matchAll\(/, /\.finally\(/, /\breplaceAll\(/, /\bstructuredClone\b/, /\bqueueMicrotask\b/, /\.any\(/, /\bBigInt\b/];
+    expect(ABOVE.filter((re) => re.test(text)).map(String)).toEqual([]);
+    const uses = (text.match(/new AbortController\b/g) ?? []).length;
+    const guards = (text.match(/typeof AbortController\b/g) ?? []).length;
+    expect(uses, 'every AbortController is behind a typeof guard').toBeLessThanOrEqual(guards);
+  });
   it.runIf(fs.existsSync(sw))('the built worker is a classic script: no import or export statement', () => {
     const text = fs.readFileSync(sw, 'utf8');
     expect(text).not.toMatch(/(^|[;}\s])import\s*[\w{*'"`]|(^|[;}\s])export\s*[\w{*]/m);

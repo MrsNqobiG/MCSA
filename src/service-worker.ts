@@ -72,6 +72,22 @@ const failedAnswer = (status: number) => status >= 500 || status === 429 || stat
 const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/look/'))];
 const ART = 'mcsa-art-v1';
 
+// L909l (operator floor 30 Nov: "ES2017: Chrome 55+", Firefox 52+, Safari 11.1+): the worker must RUN there, not only
+// parse. Promise.allSettled (Chrome 76) and AbortController (Chrome 66, Firefox 57, Safari 12.1) are above that floor,
+// so the worker uses neither directly. tests/unit/kit3-config.test.ts checks the built worker for APIs above the floor.
+/** every promise settled, failures ignored (Promise.allSettled without the ES2020 API) */
+const settle = (ps: Promise<unknown>[]) => Promise.all(ps.map((p) => p.then(() => undefined, () => undefined)));
+/** fetch with an explicit timeout (CLAUDE.md §4): aborted where AbortController exists, raced by a timer everywhere */
+function timedFetch(req: RequestInfo, ms: number): Promise<Response> {
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => { if (ctrl) ctrl.abort(); reject(new Error('timeout')); }, ms); });
+  return Promise.race([fetch(req, ctrl ? { signal: ctrl.signal } : undefined), timeout]).then(
+    (res) => { clearTimeout(timer); return res; },
+    (e) => { clearTimeout(timer); throw e; }
+  );
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
@@ -86,10 +102,10 @@ self.addEventListener('install', (event) => {
       // L909j: one asset at a time, best effort. addAll() failed the WHOLE install when one built chunk could not be
       // fetched (a flaky connection), and a failed install discards the worker together with the card it just kept. A
       // missing shell asset falls back to the network (fetch handler) and is kept on the next install.
-      await Promise.allSettled(shellAssets.map((a) => shell.add(a)));
+      await settle(shellAssets.map((a) => shell.add(a)));
       // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on
       try { await shell.add(APP_URL); } catch { /* kept on the next successful open instead */ }
-      await Promise.allSettled(PRECACHED_PAGES.map((page) => shell.add(page))); // in parallel; a failure is kept on the next open
+      await settle(PRECACHED_PAGES.map((page) => shell.add(page))); // in parallel; a failure is kept on the next open
       await self.skipWaiting();
     })()
   );
@@ -155,10 +171,7 @@ self.addEventListener('fetch', (event) => {
       (async () => {
         const hit = await caches.match(event.request);
         if (hit) return hit;
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 8000); // explicit timeout (CLAUDE.md §4); a photo is never worth a hang
-        const res = await fetch(event.request, { signal: ctrl.signal }).catch(() => null);
-        clearTimeout(t);
+        const res = await timedFetch(event.request, 8000).catch(() => null); // explicit timeout; a photo is never worth a hang
         if (res?.ok) {
           (await caches.open(ART)).put(event.request, res.clone()).catch(() => {});
           return res;
@@ -201,10 +214,7 @@ self.addEventListener('fetch', (event) => {
       (async () => {
         let answeredBadly = false;
         try {
-          const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), staff ? 30_000 : 6000); // explicit timeout, always
-          const res = await fetch(event.request, { signal: ctrl.signal });
-          clearTimeout(t);
+          const res = await timedFetch(event.request, staff ? 30_000 : 6000); // explicit timeout, always
           // L164: a gateway, server or rate-limit page (a proxy's 502/530/429, or our own 5xx) is treated as no signal:
           // he gets the kept app or the card, never that page. Our own 4xx pages (a wrong address, sign in) still show.
           if (failedAnswer(res.status)) { answeredBadly = true; throw new Error('failed answer'); }

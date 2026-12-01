@@ -128,7 +128,8 @@ describe('refused staff-area attempts are watched (L386)', () => {
     const lines = explain([{ at: now, key: 'S-0123456789', kind: 'staff_refused', method: 'ceiling', value: 5, limit: 3 }], []);
     expect(lines[0].what).toBe('S-0123456789: 5 refused requests to staff pages it may not open, more than the fixed limit in five minutes.');
     expect(lines[0].touched).toBe('Nothing was opened: every try was refused before any page ran.');
-    expect(lines[0].next).toMatch(/Ask the person/);
+    expect(lines[0].next).toMatch(/If it is a staff account, ask the person/);
+    expect(lines[0].next, 'L401: a member cannot be contacted from the console').toMatch(/A member cannot be contacted from here/);
     // L395 (gate LEGAL-D): the record cannot show intent (an outside link counts too), so neither line claims it
     expect(lines[0].what + lines[0].next).not.toMatch(/kept trying|tries|misuse/);
     expect(lines[0].next).toMatch(/cannot show intent/);

@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
 import { auditQueueCount, setAuditQueueGauge } from './metrics';
+import refusalCfg from '../../../config/staff-refusals.v0.json';
 
 /**
  * AD1 (resilience addendum v1.1): when the audit store cannot be written, the event is buffered
@@ -24,16 +25,16 @@ import { auditQueueCount, setAuditQueueGauge } from './metrics';
  *   · depth and oldest age are kept in memory, seeded from the files by the gauge or the drain, never by an enqueue;
  *   · every append starts with a newline, so a line torn by a crash can never swallow the next one;
  *   · a damaged line is set aside as its time, length and sha256 only (its content is not kept), counted lost once;
- *   · two segments: `main` (every audit event that failed, crisis events included) and `overflow` (refused staff-page
- *     tries only). The drain empties main first and goes back to main every OVERFLOW_BATCH overflow lines, so a crisis
+ *   · two segments: `main` (every audit event that failed, crisis events included, except refused staff-page requests) and
+ *     `overflow` (refused staff-page requests by any signed-in account, members and staff, and their hourly counts). The drain empties main first and goes back to main every OVERFLOW_BATCH overflow lines, so a crisis
  *     event never waits behind the refusals; only main can page the on-call (monitor: audit_queue_stalled);
  *   · operator 30 Nov ("have our cake and eat it"): an overflow append happens only while the overflow file is under
  *     OVERFLOW_MAX_BYTES AND the disk keeps DISK_RESERVE_BYTES free. Past either, the caller COUNTS the refusal
  *     instead (staff-gate.ts folds it into that account's hourly count), so the crisis record always has room and no
  *     refusal goes uncounted. Main is never refused for space here (only the disk itself can refuse it);
- *   · operator 30 Nov ("make it safe"): one writer per file. The first process takes the plain file names (an owner
- *     file holding its pid); any other live process on the same disk uses its own `.p<pid>` files, and the owner adopts
- *     the files of a process that is gone.
+ *   · operator 30 Nov ("make it safe"): one writer per file. The owner (a heartbeat file, L401: never a PID) takes the
+ *     plain names; any other live process uses its own `.b<boot>` files and keeps an `.alive` heartbeat; the owner
+ *     adopts, by rename-claim, the files of a boot whose heartbeat has gone stale.
  *
  * Boundary [LOCKED, block AD]: this file changes no threshold, hides nothing, decides nothing about
  * a person. It only ever makes the record more complete.
@@ -41,36 +42,54 @@ import { auditQueueCount, setAuditQueueGauge } from './metrics';
 export type QueuedEvent = { at: string; actor: string; eventType: string; meta: Record<string, unknown>; qid?: string };
 export type Segment = 'main' | 'overflow';
 const SEGMENTS: Segment[] = ['main', 'overflow'];
-let overflowMaxBytes = 50 * 1024 * 1024;
+let overflowMaxBytes = refusalCfg.overflowBudgetBytes; // PROPOSAL (config/staff-refusals.v0.json)
 export const OVERFLOW_MAX_BYTES = (): number => overflowMaxBytes;
 /** Tests only: a smaller overflow budget. */
 export function _setOverflowBudget(bytes: number): void { overflowMaxBytes = bytes; }
-export const DISK_RESERVE_BYTES = 200 * 1024 * 1024;
+export const DISK_RESERVE_BYTES = refusalCfg.diskReserveBytes; // PROPOSAL
 export const OVERFLOW_BATCH = 100;
 
 const BASE = () => process.env.AUDIT_QUEUE_PATH ?? path.join(process.cwd(), 'data', 'audit-queue.jsonl');
 const stem = () => BASE().replace(/\.jsonl$/, '');
-const alive = (pid: number) => { if (pid === process.pid) return true; try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; } };
-
+/**
+ * L401 (full gate on L398: a PID can be reused, so a PID check could strand the crisis queue). Ownership is a heartbeat:
+ * the owner file holds this process's random boot id and is refreshed at every drain (every 30 s). Another process takes
+ * it over only when the heartbeat is older than STALE_MS, by an atomic rename-claim, so two processes can never both win.
+ * Ownership is re-checked at every drain (a process that was not the owner becomes it when the owner has gone). Each
+ * process also keeps an `.alive` heartbeat beside its own `.b<boot>` files; the owner adopts the files of a boot whose
+ * heartbeat has gone stale. At shutdown both heartbeats are removed.
+ */
+export const STALE_MS = 120_000;
+const BOOT = randomUUID().slice(0, 8);
 let owner: boolean | null = null;
-/** True when this process owns the plain file names. Decided once, by an exclusive create of the owner file. */
-function isOwner(): boolean {
-  if (owner !== null) return owner;
-  const f = stem() + '.owner';
+const ownerFile = () => stem() + '.owner';
+const aliveFile = (boot: string) => `${stem()}.b${boot}.alive`;
+const fresh = (f: string) => { try { return Date.now() - fs.statSync(f).mtimeMs < STALE_MS; } catch { return false; } };
+const readBoot = (f: string) => { try { return (fs.readFileSync(f, 'utf8') as string).trim(); } catch { return ''; } };
+function claimOwner(): boolean {
+  const f = ownerFile();
   try { fs.mkdirSync(path.dirname(f), { recursive: true }); } catch { /* the append will report it */ }
-  for (let i = 0; i < 2; i++) {
-    try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); return (owner = true); }
-    catch {
-      let pid = NaN;
-      try { pid = Number((fs.readFileSync(f, 'utf8') as string).trim()); } catch { /* unreadable: treat as gone */ }
-      if (Number.isInteger(pid) && alive(pid)) return (owner = pid === process.pid);
-      try { fs.unlinkSync(f); } catch { /* raced: try again */ }
-    }
-  }
-  return (owner = false); // could not decide: use this process's own files, which is always safe
+  try { fs.writeFileSync(f, BOOT, { flag: 'wx' }); return true; } catch { /* exists */ }
+  if (readBoot(f) === BOOT) { try { fs.utimesSync(f, new Date(), new Date()); } catch { /* still ours */ } return true; }
+  if (fresh(f)) return false;
+  // stale: one process wins the rename; the loser finds the file gone and the winner's new one in place
+  const claimed = `${f}.stale.${BOOT}`;
+  try { fs.renameSync(f, claimed); } catch { return false; }
+  try { fs.unlinkSync(claimed); } catch { /* ignore */ }
+  try { fs.writeFileSync(f, BOOT, { flag: 'wx' }); return true; } catch { return false; }
 }
-const fileOf = (s: Segment, pid: number | null = isOwner() ? null : process.pid) =>
-  stem() + (pid === null ? '' : `.p${pid}`) + (s === 'main' ? '' : '.overflow') + '.jsonl';
+function isOwner(): boolean { if (owner === null) owner = claimOwner(); return owner; }
+function heartbeat(): void {
+  owner = claimOwner(); // re-checked every drain: a non-owner becomes the owner when the owner has gone
+  try { fs.mkdirSync(path.dirname(BASE()), { recursive: true }); fs.writeFileSync(aliveFile(BOOT), String(Date.now())); } catch { /* reported by the drain */ }
+}
+/** At shutdown (hooks): give up ownership and the heartbeat, so another process can take over at once. */
+export function releaseQueue(): void {
+  try { if (readBoot(ownerFile()) === BOOT) fs.unlinkSync(ownerFile()); } catch { /* ignore */ }
+  try { fs.unlinkSync(aliveFile(BOOT)); } catch { /* ignore */ }
+}
+const fileOf = (s: Segment, boot: string | null = isOwner() ? null : BOOT) =>
+  stem() + (boot === null ? '' : `.b${boot}`) + (s === 'main' ? '' : '.overflow') + '.jsonl';
 const cursorOf = (file: string) => file + '.cursor';
 const badOf = () => stem() + '.bad.jsonl';
 
@@ -94,13 +113,13 @@ function parse(line: string): QueuedEvent | null {
 const sha = (t: string) => createHash('sha256').update(t).digest('hex');
 /** The replay id: the event's own qid, or for a line queued before L395 the sha256 of its text (L398 gate). */
 const replayId = (e: QueuedEvent, line: string) => e.qid ?? 'sha256:' + sha(line);
-function setAside(line: string): void {
+function setAside(line: string, s: Segment | null): void {
   const digest = sha(line);
   try {
     if (fs.existsSync(badOf()) && (fs.readFileSync(badOf(), 'utf8') as string).includes(digest)) return; // already set aside and counted
     fs.appendFileSync(badOf(), '\n' + JSON.stringify({ at: new Date().toISOString(), bytes: Buffer.byteLength(line), sha256: digest }) + '\n');
   } catch { /* the disk failed too; still counted below */ }
-  auditQueueCount('lost'); log.error('audit_queue_bad_line', {});
+  auditQueueCount(s === 'overflow' ? 'overflowLost' : 'lost'); log.error('audit_queue_bad_line', {}); // L401: a refusal-side loss is reviewed, never paged
 }
 
 /** In-memory gauge per segment (this process's own files): depth and the oldest waiting event's time. */
@@ -121,14 +140,16 @@ function seed(): Record<Segment, Gauge> {
   return (gauge = g);
 }
 
+/** The disk keeps its reserve for crisis-side entries. */
+function diskHasReserve(): boolean {
+  try { const st = fs.statfsSync(path.dirname(BASE())); return st.bavail * st.bsize >= DISK_RESERVE_BYTES; } catch { return false; }
+}
 /** Room for a refusal in the overflow file: under its budget AND the disk keeps its reserve (operator 30 Nov). */
 export function overflowHasRoom(): boolean {
   try {
     const f = fileOf('overflow');
     const size = fs.existsSync(f) ? fs.statSync(f).size : 0;
-    if (size >= overflowMaxBytes) return false;
-    const st = fs.statfsSync(path.dirname(f));
-    return st.bavail * st.bsize >= DISK_RESERVE_BYTES;
+    return size < overflowMaxBytes && diskHasReserve();
   } catch { return false; }
 }
 
@@ -136,8 +157,10 @@ export function overflowHasRoom(): boolean {
  * Append one event. Returns false only when it was NOT written: for `main`, the disk itself refused (counted LOST); for
  * `overflow`, there was no room (counted `folded`: the caller counts the refusal instead) or the disk refused.
  */
-export function enqueueAuditEvent(actor: string, eventType: string, meta: Record<string, unknown>, at = new Date(), segment: Segment = 'main'): boolean {
-  if (segment === 'overflow' && !overflowHasRoom()) { auditQueueCount('folded'); return false; }
+export function enqueueAuditEvent(actor: string, eventType: string, meta: Record<string, unknown>, at = new Date(), segment: Segment = 'main', ignoreBudget = false): boolean {
+  // ignoreBudget (L401): a refusal COUNT entry (bounded: one per account and hour) is not held to the file's byte budget;
+  // the disk's crisis reserve still applies
+  if (segment === 'overflow' && !(ignoreBudget ? diskHasReserve() : overflowHasRoom())) { auditQueueCount('folded'); return false; }
   try {
     const f = fileOf(segment);
     fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -147,7 +170,7 @@ export function enqueueAuditEvent(actor: string, eventType: string, meta: Record
     return true;
   } catch {
     if (segment === 'main') auditQueueCount('lost'); // the only way an audit event is lost now: the disk failed too
-    else auditQueueCount('folded');
+    else auditQueueCount('folded'); // the caller carries it as a count
     log.error('audit_queue_write_failed', { eventType });
     return false;
   }
@@ -157,7 +180,8 @@ const age = (t: number | null) => (t === null ? 0 : Math.round(Math.max(0, (Date
 /** Main (crisis side) and overflow (refusals) separately. Reads the files once, to seed; never again per scrape. */
 export function queueStats(): { depth: number; oldestAgeSeconds: number; overflowDepth: number; overflowOldestAgeSeconds: number } {
   const g = seed();
-  return { depth: g.main.depth, oldestAgeSeconds: age(g.main.oldest), overflowDepth: g.overflow.depth, overflowOldestAgeSeconds: age(g.overflow.oldest) };
+  // + the files of gone boots not yet adopted (read only while they exist; normally none), so a stranded backlog pages
+  return { depth: g.main.depth + orphanDepth('main'), oldestAgeSeconds: age(g.main.oldest), overflowDepth: g.overflow.depth + orphanDepth('overflow'), overflowOldestAgeSeconds: age(g.overflow.oldest) };
 }
 setAuditQueueGauge(queueStats);
 
@@ -174,7 +198,7 @@ function compact(file: string, done: number): string[] {
 
 type Pass = { done: number; replayed: number; failed: boolean; checkpointFailed: boolean };
 /** Replay lines [from, to) of an already-read file, in order; stops at the first failed insert. */
-async function replayLines(file: string, all: string[], from: number, to: number, onLine: () => void): Promise<Pass> {
+async function replayLines(file: string, all: string[], from: number, to: number, onLine: () => void, seg: Segment | null): Promise<Pass> {
   let done = from, replayed = 0, failed = false, checkpointFailed = false;
   while (done < to) {
     const line = all[done];
@@ -192,7 +216,7 @@ async function replayLines(file: string, all: string[], from: number, to: number
           auditQueueCount('replayed');
         }
       } catch { failed = true; break; }
-    } else setAside(line);
+    } else setAside(line, seg);
     done++;
     onLine();
     try { writeCursor(file, done); }
@@ -201,15 +225,41 @@ async function replayLines(file: string, all: string[], from: number, to: number
   return { done, replayed, failed, checkpointFailed };
 }
 
-/** Files of processes that are gone (the owner adopts them): `<stem>.p<pid>[.overflow].jsonl`. */
+/**
+ * Files of process boots that are gone (their `.alive` heartbeat is stale or missing), adopted only by the owner, each
+ * claimed first by an atomic rename so two processes can never drain the same file. Returns the claimed paths.
+ */
 function orphanFiles(s: Segment): string[] {
   if (!isOwner()) return [];
   const dir = path.dirname(BASE());
-  const base = path.basename(stem());
+  const base = path.basename(stem()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   let names: string[] = [];
   try { names = fs.readdirSync(dir); } catch { return []; }
-  const re = new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.p(\\d+)${s === 'main' ? '' : '\\.overflow'}\\.jsonl$`);
-  return names.map((n) => [n, n.match(re)] as const).filter(([, m]) => m && !alive(Number(m[1]))).map(([n]) => path.join(dir, n));
+  const re = new RegExp(`^${base}\\.b([0-9a-f]{8})${s === 'main' ? '' : '\\.overflow'}\\.jsonl(\\.claimed\\.([0-9a-f]{8}))?$`);
+  const out: string[] = [];
+  for (const n of names) {
+    const m = n.match(re);
+    if (!m || m[1] === BOOT) continue;
+    const full = path.join(dir, n);
+    if (m[2]) { if (m[3] === BOOT || !fresh(aliveFile(m[3]))) out.push(full); continue; } // claimed by us, or by a boot that has gone
+    if (fresh(aliveFile(m[1]))) continue; // its process is alive: never touch its file
+    const claimed = `${full}.claimed.${BOOT}`;
+    try { fs.renameSync(full, claimed); try { fs.renameSync(full + '.cursor', claimed + '.cursor'); } catch { /* no cursor */ } out.push(claimed); } catch { /* another process claimed it */ }
+  }
+  return out;
+}
+/** The depth of the files of gone boots, for the gauge (so a stranded backlog is visible before it is adopted). */
+function orphanDepth(s: Segment): number {
+  const dir = path.dirname(BASE());
+  const base = path.basename(stem());
+  let n = 0;
+  try {
+    for (const name of fs.readdirSync(dir)) {
+      const m = name.match(new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.b([0-9a-f]{8})${s === 'main' ? '' : '\\.overflow'}\\.jsonl$`));
+      if (m && m[1] !== BOOT && !fresh(aliveFile(m[1]))) { const f = path.join(dir, name); n += Math.max(0, readLines(f).length - readCursor(f)); }
+    }
+  } catch { /* unreadable: 0 */ }
+  return n;
 }
 
 let draining = false;
@@ -236,26 +286,28 @@ export async function drainAuditQueue(): Promise<{ replayed: number; failed: num
   const whole = async (file: string, s: Segment | null) => {
     const all = readLines(file);
     const from = Math.min(readCursor(file), all.length);
-    const r = await replayLines(file, all, from, all.length, () => { if (s) g[s].depth = Math.max(0, g[s].depth - 1); });
+    const r = await replayLines(file, all, from, all.length, () => { if (s) g[s].depth = Math.max(0, g[s].depth - 1); }, s ?? 'main');
     tally(r);
     settle(file, r.done, s);
   };
   try {
+    heartbeat();
     for (const f of orphanFiles('main')) { if (failed || checkpointFailed) break; await whole(f, null); }
     if (!failed && !checkpointFailed) await whole(fileOf('main'), 'main');
-    if (!failed && !checkpointFailed) {
-      const ov = fileOf('overflow');
+    // overflow (own, then adopted): read once per file, OVERFLOW_BATCH lines at a time, main first between batches
+    const overflowFiles: [string, Segment | null][] = [[fileOf('overflow'), 'overflow'], ...orphanFiles('overflow').map((f) => [f, null] as [string, null])];
+    for (const [ov, seg] of overflowFiles) {
+      if (failed || checkpointFailed) break;
       const all = readLines(ov);
       let done = Math.min(readCursor(ov), all.length);
       while (done < all.length && !failed && !checkpointFailed) {
-        const r = await replayLines(ov, all, done, Math.min(all.length, done + OVERFLOW_BATCH), () => { g.overflow.depth = Math.max(0, g.overflow.depth - 1); });
+        const r = await replayLines(ov, all, done, Math.min(all.length, done + OVERFLOW_BATCH), () => { if (seg) g.overflow.depth = Math.max(0, g.overflow.depth - 1); }, 'overflow');
         tally(r);
         done = r.done;
         if (!failed && !checkpointFailed && g.main.depth > 0) await whole(fileOf('main'), 'main'); // a crisis-side event arrived: it goes first
       }
-      settle(ov, done, 'overflow');
+      settle(ov, done, seg);
     }
-    if (!failed && !checkpointFailed) for (const f of orphanFiles('overflow')) { if (failed || checkpointFailed) break; await whole(f, null); }
     if (checkpointFailed) gauge = null; // recount from the files: the in-memory depth may be off after a failed write
     return { replayed, failed: failed ? 1 : 0, remaining: queueStats().depth, ...(checkpointFailed ? { checkpointFailed } : {}) };
   } finally {
@@ -265,3 +317,5 @@ export async function drainAuditQueue(): Promise<{ replayed: number; failed: num
 
 /** Tests only: forget the in-memory gauge and ownership (as a restart would). */
 export function _reseed(): void { gauge = null; owner = null; }
+/** Tests only: this process's boot id. */
+export const _boot = (): string => BOOT;

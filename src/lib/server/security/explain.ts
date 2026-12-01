@@ -19,7 +19,7 @@ const NEXT: Record<string, string> = {
   decrypt: 'Ask the person what they were doing. If they cannot explain it, lock down (two admins unlock).',
   export: 'Check what was exported and why. An unexplained export may be a breach: open an incident.',
   tripwire: 'A record nobody should ever touch was touched. Treat it as a breach until shown otherwise: lock down and open an incident.',
-  staff_refused: 'Requests from this account (staff or member) were refused at staff pages it may not open. The record cannot show intent: a link opened from elsewhere counts too. Ask the person before drawing any conclusion.' // ⟦COPY-UNREVIEWED⟧ L386, reworded L395 (gate LEGAL-D), L398 (members watched too)
+  staff_refused: 'Requests from this account were refused at staff pages it may not open. The record cannot show intent: a link opened from elsewhere counts too. If it is a staff account, ask the person. A member cannot be contacted from here: take no action against a member on this alone; if it goes on, look at the volume, not at a person.' // ⟦COPY-UNREVIEWED⟧ L386, reworded L395 (gate LEGAL-D), L398 (members watched too)
 };
 
 // review fix: only a reference ever reaches a line, never free text a caller passed by mistake
@@ -46,6 +46,9 @@ const RESPONSES: Record<string, Template> = {
   'lockdown.ended': { what: () => 'Lockdown ended: two admins agreed.', touched: 'Staff can read help-request words again, one at a time, each logged.', next: 'Keep watching this account and finish the incident record.' },
   'decrypt.held': { what: (ref) => `${ref} was held after reading many help requests in a short time.`, touched: 'This account can no longer read help-request words. It can still claim and answer tickets.', next: 'An admin other than this person reviews it and releases it with a typed reason.' },
   'decrypt.released': { what: (ref) => `A hold on ${ref} was released by another admin.`, touched: 'This account can read help-request words again, from a count of zero.', next: 'Nothing, unless it happens again.' },
+  // L401: an hourly count entry is its own line, never a timed burst ⟦COPY-UNREVIEWED⟧
+  'refusal.counted': { what: (ref, n) => `${ref}: ${n} more refused requests to staff pages in one hour, past its 30 (counted, not timed).`, touched: 'Nothing was opened: every request was refused before any page ran.', next: 'Read it with this account\'s other lines. A count is not a burst: when in that hour they came is not kept.' },
+  'refusal.counted_shared': { what: (_ref, n) => `${n} more refused requests to staff pages in one hour, from many accounts counted together (not one account).`, touched: 'Nothing was opened: every request was refused before any page ran.', next: 'More than 10,000 accounts were refused in that hour: look at the volume, not at a person.' },
   'group.same_source': { what: (ref, n) => `${n} alerts look like one source (pattern ${ref}).`, touched: 'See the alerts in this group.', next: 'Treat them as one incident, not several. The grouping is a pattern, never proof of one machine or one person.' }
 };
 

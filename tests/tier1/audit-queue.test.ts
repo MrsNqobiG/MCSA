@@ -17,6 +17,9 @@ import { runDetectors } from '../../src/lib/server/monitor-core.js';
  */
 const QUEUE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mcsa-audit-queue-')), 'audit-queue.jsonl');
 process.env.AUDIT_QUEUE_PATH = QUEUE; // must be set before the modules load
+const OWNER = QUEUE.replace(/\.jsonl$/, '') + '.owner';
+/** L401: ownership is a heartbeat. A crashed owner's heartbeat goes stale; a new process then takes the plain names over. */
+const ownerGoesStale = () => { if (fs.existsSync(OWNER)) { const old = new Date(Date.now() - 10 * 60_000); fs.utimesSync(OWNER, old, old); } };
 const HAVE_DB = Boolean(process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.PG_URL_OWNER && process.env.PG_URL_MONITOR);
 const HAVE_KEY = /^[0-9a-f]{64}$/i.test(process.env.CLINICAL_FIELD_KEY ?? '');
 if (!HAVE_DB || !HAVE_KEY) console.error('TIER-1 audit-queue SKIPPED: database/key not configured.');
@@ -159,6 +162,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     await queue.drainAuditQueue();
     for (let i = 1; i <= 60; i++) queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: i });
     // a second copy of the module, as a separate process would be, whose 30th insert hangs for ever (the process "stops")
+    ownerGoesStale(); // the second instance stands for this process after a crash and restart: it takes over
     vi.resetModules();
     let inserts = 0;
     const real = au;
@@ -171,6 +175,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     await vi.waitFor(() => expect(inserts).toBe(30), { timeout: 10_000 });
     vi.doUnmock('../../src/lib/server/db');
     vi.resetModules();
+    ownerGoesStale(); // the "dying" instance stops: its heartbeat goes stale
     const cursor = Number(fs.readFileSync(QUEUE + '.cursor', 'utf8'));
     expect(cursor, 'progress was saved after each insert, not every 25').toBe(29);
     const restarted = await import('../../src/lib/server/audit-queue'); // a fresh process: no memory of the dead one
@@ -179,6 +184,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     const seqs = (await au.query(`SELECT meta->>'seq' AS seq FROM audit.log WHERE event_type = $1 ORDER BY id`, ['test.' + tag])).rows.map((x) => Number(x.seq));
     expect(seqs).toEqual(Array.from({ length: 60 }, (_, i) => i + 1));
     expect(restarted.queueStats().depth).toBe(0);
+    ownerGoesStale(); queue._reseed(); // hand the plain names back to the test's own instance
   });
 
   it('a stop AFTER an insert but BEFORE its progress was saved: the queue id stops a second copy (L395, gate ARCH-6)', async () => {
@@ -228,6 +234,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     for (let i = 1; i <= 350; i++) queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 'r' + i }, new Date(), 'overflow');
     // a second instance of the module whose 50th overflow insert first enqueues a crisis-side event (as a failed
     // crisis write elsewhere in the process would), then goes on
+    ownerGoesStale();
     vi.resetModules();
     let inserts = 0;
     let q2: typeof import('../../src/lib/server/audit-queue') | null = null;
@@ -247,7 +254,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     const at = seqs.indexOf('crisis');
     expect(at, 'within the next batch, not after all 350').toBeLessThanOrEqual(50 + 100);
     expect(seqs.filter((x) => x !== 'crisis')).toEqual(Array.from({ length: 350 }, (_, i) => 'r' + (i + 1)));
-    queue._reseed();
+    ownerGoesStale(); queue._reseed();
   });
 
   it('L398: a line queued before L395 (no qid) gets the sha256 of its text, so a replay after a stop is not written twice', async () => {
@@ -283,27 +290,40 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     expect(queue.queueStats()).toMatchObject({ depth: 0, overflowDepth: 0 });
   });
 
-  it('L398 (operator 30 Nov, "make it safe"): a second live process writes its own files; the owner adopts the files of a process that is gone', async () => {
+  it('L401 (operator 30 Nov, "make it safe"; never a PID): another LIVE owner keeps the plain names; this one writes its own boot files; a gone boot\'s files are adopted, crisis-side first', async () => {
     const tag = 'proc-' + Math.random().toString(36).slice(2, 8);
     await queue.drainAuditQueue();
     const stem = QUEUE.replace(/\.jsonl$/, '');
-    // a process that has gone (no such pid) left a queue file behind
-    const dead = 2 ** 22 + 12345;
-    fs.writeFileSync(`${stem}.p${dead}.jsonl`, '\n' + JSON.stringify({ at: new Date().toISOString(), actor: 'synthetic-' + tag, eventType: 'test.' + tag, meta: { seq: 'orphan' }, qid: 'q-' + tag }) + '\n');
+    // a boot that has gone (no .alive heartbeat) left a main file and an overflow file behind
+    const gone = 'deadbeef';
+    const line = (seq: string) => '\n' + JSON.stringify({ at: new Date().toISOString(), actor: 'synthetic-' + tag, eventType: 'test.' + tag, meta: { seq }, qid: `q-${tag}-${seq}` }) + '\n';
+    fs.writeFileSync(`${stem}.b${gone}.overflow.jsonl`, line('orphan-refusal'));
+    fs.writeFileSync(`${stem}.b${gone}.jsonl`, line('orphan-crisis'));
+    expect(queue.queueStats().depth, 'a stranded crisis-side backlog shows (and can page) before it is adopted').toBeGreaterThanOrEqual(1);
     await queue.drainAuditQueue();
-    expect(fs.existsSync(`${stem}.p${dead}.jsonl`), 'adopted and emptied').toBe(false);
-    expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = $1`, ['test.' + tag])).rows[0].n).toBe(1);
-    // another LIVE process owns the plain names: this one must not touch them
-    const ownerFile = stem + '.owner';
-    const mine = fs.readFileSync(ownerFile, 'utf8');
-    fs.writeFileSync(ownerFile, '1'); // pid 1 is alive in any container
+    expect(fs.readdirSync(path.dirname(QUEUE)).filter((n) => n.includes(`.b${gone}.`)), 'adopted (rename-claimed) and emptied').toEqual([]);
+    const seqs = (await au.query(`SELECT meta->>'seq' AS seq FROM audit.log WHERE event_type = $1 ORDER BY id`, ['test.' + tag])).rows.map((x) => x.seq);
+    expect(seqs).toEqual(['orphan-crisis', 'orphan-refusal']);
+    // another LIVE boot owns the plain names (fresh heartbeat): this one must not touch them, and writes its own file
+    const mine = fs.readFileSync(OWNER, 'utf8');
+    fs.writeFileSync(OWNER, 'cafebabe');
     queue._reseed();
     try {
       queue.enqueueAuditEvent('synthetic-' + tag, 'test.' + tag, { seq: 'second' });
-      expect(fs.existsSync(`${stem}.p${process.pid}.jsonl`)).toBe(true);
+      expect(fs.existsSync(`${stem}.b${queue._boot()}.jsonl`)).toBe(true);
       await queue.drainAuditQueue();
-    } finally { fs.writeFileSync(ownerFile, mine); queue._reseed(); }
-    expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = $1`, ['test.' + tag])).rows[0].n).toBe(2);
+      expect(fs.readFileSync(OWNER, 'utf8'), 'a fresh owner is never taken over').toBe('cafebabe');
+    } finally { fs.writeFileSync(OWNER, mine); queue._reseed(); }
+    expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = $1`, ['test.' + tag])).rows[0].n).toBe(3);
+  });
+
+  it('L401: when the owner has gone (stale heartbeat), the next drain of another process takes the plain names over', async () => {
+    await queue.drainAuditQueue();
+    fs.writeFileSync(OWNER, 'cafebabe');
+    ownerGoesStale();
+    queue._reseed();
+    await queue.drainAuditQueue();
+    expect(fs.readFileSync(OWNER, 'utf8')).toBe(queue._boot());
   });
 
   it('L398 (gate: seed on the request path): an enqueue never reads a queue file, even right after a restart', async () => {
@@ -317,5 +337,29 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     } finally { spy.mockRestore(); }
     expect(queue.queueStats()).toMatchObject({ depth: 1, overflowDepth: 3 }); // the gauge seeds from the files, counting both
     await queue.drainAuditQueue();
+  });
+
+  it('L401 (gate): with the disk below its crisis reserve, the overflow takes nothing (count entries included); main still does', async () => {
+    await queue.drainAuditQueue();
+    const spy = vi.spyOn(fs, 'statfsSync').mockReturnValue({ bavail: 1, bsize: 4096 } as unknown as ReturnType<typeof fs.statfsSync>);
+    try {
+      expect(queue.overflowHasRoom()).toBe(false);
+      expect(queue.enqueueAuditEvent('synthetic-reserve', 'staff.area_refused', {}, new Date(), 'overflow')).toBe(false);
+      expect(queue.enqueueAuditEvent('synthetic-reserve', 'staff.area_refused_more', { count: 3 }, new Date(), 'overflow', true), 'a count entry ignores the byte budget, never the reserve').toBe(false);
+      expect(queue.enqueueAuditEvent('synthetic-reserve', 'test.crisis_side', { seq: 1 })).toBe(true);
+    } finally { spy.mockRestore(); }
+    await queue.drainAuditQueue();
+  });
+
+  it('L401: the files of a LIVE process (fresh .alive heartbeat) are never adopted, even by the owner', async () => {
+    await queue.drainAuditQueue();
+    const stem = QUEUE.replace(/\.jsonl$/, '');
+    const live = 'feedface';
+    fs.writeFileSync(`${stem}.b${live}.alive`, String(Date.now()));
+    fs.writeFileSync(`${stem}.b${live}.jsonl`, '\n' + JSON.stringify({ at: new Date().toISOString(), actor: 'synthetic-live', eventType: 'test.live', meta: {}, qid: 'q-live-' + Date.now() }) + '\n');
+    try {
+      await queue.drainAuditQueue();
+      expect(fs.existsSync(`${stem}.b${live}.jsonl`), 'its own writer still holds it').toBe(true);
+    } finally { for (const f of [`${stem}.b${live}.alive`, `${stem}.b${live}.jsonl`]) try { fs.unlinkSync(f); } catch { /* gone */ } }
   });
 });

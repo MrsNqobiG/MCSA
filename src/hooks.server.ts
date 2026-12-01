@@ -11,7 +11,7 @@ import { purgeRateBuckets } from './lib/server/ratelimit';
 import { outboxTick } from './lib/server/alert-outbox';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
 import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from './lib/server/metrics';
-import { drainAuditQueue } from './lib/server/audit-queue';
+import { drainAuditQueue, releaseQueue } from './lib/server/audit-queue';
 // @ts-expect-error plain JS module (unit-tested without the runtime)
 import { decide, loadShedConfig, startLagSampler } from './lib/server/load-shed.js';
 import shedCfgRaw from '../config/load-shed.v0.json';
@@ -56,7 +56,7 @@ function initOnce() {
     flushRefusalTallies().catch(() => { log.error('refusal_tally_flush_failed', {}); });
   }, 60_000).unref();
   // L398 (gate F1): at shutdown (adapter-node emits this on SIGTERM/SIGINT), the current hour's counts are written too
-  (process as NodeJS.EventEmitter).on('sveltekit:shutdown', () => { void flushAllRefusals().catch(() => { log.error('refusal_tally_flush_failed', {}); }); });
+  (process as NodeJS.EventEmitter).on('sveltekit:shutdown', () => { void flushAllRefusals().catch(() => { log.error('refusal_tally_flush_failed', {}); }).finally(() => releaseQueue()); });
   // rooms come from the mock-up's own list + operator-approved additions; idempotent
   if (storeConfigured('operational')) ensureRooms().catch(() => { log.error('ensure_rooms_failed', {}); recordFailOpen('ensure_rooms_failed'); });
   // s24: deletion requests past their grace period are purged (eligibility-checked) hourly
@@ -145,8 +145,11 @@ export const handle: Handle = async ({ event, resolve }) => {
     if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {}); // L48: drain, or Node resets
     const ctx = buildGateContext({ method: event.request.method, headers: event.request.headers, isDataRequest: event.isDataRequest,
       session: event.locals.session, lookupFailed, operationalConfigured: storeConfigured('operational') });
+    // L401 (full gate): the per-address bound applies only when the server is told which header carries the real client
+    // address (ADDRESS_HEADER, as adapter-node reads it). Without it, behind the host's proxy every request shares one
+    // address, and the bound would become one site-wide bound: so then there is no address bound at all, stated.
     let source: string | null = null;
-    try { source = event.getClientAddress(); } catch { /* no address: the per-account cap still applies */ }
+    if (process.env.ADDRESS_HEADER) { try { source = event.getClientAddress(); } catch { /* no address: the per-account cap still applies */ } }
     void recordRefusal(gate, event.locals.session, event.request.method, ctx.lookupFailed, event.route.id, Date.now(), source); // L377: every refusal audited; the answer never waits on the audit store. L398: the address bounds volume, in memory, never stored
     // L375: the answer (page, SvelteKit JSON for page data and enhanced actions, honest 503) is built and unit-tested in staff-gate.ts
     return secure(gateResponse(gate, ctx));

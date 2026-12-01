@@ -59,6 +59,8 @@ describe.skipIf(!HAVE_DB)('security console on the real audit log (Tier 1)', () 
     const pending = await mk('expert', 'pending');
     for (let i = 0; i < 3; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'clinical.decrypt', '{}', now() - make_interval(secs => $2))`, [quiet, 3000 + i]);
     for (let i = 0; i < 50; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'staff.area_refused', '{}', now() - make_interval(secs => $2))`, [flooder, 10 + i]);
+    // L401 (gate): the flooder's OWN older events of another kind survive his flood (the cut is per kind AND account)
+    for (let i = 0; i < 2; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'auth.signin', '{}', now() - make_interval(secs => $2))`, [flooder, 4000 + i]);
     // a never-verified pending expert's OTHER events are not watched (he is not staff)
     for (let i = 0; i < 4; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'clinical.decrypt', '{}', now() - make_interval(secs => $2))`, [pending, 10 + i]);
     // replayed now, but it happened 30 hours ago: outside the 25-hour window
@@ -66,7 +68,7 @@ describe.skipIf(!HAVE_DB)('security console on the real audit log (Tier 1)', () 
     const o = await securityOverview(now, { maxRowsPerSource: 5 });
     expect(o.truncated, 'the flood was cut, and the page says so').toBe(true);
     // quiet's 3 older reads survive the newer flood; the flooder keeps 5; the pending expert's reads are not watched; the 30-hour-old replay is out
-    expect(o.events - base).toBe(3 + 5);
+    expect(o.events - base).toBe(3 + 5 + 2);
   });
 
   it('L398: staff for the console = moderator, admin, or an expert verified NOW or EVER (declined later, or resubmitted); never a never-verified pending expert or a member', async () => {
@@ -85,7 +87,7 @@ describe.skipIf(!HAVE_DB)('security console on the real audit log (Tier 1)', () 
     expect(all.has(resubmitted) && !all.has(neverVerified) && !all.has(member)).toBe(true);
   });
 
-  it('L398 (operator 30 Nov: "Yes, watch member attempts"): a MEMBER\'s burst of refused staff-page tries is flagged; an hourly count entry counts as its count', async () => {
+  it('L398/L401 (operator 30 Nov: "Yes, watch member attempts"): a MEMBER\'s burst of refused staff-page tries is flagged; an hourly count is its own line, not events', async () => {
     const { securityOverview } = await import('../../src/lib/server/security/console');
     const { staffRef } = await import('../../src/lib/server/security/ref');
     const id = await import('../../src/lib/server/identity');
@@ -97,8 +99,24 @@ describe.skipIf(!HAVE_DB)('security console on the real audit log (Tier 1)', () 
     for (let i = 0; i < 6; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'staff.area_refused', '{}', now() - make_interval(secs => $2))`, [member, 60 + i]);
     await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'staff.area_refused_more', '{"count": 40}', now() - make_interval(secs => 30))`, [member]);
     const o = await securityOverview(now);
-    expect(o.events - base).toBe(6 + 40);
+    expect(o.events - base, 'only the six timed tries are events').toBe(6);
     expect(o.s1.some((f: { key: string; kind: string }) => f.key === staffRef(member) && f.kind === 'staff_refused')).toBe(true);
+    // L401 (gate): the count is its OWN line, never a burst on one instant
+    expect(o.timeline.some((l: { what: string }) => l.what === `${staffRef(member)}: 40 more refused requests to staff pages in one hour, past its 30 (counted, not timed).`)).toBe(true);
     expect(JSON.stringify(o)).not.toContain(member);
+  });
+
+  it('L401: the shared "counted together" entry is never shown as one account; members\' single tries have one overall cut', async () => {
+    const { securityOverview } = await import('../../src/lib/server/security/console');
+    const id = await import('../../src/lib/server/identity');
+    const now = Date.now() + 600_000;
+    await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ('system:staff-refusals', 'staff.area_refused_more', '{"count": 777, "shared": true}', now() - make_interval(secs => 20))`);
+    const o1 = await securityOverview(now);
+    expect(o1.timeline.some((l: { what: string }) => l.what === '777 more refused requests to staff pages in one hour, from many accounts counted together (not one account).')).toBe(true);
+    expect(JSON.stringify(o1), 'never keyed or named as an account').not.toContain('system:staff-refusals');
+    const mk = async () => { const r = await id.signUp({ handle: 'SC_' + randomUUID().slice(0, 8), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }); if (!r.ok) throw new Error('signup failed'); return r.accountId as string; };
+    for (let a = 0; a < 3; a++) { const m = await mk(); for (let i = 0; i < 4; i++) await owner.query(`INSERT INTO audit.log (actor, event_type, meta, at) VALUES ($1, 'staff.area_refused', '{}', now() - make_interval(secs => $2))`, [m, 5 + i]); }
+    const o2 = await securityOverview(now, { memberRefusalMax: 5 });
+    expect(o2.truncated, 'past the overall cut, the page says so').toBe(true);
   });
 });

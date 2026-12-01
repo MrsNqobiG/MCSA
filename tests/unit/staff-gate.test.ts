@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
+import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { staffGate, gateResponse, normalisePath, refusalEvent, buildGateContext } from '../../src/lib/server/staff-gate';
 import { isStaff, type StaffRole } from '../../src/lib/server/authz';
@@ -397,7 +398,7 @@ describe('an audit event for every refused staff attempt (L377/L378)', () => {
   it('no refusal is thrown away: the only bounds are the operator\'s (30 an account, 300 an address, an hour), past which each one is COUNTED', () => {
     const src = fs.readFileSync('src/lib/server/staff-gate.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     expect(src).not.toMatch(/Limiter|windowMs|firstInWindow/);
-    expect(src.match(/new Map/g), 'two maps: the per-account tally and the per-address count').toHaveLength(2);
+    expect(src.match(/new Map/g), 'three maps: the per-account tally, the per-address count and the carried counts').toHaveLength(3);
     expect(src).toMatch(/else t\.more\+\+;/);
   });
   it("the hook records the refusal in the gate branch with SvelteKit's route id and the built context, and never waits on the audit store", () => {
@@ -418,8 +419,10 @@ describe('an audit event for every refused staff attempt (L377/L378)', () => {
 
 /** L398: the recorder inserts itself; this harness captures its inserts and its queue appends (with their segment). */
 type W = { actor: string; type: string; meta: Record<string, unknown>; via: 'insert' | 'main' | 'overflow' };
-async function loadGate(opts: { insertFails?: boolean; room?: boolean; slow?: boolean } = {}) {
+async function loadGate(opts: { insertFails?: boolean; room?: boolean; slow?: boolean; keepPath?: boolean } = {}) {
   vi.resetModules();
+  // each load has its own queue path, so a count checkpoint from another test (L401) is never picked up
+  if (!opts.keepPath) process.env.AUDIT_QUEUE_PATH = `${fs.mkdtempSync(`${os.tmpdir()}/mcsa-gate-`)}/audit-queue.jsonl`;
   const written: W[] = [];
   let active = 0, peak = 0;
   vi.doMock('../../src/lib/server/db', () => ({
@@ -435,7 +438,7 @@ async function loadGate(opts: { insertFails?: boolean; room?: boolean; slow?: bo
     } })
   }));
   vi.doMock('../../src/lib/server/audit-queue', () => ({ enqueueAuditEvent: (actor: string, type: string, meta: Record<string, unknown>, _at: Date, segment: 'main' | 'overflow' = 'main') => {
-    if (segment === 'overflow' && opts.room === false) return false;
+    if (segment === 'overflow' && opts.room === false) return false; // no room at all: the disk's reserve is gone too
     written.push({ actor, type, meta, via: segment }); return true;
   } }));
   const g = await import('../../src/lib/server/staff-gate');
@@ -460,14 +463,26 @@ describe('refusals never crowd the crisis path off the audit pool (L380 gate COR
     await g.recordRefusal({ status: 403, area: 'admin' }, sess('member', { accountId: 'a' }), 'GET', false, '/admin');
     expect(written.map((w) => [w.type, w.via])).toEqual([['staff.area_refused', 'overflow']]);
   });
-  it('no room on disk for it (operator 30 Nov: "have our cake and eat it"): it is COUNTED in his hour, never lost', async () => {
-    const { g, written } = await loadGate({ insertFails: true, room: false });
+  it('no room anywhere (store down, disk at its reserve): COUNTED in his own hour and CARRIED, never the crisis queue; it survives a crash (L401)', async () => {
     const H = Date.UTC(2026, 10, 30, 9);
-    for (let i = 0; i < 3; i++) await g.recordRefusal({ status: 403, area: 'admin' }, sess('member', { accountId: 'a' }), 'GET', false, '/admin', H + i);
-    expect(written).toEqual([]);
+    const first = await loadGate({ insertFails: true, room: false });
+    for (let i = 0; i < 3; i++) await first.g.recordRefusal({ status: 403, area: 'admin' }, sess('member', { accountId: 'a' }), 'GET', false, '/admin', H + i);
+    await first.g.flushRefusalTallies(H + 3600e3); // tries to write the count: still no room, so it is carried and checkpointed
+    expect(first.written, 'nothing anywhere, least of all main').toEqual([]);
+    first.g._crash();
+    unmockGate();
+    // the server comes back with the store up: the checkpointed count is written at the next flush, with its own hour
+    const after = await loadGate({ keepPath: true });
+    await after.g.flushRefusalTallies(H + 2 * 3600e3);
+    expect(after.written).toEqual([{ actor: 'a', type: 'staff.area_refused_more', meta: { count: 3, from: new Date(H).toISOString(), to: new Date(H + 3600e3).toISOString() }, via: 'insert' }]);
+  });
+  it('a count entry whose insert fails goes to overflow with no byte budget (it is bounded), never main (L401 gate)', async () => {
+    const { g, written } = await loadGate({ insertFails: true });
+    const H = Date.UTC(2026, 10, 30, 9);
+    for (let i = 0; i < 31; i++) await g.recordRefusal({ status: 403, area: 'admin' }, sess('member', { accountId: 'a' }), 'GET', false, '/admin', H + i);
     await g.flushRefusalTallies(H + 3600e3);
-    // the count entry itself could not be inserted or queued to overflow either: it goes to main, the last resort
-    expect(written).toEqual([{ actor: 'a', type: 'staff.area_refused_more', meta: { count: 3, from: new Date(H).toISOString(), to: new Date(H + 3600e3).toISOString() }, via: 'main' }]);
+    expect(written.filter((w) => w.via === 'main')).toEqual([]);
+    expect(written.filter((w) => w.type === 'staff.area_refused_more').map((w) => w.via)).toEqual(['overflow']);
   });
 });
 
@@ -602,5 +617,51 @@ describe('the download route streams (L398 gate)', () => {
     const src = fs.readFileSync('src/routes/api/me/export/+server.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     expect(src).toMatch(/new Response\(await exportStream\(locals\.session\.accountId\)/);
     expect(src).not.toMatch(/exportData|JSON\.stringify/);
+  });
+});
+
+describe('the per-address bound applies only with a real client address (L401 gate)', () => {
+  it('the hook passes an address only when ADDRESS_HEADER is set; otherwise there is no address bound (never one site-wide bound)', () => {
+    const src = fs.readFileSync('src/hooks.server.ts', 'utf8');
+    expect(src).toMatch(/let source: string \| null = null;\s*if \(process\.env\.ADDRESS_HEADER\) \{ try \{ source = event\.getClientAddress\(\);/);
+  });
+  it('with no address, 11 accounts x 30 from one place are ALL written singly (the per-account cap alone)', async () => {
+    const { g, written } = await loadGate();
+    const H = Date.UTC(2026, 10, 30, 9);
+    for (let a = 0; a < 11; a++) for (let i = 0; i < 30; i++) await g.recordRefusal({ status: 403, area: 'admin' }, sess('member', { accountId: `n-${a}` }), 'GET', false, '/admin', H + i, null);
+    expect(written.filter((w) => w.type === 'staff.area_refused')).toHaveLength(330);
+    unmockGate();
+  });
+  it('a hashed address is forgotten when its hour has ended (lawyer register: "held for the hour")', async () => {
+    const { g } = await loadGate();
+    const H = Date.UTC(2026, 10, 30, 9);
+    await g.recordRefusal({ status: 403, area: 'admin' }, sess('member', { accountId: 'x' }), 'GET', false, '/admin', H, '198.51.100.9');
+    expect(g._refusalSourceCount()).toBe(1);
+    await g.flushRefusalTallies(H + 3600e3);
+    expect(g._refusalSourceCount()).toBe(0);
+    unmockGate();
+  });
+});
+
+describe('the address bound, its keying and its limits (L401 gate)', () => {
+  it('IPv6 is counted by its /64 (a client controls the whole block); IPv4 by the address', async () => {
+    const { g } = await loadGate();
+    expect(g.sourceBlock('2001:db8:1:2:aaaa::1')).toBe(g.sourceBlock('2001:db8:1:2:ffff:ffff:ffff:ffff'));
+    expect(g.sourceBlock('2001:db8:1:2::1')).not.toBe(g.sourceBlock('2001:db8:1:3::1'));
+    expect(g.sourceBlock('198.51.100.7')).toBe('198.51.100.7');
+    expect(g.sourceBlock('::ffff:198.51.100.7')).toBe('198.51.100.7');
+    unmockGate();
+  });
+  it('the numbers are config marked PROPOSAL, and the code reads them from there', async () => {
+    const cfg = JSON.parse(fs.readFileSync('config/staff-refusals.v0.json', 'utf8'));
+    expect(cfg._status).toMatch(/^PROPOSAL/);
+    const { g } = await loadGate();
+    expect([g.REFUSAL_CAP_PER_HOUR, g.REFUSAL_CAP_PER_SOURCE, g.REFUSAL_TALLY_MAX, g.REFUSAL_SOURCE_MAX]).toEqual([cfg.capPerAccountPerHour, cfg.capPerSourcePerHour, cfg.tallyMaxAccounts, cfg.sourceMaxAddresses]);
+    unmockGate();
+  });
+  it('the address is never held in a form that can be read back: keyed (HMAC), never a plain hash', () => {
+    const src = fs.readFileSync('src/lib/server/staff-gate.ts', 'utf8');
+    expect(src).toMatch(/createHmac\('sha256', SOURCE_KEY\)\.update\(sourceBlock\(source\)\)/);
+    expect(src).not.toMatch(/createHash\('sha256'\)\.update\(source\)/);
   });
 });

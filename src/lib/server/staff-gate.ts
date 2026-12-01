@@ -1,4 +1,7 @@
-import { createHash } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
+import refusalCfg from '../../../config/staff-refusals.v0.json';
+import fs from 'node:fs';
+import path from 'node:path';
 import { isStaff, isPendingExpert, needsMfaEnrolment, type StaffRole } from './authz';
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
@@ -228,29 +231,44 @@ export function refusalEvent(gate: GateAnswer, session: App.Locals['session'], m
  * Never throws; the hook does not wait on it.
  */
 export const REFUSAL_BACKLOG = 200;
-export const REFUSAL_CAP_PER_HOUR = 30;
-export const REFUSAL_TALLY_MAX = 10_000;
+export const REFUSAL_CAP_PER_HOUR = refusalCfg.capPerAccountPerHour; // operator 30 Nov
+export const REFUSAL_TALLY_MAX = refusalCfg.tallyMaxAccounts; // PROPOSAL
 export const SHARED_ACTOR = 'system:staff-refusals';
 /**
  * L398 (operator 30 Nov via the supervisor: "Add a per-IP bound", set GENEROUSLY: many men share one mobile-network
  * address). Past REFUSAL_CAP_PER_SOURCE single entries from one source address in a clock hour, further refusals from it
  * are COUNTED into each account's hourly count instead of written one by one: nothing is lost, and throwaway accounts
- * from one place cannot flood. The address is never written anywhere: only its sha256 is held, in memory, for the hour.
- * Past REFUSAL_SOURCE_MAX addresses in one hour, a new address has no source bound that hour (the per-account cap still
- * applies): stated, not hidden.
+ * from one place cannot flood. The address is never written anywhere; it is held in memory for its hour only.
+ * Past REFUSAL_SOURCE_MAX addresses in one hour, a new address gets no single entries that hour (counted per account).
+ * The address is held only as an HMAC with a random per-process key, by its /64 block for IPv6 (L401).
  */
-export const REFUSAL_CAP_PER_SOURCE = 300;
-export const REFUSAL_SOURCE_MAX = 10_000;
+export const REFUSAL_CAP_PER_SOURCE = refusalCfg.capPerSourcePerHour; // PROPOSAL (config/staff-refusals.v0.json)
+export const REFUSAL_SOURCE_MAX = refusalCfg.sourceMaxAddresses;
 const sources = new Map<string, { hour: number; singles: number }>();
+/** L401 (gate): the address is keyed with a random per-process secret (an unkeyed IPv4 hash is reversible by trying all 2^32). */
+const SOURCE_KEY = randomBytes(32);
+/** An IPv6 client controls at least a /64, so it is counted by that block; an IPv4 address by itself. */
+export function sourceBlock(address: string): string {
+  if (!address.includes(':') || /^::ffff:\d+\.\d+\.\d+\.\d+$/i.test(address)) return address.replace(/^::ffff:/i, '');
+  const [head] = address.split('::');
+  const full = address.includes('::') ? [...head.split(':').filter(Boolean), ...Array(8).fill('0')].slice(0, 4) : address.split(':').slice(0, 4);
+  return full.map((h) => h.toLowerCase().replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+let sourcesFullUntil = -1; // L401: once a scan finds nothing to drop this hour, never scan again until the hour changes
 /** May this source address have one more single entry this hour? Counts it if so. */
 function sourceAllows(source: string | null, hour: number): boolean {
   if (!source) return true;
-  const key = createHash('sha256').update(source).digest('base64');
+  const key = createHmac('sha256', SOURCE_KEY).update(sourceBlock(source)).digest('base64');
   let st = sources.get(key);
   if (st && st.hour !== hour) { sources.delete(key); st = undefined; }
   if (!st) {
-    if (sources.size >= REFUSAL_SOURCE_MAX) for (const [k, v] of [...sources]) if (v.hour < hour) sources.delete(k);
-    if (sources.size >= REFUSAL_SOURCE_MAX) return true; // stated limitation: no source bound for a new address this hour
+    if (sources.size >= REFUSAL_SOURCE_MAX && sourcesFullUntil !== hour) {
+      for (const [k, v] of [...sources]) if (v.hour < hour) sources.delete(k);
+      if (sources.size >= REFUSAL_SOURCE_MAX) sourcesFullUntil = hour;
+    }
+    // full this hour (L401 gate: many fresh addresses must not switch the bound off): a new address gets no single
+    // entries; its refusals are counted per account
+    if (sources.size >= REFUSAL_SOURCE_MAX) return false;
     st = { hour, singles: 0 };
     sources.set(key, st);
   }
@@ -264,58 +282,74 @@ let waiting = 0;
 type Tally = { hour: number; logged: number; more: number };
 const tally = new Map<string, Tally>();
 let shared: { hour: number; more: number } | null = null;
-
-/** Count a refusal that could not be written (no room on disk) into its account's count for the hour. */
-function fold(actor: string, now: number): void {
-  if (actor === SHARED_ACTOR) { const h = Math.floor(now / HOUR); if (!shared || shared.hour !== h) shared = { hour: h, more: 0 }; shared.more++; return; }
-  const t = tally.get(actor);
-  if (t) t.more++;
-  else { const h = Math.floor(now / HOUR); if (!shared || shared.hour !== h) shared = { hour: h, more: 0 }; shared.more++; }
+let tallyFullUntil = -1;
+/**
+ * L401 (full gate on L398): counts that could not be written or queued anywhere (store down AND no disk room) are CARRIED
+ * here, keyed by account and their own hour, and tried again at every flush. Nothing refusal-side ever goes to the main
+ * (crisis-side) queue.
+ */
+const carry = new Map<string, { actor: string; hour: number; count: number }>();
+function carryAdd(actor: string, hour: number, n: number): void {
+  const k = `${actor}|${hour}`;
+  const c = carry.get(k);
+  if (c) c.count += n; else carry.set(k, { actor, hour, count: n });
 }
-async function insert(actor: string, eventType: string, meta: Record<string, unknown>): Promise<void> {
-  if (!storeConfigured('audit')) { log.error('audit_store_unavailable', { eventType }); recordFailOpen('audit_store_unavailable'); }
+
+async function insert(actor: string, eventType: string, meta: Record<string, unknown>, hour: number): Promise<void> {
+  if (!storeConfigured('audit')) { log.error('refusal_store_unavailable', { eventType }); recordFailOpen('refusal_write_failed'); }
   else {
     try { await getPool('audit').query('INSERT INTO audit.log (actor, event_type, meta) VALUES ($1, $2, $3)', [actor, eventType, JSON.stringify(meta)]); return; }
-    catch { log.error('audit_write_failed', { eventType }); recordFailOpen('audit_write_failed'); }
+    // its own fail-open name: a refusal that could not be written never trips a crisis-side page (operator "Crisis only pages")
+    catch { log.error('refusal_write_failed', { eventType }); recordFailOpen('refusal_write_failed'); }
   }
-  queueOrCount(actor, eventType, meta);
+  queueOrCarry(actor, eventType, meta, hour);
 }
-function queueOrCount(actor: string, eventType: string, meta: Record<string, unknown>): void {
-  if (enqueueAuditEvent(actor, eventType, meta, new Date(), 'overflow')) return;
-  // no room for it on disk: a single refusal is counted; a count entry itself goes to the main queue (one line per
-  // account and hour), and only if the disk refuses that too is it lost (counted lost by the queue)
-  if (eventType === 'staff.area_refused') fold(actor, Date.now());
-  else enqueueAuditEvent(actor, eventType, meta);
+/** To the overflow file, or, with no room there, carried as a count of its own hour. Never the main queue. */
+function queueOrCarry(actor: string, eventType: string, meta: Record<string, unknown>, hour: number): void {
+  const isCount = eventType === 'staff.area_refused_more';
+  // a count entry is small and bounded (one per account and hour), so the file's byte budget does not apply to it;
+  // the disk's crisis reserve still does
+  if (enqueueAuditEvent(actor, eventType, meta, new Date(), 'overflow', isCount)) return;
+  carryAdd(actor, hour, isCount ? Number(meta.count) || 0 : 1);
 }
-async function write(actor: string, eventType: string, meta: Record<string, unknown>): Promise<void> {
-  if (waiting >= REFUSAL_BACKLOG) { queueOrCount(actor, eventType, meta); return; }
+async function write(actor: string, eventType: string, meta: Record<string, unknown>, hour: number): Promise<void> {
+  if (waiting >= REFUSAL_BACKLOG) { queueOrCarry(actor, eventType, meta, hour); return; }
   waiting++;
-  const run = writer.then(() => insert(actor, eventType, meta)).finally(() => { waiting--; });
+  const run = writer.then(() => insert(actor, eventType, meta, hour)).finally(() => { waiting--; });
   writer = run.catch(() => {});
   await run.catch(() => {});
 }
 const span = (hour: number) => ({ from: new Date(hour * HOUR).toISOString(), to: new Date((hour + 1) * HOUR).toISOString() });
-function summary(actor: string, t: Tally): Promise<void> | null {
-  if (!t.more) return null;
-  return write(actor, 'staff.area_refused_more', { count: t.more, ...span(t.hour) });
+function countEntry(actor: string, hour: number, count: number, extra: Record<string, unknown> = {}): Promise<void> | null {
+  if (!count) return null;
+  return write(actor, 'staff.area_refused_more', { count, ...span(hour), ...extra }, hour);
 }
+const summary = (actor: string, t: Tally) => countEntry(actor, t.hour, t.more);
 function sharedSummary(): Promise<void> | null {
   if (!shared?.more) return null;
   const s = shared; shared = null;
-  return write(SHARED_ACTOR, 'staff.area_refused_more', { count: s.more, ...span(s.hour), shared: true });
+  return countEntry(SHARED_ACTOR, s.hour, s.more, { shared: true });
+}
+function carrySummaries(): (Promise<void> | null)[] {
+  const out = [...carry.values()].map((c) => countEntry(c.actor, c.hour, c.count, c.actor === SHARED_ACTOR ? { shared: true } : {}));
+  carry.clear();
+  return out;
 }
 
 export async function recordRefusal(gate: GateAnswer, session: App.Locals['session'], method: string, lookupFailed: boolean, routeId: string | null, now = Date.now(), source: string | null = null): Promise<boolean> {
   const e = refusalEvent(gate, session, method, lookupFailed, routeId);
   if (!e) return false;
+  loadCheckpoint();
   const hour = Math.floor(now / HOUR);
   const pending: (Promise<void> | null)[] = [];
   if (shared && shared.hour !== hour) pending.push(sharedSummary());
   let t = tally.get(e.actor);
   if (t && t.hour !== hour) { pending.push(summary(e.actor, t)); tally.delete(e.actor); t = undefined; }
-  if (!t && tally.size >= REFUSAL_TALLY_MAX) {
-    // make room from hours that have ended only (their counts are written); never forget an account's current hour
+  if (!t && tally.size >= REFUSAL_TALLY_MAX && tallyFullUntil !== hour) {
+    // make room from hours that have ended only (their counts are written); never forget an account's current hour.
+    // L401 (gate): one scan per hour at most once it finds nothing to drop, never one per request
     for (const [a, old] of [...tally]) { if (old.hour < hour) { tally.delete(a); pending.push(summary(a, old)); } }
+    if (tally.size >= REFUSAL_TALLY_MAX) tallyFullUntil = hour;
   }
   if (!t && tally.size >= REFUSAL_TALLY_MAX) {
     if (!shared || shared.hour !== hour) shared = { hour, more: 0 };
@@ -324,14 +358,15 @@ export async function recordRefusal(gate: GateAnswer, session: App.Locals['sessi
     return true;
   }
   if (!t) { t = { hour, logged: 0, more: 0 }; tally.set(e.actor, t); }
-  if (t.logged < REFUSAL_CAP_PER_HOUR && sourceAllows(source, hour)) { t.logged++; pending.push(write(e.actor, e.eventType, e.meta)); }
+  if (t.logged < REFUSAL_CAP_PER_HOUR && sourceAllows(source, hour)) { t.logged++; pending.push(write(e.actor, e.eventType, e.meta, hour)); }
   else t.more++;
   await Promise.all(pending);
   return true;
 }
 
-/** Write the count of every hour that has ended (the hook calls this every minute). Never throws. */
+/** Write the count of every hour that has ended, and any carried count (the hook calls this every minute). Never throws. */
 export async function flushRefusalTallies(now = Date.now()): Promise<void> {
+  loadCheckpoint();
   const hour = Math.floor(now / HOUR);
   const pending: (Promise<void> | null)[] = [];
   for (const [actor, t] of [...tally]) {
@@ -340,17 +375,57 @@ export async function flushRefusalTallies(now = Date.now()): Promise<void> {
     pending.push(summary(actor, t));
   }
   if (shared && shared.hour < hour) pending.push(sharedSummary());
+  pending.push(...carrySummaries());
+  for (const [k, v] of [...sources]) if (v.hour < hour) sources.delete(k); // L401: a hashed address is held for its hour only
   await Promise.all(pending);
+  saveCheckpoint();
 }
-/** At shutdown: write EVERY count, the current hour's too, and wait until the writer has finished. Never throws. */
+/** At shutdown: wait for the writer, then write EVERY count (the current hour's too) and wait again. Never throws. */
 export async function flushAllRefusals(): Promise<void> {
+  await writer.catch(() => {});
   const pending: (Promise<void> | null)[] = [];
   for (const [actor, t] of [...tally]) { tally.delete(actor); pending.push(summary(actor, t)); }
-  pending.push(sharedSummary());
+  pending.push(sharedSummary(), ...carrySummaries());
   await Promise.all(pending);
   await writer.catch(() => {});
+  saveCheckpoint(); // whatever is still carried (the disk refused it too) survives a restart
+  sources.clear();
+}
+
+/**
+ * L401 (full gate F5: "the count is kept" must survive a crash). Every minute, the counts not yet written (each account's
+ * current-hour "more", the shared count and anything carried) are checkpointed to a small file beside the audit queue,
+ * by atomic replace. On start, a checkpoint left by a crash is loaded into the carry and written at the next flush.
+ * Limitation, stated: a crash between a flush writing counts and its new checkpoint can count those refusals twice (an
+ * overcount, never a loss); the single entries within each account's 30 are not checkpointed (only counts are).
+ */
+const CHECKPOINT = () => (process.env.AUDIT_QUEUE_PATH ?? path.join(process.cwd(), 'data', 'audit-queue.jsonl')).replace(/\.jsonl$/, '') + '.refusal-counts.json';
+let loaded = false;
+function loadCheckpoint(): void {
+  if (loaded) return;
+  loaded = true;
+  try {
+    const rows = JSON.parse(fs.readFileSync(CHECKPOINT(), 'utf8')) as { actor: string; hour: number; count: number }[];
+    for (const r of rows) if (typeof r.actor === 'string' && Number.isInteger(r.hour) && Number.isInteger(r.count) && r.count > 0) carryAdd(r.actor, r.hour, r.count);
+    fs.unlinkSync(CHECKPOINT());
+  } catch { /* no checkpoint, or unreadable: nothing to carry */ }
+}
+function saveCheckpoint(): void {
+  const rows: { actor: string; hour: number; count: number }[] = [];
+  for (const [actor, t] of tally) if (t.more) rows.push({ actor, hour: t.hour, count: t.more });
+  if (shared?.more) rows.push({ actor: SHARED_ACTOR, hour: shared.hour, count: shared.more });
+  for (const c of carry.values()) rows.push(c);
+  try {
+    const f = CHECKPOINT();
+    if (!rows.length) { if (fs.existsSync(f)) fs.unlinkSync(f); return; }
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f + '.tmp', JSON.stringify(rows));
+    fs.renameSync(f + '.tmp', f);
+  } catch { log.error('refusal_checkpoint_failed', {}); }
 }
 /** Tests only. */
 export const _refusalTallySize = (): number => tally.size;
 /** Tests only: no address is ever exposed, only how many are held. */
 export const _refusalSourceCount = (): number => sources.size;
+/** Tests only: forget the in-memory state, as a crash would. */
+export function _crash(): void { tally.clear(); shared = null; carry.clear(); sources.clear(); loaded = false; writer = Promise.resolve(); waiting = 0; tallyFullUntil = -1; sourcesFullUntil = -1; }

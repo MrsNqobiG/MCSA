@@ -7,8 +7,8 @@
 let ticketEndpoint = { requests: 0, errors: 0 };
 
 /** The places the code deliberately swallows an error so a man's path continues (LF2 inventory). */
-export type FailOpen = 'audit_write_failed' | 'audit_store_unavailable' | 'sweep_failed' | 'deletion_sweep_failed' | 'monitor_tick_failed' | 'ensure_rooms_failed' | 'audit_drain_failed' | 'db_connection_dropped' | 'limiter_local_fallback' | 'rate_bucket_purge_failed' | 'decrypt_guard_unavailable';
-const FAIL_OPEN: FailOpen[] = ['audit_write_failed', 'audit_store_unavailable', 'sweep_failed', 'deletion_sweep_failed', 'monitor_tick_failed', 'ensure_rooms_failed', 'audit_drain_failed', 'db_connection_dropped', 'limiter_local_fallback', 'rate_bucket_purge_failed', 'decrypt_guard_unavailable']; // L352: the decryption guard could not count
+export type FailOpen = 'audit_write_failed' | 'audit_store_unavailable' | 'sweep_failed' | 'deletion_sweep_failed' | 'monitor_tick_failed' | 'ensure_rooms_failed' | 'audit_drain_failed' | 'db_connection_dropped' | 'limiter_local_fallback' | 'rate_bucket_purge_failed' | 'decrypt_guard_unavailable' | 'refusal_write_failed';
+const FAIL_OPEN: FailOpen[] = ['audit_write_failed', 'audit_store_unavailable', 'sweep_failed', 'deletion_sweep_failed', 'monitor_tick_failed', 'ensure_rooms_failed', 'audit_drain_failed', 'db_connection_dropped', 'limiter_local_fallback', 'rate_bucket_purge_failed', 'decrypt_guard_unavailable', 'refusal_write_failed']; // L401: a refused staff-page try that could not be written (reviewed, never paged). L352: the decryption guard could not count
 const fresh = () => Object.fromEntries(FAIL_OPEN.map((k) => [k, 0])) as Record<FailOpen, number>;
 let failOpen = fresh();
 
@@ -25,9 +25,9 @@ export function setLagGauge(fn: typeof lagGauge): void { lagGauge = fn; }
 export function loadStatus(): { eventLoopLagMs: number; maxLagMs: number; shed: Record<ShedTier, number> } { return { ...lagGauge(), shed: { ...shedTotal } }; }
 
 /** AD1: cumulative audit-queue counts, plus a gauge (depth, oldest age) the queue module registers. */
-const auditQueue = { buffered: 0, replayed: 0, lost: 0, overflow: 0, folded: 0 }; // overflow: refused staff tries queued to their own file (L395); folded: refused tries COUNTED instead because that file had no room (L398, operator 30 Nov)
+const auditQueue = { buffered: 0, replayed: 0, lost: 0, overflow: 0, folded: 0, overflowLost: 0 }; // overflowLost (L401): a damaged line or a disk refusal in the refusal segment: reviewed, never paged // overflow: refused staff tries queued to their own file (L395); folded: refused tries COUNTED instead because that file had no room (L398, operator 30 Nov)
 let auditQueueGauge: () => { depth: number; oldestAgeSeconds: number; overflowDepth: number; overflowOldestAgeSeconds: number } = () => ({ depth: 0, oldestAgeSeconds: 0, overflowDepth: 0, overflowOldestAgeSeconds: 0 });
-export function auditQueueCount(kind: 'buffered' | 'replayed' | 'lost' | 'overflow' | 'folded'): void { auditQueue[kind]++; }
+export function auditQueueCount(kind: 'buffered' | 'replayed' | 'lost' | 'overflow' | 'folded' | 'overflowLost'): void { auditQueue[kind]++; }
 export function setAuditQueueGauge(fn: typeof auditQueueGauge): void { auditQueueGauge = fn; }
 
 /** Called from hooks.server.ts for POST /api/crisis/tickets only. 5xx counts as an error. */
@@ -45,7 +45,7 @@ export type MetricsSnapshot = {
   ticketEndpoint: { requests: number; errors: number };
   failOpen: Record<FailOpen, number>;
   /** depth/oldestAgeSeconds: the MAIN queue (crisis side, may page); overflow*: refused staff tries only (L398: never pages) */
-  auditQueue: { buffered: number; replayed: number; lost: number; overflow: number; folded: number; depth: number; oldestAgeSeconds: number; overflowDepth: number; overflowOldestAgeSeconds: number };
+  auditQueue: { buffered: number; replayed: number; lost: number; overflow: number; folded: number; overflowLost: number; depth: number; oldestAgeSeconds: number; overflowDepth: number; overflowOldestAgeSeconds: number };
   load: { eventLoopLagMs: number; maxLagMs: number; shed: Record<ShedTier, number> };
 };
 export function snapshotAndReset(): MetricsSnapshot {

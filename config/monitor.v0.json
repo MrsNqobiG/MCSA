@@ -29,14 +29,14 @@
       "severity": "page",
       "method": "threshold rule",
       "maxAgeSeconds": 300,
-      "reads": "in-process audit-queue counts and gauge for the MAIN queue only (src/lib/server/metrics.ts, audit-queue.ts) — depth, age, lost (any segment); never an event. L398: members' refused staff tries are in their own segment, watched by refusal_backlog"
+      "reads": "in-process audit-queue counts and gauge for the MAIN queue only (src/lib/server/metrics.ts, audit-queue.ts) — depth, age (incl. files of a stopped process not yet adopted), and lost MAIN events; never an event. L398/L401: refused staff-page requests (any signed-in account) and their counts are in their own segment, watched by refusal_backlog, never paged"
     },
     "refusal_backlog": {
       "class": "investigative",
       "severity": "review",
       "method": "threshold rule",
       "maxAgeSeconds": 300,
-      "reads": "in-process audit-queue gauge for the OVERFLOW segment only (members' refused staff-page tries, src/lib/server/audit-queue.ts) — depth, age, and how many were counted instead of queued; never an event",
+      "reads": "in-process audit-queue gauge for the OVERFLOW segment only (refused staff-page requests by any signed-in account and their hourly counts, src/lib/server/audit-queue.ts) — depth, age, and how many were counted instead of queued; never an event",
       "_why": "L398, operator 30 Nov: 'Crisis only pages' — audit_queue_stalled reads the main (crisis-side) queue only; the refusal backlog is reviewed, never paged."
     },
     "roster_empty": {

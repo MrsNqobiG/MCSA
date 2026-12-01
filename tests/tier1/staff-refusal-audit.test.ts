@@ -173,4 +173,41 @@ describe.skipIf(!HAVE_DB)('a refused staff attempt is an audit event (Tier 1)', 
     const out = await rights.exportData(res.accountId) as unknown as { expertFile?: { profession?: string } };
     expect(out.expertFile?.profession).toBe('Counsellor');
   });
+
+  it('L401 (gate): the ticket branch too, exactly: an expert\'s reads of HIS help request, overlapping rows once, paged', async () => {
+    const rights = await import('../../src/lib/server/rights');
+    const id = await import('../../src/lib/server/identity');
+    const triage = await import('../../src/lib/server/triage');
+    const res = await id.signUp({ handle: 'RT_' + randomUUID().slice(0, 8), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
+    if (!res.ok) throw new Error('signup failed');
+    const t = await triage.raiseTicket({ raisedBy: res.accountId, source: 'manual' });
+    const expert = randomUUID();
+    const ownerPool = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    try {
+      await ownerPool.query(`INSERT INTO audit.log (actor, event_type, meta) SELECT $1, 'clinical.decrypt', jsonb_build_object('ticketId', $2::text, 'i', g) FROM generate_series(1, 23) g`, [expert, t.ticketId]);
+      // rows that match two branches at once (his ticket AND his account): each must appear once
+      await ownerPool.query(`INSERT INTO audit.log (actor, event_type, meta) SELECT $1, 'test.overlap', jsonb_build_object('ticketId', $2::text, 'accountRef', $1::text, 'i', g) FROM generate_series(1, 4) g`, [res.accountId, t.ticketId]);
+    } finally { await ownerPool.end(); }
+    const out = await rights.exportData(res.accountId, { pageSize: 5 }) as unknown as { accessLog: { at: string; event_type: string; by_you: boolean }[] };
+    const db = (await au.query(`SELECT COALESCE((meta->>'originalAt')::timestamptz, at) AS at, event_type FROM audit.log WHERE actor = $1 OR meta->>'ticketId' = ANY($2) OR meta->>'accountRef' = $1 ORDER BY id DESC`, [res.accountId, [res.accountId, t.ticketId]])).rows;
+    expect(out.accessLog.map((r) => [new Date(r.at).toISOString(), r.event_type])).toEqual(db.map((r) => [new Date(r.at).toISOString(), r.event_type]));
+    expect(out.accessLog.filter((r) => r.event_type === 'clinical.decrypt' && !r.by_you)).toHaveLength(23);
+    expect(out.accessLog.filter((r) => r.event_type === 'test.overlap')).toHaveLength(4);
+  });
+
+  it('L401 (gate): each branch of the page query is an index read (migration 0041), never a walk of the log', async () => {
+    const ownerPool = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    try {
+      const c = await ownerPool.connect();
+      try {
+        await c.query('SET enable_seqscan = off');
+        const plan = JSON.stringify((await c.query(`EXPLAIN (FORMAT JSON) WITH mine AS (
+          (SELECT id FROM audit.log WHERE actor = 'x' AND (NULL::bigint IS NULL OR id < NULL::bigint) ORDER BY id DESC LIMIT 7)
+          UNION (SELECT id FROM audit.log WHERE meta ? 'ticketId' AND meta->>'ticketId' = ANY(ARRAY['t']) ORDER BY id DESC LIMIT 7)
+          UNION (SELECT id FROM audit.log WHERE meta ? 'accountRef' AND meta->>'accountRef' = 'x' ORDER BY id DESC LIMIT 7)) SELECT id FROM mine`)).rows[0]);
+        for (const idx of ['audit_log_actor_id_idx', 'audit_log_ticket_id_idx', 'audit_log_account_ref_idx']) expect(plan).toContain(idx);
+        expect(plan).not.toContain('Seq Scan');
+      } finally { c.release(); }
+    } finally { await ownerPool.end(); }
+  });
 });

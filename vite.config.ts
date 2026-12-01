@@ -28,6 +28,8 @@ export default defineConfig({
     // passing in well under a second when re-run) — a timeout is not a finding about the code. 20 s keeps a
     // genuinely hung test failing while ending false alarms on slow hardware.
     testTimeout: 20_000,
-    passWithNoTests: false
+    passWithNoTests: false,
+    // L399 (gate): never against a real database
+    setupFiles: ['tests/shared/db-guard.ts']
   }
 });

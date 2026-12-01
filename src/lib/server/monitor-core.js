@@ -87,14 +87,16 @@ const DETECTORS = {
     const stalled = a.depth > 0 && a.oldestAgeSeconds > c.maxAgeSeconds;
     return stalled || a.lost > 0 ? { queuedEvents: a.depth, oldestAgeSeconds: a.oldestAgeSeconds, lostEvents: a.lost, maxAgeSeconds: c.maxAgeSeconds } : null;
   },
-  // L398 (operator 30 Nov: "Crisis only pages"): the refusal overflow (members' refused staff-page tries) never pages.
+  // L398 (operator 30 Nov: "Crisis only pages"): the refusal overflow (refused staff-page requests by any signed-in account, and their counts) never pages.
   // A backlog older than the limit, or refusals counted instead of queued because the file had no room, is reviewed.
-  /** @param {{ c: { maxAgeSeconds: number }, metrics?: { auditQueue?: { overflowDepth?: number, overflowOldestAgeSeconds?: number, folded?: number } } }} a */
+  /** @param {{ c: { maxAgeSeconds: number }, metrics?: { auditQueue?: { overflowDepth?: number, overflowOldestAgeSeconds?: number, folded?: number, overflowLost?: number }, failOpen?: { refusal_write_failed?: number } } }} a */
   async refusal_backlog({ c, metrics }) {
     const a = metrics?.auditQueue;
     if (!a) return null;
     const old = (a.overflowDepth ?? 0) > 0 && (a.overflowOldestAgeSeconds ?? 0) > c.maxAgeSeconds;
-    return old || (a.folded ?? 0) > 0 ? { queuedRefusals: a.overflowDepth ?? 0, oldestAgeSeconds: a.overflowOldestAgeSeconds ?? 0, countedNotQueued: a.folded ?? 0, maxAgeSeconds: c.maxAgeSeconds } : null;
+    // L401: + refusal-side losses (a damaged overflow line) and refused tries that could not be written: reviewed here, never paged
+    const lostRefusals = a.overflowLost ?? 0, unwritten = metrics?.failOpen?.refusal_write_failed ?? 0;
+    return old || (a.folded ?? 0) > 0 || lostRefusals > 0 || unwritten > 0 ? { queuedRefusals: a.overflowDepth ?? 0, oldestAgeSeconds: a.overflowOldestAgeSeconds ?? 0, countedNotQueued: a.folded ?? 0, lostRefusals, refusalWritesFailed: unwritten, maxAgeSeconds: c.maxAgeSeconds } : null;
   },
   // LF2: the fail-open paths that are counted but were not watched — a failed sweep, deletion purge,
   // audit-queue drain or room bootstrap. Investigative: a person looks; nothing is decided.

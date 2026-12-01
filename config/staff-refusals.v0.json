@@ -1,0 +1,11 @@
+{
+  "_status": "PROPOSAL — every number here was chosen by the build (L395-L401), not set by the operator or measured on real traffic. The operator decided the SHAPE (30 Nov: \"Cap per account\", \"Add a per-IP bound\" set generously, \"Count them together\", \"have our cake and eat it\"); the values are for the operator to confirm.",
+  "capPerAccountPerHour": 30,
+  "capPerAccountPerHourSource": "operator 30 Nov, \"Cap per account (Recommended)\" — the 30 was in the question the operator chose",
+  "capPerSourcePerHour": 300,
+  "tallyMaxAccounts": 10000,
+  "sourceMaxAddresses": 10000,
+  "overflowBudgetBytes": 52428800,
+  "diskReserveBytes": 209715200,
+  "_notes": "capPerSourcePerHour applies only when ADDRESS_HEADER names the header that carries the real client address (otherwise behind the host's proxy every request shares one address). IPv6 addresses are counted by their /64 block."
+}

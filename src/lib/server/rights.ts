@@ -84,10 +84,12 @@ async function* accessLogPages(accountId: string, refs: string[], pageSize: numb
          UNION
          (SELECT id FROM audit.log WHERE meta ? 'accountRef' AND meta->>'accountRef' = $1 AND ($3::bigint IS NULL OR id < $3::bigint) ORDER BY id DESC LIMIT $4)
        )
-       SELECT l.id, l.at, l.event_type, (l.actor = $1) AS by_you,
+       SELECT l.id, COALESCE((l.meta->>'originalAt')::timestamptz, l.at) AS at, l.event_type, (l.actor = $1) AS by_you,
               CASE WHEN l.actor = $1 AND l.event_type = 'staff.area_refused' THEN l.meta->>'route' END AS route,
               CASE WHEN l.actor = $1 AND l.event_type = 'staff.area_refused' THEN l.meta->>'method' END AS method,
-              CASE WHEN l.actor = $1 AND l.event_type = 'staff.area_refused_more' THEN (l.meta->>'count')::int END AS count
+              CASE WHEN l.actor = $1 AND l.event_type = 'staff.area_refused_more' THEN (l.meta->>'count')::int END AS count,
+              CASE WHEN l.actor = $1 AND l.event_type = 'staff.area_refused_more' THEN l.meta->>'from' END AS "from",
+              CASE WHEN l.actor = $1 AND l.event_type = 'staff.area_refused_more' THEN l.meta->>'to' END AS "to"
          FROM audit.log l JOIN (SELECT id FROM mine ORDER BY id DESC LIMIT $4) m ON m.id = l.id
         ORDER BY l.id DESC`, [accountId, refs, last, pageSize])).rows;
     if (!rows.length) return;
@@ -97,7 +99,7 @@ async function* accessLogPages(accountId: string, refs: string[], pageSize: numb
   }
 }
 
-const EXPORT_NOTICE = 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. An entry the server was still waiting to write to its log (when the log store was briefly unreachable) may not show yet; it will in a later download.'; // ⟦COPY-UNREVIEWED⟧ L395 (gate LEGAL-C)
+const EXPORT_NOTICE = 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. Each entry shows when it happened, even if it was written to the log later. Some recent entries may not show yet: ones the server is still waiting to write, and refused staff-page requests that are kept as an hourly count instead of one by one. If the server stopped suddenly, a few of these may be missing.'; // ⟦COPY-UNREVIEWED⟧ L395 (gate LEGAL-C), L401 (gate: both cases; a sudden stop can lose some)
 
 /** s23 — everything we hold about him, in plain form, for HIM. Never secrets. Whole, in memory (tests and small callers). */
 export async function exportData(accountId: string, { pageSize = 1000 } = {}) {

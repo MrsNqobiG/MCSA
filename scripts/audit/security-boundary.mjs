@@ -44,7 +44,7 @@ for (const f of walk(path.join(ROOT, DIR))) {
   // L395 (gate CORR-F): one field of meta is allowed, the replayed event's original time (`meta->>'originalAt'`): a time,
   // never a reason or content. Any other read of meta still fails.
   // L398: and the hourly refusal count (`(meta->>'count')::int`), a number
-  const metaText = text.replace(/\(meta->>'originalAt'\)::timestamptz/g, 'ORIGINAL_AT').replace(/\(meta->>'count'\)::int/g, 'COUNT');
+  const metaText = text.replace(/\(meta->>'originalAt'\)::timestamptz/g, 'ORIGINAL_AT').replace(/\(meta->>'count'\)::int/g, 'COUNT').replace(/\(meta->>'to'\)::timestamptz/g, 'TO'); // L401: the count's hour end, a time
   if (!/evidence\.ts$/.test(r) && /SELECT[^;`]*\bmeta\b/i.test(metaText)) fails.push(`${r}: reads the audit log's meta (only evidence.ts may, for a person)`);
 }
 

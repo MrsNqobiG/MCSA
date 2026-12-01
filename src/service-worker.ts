@@ -83,7 +83,10 @@ self.addEventListener('install', (event) => {
         throw e;
       }
       const shell = await caches.open(SHELL);
-      await shell.addAll(shellAssets);
+      // L909j: one asset at a time, best effort. addAll() failed the WHOLE install when one built chunk could not be
+      // fetched (a flaky connection), and a failed install discards the worker together with the card it just kept. A
+      // missing shell asset falls back to the network (fetch handler) and is kept on the next install.
+      await Promise.allSettled(shellAssets.map((a) => shell.add(a)));
       // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on
       try { await shell.add(APP_URL); } catch { /* kept on the next successful open instead */ }
       await Promise.allSettled(PRECACHED_PAGES.map((page) => shell.add(page))); // in parallel; a failure is kept on the next open

@@ -23,7 +23,9 @@ process.env.E2E_RUN_ID ??= `${Date.now()}-${process.pid}`;
  *    slow-response.spec.ts instead (route delays and a hung server).
  */
 const BROWSERLESS = ['**/adversarial-api.spec.ts', '**/health.spec.ts', '**/no-limit-on-help.spec.ts'];
-const CHROMIUM_ONLY = ['**/slow-network.spec.ts', '**/interaction-latency.spec.ts']; // CDP throttling (network, CPU)
+// L909m: offline-install.spec.ts steers the WORKER's own install requests, which Playwright exposes (request.serviceWorker())
+// on Chromium only; listed, never skipped. The card's install path is proven on Chromium (and mobile-chrome) only.
+const CHROMIUM_ONLY = ['**/slow-network.spec.ts', '**/interaction-latency.spec.ts', '**/offline-install.spec.ts']; // CDP throttling (network, CPU); worker requests
 const notChromium = [...BROWSERLESS, ...CHROMIUM_ONLY];
 // L309: a test that watches the requests of a page the service worker controls cannot run on WebKit, where Playwright
 // sees none of them (the L77 note below). Never a skip: listed here, with the reason, and run on the other engines.

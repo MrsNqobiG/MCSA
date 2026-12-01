@@ -182,23 +182,3 @@ test('production: the worker is registered as a classic script', async ({ contex
   await expect.poll(() => page.evaluate(() => (window as unknown as { __reg: unknown[] }).__reg.length)).toBeGreaterThan(0);
   expect(await page.evaluate(() => (window as unknown as { __reg: unknown[] }).__reg[0])).toBeNull();
 });
-
-// L909j (crisis path): one built chunk failing during the worker's install must not fail the install (which would throw
-// away the help card it had just kept)
-test('a built chunk that fails during install does not lose the crisis card', async ({ context }) => {
-  expect(Boolean(process.env.CI || process.env.E2E_PREVIEW), 'run on the production build').toBe(true);
-  let failed = 0;
-  await context.route('**/_app/immutable/**', (r) => {
-    if (r.request().serviceWorker() && failed === 0) { failed++; return r.abort(); }
-    return r.continue();
-  });
-  const page = await context.newPage();
-  await page.goto('/');
-  const state = await page.evaluate(async () => {
-    try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 15000))]); } catch { return 'not-ready'; }
-    for (const k of await caches.keys()) if (k.startsWith('mcsa-help') && (await (await caches.open(k)).match('/help'))) return 'kept';
-    return 'not-kept';
-  });
-  expect(failed, 'a chunk really failed during install').toBe(1);
-  expect(state).toBe('kept');
-});

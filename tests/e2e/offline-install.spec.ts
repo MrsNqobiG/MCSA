@@ -1,0 +1,45 @@
+import { test, expect } from '@playwright/test';
+
+/**
+ * L909j/L909m (crisis path): the worker's INSTALL keeps the help card whatever happens to the other files it fetches.
+ * Chromium only (listed in playwright.config.ts CHROMIUM_ONLY): Playwright tells a worker's own requests apart
+ * (request.serviceWorker()) on Chromium alone. Production build only (CI, or E2E_PREVIEW=1).
+ */
+// L909j: one built chunk FAILING during install must not fail the install (which would throw away the kept card)
+test('a built chunk that fails during install does not lose the crisis card', async ({ context }) => {
+  expect(Boolean(process.env.CI || process.env.E2E_PREVIEW), 'run on the production build').toBe(true);
+  let failed = 0;
+  await context.route('**/_app/immutable/**', (r) => {
+    if (r.request().serviceWorker() && failed === 0) { failed++; return r.abort(); }
+    return r.continue();
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  const state = await page.evaluate(async () => {
+    try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 15000))]); } catch { return 'not-ready'; }
+    for (const k of await caches.keys()) if (k.startsWith('mcsa-help') && (await (await caches.open(k)).match('/help'))) return 'kept';
+    return 'not-kept';
+  });
+  expect(failed, 'a chunk really failed during install').toBe(1);
+  expect(state).toBe('kept');
+});
+
+// L909m: one built chunk that STALLS (never answers) during install must not hold the install open for ever
+test('a built chunk that hangs during install does not stop the worker serving the crisis card', async ({ context }) => {
+  test.setTimeout(120_000);
+  expect(Boolean(process.env.CI || process.env.E2E_PREVIEW), 'run on the production build').toBe(true);
+  let hung = 0;
+  await context.route('**/_app/immutable/**', (r) => {
+    if (r.request().serviceWorker() && hung === 0) { hung++; return new Promise(() => {}); }
+    return r.continue();
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  const state = await page.evaluate(async () => {
+    try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 60000))]); } catch { return 'not-ready'; }
+    for (const k of await caches.keys()) if (k.startsWith('mcsa-help') && (await (await caches.open(k)).match('/help'))) return 'kept';
+    return 'not-kept';
+  });
+  expect(hung, 'a chunk really hung during install').toBe(1);
+  expect(state).toBe('kept');
+});

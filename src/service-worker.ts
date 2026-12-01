@@ -88,24 +88,34 @@ function timedFetch(req: RequestInfo, ms: number): Promise<Response> {
   );
 }
 
+// L909m: every install request has an explicit timeout (CLAUDE.md §4). Cache.add() cannot be aborted, so one STALLED
+// request kept the install pending for ever (the card cached but no worker to serve it). A stalled or failed shell asset
+// is skipped; only an ok, same-origin answer is kept.
+const INSTALL_TIMEOUT_MS = 20_000;
+async function keep(cache: Cache, url: string): Promise<void> {
+  const res = await timedFetch(url, INSTALL_TIMEOUT_MS);
+  if (!res.ok || res.type !== 'basic') throw new Error('not kept: ' + res.status);
+  await cache.put(url, res);
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const help = await caches.open(HELP);
       try {
-        await help.add(HELP_URL); // the card MUST cache or install fails loudly
+        await keep(help, HELP_URL); // the card MUST cache or install fails loudly (now within a timeout too)
       } catch (e) {
         beacon('sw_install_failed'); // …and the people running this must hear about it
         throw e;
       }
       const shell = await caches.open(SHELL);
-      // L909j: one asset at a time, best effort. addAll() failed the WHOLE install when one built chunk could not be
-      // fetched (a flaky connection), and a failed install discards the worker together with the card it just kept. A
-      // missing shell asset falls back to the network (fetch handler) and is kept on the next install.
-      await settle(shellAssets.map((a) => shell.add(a)));
+      // L909j/L909m: ALL IN PARALLEL, each failure or timeout tolerated (L909j's "one at a time" was false: map starts
+      // every request at once). addAll() failed the WHOLE install when one built chunk could not be fetched, and a failed
+      // install discards the worker together with the card it just kept. A missing asset is fetched and kept on demand.
+      await settle(shellAssets.map((a) => keep(shell, a)));
       // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on
-      try { await shell.add(APP_URL); } catch { /* kept on the next successful open instead */ }
-      await settle(PRECACHED_PAGES.map((page) => shell.add(page))); // in parallel; a failure is kept on the next open
+      try { await keep(shell, APP_URL); } catch { /* kept on the next successful open instead */ }
+      await settle(PRECACHED_PAGES.map((page) => keep(shell, page))); // in parallel; a failure is kept on the next open
       await self.skipWaiting();
     })()
   );

@@ -43,3 +43,25 @@ test('a built chunk that hangs during install does not stop the worker serving t
   expect(hung, 'a chunk really hung during install').toBe(1);
   expect(state).toBe('kept');
 });
+
+// L909n: a chunk the install missed is kept the first time it is fetched (the partial install heals)
+test('a chunk the install missed is kept on its first use', async ({ context }) => {
+  expect(Boolean(process.env.CI || process.env.E2E_PREVIEW), 'run on the production build').toBe(true);
+  let missed = '';
+  await context.route('**/_app/immutable/**', (r) => {
+    if (r.request().serviceWorker() && !missed) { missed = new URL(r.request().url()).pathname; return r.abort(); }
+    return r.continue();
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  expect(missed, 'a chunk was really missed during install').not.toBe('');
+  const inShell = (p: string) => page.evaluate(async (path) => {
+    for (const k of await caches.keys()) if (k.startsWith('mcsa-shell-') && (await (await caches.open(k)).match(path))) return true;
+    return false;
+  }, p);
+  expect(await inShell(missed), 'not kept by the install').toBe(false);
+  // the page needs it (via the worker): now it is kept
+  await page.evaluate((p) => fetch(p).then((r) => r.status), missed);
+  await expect.poll(() => inShell(missed)).toBe(true);
+});

@@ -212,7 +212,17 @@ self.addEventListener('fetch', (event) => {
   // Built assets: cache-first (immutable by version). Pages: network with timeout,
   // falling back to cache, falling back to the crisis card for navigations.
   if (shellAssets.includes(url.pathname)) {
-    event.respondWith(caches.match(url.pathname).then((r) => r ?? fetch(event.request)));
+    // L909n: a shell asset the install could not keep (failed or timed out, L909j/L909m) is kept the first time it is
+    // fetched, so a partial install heals instead of staying incomplete until the next deployment. Timed (CLAUDE.md §4).
+    event.respondWith(
+      caches.match(url.pathname).then((hit) => hit ?? timedFetch(event.request, INSTALL_TIMEOUT_MS).then((res) => {
+        if (res.ok && res.type === 'basic') {
+          const copy = res.clone();
+          event.waitUntil(caches.open(SHELL).then((c) => c.put(url.pathname, copy)).catch(() => undefined));
+        }
+        return res;
+      }))
+    );
     return;
   }
   if (event.request.mode === 'navigate') {

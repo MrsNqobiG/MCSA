@@ -5625,3 +5625,8 @@ GUARD: tests/e2e/offline-install.spec.ts "a built chunk that hangs during instal
 The three pins now read the L909l/L909m code (keep(shell, page), timedFetch(event.request, 8000) + the timer race inside timedFetch, await keep(help, HELP_URL)); each still asserts the behaviour it was written for (none loosened). Not pushed in between.
 MODE: A · AGENTS: 0 · SESSION: Integration and CI cloud session, started 28 Nov 2026 · REVIEW-FOUND: n/a · FIXES: L909m (A).
 GUARD: CI's tier1 step (npx vitest run) fails the report gate on any red unit test; locally, commits now go only after a `&&`-gated test run.
+
+## L909n · DEFECT (L909 re-gate 2, majors): after a partial install the shell stayed incomplete until the NEXT deployment, and the previous complete shell was already deleted — 1 Dec 2026 (Integration and CI workstream)
+Crisis-path unit ALONE. A shell asset missing from SHELL is fetched (timed, CLAUDE.md §4) and, when ok and same-origin, kept on its first use (event.waitUntil put), so a partial install heals. Not done: keeping the OLD shell until the new one is complete (changed chunks have new hashed names, so the old copies would not serve the new build anyway).
+MODE: A · AGENTS: 0 · SESSION: Integration and CI cloud session, started 28 Nov 2026 · REVIEW-FOUND: n/a · FIXES: L909j (A).
+GUARD: tests/e2e/offline-install.spec.ts "a chunk the install missed is kept on its first use" (red on the L909m worker). Chromium only.

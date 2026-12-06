@@ -13,7 +13,7 @@ describe('Kit 3 config keeps the crisis card on classic workers and adds no poll
   const cfg = fs.readFileSync('vite.config.ts', 'utf8');
   it('Kit registration is off; a static classic script registers the worker, outside hydration (L909e)', async () => {
     expect(cfg).toMatch(/serviceWorker:\s*\{\s*register:\s*false\s*\}/);
-    expect(fs.readFileSync('src/app.html', 'utf8')).toContain('<script src="/sw-register.js"></script>');
+    expect(fs.readFileSync('src/app.html', 'utf8')).toContain('<script src="/sw-register.js" async></script>');
     const reg = fs.readFileSync('static/sw-register.js', 'utf8');
     // the FIRST registration is classic (no options); a module retry exists only for Kit 3's dev server
     expect(reg).toMatch(/register\('\/service-worker\.js'\)\['catch'\]/);

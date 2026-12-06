@@ -182,3 +182,14 @@ test('production: the worker is registered as a classic script', async ({ contex
   await expect.poll(() => page.evaluate(() => (window as unknown as { __reg: unknown[] }).__reg.length)).toBeGreaterThan(0);
   expect(await page.evaluate(() => (window as unknown as { __reg: unknown[] }).__reg[0])).toBeNull();
 });
+
+// L909o (crisis path): the registrar never blocks the first render. A stalled request for /sw-register.js must not hide
+// the page or its help link.
+test('a stalled registrar request does not hide the page or its help link', async ({ context }) => {
+  const page = await context.newPage();
+  let stalled = 0;
+  await page.route('**/sw-register.js', () => { stalled++; return new Promise(() => {}); });
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.getByRole('link', { name: 'I need help now' }).first()).toBeVisible({ timeout: 15_000 });
+  expect(stalled, 'the registrar really stalled').toBe(1);
+});

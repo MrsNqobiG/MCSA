@@ -5630,3 +5630,8 @@ GUARD: CI's tier1 step (npx vitest run) fails the report gate on any red unit te
 Crisis-path unit ALONE. A shell asset missing from SHELL is fetched (timed, CLAUDE.md §4) and, when ok and same-origin, kept on its first use (event.waitUntil put), so a partial install heals. Not done: keeping the OLD shell until the new one is complete (changed chunks have new hashed names, so the old copies would not serve the new build anyway).
 MODE: A · AGENTS: 0 · SESSION: Integration and CI cloud session, started 28 Nov 2026 · REVIEW-FOUND: n/a · FIXES: L909j (A).
 GUARD: tests/e2e/offline-install.spec.ts "a chunk the install missed is kept on its first use" (red on the L909m worker). Chromium only.
+
+## L909o · DEFECT (L909 re-gate 2, minor ×2): the registrar was a parser-blocking script, so a stalled request for /sw-register.js hid the whole first page, help link included — 6 Dec 2026 (Integration and CI workstream)
+Crisis-path unit ALONE. src/app.html loads /sw-register.js `async` (still before %sveltekit.head%, still registering at once, still independent of stylesheets and chunks). New e2e: the registrar request stalls for ever and the "I need help now" link still shows (red on the blocking tag: element not found).
+MODE: A · AGENTS: 0 · SESSION: Integration and CI cloud session, started 28 Nov 2026 (resumed 6 Dec after the operator's pause) · REVIEW-FOUND: n/a · FIXES: L909i (A).
+GUARD: tests/e2e/offline-pages.spec.ts "a stalled registrar request does not hide the page or its help link"; tests/unit/kit3-config.test.ts (async tag).

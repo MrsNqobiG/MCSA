@@ -15,7 +15,7 @@ const ALL = ['crisis.ticket.content', 'care.message.content', 'clinical.checkin.
 
 async function load(extra: Record<string, string | undefined>) {
   vi.resetModules();
-  vi.doMock('$env/dynamic/private', () => ({ env: { ...BASE, ...extra } }));
+  vi.doMock('$app/env/private', () => ({ ...BASE, ...extra })); // L916: Kit 3's module (a namespace of names)
   return import('../../src/lib/server/crypto');
 }
 const ring = { CLINICAL_FIELD_KEY: KEY_A, FIELD_KEYS: `1:${KEY_A},2:${KEY_B}`, FIELD_ACTIVE_KEY_ID: '1' };
@@ -37,7 +37,7 @@ function readByHand(blob: Buffer, keyHex: string, purpose: string, rowRef: strin
 }
 
 describe('MCS2 format (Tier 1)', () => {
-  beforeEach(() => vi.doUnmock('$env/dynamic/private'));
+  beforeEach(() => vi.doUnmock('$app/env/private'));
 
   it('opens the fixed known-answer vector: the bytes on disk can never silently change', async () => {
     const m = await load({ CLINICAL_FIELD_KEY: LEGACY, FIELD_KEYS: `1:${LEGACY},7:${KEY_A}`, FIELD_ACTIVE_KEY_ID: '7', ALLOW_LEGACY_FIELD_FORMAT: 'false' });
@@ -222,10 +222,10 @@ describe('MCS2 format (Tier 1)', () => {
 });
 
 describe('field key settings make env() refuse when wrong (what a running server then serves: see the /help loop)', () => {
-  beforeEach(() => vi.doUnmock('$env/dynamic/private'));
+  beforeEach(() => vi.doUnmock('$app/env/private'));
   async function start(extra: Record<string, string | undefined>) {
     vi.resetModules();
-    vi.doMock('$env/dynamic/private', () => ({ env: { ...BASE, ...extra } }));
+    vi.doMock('$app/env/private', () => ({ ...BASE, ...extra })); // L916: Kit 3's module (a namespace of names)
     return (await import('../../src/lib/server/env')).env;
   }
 

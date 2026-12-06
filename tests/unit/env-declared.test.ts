@@ -20,7 +20,7 @@ describe('src/env.ts declares every variable the server reads through $env/dynam
     expect(schema.length).toBeGreaterThanOrEqual(17); // not vacuous
     expect(declared).toEqual([...schema, 'CI', 'SHOWCASE'].sort());
   });
-  it('every NAME read from $env/dynamic/private anywhere in src is declared', () => {
+  it('every NAME read from $app/env/private anywhere in src is declared', () => {
     const files: string[] = [];
     const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (/\.(ts|js|svelte)$/.test(e.name)) files.push(p); } };
     walk('src');
@@ -29,13 +29,19 @@ describe('src/env.ts declares every variable the server reads through $env/dynam
     for (const f of files) {
       const s = fs.readFileSync(f, 'utf8');
       // L909d: either quote style, `import { env as x }` and `import * as x` (then x.env.NAME)
-      const m = s.match(/import \{\s*env(?:\s+as\s+(\w+))?\s*\}\s*from\s*['"]\$env\/dynamic\/private['"]/) ?? s.match(/import \* as (\w+) from ['"]\$env\/dynamic\/private['"]/);
-      if (!s.includes('$env/dynamic/private')) continue;
+      // L916: Kit 3's $app/env/private (the deprecated dynamic-private module is untyped); the old name is refused below
+      expect(s.includes('$env/dynamic/'), `${f} imports the deprecated $env/dynamic module`).toBe(false);
+      const m = s.match(/import \* as (\w+) from ['"]\$app\/env\/private['"]/);
+      if (!s.includes('$app/env/private')) continue;
       expect(m, `${f} imports the private env in a form this test cannot read`).toBeTruthy();
       importers.push(f);
-      const name = m![1] ?? 'env';
+      const imported = m![1] ?? 'env';
+      // L916: a plain copy of the module (`const raw = { ...privateEnv }`) is read like the module itself
+      const copies = [...s.matchAll(new RegExp(`const (\\w+)[^=\\n]*= \\{ \\.\\.\\.${imported} \\}`, 'g'))].map((c) => c[1]);
+      for (const name of [imported, ...copies]) {
       for (const x of s.matchAll(new RegExp(`\\b${name}(?:\\.env)?\\.([A-Z][A-Z0-9_]+)|\\b${name}\\[['"]([A-Z][A-Z0-9_]+)['"]\\]`, 'g'))) read.add(x[1] ?? x[2]);
       for (const d of s.matchAll(new RegExp(`\\{([^}]*)\\}\\s*=\\s*${name}\\b`, 'g'))) for (const k of d[1].matchAll(/\b([A-Z][A-Z0-9_]+)\b/g)) read.add(k[1]);
+      }
     }
     expect(importers.length, 'not vacuous: the files that read the private env').toBeGreaterThanOrEqual(2);
     for (const k of fs.readFileSync('src/lib/server/showcase.ts', 'utf8').matchAll(/\be\.([A-Z][A-Z0-9_]+)/g)) read.add(k[1]);

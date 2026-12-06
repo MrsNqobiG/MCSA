@@ -5755,3 +5755,8 @@ GUARD: tests/unit/sw-fallback.test.ts "static .html pages are answered before th
 CI fix ALONE. Kit 3 writes its base to node_modules/$app/tsconfig.json; tsconfig.json now extends "$app/tsconfig" with Kit 2's old file list (src, tests, vite.config.ts; build excluded). It built locally only because an old .svelte-kit was left over from the L909b upgrade; every clean checkout failed. svelte-check counts back at baseline (tests 24, tools 37).
 MODE: A · AGENTS: 0 (CI failure fix, no gate) · SESSION: Integration and CI cloud session, started 28 Nov 2026 · REVIEW-FOUND: CI run 47697666723 · FIXES: L909b (A).
 GUARD: tests/unit/kit3-config.test.ts "tsconfig extends Kit 3's generated base"; a clean build (no .svelte-kit, no node_modules/$app) passes.
+
+## L916 · DEFECT (CI on e315bce: type-ratchet 0→1): the private env was read through Kit 2's $env/dynamic/private, deprecated and untyped in Kit 3 — 6 Dec 2026 (Integration and CI workstream)
+Env loop ALONE. src/lib/server/env.ts and the showcase route import $app/env/private (the module Kit's deprecated one re-exports) and read a plain copy, as Kit 2's object was. Three test mocks moved to the new module; env-declared.test.ts refuses the old name and follows the copy. No value, schema or default changed.
+MODE: A · AGENTS: 0 (CI failure fix, no gate) · SESSION: Integration and CI cloud session, started 28 Nov 2026 · REVIEW-FOUND: CI run 47697666723 · FIXES: L909b (A).
+GUARD: tests/unit/env-declared.test.ts (refuses $env/dynamic; every name read is declared); scripts/audit/type-ratchet.mjs (src back to 214).

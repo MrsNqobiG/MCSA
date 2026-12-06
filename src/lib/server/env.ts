@@ -1,4 +1,4 @@
-import { env as raw } from '$env/dynamic/private';
+import * as privateEnv from '$app/env/private'; // L916: Kit 3 (its old dynamic-private env module is deprecated and untyped)
 import { z } from 'zod';
 import { checkClinicalRules, CLINICAL_FILES } from '../clinical-signature.js';
 import { checkAiGate } from '../ai-governance.js';
@@ -76,6 +76,8 @@ export function parseFieldKeys(value: string): Map<number, Buffer> {
 
 export function env(): Env {
   if (cached) return cached;
+  // L916: a plain copy, as Kit 2's `env` object was: the schema reads every name, set or not
+  const raw: Record<string, string | undefined> = { ...privateEnv };
   const parsed = EnvSchema.safeParse(raw);
   if (!parsed.success) {
     const detail = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');

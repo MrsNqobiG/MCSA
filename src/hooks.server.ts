@@ -97,6 +97,18 @@ const NO_STORE = /^\/(verify|admin|expert|moderate|review|privacy)(\/|$)/;
 // the busy page and the cross-origin refusal hold no script, style or image, so they get the strictest policy
 const PLAIN_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
+// L917: Kit 3 loads the root error page's module before the app goes live, but its page does not ask the browser to
+// fetch it early: one more round trip (2 s on a slow link) in which a tap on "I'm not safe" is lost. Its file list is
+// read once from the built server node (production build only; dev and any failure: no extra link, nothing else changes).
+let errorPreload: Promise<string> | undefined;
+function rootErrorPreload(): Promise<string> {
+  return (errorPreload ??= import(/* @vite-ignore */ new URL('../nodes/1.js', import.meta.url).href)
+    .then((m: { imports?: unknown }) => (Array.isArray(m.imports) ? m.imports : [])
+      .filter((f): f is string => typeof f === 'string' && /^_app\/immutable\/[\w.\/-]+\.js$/.test(f))
+      .map((f) => `<link rel="modulepreload" href="/${f}">`).join(''))
+    .catch(() => ''));
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
   initOnce();
 
@@ -129,7 +141,8 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
   }
 
-  const response = await resolve(event);
+  const preload = await rootErrorPreload();
+  const response = await resolve(event, preload ? { transformPageChunk: ({ html }) => html.replace('</head>', `${preload}</head>`) } : undefined);
   // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});

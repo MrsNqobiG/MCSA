@@ -5655,3 +5655,8 @@ GUARD: tests/unit/sw-deadline.test.ts (a body that never finishes is cut off and
 Crisis-path unit ALONE. src/lib/sw-deadline.ts pool(): at most 4 shell files at a time, each failure ignored, each deadline starting when its request starts. The card is still fetched first and alone; the 4 precached pages stay parallel. Cost: a longer install on a fast link (the card is already kept by then). The sw-look-photos import pin now matches any import list naming timedFetch.
 MODE: A · AGENTS: 0 · SESSION: Integration and CI cloud session, started 28 Nov 2026 · REVIEW-FOUND: n/a · FIXES: L909m (A).
 GUARD: tests/unit/sw-deadline.test.ts "pool" (never more than n at once; every item run, failures ignored; a deadline starts at its own start).
+
+## L913 · DEFECT (pre-existing; flagged as a blocker by L909 re-gates 1–3): account deletion deleted the offline crisis card and unregistered its worker, against the operator's 28 Nov rule (CLAUDE.md §3) — 6 Dec 2026 (Integration and CI workstream)
+Crisis-path unit ALONE. src/lib/MockupApp.svelte confirmDelete: wipeDevice({ keepCrisisCard: true }), as log-out already did; the comment that said "account deletion wipes the lot" now quotes CLAUDE.md §3. Fixed here because build/evidence was wrong today; Screens' wip/screens-combined reworks this code, and on merge its version must keep the card too (checked then).
+MODE: A · AGENTS: 0 · SESSION: Integration and CI cloud session, started 28 Nov 2026 · REVIEW-FOUND: n/a (gate re-gates 1–3) · FIXES: pre-L909 deletion path.
+GUARD: tests/e2e/privacy-checkin.spec.ts (after deletion through the UI, the card is still kept and the worker still registered where a worker controls the page; red on the old code).

@@ -107,9 +107,25 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   expect((await call(page, '/api/me')).json.signedIn).toBe(true);
 
   await page.locator('[data-action="deleteData"]').click();
+  // L913 (CLAUDE.md §3, operator 28 Nov): deletion KEEPS the offline crisis card and its worker. Where a worker controls the
+  // page (every engine but the WebKit projects, which run with workers blocked), the card is kept before and after.
+  const controlled = await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) return false;
+    try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 15000))]); } catch { return false; }
+    return true;
+  });
+  const cardKept = () => page.evaluate(async () => {
+    for (const k of await caches.keys()) if (k.startsWith('mcsa-help') && (await (await caches.open(k)).match('/help'))) return true;
+    return false;
+  });
+  if (controlled) await expect.poll(cardKept).toBe(true);
   await page.locator('[data-host-screen="delete-confirm"] button.primary').click();
   await expect(page.locator('[data-host-screen="delete-done"]')).toBeVisible();
   expect((await call(page, '/api/me')).json.signedIn).toBe(false);
+  if (controlled) {
+    expect(await cardKept(), 'deletion keeps the crisis card (CLAUDE.md §3)').toBe(true);
+    expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), 'deletion keeps the worker that serves it').toBeGreaterThan(0);
+  }
 
   // inside the grace period he can sign back in and cancel
   await page.goto('/signin');

@@ -440,7 +440,8 @@
   });
 
   // Device storage policy (Gate 0.5, approved): log-out wipes everything user-linked but KEEPS
-  // the crisis card + app shell (they hold no personal data); account deletion wipes the lot.
+  // the crisis card + app shell (they hold no personal data). L913 (operator 28 Nov, CLAUDE.md §3): account deletion keeps
+  // them too — "log-out and account deletion wipe everything user-linked on the phone EXCEPT the offline crisis card".
   async function wipeDevice({ keepCrisisCard }) {
     helpRequester.cancel(); // L93: sign-out and deletion stop any help request still being retried
     sync.cancelAll(); // O4: and every kept write's timers and lines
@@ -457,7 +458,7 @@
     busy = true;
     try {
       const res = await api('/api/me/delete', { confirm: 'DELETE' });
-      if (res?.ok) { signedIn = false; sessionFailed = false; await wipeDevice({ keepCrisisCard: false }); del = 'done'; }
+      if (res?.ok) { signedIn = false; sessionFailed = false; await wipeDevice({ keepCrisisCard: true }); del = 'done'; } // L913: the card stays
       else notice = 'That did not work. Try again.';
     } catch { notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }

@@ -3,6 +3,7 @@
 Cloud sessions: read this file on each kb/vault fetch. Each entry is the operator's decision, word for word where quoted. Apply and note it in your own ledger/status.
 
 ## 6 Dec 2026
+- **SCREENS — privacy bundle.** Screens noted its paused privacy bundle (wip/privacy-wipe-together @ 23633aa: help-request, device-wipe, private-store, grootman) is consent/privacy code, i.e. foundations. Asked who finishes it, the operator chose, word for word: "Screens finishes it". Screens finishes that bundle only (91% pre-gate, gate 7), then pauses again; its design work (claude/journeys-dec1 @ fa2b1b1) stays paused.
 - **SCREENS — pause.** Asked whether Screens should keep working while foundations finish or pause until they are done, the operator chose, word for word: "Pause Screens". Screens stops new work until foundations (crisis path, identity, stores, consent) are done; then it starts on the mock-up screens.
 - **ALL SESSIONS — build order.** Operator, word for word: "okay, I want us to finish the foundations then the mock up screens then we finish the directory stuff the we do screens then harden". Order: 1 foundations, 2 mock-up screens, 3 directory, 4 remaining screens (the 612 list), 5 hardening.
   - *Supervisor's note (not new decisions):* "foundations" read as the board's group: crisis path, sign-in/identity, stores, consent. The 28 Nov rule still stands until the operator says otherwise: all three keep working, and first call on usage and merges follows this order.

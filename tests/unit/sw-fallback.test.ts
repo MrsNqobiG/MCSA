@@ -76,3 +76,24 @@ describe('L909ae: the crisis paths never turn a cache error into a network error
     expect(code).toMatch(/refreshCard\([\s\S]*?20_000,\s*isCard\s*\)/);
   });
 });
+
+// L909ai (re-gate 11): static .html pages (no X-MCSA-App marker, served before the hook) are reachable by navigation
+// (/works-offline.html from /access). They are safe ONLY because the shell-asset branch answers them before the
+// navigate branch's marker check. Pin both halves, so a reorder or a narrower shellAssets filter goes red.
+describe('static .html pages are answered before the navigate marker check', () => {
+  const sw = fs.readFileSync('src/service-worker.ts', 'utf8').replace(/\/\/[^\n]*/g, '');
+  it('the shell-asset branch comes before the navigate branch', () => {
+    const shell = sw.indexOf('if (shellAssets.includes(url.pathname))');
+    const nav = sw.indexOf("if (event.request.mode === 'navigate')");
+    expect(shell).toBeGreaterThan(0);
+    expect(nav).toBeGreaterThan(shell);
+  });
+  it('every static .html file is in shellAssets (the filter leaves out only /avatars/ and /look/)', () => {
+    expect(sw).toMatch(/const shellAssets = \[\.\.\.build, \.\.\.files\.filter\(\(f\) => !f\.startsWith\('\/avatars\/'\) && !f\.startsWith\('\/look\/'\)\)\];/);
+    const html: string[] = [];
+    const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (p.endsWith('.html')) html.push(p.slice('static'.length)); } };
+    walk('static');
+    expect(html).toContain('/works-offline.html'); // not vacuous
+    expect(html.filter((p) => p.startsWith('/avatars/') || p.startsWith('/look/'))).toEqual([]);
+  });
+});

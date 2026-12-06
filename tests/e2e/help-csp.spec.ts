@@ -130,3 +130,15 @@ test('an API refusal or a missing API address still carries frame-ancestors \'no
     expect(res.headers()['content-security-policy'] ?? '').toContain("frame-ancestors 'none'");
   }
 });
+
+// L909ai (re-gate 11): the positive half of the L909ag contract. The worker refuses an HTML page without X-MCSA-App,
+// so every answer our hook sends must carry it, or a worker-controlled phone would show the card in place of live pages.
+test('every hooked answer carries the app marker (page, /help, JSON API, the hook\'s own refusal)', async ({ request }) => {
+  for (const path of ['/', '/access', '/help', '/api/health']) {
+    const res = await request.get(path);
+    expect(res.headers()['x-mcsa-app'], path).toBe('1');
+  }
+  const refused = await request.post('/api/crisis/tickets', { headers: { origin: 'https://evil.example' }, data: { source: 'help', hint: 'not_safe' } });
+  expect(refused.status()).toBe(403);
+  expect(refused.headers()['x-mcsa-app']).toBe('1');
+});

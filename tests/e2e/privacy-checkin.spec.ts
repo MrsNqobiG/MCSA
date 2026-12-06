@@ -83,7 +83,7 @@ test('consent-gate: S2 switches record grant AND withdrawal; withdrawing the hea
   expect((await call(page, '/api/me/export')).status).toBe(401);
 });
 
-test('popia-endpoints: "Download your data" delivers his data; "Delete your data" asks first, then signs him out', async ({ page }) => {
+test('popia-endpoints: "Download your data" delivers his data; "Delete your data" asks first, then signs him out', async ({ page }, testInfo) => {
   const handle = await join(page);
   await call(page, '/api/posts', { roomId: 'father', body: 'Took my boy fishing.' });
   await open(page, '?screen=privacy');
@@ -107,13 +107,16 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   expect((await call(page, '/api/me')).json.signedIn).toBe(true);
 
   await page.locator('[data-action="deleteData"]').click();
-  // L913 (CLAUDE.md §3, operator 28 Nov): deletion KEEPS the offline crisis card and its worker. Where a worker controls the
-  // page (every engine but the WebKit projects, which run with workers blocked), the card is kept before and after.
-  const controlled = await page.evaluate(async () => {
-    if (!('serviceWorker' in navigator)) return false;
-    try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 15000))]); } catch { return false; }
-    return true;
-  });
+  // L913 (CLAUDE.md §3, operator 28 Nov): deletion KEEPS the offline crisis card and its worker. L909v: checked on every
+  // project except the two WebKit ones, which run with workers blocked (playwright.config.ts webkitNoWorker); elsewhere a
+  // worker that is not ready within 60 s FAILS the test instead of turning the check off.
+  const controlled = !['webkit', 'mobile-safari'].includes(testInfo.project.name);
+  if (controlled) {
+    const ready = await page.evaluate(async () => {
+      try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 60000))]); return true; } catch { return false; }
+    });
+    expect(ready, 'the worker that keeps the card is ready (not a reason to skip the check)').toBe(true);
+  }
   const cardKept = () => page.evaluate(async () => {
     for (const k of await caches.keys()) if (k.startsWith('mcsa-help') && (await (await caches.open(k)).match('/help'))) return true;
     return false;

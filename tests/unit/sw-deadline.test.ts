@@ -34,6 +34,12 @@ describe('sw-deadline', () => {
     const body = () => Promise.resolve(new Blob(['x']));
     await keepWithin({ put }, '/a.js', 1000, (async () => okRes(body)) as unknown as typeof fetch);
     expect(put).toHaveBeenCalledTimes(1);
+    // L909v: what is stored, not only that something is — the key, the status, the headers and the bytes
+    const [key, stored] = (put.mock.calls[0] as unknown) as [string, Response];
+    expect(key).toBe('/a.js');
+    expect(stored.status).toBe(200);
+    expect(stored.headers.get('content-type')).toBe('text/javascript');
+    expect(await stored.text()).toBe('x');
     for (const bad of [{ ok: false, type: 'basic', status: 404 }, { ok: false, type: 'basic', status: 503 }, { ok: true, type: 'opaque', status: 0 }]) {
       await expect(keepWithin({ put }, '/b.js', 1000, (async () => ({ ...bad, blob: body, headers: new Headers() })) as unknown as typeof fetch)).rejects.toThrow('not kept');
     }
@@ -80,13 +86,16 @@ describe('pool (L909r)', () => {
     expect(started).toBeLessThan(130); // files not started are kept on first use (L909n)
     expect(started).toBeGreaterThanOrEqual(4);
   });
-  it('an item\'s deadline starts when it starts, not while it waits its turn', async () => {
+  it('an item\'s DEADLINE starts when it starts, not while it waits its turn (L909v: with keepWithin, queued items succeed)', async () => {
     vi.useFakeTimers();
-    const started: number[] = [];
-    const p = pool([0, 1, 2, 3, 4], 1, async () => { started.push(Date.now()); await new Promise((r) => setTimeout(r, 1000)); });
-    await vi.advanceTimersByTimeAsync(5000);
+    const put = vi.fn(async () => undefined);
+    // each answer takes 15 s; with n=1 the 3rd item waits 30 s in the queue. A deadline from the CALL would kill it at 20 s;
+    // a deadline from its own START (20 s > 15 s) lets every item through.
+    const slow = (() => new Promise<Response>((r) => setTimeout(() => r(okRes(() => Promise.resolve(new Blob(['x'])))), 15_000))) as unknown as typeof fetch;
+    const p = pool(['/a', '/b', '/c'], 1, (u) => keepWithin({ put }, u, 20_000, slow));
+    await vi.advanceTimersByTimeAsync(3 * 15_000);
     await p;
-    expect(started.map((t) => t - started[0])).toEqual([0, 1000, 2000, 3000, 4000]);
+    expect(put).toHaveBeenCalledTimes(3);
   });
 });
 

@@ -54,7 +54,7 @@ describe('before first paint', () => {
   });
   it('the help card is not touched: it carries no boot script', () => {
     const card = fs.readFileSync('src/lib/generated/crisis-card.html', 'utf8');
-    expect(card).not.toContain('theme-boot');
+    expect(card).not.toContain('mcsa.theme.v1'); // L909v: the inline script's own text (its old file name no longer appears)
     expect(card).not.toContain('<script');
   });
 });

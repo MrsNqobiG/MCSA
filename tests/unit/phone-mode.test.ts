@@ -80,7 +80,7 @@ describe('before first paint, and never on the help card', () => {
   });
   it('the help card carries no boot script', () => {
     const card = fs.readFileSync('src/lib/generated/crisis-card.html', 'utf8');
-    expect(card).not.toContain('theme-boot');
+    expect(card).not.toContain('mcsa.mode.v1'); // L909v: the inline script's own text (its old file name no longer appears)
     expect(card).not.toContain('data-mode');
   });
   it('Battery saver stills motion everywhere, like the calm screen', () => {

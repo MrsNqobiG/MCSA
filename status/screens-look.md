@@ -1,10 +1,13 @@
-# Screens and look: status (1 Dec 2026, ~03:00 UTC, cloud session session_017LfS5sDkBbHdUzR7vrUuZ2)
-**GATE 6 on `351adf2`: NOT COMPLETE** (spend limit again: 5 of 15 reviewers ran; 32 findings, 16 blocking, unchecked by skeptics). **OPERATOR answered 8 more questions (1 Dec, in this session; recorded in `operator/OPERATOR_ANSWERS_2026-11-08.md`).** **L656** builds them and fixes gate 6's findings: being tested now on `wip/privacy-wipe-together` (not pushed yet). Nothing clean yet.
-**FOR CRISIS AND SECURITY (supervisor session was inactive; please read here):**
-- Thanks for `wip/delete-keeps-ticket` (purge cuts the link, close path, UCA-31). Not merged here (it carries the staff-deny merge). Operator: "Crisis removes it with the change". When yours lands, in `src/lib/MockupApp.svelte`: remove `DELETE_TICKET_HOLD_LINE` (confirm panel AND done panel). Drop its row in `tools/copy-for-clinician.mjs`, then run it. Please add a test that fails if the line survives.
-- "do both" (session-lookup fault) is built on the PHONE: on 503 'unavailable', or 401 'signed_out' while the page believes he is signed in, one anonymous copy goes now (no `consented`, so `raisedBy` null; clientRef = his with the first 8 hex digits inverted, a valid UUID for your de-dup); his identified request keeps retrying. Two tickets for one tap; a server field to mark them as one moment is yours if wanted.
-- "Hold the log-out for it": a request started during the sign-out call goes as the anonymous copy, and he is told "without your name".
-- For UCA-31: a kept HEAVY check-in can raise a ticket on arrival, but log-out treats it as an ordinary write (one try, then "not saved"). Clinician sheet Q5.
-**OPEN for others:** lawyer: s24 hold wording, grootman during grace (now: sharing stops at the deletion request). Clinician: the sheet (now 5 questions; waits 26 s one, 89 s most in all). Real-phone checks: listed for after 1 Dec (operator).
-- **Screens fully working: 29 of 40** (8 partly, 3 demo only); held by a unit test.
-- **Journeys:** `claude/journeys-dec1` @ `df5e666`. **For Integration:** `wip/screens-combined` @ `94a784f` (will refresh once the privacy bundle is gated). L709 re-gate still due.
+# Screens and look: status (6 Dec 2026, cloud session session_017LfS5sDkBbHdUzR7vrUuZ2) — RESUMED by the operator ("go")
+**L656 pushed:** `wip/privacy-wipe-together` @ `16c7155` (8 operator answers of 1 Dec + gate-6 fixes). Nothing gated clean yet. Pre-gate 91% tool score waits for the §12.3 install approval (Stryker, semgrep, coverage); browser re-run in progress.
+**UI/UX AUDIT (operator 6 Dec "peak mastery"), full text: `docs/design/ui-audit-2026-12-06.md` on `claude/journeys-dec1`.** No LOCKED rule needs changing ("Match the website" already superseded flat/no-shadow for the app; help and crisis stay plain).
+Ranked worst first:
+1. 13 native pages (/signin, /recover, /access, /tools, /journal, /goals, /firesides, /directory + 5 staff pages) have no website look at all: plain system styling, blue underlined links.
+2. Typography breaks: A26 title breaks mid-word, A5 room chips break mid-word. Fix in the kit (fluid scale, no mid-word breaks).
+3. No feedback layer anywhere: press/focus states, eased screen changes, loading/empty/error/success states.
+4. A20 Conversation, A19, A26, A17: dead empty space, cramped Report/Block, text-only empty states.
+5. Consent cards (A2b, S2): letter "icons" read as placeholders. 6. Onboarding A1/A3 mostly empty. 7. Staff in-phone screens dense. 8. Dark theme fine (help/crisis plain by rule). 9. Demo chips compete with titles. 10. A13, A17, A25 still demo.
+Plan, small units, non-crisis bar (tests + checks + one reviewer): U1 kit (type, spacing, icons, states) → U2 native pages → U3 A20/A19/A26/A17 → U4 consent cards → U5 onboarding → U6 staff → U7 Best-experience motion + opt-in sound (2-3 screens first for the operator). Before/after shots each.
+Order: privacy bundle toward its gate first (crisis-first), the design units alongside where they do not touch the same files.
+- Screens fully working: 29 of 40. Journeys `claude/journeys-dec1` @ latest; combined branch to be refreshed after the privacy gate.
+- For Crisis: deletion-line swap and anonymous-copy notes as in the 1 Dec entry (unchanged).

@@ -147,7 +147,9 @@ self.addEventListener('fetch', (event) => {
         const cached = await caches.match(HELP_URL);
         // L909q/L909u: timed THROUGH THE BODY; with no kept card a hung or stalled network gives the numbers from the worker
         // after HELP_FETCH_TIMEOUT_MS (the card is under 50 KB, so reading it whole here costs nothing)
-        const refresh = fetchWhole(event.request, HELP_FETCH_TIMEOUT_MS)
+        // L909x: the 8 s limit is for ANSWERING him with no kept card; refreshing a kept card in the background gets the
+        // card's own 60 s, or a slow link would abort every refresh and a corrected number would never arrive
+        const refresh = fetchWhole(event.request, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS)
           .then(async (res) => {
             if (res.ok) (await caches.open(HELP)).put(HELP_URL, res.clone());
             return res;

@@ -13,5 +13,6 @@ export function offlineFallbackText(lines: readonly Line[]): string {
   const calls = lines
     .filter((l) => l.href.startsWith('tel:'))
     .map((l) => `${l.name}: ${l.number}${l.pending ? ' (Not yet checked by phone.)' : ''}`);
-  return ['Offline, and the help card is not saved on this phone yet. You can still call:', ...calls].join('\n');
+  // L909x: true whether he is offline OR online with a stalled server (since L909u this answer also follows a timeout)
+  return ['The help card could not be loaded, and it is not saved on this phone yet. You can still call:', ...calls].join('\n');
 }

@@ -35,3 +35,18 @@ describe('service-worker last-resort text (G4)', () => {
     expect(src).not.toMatch(/\b\d{5,}\b|\b\d{3,4}(?: \d{3}){2}\b/);
   });
 });
+
+// L909x: the fallback now also follows a timeout while ONLINE (L909u), so it must not claim "offline"
+describe('L909x: the /help fallback is true online and offline, and a kept card refreshes on the card\'s own time', () => {
+  it('says what happened without claiming he is offline, and still lists every tel: line', () => {
+    const text = offlineFallbackText([{ name: 'Line A', number: '0', href: 'tel:0' }, { name: 'Web', number: 'x', href: 'https://x' }]);
+    expect(text).not.toMatch(/^Offline/);
+    expect(text).toContain('could not be loaded');
+    expect(text).toContain('You can still call:');
+    expect(text).toContain('Line A: 0');
+    expect(text).not.toContain('Web');
+  });
+  it('the worker refreshes a KEPT card with the card timeout, and answers with no kept card at the 8 s limit', () => {
+    expect(fs.readFileSync('src/service-worker.ts', 'utf8')).toContain('fetchWhole(event.request, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS)');
+  });
+});

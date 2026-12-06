@@ -82,9 +82,24 @@ export async function carryOver(
 ): Promise<string[]> {
   const missing: string[] = [];
   for (const p of immutablePaths) {
-    let hit: Response | undefined;
-    for (const c of oldCaches) { hit = await c.match(p); if (hit) break; }
-    if (hit) await into.put(p, hit); else missing.push(p);
+    // L909aa: best effort per file — a storage error (a full phone: QuotaExceededError) or a vanished cache must never fail
+    // the install; that file is simply fetched like any missing one
+    try {
+      let hit: Response | undefined;
+      for (const c of oldCaches) { hit = await c.match(p); if (hit) break; }
+      if (hit) await into.put(p, hit); else missing.push(p);
+    } catch {
+      missing.push(p);
+    }
   }
   return missing;
+}
+
+/**
+ * L909aa: what the install fetches after the carry-over: every non-hashed file (static files change content under the
+ * same name, so they are always fetched) and every hashed file the carry-over did not copy. Pure, so it is unit-tested.
+ */
+export function planShellFetch(shellAssets: string[], immutablePaths: string[], stillMissing: Set<string>): string[] {
+  const hashed = new Set(immutablePaths);
+  return shellAssets.filter((a) => !hashed.has(a) || stillMissing.has(a));
 }

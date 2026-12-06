@@ -37,6 +37,7 @@ describe('Kit 3 config keeps the crisis card on classic workers and adds no poll
     expect(sw).toContain('await keep(help, HELP_URL, CARD_TIMEOUT_MS)');
     expect(sw).toContain('await pool(toFetch, SHELL_PARALLEL, (a) => keep(shell, a), SHELL_BUDGET_MS)');
     expect(sw).toContain('carryOver(build, shell, oldShells)');
+    expect(sw).toContain('planShellFetch(shellAssets, build, stillMissing)'); // L909aa: the behaviour is tested in sw-deadline.test.ts
     expect(sw).toContain('fetchWhole(event.request, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS)');
     expect(sw).toMatch(/const keep = \(cache: Cache, url: string, ms = INSTALL_TIMEOUT_MS\) => keepWithin\(cache, url, ms\)/);
   });

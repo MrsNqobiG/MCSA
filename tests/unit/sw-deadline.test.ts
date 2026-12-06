@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { deadline, timedFetch, keepWithin, settle, pool, fetchWhole, carryOver } from '../../src/lib/sw-deadline';
+import { deadline, timedFetch, keepWithin, settle, pool, fetchWhole, carryOver, planShellFetch } from '../../src/lib/sw-deadline';
 
 /**
  * L909q (crisis path): the worker's deadlines. One deadline covers headers, the BODY and storing (L909m's timer stopped at
@@ -135,9 +135,30 @@ describe('carryOver (L909w, an update on a slow link)', () => {
   it('no previous shell (a first install): everything is still missing', async () => {
     expect(await carryOver(['/x', '/y'], { put: async () => undefined }, [])).toEqual(['/x', '/y']);
   });
-  it('the worker carries only the content-hashed `build` list, never the static `files` (their names do not change with content)', () => {
-    const sw = fs.readFileSync('src/service-worker.ts', 'utf8');
-    expect(sw).toContain('carryOver(build, shell, oldShells)');
-    expect(sw).not.toMatch(/carryOver\((files|shellAssets)/);
+  it('L909aa: a put that throws (a full phone) does not reject; that file and the rest are fetched instead', async () => {
+    const old = new Map([['/h1', new Response('1')], ['/h2', new Response('2')], ['/h3', new Response('3')]]);
+    let n = 0;
+    const into = { put: async () => { if (++n === 2) throw new DOMException('full', 'QuotaExceededError'); } };
+    await expect(carryOver(['/h1', '/h2', '/h3'], into, [{ match: async (p: string) => old.get(p) }])).resolves.toEqual(['/h2']);
+  });
+  it('L909aa: a hit in the SECOND old cache is found; a cache whose match throws is treated as missing', async () => {
+    const stored: string[] = [];
+    const into = { put: async (p: string) => { stored.push(p); } };
+    const first = { match: async () => undefined };
+    const second = { match: async (p: string) => (p === '/a' ? new Response('A') : undefined) };
+    expect(await carryOver(['/a', '/b'], into, [first, second])).toEqual(['/b']);
+    expect(stored).toEqual(['/a']);
+    const broken = { match: async () => { throw new Error('gone'); } };
+    expect(await carryOver(['/c'], into, [broken])).toEqual(['/c']);
+  });
+});
+
+describe('planShellFetch (L909aa)', () => {
+  it('always fetches static files; fetches hashed files only when the carry-over missed them', () => {
+    const shellAssets = ['/_app/immutable/a.js', '/_app/immutable/b.js', '/manifest.webmanifest', '/icon.png'];
+    const build = ['/_app/immutable/a.js', '/_app/immutable/b.js'];
+    expect(planShellFetch(shellAssets, build, new Set(['/_app/immutable/b.js']))).toEqual(['/_app/immutable/b.js', '/manifest.webmanifest', '/icon.png']);
+    expect(planShellFetch(shellAssets, build, new Set(build))).toEqual(shellAssets); // nothing carried (first install, or no old cache)
+    expect(planShellFetch(shellAssets, build, new Set())).toEqual(['/manifest.webmanifest', '/icon.png']); // everything hashed carried
   });
 });

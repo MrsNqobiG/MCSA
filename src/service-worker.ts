@@ -11,7 +11,7 @@ const files = assets.map((x) => abs(x.path));
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackText } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
-import { settle, timedFetch, keepWithin, pool, fetchWhole, carryOver } from '$lib/sw-deadline';
+import { settle, timedFetch, keepWithin, pool, fetchWhole, carryOver, planShellFetch } from '$lib/sw-deadline';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -100,11 +100,15 @@ self.addEventListener('install', (event) => {
       const shell = await caches.open(SHELL);
       // L909j/L909m/L909r: AT MOST 4 AT A TIME (L909r; L909m started all ~130 at once), each failure or timeout tolerated. addAll() failed the WHOLE install when one built chunk could not be fetched, and a failed
       // install discards the worker together with the card it just kept. A missing asset is fetched and kept on demand.
-      // L909w: an update first copies the unchanged content-hashed chunks from the previous version's shell(s), so the 90 s
-      // budget goes on files that are really new, and a slow link no longer turns an update into a half-kept offline app
-      const oldShells = await Promise.all((await caches.keys()).filter((k) => k.startsWith('mcsa-shell-') && k !== SHELL).map((k) => caches.open(k)));
-      const stillMissing = new Set(await carryOver(build, shell, oldShells));
-      const toFetch = shellAssets.filter((a) => !build.includes(a) || stillMissing.has(a));
+      // L909w/L909aa: an update first copies the unchanged content-hashed chunks from the previous version's shell(s), so the
+      // 90 s budget goes on files that are really new. NOT a promise of a full offline app: a NEW chunk the budget does not
+      // reach is still missing until first use (L909n). Best effort: no storage error here can fail the install.
+      let stillMissing = new Set(build);
+      try {
+        const oldShells = await Promise.all((await caches.keys()).filter((k) => k.startsWith('mcsa-shell-') && k !== SHELL).map((k) => caches.open(k)));
+        stillMissing = new Set(await carryOver(build, shell, oldShells));
+      } catch { /* L909aa: no carry-over then; everything is fetched as on a first install */ }
+      const toFetch = planShellFetch(shellAssets, build, stillMissing);
       await pool(toFetch, SHELL_PARALLEL, (a) => keep(shell, a), SHELL_BUDGET_MS); // L909r/L909t: 4 at a time, 90 s overall
       // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on
       try { await keep(shell, APP_URL); } catch { /* kept on the next successful open instead */ }

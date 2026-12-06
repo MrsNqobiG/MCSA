@@ -2,7 +2,7 @@
 // (pure, unit-tested); this only lets every screen redraw at once when he switches.
 import { readMode, setMode, photosAllowed, MODES } from '../phone-mode.js';
 
-// Read at module load from the mark static/theme-boot.js put on <html> before first paint, so the very first render
+// Read at module load from the mark the inline theme-boot script in src/app.html put on <html> before first paint, so the very first render
 // already knows his mode and no photograph request is ever started in Offline-ready or Battery saver.
 const boot = typeof document === 'undefined' ? null : document.documentElement.getAttribute('data-mode');
 /** @type {{ mode: import('../phone-mode.js').ModeId }} */

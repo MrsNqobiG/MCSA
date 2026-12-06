@@ -71,7 +71,7 @@ describe('read and set, on this phone only', () => {
 });
 
 describe('before first paint, and never on the help card', () => {
-  const boot = fs.readFileSync('static/theme-boot.js', 'utf8');
+  const boot = (fs.readFileSync('src/app.html', 'utf8').match(/<script nonce="%sveltekit\.nonce%">([\s\S]*?)<\/script>/) ?? ['', ''])[1] // L914: inline in app.html;
   it('the boot script also applies the stored mode, from the same key, and only the two non-default modes', () => {
     expect(boot).toContain(`'${MODE_KEY}'`);
     expect(boot).toMatch(/setAttribute\('data-mode', m\)/);

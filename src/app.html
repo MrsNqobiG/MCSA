@@ -4,7 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="same-origin" />
-    <script src="/theme-boot.js"></script>
+    <!-- theme-boot (L423/R1, R3; L914 inline: a stalled request for a separate file hid the page and its help link):
+         the remembered light/dark choice and phone mode, applied before first paint. Allowed by Kit's per-response nonce. -->
+    <script nonce="%sveltekit.nonce%">try { if (localStorage.getItem('mcsa.theme.v1') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {} try { var m = localStorage.getItem('mcsa.mode.v1'); if (m === 'offline' || m === 'saver') document.documentElement.setAttribute('data-mode', m); } catch (e) {}</script>
     <script src="/sw-register.js" async></script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#F0E8DE" />

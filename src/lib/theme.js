@@ -1,6 +1,6 @@
 // L423 — dark/light (the operator, 10 Nov: "how to we get a light mode"; WEBSITE_LOOK_PROMPT step 2).
 // R1 — the operator, 11 Nov: "my light mode the default and have a clear ready dark mode". LIGHT is the default; dark is
-// a remembered choice, on this phone only. static/theme-boot.js applies the stored choice before first paint; this module
+// a remembered choice, on this phone only. the inline theme-boot script in src/app.html applies the stored choice before first paint; this module
 // changes it at once. The help and crisis screens keep their own plain palette in both (src/lib/generated/tokens.css).
 export const THEME_KEY = 'mcsa.theme.v1';
 

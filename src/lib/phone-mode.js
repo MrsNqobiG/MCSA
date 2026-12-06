@@ -1,7 +1,7 @@
 // R3 — phone modes. The operator, 19 Oct: "Best experience / Offline-ready / Battery saver, his choice, with the
 // trade-off shown on every switch. Help always works, in every mode." 6 Nov: photography in Best experience only;
 // Offline-ready and Battery saver keep plain tones. Words: the 19 Oct record (MCSA_Research_Programme_and_AI_DDIL_v1.md,
-// Part C), ⟦COPY-UNREVIEWED⟧. Kept on this phone only, like the theme; static/theme-boot.js applies it before first paint.
+// Part C), ⟦COPY-UNREVIEWED⟧. Kept on this phone only, like the theme; the inline theme-boot script in src/app.html applies it before first paint.
 // Built: the choice, the trade-off on every option, photographs and the handwritten font only in Best experience, and no
 // motion in Battery saver. NOT built yet: Offline-ready's wider "get ready" saving and Battery saver's sync-only-on-open.
 // Operator, 11 Nov ("True today + 'Coming'"): each mode says only what it does today; the planned behaviour is shown on

@@ -39,10 +39,12 @@ describe('theme', () => {
 
 describe('before first paint', () => {
   const html = fs.readFileSync('src/app.html', 'utf8');
-  const boot = fs.readFileSync('static/theme-boot.js', 'utf8');
-  it('app.html loads the boot script from this origin, in <head>, before the body', () => {
-    expect(html.indexOf('<script src="/theme-boot.js"></script>')).toBeGreaterThan(0);
-    expect(html.indexOf('/theme-boot.js')).toBeLessThan(html.indexOf('<body'));
+  const boot = (fs.readFileSync('src/app.html', 'utf8').match(/<script nonce="%sveltekit\.nonce%">([\s\S]*?)<\/script>/) ?? ['', ''])[1] // L914: inline in app.html;
+  it('app.html runs the boot script INLINE (no request to stall), with Kit\'s nonce, in <head>, before the body (L914)', () => {
+    expect(boot.length).toBeGreaterThan(0);
+    expect(html).not.toContain('/theme-boot.js');
+    expect(html.indexOf('<script nonce="%sveltekit.nonce%">')).toBeGreaterThan(0);
+    expect(html.indexOf('<script nonce="%sveltekit.nonce%">')).toBeLessThan(html.indexOf('<body'));
   });
   it('the boot script reads the same key and sets only "dark"', () => {
     expect(boot).toContain(`'${THEME_KEY}'`);

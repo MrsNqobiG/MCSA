@@ -132,3 +132,27 @@ test('a 200 page our server did not send (no app marker) is never shown on a nav
   await expect(page.locator('body')).not.toContainText('Down for maintenance');
   expect(served).toBeGreaterThan(0);
 });
+
+// L909ah (re-gate 10 major, test rigour): the re-gate 9 blocker run in the REAL worker. Its cache reads reject (a storage
+// error) and the network fails: /help and an ordinary navigation still answer with the numbers, never a network error.
+test('a storage error on every cache read, offline: /help and a navigation still give the numbers', async ({ context }) => {
+  expect(Boolean(process.env.CI || process.env.E2E_PREVIEW), 'run on the production build').toBe(true);
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  const [sw] = context.serviceWorkers();
+  expect(sw, 'the worker is reachable').toBeTruthy();
+  await sw.evaluate(() => {
+    const s = self as unknown as { __broken?: boolean };
+    CacheStorage.prototype.match = function () { s.__broken = true; return Promise.reject(new Error('storage error')); };
+  });
+  let failed = 0;
+  await context.route('**/*', (r) => { if (r.request().serviceWorker()) { failed++; return r.abort('internetdisconnected'); } return r.continue(); });
+  for (const path of ['/help', '/journal']) {
+    await page.goto(path);
+    await expect(page.locator('body')).toContainText('You can still call:');
+  }
+  expect(await sw.evaluate(() => Boolean((self as unknown as { __broken?: boolean }).__broken)), 'the broken read really ran').toBe(true);
+  expect(failed).toBeGreaterThan(0);
+});

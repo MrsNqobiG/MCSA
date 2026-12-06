@@ -53,7 +53,9 @@ html[data-mode] .lk { --lk-hand: "Cormorant Garamond", Georgia, serif; }
 .lk-bar { display: flex; align-items: center; gap: var(--rel-sm); padding: 58px 20px 0; }
 .lk-bar.back { padding-left: 12px; }
 .lk-bar .lk-titles { flex: 1; min-width: 0; }
-.lk-title { font: 500 calc(38px * var(--lk-a)) / 0.98 var(--lk-display); letter-spacing: -0.01em; overflow-wrap: anywhere; font-synthesis: none; }
+/* U1 (audit 6 Dec): fluid, so a long one-word title fits a 320 px phone whole; a word is never broken in the middle
+   (break-word breaks only a word longer than the whole line, e.g. a long handle) */
+.lk-title { font: 500 calc(clamp(28px, 8.6vw, 38px) * var(--lk-a)) / 0.98 var(--lk-display); letter-spacing: -0.01em; overflow-wrap: break-word; font-synthesis: none; }
 .lk-sub { margin-top: 6px; color: var(--t-muted); font-size: calc(14px * var(--lk-a)); line-height: 1.4; }
 .lk-hand { font: 400 calc(22px * var(--lk-a)) / 1.15 var(--lk-hand); color: var(--w-ember-text); }
 .lk-sec { display: flex; align-items: baseline; justify-content: space-between; gap: var(--rel-sm); padding: 26px 20px 12px; }

@@ -80,8 +80,9 @@
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .pick { min-height: 48px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 3px; background: var(--t-surface); color: var(--t-text); box-shadow: var(--lk-lift); font-weight: 600; font-size: calc(13.5px * var(--lk-a)); text-align: left; }
   .pick[aria-pressed="true"] { background: var(--t-text); color: var(--t-surface); }
-  .room { padding: 10px 12px; }
-  .rn { min-width: 0; overflow-wrap: anywhere; }
+  /* U1: the faces sit above the name, so the name has the chip's whole width and is never broken mid-word */
+  .room { padding: 10px 12px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; }
+  .rn { min-width: 0; overflow-wrap: break-word; line-height: 1.25; }
   .faces { display: inline-flex; flex: none; }
   .faces img { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 2px var(--t-surface); }
   .faces img + img { margin-left: -6px; }

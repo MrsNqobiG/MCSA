@@ -5453,3 +5453,8 @@ Major: reusing the demo moderator's session (J6) made the demo rehearsal time a 
 **CHECKS:** unit+Tier-1 green, audits 25/25; Chromium 70/70 (journeys, demo-rehearsal, reports, ai-assist, a11y, admin-chain). Not re-reviewed.
 GUARD: `tests/e2e/demo-rehearsal.spec.ts`
 GUARD: `tests/e2e/journeys.spec.ts`
+
+## U1a — DEFECT (UI/UX audit, 6 Dec): words broken mid-word in titles and chips
+"Notificatio-ns" (A26 title) and "Relationship-s", "Fatherhoo-d" (A5 room chips at 320 px). RED: the new measured check found exactly these. Fix in the kit: `.lk-title` is fluid (`clamp(28px, 8.6vw, 38px)`) and breaks only a word longer than the line; A26's bar moves "Mark all read" under the title instead of squeezing it; A5's chips put the faces above the name. Help and crisis untouched.
+**CHECKS:** no-mid-word-breaks 375 + 320, text-spacing, look-modes, a11y: Chromium 68/68. No reviewer yet (batched with U1b).
+GUARD: `tests/e2e/no-mid-word-breaks.spec.ts`

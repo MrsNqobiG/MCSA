@@ -30,6 +30,8 @@
 </div>
 
 <style>
+  /* U1: the one-word title never shrinks below its own width: "Mark all read" moves under it instead (the bar wraps) */
+  .wrap :global(.lk-titles) { min-width: min-content; }
   .wrap { flex-wrap: wrap; }
   .mark { min-height: 48px; padding: 0 8px; border: 0; background: transparent; color: var(--w-ember-text); font-weight: 600; font-size: calc(13.5px * var(--lk-a)); }
   .filters { padding: 14px 20px 12px; }

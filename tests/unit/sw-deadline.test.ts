@@ -66,6 +66,20 @@ describe('pool (L909r)', () => {
     expect(peak).toBe(4);
     expect(done.sort((a, b) => a - b)).toEqual([1, 2, 4, 5, 6, 7, 8, 9, 10]);
   });
+  it('L909t: with every request hanging, the whole shell step ends within its budget (not files/n x 20 s)', async () => {
+    vi.useFakeTimers();
+    const put = vi.fn();
+    const hang = (() => new Promise<Response>(() => {})) as unknown as typeof fetch;
+    const items = Array.from({ length: 130 }, (_, i) => `/_app/immutable/c${i}.js`);
+    let started = 0;
+    let settled = false;
+    const p = pool(items, 4, (u) => { started++; return keepWithin({ put }, u, 20_000, hang); }, 90_000).then(() => { settled = true; });
+    await vi.advanceTimersByTimeAsync(90_000 + 20_000); // the budget, plus the last started files' own deadline
+    expect(settled, 'settled within budget + one deadline').toBe(true);
+    await p;
+    expect(started).toBeLessThan(130); // files not started are kept on first use (L909n)
+    expect(started).toBeGreaterThanOrEqual(4);
+  });
   it('an item\'s deadline starts when it starts, not while it waits its turn', async () => {
     vi.useFakeTimers();
     const started: number[] = [];

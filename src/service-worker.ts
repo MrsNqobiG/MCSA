@@ -80,6 +80,10 @@ const ART = 'mcsa-art-v1';
 const INSTALL_TIMEOUT_MS = 20_000; // a shell file
 const CARD_TIMEOUT_MS = 60_000; // the card itself: a slow but working /help must still install (re-gate 3)
 const SHELL_PARALLEL = 4; // L909r
+// L909t: the shell step's overall budget. Worst case of the whole install: card 60 s + shell 90 s (+ the last files' own
+// 20 s) + app page 20 s + kept pages 20 s ≈ 210 s, inside Chrome's 5-minute limit on an event. Files not started are kept
+// on first use (L909n).
+const SHELL_BUDGET_MS = 90_000;
 const HELP_FETCH_TIMEOUT_MS = 8_000; // the /help route's own network attempt; on timeout the numbers answer from the worker
 const keep = (cache: Cache, url: string, ms = INSTALL_TIMEOUT_MS) => keepWithin(cache, url, ms);
 
@@ -96,7 +100,7 @@ self.addEventListener('install', (event) => {
       const shell = await caches.open(SHELL);
       // L909j/L909m/L909r: AT MOST 4 AT A TIME (L909r; L909m started all ~130 at once), each failure or timeout tolerated. addAll() failed the WHOLE install when one built chunk could not be fetched, and a failed
       // install discards the worker together with the card it just kept. A missing asset is fetched and kept on demand.
-      await pool(shellAssets, SHELL_PARALLEL, (a) => keep(shell, a)); // L909r: 4 at a time, each deadline from its own start
+      await pool(shellAssets, SHELL_PARALLEL, (a) => keep(shell, a), SHELL_BUDGET_MS); // L909r/L909t: 4 at a time, 90 s overall
       // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on
       try { await keep(shell, APP_URL); } catch { /* kept on the next successful open instead */ }
       await settle(PRECACHED_PAGES.map((page) => keep(shell, page))); // in parallel; a failure is kept on the next open

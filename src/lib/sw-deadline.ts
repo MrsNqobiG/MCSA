@@ -43,10 +43,13 @@ export const settle = (ps: Promise<unknown>[]) => Promise.all(ps.map((p) => p.th
  * starts when its request STARTS, not while it waits behind the browser's per-host connection limit on a slow link
  * (re-gate 3: all ~130 started at once, and queued requests timed out and threw away bytes already paid for).
  */
-export async function pool<T>(items: T[], n: number, fn: (item: T) => Promise<unknown>): Promise<void> {
+export async function pool<T>(items: T[], n: number, fn: (item: T) => Promise<unknown>, budgetMs = Infinity, now: () => number = Date.now): Promise<void> {
+  // L909t: an overall budget — no new item STARTS once it is spent (an item already started still ends within its own
+  // deadline). Without it a crawling link made the install (files / n) x 20 s long, past Chrome's 5-minute event limit.
+  const start = now();
   let next = 0;
   const worker = async () => {
-    while (next < items.length) {
+    while (next < items.length && now() - start < budgetMs) {
       const item = items[next++];
       await fn(item).then(() => undefined, () => undefined);
     }

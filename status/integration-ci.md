@@ -1,8 +1,9 @@
-# Integration and CI: status (6 Dec 2026, resumed after the operator's pause)
-- **Gated clean / ready to merge:** nothing yet.
-- **Pushed:** nothing since 30 Nov. build/evidence is ~46 commits ahead of origin (all local, MrsNqobiG). Push only after a clean gate (operator).
-- **L909 (SvelteKit 3.1.1 + crisis-card worker):** re-gate 2 BLOCK (7 blockers, 8 majors) → all worked: L909l (worker runs at the Chrome 55+ floor: no allSettled, guarded AbortController), L909m (install requests timed; tests in offline-install.spec.ts, Chromium-only), L909n (missed asset kept on first use), L909o (registrar async: a stalled request never hides the help link), L909p (docs/tests). Each crisis fix landed ALONE with a RED test. **Re-gate 3 RUNNING** (6 agents; operator 6 Dec: Sonnet reviewers, top model for crisis-safety).
-- **Blocks the first push:** re-gate 3 must come back clean.
-- **Waiting on the operator (in this session):** the §12.3 install for the 91% pre-gate — only `@vitest/coverage-v8` is missing (Stryker and Semgrep are already in place); the supervisor relays that the operator will approve it here.
-- **Deletion wipe (supervisor's check):** NOT yet confirmed in wip/screens-combined; checked before any merge.
-- **Next:** re-gate 3 → push once → CI triage → coverage install (on the operator's OK) + 91% CI gate → loop-isolation guard → merges (crisis first).
+# Integration and CI: status (6 Dec 2026, evening)
+- **Gated clean / ready to merge:** nothing yet. **Pushed:** nothing since 30 Nov (~60 commits ahead, all local, MrsNqobiG). Push only after a clean gate.
+- **L909 crisis-card worker re-gates:** 2→7 all BLOCK, each finding fixed in its own crisis-only loop with a RED test (L909l–L909ac, L913 deletion keeps the card, L914 inline theme boot). Findings per round: 18, 16, 9, 11, 10 — no crisis BEHAVIOUR blocker left unfixed. **Re-gate 8 RUNNING** (light, 6 agents; Sonnet + top model for crisis-safety).
+- **SPEND CAP:** re-gate 7's crisis-safety skeptic was refused by the MONTHLY spend limit ("5-hour limit resets 3:10pm UTC"). If re-gate 8 is cut too, the gate cannot complete until spend is available.
+- **Installed (operator, in session):** @vitest/coverage-v8 5.1.2 (dev); cross-spawn 7.1.2 (new critical/high advisories in the runtime tree via argon2). Both audits pass.
+- **Operator answers in session (6 Dec):** Sonnet reviewers / top model crisis-safety; keep the nonce (L914); inline theme boot.
+- **Deletion keeps the card:** fixed on build/evidence (L913); Screens' combined branch to be verified at merge.
+- **Queued after the push:** 91% pre-gate wired into CI; loop-isolation guard; Render (Frankfurt) config + HONESTY_REPORT lawyer line (synthetic data only until s72 sign-off). No Render resource created (§12.2).
+- **Merges:** none — no branch reported gated clean.

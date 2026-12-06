@@ -262,6 +262,25 @@ export async function closeUnreachable(ticketId: string, adminId: string, reason
   return { ok: false, reason: 'being_worked' };
 }
 
+/**
+ * L402 (operator 6 Dec, "All urgent shown, newest first"): the expert's waiting list. Every waiting Tier-1 request is
+ * listed (no cap), the newest alert round first, so a new urgent request can never fall below old ones; below Tier 1, at
+ * most 50, by tier then age, as before. No words.
+ */
+export async function expertQueue(): Promise<Record<string, any>[]> {
+  return (await getPool('clinical').query(
+    `SELECT * FROM ((SELECT id, created_at, source, severity_tier, status, timeout_at, COALESCE(round_started_at, created_at) AS waiting_since
+        FROM clinical.crisis_tickets
+       WHERE status IN ('open','broadcast','fallback') AND severity_tier = 1)
+     UNION ALL
+     (SELECT id, created_at, source, severity_tier, status, timeout_at, COALESCE(round_started_at, created_at) AS waiting_since
+        FROM clinical.crisis_tickets
+       WHERE status IN ('open','broadcast','fallback') AND severity_tier IS DISTINCT FROM 1
+       ORDER BY severity_tier NULLS LAST, created_at
+       LIMIT 50)) q
+     ORDER BY (severity_tier = 1) IS NOT TRUE, CASE WHEN severity_tier = 1 THEN waiting_since END DESC, severity_tier NULLS LAST, created_at`)).rows;
+}
+
 /** L402: the tickets an admin may close as unreachable: no account named, not closed, no words, newest first. */
 export async function unreachableTickets(limit = 200): Promise<{ id: string; createdAt: string; tier: number | null; status: string; beingWorked: boolean }[]> {
   const { rows } = await getPool('clinical').query(

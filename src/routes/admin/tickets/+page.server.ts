@@ -1,0 +1,38 @@
+import { fail } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+import { requireStaff } from '$lib/server/authz';
+import { closeUnreachable, unreachableTickets } from '$lib/server/triage';
+
+/**
+ * L402 (operator 6 Dec: "Admin, with a typed reason"). Help requests that name no account (raised signed out, or kept
+ * without his name when he deleted his account) cannot be closed by the expert rule, which needs first contact. An admin
+ * sees them here, never their words: id, age, tier, state. Closing one as "not reachable" takes a typed reason and a
+ * second confirming tap; the reason stays in the clinical store, the audit log gets the event and the id only.
+ * Server-side role check on load and on the action (the staff gate also refuses everyone else first).
+ */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const load: PageServerLoad = async ({ locals, setHeaders }) => {
+  requireStaff(locals, ['admin'], 'admin role');
+  setHeaders({ 'cache-control': 'no-store' });
+  return { tickets: await unreachableTickets() };
+};
+
+export const actions: Actions = {
+  close: async ({ locals, request }) => {
+    const me = requireStaff(locals, ['admin'], 'admin role');
+    const form = await request.formData();
+    const ticketId = String(form.get('ticketId') ?? '');
+    const reason = String(form.get('reason') ?? '');
+    if (!UUID.test(ticketId)) return fail(400, { error: 'not_found', ticketId: '' });
+    if (form.get('confirmed') !== 'yes') {
+      // the first tap only asks: closing is final
+      const r = reason.trim();
+      if (r.length < 10 || r.length > 300) return fail(400, { error: 'bad_reason', ticketId });
+      return { confirm: { ticketId, reason: r } };
+    }
+    const res = await closeUnreachable(ticketId, me.accountId, reason);
+    if (!res.ok) return fail(409, { error: res.reason, ticketId });
+    return { closed: ticketId };
+  }
+};

@@ -48,7 +48,8 @@ export const ADMIN_TARGETS: Target[] = [
   { name: '/admin/chain (signed in)', url: '/admin/chain', group: 'staff' },
   { name: '/admin/decrypt (signed in)', url: '/admin/decrypt', group: 'staff' },
   { name: '/admin/security (signed in)', url: '/admin/security', group: 'staff' },
-  { name: '/admin/security/verify (signed in)', url: '/admin/security/verify', group: 'staff' } // L370
+  { name: '/admin/security/verify (signed in)', url: '/admin/security/verify', group: 'staff' }, // L370
+  { name: '/admin/tickets (signed in)', url: '/admin/tickets', group: 'staff' } // L402
 ];
 /**
  * L77: submit a plain (non-enhanced) form and wait for the NEW page it leads to. Two earlier waits raced:

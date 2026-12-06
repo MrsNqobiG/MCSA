@@ -158,4 +158,18 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
     const list = await triage.unreachableTickets();
     expect(list.find((x) => x.id === linked.ticketId), 'a ticket naming an account is never listed').toBeUndefined();
   });
+
+  it('L402 (operator 6 Dec, "All urgent shown, newest first"): a new urgent request is first, however many old ones wait; below Tier 1 the cap stays', async () => {
+    for (let i = 0; i < 55; i++) await triage.raiseTicket({ raisedBy: null, source: 'checkin', hint: 'heavy' }); // non-urgent backlog
+    const old: string[] = [];
+    for (let i = 0; i < 52; i++) old.push((await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' })).ticketId);
+    await cl.query(`UPDATE clinical.crisis_tickets SET created_at = now() - interval '2 days', round_started_at = now() - interval '2 days' WHERE id = ANY($1::uuid[])`, [old]);
+    const fresh = (await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' })).ticketId;
+    const q = await triage.expertQueue();
+    expect(String(q[0].id), 'the newest urgent request is first').toBe(fresh);
+    const urgent = q.filter((r) => r.severity_tier === 1).map((r) => String(r.id));
+    for (const id of [...old, fresh]) expect(urgent, 'every waiting urgent request is listed').toContain(id);
+    expect(q.filter((r) => r.severity_tier !== 1).length, 'below Tier 1, at most 50').toBeLessThanOrEqual(50);
+    expect(q.findIndex((r) => r.severity_tier !== 1), 'urgent ones all come first').toBeGreaterThanOrEqual(urgent.length);
+  });
 });

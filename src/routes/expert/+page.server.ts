@@ -1,4 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
+import { expertQueue } from '$lib/server/triage';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
@@ -21,13 +22,8 @@ export const load: PageServerLoad = async ({ locals }) => {
   if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
   const me = requireStaff(locals, ['expert'], 'verified expert role');
   await sweepTimeouts();
-  const { rows } = await getPool('clinical').query(
-    `SELECT id, created_at, source, severity_tier, status, timeout_at
-       FROM clinical.crisis_tickets
-      WHERE status IN ('open','broadcast','fallback')
-      ORDER BY severity_tier NULLS LAST, created_at
-      LIMIT 50`
-  );
+  const rows = await expertQueue(); // L402 (operator 6 Dec): all urgent shown, newest first
+
   // M3.6/M3.7: his session requests and his on-call switch (plain forms; work without JS)
   const booked = await expertBookingsWithMembers(me.accountId);
   await recordStaffRead(me, booked.map((b: Record<string, any>) => b.memberId as string), 'booking'); // L350: N33; the id stays on the server
@@ -39,7 +35,7 @@ export const load: PageServerLoad = async ({ locals }) => {
       WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId])).rows;
   const returned = await returnedFor(me.accountId);
   return {
-    tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
+    tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null, waiting_since: r.waiting_since?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     returned, returnedLine: RETURNED_LINE, bookings, onCall
   };

@@ -24,3 +24,19 @@ test('A2b: every switch shows On or Off in words, matching its real state, and c
   // the switch's accessible name is still its title first (the word is not read twice)
   await expect(rows.nth(0)).toHaveAccessibleName(/^App experience/);
 });
+
+test('S2: the same four switches carry the same icon and On/Off word as A2b', async ({ page }) => {
+  await page.goto('/?screen=privacy');
+  const rows = page.locator('[data-action="c.toggle"][role="switch"]');
+  await expect(rows).toHaveCount(4);
+  for (let i = 0; i < 4; i++) {
+    const row = rows.nth(i);
+    const on = (await row.getAttribute('aria-checked')) === 'true';
+    await expect(row.locator('[data-state-word]')).toHaveText(on ? 'On' : 'Off');
+    await expect(row.locator('svg')).toHaveCount(1);
+  }
+  const last = rows.nth(3); const before = await last.getAttribute('aria-checked');
+  await last.click();
+  await expect(last).not.toHaveAttribute('aria-checked', before ?? '');
+  await expect(last.locator('[data-state-word]')).toHaveText(before === 'true' ? 'Off' : 'On');
+});

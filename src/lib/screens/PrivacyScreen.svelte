@@ -5,6 +5,8 @@
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
+  // U4: the same icons as A2b, in the same order (app, crisis, research, messages)
+  const ICONS = /** @type {const} */ (['house', 'buoy', 'chart', 'mail']);
 </script>
 
 <div class="lk" data-screen-label="S2 Privacy centre">
@@ -14,9 +16,11 @@
   </div>
   <div class="lk-scroll" tabindex="0">
     <div class="lk-card lk-rows first">
-      {#each v.consents as c}
+      {#each v.consents as c, i}
         <button class="lk-row" data-action="c.toggle" onclick={c.toggle} role="switch" aria-checked={c.knobLeft === '23px'}>
+          <span class="lead" aria-hidden="true"><Icon name={ICONS[i] ?? 'info'} /></span>
           <span class="tx"><b>{c.title}</b><small>{c.sub}</small></span>
+          <span class="sword" data-state-word aria-hidden="true">{c.knobLeft === '23px' ? 'On' : 'Off'}</span>
           <span class="sw" class:on={c.knobLeft === '23px'} aria-hidden="true"><i></i></span>
         </button>
       {/each}
@@ -52,6 +56,7 @@
   .feelings .state.off { color: var(--t-muted); }
   .feelings .ver { word-break: break-word; }
   .feelings .lk-btn { margin-top: 2px; }
+  .sword { flex: none; min-width: 2.2em; text-align: right; font: 700 calc(11px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--t-muted); }
   .sw { width: 52px; height: 30px; flex: none; position: relative; border-radius: 15px; background: var(--t-wash); box-shadow: inset 0 0 0 1.5px var(--t-line); }
   .sw i { position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--t-line); }
   .sw.on { background: var(--w-ember); box-shadow: none; }

@@ -5492,3 +5492,5 @@ Files: src/lib/screens/ConsentScreen.svelte, src/lib/look/Icon.svelte (Lucide ch
 Audits: audit:all exit 0; vitest 195 pass; e2e consent-cards + a11y + look-modes + text-spacing + no-mid-word-breaks + onboarding 77 pass.
 Open: dead "What each one means" link (also in mock-up A2b) — operator/lawyer question, not changed.
 GUARD: tests/e2e/consent-cards.spec.ts (state word matches aria-checked; no bare-letter glyph).
+U4b (review nit): S2 privacy centre switches get the same icons + On/Off word (PrivacyScreen.svelte); S2 case added to consent-cards.spec.ts. Reviewer (sonnet): PASS. vitest 1442 pass, e2e 75 pass, audit:all 0.
+GUARD: tests/e2e/consent-cards.spec.ts (S2 case).

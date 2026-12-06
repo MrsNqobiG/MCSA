@@ -2,6 +2,11 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 
+// L916: Kit 3's $app/env/private mock. Getters read process.env LIVE (as the old Proxy mock did), so a test that points
+// a store at a stalled server after the mock was made is still seen; RATE_LIMIT_MULTIPLIER is pinned to 1.
+const liveEnv = () => Object.defineProperties({}, Object.fromEntries([...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])]
+  .map((k) => [k, { enumerable: true, get: () => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k]) }])));
+
 /**
  * L112 — the passphrase step (from the independent review; operator decision 8 Nov 2026: "delay staff, lock members").
  * Written BEFORE the change. Before: a per-process Map keyed by handle, never swept; five wrong passphrases from ANYONE
@@ -25,12 +30,12 @@ describe.skipIf(!HAVE_DB)('the passphrase step (Tier 1)', () => {
   const slept: number[] = [];
   const sleep = async (ms: number) => { slept.push(ms); };
   beforeAll(async () => {
-    vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
+    vi.doMock('$app/env/private', () => liveEnv());
     id = await import('../../src/lib/server/identity');
     auth = await import('../../src/lib/server/auth');
     owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
     await owner.connect();
-    return async () => { await owner.end(); vi.doUnmock('$env/dynamic/private'); };
+    return async () => { await owner.end(); vi.doUnmock('$app/env/private'); };
   });
   const account = async (staff: boolean) => {
     const handle = (staff ? 'ssx_' : 'ssm_') + randomBytes(4).toString('hex');

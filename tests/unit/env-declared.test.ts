@@ -48,6 +48,13 @@ describe('src/env.ts declares every variable the server reads through $env/dynam
     expect(read.has('CI') && read.has('SHOWCASE'), 'not vacuous: the known reads are found').toBe(true);
     expect([...read].filter((k) => !declared.includes(k))).toEqual([]);
   });
+  // L916b: a test or tool that still mocks the deprecated module silently tests the REAL environment instead
+  it('no test, tool or script names the deprecated $env/dynamic module', () => {
+    const hits: string[] = [];
+    const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) { if (e.name !== 'node_modules') walk(p); } else if (/\.(ts|js|mjs)$/.test(e.name) && p !== 'tests/unit/env-declared.test.ts' && fs.readFileSync(p, 'utf8').includes('$env/dynamic')) hits.push(p); } };
+    for (const d of ['tests', 'tools', 'scripts']) walk(d);
+    expect(hits).toEqual([]);
+  });
   it('nothing is public or inlined at build time (no secret in a bundle)', () => {
     const src = fs.readFileSync('src/env.ts', 'utf8');
     expect(src).toContain('public: false, static: false');

@@ -26,8 +26,9 @@ describe('the worker and the photographs', () => {
   });
   it('a photograph request has an explicit timeout (CLAUDE.md §4: every network call)', () => {
     expect(lookBlock()).toContain('timedFetch(event.request, 8000)'); // L909l: timer-raced, AbortController only behind typeof
-    expect(sw).toMatch(/function timedFetch[\s\S]*?setTimeout\([\s\S]*?reject\(new Error\('timeout'\)\)/);
-    expect(sw).toContain('fetch(req, ctrl ? { signal: ctrl.signal } : undefined)'); // L909l: inside timedFetch
+    // L909q: timedFetch now lives in src/lib/sw-deadline.ts (one deadline helper, unit-tested in sw-deadline.test.ts)
+    expect(sw).toContain("import { settle, timedFetch, keepWithin } from '$lib/sw-deadline'");
+    expect(fs.readFileSync('src/lib/sw-deadline.ts', 'utf8')).toContain('f(req, signal ? { signal } : undefined)'); // L909q: inside timedFetch
   });
   it('a failed photograph is an honest empty answer, never a stand-in picture and never a thrown error', () => {
     const block = lookBlock();
@@ -35,7 +36,7 @@ describe('the worker and the photographs', () => {
     expect(block).not.toContain('avatarPlaceholder');
   });
   it('the help card is still precached first and alone (unchanged)', () => {
-    expect(sw).toContain('await keep(help, HELP_URL)'); // L909m: timed fetch + put; still first, still fails the install
+    expect(sw).toContain('await keep(help, HELP_URL, CARD_TIMEOUT_MS)'); // L909m/L909q: one deadline (headers, body, storing); still first, still fails the install
   });
 });
 

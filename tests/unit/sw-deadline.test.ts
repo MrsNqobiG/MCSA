@@ -1,0 +1,53 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { deadline, timedFetch, keepWithin, settle } from '../../src/lib/sw-deadline';
+
+/**
+ * L909q (crisis path): the worker's deadlines. One deadline covers headers, the BODY and storing (L909m's timer stopped at
+ * the headers, so a stalled body held the install open); the timer race holds where AbortController is missing (the
+ * operator's Chrome 55+ floor).
+ */
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+const okRes = (body: () => Promise<Blob>) => ({ ok: true, type: 'basic', status: 200, statusText: 'OK', headers: new Headers({ 'content-type': 'text/javascript' }), blob: body }) as unknown as Response;
+
+describe('sw-deadline', () => {
+  it('a body that never finishes is cut off at the deadline and nothing is stored', async () => {
+    vi.useFakeTimers();
+    const put = vi.fn();
+    const f = vi.fn(async () => okRes(() => new Promise<Blob>(() => {}))) as unknown as typeof fetch; // headers at once, body never
+    const p = keepWithin({ put }, '/_app/immutable/x.js', 20_000, f);
+    const done = p.then(() => 'kept', (e: Error) => e.message);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await done).toBe('timeout');
+    expect(put).not.toHaveBeenCalled();
+  });
+  it('the deadline holds with no AbortController (Chrome 55-65, Firefox 52-56, Safari 11.1-12.0)', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('AbortController', undefined);
+    const f = vi.fn(() => new Promise<Response>(() => {})) as unknown as typeof fetch; // headers never
+    const done = timedFetch('/help', 8000, f).then(() => 'answered', (e: Error) => e.message);
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(await done).toBe('timeout');
+    expect((f as unknown as { mock: { calls: unknown[][] } }).mock.calls[0][1]).toBeUndefined(); // no signal without AbortController
+  });
+  it('an ok answer is stored within the deadline; a 404, a 5xx or an opaque answer is not', async () => {
+    const put = vi.fn(async () => undefined);
+    const body = () => Promise.resolve(new Blob(['x']));
+    await keepWithin({ put }, '/a.js', 1000, (async () => okRes(body)) as unknown as typeof fetch);
+    expect(put).toHaveBeenCalledTimes(1);
+    for (const bad of [{ ok: false, type: 'basic', status: 404 }, { ok: false, type: 'basic', status: 503 }, { ok: true, type: 'opaque', status: 0 }]) {
+      await expect(keepWithin({ put }, '/b.js', 1000, (async () => ({ ...bad, blob: body, headers: new Headers() })) as unknown as typeof fetch)).rejects.toThrow('not kept');
+    }
+    expect(put).toHaveBeenCalledTimes(1);
+  });
+  it('the work is aborted at the deadline where AbortController exists', async () => {
+    vi.useFakeTimers();
+    let seen: AbortSignal | undefined;
+    const done = deadline((s) => { seen = s; return new Promise(() => {}); }, 500).catch((e: Error) => e.message);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(await done).toBe('timeout');
+    expect(seen?.aborted).toBe(true);
+  });
+  it('settle waits for every promise and never rejects (Promise.allSettled without the ES2020 API)', async () => {
+    await expect(settle([Promise.reject(new Error('x')), Promise.resolve(1)])).resolves.toEqual([undefined, undefined]);
+  });
+});

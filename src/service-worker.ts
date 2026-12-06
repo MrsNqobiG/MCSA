@@ -11,6 +11,7 @@ const files = assets.map((x) => abs(x.path));
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackText } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
+import { settle, timedFetch, keepWithin } from '$lib/sw-deadline';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -75,35 +76,18 @@ const ART = 'mcsa-art-v1';
 // L909l (operator floor 30 Nov: "ES2017: Chrome 55+", Firefox 52+, Safari 11.1+): the worker must RUN there, not only
 // parse. Promise.allSettled (Chrome 76) and AbortController (Chrome 66, Firefox 57, Safari 12.1) are above that floor,
 // so the worker uses neither directly. tests/unit/kit3-config.test.ts checks the built worker for APIs above the floor.
-/** every promise settled, failures ignored (Promise.allSettled without the ES2020 API) */
-const settle = (ps: Promise<unknown>[]) => Promise.all(ps.map((p) => p.then(() => undefined, () => undefined)));
-/** fetch with an explicit timeout (CLAUDE.md §4): aborted where AbortController exists, raced by a timer everywhere */
-function timedFetch(req: RequestInfo, ms: number): Promise<Response> {
-  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => { if (ctrl) ctrl.abort(); reject(new Error('timeout')); }, ms); });
-  return Promise.race([fetch(req, ctrl ? { signal: ctrl.signal } : undefined), timeout]).then(
-    (res) => { clearTimeout(timer); return res; },
-    (e) => { clearTimeout(timer); throw e; }
-  );
-}
-
-// L909m: every install request has an explicit timeout (CLAUDE.md §4). Cache.add() cannot be aborted, so one STALLED
-// request kept the install pending for ever (the card cached but no worker to serve it). A stalled or failed shell asset
-// is skipped; only an ok, same-origin answer is kept.
-const INSTALL_TIMEOUT_MS = 20_000;
-async function keep(cache: Cache, url: string): Promise<void> {
-  const res = await timedFetch(url, INSTALL_TIMEOUT_MS);
-  if (!res.ok || res.type !== 'basic') throw new Error('not kept: ' + res.status);
-  await cache.put(url, res);
-}
+// L909q: the deadline helpers live in src/lib/sw-deadline.ts (unit-tested); one deadline covers headers, body and storing.
+const INSTALL_TIMEOUT_MS = 20_000; // a shell file
+const CARD_TIMEOUT_MS = 60_000; // the card itself: a slow but working /help must still install (re-gate 3)
+const HELP_FETCH_TIMEOUT_MS = 8_000; // the /help route's own network attempt; on timeout the numbers answer from the worker
+const keep = (cache: Cache, url: string, ms = INSTALL_TIMEOUT_MS) => keepWithin(cache, url, ms);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const help = await caches.open(HELP);
       try {
-        await keep(help, HELP_URL); // the card MUST cache or install fails loudly (now within a timeout too)
+        await keep(help, HELP_URL, CARD_TIMEOUT_MS); // the card MUST cache or install fails loudly (one deadline: headers, body, storing)
       } catch (e) {
         beacon('sw_install_failed'); // …and the people running this must hear about it
         throw e;
@@ -152,7 +136,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         const cached = await caches.match(HELP_URL);
-        const refresh = fetch(event.request)
+        // L909q: timed; with no kept card a hung network now gives the numbers from the worker after HELP_FETCH_TIMEOUT_MS
+        const refresh = timedFetch(event.request, HELP_FETCH_TIMEOUT_MS)
           .then(async (res) => {
             if (res.ok) (await caches.open(HELP)).put(HELP_URL, res.clone());
             return res;

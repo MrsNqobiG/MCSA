@@ -1,0 +1,39 @@
+/**
+ * L909q (crisis path): deadlines for the worker that keeps the crisis card. Its own module so the timing can be unit-tested
+ * with a fake fetch (a stalled BODY cannot be produced in Playwright). Written for the operator's floor (30 Nov: "ES2017:
+ * Chrome 55+"): no Promise.allSettled, AbortController only behind typeof — the timer race holds either way.
+ */
+
+/** run `work` under one deadline that covers ALL of it (headers, body, storing), aborting where AbortController exists */
+export function deadline<T>(work: (signal?: AbortSignal) => Promise<T>, ms: number): Promise<T> {
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => { if (ctrl) ctrl.abort(); reject(new Error('timeout')); }, ms);
+  });
+  return Promise.race([work(ctrl ? ctrl.signal : undefined), timeout]).then(
+    (v) => { clearTimeout(timer); return v; },
+    (e) => { clearTimeout(timer); throw e; }
+  );
+}
+
+/** fetch whose deadline covers the response headers (the caller reads the body itself) */
+export function timedFetch(req: RequestInfo, ms: number, f: typeof fetch = fetch): Promise<Response> {
+  return deadline((signal) => f(req, signal ? { signal } : undefined), ms);
+}
+
+/**
+ * fetch a file and store it, all under one deadline: headers, the BODY and the cache write (L909m's timer stopped at the
+ * headers, so a stalled body still held the install open). Only an ok, same-origin answer is kept.
+ */
+export function keepWithin(cache: Pick<Cache, 'put'>, url: string, ms: number, f: typeof fetch = fetch): Promise<void> {
+  return deadline(async (signal) => {
+    const res = await f(url, signal ? { signal } : undefined);
+    if (!res.ok || res.type !== 'basic') throw new Error('not kept: ' + res.status);
+    const body = await res.blob();
+    await cache.put(url, new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers }));
+  }, ms);
+}
+
+/** every promise settled, failures ignored (Promise.allSettled without the ES2020 API) */
+export const settle = (ps: Promise<unknown>[]) => Promise.all(ps.map((p) => p.then(() => undefined, () => undefined)));

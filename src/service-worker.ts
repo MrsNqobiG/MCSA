@@ -162,13 +162,10 @@ self.addEventListener('fetch', (event) => {
           async (res) => { await (await caches.open(HELP)).put(HELP_URL, res); },
           () => beacon('help_fetch_failed')
         );
-        if (cached) {
-          // L909z: the refresh outlives this answer; waitUntil keeps the worker alive for it (it never rejects: caught above).
-          // Even so the browser may end a very long refresh; the next visit tries again.
-          holdIfPossible(event, refresh); // L909ab: guarded — an engine that throws here must not lose the kept card
-          return cached;
-        }
-        const fresh = await refresh;
+        // L909ad: the save is held (guarded) on BOTH paths; the man's answer never waits on it
+        holdIfPossible(event, refresh.stored);
+        if (cached) return cached; // L909z: the kept card answers at once; the refresh runs on, held where the engine allows
+        const fresh = await refresh.answer;
         if (fresh?.ok) return fresh; // L164: never a proxy's error page in place of the numbers
         return new Response(offlineFallbackText(crisisLines), {
           status: 503,
@@ -224,7 +221,7 @@ self.addEventListener('fetch', (event) => {
       caches.match(url.pathname).then((hit) => hit ?? timedFetch(event.request, INSTALL_TIMEOUT_MS).then((res) => {
         if (res.ok && res.type === 'basic') {
           const copy = res.clone();
-          event.waitUntil(caches.open(SHELL).then((c) => c.put(url.pathname, copy)).catch(() => undefined));
+          holdIfPossible(event, caches.open(SHELL).then((c) => c.put(url.pathname, copy)).catch(() => undefined)); // L909ad: guarded
         }
         return res;
       }))
@@ -249,7 +246,7 @@ self.addEventListener('fetch', (event) => {
           if ((url.pathname === APP_URL || KEPT_PAGE.test(url.pathname)) && res.ok && !res.redirected && res.type === 'basic') {
             const copy = res.clone();
             const key = url.pathname === APP_URL ? event.request : url.pathname; // a kept page has one entry, whatever its ?query
-            event.waitUntil(caches.open(SHELL).then((c) => c.put(key, copy)).catch(() => {}));
+            holdIfPossible(event, caches.open(SHELL).then((c) => c.put(key, copy)).catch(() => {})); // L909ad: guarded (Firefox 52)
           }
           return res;
         } catch {

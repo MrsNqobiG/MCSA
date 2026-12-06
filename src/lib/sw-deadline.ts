@@ -105,19 +105,20 @@ export function planShellFetch(shellAssets: string[], immutablePaths: string[], 
 }
 
 /**
- * L909ab: refresh the kept /help card. Fetch the whole card under `ms`, and when it is ok STORE it before resolving (so a
- * promise held by waitUntil covers the write). Never rejects: a network failure resolves to undefined (`onNetFail` is told),
- * a storage failure (a full phone) is swallowed and the fresh answer is still returned.
+ * L909ab/L909ad: fetch the /help card and store it. Two promises, so the ANSWER never waits on storage:
+ *  - `answer`: the fresh response as soon as the network gave it (undefined on a network failure, reported once);
+ *  - `stored`: settles when the copy is stored, under its own deadline (`storeMs`), or at once when there is nothing to
+ *    store. Neither ever rejects. The kept-card path holds `stored` (waitUntil); the no-card path answers with `answer`.
  */
-export async function refreshCard(
+export function refreshCard(
   get: () => Promise<Response>,
   store: (res: Response) => Promise<void>,
-  onNetFail: () => void
-): Promise<Response | undefined> {
-  let res: Response;
-  try { res = await get(); } catch { onNetFail(); return undefined; }
-  if (res.ok) { try { await store(res.clone()); } catch { /* storage full or gone: answer anyway */ } }
-  return res;
+  onNetFail: () => void,
+  storeMs = 20_000
+): { answer: Promise<Response | undefined>; stored: Promise<void> } {
+  const answer = get().then((r) => r, () => { onNetFail(); return undefined; });
+  const stored = answer.then((res) => (res && res.ok ? deadline(() => store(res.clone()), storeMs) : undefined)).then(() => undefined, () => undefined);
+  return { answer, stored };
 }
 
 /**

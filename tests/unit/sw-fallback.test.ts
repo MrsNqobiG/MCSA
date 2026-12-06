@@ -51,10 +51,15 @@ describe('L909x: the /help fallback is true online and offline, and a kept card 
   });
 });
 
-describe('L909z/L909ab: the kept-card refresh is held where the engine allows it', () => {
-  it('the kept-card branch holds the refresh through holdIfPossible (guarded) before returning the card', () => {
-    const code = fs.readFileSync('src/service-worker.ts', 'utf8').replace(/\/\/[^\n]*/g, '');
-    expect(code).toMatch(/if \(cached\) \{\s*holdIfPossible\(event, refresh\);\s*return cached;/);
-    expect(code).not.toMatch(/\bevent\.waitUntil\(refresh\)/); // never the unguarded call on the /help path
+describe('L909z/L909ab/L909ad: the /help refresh', () => {
+  const code = fs.readFileSync('src/service-worker.ts', 'utf8').replace(/\/\/[^\n]*/g, '');
+  it('the save is held through holdIfPossible on both paths; the kept card answers at once; the no-card answer is refresh.answer', () => {
+    expect(code).toMatch(/holdIfPossible\(event, refresh\.stored\);\s*if \(cached\) return cached;\s*const fresh = await refresh\.answer;/);
+  });
+  it('the save writes the card under HELP_URL in the HELP cache', () => {
+    expect(code).toMatch(/async \(res\) => \{ await \(await caches\.open\(HELP\)\)\.put\(HELP_URL, res\); \}/);
+  });
+  it('no unguarded waitUntil after an await anywhere in the fetch handler (only install/activate call it directly)', () => {
+    expect((code.match(/\bevent\.waitUntil\(/g) ?? []).length).toBe(2);
   });
 });

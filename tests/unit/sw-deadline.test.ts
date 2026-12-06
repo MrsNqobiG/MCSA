@@ -163,32 +163,50 @@ describe('planShellFetch (L909aa)', () => {
   });
 });
 
-describe('refreshCard + holdIfPossible (L909ab, the kept /help card)', () => {
+describe('refreshCard + holdIfPossible (L909ab/L909ad, the /help card)', () => {
   const ok = () => Promise.resolve(new Response('card', { status: 200 }));
-  it('resolves only AFTER the card is stored (so a held promise covers the write)', async () => {
+  it('L909ad: the ANSWER never waits on storage — a store that never settles does not hold it', async () => {
+    const r = refreshCard(ok, () => new Promise<void>(() => {}), () => {});
+    const res = await r.answer;
+    expect(await res!.text()).toBe('card');
+  });
+  it('`stored` settles only after the store (so a held promise covers the write), and the store gets a CLONE', async () => {
     const order: string[] = [];
     let release!: () => void;
-    const store = () => new Promise<void>((r) => { release = () => { order.push('stored'); r(); }; });
-    const p = refreshCard(ok, store, () => {}).then(() => order.push('resolved'));
-    await Promise.resolve(); await Promise.resolve();
+    let storedBody = '';
+    const store = (res: Response) => new Promise<void>((done) => { release = async () => { storedBody = await res.text(); order.push('stored'); done(); }; });
+    const r = refreshCard(ok, store, () => {});
+    const answer = await r.answer;
+    const settled = r.stored.then(() => order.push('settled'));
+    await new Promise((x) => setTimeout(x, 5));
     expect(order).toEqual([]);
     release();
-    await p;
-    expect(order).toEqual(['stored', 'resolved']);
+    await settled;
+    expect(order).toEqual(['stored', 'settled']);
+    expect(storedBody).toBe('card');
+    expect(await answer!.text()).toBe('card'); // the answer's body is still readable: the store had its own clone
   });
-  it('a store that fails (a full phone) is swallowed: the fresh answer still comes back, nothing rejects', async () => {
-    const res = await refreshCard(ok, () => Promise.reject(new DOMException('full', 'QuotaExceededError')), () => {});
-    expect(res?.status).toBe(200);
+  it('a store that stalls is cut at its own deadline; `stored` still settles (never rejects)', async () => {
+    vi.useFakeTimers();
+    const r = refreshCard(ok, () => new Promise<void>(() => {}), () => {}, 20_000);
+    let settled = false;
+    r.stored.then(() => { settled = true; });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(settled).toBe(true);
   });
-  it('a network failure resolves to undefined and is reported once (the worker then answers with the numbers)', async () => {
+  it('a store that fails (a full phone) is swallowed; a network failure answers undefined, reported once; non-ok is not stored', async () => {
+    const full = refreshCard(ok, () => Promise.reject(new DOMException('full', 'QuotaExceededError')), () => {});
+    expect((await full.answer)?.status).toBe(200);
+    await expect(full.stored).resolves.toBeUndefined();
     let told = 0;
-    expect(await refreshCard(() => Promise.reject(new Error('timeout')), async () => {}, () => { told++; })).toBeUndefined();
+    const down = refreshCard(() => Promise.reject(new Error('timeout')), async () => {}, () => { told++; });
+    expect(await down.answer).toBeUndefined();
+    await down.stored;
     expect(told).toBe(1);
-  });
-  it('a non-ok answer is not stored', async () => {
-    let stored = 0;
-    await refreshCard(() => Promise.resolve(new Response('x', { status: 503 })), async () => { stored++; }, () => {});
-    expect(stored).toBe(0);
+    let n = 0;
+    const bad = refreshCard(() => Promise.resolve(new Response('x', { status: 503 })), async () => { n++; }, () => {});
+    await bad.stored;
+    expect(n).toBe(0);
   });
   it('an engine whose waitUntil throws (e.g. Firefox 52, async extension) does not throw out of holdIfPossible', () => {
     const p = Promise.resolve();
@@ -196,5 +214,12 @@ describe('refreshCard + holdIfPossible (L909ab, the kept /help card)', () => {
     const held: unknown[] = [];
     holdIfPossible({ waitUntil: (q) => { held.push(q); } }, p);
     expect(held).toEqual([p]);
+  });
+  it('L909ad: carryOver under its deadline with an old cache that never answers ends at the deadline', async () => {
+    vi.useFakeTimers();
+    const never = { match: () => new Promise<Response | undefined>(() => {}) };
+    const done = deadline(() => carryOver(['/a', '/b'], { put: async () => undefined }, [never]), 20_000).then(() => 'done', (e: Error) => e.message);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await done).toBe('timeout');
   });
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LookPage from '$lib/look/LookPage.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   // Directory surface: plain copy, no kasi voice (like the crisis and expert surfaces).
   let { data } = $props();
@@ -8,6 +9,7 @@
 
 <HelpLink />
 
+<LookPage>
 <main class="native">
   <h1>Help directory</h1>
   <p class="lead">Organisations that offer support. This is not the emergency list. If you need help now, use the button above.</p>
@@ -57,25 +59,21 @@
     {/each}
   {/if}
 </main>
+</LookPage>
 
 <style>
-  .native { max-width: 480px; margin-inline: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  h1 { font-size: 24px; margin: 0; }
-  h2 { font-size: 18px; margin: 0; }
-  .lead { margin: 0; font-size: 15px; }
-  .note { color: var(--muted); font-size: 12.5px; border: 1px dashed var(--wash); border-radius: 10px; padding: 8px 10px; margin: 0; }
-  .empty { color: var(--muted); margin: 0; }
-  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
-  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); flex: 1 1 120px; }
-  select { min-height: 48px; border: 1px solid var(--wash); border-radius: 12px; padding: 0 10px; font-size: 16px; background: var(--white); color: var(--ink); }
-  button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: none; background: var(--ink); color: var(--white); font-weight: 700; font-size: 14px; }
-  .rec { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-  .type, .meta, .state { margin: 0; font-size: 12.5px; color: var(--muted); }
-  .pending { border-left: 3px solid var(--ink); padding-left: 8px; }
-  .call { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; background: var(--ink); color: var(--white); font-weight: 700; text-decoration: none; }
-  dl { margin: 0; display: flex; flex-direction: column; gap: 6px; }
-  dt { font-size: 12px; color: var(--muted); }
-  dd { margin: 0; font-size: 15px; }
-  .tag { display: inline-block; font-size: 11.5px; color: var(--muted); border: 1px solid var(--wash); border-radius: 8px; padding: 1px 6px; }
-  a { color: var(--ink); }
+  /* U2b: the look comes from the shared page shell (look.css .lk-page); here only this page's own parts */
+  .note { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); font-size: calc(13px * var(--lk-a)); }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .filters label { flex: 1 1 130px; }
+  .filters button { width: auto; padding: 0 20px; }
+  .rec { padding: 16px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: grid; gap: 8px; }
+  .rec h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .type, .meta, .state { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .pending { padding-left: 10px; box-shadow: inset 3px 0 0 var(--t-text); }
+  .call { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: var(--lk-radius-btn); background: var(--w-ember); color: var(--w-on-ember); font: 700 calc(13px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.08em; text-decoration: none; }
+  dl { margin: 0; display: grid; gap: 6px; }
+  dt { font: 700 calc(10.5px * var(--lk-a)) / 1.3 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-muted); }
+  dd { margin: 0; font-size: calc(15px * var(--lk-a)); }
+  .tag { display: inline-block; padding: 2px 7px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font-size: calc(12px * var(--lk-a)); }
 </style>

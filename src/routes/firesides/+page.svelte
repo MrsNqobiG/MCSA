@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LookPage from '$lib/look/LookPage.svelte';
   // L407 — private Firesides: discover, join only after his explicit yes, leave. The tab title never names a Fireside.
   // No member counts. L415: members read and write the conversation here.
   import { onMount } from 'svelte';
@@ -78,6 +79,7 @@
 <svelte:head><title>Firesides · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
+<LookPage>
 <main class="fs">
   <h1>Private Firesides</h1>
   <p class="lede">Talk freely with men who share something with you. No other member outside a private Fireside can see that you are in it, and it never shows on your profile.</p>
@@ -146,31 +148,26 @@
     </div>
   {/if}
 </main>
+</LookPage>
 
 <style>
-  .fs { max-width: 560px; margin: 0 auto; padding: 12px 16px 32px; display: flex; flex-direction: column; gap: 10px; }
-  h1 { font-size: 26px; margin: 8px 0 0; }
-  h2 { font-size: 18px; margin: 0; }
-  .lede, .empty { color: var(--muted); }
-  ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
-  ul > li { border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--white); display: flex; flex-direction: column; gap: 8px; }
+  /* U2b: the look comes from the shared page shell (look.css .lk-page); here only this page's own parts */
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  ul > li { padding: 16px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: grid; gap: 10px; }
+  ul > li h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .rules { list-style: disc; padding-left: 20px; gap: 4px; }
-  .rules li { border: 0; padding: 0; background: none; }
-  summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
-  .primary, .secondary, button { min-height: 48px; padding: 0 16px; border-radius: 14px; font: inherit; font-weight: 700; }
-  .primary { background: var(--ink); color: var(--white); border: 0; }
-  .secondary, button:not(.primary) { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }
-  .ask { border: 2px solid var(--ink); border-radius: 16px; padding: 14px; background: var(--white); }
+  .rules li { padding: 0; background: none; box-shadow: none; }
+  summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--t-text); }
+  button:not(.primary) { min-height: 48px; padding: 0 16px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.2 "DM Sans", system-ui, sans-serif; cursor: pointer; }
+  .ask { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 0 0 0 2px var(--t-text); }
   .row { display: flex; flex-wrap: wrap; gap: 10px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .said { margin: 0; font-weight: 600; }
-  .thread { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
-  h3 { font-size: 16px; margin: 0; }
-  .posts { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-  .posts li { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
-  .who { margin: 0; font-weight: 700; font-size: 14px; }
-  .body { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  textarea { width: 100%; font: inherit; padding: 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--wash); color: var(--ink); box-sizing: border-box; }
-  form { display: flex; flex-direction: column; gap: 6px; }
-  label { font-weight: 600; }
+  .thread { display: grid; gap: 10px; padding-top: 10px; box-shadow: inset 0 1px 0 var(--lk-hair); }
+  h3 { margin: 0; font: 700 calc(11px * var(--lk-a)) / 1.3 var(--lk-label); letter-spacing: 0.16em; text-transform: uppercase; color: var(--t-accent); }
+  .posts { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .posts li { padding: 10px 12px; border-radius: var(--lk-radius-card); background: var(--t-page); box-shadow: none; }
+  .who { margin: 0; font-weight: 700; font-size: calc(14px * var(--lk-a)); }
+  .body { margin: 4px 0; white-space: pre-wrap; overflow-wrap: break-word; }
+  form { display: grid; gap: 8px; }
 </style>

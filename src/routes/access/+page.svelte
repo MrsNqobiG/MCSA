@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LookPage from '$lib/look/LookPage.svelte';
   // N31 on its own page (L403): reachable signed out and from the native pages (sign-in, recovery, directory, staff).
   // The help link comes first, as on every native page. The settings are kept on this phone only.
   import HelpLink from '$lib/HelpLink.svelte';
@@ -15,12 +16,14 @@
 <svelte:head><title>Accessibility and read-aloud · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
+<LookPage>
 <main class="access-page">
   <AccessSettings onDone={back} />
   <p class="more"><a href="/works-offline.html">What works with no signal</a></p>
 </main>
+</LookPage>
 
 <style>
-  .access-page { max-width: 560px; margin: 0 auto; padding: 12px 16px 32px; }
-  .more a { color: var(--ink); min-height: 48px; display: inline-flex; align-items: center; }
+  /* U2b: the look comes from the shared page shell (look.css .lk-page) */
+  .more a { min-height: 48px; display: inline-flex; align-items: center; }
 </style>

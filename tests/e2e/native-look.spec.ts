@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test';
  * and inputs), and its help link stays PLAIN (outside the look, system font, LOCKED). Text size: the page follows his
  * setting through the look's own seam (--access-text), not the browser zoom.
  */
-const PAGES = ['/signin', '/recover'];
+const PAGES = ['/signin', '/recover', '/tools', '/directory', '/firesides', '/access'];
 for (const url of PAGES) {
   test(`${url} wears the website look; its help link stays plain`, async ({ page }) => {
     await page.goto(url);

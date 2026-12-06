@@ -5475,3 +5475,9 @@ GUARD: `tests/unit/look-kit.test.ts`
 One shared page shell (`src/lib/look/LookPage.svelte` + `.lk-page` in look.css) styles the names native pages already use (h1, .sub, label, input, .primary, .ghost, .quiet, .err, .codes), sized through his text-size seam; the help link stays outside it, plain. /signin and /recover moved onto it (their own look styles removed). RED: native-look 3/3 failed before.
 **CHECKS:** unit+Tier-1 1442/1442; audits 25/25 (token-diff included); Chromium 118/118 (native-look, a11y, text-spacing, scan-steps, crisis-path, onboarding, recovery). Light and dark looked at, 375 px.
 GUARD: `tests/e2e/native-look.spec.ts`
+
+## U2b — /tools, /directory, /firesides, /access wear the website look (UI/UX audit 6 Dec, gap 1)
+Same shared shell; each page's own colours and fonts removed, its cards and parts restyled from tokens (sizes through the text-size seam). The shell's label rule now touches only labels around text fields (it had stacked /access's radio buttons). `access-settings.spec.ts` now proves his text size by whichever mechanism the page uses (the look's seam, or browser zoom for pages not yet in the look). LISTED, not done: the settings panel inside /access (AccessSettings.svelte) keeps its own older styling (round pills, the browser's default radios) — its own small unit.
+**CHECKS:** unit+Tier-1 1442/1442; audits 25/25; Chromium 150/150 (native-look 6 pages, a11y, text-spacing, scan-steps, tools, firesides, directory, access-settings, offline-pages, crisis-path). Light, 375 px, looked at.
+GUARD: `tests/e2e/native-look.spec.ts`
+GUARD: `tests/e2e/access-settings.spec.ts`

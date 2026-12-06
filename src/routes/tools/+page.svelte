@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LookPage from '$lib/look/LookPage.svelte';
   // Better Man → Tools (Coping Toolkit spec §3), grouped by need in plain words, never by diagnosis. L406.
   import HelpLink from '$lib/HelpLink.svelte';
   import { TOOLS, NOT_HELP } from '$lib/breathing.js';
@@ -7,6 +8,7 @@
 <svelte:head><title>Tools · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
+<LookPage>
 <main class="tools">
   <h1>Tools</h1>
   <p class="lede">Short skills to steady yourself, 1 to 5 minutes. {NOT_HELP}</p>
@@ -23,14 +25,14 @@
   </ul>
   <p class="small"><a href="/">Back to the app</a></p>
 </main>
+</LookPage>
 
 <style>
-  .tools { max-width: 560px; margin: 0 auto; padding: 12px 16px 32px; }
-  h1 { font-size: 26px; margin: 8px 0; }
-  .lede, .small { color: var(--muted); font-size: 15px; }
-  ul { list-style: none; padding: 0; margin: 16px 0; display: flex; flex-direction: column; gap: 10px; }
-  li a { display: flex; flex-direction: column; gap: 2px; min-height: 64px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--white); color: var(--ink); text-decoration: none; }
-  .need { font-size: 13px; color: var(--muted); }
-  .name { font-size: 17px; font-weight: 700; }
-  .level { font-size: 13px; color: var(--muted); }
+  /* U2b: the look comes from the shared page shell (look.css .lk-page); here only this page's own cards */
+  ul { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 12px; }
+  li a { display: grid; gap: 3px; min-height: 64px; padding: 16px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-decoration: none; }
+  li a:active { background: var(--t-wash); }
+  .need { font: 700 calc(10.5px * var(--lk-a)) / 1.3 var(--lk-label); letter-spacing: 0.16em; text-transform: uppercase; color: var(--t-accent); }
+  .name { font: 500 calc(24px * var(--lk-a)) / 1.1 var(--lk-display); }
+  .level { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
 </style>

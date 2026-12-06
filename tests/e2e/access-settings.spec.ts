@@ -33,8 +33,14 @@ test('chosen settings apply after a reload, on a native page and in the app', as
   await expect(html).toHaveAttribute('data-access-text', '2');
   await expect(html).toHaveAttribute('data-access-contrast', 'high');
   await expect(html).toHaveAttribute('data-access-calm', '');
-  // a native page is zoomed like the browser's own zoom: rendered text twice as tall, and nothing scrolls sideways
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).zoom)).toBe('2');
+  // a native page renders his text twice as tall, and nothing scrolls sideways. U2 (6 Dec): a page in the website look
+  // scales through the look's own seam (--access-text in every size); a page not yet in it, through the browser zoom.
+  const scaled = await page.evaluate(() => {
+    const h1 = document.querySelector('.lk-page h1');
+    if (h1) return { how: 'seam', ok: Math.abs(parseFloat(getComputedStyle(h1).fontSize) - 80) < 1 }; // 40 px design size × 2
+    return { how: 'zoom', ok: getComputedStyle(document.body).zoom === '2' };
+  });
+  expect(scaled.ok, `scaled by ${scaled.how}`).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--muted').trim())).toBe(ink);
   await page.goto('/?screen=home');

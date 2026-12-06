@@ -11,7 +11,7 @@ const files = assets.map((x) => abs(x.path));
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackText } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
-import { settle, timedFetch, keepWithin, pool, fetchWhole, carryOver, planShellFetch, refreshCard, holdIfPossible } from '$lib/sw-deadline';
+import { settle, timedFetch, keepWithin, pool, fetchWhole, carryOver, planShellFetch, refreshCard, holdIfPossible, deadline } from '$lib/sw-deadline';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -80,10 +80,11 @@ const ART = 'mcsa-art-v1';
 const INSTALL_TIMEOUT_MS = 20_000; // a shell file
 const CARD_TIMEOUT_MS = 60_000; // the card itself: a slow but working /help must still install (re-gate 3)
 const SHELL_PARALLEL = 4; // L909r
-// L909t: the shell step's overall budget. Worst case of the whole install: card 60 s + shell 90 s (+ the last files' own
-// 20 s) + app page 20 s + kept pages 20 s ≈ 210 s, inside Chrome's 5-minute limit on an event. Files not started are kept
+// L909t/L909ac: the shell step's overall budget. Worst case of the whole install: card 60 s + carry-over 20 s + shell 90 s
+// (+ the last files' own 20 s) + app page 20 s + kept pages 20 s ≈ 230 s, inside Chrome's 5-minute limit on an event. Files not started are kept
 // on first use (L909n).
 const SHELL_BUDGET_MS = 90_000;
+const CARRY_TIMEOUT_MS = 20_000; // L909ac: copying unchanged chunks from the old shell (local, normally well under a second)
 const HELP_FETCH_TIMEOUT_MS = 8_000; // the /help route's own network attempt; on timeout the numbers answer from the worker
 const keep = (cache: Cache, url: string, ms = INSTALL_TIMEOUT_MS) => keepWithin(cache, url, ms);
 
@@ -106,7 +107,8 @@ self.addEventListener('install', (event) => {
       let stillMissing = new Set(build);
       try {
         const oldShells = await Promise.all((await caches.keys()).filter((k) => k.startsWith('mcsa-shell-') && k !== SHELL).map((k) => caches.open(k)));
-        stillMissing = new Set(await carryOver(build, shell, oldShells));
+        // L909ac: the copy has its own 20 s deadline (counted: whole install ≈ card 60 + carry 20 + shell 90+20 + pages 40 ≈ 230 s)
+        stillMissing = new Set(await deadline(() => carryOver(build, shell, oldShells), CARRY_TIMEOUT_MS));
       } catch { /* L909aa: no carry-over then; everything is fetched as on a first install */ }
       const toFetch = planShellFetch(shellAssets, build, stillMissing);
       await pool(toFetch, SHELL_PARALLEL, (a) => keep(shell, a), SHELL_BUDGET_MS); // L909r/L909t: 4 at a time, 90 s overall

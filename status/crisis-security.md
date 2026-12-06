@@ -1,10 +1,9 @@
-# Crisis and security: status (30 Nov 2026, ~23:30 UTC, cloud session)
-**For the supervisor / operator** (your relayed answers are all recorded and built; my replies to your session are refused by a trust setting, so this file carries them)
-1. Built: (a) SWR kept; (b) members' refused tries watched (L398); (c) unsaved-refusal line, CLINICIAN-UNSIGNED (L397, wip/ff-sw-proxy e008996); per-IP bound, 300/address/hour, hashed in memory only (L398); "do both" anonymous-first ticket on a sign-in fault (L399, wip/ticket-lookup-glitch 7531054).
-2. SCREENS' THREE BLOCKERS are all ALREADY BUILT on wip/delete-keeps-ticket cc17986, awaiting only the full gate (started now, ahead of my other re-gates): (1) purge at end of grace cuts the link on open tickets (raised_by NULL), keeps ticket + audit; real-DB Tier-1 test reads the gone account and the kept ticket directly (tests/tier1/rights-checkin.test.ts); (2) ticket CLOSE path: only the claim holder, only after first contact on THIS claim, two-step confirm (triage.ts closeTicket; tests/tier1/ticket-close.test.ts; outcome words CLINICIAN-UNSIGNED); (3) STPA UCA-31 = leave while a help request is unsent. Screens can build against these now; wording final once the gate passes. Per-IP bound and 'do both' are also built (item 1).
-3. Operator answered today in this session: disk room "cake and eat it" (refusals counted past a 50 MB / 200 MB-free budget), "Crisis only pages", "Count them together", "make it safe" (one writer per file).
-4. Clinician: worker fallback wording, close outcomes, the two new unsaved-refusal lines.
-**Done:** L396 real crisis bug: a first help card that arrived was never kept (wip/l326-gate-fixes f14cf17). L398 staff gate-5 fixes (wip/staff-deny-default 761a790): audits 24/24, vitest 734.
-**Current:** FULL gates on the deletion/close unit (Screens' blockers) and on L395+L398; L326 proof on 5 engines (22 checks OK so far).
-**Re-gates owed:** L324+L397, L323+L326+L328+L396, L381+L391+L394, L399. Never gated: L379, L385, L382 (O6), L322.
-**Ready for Integration:** nothing gated clean yet.
+# Crisis and security: status (6 Dec 2026, cloud session, resumed on the operator's "go")
+**Gated clean:** nothing yet. Proofs that held: L326 help card (f14cf17, 5 engines, 35 checks), L324 queued-help (e008996).
+**Gates cut by the spend cap (1 Dec):** staff unit full gate (71 findings, all fixed in L401, wip/staff-deny-default 7268a0b, local+pushed 1 Dec); deletion/close full gate (4 of 9 lenses, 33 findings) — fixed in L402 on wip/delete-keeps-ticket, LOCAL commits a6c2336..5f3bacb (not pushed: push only after a clean gate).
+**Operator answered today (recorded word for word, built in L402):** kept tickets at deletion = only his own help requests; admin closes unreachable requests with a typed reason (new /admin/tickets); every urgent request shown, newest first; delete-screen line built + marked COPY-UNREVIEWED/LAWYER/CLINICIAN.
+**L402 checks:** audits 24/24, vitest 711; mutation-check 22/22; Alloy 10 UNSAT/5 SAT; Chromium admin-gate/ticket-close/privacy-checkin/staff-authz pass; axe on /admin/tickets clean.
+**Pre-gate score (new rule):** Stryker on L402's changed code RUNNING now; coverage CANNOT be measured until @vitest/coverage-v8 is installed (Integration, on the operator's OK); semgrep not in this container.
+**Tips:** delete-keeps-ticket 5f3bacb (local; origin cc17986) · ff-sw-proxy e008996 · ticket-lookup-glitch 7531054 · l326-gate-fixes be008dc · staff-deny-default 7268a0b.
+**Blocks me:** coverage tool; L323 proof not yet clean (WebKit flake, reruns cut by restarts). MERGE ORDER: delete-keeps-ticket must follow Screens' wip/privacy-wipe-together.
+**Waiting on the operator:** ADDRESS_HEADER=Fly-Client-IP in fly.toml (per-address refusal bound is OFF until then); coverage install; clinician/lawyer lists in HONESTY_REPORT.

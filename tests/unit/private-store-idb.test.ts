@@ -184,4 +184,55 @@ describe('wiping', () => {
     (globalThis as unknown as { BroadcastChannel: unknown }).BroadcastChannel = undefined;
     try { expect(() => onPrivateWipe(() => {})()).not.toThrow(); } finally { (globalThis as unknown as { BroadcastChannel: unknown }).BroadcastChannel = was; }
   });
+  it('the store\'s own wipe deletes just that store', async () => {
+    const j = privateStore('mcsa-journal');
+    await j.add({ a: 1 });
+    await privateStore('mcsa-goals').add({ a: 1 });
+    expect(await j.wipe()).toBe(true);
+    expect(await names()).toEqual(['mcsa-goals']);
+  });
+  it('an old store that cannot be cleared: the open fails plainly (never reads the old life\'s records) and lets go of its connection', async () => {
+    const s = privateStore('mcsa-journal');
+    await s.add({ old: 1 });
+    store.set(MARK, crypto.randomUUID()); // a log-out happened
+    const holder = await raw('mcsa-journal'); // something keeps the old store open
+    try {
+      // the real 5 s limit (the in-memory database schedules with timers too, so they cannot be faked here)
+      await expect(s.list()).rejects.toThrow('could not clear an old store');
+    } finally { holder.close(); }
+    expect((await s.list()).records, 'once nothing holds it, the old records are cleared before anything is read').toEqual([]);
+  });
+  it('two first writes at once make ONE key between them, and both records read back', async () => {
+    const s = privateStore('mcsa-goals');
+    const [a, b] = await Promise.all([s.add({ n: 'a' }), s.add({ n: 'b' })]);
+    const out = await s.list();
+    expect(out.unreadable).toBe(0);
+    expect(out.records.map((r) => r.id).sort()).toEqual([a, b].sort());
+  });
+  it('the database refusing outright: a wipe says false; a stale check treats the store as present and still deletes it', async () => {
+    const real = indexedDB;
+    const throwing = Object.create(real, { deleteDatabase: { value: () => { throw new Error('refused'); } } });
+    (globalThis as unknown as { indexedDB: unknown }).indexedDB = throwing;
+    try { expect(await wipeDb('mcsa-journal', 1000)).toBe(false); } finally { (globalThis as unknown as { indexedDB: unknown }).indexedDB = real; }
+    await privateStore('mcsa-goals').add({ a: 1 });
+    const noOpen = Object.create(real, { open: { value: () => { throw new Error('refused'); } }, deleteDatabase: { value: (n: string) => real.deleteDatabase(n) } });
+    (globalThis as unknown as { indexedDB: unknown }).indexedDB = noOpen;
+    try { expect(await wipeStale(), 'it could not read the mark, so it errs toward deleting').toBe(true); } finally { (globalThis as unknown as { indexedDB: unknown }).indexedDB = real; }
+    expect(await names()).toEqual([]);
+  });
+  it('a wipe while this page is in the middle of using the store closes this page\'s own connection first, so it is never blocked by itself', async () => {
+    const s = privateStore('mcsa-journal');
+    await s.add({ a: 1 });
+    const listing = s.list(); // holds its own connection while it runs
+    await new Promise((r) => setTimeout(r, 0));
+    expect(await wipeDb('mcsa-journal', 3000)).toBe(true);
+    await listing.catch(() => {}); // the interrupted read may fail; the wipe is what matters
+    expect(await names()).toEqual([]);
+  });
+  it('a stale store that something keeps open: the stale check says false (not cleared), after the wipe\'s time limit', async () => {
+    await privateStore('mcsa-goals').add({ a: 1 });
+    store.set(MARK, crypto.randomUUID());
+    const holder = await raw('mcsa-goals');
+    try { expect(await wipeStale()).toBe(false); } finally { holder.close(); }
+  }, 15_000);
 });

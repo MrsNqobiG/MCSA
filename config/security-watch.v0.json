@@ -85,7 +85,8 @@
       "staff.area_refused"
     ],
     "ticket_close": [
-      "ticket.closed"
+      "ticket.closed",
+      "ticket.closed_unreachable"
     ]
   },
   "_staffOnly": "Only events by STAFF accounts (expert, moderator, admin) are watched. A man's own sign-ins and his own data download are never watched (review fix, 10 Nov; Amendment 01 §4d).",

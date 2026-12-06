@@ -34,5 +34,10 @@
     "supported",
     "referred_on"
   ],
-  "closeOutcomesNote": "L391 ⟦CLINICIAN-UNSIGNED⟧: the words an expert picks when he closes a ticket he has reached (first contact recorded). 'supported' = he was supported and the conversation ended; 'referred_on' = he was handed to another service. What 'closed' means clinically, and whether these are the right outcomes, is a clinician's decision; the build only makes a ticket closable after contact (STPA UCA-20)."
+  "closeOutcomesNote": "L391 ⟦CLINICIAN-UNSIGNED⟧: the words an expert picks when he closes a ticket he has reached (first contact recorded). 'supported' = he was supported and the conversation ended; 'referred_on' = he was handed to another service. What 'closed' means clinically, and whether these are the right outcomes, is a clinician's decision; the build only makes a ticket closable after contact (STPA UCA-20).",
+  "closeOutcomeLabels": {
+    "supported": "supported",
+    "referred_on": "referred on"
+  },
+  "closeOutcomeLabelsNote": "L402 (gate): the words the expert page shows for each close outcome, one per entry in closeOutcomes; a missing label means the button is not shown. ⟦CLINICIAN-UNSIGNED⟧ with the outcomes. The admin's not_reachable close (L402, operator 6 Dec) is separate: it is not an expert outcome."
 }

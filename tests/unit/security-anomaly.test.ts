@@ -118,3 +118,22 @@ describe('refused staff-area attempts are watched (L386)', () => {
     expect(JSON.stringify(lines)).not.toContain('undefined');
   });
 });
+
+describe('bursts of ticket closes are watched (L394 SEC-3; guard added L402)', () => {
+  const B = cfg.bucketSeconds * 1000;
+  const now = T0 + DAY;
+  const edge = Math.floor((now - 20 * 60_000) / B) * B;
+  it('ticket.closed maps to its own kind; the ceiling is not flagged, ceiling + 1 in one bucket is; the console says it in words', async () => {
+    const { kindOf } = await import('../../src/lib/server/security/anomaly');
+    const { explain } = await import('../../src/lib/server/security/explain');
+    expect(kindOf(cfg, 'ticket.closed')).toBe('ticket_close');
+    expect(kindOf(cfg, 'ticket.closed_unreachable'), 'L402: an admin\'s unreachable close is watched too').toBe('ticket_close');
+    const ceiling = (cfg.ceilingPerBucket as Record<string, number>).ticket_close;
+    const at = (i: number) => edge + 1000 + i * 1000;
+    expect(watch(Array.from({ length: ceiling }, (_, i) => ({ at: at(i), kind: 'ticket_close', key: 'S-5' })), cfg, now).filter((f) => f.kind === 'ticket_close')).toEqual([]);
+    expect(watch(Array.from({ length: ceiling + 1 }, (_, i) => ({ at: at(i), kind: 'ticket_close', key: 'S-6' })), cfg, now).some((f) => f.kind === 'ticket_close' && f.key === 'S-6')).toBe(true);
+    const lines = explain([{ at: now, key: 'S-0123456789', kind: 'ticket_close', method: 'ceiling', value: ceiling + 1, limit: ceiling }], []);
+    expect(lines[0].what).toMatch(/^S-0123456789: \d+ /);
+    expect(JSON.stringify(lines)).not.toContain('undefined');
+  });
+});

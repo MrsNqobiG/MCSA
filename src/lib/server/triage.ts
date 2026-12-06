@@ -174,6 +174,10 @@ export async function recordProgress(ticketId: string, expertId: string, kind: P
 
 /** L391 ⟦CLINICIAN-UNSIGNED⟧ outcome words (config/triage.v0.json closeOutcomes). */
 export const CLOSE_OUTCOMES: readonly string[] = triageCfg.closeOutcomes;
+/** L402 (gate): each outcome's words for the page, from config; an outcome with no label is never offered. */
+export const CLOSE_OUTCOME_CHOICES: readonly { value: string; label: string }[] = CLOSE_OUTCOMES
+  .map((value) => ({ value, label: ((triageCfg as unknown as { closeOutcomeLabels?: Record<string, string> }).closeOutcomeLabels ?? {})[value] ?? '' }))
+  .filter((o) => o.label);
 
 /**
  * L391 (STPA UCA-20, open since L80): close a crisis ticket. L394 (gate): only the expert holding the claim, only after HE

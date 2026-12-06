@@ -3,7 +3,7 @@ import { expertQueue } from '$lib/server/triage';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
-import { claimResult, sweepTimeouts, recordProgress, closeTicket, CLOSE_OUTCOMES, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
+import { claimResult, sweepTimeouts, recordProgress, closeTicket, CLOSE_OUTCOMES, CLOSE_OUTCOME_CHOICES, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
@@ -35,6 +35,7 @@ export const load: PageServerLoad = async ({ locals }) => {
       WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId])).rows;
   const returned = await returnedFor(me.accountId);
   return {
+    closeChoices: CLOSE_OUTCOME_CHOICES, // L402: the close buttons come from config, never hard-coded
     tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null, waiting_since: r.waiting_since?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     returned, returnedLine: RETURNED_LINE, bookings, onCall
@@ -61,7 +62,7 @@ export const actions: Actions = {
     const form = await request.formData();
     const ticketId = String(form.get('ticketId') ?? '');
     const outcome = String(form.get('outcome') ?? '');
-    if (!/^[0-9a-f-]{36}$/i.test(ticketId) || !CLOSE_OUTCOMES.includes(outcome)) return fail(400, { message: 'Bad request.' });
+    if (!/^[0-9a-f-]{36}$/i.test(ticketId) || !CLOSE_OUTCOME_CHOICES.some((o) => o.value === outcome)) return fail(400, { message: 'Bad request.' });
     if (form.get('confirm') !== 'yes') return { confirmClose: { ticketId, outcome } };
     const res = await closeTicket(ticketId, me.accountId, outcome);
     if (res.ok) return { closed: true };

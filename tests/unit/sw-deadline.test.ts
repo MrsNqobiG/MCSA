@@ -84,8 +84,9 @@ describe('pool (L909r)', () => {
     await vi.advanceTimersByTimeAsync(90_000 + 20_000); // the budget, plus the last started files' own deadline
     expect(settled, 'settled within budget + one deadline').toBe(true);
     await p;
-    expect(started).toBeLessThan(130); // files not started are kept on first use (L909n)
-    expect(started).toBeGreaterThanOrEqual(4);
+    // L909y: exactly 5 rounds of 4 start (at 0, 20, 40, 60 and 80 s); none after the 90 s budget. Files not started are
+    // kept on first use (L909n).
+    expect(started).toBe(20);
   });
   it('an item\'s DEADLINE starts when it starts, not while it waits its turn (L909v: with keepWithin, queued items succeed)', async () => {
     vi.useFakeTimers();
@@ -93,10 +94,13 @@ describe('pool (L909r)', () => {
     // each answer takes 15 s; with n=1 the 3rd item waits 30 s in the queue. A deadline from the CALL would kill it at 20 s;
     // a deadline from its own START (20 s > 15 s) lets every item through.
     const slow = (() => new Promise<Response>((r) => setTimeout(() => r(okRes(() => Promise.resolve(new Blob(['x'])))), 15_000))) as unknown as typeof fetch;
-    const p = pool(['/a', '/b', '/c'], 1, (u) => keepWithin({ put }, u, 20_000, slow));
+    const starts: number[] = [];
+    const p = pool(['/a', '/b', '/c'], 1, (u) => { starts.push(Date.now()); return keepWithin({ put }, u, 20_000, slow); });
     await vi.advanceTimersByTimeAsync(3 * 15_000);
     await p;
     expect(put).toHaveBeenCalledTimes(3);
+    // L909y: each started only when the previous ended (an uncapped pool would start all three at 0 and fail this)
+    expect(starts.map((t) => t - starts[0])).toEqual([0, 15_000, 30_000]);
   });
 });
 

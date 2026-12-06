@@ -31,6 +31,15 @@ describe('Kit 3 config keeps the crisis card on classic workers and adds no poll
     // nothing in the app bundle registers it any more
     expect(fs.readFileSync('src/routes/+layout.svelte', 'utf8')).not.toContain('serviceWorker.register');
   });
+  // L909y (re-gate 5): the worker really USES the tested helpers (their unit tests alone would pass if it stopped)
+  it('the worker wires the deadline helpers: the card, the budgeted pool, the carry-over and the /help fetch', () => {
+    const sw = fs.readFileSync('src/service-worker.ts', 'utf8');
+    expect(sw).toContain('await keep(help, HELP_URL, CARD_TIMEOUT_MS)');
+    expect(sw).toContain('await pool(toFetch, SHELL_PARALLEL, (a) => keep(shell, a), SHELL_BUDGET_MS)');
+    expect(sw).toContain('carryOver(build, shell, oldShells)');
+    expect(sw).toContain('fetchWhole(event.request, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS)');
+    expect(sw).toMatch(/const keep = \(cache: Cache, url: string, ms = INSTALL_TIMEOUT_MS\) => keepWithin\(cache, url, ms\)/);
+  });
   it('version polling is off', () => {
     expect(cfg).toMatch(/version:\s*\{\s*pollInterval:\s*0\s*\}/);
   });

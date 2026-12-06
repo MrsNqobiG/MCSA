@@ -156,7 +156,9 @@ self.addEventListener('fetch', (event) => {
           })
           .catch(() => { beacon('help_fetch_failed'); return undefined; });
         if (cached) {
-          void refresh;
+          // L909z: the refresh outlives this answer; waitUntil keeps the worker alive for it (it never rejects: caught above).
+          // Even so the browser may end a very long refresh; the next visit tries again.
+          event.waitUntil(refresh);
           return cached;
         }
         const fresh = await refresh;

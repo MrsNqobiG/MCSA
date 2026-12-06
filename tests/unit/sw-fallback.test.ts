@@ -50,3 +50,11 @@ describe('L909x: the /help fallback is true online and offline, and a kept card 
     expect(fs.readFileSync('src/service-worker.ts', 'utf8')).toContain('fetchWhole(event.request, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS)');
   });
 });
+
+describe('L909z: the kept-card refresh is tied to the fetch event', () => {
+  it('waitUntil(refresh) is called inside the kept-card branch, before the cached card is returned', () => {
+    const sw = fs.readFileSync('src/service-worker.ts', 'utf8');
+    const code = sw.replace(/\/\/[^\n]*/g, ''); // comments cannot satisfy it
+    expect(code).toMatch(/if \(cached\) \{\s*event\.waitUntil\(refresh\);\s*return cached;/);
+  });
+});

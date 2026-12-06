@@ -5486,3 +5486,9 @@ GUARD: `tests/e2e/access-settings.spec.ts`
 Same shared shell; their own colours and fonts removed; cards, buttons and AI-suggestion boxes from tokens, sizes through the seam. /expert and /review are Crisis and security's crisis-path pages: offered the shell, not restyled here. RED: the new signed-in native-look case had no shell to find.
 **CHECKS:** unit+Tier-1 1442/1442; audits 25/25; Chromium 82/82 (native-look incl. signed-in staff, a11y, reports, rally, ai-assist, staff-authz, expert-onboarding, journeys, firesides).
 GUARD: `tests/e2e/native-look.spec.ts`
+
+### LOOK-U4 — consent cards (A2b): icons + On/Off in words (6 Dec)
+Files: src/lib/screens/ConsentScreen.svelte, src/lib/look/Icon.svelte (Lucide chart, mail), tests/e2e/consent-cards.spec.ts. Consent wording unchanged (consent-words green).
+Audits: audit:all exit 0; vitest 195 pass; e2e consent-cards + a11y + look-modes + text-spacing + no-mid-word-breaks + onboarding 77 pass.
+Open: dead "What each one means" link (also in mock-up A2b) — operator/lawyer question, not changed.
+GUARD: tests/e2e/consent-cards.spec.ts (state word matches aria-checked; no bare-letter glyph).

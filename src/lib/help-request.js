@@ -55,11 +55,13 @@ export function createHelpRequester(deps) {
     clearTimeout(run.timer);
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
-    let outcome = 'retry';
+    /** @type {'sent' | 'refused' | 'ask' | undefined} undefined: try again on schedule */
+    let outcome;
     try {
       const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000) };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
-      const json = await res.json().catch(() => null);
+      let json;
+      try { json = await res.json(); } catch { /* not JSON (a proxy's page): no reason to read */ }
       // L656 (operator, 1 Dec: "do both"): OUR server answered, but could not tell who he is (its session lookup failed:
       // 503 'unavailable', or 401 'signed_out' while this page believes he is signed in). The identified request stays
       // and is tried again as before; once per request, an ANONYMOUS copy goes now, so the team hears at once (no name).

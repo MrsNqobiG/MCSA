@@ -79,7 +79,8 @@ function run(key) {
     timeoutMS: 120000,
     reporters: ['clear-text', 'json'],
     jsonReporter: { fileName: `reports/mutation/${key}.json` },
-    ignorePatterns: ['build', 'docs', '.svelte-kit', 'test-results', 'reports', '.certs'],
+    // L658: docs are left out of the sandbox except the approved policies some tests compare the code with
+    ignorePatterns: ['build', 'docs/*', '!docs/gate0', '.svelte-kit', 'test-results', 'reports', '.certs'],
     tempDirName: '.stryker-tmp',
     cleanTempDir: 'always'
   }, null, 2));

@@ -433,3 +433,87 @@ describe('timing and late answers (mutation-found gaps)', () => {
   });
 });
 });
+
+// L658 (pre-gate mutation score on the taken-over privacy branch): the edges the third Stryker run showed unpinned
+describe('timers, waiters and late answers (L658)', () => {
+  it('no timer is left running after a request is answered, or after an anonymous copy went', async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const h = harness([json(503, { ok: false, reason: 'unavailable' }), json(200, { ok: true }), json(200, { ok: true })]);
+    await h.r.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.calls.map((c) => c.body.consented), 'his request, then the anonymous copy').toEqual([true, undefined]);
+    expect(h.calls[1].body.attemptedSeconds, 'the anonymous copy carries the time since his tap').toBe(0);
+    await h.r.tryNow(); // the identified request goes now
+    expect(h.states.at(-1)).toBe('sent');
+    expect(vi.getTimerCount(), 'nothing left ticking').toBe(0);
+  });
+  it('an anonymous copy that never answers is abandoned at its own time limit', async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const h = harness([json(503, { ok: false, reason: 'error' }), 'hang']);
+    await h.r.start();
+    const sent = h.r.sendAnonymousNow();
+    await vi.advanceTimersByTimeAsync(cfg.attemptTimeoutMs + 10);
+    expect(await sent).toBe(false);
+  });
+  it('an ordinary answer never sends an anonymous copy', async () => {
+    for (const a of [json(200, { ok: true }), json(500, { ok: false, reason: 'error' }), json(401, { ok: false, reason: 'signed_out' })]) {
+      vi.useFakeTimers({ now: 1_000_000 });
+      const h = harness([a], { believes: false });
+      await h.r.start();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(h.calls.filter((c) => c.body.consented === undefined), String(a.status)).toEqual([]);
+      vi.useRealTimers();
+    }
+  });
+  it('a 403 refusal that is not about consent is never the consent question', async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const h = harness([json(400, { ok: false, reason: 'consent_required' })]);
+    await h.r.start();
+    expect(h.asked, 'a 400 is never the question, whatever its reason').toEqual([]);
+  });
+  it('an answer that arrives after a cancel changes nothing (no "sent", no removal)', async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    let release: (r: Response) => void = () => {};
+    const calls: unknown[] = [];
+    const states: string[] = [];
+    const removed: unknown[] = [];
+    const r = createHelpRequester({
+      enqueue: async () => {}, removeQueued: async (p: unknown) => { removed.push(p); }, setState: (s: string) => { states.push(s); },
+      fetchImpl: (async () => { calls.push(1); return new Promise<Response>((res) => { release = res; }); }) as unknown as typeof fetch
+    });
+    const going = r.start();
+    await vi.advanceTimersByTimeAsync(0);
+    r.cancel();
+    release(json(200, { ok: true }));
+    await going;
+    expect(states.at(-1), 'the cancel stands').toBe('');
+    expect(states).not.toContain('sent');
+    expect(removed).toEqual([]);
+  });
+  it('after a request was answered, a new tap is a NEW request', async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const h = harness([json(200, { ok: true })]);
+    await h.r.start();
+    await h.r.start();
+    expect(h.calls).toHaveLength(2);
+    expect(h.calls[0].body.clientRef).not.toBe(h.calls[1].body.clientRef);
+  });
+  it('two waiters: one gives up at its time, the other still hears how it ended; no timer left behind', async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    let release: (r: Response) => void = () => {};
+    const r = createHelpRequester({
+      enqueue: async () => {}, removeQueued: async () => {}, setState: () => {},
+      fetchImpl: (async () => new Promise<Response>((res) => { release = res; })) as unknown as typeof fetch
+    });
+    void r.start();
+    await vi.advanceTimersByTimeAsync(0);
+    const short = r.whenSettled(1000);
+    const long = r.whenSettled(60_000);
+    await vi.advanceTimersByTimeAsync(1001);
+    expect(await short).toBe('pending');
+    release(json(200, { ok: true }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await long).toBe('sent');
+    expect(vi.getTimerCount(), 'the long waiter\'s timer was cleared when it heard').toBe(0);
+  });
+});

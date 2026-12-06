@@ -81,7 +81,9 @@ describe('nothing leaves the phone (journal and goals, L430-L431; L433 one share
   it('his words are rendered as text only', () => {
     expect(silent + goalsPage).not.toContain('{@html');
   });
-  it('encrypted with a key the page cannot export', () => {
+  // L658: a check of the SOURCE TEXT; inside Stryker's sandbox the file is rewritten with mutation switches, so this one
+  // stands aside there only (it runs in every normal test run; the behaviour tests are what judge the mutants)
+  it.skipIf(process.cwd().includes('.stryker-tmp'))('encrypted with a key the page cannot export', () => {
     const store = fs.readFileSync('src/lib/private-store.js', 'utf8');
     expect(store).toMatch(/generateKey\(\{ name: 'AES-GCM', length: 256 \}, false/);
     expect(store).not.toMatch(/localStorage\.setItem\([^)]*text/);

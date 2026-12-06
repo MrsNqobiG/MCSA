@@ -16,56 +16,38 @@
 | passkeys | `src/lib/server/passkeys.ts` | not run | — | — |
 | identity | `src/lib/server/identity.ts` | not run | — | — |
 | moderation-assist | `src/lib/server/ai/moderation-assist.ts` | not run | — | — |
-| help-request | `src/lib/help-request.js` | **84.1%** | 249/296 | 47 |
-| device-wipe | `src/lib/device-wipe.js` | not run | — | — |
+| help-request | `src/lib/help-request.js` | **90%** | 260/289 | 29 |
+| device-wipe | `src/lib/device-wipe.js` | **100%** | 15/15 | 0 |
 | private-store | `src/lib/private-store.js` | not run | — | — |
 | grootman | `src/lib/server/grootman.ts` | not run | — | — |
 
 ## Surviving mutants (each is a test that does not yet exist)
-- src/lib/help-request.js:9 Regex → `/[0-9a-f]{8}-/i`
 - src/lib/help-request.js:10 MethodExpression → `ref`
-- src/lib/help-request.js:51 ConditionalExpression → `true`
 - src/lib/help-request.js:54 ConditionalExpression → `false`
 - src/lib/help-request.js:54 LogicalOperator → `run !== cur && run.done`
 - src/lib/help-request.js:54 ConditionalExpression → `false`
-- src/lib/help-request.js:55 CallExpression → `;`
 - src/lib/help-request.js:58 StringLiteral → `""`
 - src/lib/help-request.js:62 ArrowFunction → `() => undefined`
 - src/lib/help-request.js:66 OptionalChaining → `json.reason`
 - src/lib/help-request.js:66 ConditionalExpression → `true`
 - src/lib/help-request.js:66 OptionalChaining → `json.reason`
 - src/lib/help-request.js:66 OptionalChaining → `deps.believesSignedIn()`
-- src/lib/help-request.js:72 LogicalOperator → `answer === 'refused' && res.status === 403 || json?.reason =`
-- src/lib/help-request.js:72 ConditionalExpression → `true`
-- src/lib/help-request.js:72 LogicalOperator → `answer === 'refused' || res.status === 403`
-- src/lib/help-request.js:72 ConditionalExpression → `true`
 - src/lib/help-request.js:72 ConditionalExpression → `true`
 - src/lib/help-request.js:72 ConditionalExpression → `true`
 - src/lib/help-request.js:72 OptionalChaining → `json.reason`
 - src/lib/help-request.js:75 BlockStatement → `{}`
 - src/lib/help-request.js:75 CallExpression → `;`
-- src/lib/help-request.js:76 ConditionalExpression → `false`
 - src/lib/help-request.js:76 LogicalOperator → `run !== cur && run.done`
 - src/lib/help-request.js:76 ConditionalExpression → `false`
-- src/lib/help-request.js:90 CallExpression → `;`
 - src/lib/help-request.js:101 ArrowFunction → `() => undefined`
-- src/lib/help-request.js:103 ArithmeticOperator → `(Date.now() - run.tappedAt) * 1000`
 - src/lib/help-request.js:103 ArithmeticOperator → `Date.now() + run.tappedAt`
 - src/lib/help-request.js:105 BlockStatement → `{}`
 - src/lib/help-request.js:105 CallExpression → `;`
-- src/lib/help-request.js:111 ArithmeticOperator → `base - jitter`
 - src/lib/help-request.js:115 BooleanLiteral → `false`
 - src/lib/help-request.js:116 CallExpression → `;`
-- src/lib/help-request.js:125 BooleanLiteral → `true`
-- src/lib/help-request.js:135 BlockStatement → `{}`
-- src/lib/help-request.js:141 CallExpression → `;`
-- src/lib/help-request.js:158 ConditionalExpression → `false`
-- src/lib/help-request.js:158 EqualityOperator → `run.attempt > cfg.attemptsAtSeconds.length`
-- src/lib/help-request.js:158 ArithmeticOperator → `cfg.attemptsAtSeconds.length + 1`
-- src/lib/help-request.js:179 MethodExpression → `waiters`
-- src/lib/help-request.js:179 ArrowFunction → `() => undefined`
-- src/lib/help-request.js:179 ConditionalExpression → `true`
-- src/lib/help-request.js:179 ConditionalExpression → `false`
-- src/lib/help-request.js:179 EqualityOperator → `f === done`
-- src/lib/help-request.js:180 CallExpression → `;`
-- src/lib/help-request.js:186 ConditionalExpression → `true`
+- src/lib/help-request.js:178 MethodExpression → `waiters`
+- src/lib/help-request.js:178 ArrowFunction → `() => undefined`
+- src/lib/help-request.js:178 ConditionalExpression → `true`
+- src/lib/help-request.js:178 ConditionalExpression → `false`
+- src/lib/help-request.js:178 EqualityOperator → `f === done`
+- src/lib/help-request.js:179 CallExpression → `;`

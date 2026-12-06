@@ -45,6 +45,12 @@ describe('Kit 3 config keeps the crisis card on classic workers and adds no poll
     expect(sw).toContain('() => fetchWhole(HELP_URL, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS, freshFetch)');
     expect(sw).toMatch(/const keep = \(cache: Cache, url: string, ms = INSTALL_TIMEOUT_MS\) => keepWithin\(cache, url, ms\)/);
   });
+  // L915 (CI on e315bce): Kit 3 writes its base tsconfig to node_modules/$app/tsconfig.json and no longer to .svelte-kit/.
+  // Extending the old path built locally (a stale .svelte-kit was there) but failed every clean checkout: CI and Docker.
+  it('tsconfig extends Kit 3\'s generated base, not the Kit 2 path', () => {
+    const ts = JSON.parse(fs.readFileSync('tsconfig.json', 'utf8'));
+    expect(ts.extends).toBe('$app/tsconfig');
+  });
   it('version polling is off', () => {
     expect(cfg).toMatch(/version:\s*\{\s*pollInterval:\s*0\s*\}/);
   });

@@ -132,7 +132,7 @@ export function createHelpRequester(deps) {
       try {
         await deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), tappedAt: run.tappedAt });
         run.kept = true;
-      } catch { run.kept = false; }
+      } catch { /* not kept: run.kept stays false */ }
       await attempt(run);
     },
     /** The queue's own flush delivered or refused the kept copy (same ref): the in-app attempts stop. */
@@ -155,7 +155,6 @@ export function createHelpRequester(deps) {
       if (!cur || ended) return;
       const run = cur;
       run.done = false;
-      if (run.attempt >= cfg.attemptsAtSeconds.length) run.attempt = cfg.attemptsAtSeconds.length - 1; // the last attempt again
       await attempt(run);
     },
     /** L656: the anonymous copy, alone: for a request he started while his log-out was ending the session (operator 1 Dec:

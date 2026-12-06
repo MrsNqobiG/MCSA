@@ -5492,3 +5492,7 @@ GUARD: `tests/unit/help-request-l656.test.ts`
 GUARD: `tests/tier1/grootman-deletion.test.ts`
 GUARD: `tests/e2e/help-not-safe.spec.ts`
 GUARD: `tests/e2e/privacy-checkin.spec.ts`
+
+## L657 — pre-gate mutation score for the privacy bundle (operator's 91% rule, 6 Dec): PARKED by the operator's pause ("Pause Screens", 6 Dec)
+help-request.js: 52% → **84.1%** (249/296) with a 27-case contract test (what is sent, the state line, the schedule, the anonymous copy, tryNow, whenSettled); 10 more cases for the survivors since, and two redundant lines removed (an attempt past the schedule finishes the same way; the kept flag was already false): third run STOPPED by the pause, not measured. Not yet measured: device-wipe, private-store, grootman (added to `tools/mutation-run.mjs`). Semgrep: not installed here (Integration has it). Coverage: waits for the @vitest/coverage-v8 install. Unit 955/955. Gate 7 still due after the 91% score.
+GUARD: `tests/unit/help-request-contract.test.ts`

@@ -11,7 +11,7 @@ const files = assets.map((x) => abs(x.path));
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackText } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
-import { settle, timedFetch, keepWithin, pool, fetchWhole, carryOver, planShellFetch, refreshCard, holdIfPossible, deadline } from '$lib/sw-deadline';
+import { settle, timedFetch, keepWithin, pool, fetchWhole, carryOver, planShellFetch, refreshCard, holdIfPossible, deadline, isHelpCard, safeMatch } from '$lib/sw-deadline';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -87,13 +87,18 @@ const SHELL_BUDGET_MS = 90_000;
 const CARRY_TIMEOUT_MS = 20_000; // L909ac: copying unchanged chunks from the old shell (local, normally well under a second)
 const HELP_FETCH_TIMEOUT_MS = 8_000; // the /help route's own network attempt; on timeout the numbers answer from the worker
 const keep = (cache: Cache, url: string, ms = INSTALL_TIMEOUT_MS) => keepWithin(cache, url, ms);
+// L909ae: the crisis card is only kept, stored or shown when it IS the card (every tel: line of the generated list)
+const TEL = crisisLines.map((l) => l.href).filter((h) => h.startsWith('tel:'));
+const isCard = (res: Response) => isHelpCard(res, TEL);
+/** the numbers, from the worker itself: the last resort on every crisis path */
+const numbersAnswer = () => new Response(offlineFallbackText(crisisLines), { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8', ...PLAIN_HEADERS } });
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const help = await caches.open(HELP);
       try {
-        await keep(help, HELP_URL, CARD_TIMEOUT_MS); // the card MUST cache or install fails loudly (one deadline: headers, body, storing)
+        await keepWithin(help, HELP_URL, CARD_TIMEOUT_MS, fetch, isCard); // the card MUST cache or install fails loudly; L909ae: and it must BE the card
       } catch (e) {
         beacon('sw_install_failed'); // …and the people running this must hear about it
         throw e;
@@ -150,7 +155,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname === HELP_URL || url.pathname === `${HELP_URL}/`) {
     event.respondWith(
       (async () => {
-        const cached = await caches.match(HELP_URL);
+        const cached = await safeMatch(() => caches.match(HELP_URL)); // L909ae: a storage error is a miss, never a network error
         // L909q/L909u: timed THROUGH THE BODY; with no kept card a hung or stalled network gives the numbers from the worker
         // after HELP_FETCH_TIMEOUT_MS (the card is under 50 KB, so reading it whole here costs nothing)
         // L909x: the 8 s limit is for ANSWERING him with no kept card; refreshing a kept card in the background gets the
@@ -160,17 +165,16 @@ self.addEventListener('fetch', (event) => {
         const refresh = refreshCard(
           () => fetchWhole(event.request, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS),
           async (res) => { await (await caches.open(HELP)).put(HELP_URL, res); },
-          () => beacon('help_fetch_failed')
+          () => beacon('help_fetch_failed'),
+          20_000,
+          isCard
         );
         // L909ad: the save is held (guarded) on BOTH paths; the man's answer never waits on it
         holdIfPossible(event, refresh.stored);
         if (cached) return cached; // L909z: the kept card answers at once; the refresh runs on, held where the engine allows
-        const fresh = await refresh.answer;
-        if (fresh?.ok) return fresh; // L164: never a proxy's error page in place of the numbers
-        return new Response(offlineFallbackText(crisisLines), {
-          status: 503,
-          headers: { 'content-type': 'text/plain; charset=utf-8', ...PLAIN_HEADERS } // L359: the worker's own answers carry a policy too
-        });
+        const fresh = await refresh.answer; // L909ae: only ever the real card (isCard) or undefined
+        if (fresh) return fresh; // L164: never a proxy's error page in place of the numbers
+        return numbersAnswer(); // L359: the worker's own answers carry a policy too
       })()
     );
     return;
@@ -252,13 +256,13 @@ self.addEventListener('fetch', (event) => {
         } catch {
           if (staff) return new Response(answeredBadly ? STAFF_UNAVAILABLE : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } });
           // no signal: this exact page if it was kept → the app page (opens on its first screen) → the crisis card
-          const cached = await caches.match(KEPT_PAGE.test(url.pathname) ? url.pathname : event.request);
+          const cached = await safeMatch(() => caches.match(KEPT_PAGE.test(url.pathname) ? url.pathname : event.request));
           if (cached) return cached;
           if (url.pathname === APP_URL) {
-            const app = await caches.match(APP_URL, { cacheName: SHELL });
+            const app = await safeMatch(() => caches.match(APP_URL, { cacheName: SHELL }));
             if (app) return app;
           }
-          return (await caches.match(HELP_URL)) ?? Response.error();
+          return (await safeMatch(() => caches.match(HELP_URL))) ?? numbersAnswer(); // L909ae: the numbers, never a network error
         }
       })()
     );

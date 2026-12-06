@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { deadline, timedFetch, keepWithin, settle, pool, fetchWhole, carryOver, planShellFetch, refreshCard, holdIfPossible } from '../../src/lib/sw-deadline';
+import { deadline, timedFetch, keepWithin, settle, pool, fetchWhole, carryOver, planShellFetch, refreshCard, holdIfPossible, isHelpCard, safeMatch } from '../../src/lib/sw-deadline';
 
 /**
  * L909q (crisis path): the worker's deadlines. One deadline covers headers, the BODY and storing (L909m's timer stopped at
@@ -221,5 +221,44 @@ describe('refreshCard + holdIfPossible (L909ab/L909ad, the /help card)', () => {
     const done = deadline(() => carryOver(['/a', '/b'], { put: async () => undefined }, [never]), 20_000).then(() => 'done', (e: Error) => e.message);
     await vi.advanceTimersByTimeAsync(20_000);
     expect(await done).toBe('timeout');
+  });
+});
+
+describe('L909ae: only the real card is kept, stored or shown; a cache error is a miss', () => {
+  const TEL = ['tel:line-a', 'tel:line-b'];
+  const html = (body: string, status = 200, type = 'text/html; charset=utf-8') => new Response(body, { status, headers: { 'content-type': type } });
+  const card = '<a href="tel:line-a">A</a><a href="tel:line-b">B</a>';
+  it('isHelpCard: the card passes; a maintenance page, a missing line, plain text or a 503 does not', async () => {
+    expect(await isHelpCard(html(card), TEL)).toBe(true);
+    expect(await isHelpCard(html('<h1>Down for maintenance</h1>'), TEL)).toBe(false);
+    expect(await isHelpCard(html('<a href="tel:line-a">A</a>'), TEL)).toBe(false);
+    expect(await isHelpCard(html(card, 200, 'text/plain'), TEL)).toBe(false);
+    expect(await isHelpCard(html(card, 503), TEL)).toBe(false);
+    expect(await isHelpCard(html(card), [])).toBe(false); // no lines to check is never a pass
+  });
+  it('refreshCard with the card check: a 200 that is not the card is neither answered with nor stored', async () => {
+    let stored = 0;
+    const r = refreshCard(() => Promise.resolve(html('<h1>maintenance</h1>')), async () => { stored++; }, () => {}, 20_000, (res) => isHelpCard(res, TEL));
+    expect(await r.answer).toBeUndefined(); // → the worker answers with the numbers
+    await r.stored;
+    expect(stored).toBe(0); // → the kept card stays
+    const good = refreshCard(() => Promise.resolve(html(card)), async () => { stored++; }, () => {}, 20_000, (res) => isHelpCard(res, TEL));
+    expect(await (await good.answer)!.text()).toBe(card);
+    await good.stored;
+    expect(stored).toBe(1);
+  });
+  it('keepWithin with a content check refuses a 200 that is not the card (the install then fails loudly)', async () => {
+    const put = vi.fn();
+    const f = (async () => Object.assign(html('<h1>maintenance</h1>'), {})) as unknown as typeof fetch;
+    const basic = (async () => { const r = html('<h1>maintenance</h1>'); Object.defineProperty(r, 'type', { value: 'basic' }); return r; }) as unknown as typeof fetch;
+    await expect(keepWithin({ put }, '/help', 1000, basic, (res) => isHelpCard(res, TEL))).rejects.toThrow('not the expected content');
+    expect(put).not.toHaveBeenCalled();
+    void f;
+  });
+  it('safeMatch: a match that rejects or throws is a miss, never an error', async () => {
+    expect(await safeMatch(() => Promise.reject(new Error('storage')))).toBeUndefined();
+    expect(await safeMatch(() => { throw new Error('sync'); })).toBeUndefined();
+    const r = new Response('x');
+    expect(await safeMatch(() => Promise.resolve(r))).toBe(r);
   });
 });

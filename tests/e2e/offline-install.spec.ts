@@ -82,3 +82,21 @@ test('no kept card and a hung network: /help answers with the numbers from the w
   await expect(page.locator('body')).toContainText('You can still call:', { timeout: 20_000 });
   expect(hung, 'the worker\'s own network attempt really hung').toBeGreaterThan(0);
 });
+
+// L909ae (crisis path): a 200 that is NOT the card (a host's maintenance page) never replaces the kept card
+test('a maintenance page answered for /help does not replace the kept crisis card', async ({ context }) => {
+  expect(Boolean(process.env.CI || process.env.E2E_PREVIEW), 'run on the production build').toBe(true);
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  const kept = () => page.evaluate(async () => { const r = await caches.match('/help'); return r ? (await r.text()).includes('href="tel:') : false; });
+  await expect.poll(kept).toBe(true);
+  let served = 0;
+  await context.route('**/help', (r) => { if (r.request().serviceWorker()) { served++; return r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Down for maintenance</h1>' }); } return r.continue(); });
+  await page.goto('/help');
+  await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); // he sees the kept card
+  await expect.poll(() => served).toBeGreaterThan(0); // the background refresh really got the maintenance page
+  await page.waitForTimeout(1000);
+  expect(await kept(), 'the kept card still holds the numbers').toBe(true);
+});

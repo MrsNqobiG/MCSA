@@ -34,7 +34,7 @@ describe('Kit 3 config keeps the crisis card on classic workers and adds no poll
   // L909y (re-gate 5): the worker really USES the tested helpers (their unit tests alone would pass if it stopped)
   it('the worker wires the deadline helpers: the card, the budgeted pool, the carry-over and the /help fetch', () => {
     const sw = fs.readFileSync('src/service-worker.ts', 'utf8');
-    expect(sw).toContain('await keep(help, HELP_URL, CARD_TIMEOUT_MS)');
+    expect(sw).toContain('await keepWithin(help, HELP_URL, CARD_TIMEOUT_MS, fetch, isCard)'); // L909ae: the card must BE the card
     expect(sw).toContain('await pool(toFetch, SHELL_PARALLEL, (a) => keep(shell, a), SHELL_BUDGET_MS)');
     expect(sw).toContain('deadline(() => carryOver(build, shell, oldShells), CARRY_TIMEOUT_MS)'); // L909ac: timed
     // L909ac/L909ad: the ONLY carryOver call carries exactly `build` (any other first argument fails)

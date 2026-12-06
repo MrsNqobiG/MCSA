@@ -63,3 +63,16 @@ describe('L909z/L909ab/L909ad: the /help refresh', () => {
     expect((code.match(/\bevent\.waitUntil\(/g) ?? []).length).toBe(2);
   });
 });
+
+describe('L909ae: the crisis paths never turn a cache error into a network error', () => {
+  const code = fs.readFileSync('src/service-worker.ts', 'utf8').replace(/\/\/[^\n]*/g, '');
+  it('every caches.match on the /help and navigation fallback paths goes through safeMatch; no Response.error()', () => {
+    expect(code).toContain('const cached = await safeMatch(() => caches.match(HELP_URL));');
+    expect(code).toContain('return (await safeMatch(() => caches.match(HELP_URL))) ?? numbersAnswer();');
+    expect(code).not.toContain('Response.error()');
+  });
+  it('the install keeps the card only if it IS the card; the refresh answers with / stores only the card', () => {
+    expect(code).toContain('keepWithin(help, HELP_URL, CARD_TIMEOUT_MS, fetch, isCard)');
+    expect(code).toMatch(/refreshCard\([\s\S]*?20_000,\s*isCard\s*\)/);
+  });
+});

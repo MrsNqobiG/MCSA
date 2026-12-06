@@ -26,10 +26,11 @@ export function timedFetch(req: RequestInfo, ms: number, f: typeof fetch = fetch
  * fetch a file and store it, all under one deadline: headers, the BODY and the cache write (L909m's timer stopped at the
  * headers, so a stalled body still held the install open). Only an ok, same-origin answer is kept.
  */
-export function keepWithin(cache: Pick<Cache, 'put'>, url: string, ms: number, f: typeof fetch = fetch): Promise<void> {
+export function keepWithin(cache: Pick<Cache, 'put'>, url: string, ms: number, f: typeof fetch = fetch, isOk: (res: Response) => Promise<boolean> = async () => true): Promise<void> {
   return deadline(async (signal) => {
     const res = await f(url, signal ? { signal } : undefined);
     if (!res.ok || res.type !== 'basic') throw new Error('not kept: ' + res.status);
+    if (!(await isOk(res))) throw new Error('not kept: not the expected content'); // L909ae: the card must be the card
     const body = await res.blob();
     await cache.put(url, new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers }));
   }, ms);
@@ -114,10 +115,12 @@ export function refreshCard(
   get: () => Promise<Response>,
   store: (res: Response) => Promise<void>,
   onNetFail: () => void,
-  storeMs = 20_000
+  storeMs = 20_000,
+  isCard: (res: Response) => Promise<boolean> = async (res) => res.ok
 ): { answer: Promise<Response | undefined>; stored: Promise<void> } {
-  const answer = get().then((r) => r, () => { onNetFail(); return undefined; });
-  const stored = answer.then((res) => (res && res.ok ? deadline(() => store(res.clone()), storeMs) : undefined)).then(() => undefined, () => undefined);
+  // L909ae: only a response that IS the card is answered with or stored; anything else is treated as no answer
+  const answer = get().then(async (r) => ((await isCard(r)) ? r : undefined), () => { onNetFail(); return undefined; });
+  const stored = answer.then((res) => (res ? deadline(() => store(res.clone()), storeMs) : undefined)).then(() => undefined, () => undefined);
   return { answer, stored };
 }
 
@@ -128,4 +131,24 @@ export function refreshCard(
  */
 export function holdIfPossible(event: { waitUntil(p: Promise<unknown>): void }, p: Promise<unknown>): void {
   try { event.waitUntil(p); } catch { /* engine without async waitUntil: p still runs */ }
+}
+
+/**
+ * L909ae: is this response really the crisis card? HTML, and every tel: link of the generated crisis lines in it. A 200
+ * from a host, CDN or edge (a maintenance page, an app fallback) must never replace the kept card or be shown as it.
+ * Reads a CLONE; never throws (a body that cannot be read is not the card).
+ */
+export async function isHelpCard(res: Response, telHrefs: string[]): Promise<boolean> {
+  try {
+    if (!res.ok || !(res.headers.get('content-type') ?? '').startsWith('text/html')) return false;
+    const text = await res.clone().text();
+    return telHrefs.length > 0 && telHrefs.every((h) => text.includes(`href="${h}"`));
+  } catch {
+    return false;
+  }
+}
+
+/** L909ae: a cache read that can never throw into an answer (a storage error is treated as a miss) */
+export function safeMatch(match: () => Promise<Response | undefined>): Promise<Response | undefined> {
+  try { return match().then((r) => r, () => undefined); } catch { return Promise.resolve(undefined); }
 }

@@ -40,6 +40,10 @@ describe('Kit 3 config keeps the crisis card on classic workers and adds no poll
     expect(sw).toMatch(/url\.pathname === '\/_app\/version\.json' && !self\.registration\.installing && !self\.registration\.waiting/);
     expect(sw).toMatch(/JSON\.stringify\(\{ version \}\)[^\n]*\.\.\.PLAIN_HEADERS/);
   });
+  // L909s: in CI the build MUST be present (it is built before vitest), or the worker checks below would silently not run
+  it.runIf(Boolean(process.env.CI))('CI: the production worker exists, so the built-worker checks run', () => {
+    expect(fs.existsSync(path.join('build', 'client', 'service-worker.js'))).toBe(true);
+  });
   // only when a production build is present (CI builds before vitest runs)
   const sw = path.join('build', 'client', 'service-worker.js');
   // L909h (operator, 30 Nov: worker floor "ES2017: Chrome 55+"): the built worker must PARSE as an ES2017 classic script
@@ -56,7 +60,7 @@ describe('Kit 3 config keeps the crisis card on classic workers and adds no poll
   // (syntax is checked by the ES2017 parse above). AbortController is allowed only behind a typeof guard.
   it.runIf(fs.existsSync(sw))('the built worker calls no API above the operator floor (Chrome 55+, Firefox 52+, Safari 11.1+)', () => {
     const text = fs.readFileSync(sw, 'utf8');
-    const ABOVE = [/\ballSettled\b/, /\bfromEntries\b/, /\.flat\(/, /\.flatMap\(/, /\.matchAll\(/, /\.finally\(/, /\breplaceAll\(/, /\bstructuredClone\b/, /\bqueueMicrotask\b/, /\.any\(/, /\bBigInt\b/];
+    const ABOVE = [/\ballSettled\b/, /\bfromEntries\b/, /\.flat\(/, /\.flatMap\(/, /\.matchAll\(/, /\.finally\(/, /\breplaceAll\(/, /\bstructuredClone\b/, /\bqueueMicrotask\b/, /\.any\(/, /\bBigInt\b/, /\.padStart\(/, /\.padEnd\(/, /\.trimStart\(/, /\.trimEnd\(/, /\.at\(/] // L909s: + Chrome 57/66/92 APIs;
     expect(ABOVE.filter((re) => re.test(text)).map(String)).toEqual([]);
     const uses = (text.match(/new AbortController\b/g) ?? []).length;
     const guards = (text.match(/typeof AbortController\b/g) ?? []).length;

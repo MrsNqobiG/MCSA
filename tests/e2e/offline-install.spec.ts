@@ -55,6 +55,8 @@ test('a chunk the install missed is kept on its first use', async ({ context }) 
   const page = await context.newPage();
   await page.goto('/');
   await page.evaluate(() => navigator.serviceWorker.ready);
+  // L909s: ready can resolve before clients.claim(); the page must be CONTROLLED for its fetch to go through the worker
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   expect(missed, 'a chunk was really missed during install').not.toBe('');
   const inShell = (p: string) => page.evaluate(async (path) => {
     for (const k of await caches.keys()) if (k.startsWith('mcsa-shell-') && (await (await caches.open(k)).match(path))) return true;

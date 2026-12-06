@@ -37,3 +37,19 @@ export function keepWithin(cache: Pick<Cache, 'put'>, url: string, ms: number, f
 
 /** every promise settled, failures ignored (Promise.allSettled without the ES2020 API) */
 export const settle = (ps: Promise<unknown>[]) => Promise.all(ps.map((p) => p.then(() => undefined, () => undefined)));
+
+/**
+ * L909r: run `fn` over `items` at most `n` at a time, every failure ignored. Each item's own deadline (inside `fn`) then
+ * starts when its request STARTS, not while it waits behind the browser's per-host connection limit on a slow link
+ * (re-gate 3: all ~130 started at once, and queued requests timed out and threw away bytes already paid for).
+ */
+export async function pool<T>(items: T[], n: number, fn: (item: T) => Promise<unknown>): Promise<void> {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const item = items[next++];
+      await fn(item).then(() => undefined, () => undefined);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
+}

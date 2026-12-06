@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { deadline, timedFetch, keepWithin, settle } from '../../src/lib/sw-deadline';
+import { deadline, timedFetch, keepWithin, settle, pool } from '../../src/lib/sw-deadline';
 
 /**
  * L909q (crisis path): the worker's deadlines. One deadline covers headers, the BODY and storing (L909m's timer stopped at
@@ -49,5 +49,29 @@ describe('sw-deadline', () => {
   });
   it('settle waits for every promise and never rejects (Promise.allSettled without the ES2020 API)', async () => {
     await expect(settle([Promise.reject(new Error('x')), Promise.resolve(1)])).resolves.toEqual([undefined, undefined]);
+  });
+});
+
+describe('pool (L909r)', () => {
+  it('never runs more than n at a time, runs every item, and ignores failures', async () => {
+    let running = 0, peak = 0;
+    const done: number[] = [];
+    await pool([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 4, async (i) => {
+      running++; peak = Math.max(peak, running);
+      await new Promise((r) => setTimeout(r, 5));
+      running--;
+      if (i === 3) throw new Error('one fails');
+      done.push(i);
+    });
+    expect(peak).toBe(4);
+    expect(done.sort((a, b) => a - b)).toEqual([1, 2, 4, 5, 6, 7, 8, 9, 10]);
+  });
+  it('an item\'s deadline starts when it starts, not while it waits its turn', async () => {
+    vi.useFakeTimers();
+    const started: number[] = [];
+    const p = pool([0, 1, 2, 3, 4], 1, async () => { started.push(Date.now()); await new Promise((r) => setTimeout(r, 1000)); });
+    await vi.advanceTimersByTimeAsync(5000);
+    await p;
+    expect(started.map((t) => t - started[0])).toEqual([0, 1000, 2000, 3000, 4000]);
   });
 });

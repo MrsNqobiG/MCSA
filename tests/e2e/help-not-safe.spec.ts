@@ -213,7 +213,11 @@ test('L655: "Try once more, then log out" with the server reachable but the requ
   const triesBefore = tries.v;
   await anyway.click();
   await expect(hold).toHaveAttribute('data-help-first', 'trying');
-  await page.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 60_000 });
+  // gate 6: he is told it did not go, and pointed to the numbers, before the page moves on
+  const notes = page.locator('[data-host-screen="signed-out-notes"]');
+  await expect(notes).toContainText('Your help request was not sent', { timeout: 60_000 });
+  await notes.getByRole('button', { name: 'Go to the start' }).click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect(tries.v, 'it really was tried once more').toBeGreaterThan(triesBefore);
   expect(await signedIn(page)).toBe(false);
   expect(ids.size, 'no ticket was raised').toBe(0); // counts tickets the server made, so it can fail (gate 5)
@@ -351,4 +355,58 @@ test('L654: a server fault at the start-up session check (with signal) heals by 
   await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click();
   await expect(page.locator(NUMBERS).first()).toBeVisible(); // the numbers never wait for any of this
   await expect(page.locator(BUTTON), 'signed in again once the check is retried (about 10 s), no reload').toBeVisible({ timeout: 20_000 });
+});
+
+// L656 (operator 30 Nov – 1 Dec, after gate 6)
+test('L656 ("option 1 + or try again"): the server refuses his request: a plain line under the numbers, and he can ask again', async ({ page }) => {
+  await join(page, [true, true, false, false]);
+  await openHelpFromHome(page);
+  await page.route(TICKETS, (r) => r.fulfill({ status: 400, contentType: 'application/json', body: '{"ok":false,"helpUrl":"/help"}' }));
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText('did not reach the on-call team');
+  await expect(page.locator(STATUS)).toContainText('or try again');
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await expect(page.locator(BUTTON), 'he can try again').toBeVisible();
+});
+
+test('L656 ("Hold the log-out for it"): a request he starts while the log-out is ending his session still reaches the team, without his name, and he is told', async ({ page }) => {
+  await join(page, [true, true, false, false]);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
+  const ids = ticketIds(page);
+  const bodies: { consented?: boolean }[] = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/crisis/tickets')) bodies.push(JSON.parse(r.postData() ?? '{}')); });
+  let release: () => void = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  // his identified request is held at the server's door until the sign-out has happened, so it can only fail as his
+  await page.route(TICKETS, async (r) => { const b = JSON.parse(r.request().postData() ?? '{}'); if (b.consented) { await held; await r.fulfill({ status: 401, contentType: 'application/json', body: '{"ok":false,"reason":"signed_out","helpUrl":"/help"}' }); } else await r.continue(); });
+  await page.route('**/api/auth/signout', async (r) => { await held; await r.continue(); });
+  await page.locator('[data-action="logOut"]').click();
+  await page.locator('[data-action="goHelp"]').first().click();
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await page.locator(BUTTON).click(); // during the log-out
+  release();
+  await expect(page.locator(STATUS)).toContainText('without your name', { timeout: 30_000 });
+  expect(bodies.some((b) => b.consented !== true), 'an anonymous copy went').toBe(true);
+  await expect.poll(() => ids.size, { timeout: 10_000 }).toBe(1);
+  expect(await signedIn(page)).toBe(false);
+});
+
+test('L656 (gate 6): the request is refused while the held panel is up: the panel says it was not sent, never "still kept"', async ({ page }) => {
+  await join(page, [true, true, false, false]);
+  await openHelpFromHome(page);
+  await page.route(TICKETS, (r) => r.abort('internetdisconnected'));
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText('Saved on this phone, not sent yet');
+  await toSettingsInApp(page);
+  await page.locator('[data-action="logOut"]').click();
+  const hold = page.locator(FIRST);
+  await expect(hold).toHaveAttribute('data-help-first', 'held', { timeout: 40_000 });
+  await expect(hold).toContainText(/from today at \d\d:\d\d/); // "wait and date them"
+  await page.unroute(TICKETS);
+  await page.route(TICKETS, (r) => r.fulfill({ status: 400, contentType: 'application/json', body: '{"ok":false,"helpUrl":"/help"}' }));
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(hold).toHaveAttribute('data-help-first', 'stopped-later', { timeout: 30_000 });
+  await expect(hold).toContainText('was not sent after all');
+  await hold.locator('[data-action="logOutAnyway"]').click();
+  await expect(page.locator('[data-host-screen="signed-out-notes"]')).toContainText('was not sent', { timeout: 40_000 });
 });

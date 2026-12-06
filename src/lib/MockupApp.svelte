@@ -10,7 +10,7 @@
   import { wire, applyFeed, addCommunityRooms } from './mockup-runtime/wire.js';
   import { matchAvatars, presetSrc, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
-  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
+  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, keptTicketTimes } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { wipeAllPrivate, wipeStale } from './private-store.js';
   import { cachesToWipe, SHELL_PREFIX, PRIVATE_PAGES } from './device-wipe.js';
@@ -37,8 +37,8 @@
   const HELP_STILL_KEPT_LINE = 'Your help request is still kept on this phone. It goes when it can, while you are signed in.';
   const LOGOUT_UNSENT_LINE = 'Something you changed with no signal (a privacy choice or a check-in) had not reached us, so it was not saved.';
   // ⟦COPY-UNREVIEWED⟧ (L655): before he confirms. Shared goals are deleted with his account (config/retention.v0.json goalSharesNote)
-  const WIPE_WARNING = 'Deleting clears your private journal and goals from this phone at once, and they cannot be brought back. Goals you shared are deleted with your account.';
-  const DELETE_TICKET_HOLD_LINE = 'If you have asked the on-call team for help, your account is kept until the team has closed that request, then removed.';
+  const WIPE_WARNING = 'Deleting clears your private journal and goals from this phone at once, and they cannot be brought back. Goals you shared stop being shared at once and are deleted with your account.';
+  const DELETE_TICKET_HOLD_LINE = 'If you have asked the on-call team for help, your account is kept while that request is open, and this app cannot yet tell you when it will be removed.';
   const DELETE_NO_ANSWER_LINE = 'We got no answer from our server, so we cannot tell whether your deletion started. Open this again when you have signal to check.';
   const DELETE_REFUSED_LINE = 'Our server could not start the deletion just now. Nothing was deleted. Try again in a moment.';
   let loggingOutShown = $state(false);
@@ -67,23 +67,30 @@
    *  'sent' left over from an earlier request */
   let helpSentTick = $state(0);
   let helpSentTickAtHold = 0;
+  /** L656 (gate 6): the same for a request that ends UNSENT while a held panel is up */
+  let helpStoppedTick = $state(0);
+  let helpStoppedTickAtHold = 0;
   // the longest "One moment.": one attempt's own limit (config/crisis-retry.v0.json attemptTimeoutMs) and a second, then one
   // bounded try of a kept copy. tools/copy-for-clinician.mjs states these to the clinician from this file.
   const HELP_FIRST_WAIT_MS = crisisRetry.attemptTimeoutMs + 1000; // L654: from the config, never a copy of it
-  const HELP_FLUSH_WAIT_MS = 6000;
+  const HELP_FLUSH_WAIT_MS = 13000; // L656 (gate 6): one queued send's own limit (12 s) and a second, so it finishes first
   // ⟦COPY-UNREVIEWED⟧ and ⟦CLINICIAN-UNSIGNED⟧ (L652–L655): plain crisis voice.
   const HELP_FIRST_WAITING = 'Sending your help request to the on-call team first.';
   const HELP_FIRST_TRYING = 'Trying once more to send your help request. Then you will be logged out, sent or not.';
   const HELP_FIRST_ASK = 'Did you ask for help in the last few minutes? This phone cannot check right now.';
   const HELP_SENT_LINE = 'Your help request was sent to the on-call team first. Now that you are logged out, this app cannot show you their answer on this phone. If you need someone now, the numbers are on the help page.';
-  const HELP_FIRST_HELD_KEPT = 'Your help request has not been sent yet. It is kept on this phone and can only go while you are logged in, so you have not been logged out. If you need someone now, please use a number on the help page.';
+  // L656: {from} becomes " from today at 21:40" (operator 1 Dec: "wait and date them")
+  const HELP_FIRST_HELD_KEPT = 'Your help request{from} has not been sent yet. It is kept on this phone and can only go while you are logged in, so you have not been logged out. If you need someone now, please use a number on the help page.';
   const HELP_FIRST_HELD_TRYING = 'Your help request has not been sent yet. This phone is still trying, and it can only go while you are logged in, so you have not been logged out. If you need someone now, please use a number on the help page.';
   const HELP_FIRST_UNSURE = 'We cannot tell whether your help request was sent. You have not been logged out. If you need someone now, please use a number on the help page.';
   const HELP_FIRST_LATE = 'Your help request has now been sent to the on-call team. You are still logged in.';
   const HELP_FIRST_STOPPED = 'Your help request was not sent. You have not been logged out. If you need someone now, please use a number on the help page.';
-  const HELP_FIRST_HELD_DELETE_KEPT = 'Your help request has not been sent yet. It is kept on this phone and can only go while your account is here, so nothing has been deleted. You can delete once it has gone. If you need someone now, please use a number on the help page.';
+  const HELP_FIRST_HELD_DELETE_KEPT = 'Your help request{from} has not been sent yet. It is kept on this phone and can only go while your account is here, so nothing has been deleted. You can delete once it has gone. If you need someone now, please use a number on the help page.';
   const HELP_FIRST_HELD_DELETE_TRYING = 'Your help request has not been sent yet. This phone is still trying, and it can only go while your account is here, so nothing has been deleted. You can delete once it has gone. If you need someone now, please use a number on the help page.';
   const HELP_FIRST_UNSURE_DELETE = 'We cannot tell whether your help request was sent, so nothing has been deleted. If you need someone now, please use a number on the help page.';
+  const HELP_NOT_SENT_OUT_LINE = 'Your help request was not sent. If you need someone now, the numbers are on the help page.';
+  const HELP_SENT_ANON_LINE = 'The help request you made while logging out was sent to the on-call team without your name, because you had just logged out.';
+  const HELP_STOPPED_LATER = 'Your help request was not sent after all. If you need someone now, please use a number on the help page.';
   const HELP_LATE_DELETE = 'Your help request has now been sent to the on-call team. Nothing has been deleted yet.';
   // L655: true today (the deletion is requested; the server removes his account later; the ticket stays with the team). The
   // operator's 30 Nov "Erase on schedule" is a server change for Crisis and security: until it lands, no timing is promised.
@@ -227,7 +234,7 @@
       if (!last && outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 403 && json?.reason === 'consent_required') return 'after_consent';
       const answered = outcome !== 'retry';
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
-      if (answered && path === '/api/crisis/tickets') { queuedTicketOutcome.v = outcome === 'sent' ? 'sent' : 'stopped'; if (outcome === 'sent') helpSentTick++; helpRequester.settledByQueue(body?.clientRef, outcome === 'sent'); }
+      if (answered && path === '/api/crisis/tickets') { queuedTicketOutcome.v = outcome === 'sent' ? 'sent' : 'stopped'; if (outcome === 'sent') helpSentTick++; else helpStoppedTick++; helpRequester.settledByQueue(body?.clientRef, outcome === 'sent'); }
       if (outcome === 'refused') refusedKinds.add(path); // O4 loop 2: the honest line says it was not taken
       return answered ? 'sent' : 'retry';
     } catch {
@@ -241,6 +248,8 @@
     enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }), // L94: kept as HIS request (L309: under the hint's tag)
     removeQueued: removeWhere,
     setState: (st) => { if (st === 'sent') helpSentTick++; logic.setState({ x_ticket: st }); },
+    onStopped: () => { helpStoppedTick++; }, // L656: a held panel never stays on "still trying"
+    believesSignedIn: () => signedIn, // L656 "do both": a 401 while this page knows he is signed in is the server's lookup failing
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
     askNow: () => logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' })
   });
@@ -531,70 +540,83 @@
   }
 
   /**
-   * L652–L655: before a log-out or a deletion, let a help request finish. Cancels nothing.
+   * L652–L656: before a log-out or a deletion, let a help request finish. Cancels nothing.
    *  'none'    nothing was going;
    *  'sent'    the on-call team has THIS request (never a stale 'sent' from an earlier one: gate 5);
    *  'stopped' it ended without being sent (refused, the consent question asked instead, or not kept and every attempt spent);
    *  'kept'    not sent yet, kept on this phone;   'trying' not sent yet, not kept, still being tried in this page;
-   *  'unknown' the phone cannot read its queue, so cannot tell (operator 30 Nov: "Ask him"; with assumeAsked: he said yes).
-   * Waits at most HELP_FIRST_WAIT_MS for an attempt in flight, then HELP_FLUSH_WAIT_MS for one try of a kept copy.
+   *  'unknown' the phone cannot read its queue, so cannot tell (operator 30 Nov: "Ask him").
+   * Waits at most HELP_FIRST_WAIT_MS for the request in this page (with tryNow: one real attempt NOW, operator 30 Nov "One
+   * more try first"), then at most HELP_FLUSH_WAIT_MS for one try of a kept copy, long enough for its own send to finish
+   * (gate 6: a shorter race left the send in flight while the log-out went on).
    * @param {() => void} onWait called only once there IS something to wait for (no "One moment" on a plain log-out)
-   * @param {{ assumeAsked?: boolean }} [opts]
+   * @param {{ assumeAsked?: boolean, ignoreUnreadable?: boolean, tryNow?: boolean }} [opts]
    * @returns {Promise<'none' | 'sent' | 'stopped' | 'kept' | 'trying' | 'unknown'>}
    */
   async function helpBeforeLeaving(onWait, opts = {}) {
-    const live = helpRequester.active();
+    let live = helpRequester.active();
     const keptBefore = await helpKept();
-    if (!live && keptBefore === false) return 'none';
-    if (!live && keptBefore === null && !opts.assumeAsked) return 'unknown';
+    // gate 6: a kept run whose copy another tab has since sent or dropped is no longer this page's to wait for
+    if (live && helpRequester.kept() && keptBefore === false) live = false;
+    const unread = keptBefore === null && !opts.ignoreUnreadable;
+    if (!live && !unread && !keptBefore) return 'none';
+    if (!live && unread && !opts.assumeAsked) return 'unknown';
     onWait();
     const tick0 = helpSentTick;
-    const how = live ? await helpRequester.whenSettled(logic.state.x_ticket === 'sending' ? HELP_FIRST_WAIT_MS : 3000) : 'none';
+    let how = /** @type {'none' | 'sent' | 'stopped' | 'pending'} */ ('none');
+    if (live && opts.tryNow) {
+      await Promise.race([helpRequester.tryNow(), new Promise((r) => setTimeout(r, HELP_FIRST_WAIT_MS))]);
+      how = await helpRequester.whenSettled(50);
+    } else if (live) how = await helpRequester.whenSettled(logic.state.x_ticket === 'sending' ? HELP_FIRST_WAIT_MS : 3000);
     if (how === 'sent' || how === 'stopped') return how;
-    // not sent in the app: one bounded try of the kept copy (it may be from an earlier open of the app, or another tab)
+    // not sent in the app: one try of the kept copy (it may be from an earlier open of the app, or another tab)
     queuedTicketOutcome.v = '';
     /** @returns {'' | 'sent' | 'stopped'} read after the flush, never the value narrowed above */
     const queueSaid = () => queuedTicketOutcome.v;
     await Promise.race([flushQueue().catch(() => {}), new Promise((r) => setTimeout(r, HELP_FLUSH_WAIT_MS))]);
-    if (queueSaid() === 'sent' || helpSentTick > tick0) {
-      // something went; is anything of his still unsent? (an older kept copy can stand behind a newer sent one)
-      const left = await helpKept();
-      if (helpRequester.active()) return helpRequester.kept() ? 'kept' : 'trying';
-      if (left === true) return 'kept';
-      return 'sent';
-    }
+    const left = await helpKept();
+    if (helpRequester.active() && !(helpRequester.kept() && left === false)) return helpRequester.kept() ? 'kept' : 'trying';
+    // operator, 1 Dec: "wait and date them": an older kept request is waited for even when a newer one went
+    if (left === true) return 'kept';
+    if (queueSaid() === 'sent' || helpSentTick > tick0) return 'sent';
     if (queueSaid() === 'stopped') return 'stopped';
-    if (helpRequester.active()) return helpRequester.kept() ? 'kept' : 'trying';
-    const after = await helpKept();
-    if (after === true) return 'kept';
-    if (after === null) return 'unknown';
+    if (left === null && !opts.ignoreUnreadable) return 'unknown';
     return 'none';
   }
 
-  /** @param {{ anyway?: boolean, asked?: 'yes' | 'no', sentFirst?: boolean }} [opts]
-   *  anyway: he chose "Try once more, then log out" (or "Log out anyway" after a refusal); asked: his answer to "Did you ask
-   *  for help?"; sentFirst: his request was sent while the panel was up ("Log out now") */
+  /** L656: when the oldest kept help request was made, said on the held panel (operator 1 Dec: "wait and date them") */
+  async function oldestKeptAt() {
+    try {
+      const t = (await keptTicketTimes())[0];
+      if (!Number.isFinite(t)) return '';
+      const d = new Date(t), now = new Date();
+      const hm = d.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
+      return d.toDateString() === now.toDateString() ? `today at ${hm}` : `${d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' })} at ${hm}`;
+    } catch { return ''; }
+  }
+
+  /** @param {{ anyway?: boolean, asked?: 'yes' | 'no', ackStopped?: boolean }} [opts]
+   *  anyway: he chose "Try once more, then log out"; asked: his answer to "Did you ask for help?" ('no' still waits for a
+   *  request this page is trying, it only stops asking about storage it cannot read); ackStopped: he read "not sent" */
   async function logOut(opts = {}) {
     if (loggingOut) return; // L638: a second tap never starts a second log-out
     loggingOut = true; loggingOutShown = true; lastLogOutOpts = opts;
     try {
       // L652 (operator, 29 Nov, relayed: "Let it complete"): a request still unsent is never cancelled by a log-out on his
-      // behalf. L655 (operator, 30 Nov): "One more try first" for his own "log out anyway"; "Ask him" when the phone cannot tell.
-      let how = /** @type {'none' | 'sent' | 'stopped' | 'kept' | 'trying' | 'unknown'} */ (opts.sentFirst ? 'sent' : 'none');
-      if (!opts.sentFirst && opts.asked !== 'no') {
-        how = await helpBeforeLeaving(() => { helpFirst = opts.anyway ? 'trying' : 'waiting'; }, { assumeAsked: opts.asked === 'yes' });
-        if (!opts.anyway) {
-          if (how === 'unknown' && opts.asked !== 'yes') { helpFirst = 'ask'; return; }
-          if (how === 'unknown') { helpFirst = 'unsure'; holdNow(); return; }
-          if (how === 'stopped') { helpFirst = 'stopped'; return; }
-          if (how === 'kept' || how === 'trying') { helpFirst = how === 'kept' ? 'held' : 'held-trying'; holdNow(); return; }
-        }
+      // behalf. 30 Nov: "One more try first" for his "Try once more, then log out"; "Ask him" when the phone cannot tell.
+      const how = await helpBeforeLeaving(() => { helpFirst = opts.anyway ? 'trying' : 'waiting'; }, { assumeAsked: opts.asked === 'yes', ignoreUnreadable: opts.asked === 'no', tryNow: opts.anyway });
+      if (!opts.anyway) {
+        if (how === 'unknown' && opts.asked !== 'yes') { helpFirst = 'ask'; return; }
+        if (how === 'unknown') { helpFirst = 'unsure'; holdNow(); return; }
+        if (how === 'stopped' && !opts.ackStopped) { helpFirst = 'stopped'; return; }
+        if (how === 'kept' || how === 'trying') { heldSince = how === 'kept' ? await oldestKeptAt() : ''; helpFirst = how === 'kept' ? 'held' : 'held-trying'; holdNow(); return; }
       }
       helpFirst = '';
       leavingLine = 'Logging out…'; // L654: never a silent wait of up to 12 s
-      const helpSent = how === 'sent';
-      // L655 (gate 5, legal): a consent change or check-in kept with no signal goes first if it can (one bounded try); what
-      // still cannot go is named on the way out, never dropped in silence
+      const helpSent = how === 'sent' || sentWhileHeld;
+      const helpNotSent = !helpSent && (how === 'stopped' || how === 'kept' || how === 'trying' || how === 'unknown' || opts.ackStopped === true);
+      // L655 (gate 5, legal): a consent change or check-in kept with no signal goes first if it can (one try, long enough to
+      // finish); what still cannot go is named on the way out, never dropped in silence
       if (((await otherKept()) ?? 0) > 0) await Promise.race([flushQueue().catch(() => {}), new Promise((r) => setTimeout(r, HELP_FLUSH_WAIT_MS))]);
       // L651/L655: only the server can end the session. A reply we cannot read is checked once more before anything is said.
       let out = await api('/api/auth/signout', {}).catch(() => null);
@@ -609,25 +631,36 @@
         privateLeft = privateGone ? 'failed' : 'failed-left';
         return;
       }
-      // L638 keeps this page alive after a log-out (on help, or behind a panel): it must then BE signed out.
-      // A request he started WHILE the sign-out call was running can no longer go as his: he is told under the numbers.
-      const lost = !helpSent && (helpRequester.active() || ['sending', 'queued', 'notSaved'].includes(logic.state.x_ticket));
+      // A request he started WHILE the sign-out call was running can no longer go as his. L656 (operator, 1 Dec: "Hold the
+      // log-out for it"): it is not dropped: it goes now without his name (the help path's fail-open), and he is told.
+      const started = !helpSent && !opts.anyway && helpRequester.active();
+      const anonOk = started ? await Promise.race([helpRequester.sendAnonymousNow(), new Promise((r) => setTimeout(() => r(false), HELP_FIRST_WAIT_MS))]) : false;
       const unsentOther = (await otherKept()) ?? 0;
       loggedOutHere = true;
       signedIn = false; hinted = false; sessionFailed = false; myHandle = '';
       const { privateGone } = await wipeDevice();
-      logic.setState({ x_askNow: '', ...(lost ? { x_ticket: 'signedOut' } : helpSent ? { x_ticket: 'sent' } : {}) });
-      outNotes = [...(helpSent ? [HELP_SENT_LINE] : []), ...(unsentOther > 0 ? [LOGOUT_UNSENT_LINE] : [])];
+      logic.setState({ x_askNow: '', ...(started ? { x_ticket: anonOk ? 'sentAnon' : 'signedOut' } : helpSent ? { x_ticket: 'sent' } : {}) });
+      outNotes = [
+        ...(helpSent ? [HELP_SENT_LINE] : []),
+        ...(helpNotSent ? [HELP_NOT_SENT_OUT_LINE] : []),
+        ...(started ? [anonOk ? HELP_SENT_ANON_LINE : HELP_NOT_SENT_OUT_LINE] : []),
+        ...(unsentOther > 0 ? [LOGOUT_UNSENT_LINE] : [])
+      ];
+      sentWhileHeld = false;
       if (!privateGone) { privateLeft = 'signout'; return; } // L635: never "wiped" falsely; he is told, with a retry
       if (outNotes.length) { privateLeft = 'out-notes'; return; } // he reads what happened, then goes on
       privateLeft = '';
       leaveToStart();
     } finally { loggingOut = false; loggingOutShown = false; leavingLine = ''; }
   }
-  /** @type {{ anyway?: boolean, asked?: 'yes' | 'no', sentFirst?: boolean }} "Try again" on "Not signed out yet" repeats his choice */
+  /** @type {{ anyway?: boolean, asked?: 'yes' | 'no', ackStopped?: boolean }} "Try again" on "Not signed out yet" repeats his choice */
   let lastLogOutOpts = {};
+  /** L656: his request was sent while a held panel was up ("Log out now" then says so on the way out) */
+  let sentWhileHeld = false;
+  /** L656: when the oldest kept request was made ("today at 21:40"), for the held panel */
+  let heldSince = $state('');
   /** L655: the held panels say "now sent" only for a request sent AFTER they appeared */
-  function holdNow() { helpSentTickAtHold = helpSentTick; }
+  function holdNow() { helpSentTickAtHold = helpSentTick; helpStoppedTickAtHold = helpStoppedTick; }
 
   // Device storage policy (operator, 28 Nov, supersedes Gate 0.5's "deletion wipes the lot"): sign-out AND account
   // deletion wipe everything user-linked on this phone but KEEP the offline crisis card, the app shell and the worker that
@@ -684,13 +717,15 @@
       const how = opts.asked === 'no' ? 'none' : await helpBeforeLeaving(() => { notice = HELP_FIRST_WAITING; }, { assumeAsked: opts.asked === 'yes' });
       if (how === 'unknown' && opts.asked !== 'yes') { delHeld = 'ask'; notice = HELP_FIRST_ASK; focusNotice(); return; }
       if (how === 'unknown') { delHeld = 'unsure'; notice = HELP_FIRST_UNSURE_DELETE; holdNow(); focusNotice(); return; }
-      if (how === 'kept' || how === 'trying') { delHeld = 'held'; notice = how === 'kept' ? HELP_FIRST_HELD_DELETE_KEPT : HELP_FIRST_HELD_DELETE_TRYING; holdNow(); focusNotice(); return; }
+      if (how === 'kept' || how === 'trying') { const since = how === 'kept' ? await oldestKeptAt() : ''; delHeld = 'held'; notice = (how === 'kept' ? HELP_FIRST_HELD_DELETE_KEPT : HELP_FIRST_HELD_DELETE_TRYING).replace('{from}', since ? ' from ' + since : ''); holdNow(); focusNotice(); return; }
       if (how === 'sent') delHelpSent = true; // once sent, it stays said, even if this delete call fails and he tries again
       delHelpStopped = how === 'stopped';
       delHeld = ''; notice = '';
       // a reply we cannot read is checked once more: the deletion may have started even though the answer was lost
       let res = await api('/api/me/delete', { confirm: 'DELETE' }).catch(() => null);
-      if (res === null) { const me = await api('/api/me').catch(() => null); if (me && (me.signedIn === false || me.deletionRequestedAt)) res = { ok: true }; }
+      // gate 6: only "signed out" proves it: a deletion request ends every session, so a deletionRequestedAt seen while still
+      // signed in is an EARLIER request, not this one
+      if (res === null) { const me = await api('/api/me').catch(() => null); if (me && me.signedIn === false) res = { ok: true }; }
       if (res?.ok) {
         // a request he started WHILE the delete call was running can no longer go as his: he is told under the numbers
         const lost = !delHelpSent && (helpRequester.active() || ['sending', 'queued', 'notSaved'].includes(logic.state.x_ticket));
@@ -713,8 +748,19 @@
   // L654/L655: the held panels are not frozen. When THIS request is sent after they appeared (never a stale 'sent'), they say so.
   $effect(() => {
     if (helpSentTick <= helpSentTickAtHold) return;
-    if (helpFirst === 'held' || helpFirst === 'held-trying' || helpFirst === 'unsure') helpFirst = 'late';
+    if (helpFirst === 'held' || helpFirst === 'held-trying' || helpFirst === 'unsure') { helpFirst = 'late'; sentWhileHeld = true; }
     if ((delHeld === 'held' || delHeld === 'unsure') && del === 'confirm' && !busy) { delHeld = ''; delHelpSent = true; notice = HELP_LATE_DELETE; }
+  });
+  // L656 (gate 6): and when it ends UNSENT after they appeared (refused, or not kept and every attempt spent), they say that
+  $effect(() => {
+    if (helpStoppedTick <= helpStoppedTickAtHold) return;
+    helpStoppedTickAtHold = helpStoppedTick;
+    // only when nothing else of his is still unsent: an older kept copy keeps the hold (operator 1 Dec: "wait and date them")
+    helpKept().then((k) => {
+      if (k === true || helpRequester.active()) return;
+      if (helpFirst === 'held' || helpFirst === 'held-trying' || helpFirst === 'unsure') helpFirst = 'stopped-later';
+      if ((delHeld === 'held' || delHeld === 'unsure') && del === 'confirm' && !busy) { delHeld = ''; delHelpStopped = true; notice = HELP_STOPPED_LATER; }
+    });
   });
   // L655 (gate 5): a panel that appears takes focus on its heading, so a screen reader starts there, not on what it covers
   $effect(() => { if (helpFirst && helpFirst !== 'waiting' && helpFirst !== 'trying') setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector('[data-host-screen="logout-help-first"] h1'))?.focus(), 0); });
@@ -1093,7 +1139,7 @@
     <div class="panel" data-host-screen="logout-help-first" data-help-first={helpFirst}>
       <div class="head" role="status">
         <h1 tabindex="-1">{helpFirst === 'waiting' || helpFirst === 'trying' ? 'One moment.' : helpFirst === 'late' ? 'Help request sent.' : helpFirst === 'ask' ? 'Before you log out' : 'Not logged out.'}</h1>
-        <p>{({ waiting: HELP_FIRST_WAITING, trying: HELP_FIRST_TRYING, ask: HELP_FIRST_ASK, held: HELP_FIRST_HELD_KEPT, 'held-trying': HELP_FIRST_HELD_TRYING, unsure: HELP_FIRST_UNSURE, late: HELP_FIRST_LATE, stopped: HELP_FIRST_STOPPED })[helpFirst] ?? ''}</p>
+        <p>{(({ waiting: HELP_FIRST_WAITING, trying: HELP_FIRST_TRYING, ask: HELP_FIRST_ASK, held: HELP_FIRST_HELD_KEPT, 'held-trying': HELP_FIRST_HELD_TRYING, unsure: HELP_FIRST_UNSURE, late: HELP_FIRST_LATE, stopped: HELP_FIRST_STOPPED, 'stopped-later': HELP_STOPPED_LATER })[helpFirst] ?? '').replace('{from}', heldSince ? ' from ' + heldSince : '')}</p>
       </div>
       <div class="foot">
         {#if helpFirst === 'ask'}
@@ -1101,12 +1147,12 @@
           <button class="primary" data-action="askedYes" onclick={() => { helpFirst = ''; logOut({ asked: 'yes' }); }}>Yes, I asked for help</button>
           <button class="ghost" data-action="askedNo" onclick={() => { helpFirst = ''; logOut({ asked: 'no' }); }}>No, log me out</button>
         {/if}
-        {#if helpFirst === 'late'}<button class="primary" data-action="logOutNow" onclick={() => { helpFirst = ''; logOut({ sentFirst: true }); }}>Log out now</button>{/if}
-        {#if ['held', 'held-trying', 'unsure', 'stopped', 'late'].includes(helpFirst)}<button class={['held', 'held-trying', 'unsure'].includes(helpFirst) ? 'primary' : 'ghost'} onclick={() => { helpFirst = ''; }}>Stay logged in</button>{/if}
+        {#if helpFirst === 'late'}<button class="primary" data-action="logOutNow" onclick={() => { helpFirst = ''; logOut(); }}>Log out now</button>{/if}
+        {#if ['held', 'held-trying', 'unsure', 'stopped', 'stopped-later', 'late'].includes(helpFirst)}<button class={['held', 'held-trying', 'unsure'].includes(helpFirst) ? 'primary' : 'ghost'} onclick={() => { helpFirst = ''; }}>Stay logged in</button>{/if}
         <!-- L653/L655 (operator: "Add 'log out anyway'", 30 Nov "One more try first"): his way out on a shared phone; what it
              does is on the button itself -->
         {#if ['held', 'held-trying', 'unsure'].includes(helpFirst)}<button class="ghost" data-action="logOutAnyway" onclick={() => { helpFirst = ''; logOut({ anyway: true, asked: 'yes' }); }}>Try once more, then log out: if it still cannot be sent, it will not be</button>{/if}
-        {#if helpFirst === 'stopped'}<button class="ghost" data-action="logOutAnyway" onclick={() => { helpFirst = ''; logOut({ asked: 'no' }); }}>Log out</button>{/if}
+        {#if helpFirst === 'stopped' || helpFirst === 'stopped-later'}<button class="ghost" data-action="logOutAnyway" onclick={() => { helpFirst = ''; logOut({ ackStopped: true }); }}>Log out</button>{/if}
         <a class="ghost link" href="/help">Help — talk to someone now</a><!-- in every state, waiting included: help is never behind a wait -->
       </div>
     </div>
@@ -1256,7 +1302,7 @@
       {#if del === 'confirm'}
         <div class="head">
           <h1>Delete your data</h1>
-          <p>Gone in 30 days. Help page still works after.</p>
+          <p>Gone in 30 days. Help page still works after.</p><!-- the design's own words, kept exactly; the line below says the one case where they are not yet true (L656) -->
           <p class="more">You will be signed out now. Your handle, posts, check-ins and consent history are removed after the 30 days. Sign in again before then and you can cancel. After that it cannot be undone.</p>
           <p class="more">{WIPE_WARNING}</p>
           <!-- L655: true today. The purge keeps an account while a help request he raised is still open (rights.ts); the
@@ -1283,7 +1329,7 @@
         <div class="head" role="status">
           <h1>Deletion started.</h1>
           <p>You're signed out and your data is set to be removed. {PRIVATE_LEFT_LINE}</p>
-          {#if delHelpSent}<p>{HELP_SENT_BEFORE_DELETE}</p>{:else if delHelpStopped}<p>{HELP_NOT_SENT_BEFORE_DELETE}</p>{/if}
+          {#if delHelpSent}<p>{HELP_SENT_BEFORE_DELETE}</p><p>{DELETE_TICKET_HOLD_LINE}</p>{:else if delHelpStopped}<p>{HELP_NOT_SENT_BEFORE_DELETE}</p>{/if}
           {#if privateRetryLine}<p>{privateRetryLine}</p>{/if}
         </div>
         <div class="foot">
@@ -1295,7 +1341,7 @@
         <div class="head">
           <h1>Done.</h1>
           <p>You're signed out and your data is set to be removed. The help page keeps working.</p>
-          {#if delHelpSent}<p>{HELP_SENT_BEFORE_DELETE}</p>{:else if delHelpStopped}<p>{HELP_NOT_SENT_BEFORE_DELETE}</p>{/if}
+          {#if delHelpSent}<p>{HELP_SENT_BEFORE_DELETE}</p><p>{DELETE_TICKET_HOLD_LINE}</p>{:else if delHelpStopped}<p>{HELP_NOT_SENT_BEFORE_DELETE}</p>{/if}
         </div>
         <div class="foot"><a class="primary link" href="/" data-sveltekit-reload>Back to the start</a></div>
       {:else}

@@ -292,6 +292,33 @@ export async function keptByPath() {
 }
 
 /**
+ * L656 (operator, 1 Dec: "wait and date them"): when each kept help request was made (his tap, as kept with it), oldest
+ * first, so a held log-out can name it. Read only. Throws when the queue cannot be read (never taken as "none").
+ * @returns {Promise<number[]>} epoch ms
+ */
+export async function keptTicketTimes() {
+  const list = indexedDB.databases ? await indexedDB.databases() : null;
+  if (list && !list.some((d) => d.name === DB)) return [];
+  const db = await openExisting();
+  try {
+    const k = await key(db);
+    /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
+    const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    const out = [];
+    for (const it of items) {
+      try {
+        const iv = /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)), ct = /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct));
+        const msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, k, ct)));
+        if (msg.path === '/api/crisis/tickets' && Number.isFinite(msg.body?.tappedAt)) out.push(Number(msg.body.tappedAt));
+      } catch { /* unreadable: not dated */ }
+    }
+    return out.sort((a, b) => a - b);
+  } finally {
+    db.close();
+  }
+}
+
+/**
  * L93: drop the kept copies that match (e.g. the help request the in-app attempts already delivered, by its ref).
  * @param {(path: string, body: any) => boolean} pred
  */

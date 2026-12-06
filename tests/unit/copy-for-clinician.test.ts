@@ -16,6 +16,6 @@ describe('the clinician sign-off sheet', () => {
     const one = cfg.attemptTimeoutMs + 1000 + flush;
     const sheet = fs.readFileSync('docs/review/copy-for-clinician-2026-11-29.md', 'utf8');
     expect(sheet).toContain(`at most ${Math.round(one / 1000)} seconds ("One moment.")`);
-    expect(sheet).toContain(`at most ${Math.round((2 * one + 2 * api) / 1000)} seconds in all`);
+    expect(sheet).toContain(`at most ${Math.round((2 * one + flush + 2 * api) / 1000)} seconds in all`);
   });
 });

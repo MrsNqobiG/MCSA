@@ -5483,3 +5483,12 @@ GUARD: `tests/e2e/crisis-retry.spec.ts`
 GUARD: `tests/e2e/offline-queue.spec.ts`
 GUARD: `tests/unit/wipe-stale.test.ts`
 GUARD: `tests/unit/copy-for-clinician.test.ts`
+
+## L656 — DEFECT: gate 6 (on `351adf2`) NOT COMPLETE (spend cap; 5 of 15 reviewers, 32 findings); the operator's eight answers of 1 Dec built; findings fixed
+Operator, 1 Dec (recorded in `operator/OPERATOR_ANSWERS_2026-11-08.md`): a request started during a log-out goes anonymously and he is told ("Hold the log-out for it": the session cannot be held once the call is sent); a session-lookup fault sends one anonymous copy at once while his identified request keeps retrying ("do both"); an older kept request is waited for and the panel names its time ("wait and date them"); a deletion request stops goal sharing at once (grootman.ts, real-DB Tier-1 RED first); a refusal is said under the numbers and he can ask again ("option 1 + or try again"); waits kept for the clinician; Crisis swaps the deletion line with its purge change; real-phone checks listed for after 1 Dec.
+Gate 6 fixes: "Try once more" really tries (`tryNow`, unit RED first); held panels turn to "not sent" when a request ends unsent (`onStopped`); he is told when a request did not go after "Try once more"; a lost delete reply counts only "signed out" as proof; a kept run another tab already sent is not waited for; queued sends finish before the log-out goes on (13 s); clinician sheet corrected (no removed buttons; waits 26 s / 89 s; Q5 kept heavy check-in); the design's "Gone in 30 days" kept verbatim with the true caveat on its own line; shares list unbounded again.
+**CHECKS:** unit+Tier-1 1390/1391 then the one (a pinned blank line) updated; audits 25/25; Chromium 186/187, the one (`privacy-checkin` pinning the design's words) fixed and its spec 3/3. Final full re-run was cut by the operator's pause (1 Dec): due before any gate. **OPEN:** Crisis (purge swap, server mark for anonymous + identified pairs, UCA-31 for heavy check-ins), operator (kept heavy check-in holds log-out?), lawyer, clinician, real-phone checks. Pre-gate 91% tool score (Stryker/semgrep/coverage) waits for the §12.3 install approval.
+GUARD: `tests/unit/help-request-l656.test.ts`
+GUARD: `tests/tier1/grootman-deletion.test.ts`
+GUARD: `tests/e2e/help-not-safe.spec.ts`
+GUARD: `tests/e2e/privacy-checkin.spec.ts`

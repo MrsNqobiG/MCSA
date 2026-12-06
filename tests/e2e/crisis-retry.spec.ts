@@ -143,7 +143,10 @@ test('L655 (operator 29–30 Nov: "Let it complete", "One more try first"): a ke
   await expect(hold).toHaveAttribute('data-help-first', 'held', { timeout: 30_000 });
   expect(await page.evaluate(async () => ((await indexedDB.databases?.()) ?? []).some((d) => d.name === 'mcsa-queue'))).toBe(true);
   await hold.locator('[data-action="logOutAnyway"]').click();
-  await page.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 60_000 });
+  const notes = page.locator('[data-host-screen="signed-out-notes"]');
+  await expect(notes).toContainText('Your help request was not sent', { timeout: 60_000 }); // told, never dropped in silence (gate 6)
+  await notes.getByRole('button', { name: 'Go to the start' }).click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
   const before = bodies.length;
   await advance(page, 420);
   expect(bodies.length).toBe(before);

@@ -56,3 +56,15 @@ export async function pool<T>(items: T[], n: number, fn: (item: T) => Promise<un
   };
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
 }
+
+/**
+ * L909u: fetch a response and read its WHOLE body under one deadline, returning a fresh Response built from it. For the
+ * /help route: a response whose headers arrive but whose body stalls must still fall back to the numbers in time.
+ */
+export function fetchWhole(req: RequestInfo, ms: number, f: typeof fetch = fetch): Promise<Response> {
+  return deadline(async (signal) => {
+    const res = await f(req, signal ? { signal } : undefined);
+    const body = await res.blob();
+    return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+  }, ms);
+}

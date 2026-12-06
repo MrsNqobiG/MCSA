@@ -67,3 +67,18 @@ test('a chunk the install missed is kept on its first use', async ({ context }) 
   await page.evaluate((p) => fetch(p).then((r) => r.status), missed);
   await expect.poll(() => inShell(missed)).toBe(true);
 });
+
+// L909u (crisis path): no kept card and a network that never answers — /help still gives the numbers, from the worker
+test('no kept card and a hung network: /help answers with the numbers from the worker', async ({ context }) => {
+  expect(Boolean(process.env.CI || process.env.E2E_PREVIEW), 'run on the production build').toBe(true);
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await page.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('mcsa-help')) await caches.delete(k); });
+  let hung = 0;
+  await context.route('**/help', (r) => { if (r.request().serviceWorker()) { hung++; return new Promise(() => {}); } return r.continue(); });
+  await page.goto('/help', { timeout: 30_000 });
+  await expect(page.locator('body')).toContainText('You can still call:', { timeout: 20_000 });
+  expect(hung, 'the worker\'s own network attempt really hung').toBeGreaterThan(0);
+});

@@ -11,7 +11,7 @@ const files = assets.map((x) => abs(x.path));
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackText } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
-import { settle, timedFetch, keepWithin, pool } from '$lib/sw-deadline';
+import { settle, timedFetch, keepWithin, pool, fetchWhole } from '$lib/sw-deadline';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -140,8 +140,9 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         const cached = await caches.match(HELP_URL);
-        // L909q: timed; with no kept card a hung network now gives the numbers from the worker after HELP_FETCH_TIMEOUT_MS
-        const refresh = timedFetch(event.request, HELP_FETCH_TIMEOUT_MS)
+        // L909q/L909u: timed THROUGH THE BODY; with no kept card a hung or stalled network gives the numbers from the worker
+        // after HELP_FETCH_TIMEOUT_MS (the card is under 50 KB, so reading it whole here costs nothing)
+        const refresh = fetchWhole(event.request, HELP_FETCH_TIMEOUT_MS)
           .then(async (res) => {
             if (res.ok) (await caches.open(HELP)).put(HELP_URL, res.clone());
             return res;

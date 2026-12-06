@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { deadline, timedFetch, keepWithin, settle, pool } from '../../src/lib/sw-deadline';
+import { deadline, timedFetch, keepWithin, settle, pool, fetchWhole } from '../../src/lib/sw-deadline';
 
 /**
  * L909q (crisis path): the worker's deadlines. One deadline covers headers, the BODY and storing (L909m's timer stopped at
@@ -87,5 +87,22 @@ describe('pool (L909r)', () => {
     await vi.advanceTimersByTimeAsync(5000);
     await p;
     expect(started.map((t) => t - started[0])).toEqual([0, 1000, 2000, 3000, 4000]);
+  });
+});
+
+describe('fetchWhole (L909u, the /help route)', () => {
+  it('headers arrive but the body stalls: it gives up at the deadline (so the worker can answer with the numbers)', async () => {
+    vi.useFakeTimers();
+    const f = (async () => okRes(() => new Promise<Blob>(() => {}))) as unknown as typeof fetch;
+    const done = fetchWhole('/help', 8000, f).then(() => 'answered', (e: Error) => e.message);
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(await done).toBe('timeout');
+  });
+  it('a whole answer keeps its status, headers and bytes', async () => {
+    const f = (async () => okRes(() => Promise.resolve(new Blob(['<p>numbers</p>'])))) as unknown as typeof fetch;
+    const res = await fetchWhole('/help', 8000, f);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('text/javascript');
+    expect(await res.text()).toBe('<p>numbers</p>');
   });
 });

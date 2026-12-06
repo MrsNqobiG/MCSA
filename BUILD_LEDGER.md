@@ -5675,3 +5675,8 @@ GUARD: tests/unit/kit3-config.test.ts (wider list; CI-only build-present check);
 Crisis-path unit ALONE. pool() takes an overall budget: no new item STARTS once it is spent; the install's shell step has 90 s. Worst case of the whole install ≈ card 60 + shell 90 (+20 for the last started files) + app page 20 + kept pages 20 ≈ 210 s. Files not started are kept on first use (L909n). The Chromium 5-minute figure is from Chromium's service-worker security FAQ as reported by the reviewer (not opened in full here).
 MODE: A · AGENTS: 6 (re-gate 4) · SESSION: Integration and CI cloud session, started 28 Nov 2026 · REVIEW-FOUND: 16 (re-gate 4) · FIXES: L909r (A).
 GUARD: tests/unit/sw-deadline.test.ts "with every request hanging, the whole shell step ends within its budget" (130 hanging files, fake timers; red without the budget).
+
+## L909u · DEFECTS (L909 re-gate 4: minor + major): the /help route's network attempt was timed only to the headers, and its fallback to the numbers had no test — 6 Dec 2026 (Integration and CI workstream)
+Crisis-path unit ALONE. sw-deadline.ts fetchWhole(): the response AND its whole body under one deadline (the card is under 50 KB); the /help route uses it, so a stalled body also falls back to the numbers after 8 s. New e2e: worker installed, card cache deleted, the worker's own /help request hangs → the page shows "You can still call:" (red with the untimed fetch: the navigation times out).
+MODE: A · AGENTS: 0 · SESSION: Integration and CI cloud session, started 28 Nov 2026 · REVIEW-FOUND: n/a · FIXES: L909q (A).
+GUARD: tests/e2e/offline-install.spec.ts "no kept card and a hung network" (Chromium only); tests/unit/sw-deadline.test.ts fetchWhole (stalled body; status/headers/bytes kept).

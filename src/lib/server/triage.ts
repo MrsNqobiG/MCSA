@@ -169,7 +169,7 @@ export async function recordProgress(ticketId: string, expertId: string, kind: P
     `SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'lease_lapsed' AND meta->>'expertId' = $2 LIMIT 1`,
     [ticketId, expertId]
   );
-  return { ok: false, reason: (lapsed.rowCount ?? 0) > 0 ? 'returned' : 'not_yours' };
+  return { ok: false, reason: Number(lapsed.rowCount) > 0 ? 'returned' : 'not_yours' };
 }
 
 /** L391 ⟦CLINICIAN-UNSIGNED⟧ outcome words (config/triage.v0.json closeOutcomes). */
@@ -193,8 +193,8 @@ export async function closeTicket(ticketId: string, expertId: string, outcome: s
   : Promise<{ ok: true } | { ok: false; reason: 'bad_outcome' | 'no_contact' | 'not_yours' | 'returned' | 'held' }> {
   if (!TICKET_ID.test(ticketId)) return { ok: false, reason: 'not_yours' }; // L402 gate: the strict id, as claim and hand-back use
   if (!CLOSE_OUTCOMES.includes(outcome)) return { ok: false, reason: 'bad_outcome' };
-  const held = ((await getPool('operational').query(
-    `SELECT 1 FROM operational.staff_holds WHERE account_id = $1 AND released_at IS NULL LIMIT 1`, [expertId])).rowCount ?? 0) > 0;
+  const held = Number((await getPool('operational').query(
+    `SELECT 1 FROM operational.staff_holds WHERE account_id = $1 AND released_at IS NULL LIMIT 1`, [expertId])).rowCount) > 0;
   if (held) return { ok: false, reason: 'held' };
   const clinical = getPool('clinical');
   const { rows } = await clinical.query(
@@ -221,11 +221,11 @@ export async function closeTicket(ticketId: string, expertId: string, outcome: s
     // L402 gate: a double tap or a resubmitted form after HIS close is not an error; anyone else's close is "not yours",
     // never "returned to the queue" (a closed ticket is in no queue)
     const mine = await clinical.query(`SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'closed' AND meta->>'expertId' = $2 LIMIT 1`, [ticketId, expertId]);
-    return (mine.rowCount ?? 0) > 0 ? { ok: true } : { ok: false, reason: 'not_yours' };
+    return Number(mine.rowCount) > 0 ? { ok: true } : { ok: false, reason: 'not_yours' };
   }
   const lapsed = await clinical.query(
     `SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'lease_lapsed' AND meta->>'expertId' = $2 LIMIT 1`, [ticketId, expertId]);
-  return { ok: false, reason: (lapsed.rowCount ?? 0) > 0 ? 'returned' : 'not_yours' };
+  return { ok: false, reason: Number(lapsed.rowCount) > 0 ? 'returned' : 'not_yours' };
 }
 
 /**

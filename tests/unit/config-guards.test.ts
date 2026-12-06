@@ -31,4 +31,11 @@ describe('a close outcome with no words is never offered (L402)', () => {
     const t = await import('../../src/lib/server/triage');
     expect(t.CLOSE_OUTCOME_CHOICES).toEqual([{ value: 'supported', label: 'supported' }, { value: 'referred_on', label: 'referred on' }]);
   });
+  it('no labels at all in config: no close button is offered (never an unnamed one)', async () => {
+    vi.resetModules();
+    const { closeOutcomeLabels: _drop, ...rest } = triageCfg as unknown as Record<string, unknown>;
+    vi.doMock('../../config/triage.v0.json', () => ({ default: rest }));
+    const t = await import('../../src/lib/server/triage');
+    expect(t.CLOSE_OUTCOME_CHOICES).toEqual([]);
+  });
 });

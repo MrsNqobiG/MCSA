@@ -267,6 +267,10 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
       expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [a.accountId])).rowCount).toBe(1);
       const ev = (await au.query(`SELECT actor, meta FROM audit.log WHERE event_type = 'subject.deletion_held' AND meta->>'accountRef' = $1`, [a.accountId])).rows;
       expect(ev.map((e) => [e.actor, e.meta])).toEqual([['system', { accountRef: a.accountId, reason: 'open_crisis_ticket' }]]);
+      // the hold is only for an OPEN crisis request: an account with none is purged even with the hold on
+      const c = await join();
+      await rights.requestDeletion(c.accountId);
+      expect((await rights.purgeDueDeletions(later())).purged).toContain(c.accountId);
     } finally { retention.holds.openCrisisTicket = false; }
     // 3. with the hold off again (today's setting), the held one completes, keeping his help request
     expect((await rights.purgeDueDeletions(later())).purged).toContain(a.accountId);

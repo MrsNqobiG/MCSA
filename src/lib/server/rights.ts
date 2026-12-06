@@ -179,9 +179,9 @@ async function purgeClinical(id: string): Promise<number> {
     await c.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
     await c.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
     await c.query(`SELECT id FROM clinical.crisis_tickets WHERE raised_by = $1 FOR UPDATE`, [id]);
-    const kept = (await c.query(
+    const kept = Number((await c.query(
       `UPDATE clinical.crisis_tickets SET raised_by = NULL
-        WHERE raised_by = $1 AND status <> 'closed' AND source = ANY($2) AND $3::boolean`, [id, sources, keep])).rowCount ?? 0;
+        WHERE raised_by = $1 AND status <> 'closed' AND source = ANY($2) AND $3::boolean`, [id, sources, keep])).rowCount);
     await c.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // the rest; ticket_events cascade
     await c.query('COMMIT');
     return kept;

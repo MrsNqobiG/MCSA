@@ -47,7 +47,7 @@ describe('L909x: the /help fallback is true online and offline, and a kept card 
     expect(text).not.toContain('Web');
   });
   it('the worker refreshes a KEPT card with the card timeout, and answers with no kept card at the 8 s limit', () => {
-    expect(fs.readFileSync('src/service-worker.ts', 'utf8')).toContain('() => fetchWhole(event.request, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS)');
+    expect(fs.readFileSync('src/service-worker.ts', 'utf8')).toContain('() => fetchWhole(HELP_URL, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS, freshFetch)');
   });
 });
 
@@ -72,7 +72,7 @@ describe('L909ae: the crisis paths never turn a cache error into a network error
     expect(code).not.toContain('Response.error()');
   });
   it('the install keeps the card only if it IS the card; the refresh answers with / stores only the card', () => {
-    expect(code).toContain('keepWithin(help, HELP_URL, CARD_TIMEOUT_MS, fetch, isCard)');
+    expect(code).toContain('keepWithin(help, HELP_URL, CARD_TIMEOUT_MS, freshFetch, isCard)');
     expect(code).toMatch(/refreshCard\([\s\S]*?20_000,\s*isCard\s*\)/);
   });
 });

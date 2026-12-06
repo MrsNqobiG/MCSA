@@ -119,7 +119,8 @@ export function refreshCard(
   isCard: (res: Response) => Promise<boolean> = async (res) => res.ok
 ): { answer: Promise<Response | undefined>; stored: Promise<void> } {
   // L909ae: only a response that IS the card is answered with or stored; anything else is treated as no answer
-  const answer = get().then(async (r) => ((await isCard(r)) ? r : undefined), () => { onNetFail(); return undefined; });
+  // L909af: a 200 that is not the card is reported too (the people running this must hear that the route is wrong)
+  const answer = get().then(async (r) => { if (await isCard(r)) return r; onNetFail(); return undefined; }, () => { onNetFail(); return undefined; });
   const stored = answer.then((res) => (res ? deadline(() => store(res.clone()), storeMs) : undefined)).then(() => undefined, () => undefined);
   return { answer, stored };
 }
@@ -152,3 +153,10 @@ export async function isHelpCard(res: Response, telHrefs: string[]): Promise<boo
 export function safeMatch(match: () => Promise<Response | undefined>): Promise<Response | undefined> {
   try { return match().then((r) => r, () => undefined); } catch { return Promise.resolve(undefined); }
 }
+
+/**
+ * L909af: fetch that skips the browser's HTTP cache (`cache: 'no-cache'` revalidates). /help is served with a 24 h max-age,
+ * so after a deploy that changes a crisis line the worker could otherwise get YESTERDAY's card, which the card check
+ * (this build's lines) then refuses. Engines older than request cache modes ignore the option (recorded limit).
+ */
+export const freshFetch: typeof fetch = (input, init) => fetch(input, Object.assign({}, init, { cache: 'no-cache' as RequestCache }));

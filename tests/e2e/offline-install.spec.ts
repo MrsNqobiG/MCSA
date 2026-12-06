@@ -100,3 +100,19 @@ test('a maintenance page answered for /help does not replace the kept crisis car
   await page.waitForTimeout(1000);
   expect(await kept(), 'the kept card still holds the numbers').toBe(true);
 });
+
+// L909af (re-gate 10): NO kept card and a 200 maintenance page for /help → the worker answers with the numbers, never that page
+test('no kept card and a 200 maintenance page for /help: the worker answers with the numbers', async ({ context }) => {
+  expect(Boolean(process.env.CI || process.env.E2E_PREVIEW), 'run on the production build').toBe(true);
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await page.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('mcsa-help')) await caches.delete(k); });
+  let served = 0;
+  await context.route('**/help', (r) => { if (r.request().serviceWorker()) { served++; return r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Down for maintenance</h1>' }); } return r.continue(); });
+  await page.goto('/help');
+  await expect(page.locator('body')).toContainText('You can still call:');
+  await expect(page.locator('body')).not.toContainText('Down for maintenance');
+  expect(served).toBeGreaterThan(0);
+});

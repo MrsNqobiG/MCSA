@@ -34,7 +34,7 @@ describe('Kit 3 config keeps the crisis card on classic workers and adds no poll
   // L909y (re-gate 5): the worker really USES the tested helpers (their unit tests alone would pass if it stopped)
   it('the worker wires the deadline helpers: the card, the budgeted pool, the carry-over and the /help fetch', () => {
     const sw = fs.readFileSync('src/service-worker.ts', 'utf8');
-    expect(sw).toContain('await keepWithin(help, HELP_URL, CARD_TIMEOUT_MS, fetch, isCard)'); // L909ae: the card must BE the card
+    expect(sw).toContain('await keepWithin(help, HELP_URL, CARD_TIMEOUT_MS, freshFetch, isCard)'); // L909ae: the card must BE the card
     expect(sw).toContain('await pool(toFetch, SHELL_PARALLEL, (a) => keep(shell, a), SHELL_BUDGET_MS)');
     expect(sw).toContain('deadline(() => carryOver(build, shell, oldShells), CARRY_TIMEOUT_MS)'); // L909ac: timed
     // L909ac/L909ad: the ONLY carryOver call carries exactly `build` (any other first argument fails)
@@ -42,7 +42,7 @@ describe('Kit 3 config keeps the crisis card on classic workers and adds no poll
     // L909ac: the old-cache lookup is guarded — on any failure everything is fetched, as on a first install
     expect(sw.replace(/\/\/[^\n]*/g, '')).toMatch(/let stillMissing = new Set\(build\);\s*try \{[\s\S]*?carryOver[\s\S]*?\} catch \{/);
     expect(sw).toContain('planShellFetch(shellAssets, build, stillMissing)'); // L909aa: the behaviour is tested in sw-deadline.test.ts
-    expect(sw).toContain('() => fetchWhole(event.request, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS)');
+    expect(sw).toContain('() => fetchWhole(HELP_URL, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS, freshFetch)');
     expect(sw).toMatch(/const keep = \(cache: Cache, url: string, ms = INSTALL_TIMEOUT_MS\) => keepWithin\(cache, url, ms\)/);
   });
   it('version polling is off', () => {

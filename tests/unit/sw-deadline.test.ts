@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { deadline, timedFetch, keepWithin, settle, pool, fetchWhole, carryOver, planShellFetch, refreshCard, holdIfPossible, isHelpCard, safeMatch } from '../../src/lib/sw-deadline';
+import { deadline, timedFetch, keepWithin, settle, pool, fetchWhole, carryOver, planShellFetch, refreshCard, holdIfPossible, isHelpCard, safeMatch, freshFetch } from '../../src/lib/sw-deadline';
 
 /**
  * L909q (crisis path): the worker's deadlines. One deadline covers headers, the BODY and storing (L909m's timer stopped at
@@ -260,5 +260,21 @@ describe('L909ae: only the real card is kept, stored or shown; a cache error is 
     expect(await safeMatch(() => { throw new Error('sync'); })).toBeUndefined();
     const r = new Response('x');
     expect(await safeMatch(() => Promise.resolve(r))).toBe(r);
+  });
+});
+
+describe('L909af: the card is fetched past the HTTP cache, and a non-card 200 is reported', () => {
+  it('freshFetch adds cache: no-cache and keeps the caller\'s own init (the abort signal)', async () => {
+    const seen: unknown[] = [];
+    vi.stubGlobal('fetch', (u: unknown, init: unknown) => { seen.push([u, init]); return Promise.resolve(new Response('x')); });
+    const ctrl = new AbortController();
+    await freshFetch('/help', { signal: ctrl.signal });
+    expect(seen[0]).toEqual(['/help', { signal: ctrl.signal, cache: 'no-cache' }]);
+  });
+  it('refreshCard reports a 200 that is not the card (once), as well as a network failure', async () => {
+    let told = 0;
+    const r = refreshCard(() => Promise.resolve(new Response('<h1>maintenance</h1>', { headers: { 'content-type': 'text/html' } })), async () => {}, () => { told++; }, 20_000, async () => false);
+    expect(await r.answer).toBeUndefined();
+    expect(told).toBe(1);
   });
 });

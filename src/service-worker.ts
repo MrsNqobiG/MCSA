@@ -11,7 +11,7 @@ const files = assets.map((x) => abs(x.path));
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackText } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
-import { settle, timedFetch, keepWithin, pool, fetchWhole, carryOver, planShellFetch, refreshCard, holdIfPossible, deadline, isHelpCard, safeMatch } from '$lib/sw-deadline';
+import { settle, timedFetch, keepWithin, pool, fetchWhole, carryOver, planShellFetch, refreshCard, holdIfPossible, deadline, isHelpCard, safeMatch, freshFetch } from '$lib/sw-deadline';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -98,7 +98,7 @@ self.addEventListener('install', (event) => {
     (async () => {
       const help = await caches.open(HELP);
       try {
-        await keepWithin(help, HELP_URL, CARD_TIMEOUT_MS, fetch, isCard); // the card MUST cache or install fails loudly; L909ae: and it must BE the card
+        await keepWithin(help, HELP_URL, CARD_TIMEOUT_MS, freshFetch, isCard); // L909af: never the HTTP-cached copy // the card MUST cache or install fails loudly; L909ae: and it must BE the card
       } catch (e) {
         beacon('sw_install_failed'); // …and the people running this must hear about it
         throw e;
@@ -163,7 +163,8 @@ self.addEventListener('fetch', (event) => {
         // L909ab: the refresh STORES the card before it resolves (so the held promise covers the write); a storage failure is
         // swallowed (the answer still goes out), a network failure is beaconed — never thrown.
         const refresh = refreshCard(
-          () => fetchWhole(event.request, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS),
+          // L909af: by URL (a Request built from a navigate request with an init threw in older Chrome), skipping the HTTP cache
+          () => fetchWhole(HELP_URL, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS, freshFetch),
           async (res) => { await (await caches.open(HELP)).put(HELP_URL, res); },
           () => beacon('help_fetch_failed'),
           20_000,

@@ -36,7 +36,7 @@ describe('the worker and the photographs', () => {
     expect(block).not.toContain('avatarPlaceholder');
   });
   it('the help card is still precached first and alone (unchanged)', () => {
-    expect(sw).toContain('await keepWithin(help, HELP_URL, CARD_TIMEOUT_MS, fetch, isCard)'); // L909m/L909q/L909ae: one deadline; still first; still fails the install; must BE the card
+    expect(sw).toContain('await keepWithin(help, HELP_URL, CARD_TIMEOUT_MS, freshFetch, isCard)'); // L909m/L909q/L909ae: one deadline; still first; still fails the install; must BE the card
   });
 });
 

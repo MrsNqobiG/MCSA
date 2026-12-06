@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LookPage from '$lib/look/LookPage.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import AppLink from '$lib/AppLink.svelte';
   // Moderator surface: plain copy, no kasi voice. This is the ENFORCEMENT queue only — reports
@@ -22,6 +23,7 @@
 
 <HelpLink />
 
+<LookPage>
 <main class="native">
   <h1>Reports queue</h1>
   <p class="demo">Prototype. Reports men filed with the Report button. A room moderator reads reports, not the room. Distress is handled elsewhere, by a different queue this page cannot see.</p>
@@ -183,31 +185,27 @@
   {/if}
   <AppLink />
 </main>
+</LookPage>
 
 <style>
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .native { max-width: 480px; margin-inline: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  h1 { font-size: 24px; margin: 0; }
-  h2 { font-size: 16px; margin: 0; }
-  h2.section { font-size: 18px; margin: 8px 0 0; }
-  h3 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
-  .demo { color: var(--line); font-size: 12px; border: 1px dashed var(--wash); border-radius: 10px; padding: 8px 10px; margin: 0; }
-  .why, .decide { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  label { font-size: 14px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
-  /* L621: the rules box spans the card and reads in the page's own font */
-  textarea, select { width: 100%; box-sizing: border-box; min-height: 48px; border: 1px solid var(--wash); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; line-height: 1.4; }
-  textarea { min-height: 140px; resize: vertical; }
-  input { min-height: 48px; border: 1px solid var(--wash); border-radius: 12px; padding: 0 12px; font-size: 16px; min-width: 0; width: 100%; box-sizing: border-box; }
-  button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: none; background: var(--ink); color: var(--white); font-weight: 700; font-size: 14px; }
-  button.ghost { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }
+  /* U2d: the look comes from the shared page shell (look.css .lk-page); here only this page's own parts */
+  .demo { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); font-size: calc(13px * var(--lk-a)); }
+  .why, .decide { display: grid; gap: 8px; min-width: 0; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
-  .empty, .muted { color: var(--muted); }
-  .item { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-  .meta, .reason { margin: 0; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
-  .body { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
-  .err { color: var(--ink); background: var(--wash); border-radius: 10px; padding: 10px 12px; margin: 0; }
-  .ok { color: var(--muted); margin: 0; }
-  .ai { border: 1px solid var(--wash); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
-  .ai p { margin: 0; font-size: 14px; }
-  .ai-label { color: var(--ink); }
+  .empty, .muted, .ok { color: var(--t-muted); }
+  .ok { margin: 0; }
+  .item { padding: 16px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: grid; gap: 10px; min-width: 0; }
+  .meta, .reason { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); overflow-wrap: break-word; }
+  .body { margin: 0; font-size: calc(16px * var(--lk-a)); overflow-wrap: break-word; }
+  button { min-height: 48px; padding: 0 20px; border: 0; border-radius: var(--lk-radius-btn); background: var(--w-ember); color: var(--w-on-ember); font: 700 calc(12px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+  button.ghost { background: var(--t-wash); color: var(--t-text); }
+  input, textarea, select { width: 100%; box-sizing: border-box; min-width: 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  h2.section { margin: 10px 0 0; }
+  .item h2 { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  h3 { margin: 0; font-size: calc(15px * var(--lk-a)); overflow-wrap: break-word; }
+  textarea { min-height: 140px; resize: vertical; padding: 12px 14px; }
+  .ai { padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-page); box-shadow: inset 0 0 0 1px var(--lk-hair); display: grid; gap: 6px; }
+  .ai p { margin: 0; font-size: calc(14px * var(--lk-a)); }
+  .ai-label { color: var(--t-text); }
 </style>

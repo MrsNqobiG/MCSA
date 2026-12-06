@@ -37,3 +37,20 @@ test('a native page in the look follows his text size (the look seam), and nothi
   expect(after).toBeCloseTo(before * 1.5, 0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
+
+test('the moderator desk and expert checks wear the website look; their help link stays plain (U2d)', async ({ page }) => {
+  const { signInAsDemoModerator } = await import('./targets');
+  test.skip(!process.env.SEED_MOD_PASSPHRASE, 'no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  expect(await signInAsDemoModerator(page)).toBe(true);
+  for (const url of ['/moderate?why=look%20check', '/verify?why=look%20check']) {
+    await page.goto(url);
+    const look = await page.evaluate(() => ({
+      shell: Boolean(document.querySelector('.lk-page')),
+      h1: getComputedStyle(document.querySelector('.lk-page h1')!).fontFamily,
+      helpInside: Boolean(document.querySelector('.lk-page a.help-link'))
+    }));
+    expect(look.shell, url).toBe(true);
+    expect(look.h1, url).toContain('Cormorant Garamond');
+    expect(look.helpInside, url).toBe(false);
+  }
+});

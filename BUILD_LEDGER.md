@@ -5481,3 +5481,8 @@ Same shared shell; each page's own colours and fonts removed, its cards and part
 **CHECKS:** unit+Tier-1 1442/1442; audits 25/25; Chromium 150/150 (native-look 6 pages, a11y, text-spacing, scan-steps, tools, firesides, directory, access-settings, offline-pages, crisis-path). Light, 375 px, looked at.
 GUARD: `tests/e2e/native-look.spec.ts`
 GUARD: `tests/e2e/access-settings.spec.ts`
+
+## U2d — the moderator desk (/moderate) and expert checks (/verify) wear the website look
+Same shared shell; their own colours and fonts removed; cards, buttons and AI-suggestion boxes from tokens, sizes through the seam. /expert and /review are Crisis and security's crisis-path pages: offered the shell, not restyled here. RED: the new signed-in native-look case had no shell to find.
+**CHECKS:** unit+Tier-1 1442/1442; audits 25/25; Chromium 82/82 (native-look incl. signed-in staff, a11y, reports, rally, ai-assist, staff-authz, expert-onboarding, journeys, firesides).
+GUARD: `tests/e2e/native-look.spec.ts`

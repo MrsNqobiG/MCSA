@@ -40,6 +40,8 @@ test('JavaScript off: the same card, the same policy, still styled', async ({ br
     const page = await ctx.newPage();
     const res = await page.goto('/help');
     expect(res?.headers()['content-security-policy']).toContain("default-src 'none'");
+    // L909p: the card itself carries HSTS (secure() in the hook; the ASVS map cites this line for 3.4.1)
+    expect(res?.headers()['strict-transport-security']).toContain('max-age=31536000');
     expect(await page.locator('a[href^="tel:"]').count()).toBeGreaterThan(0);
     expect(await page.locator('a.line').first().evaluate((a) => getComputedStyle(a).display)).toBe('flex');
   } finally {

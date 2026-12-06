@@ -108,6 +108,11 @@ test('cross-site FORM posts to form actions are refused by the framework (Kit 3)
   expect(plain.status(), '/signin: a foreign-origin text/plain post').toBe(403);
   const multi = await request.post('/signin', { multipart: { handle: 'x' }, headers: { origin: 'https://evil.example' }, maxRedirects: 0 });
   expect(multi.status(), '/signin: a foreign-origin multipart post').toBe(403);
+  // L909p: positive control — the SAME post from the app's own origin is not refused by the CSRF check, so the 403s above
+  // come from the origin check and not from something else (a bad body, a route that always refuses)
+  const own = await request.post('/signin', { form: { handle: 'x', passphrase: 'y' }, headers: { origin: BASE }, maxRedirects: 0 });
+  expect(own.status(), '/signin from our own origin').not.toBe(403);
+  expect(await own.text()).not.toContain('Cross-site POST form submissions are forbidden');
   // and no trusted origin was configured that would let one through
   expect(fs.readFileSync('vite.config.ts', 'utf8')).not.toMatch(/trustedOrigins/);
 });

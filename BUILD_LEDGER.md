@@ -5635,3 +5635,8 @@ GUARD: tests/e2e/offline-install.spec.ts "a chunk the install missed is kept on 
 Crisis-path unit ALONE. src/app.html loads /sw-register.js `async` (still before %sveltekit.head%, still registering at once, still independent of stylesheets and chunks). New e2e: the registrar request stalls for ever and the "I need help now" link still shows (red on the blocking tag: element not found).
 MODE: A · AGENTS: 0 · SESSION: Integration and CI cloud session, started 28 Nov 2026 (resumed 6 Dec after the operator's pause) · REVIEW-FOUND: n/a · FIXES: L909i (A).
 GUARD: tests/e2e/offline-pages.spec.ts "a stalled registrar request does not hide the page or its help link"; tests/unit/kit3-config.test.ts (async tag).
+
+## L909p · DEFECTS (L909 re-gate 2, non-crisis): a false ASVS cite, overstated GUARD lines, a CSRF test with no positive control — 6 Dec 2026 (Integration and CI workstream)
+ASVS 3.4.1 claimed HSTS was asserted on /help while help-csp.spec.ts:57 was the hook's cross-origin 403: /help now asserts HSTS itself (help-csp.spec.ts:44) and the row cites both. CORRECTION to L909h's GUARD: the ES2017 parse proves SYNTAX only; the runtime API floor is L909l's API list; no engine at the floor runs the worker in CI (real-device check listed). STPA UCA-40 says the same and names offline-install.spec.ts as Chromium only. CSRF form test: a same-origin post is NOT refused (positive control).
+MODE: A (non-crisis: specs, tests) · AGENTS: 0 · SESSION: Integration and CI cloud session, started 28 Nov 2026 · REVIEW-FOUND: n/a · FIXES: L909k (A), L909h (A).
+GUARD: tests/e2e/help-csp.spec.ts:44; tests/e2e/adversarial-api.spec.ts (positive control); tests/unit/doc-line-cites.test.ts.

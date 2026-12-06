@@ -179,6 +179,82 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount, 'he is still there').toBe(1);
   });
 
+  // L402 (pre-gate mutation score): the purge's own edges, each a test that a small bug would fail
+  it('the grace period is exactly the configured number of days: a day early nothing goes; a day late he goes; the result lists only real ids', async () => {
+    const me = await join();
+    await rights.requestDeletion(me.accountId);
+    const early = await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() - 1) * DAY));
+    expect(early.purged).not.toContain(me.accountId);
+    expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount).toBe(1);
+    const late = await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
+    expect(late.purged).toContain(me.accountId);
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    for (const list of [late.purged, late.held, late.failed]) expect(list.every((x) => uuid.test(x)), 'only account ids').toBe(true);
+    expect(late.held).toEqual([]);
+    expect(late.failed).toEqual([]);
+    expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'subject.tickets_unlinked' AND meta->>'accountRef' = $1`, [me.accountId])).rows[0].n, 'nothing kept, nothing claimed kept').toBe(0);
+  });
+
+  it('a purge that fails in the clinical step leaves him whole (nothing half-deleted), says which step, and the next sweep finishes it', async () => {
+    const me = await join();
+    const help = await triage.raiseTicket({ raisedBy: me.accountId, source: 'help', hint: 'not_safe' });
+    await rights.requestDeletion(me.accountId);
+    const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    try {
+      await owner.query('REVOKE DELETE ON clinical.review_items FROM mcsa_cl_role');
+      const out = await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
+      expect(out.failed).toContain(me.accountId);
+      expect(out.purged).not.toContain(me.accountId);
+      expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount, 'he is still there').toBe(1);
+      expect((await cl.query('SELECT raised_by FROM clinical.crisis_tickets WHERE id = $1', [help.ticketId])).rows[0].raised_by, 'his ticket untouched (rolled back)').toBe(me.accountId);
+      const ev = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'subject.deletion_failed' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
+      expect(ev.map((e) => e.meta)).toEqual([{ accountRef: me.accountId, step: 'clinical' }]);
+    } finally {
+      await owner.query('GRANT DELETE ON clinical.review_items TO mcsa_cl_role');
+      await owner.end();
+    }
+    const again = await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
+    expect(again.purged).toContain(me.accountId);
+    expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'subject.deleted' AND meta->>'accountRef' = $1`, [me.accountId])).rows[0].n).toBe(1);
+  });
+
+  it('many accounts due at once are all purged (every connection is given back)', async () => {
+    const ids: string[] = [];
+    for (let i = 0; i < 14; i++) { const me = await join(); await rights.requestDeletion(me.accountId); ids.push(me.accountId); }
+    const out = await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
+    for (const id of ids) expect(out.purged).toContain(id);
+  });
+
+  it('the settings are honoured: a hold (NODE C3, off today) keeps him whole and says so; "delete_all" erases even his help request', async () => {
+    const retention = rights._retentionSettings();
+    const later = () => new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY);
+    // 1. "delete_all": even his help request goes
+    const b = await join();
+    const tb = await triage.raiseTicket({ raisedBy: b.accountId, source: 'help', hint: 'not_safe' });
+    await rights.requestDeletion(b.accountId);
+    const was = retention.inFlightHelp;
+    retention.inFlightHelp = 'delete_all';
+    try {
+      expect((await rights.purgeDueDeletions(later())).purged).toContain(b.accountId);
+      expect((await cl.query('SELECT 1 FROM clinical.crisis_tickets WHERE id = $1', [tb.ticketId])).rowCount, '"delete_all" erases it').toBe(0);
+    } finally { retention.inFlightHelp = was; }
+    // 2. the hold: he is kept whole while his request is open, and the audit says why
+    const a = await join();
+    const ta = await triage.raiseTicket({ raisedBy: a.accountId, source: 'help', hint: 'not_safe' });
+    await rights.requestDeletion(a.accountId);
+    retention.holds.openCrisisTicket = true;
+    try {
+      const out = await rights.purgeDueDeletions(later());
+      expect(out.held).toContain(a.accountId);
+      expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [a.accountId])).rowCount).toBe(1);
+      const ev = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'subject.deletion_held' AND meta->>'accountRef' = $1`, [a.accountId])).rows;
+      expect(ev.map((e) => e.meta)).toEqual([{ accountRef: a.accountId, reason: 'open_crisis_ticket' }]);
+    } finally { retention.holds.openCrisisTicket = false; }
+    // 3. with the hold off again (today's setting), the held one completes, keeping his help request
+    expect((await rights.purgeDueDeletions(later())).purged).toContain(a.accountId);
+    expect((await cl.query('SELECT raised_by FROM clinical.crisis_tickets WHERE id = $1', [ta.ticketId])).rows[0]).toEqual({ raised_by: null });
+  });
+
   it('a deletion request can be cancelled inside the grace period', async () => {
     const me = await join();
     await rights.requestDeletion(me.accountId);

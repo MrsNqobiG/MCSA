@@ -12,6 +12,12 @@ import { log } from './log';
  * config/retention.v0.json, marked LEGAL-UNSIGNED.
  */
 export const deletionGraceDays = (): number => retention.deletionGraceDays;
+/** Tests only: the settings object the purge reads (to prove the hold and "delete_all" paths do what they say). */
+export const _retentionSettings = (): { holds: { openCrisisTicket: boolean }; inFlightHelp: string } => retention as unknown as { holds: { openCrisisTicket: boolean }; inFlightHelp: string };
+/** L402 (operator 6 Dec): the sources of HIS OWN help requests, kept unlinked at the purge. Refuses to start without them. */
+const KEEP_SOURCES: string[] = (retention as unknown as { inFlightHelpSources: unknown }).inFlightHelpSources as string[];
+if (!Array.isArray(KEEP_SOURCES) || !KEEP_SOURCES.length || !KEEP_SOURCES.every((x) => typeof x === 'string'))
+  throw new Error('REFUSING TO START: config/retention.v0.json inFlightHelpSources must list the help-request sources kept at deletion');
 
 /** s23 — everything we hold about him, in plain form, for HIM. Never secrets. */
 export async function exportData(accountId: string) {
@@ -166,7 +172,7 @@ async function purgeOnce(lock: pg.PoolClient, now: Date): Promise<{ purged: stri
  */
 async function purgeClinical(id: string): Promise<number> {
   const keep = retention.inFlightHelp !== 'delete_all';
-  const sources = (retention as unknown as { inFlightHelpSources?: string[] }).inFlightHelpSources ?? ['help', 'manual'];
+  const sources = KEEP_SOURCES;
   const c = await getPool('clinical').connect();
   try {
     await c.query('BEGIN');

@@ -172,4 +172,27 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
     expect(q.filter((r) => r.severity_tier !== 1).length, 'below Tier 1, at most 50').toBeLessThanOrEqual(50);
     expect(q.findIndex((r) => r.severity_tier !== 1), 'urgent ones all come first').toBeGreaterThanOrEqual(urgent.length);
   });
+
+  it('L402 (mutation score): the edges of both closes', async () => {
+    const ADMIN = '00000000-0000-4000-8000-00000000c1a1';
+    expect(triage.CLOSE_OUTCOME_CHOICES).toEqual([{ value: 'supported', label: 'supported' }, { value: 'referred_on', label: 'referred on' }]);
+    const id = await claimed();
+    expect(await triage.closeTicket(id, EXPERT, outcome()), 'his claim, no contact yet').toEqual({ ok: false, reason: 'no_contact' });
+    expect(await triage.closeTicket(id, OTHER, outcome()), 'not his claim').toEqual({ ok: false, reason: 'not_yours' });
+    const t = await triage.raiseTicket({ raisedBy: null, source: 'checkin', hint: 'heavy' });
+    expect(await triage.closeUnreachable(t.ticketId, ADMIN, '   nine ch   '), 'padding never counts').toEqual({ ok: false, reason: 'bad_reason' });
+    expect(await triage.closeUnreachable(t.ticketId, ADMIN, 'x'.repeat(301))).toEqual({ ok: false, reason: 'bad_reason' });
+    expect(await triage.closeUnreachable('not-a-uuid', ADMIN, 'x'.repeat(10))).toEqual({ ok: false, reason: 'not_found' });
+    expect(await triage.closeUnreachable('00000000-0000-4000-8000-0000000000ff', ADMIN, 'x'.repeat(10))).toEqual({ ok: false, reason: 'not_found' });
+    const worked = await claimed();
+    const listed = await triage.unreachableTickets();
+    const a = listed.find((x) => x.id === t.ticketId), w = listed.find((x) => x.id === worked);
+    expect(a).toMatchObject({ id: t.ticketId, status: 'open', beingWorked: false });
+    expect(a!.tier === null || typeof a!.tier === 'number').toBe(true);
+    expect(Date.parse(a!.createdAt)).toBeGreaterThan(Date.now() - 600_000);
+    expect(w).toMatchObject({ status: 'claimed', beingWorked: true });
+    expect(await triage.closeUnreachable(t.ticketId, ADMIN, 'x'.repeat(10)), 'exactly 10 is enough').toEqual({ ok: true });
+    const t2 = await triage.raiseTicket({ raisedBy: null, source: 'checkin', hint: 'heavy' });
+    expect(await triage.closeUnreachable(t2.ticketId, ADMIN, 'y'.repeat(300)), 'exactly 300 is allowed').toEqual({ ok: true });
+  });
 });

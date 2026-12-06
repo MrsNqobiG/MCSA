@@ -110,3 +110,24 @@ test('an enrolled admin passes the gate: pages answer private, no-store; an unbu
   const unknown = await page.request.get(FUTURE, { maxRedirects: 0 });
   expect([unknown.status(), unknown.headers()['x-mcsa-gate']]).toEqual([404, undefined]);
 });
+
+// L402 (operator 6 Dec, "Admin, with a typed reason"): the page shows no words, and a close takes a reason and a second tap
+test('an admin closes a request nobody can reach: reason, then "Yes, close it"; the list no longer shows it', async ({ page, request, baseURL }) => {
+  test.skip(!(await health(request)), 'NO DATABASE — this test DID NOT RUN');
+  const words = 'SECRET-WORDS-' + Date.now(); // written by the man; must never reach the admin page
+  const raised = await request.post('/api/crisis/tickets', { data: { source: 'help', hint: 'not_safe', text: words }, headers: { origin: new URL(baseURL!).origin } });
+  expect(raised.status(), 'an anonymous request (no session) is raised').toBe(200);
+  const { ticketId } = await raised.json();
+  expect(await signInAsSyntheticAdmin(page)).toBeTruthy();
+  await page.goto('/admin/tickets');
+  await expect(page.locator('main')).not.toContainText(words);
+  const item = page.locator('li', { hasText: `Request ${String(ticketId).slice(0, 8)}` });
+  await expect(item).toBeVisible();
+  await item.getByLabel('Why nobody can reach him').fill('raised signed out, nobody can reach him (synthetic)');
+  await item.getByRole('button', { name: 'Close as not reachable' }).click();
+  await expect(page.getByText('Close this request as not reachable?')).toBeVisible();
+  await page.getByRole('button', { name: 'Yes, close it' }).click();
+  await expect(page.getByRole('status')).toHaveText('Closed as not reachable.');
+  await page.goto('/admin/tickets');
+  await expect(page.locator('li', { hasText: `Request ${String(ticketId).slice(0, 8)}` })).toHaveCount(0);
+});

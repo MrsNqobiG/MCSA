@@ -16,7 +16,7 @@ describe('close outcomes come from config, with their words (L402)', () => {
   it('the expert page names no outcome itself: it renders the config list and labels the confirmation from it', () => {
     const page = fs.readFileSync('src/routes/expert/+page.svelte', 'utf8');
     expect(page).toMatch(/\{#each data\.closeChoices as o \(o\.value\)\}/);
-    expect(page).toMatch(/data\.closeChoices\.find\(\(o\) => o\.value === form\.confirmClose\.outcome\)\?\.label/);
+    expect(page).toMatch(/data\.closeChoices\.find\(\(o\) => o\.value === form\?\.confirmClose\?\.outcome\)\?\.label/);
     for (const o of cfg.closeOutcomes) expect(page, `no hard-coded "${o}"`).not.toContain(`value="${o}"`);
   });
 });

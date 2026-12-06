@@ -1,4 +1,5 @@
 import { fail } from '@sveltejs/kit';
+import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { closeUnreachable, unreachableTickets } from '$lib/server/triage';
@@ -11,6 +12,7 @@ import { closeUnreachable, unreachableTickets } from '$lib/server/triage';
  * Server-side role check on load and on the action (the staff gate also refuses everyone else first).
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const Body = z.object({ ticketId: z.string().regex(UUID), reason: z.string().max(2000), confirmed: z.enum(['yes']).optional() });
 
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   requireStaff(locals, ['admin'], 'admin role');
@@ -22,10 +24,10 @@ export const actions: Actions = {
   close: async ({ locals, request }) => {
     const me = requireStaff(locals, ['admin'], 'admin role');
     const form = await request.formData();
-    const ticketId = String(form.get('ticketId') ?? '');
-    const reason = String(form.get('reason') ?? '');
-    if (!UUID.test(ticketId)) return fail(400, { error: 'not_found', ticketId: '' });
-    if (form.get('confirmed') !== 'yes') {
+    const parsed = Body.safeParse({ ticketId: form.get('ticketId'), reason: form.get('reason') ?? '', confirmed: form.get('confirmed') ?? undefined });
+    if (!parsed.success) return fail(400, { error: 'not_found', ticketId: '' });
+    const { ticketId, reason, confirmed } = parsed.data;
+    if (confirmed !== 'yes') {
       // the first tap only asks: closing is final
       const r = reason.trim();
       if (r.length < 10 || r.length > 300) return fail(400, { error: 'bad_reason', ticketId });

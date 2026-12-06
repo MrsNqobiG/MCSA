@@ -64,7 +64,7 @@
           <!-- L391/L394: close, after first contact on this claim; two steps, because it cannot be undone. Outcome words CLINICIAN-UNSIGNED. -->
           {#if form?.confirmClose?.ticketId === m.id}
             <form method="POST" action="?/close" class="row confirm" aria-label="Confirm closing">
-              <p role="status">Close this ticket as "{data.closeChoices.find((o) => o.value === form.confirmClose.outcome)?.label}"? It leaves your list and the queue and cannot be undone.</p>
+              <p role="status">Close this ticket as "{data.closeChoices.find((o) => o.value === form?.confirmClose?.outcome)?.label}"? It leaves your list and the queue and cannot be undone.</p>
               <input type="hidden" name="ticketId" value={m.id} />
               <input type="hidden" name="outcome" value={form.confirmClose.outcome} />
               <button name="confirm" value="yes">Yes, close it</button>

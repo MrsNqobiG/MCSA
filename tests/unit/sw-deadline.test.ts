@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { deadline, timedFetch, keepWithin, settle, pool, fetchWhole, carryOver, planShellFetch } from '../../src/lib/sw-deadline';
+import { deadline, timedFetch, keepWithin, settle, pool, fetchWhole, carryOver, planShellFetch, refreshCard, holdIfPossible } from '../../src/lib/sw-deadline';
 
 /**
  * L909q (crisis path): the worker's deadlines. One deadline covers headers, the BODY and storing (L909m's timer stopped at
@@ -160,5 +160,41 @@ describe('planShellFetch (L909aa)', () => {
     expect(planShellFetch(shellAssets, build, new Set(['/_app/immutable/b.js']))).toEqual(['/_app/immutable/b.js', '/manifest.webmanifest', '/icon.png']);
     expect(planShellFetch(shellAssets, build, new Set(build))).toEqual(shellAssets); // nothing carried (first install, or no old cache)
     expect(planShellFetch(shellAssets, build, new Set())).toEqual(['/manifest.webmanifest', '/icon.png']); // everything hashed carried
+  });
+});
+
+describe('refreshCard + holdIfPossible (L909ab, the kept /help card)', () => {
+  const ok = () => Promise.resolve(new Response('card', { status: 200 }));
+  it('resolves only AFTER the card is stored (so a held promise covers the write)', async () => {
+    const order: string[] = [];
+    let release!: () => void;
+    const store = () => new Promise<void>((r) => { release = () => { order.push('stored'); r(); }; });
+    const p = refreshCard(ok, store, () => {}).then(() => order.push('resolved'));
+    await Promise.resolve(); await Promise.resolve();
+    expect(order).toEqual([]);
+    release();
+    await p;
+    expect(order).toEqual(['stored', 'resolved']);
+  });
+  it('a store that fails (a full phone) is swallowed: the fresh answer still comes back, nothing rejects', async () => {
+    const res = await refreshCard(ok, () => Promise.reject(new DOMException('full', 'QuotaExceededError')), () => {});
+    expect(res?.status).toBe(200);
+  });
+  it('a network failure resolves to undefined and is reported once (the worker then answers with the numbers)', async () => {
+    let told = 0;
+    expect(await refreshCard(() => Promise.reject(new Error('timeout')), async () => {}, () => { told++; })).toBeUndefined();
+    expect(told).toBe(1);
+  });
+  it('a non-ok answer is not stored', async () => {
+    let stored = 0;
+    await refreshCard(() => Promise.resolve(new Response('x', { status: 503 })), async () => { stored++; }, () => {});
+    expect(stored).toBe(0);
+  });
+  it('an engine whose waitUntil throws (e.g. Firefox 52, async extension) does not throw out of holdIfPossible', () => {
+    const p = Promise.resolve();
+    expect(() => holdIfPossible({ waitUntil: () => { throw new DOMException('too late', 'InvalidStateError'); } }, p)).not.toThrow();
+    const held: unknown[] = [];
+    holdIfPossible({ waitUntil: (q) => { held.push(q); } }, p);
+    expect(held).toEqual([p]);
   });
 });

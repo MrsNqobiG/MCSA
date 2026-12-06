@@ -47,14 +47,14 @@ describe('L909x: the /help fallback is true online and offline, and a kept card 
     expect(text).not.toContain('Web');
   });
   it('the worker refreshes a KEPT card with the card timeout, and answers with no kept card at the 8 s limit', () => {
-    expect(fs.readFileSync('src/service-worker.ts', 'utf8')).toContain('fetchWhole(event.request, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS)');
+    expect(fs.readFileSync('src/service-worker.ts', 'utf8')).toContain('() => fetchWhole(event.request, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS)');
   });
 });
 
-describe('L909z: the kept-card refresh is tied to the fetch event', () => {
-  it('waitUntil(refresh) is called inside the kept-card branch, before the cached card is returned', () => {
-    const sw = fs.readFileSync('src/service-worker.ts', 'utf8');
-    const code = sw.replace(/\/\/[^\n]*/g, ''); // comments cannot satisfy it
-    expect(code).toMatch(/if \(cached\) \{\s*event\.waitUntil\(refresh\);\s*return cached;/);
+describe('L909z/L909ab: the kept-card refresh is held where the engine allows it', () => {
+  it('the kept-card branch holds the refresh through holdIfPossible (guarded) before returning the card', () => {
+    const code = fs.readFileSync('src/service-worker.ts', 'utf8').replace(/\/\/[^\n]*/g, '');
+    expect(code).toMatch(/if \(cached\) \{\s*holdIfPossible\(event, refresh\);\s*return cached;/);
+    expect(code).not.toMatch(/\bevent\.waitUntil\(refresh\)/); // never the unguarded call on the /help path
   });
 });

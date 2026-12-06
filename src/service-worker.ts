@@ -11,7 +11,7 @@ const files = assets.map((x) => abs(x.path));
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackText } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
-import { settle, timedFetch, keepWithin, pool, fetchWhole, carryOver, planShellFetch } from '$lib/sw-deadline';
+import { settle, timedFetch, keepWithin, pool, fetchWhole, carryOver, planShellFetch, refreshCard, holdIfPossible } from '$lib/sw-deadline';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -153,16 +153,17 @@ self.addEventListener('fetch', (event) => {
         // after HELP_FETCH_TIMEOUT_MS (the card is under 50 KB, so reading it whole here costs nothing)
         // L909x: the 8 s limit is for ANSWERING him with no kept card; refreshing a kept card in the background gets the
         // card's own 60 s, or a slow link would abort every refresh and a corrected number would never arrive
-        const refresh = fetchWhole(event.request, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS)
-          .then(async (res) => {
-            if (res.ok) (await caches.open(HELP)).put(HELP_URL, res.clone());
-            return res;
-          })
-          .catch(() => { beacon('help_fetch_failed'); return undefined; });
+        // L909ab: the refresh STORES the card before it resolves (so the held promise covers the write); a storage failure is
+        // swallowed (the answer still goes out), a network failure is beaconed — never thrown.
+        const refresh = refreshCard(
+          () => fetchWhole(event.request, cached ? CARD_TIMEOUT_MS : HELP_FETCH_TIMEOUT_MS),
+          async (res) => { await (await caches.open(HELP)).put(HELP_URL, res); },
+          () => beacon('help_fetch_failed')
+        );
         if (cached) {
           // L909z: the refresh outlives this answer; waitUntil keeps the worker alive for it (it never rejects: caught above).
           // Even so the browser may end a very long refresh; the next visit tries again.
-          event.waitUntil(refresh);
+          holdIfPossible(event, refresh); // L909ab: guarded — an engine that throws here must not lose the kept card
           return cached;
         }
         const fresh = await refresh;

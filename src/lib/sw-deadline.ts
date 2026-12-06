@@ -103,3 +103,28 @@ export function planShellFetch(shellAssets: string[], immutablePaths: string[], 
   const hashed = new Set(immutablePaths);
   return shellAssets.filter((a) => !hashed.has(a) || stillMissing.has(a));
 }
+
+/**
+ * L909ab: refresh the kept /help card. Fetch the whole card under `ms`, and when it is ok STORE it before resolving (so a
+ * promise held by waitUntil covers the write). Never rejects: a network failure resolves to undefined (`onNetFail` is told),
+ * a storage failure (a full phone) is swallowed and the fresh answer is still returned.
+ */
+export async function refreshCard(
+  get: () => Promise<Response>,
+  store: (res: Response) => Promise<void>,
+  onNetFail: () => void
+): Promise<Response | undefined> {
+  let res: Response;
+  try { res = await get(); } catch { onNetFail(); return undefined; }
+  if (res.ok) { try { await store(res.clone()); } catch { /* storage full or gone: answer anyway */ } }
+  return res;
+}
+
+/**
+ * L909ab: extend an event with `p` where the engine allows it. Older engines inside the operator's floor (e.g. Firefox
+ * 52, before async waitUntil) THROW when it is called after an await; on the /help path that throw must never reach the
+ * answer, so it is caught and the work simply runs unheld.
+ */
+export function holdIfPossible(event: { waitUntil(p: Promise<unknown>): void }, p: Promise<unknown>): void {
+  try { event.waitUntil(p); } catch { /* engine without async waitUntil: p still runs */ }
+}

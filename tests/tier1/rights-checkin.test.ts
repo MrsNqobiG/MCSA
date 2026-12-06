@@ -145,6 +145,40 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'subject.deletion_held' AND meta->>'accountRef' = $1`, [me.accountId])).rows[0].n).toBe(0);
   });
 
+  it('L402 (operator 6 Dec, "Only his own help requests"): his open help request is kept, unlinked and still claimable; his check-in item and other automatic tickets go with him', async () => {
+    const me = await join();
+    const help = await triage.raiseTicket({ raisedBy: me.accountId, source: 'help', hint: 'not_safe' });
+    const heavy = await triage.raiseTicket({ raisedBy: me.accountId, source: 'checkin', hint: 'heavy' });
+    const flagged = await triage.raiseTicket({ raisedBy: me.accountId, source: 'composer' });
+    await rights.requestDeletion(me.accountId);
+    const done = await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
+    expect(done.purged).toContain(me.accountId);
+    const left = async (t: string) => (await cl.query('SELECT raised_by FROM clinical.crisis_tickets WHERE id = $1', [t])).rows[0];
+    expect(await left(help.ticketId), 'his help request survives').toEqual({ raised_by: null });
+    expect(await left(heavy.ticketId), 'the check-in item goes with him').toBeUndefined();
+    expect(await left(flagged.ticketId), 'the pre-sort item goes with him').toBeUndefined();
+    // gate F11: it still reaches an expert
+    const ex = await join();
+    await op.query(`UPDATE operational.accounts SET role = 'expert', expert_status = 'verified' WHERE id = $1`, [ex.accountId]);
+    expect(await triage.claimTicket(help.ticketId, ex.accountId)).toBe(true);
+  });
+
+  it('L402 (gate): a cancellation that races the purge wins, or waits; never a half-deleted account', async () => {
+    const me = await join();
+    await rights.requestDeletion(me.accountId);
+    const holder = await op.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('UPDATE operational.accounts SET deletion_requested_at = NULL WHERE id = $1', [me.accountId]); // his cancel, not yet committed
+      const purge = rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
+      await new Promise((r) => setTimeout(r, 300)); // the purge now waits on his row
+      await holder.query('COMMIT');
+      const out = await purge;
+      expect(out.purged).not.toContain(me.accountId);
+    } finally { holder.release(); }
+    expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount, 'he is still there').toBe(1);
+  });
+
   it('a deletion request can be cancelled inside the grace period', async () => {
     const me = await join();
     await rights.requestDeletion(me.accountId);

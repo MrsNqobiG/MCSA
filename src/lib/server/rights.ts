@@ -118,41 +118,71 @@ async function purgeOnce(lock: pg.PoolClient, now: Date): Promise<{ purged: stri
   const purged: string[] = [], held: string[] = [], failed: string[] = [];
   for (const { id } of due) {
     let step = 'hold_check';
+    // L402 (gate): the account row is locked and re-checked for the whole purge of this account, so a cancellation that
+    // lands after the due list was read either wins (nothing is deleted) or waits until the purge has finished
+    const opc = await op.connect();
     try {
+      await opc.query('BEGIN');
+      const still = await opc.query(
+        `SELECT 1 FROM operational.accounts WHERE id = $1 AND deletion_requested_at IS NOT NULL AND deletion_requested_at <= $2 FOR UPDATE`, [id, cutoff]);
+      if (!still.rowCount) { await opc.query('ROLLBACK'); continue; } // cancelled meanwhile: nothing touched
       if (retention.holds.openCrisisTicket) {
         const live = await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1 AND status <> 'closed' LIMIT 1`, [id]);
         if (live.rowCount) {
+          await opc.query('ROLLBACK');
           held.push(id);
           await auditEvent('system', 'subject.deletion_held', { accountRef: id, reason: 'open_crisis_ticket' });
           continue;
         }
       }
       step = 'clinical';
-      await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
-      await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
-      // L381 (operator 29 Nov, "let it complete"): a help request still in flight lives on, UNLINKED (raised_by NULL, as
-      // a signed-out request is): the expert still gets it; the clinical store names him nowhere (the audit log still does).
-      // L394 (gate): ONE statement unlinks the open ones and deletes the closed ones, so no state between them exists; the
-      // number kept is audited when it happens (a retry after a later failure finds 0 to unlink and must not erase that)
-      const keep = retention.inFlightHelp === 'keep_unlinked';
-      const { rows: [r] } = await cl.query(
-        `WITH unlinked AS (
-           UPDATE clinical.crisis_tickets SET raised_by = NULL WHERE raised_by = $1 AND status <> 'closed' AND $2::boolean RETURNING 1
-         ), gone AS (
-           DELETE FROM clinical.crisis_tickets WHERE raised_by = $1 AND (status = 'closed' OR NOT $2::boolean) RETURNING 1
-         )
-         SELECT (SELECT count(*) FROM unlinked)::int AS kept`, [id, keep]); // ticket_events of deleted tickets cascade
-      if (r.kept > 0) await auditEvent('system', 'subject.tickets_unlinked', { accountRef: id, count: r.kept });
+      const kept = await purgeClinical(id);
+      if (kept > 0) await auditEvent('system', 'subject.tickets_unlinked', { accountRef: id, count: kept });
       step = 'identity';
-      await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
+      await opc.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
+      await opc.query('COMMIT');
       purged.push(id);
       await auditEvent('system', 'subject.deleted', { accountRef: id });
     } catch {
+      await opc.query('ROLLBACK').catch(() => {});
       // ids and the step only: never the error text (it can carry values) and never content. The account stays due,
       // so the next sweep finishes it; the clinical deletes are safe to repeat.
       failed.push(id);
       await auditEvent('system', 'subject.deletion_failed', { accountRef: id, step });
+    } finally {
+      opc.release();
     }
   }
   return { purged, held, failed };
+}
+
+/**
+ * His clinical records, in ONE clinical transaction with his ticket rows locked first (L402 gate: under READ COMMITTED a
+ * close committing during a single snapshot statement could be judged wrongly). L381 (operator 29 Nov, "let it
+ * complete") + L402 (operator 6 Dec, "Only his own help requests"): his own help requests that are not closed live on,
+ * UNLINKED (raised_by NULL, as a signed-out request is), so an expert still gets them; every other ticket of his goes,
+ * with its events. Returns how many were kept. The audit log still holds his account uuid beside a kept ticket's id
+ * (append-only: not erased there; HONESTY_REPORT).
+ */
+async function purgeClinical(id: string): Promise<number> {
+  const keep = retention.inFlightHelp !== 'delete_all';
+  const sources = (retention as unknown as { inFlightHelpSources?: string[] }).inFlightHelpSources ?? ['help', 'manual'];
+  const c = await getPool('clinical').connect();
+  try {
+    await c.query('BEGIN');
+    await c.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
+    await c.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
+    await c.query(`SELECT id FROM clinical.crisis_tickets WHERE raised_by = $1 FOR UPDATE`, [id]);
+    const kept = (await c.query(
+      `UPDATE clinical.crisis_tickets SET raised_by = NULL
+        WHERE raised_by = $1 AND status <> 'closed' AND source = ANY($2) AND $3::boolean`, [id, sources, keep])).rowCount ?? 0;
+    await c.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // the rest; ticket_events cascade
+    await c.query('COMMIT');
+    return kept;
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    c.release();
+  }
 }

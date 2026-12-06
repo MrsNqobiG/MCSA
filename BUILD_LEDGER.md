@@ -5470,3 +5470,8 @@ My error: `ad05f09` was committed and pushed while `look-kit` and `text-size-sea
 GUARD: `tests/e2e/no-mid-word-breaks.spec.ts`
 GUARD: `tests/e2e/feel-craft.spec.ts`
 GUARD: `tests/unit/look-kit.test.ts`
+
+## U2a — /signin and /recover wear the website look (UI/UX audit 6 Dec, gap 1)
+One shared page shell (`src/lib/look/LookPage.svelte` + `.lk-page` in look.css) styles the names native pages already use (h1, .sub, label, input, .primary, .ghost, .quiet, .err, .codes), sized through his text-size seam; the help link stays outside it, plain. /signin and /recover moved onto it (their own look styles removed). RED: native-look 3/3 failed before.
+**CHECKS:** unit+Tier-1 1442/1442; audits 25/25 (token-diff included); Chromium 118/118 (native-look, a11y, text-spacing, scan-steps, crisis-path, onboarding, recovery). Light and dark looked at, 375 px.
+GUARD: `tests/e2e/native-look.spec.ts`

@@ -5458,3 +5458,8 @@ GUARD: `tests/e2e/journeys.spec.ts`
 "Notificatio-ns" (A26 title) and "Relationship-s", "Fatherhoo-d" (A5 room chips at 320 px). RED: the new measured check found exactly these. Fix in the kit: `.lk-title` is fluid (`clamp(28px, 8.6vw, 38px)`) and breaks only a word longer than the line; A26's bar moves "Mark all read" under the title instead of squeezing it; A5's chips put the faces above the name. Help and crisis untouched.
 **CHECKS:** no-mid-word-breaks 375 + 320, text-spacing, look-modes, a11y: Chromium 68/68. No reviewer yet (batched with U1b).
 GUARD: `tests/e2e/no-mid-word-breaks.spec.ts`
+
+## U1b — the craft layer: every row and pick answers a press; a screen change eases in (audit 6 Dec; operator "expensive without being expensive")
+Press: a tint on rows, picks and card links in every mode (no motion, so it holds in Battery saver and Calm screen). Screen change: 180 ms opacity + 6 px rise on the look's screens, only without reduced motion and never in Battery saver or Calm screen; help and crisis are not part of the look and have no motion (measured). Nothing downloaded. RED: the enter animation and the row press rule did not exist (2 of 4 failed).
+**CHECKS:** unit+Tier-1 green, audits 25/25; Chromium 131/131 (feel-craft, a11y, look-modes, text-spacing, no-mid-word-breaks, journeys, crisis-path, scan-steps).
+GUARD: `tests/e2e/feel-craft.spec.ts`

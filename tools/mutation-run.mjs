@@ -39,7 +39,7 @@ export const MODULES = {
   // the privacy-and-wipe bundle (L436–L656), for the operator's 91% pre-gate score (6 Dec)
   'help-request': { file: 'src/lib/help-request.js', tests: [U('help-request-answers'), U('help-request-settled'), U('help-request-l656'), U('help-request-contract')] },
   'device-wipe': { file: 'src/lib/device-wipe.js', tests: [U('wipe-caches')] },
-  'private-store': { file: 'src/lib/private-store.js', tests: [U('wipe-stale'), U('journal')] },
+  'private-store': { file: 'src/lib/private-store.js', tests: [U('wipe-stale'), U('journal'), U('private-store-idb')] },
   grootman: { file: 'src/lib/server/grootman.ts', tests: [T('grootman'), T('grootman-deletion'), T('goals-privacy')] }
 };
 

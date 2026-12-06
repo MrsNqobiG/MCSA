@@ -16,9 +16,9 @@
 | passkeys | `src/lib/server/passkeys.ts` | not run | — | — |
 | identity | `src/lib/server/identity.ts` | not run | — | — |
 | moderation-assist | `src/lib/server/ai/moderation-assist.ts` | not run | — | — |
-| help-request | `src/lib/help-request.js` | **90%** | 260/289 | 29 |
+| help-request | `src/lib/help-request.js` | **94.4%** | 272/288 | 16 |
 | device-wipe | `src/lib/device-wipe.js` | **100%** | 15/15 | 0 |
-| private-store | `src/lib/private-store.js` | not run | — | — |
+| private-store | `src/lib/private-store.js` | **18.9%** | 40/212 | 172 |
 | grootman | `src/lib/server/grootman.ts` | not run | — | — |
 
 ## Surviving mutants (each is a test that does not yet exist)
@@ -26,28 +26,187 @@
 - src/lib/help-request.js:54 ConditionalExpression → `false`
 - src/lib/help-request.js:54 LogicalOperator → `run !== cur && run.done`
 - src/lib/help-request.js:54 ConditionalExpression → `false`
-- src/lib/help-request.js:58 StringLiteral → `""`
-- src/lib/help-request.js:62 ArrowFunction → `() => undefined`
-- src/lib/help-request.js:66 OptionalChaining → `json.reason`
-- src/lib/help-request.js:66 ConditionalExpression → `true`
-- src/lib/help-request.js:66 OptionalChaining → `json.reason`
-- src/lib/help-request.js:66 OptionalChaining → `deps.believesSignedIn()`
-- src/lib/help-request.js:72 ConditionalExpression → `true`
-- src/lib/help-request.js:72 ConditionalExpression → `true`
-- src/lib/help-request.js:72 OptionalChaining → `json.reason`
-- src/lib/help-request.js:75 BlockStatement → `{}`
-- src/lib/help-request.js:75 CallExpression → `;`
-- src/lib/help-request.js:76 LogicalOperator → `run !== cur && run.done`
-- src/lib/help-request.js:76 ConditionalExpression → `false`
-- src/lib/help-request.js:101 ArrowFunction → `() => undefined`
-- src/lib/help-request.js:103 ArithmeticOperator → `Date.now() + run.tappedAt`
-- src/lib/help-request.js:105 BlockStatement → `{}`
-- src/lib/help-request.js:105 CallExpression → `;`
-- src/lib/help-request.js:115 BooleanLiteral → `false`
-- src/lib/help-request.js:116 CallExpression → `;`
-- src/lib/help-request.js:178 MethodExpression → `waiters`
-- src/lib/help-request.js:178 ArrowFunction → `() => undefined`
-- src/lib/help-request.js:178 ConditionalExpression → `true`
-- src/lib/help-request.js:178 ConditionalExpression → `false`
-- src/lib/help-request.js:178 EqualityOperator → `f === done`
-- src/lib/help-request.js:179 CallExpression → `;`
+- src/lib/help-request.js:68 OptionalChaining → `json.reason`
+- src/lib/help-request.js:68 ConditionalExpression → `true`
+- src/lib/help-request.js:68 OptionalChaining → `json.reason`
+- src/lib/help-request.js:68 OptionalChaining → `deps.believesSignedIn()`
+- src/lib/help-request.js:74 ConditionalExpression → `true`
+- src/lib/help-request.js:74 ConditionalExpression → `true`
+- src/lib/help-request.js:74 OptionalChaining → `json.reason`
+- src/lib/help-request.js:78 LogicalOperator → `run !== cur && run.done`
+- src/lib/help-request.js:78 ConditionalExpression → `false`
+- src/lib/help-request.js:118 CallExpression → `;`
+- src/lib/help-request.js:180 MethodExpression → `waiters`
+- src/lib/help-request.js:180 ConditionalExpression → `true`
+- src/lib/private-store.js:13 StringLiteral → `""`
+- src/lib/private-store.js:14 StringLiteral → `""`
+- src/lib/private-store.js:15 StringLiteral → `""`
+- src/lib/private-store.js:17 StringLiteral → `""`
+- src/lib/private-store.js:20 ArrowFunction → `() => undefined`
+- src/lib/private-store.js:20 BlockStatement → `{}`
+- src/lib/private-store.js:20 ArrowFunction → `() => undefined`
+- src/lib/private-store.js:20 ArrowFunction → `() => undefined`
+- src/lib/private-store.js:28 BlockStatement → `{}`
+- src/lib/private-store.js:28 BlockStatement → `{}`
+- src/lib/private-store.js:28 CallExpression → `;`
+- src/lib/private-store.js:28 CallExpression → `;`
+- src/lib/private-store.js:37 ConditionalExpression → `true`
+- src/lib/private-store.js:37 ConditionalExpression → `false`
+- src/lib/private-store.js:37 EqualityOperator → `db.name !== name`
+- src/lib/private-store.js:37 BlockStatement → `{}`
+- src/lib/private-store.js:37 BlockStatement → `{}`
+- src/lib/private-store.js:37 CallExpression → `;`
+- src/lib/private-store.js:37 CallExpression → `;`
+- src/lib/private-store.js:40 ConditionalExpression → `true`
+- src/lib/private-store.js:40 BooleanLiteral → `false`
+- src/lib/private-store.js:40 CallExpression → `;`
+- src/lib/private-store.js:41 ArrowFunction → `() => undefined`
+- src/lib/private-store.js:41 BooleanLiteral → `true`
+- src/lib/private-store.js:45 ArrowFunction → `() => undefined`
+- src/lib/private-store.js:45 BooleanLiteral → `true`
+- src/lib/private-store.js:48 BlockStatement → `{}`
+- src/lib/private-store.js:48 BooleanLiteral → `true`
+- src/lib/private-store.js:59 BlockStatement → `{}`
+- src/lib/private-store.js:59 BooleanLiteral → `true`
+- src/lib/private-store.js:70 BooleanLiteral → `true`
+- src/lib/private-store.js:71 OptionalChaining → `req.transaction.abort`
+- src/lib/private-store.js:74 ConditionalExpression → `false`
+- src/lib/private-store.js:74 BlockStatement → `{}`
+- src/lib/private-store.js:74 CallExpression → `;`
+- src/lib/private-store.js:74 ObjectLiteral → `{}`
+- src/lib/private-store.js:74 BooleanLiteral → `true`
+- src/lib/private-store.js:75 StringLiteral → `""`
+- src/lib/private-store.js:76 CallExpression → `;`
+- src/lib/private-store.js:77 BlockStatement → `{}`
+- src/lib/private-store.js:77 CallExpression → `;`
+- src/lib/private-store.js:77 ObjectLiteral → `{}`
+- src/lib/private-store.js:77 BooleanLiteral → `true`
+- src/lib/private-store.js:80 BlockStatement → `{}`
+- src/lib/private-store.js:80 ObjectLiteral → `{}`
+- src/lib/private-store.js:80 BooleanLiteral → `true`
+- src/lib/private-store.js:86 BlockStatement → `{}`
+- src/lib/private-store.js:86 BooleanLiteral → `true`
+- src/lib/private-store.js:87 LogicalOperator → `current || found.mark === current`
+- src/lib/private-store.js:87 ConditionalExpression → `true`
+- src/lib/private-store.js:88 BooleanLiteral → `true`
+- src/lib/private-store.js:94 BlockStatement → `{}`
+- src/lib/private-store.js:95 ArrowFunction → `() => undefined`
+- src/lib/private-store.js:96 MethodExpression → `r.some(Boolean)`
+- src/lib/private-store.js:105 BlockStatement → `{}`
+- src/lib/private-store.js:106 BlockStatement → `{}`
+- src/lib/private-store.js:107 StringLiteral → `""`
+- src/lib/private-store.js:108 ArrowFunction → `() => undefined`
+- src/lib/private-store.js:109 ArrowFunction → `() => undefined`
+- src/lib/private-store.js:110 BlockStatement → `{}`
+- src/lib/private-store.js:114 BlockStatement → `{}`
+- src/lib/private-store.js:115 BlockStatement → `{}`
+- src/lib/private-store.js:117 BooleanLiteral → `m`
+- src/lib/private-store.js:117 ConditionalExpression → `true`
+- src/lib/private-store.js:117 ConditionalExpression → `false`
+- src/lib/private-store.js:117 BlockStatement → `{}`
+- src/lib/private-store.js:117 CallExpression → `;`
+- src/lib/private-store.js:119 BlockStatement → `{}`
+- src/lib/private-store.js:128 BlockStatement → `{}`
+- src/lib/private-store.js:129 BooleanLiteral → `PRIVATE_DBS.includes(name)`
+- src/lib/private-store.js:129 ConditionalExpression → `true`
+- src/lib/private-store.js:129 ConditionalExpression → `false`
+- src/lib/private-store.js:129 StringLiteral → `""`
+- src/lib/private-store.js:132 ArrowFunction → `() => undefined`
+- src/lib/private-store.js:132 BlockStatement → `{}`
+- src/lib/private-store.js:134 BlockStatement → `{}`
+- src/lib/private-store.js:135 ObjectLiteral → `{}`
+- src/lib/private-store.js:135 StringLiteral → `""`
+- src/lib/private-store.js:135 BooleanLiteral → `false`
+- src/lib/private-store.js:136 CallExpression → `;`
+- src/lib/private-store.js:138 BlockStatement → `{}`
+- src/lib/private-store.js:140 CallExpression → `;`
+- src/lib/private-store.js:141 BlockStatement → `{}`
+- src/lib/private-store.js:141 CallExpression → `;`
+- src/lib/private-store.js:141 CallExpression → `;`
+- src/lib/private-store.js:142 ArrowFunction → `() => undefined`
+- src/lib/private-store.js:143 CallExpression → `;`
+- src/lib/private-store.js:145 ArrowFunction → `() => undefined`
+- src/lib/private-store.js:149 BlockStatement → `{}`
+- src/lib/private-store.js:152 BlockStatement → `{}`
+- src/lib/private-store.js:153 StringLiteral → `""`
+- src/lib/private-store.js:156 ConditionalExpression → `true`
+- src/lib/private-store.js:156 ConditionalExpression → `false`
+- src/lib/private-store.js:156 LogicalOperator → `mark && stored || stored !== mark`
+- src/lib/private-store.js:156 ConditionalExpression → `true`
+- src/lib/private-store.js:156 LogicalOperator → `mark || stored`
+- src/lib/private-store.js:156 ConditionalExpression → `true`
+- src/lib/private-store.js:156 EqualityOperator → `stored === mark`
+- src/lib/private-store.js:156 BlockStatement → `{}`
+- src/lib/private-store.js:157 CallExpression → `;`
+- src/lib/private-store.js:158 BooleanLiteral → `await wipeDb(name)`
+- src/lib/private-store.js:158 ConditionalExpression → `true`
+- src/lib/private-store.js:158 ConditionalExpression → `false`
+- src/lib/private-store.js:158 StringLiteral → `""`
+- src/lib/private-store.js:161 ConditionalExpression → `true`
+- src/lib/private-store.js:161 ConditionalExpression → `false`
+- src/lib/private-store.js:161 BlockStatement → `{}`
+- src/lib/private-store.js:162 BlockStatement → `{}`
+- src/lib/private-store.js:162 StringLiteral → `""`
+- src/lib/private-store.js:162 StringLiteral → `""`
+- src/lib/private-store.js:165 BlockStatement → `{}`
+- src/lib/private-store.js:166 CallExpression → `;`
+- src/lib/private-store.js:172 BlockStatement → `{}`
+- src/lib/private-store.js:173 StringLiteral → `""`
+- src/lib/private-store.js:174 ConditionalExpression → `true`
+- src/lib/private-store.js:174 ConditionalExpression → `false`
+- src/lib/private-store.js:175 ObjectLiteral → `{}`
+- src/lib/private-store.js:175 StringLiteral → `""`
+- src/lib/private-store.js:175 BooleanLiteral → `true`
+- src/lib/private-store.js:175 ArrayDeclaration → `[]`
+- src/lib/private-store.js:175 StringLiteral → `""`
+- src/lib/private-store.js:175 StringLiteral → `""`
+- src/lib/private-store.js:176 BlockStatement → `{}`
+- src/lib/private-store.js:176 StringLiteral → `""`
+- src/lib/private-store.js:176 StringLiteral → `""`
+- src/lib/private-store.js:177 BlockStatement → `{}`
+- src/lib/private-store.js:177 StringLiteral → `""`
+- src/lib/private-store.js:181 BlockStatement → `{}`
+- src/lib/private-store.js:183 ObjectLiteral → `{}`
+- src/lib/private-store.js:183 StringLiteral → `""`
+- src/lib/private-store.js:184 ObjectLiteral → `{}`
+- src/lib/private-store.js:187 ObjectLiteral → `{}`
+- src/lib/private-store.js:189 BlockStatement → `{}`
+- src/lib/private-store.js:191 BlockStatement → `{}`
+- src/lib/private-store.js:193 StringLiteral → `""`
+- src/lib/private-store.js:194 BlockStatement → `{}`
+- src/lib/private-store.js:194 CallExpression → `;`
+- src/lib/private-store.js:202 BlockStatement → `{}`
+- src/lib/private-store.js:204 BlockStatement → `{}`
+- src/lib/private-store.js:208 BooleanLiteral → `row`
+- src/lib/private-store.js:208 ConditionalExpression → `true`
+- src/lib/private-store.js:208 ConditionalExpression → `false`
+- src/lib/private-store.js:208 StringLiteral → `""`
+- src/lib/private-store.js:209 ObjectLiteral → `{}`
+- src/lib/private-store.js:209 StringLiteral → `""`
+- src/lib/private-store.js:211 StringLiteral → `""`
+- src/lib/private-store.js:213 BooleanLiteral → `await done(os.getKey(id))`
+- src/lib/private-store.js:213 ConditionalExpression → `true`
+- src/lib/private-store.js:213 ConditionalExpression → `false`
+- src/lib/private-store.js:213 StringLiteral → `""`
+- src/lib/private-store.js:214 ObjectLiteral → `{}`
+- src/lib/private-store.js:215 BlockStatement → `{}`
+- src/lib/private-store.js:215 CallExpression → `;`
+- src/lib/private-store.js:218 BlockStatement → `{}`
+- src/lib/private-store.js:220 BlockStatement → `{}`
+- src/lib/private-store.js:224 ArrayDeclaration → `["Stryker was here"]`
+- src/lib/private-store.js:226 BlockStatement → `{}`
+- src/lib/private-store.js:227 BlockStatement → `{}`
+- src/lib/private-store.js:227 ObjectLiteral → `{}`
+- src/lib/private-store.js:227 ObjectLiteral → `{}`
+- src/lib/private-store.js:227 StringLiteral → `""`
+- src/lib/private-store.js:228 BlockStatement → `{}`
+- src/lib/private-store.js:228 UpdateOperator → `unreadable--`
+- src/lib/private-store.js:230 ObjectLiteral → `{}`
+- src/lib/private-store.js:231 BlockStatement → `{}`
+- src/lib/private-store.js:231 CallExpression → `;`
+- src/lib/private-store.js:234 BlockStatement → `{}`
+- src/lib/private-store.js:236 BlockStatement → `{}`
+- src/lib/private-store.js:236 StringLiteral → `""`
+- src/lib/private-store.js:236 BlockStatement → `{}`
+- src/lib/private-store.js:236 CallExpression → `;`
+- src/lib/private-store.js:239 ArrowFunction → `() => undefined`

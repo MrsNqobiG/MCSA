@@ -38,6 +38,7 @@
     "@sveltejs/kit": "2.70.3",
     "@types/node": "24.19.2",
     "@types/pg": "8.23.1",
+    "fake-indexeddb": "6.2.8",
     "fast-check": "4.10.2",
     "playwright": "1.63.0",
     "svelte": "5.57.0",

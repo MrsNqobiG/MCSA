@@ -34,3 +34,4 @@ reports/
 
 # The operator's pack is in git since 8 Nov 2026 (private repo; operator chose this for cloud sessions) — except the accounts list.
 handoff/ACCOUNTS.md
+.mutation-slots/

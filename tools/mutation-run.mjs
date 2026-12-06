@@ -12,6 +12,8 @@
  * Usage:
  *   node tools/mutation-run.mjs <module>      one module (keys below), e.g. lexicon
  *   node tools/mutation-run.mjs --all         every module, in turn (hours; CI runs one module per job)
+ *   node tools/mutation-run.mjs <module> --workers N   the same run, N mutants at a time, each worker on its own copy
+ *                                             of the seeded test database (tools/mutation-worker.mjs); same scores, faster
  *   node tools/mutation-run.mjs --report      rebuild docs/demo/stryker-report.md from reports/mutation/*.json
  * Needs the local/CI database env (the Tier-1 suites run against real PostgreSQL). Exit 1 if a module scores
  * below its baseline in config/mutation-baseline.v0.json (a ratchet: a baseline is a MEASURED score, never chosen).
@@ -58,19 +60,21 @@ function survivors(json) {
   return out;
 }
 
-function run(key) {
+async function run(key, workers = 1) {
   const mod = MODULES[key];
   if (!mod) { console.error(`unknown module "${key}"; one of: ${Object.keys(MODULES).join(', ')}`); process.exit(2); }
   for (const t of mod.tests) if (!fs.existsSync(path.join(ROOT, t))) { console.error(`${key}: test file ${t} does not exist`); process.exit(2); }
   fs.mkdirSync(path.join(ROOT, '.stryker-tmp'), { recursive: true });
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const cfgPath = path.join(ROOT, '.stryker-tmp', `${key}.config.json`);
+  const db = process.env.DB ?? '';
+  if (workers > 1) await workerDbs(db, workers, 'create');
   fs.writeFileSync(cfgPath, JSON.stringify({
     testRunner: 'command',
-    commandRunner: { command: `npx vitest run ${mod.tests.join(' ')}` },
+    commandRunner: { command: workers > 1 ? `node tools/mutation-worker.mjs ${db} ${workers} ${mod.tests.join(' ')}` : `npx vitest run ${mod.tests.join(' ')}` },
     mutate: [mod.file],
     coverageAnalysis: 'off',
-    concurrency: 1, // the Tier-1 suites share one real database
+    concurrency: workers, // 1 by default: the Tier-1 suites share one real database; --workers gives each worker its own
     timeoutMS: 120000,
     reporters: ['clear-text', 'json'],
     jsonReporter: { fileName: `reports/mutation/${key}.json` },
@@ -78,8 +82,25 @@ function run(key) {
     tempDirName: '.stryker-tmp',
     cleanTempDir: 'always'
   }, null, 2));
-  execFileSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['stryker', 'run', cfgPath], { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32' });
+  try { execFileSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['stryker', 'run', cfgPath], { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32' }); }
+  finally { if (workers > 1) await workerDbs(db, workers, 'drop'); }
   return check(key);
+}
+
+/** Copies of the seeded test database, one per worker (<db>_mw<i>); only ever a database whose name says "test". */
+async function workerDbs(db, workers, op) {
+  if (!/test/.test(db)) { console.error(`--workers needs DB set to a test database (got "${db}"); see scripts/dev/env.sh`); process.exit(2); }
+  const pg = (await import('pg')).default;
+  const owner = new URL(process.env.PG_URL_OWNER); owner.pathname = '/postgres';
+  const c = new pg.Client({ connectionString: owner.toString() });
+  await c.connect();
+  try {
+    for (let i = 0; i < workers; i++) {
+      const name = `${db}_mw${i}`;
+      await c.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
+      if (op === 'create') await c.query(`CREATE DATABASE "${name}" TEMPLATE "${db}" OWNER mcsa_owner`);
+    }
+  } finally { await c.end(); }
 }
 
 function check(key) {
@@ -117,7 +138,10 @@ ${gaps.join('\n') || '- none'}
 }
 
 const arg = process.argv[2];
-if (arg === '--report') report();
-else if (arg === '--all') { let ok = true; for (const k of Object.keys(MODULES)) ok = run(k) && ok; report(); process.exit(ok ? 0 : 1); }
-else if (arg) { const ok = run(arg); report(); process.exit(ok ? 0 : 1); }
+if (arg === '--report') { report(); process.exit(0); }
+const wi = process.argv.indexOf('--workers');
+const workers = wi > 0 ? Number(process.argv[wi + 1]) : 1;
+if (!Number.isInteger(workers) || workers < 1 || workers > 8) { console.error('--workers takes a whole number from 1 to 8'); process.exit(2); }
+if (arg === '--all') { let ok = true; for (const k of Object.keys(MODULES)) ok = (await run(k, workers)) && ok; report(); process.exit(ok ? 0 : 1); }
+else if (arg) { const ok = await run(arg, workers); report(); process.exit(ok ? 0 : 1); }
 else { console.error('usage: node tools/mutation-run.mjs <module> | --all | --report'); process.exit(2); }

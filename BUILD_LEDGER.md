@@ -5494,3 +5494,9 @@ Open: dead "What each one means" link (also in mock-up A2b) — operator/lawyer 
 GUARD: tests/e2e/consent-cards.spec.ts (state word matches aria-checked; no bare-letter glyph).
 U4b (review nit): S2 privacy centre switches get the same icons + On/Off word (PrivacyScreen.svelte); S2 case added to consent-cards.spec.ts. Reviewer (sonnet): PASS. vitest 1442 pass, e2e 75 pass, audit:all 0.
 GUARD: tests/e2e/consent-cards.spec.ts (S2 case).
+
+### SPEED-1 — parallel mutation runs (opt-in) + local build skip (6 Dec, operator "coolio" to free speed-ups 1-3)
+Files: tools/mutation-run.mjs (--workers N: N copies of the seeded test DB, made from it as template, dropped after), tools/mutation-worker.mjs (each run takes a free DB slot by O_EXCL lock; never a non-zero exit for a wait-out reason, since the command runner reads that as "killed"), scripts/dev/build-if-changed.sh (local only), tests/unit/mutation-worker.test.ts. Default (--workers 1) unchanged.
+Measured, passkeys: --workers 1 = 542 s, --workers 3 = 407 s (1.3x on 4 CPUs: CPU-bound); 127/127 mutants same status, 0 differ. Build skip saves ~10 s per unchanged build. Stryker incremental NOT used: the command runner can't see test changes, so it would reuse stale "survived" results.
+Audits: audit:all exit 0 with DB env (none skipped). One earlier audit:all exit 1 against the default DB was not reproduced, not explained.
+GUARD: tests/unit/mutation-worker.test.ts (refuses non-test DB, bad args); equivalence = per-mutant diff above (manual, re-run when the runner changes).

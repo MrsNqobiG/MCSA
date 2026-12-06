@@ -140,8 +140,8 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     // the audit says how many were kept, by count only
     const ev = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'subject.deleted' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
     expect(ev).toHaveLength(1);
-    const un = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'subject.tickets_unlinked' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
-    expect(un.map((x) => x.meta.count), 'the kept count is audited when the unlink happens').toEqual([1]);
+    const un = (await au.query(`SELECT actor, meta FROM audit.log WHERE event_type = 'subject.tickets_unlinked' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
+    expect(un.map((x) => [x.actor, x.meta.count]), 'the kept count is audited when the unlink happens, by the system').toEqual([['system', 1]]);
     expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'subject.deletion_held' AND meta->>'accountRef' = $1`, [me.accountId])).rows[0].n).toBe(0);
   });
 
@@ -207,15 +207,33 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
       expect(out.purged).not.toContain(me.accountId);
       expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount, 'he is still there').toBe(1);
       expect((await cl.query('SELECT raised_by FROM clinical.crisis_tickets WHERE id = $1', [help.ticketId])).rows[0].raised_by, 'his ticket untouched (rolled back)').toBe(me.accountId);
-      const ev = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'subject.deletion_failed' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
-      expect(ev.map((e) => e.meta)).toEqual([{ accountRef: me.accountId, step: 'clinical' }]);
+      const ev = (await au.query(`SELECT actor, meta FROM audit.log WHERE event_type = 'subject.deletion_failed' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
+      expect(ev.map((e) => [e.actor, e.meta])).toEqual([['system', { accountRef: me.accountId, step: 'clinical' }]]);
     } finally {
       await owner.query('GRANT DELETE ON clinical.review_items TO mcsa_cl_role');
       await owner.end();
     }
     const again = await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
     expect(again.purged).toContain(me.accountId);
-    expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'subject.deleted' AND meta->>'accountRef' = $1`, [me.accountId])).rows[0].n).toBe(1);
+    expect((await au.query(`SELECT actor FROM audit.log WHERE event_type = 'subject.deleted' AND meta->>'accountRef' = $1`, [me.accountId])).rows.map((r) => r.actor)).toEqual(['system']);
+  });
+
+  it('a purge that fails at the identity step says so, and leaves the account for the next sweep', async () => {
+    const me = await join();
+    await rights.requestDeletion(me.accountId);
+    const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    try {
+      await owner.query('REVOKE DELETE ON operational.accounts FROM mcsa_op_role');
+      const out = await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
+      expect(out.failed).toContain(me.accountId);
+      expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount).toBe(1);
+      const ev = (await au.query(`SELECT actor, meta FROM audit.log WHERE event_type = 'subject.deletion_failed' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
+      expect(ev.map((e) => [e.actor, e.meta])).toEqual([['system', { accountRef: me.accountId, step: 'identity' }]]);
+    } finally {
+      await owner.query('GRANT DELETE ON operational.accounts TO mcsa_op_role');
+      await owner.end();
+    }
+    expect((await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY))).purged).toContain(me.accountId);
   });
 
   it('many accounts due at once are all purged (every connection is given back)', async () => {
@@ -247,8 +265,8 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
       const out = await rights.purgeDueDeletions(later());
       expect(out.held).toContain(a.accountId);
       expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [a.accountId])).rowCount).toBe(1);
-      const ev = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'subject.deletion_held' AND meta->>'accountRef' = $1`, [a.accountId])).rows;
-      expect(ev.map((e) => e.meta)).toEqual([{ accountRef: a.accountId, reason: 'open_crisis_ticket' }]);
+      const ev = (await au.query(`SELECT actor, meta FROM audit.log WHERE event_type = 'subject.deletion_held' AND meta->>'accountRef' = $1`, [a.accountId])).rows;
+      expect(ev.map((e) => [e.actor, e.meta])).toEqual([['system', { accountRef: a.accountId, reason: 'open_crisis_ticket' }]]);
     } finally { retention.holds.openCrisisTicket = false; }
     // 3. with the hold off again (today's setting), the held one completes, keeping his help request
     expect((await rights.purgeDueDeletions(later())).purged).toContain(a.accountId);

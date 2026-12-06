@@ -216,7 +216,7 @@ export async function closeTicket(ticketId: string, expertId: string, outcome: s
   }
   // nothing changed: say why, read-only (the answer can never be a reason that was not true when it was read)
   const now = (await clinical.query(`SELECT status, claimed_by FROM clinical.crisis_tickets WHERE id = $1`, [ticketId])).rows[0];
-  if (now && now.status === 'claimed' && now.claimed_by === expertId) return { ok: false, reason: 'no_contact' };
+  if (now && now.claimed_by === expertId) return { ok: false, reason: 'no_contact' }; // claimed_by is set only while claimed (claimedIffClaimer)
   if (now && now.status === 'closed') {
     // L402 gate: a double tap or a resubmitted form after HIS close is not an error; anyone else's close is "not yours",
     // never "returned to the queue" (a closed ticket is in no queue)

@@ -179,6 +179,7 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
     const id = await claimed();
     expect(await triage.closeTicket(id, EXPERT, outcome()), 'his claim, no contact yet').toEqual({ ok: false, reason: 'no_contact' });
     expect(await triage.closeTicket(id, OTHER, outcome()), 'not his claim').toEqual({ ok: false, reason: 'not_yours' });
+    expect(await triage.closeTicket('00000000-0000-4000-8000-0000000000fe', EXPERT, outcome()), 'no such ticket').toEqual({ ok: false, reason: 'not_yours' });
     const t = await triage.raiseTicket({ raisedBy: null, source: 'checkin', hint: 'heavy' });
     expect(await triage.closeUnreachable(t.ticketId, ADMIN, '   nine ch   '), 'padding never counts').toEqual({ ok: false, reason: 'bad_reason' });
     expect(await triage.closeUnreachable(t.ticketId, ADMIN, 'x'.repeat(301))).toEqual({ ok: false, reason: 'bad_reason' });

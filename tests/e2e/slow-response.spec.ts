@@ -44,8 +44,9 @@ async function tapNotSafe(page: Page): Promise<void> {
   await page.goto('/?screen=crisis');
   const button = page.locator('[data-action="crisisNotSafe"]');
   await expect(button).toBeVisible({ timeout: 30_000 });
-  await page.waitForTimeout(300); // hydrated
+  await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { __mcsaLive?: boolean }).__mcsaLive)), { timeout: 60_000 }).toBe(true); // L917b: the app is live, so the tap tests ITS handler, not app.html's early fallback
   await button.click();
+  expect(new URL(page.url()).pathname, 'the app answered the tap, not the early fallback').toBe('/');
 }
 
 test.afterEach(async ({ page }) => {

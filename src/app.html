@@ -6,9 +6,11 @@
     <meta name="referrer" content="same-origin" />
     <!-- theme-boot (L423/R1, R3; L914 inline: a stalled request for a separate file hid the page and its help link):
          the remembered light/dark choice and phone mode, applied before first paint. Allowed by Kit's per-response nonce.
-         L917: until the app is live (the root layout sets window.__mcsaLive), a tap on "I'm not safe right now" opens the
-         plain help card instead of doing nothing; once it is live this listener steps aside. -->
-    <script nonce="%sveltekit.nonce%">try { if (localStorage.getItem('mcsa.theme.v1') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {} try { var m = localStorage.getItem('mcsa.mode.v1'); if (m === 'offline' || m === 'saver') document.documentElement.setAttribute('data-mode', m); } catch (e) {} document.addEventListener('click', function (e) { if (window.__mcsaLive) return; for (var t = e.target; t && t.getAttribute; t = t.parentNode) { if (t.getAttribute('data-action') === 'crisisNotSafe') { e.preventDefault(); location.href = '/help'; return; } } }, true);</script>
+         L917: until the app is live (the root layout sets window.__mcsaLive), a tap on any control that leads to help
+         ("I'm not safe right now", the HELP badge, "Talk to a human now", "Not now — just show me the help numbers",
+         "Talk to someone": crisisNotSafe, helpNotSafeTap, goHelp, goCrisis) opens the plain help card instead of doing
+         nothing; once it is live this listener steps aside. -->
+    <script nonce="%sveltekit.nonce%">try { if (localStorage.getItem('mcsa.theme.v1') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {} try { var m = localStorage.getItem('mcsa.mode.v1'); if (m === 'offline' || m === 'saver') document.documentElement.setAttribute('data-mode', m); } catch (e) {} document.addEventListener('click', function (e) { if (window.__mcsaLive) return; for (var t = e.target; t && t.getAttribute; t = t.parentNode) { var a = t.getAttribute('data-action'); if (a === 'crisisNotSafe' || a === 'helpNotSafeTap' || a === 'goHelp' || a === 'goCrisis') { e.preventDefault(); location.href = '/help'; return; } } }, true);</script>
     <script src="/sw-register.js" async></script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#F0E8DE" />

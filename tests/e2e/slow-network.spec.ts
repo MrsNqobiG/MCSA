@@ -173,7 +173,7 @@ for (const [name, p] of PROFILES) {
       await page.goto('/?screen=crisis');
       const button = page.locator('[data-action="crisisNotSafe"]');
       await expect(button).toBeVisible({ timeout: 60_000 });
-      await page.waitForTimeout(300); // hydrated
+      await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { __mcsaLive?: boolean }).__mcsaLive)), { timeout: 60_000 }).toBe(true); // L917b: the app is live, so the tap tests ITS handler, not app.html's early fallback
       await button.click();
       const tapped = Date.now();
       await expect(page.locator(`a[href="${LINES.find((l) => l.href.startsWith('tel:'))!.href}"]`).first()).toBeVisible({ timeout: 3000 });
@@ -190,7 +190,7 @@ for (const [name, p] of PROFILES) {
       await page.goto('/?screen=crisis');
       const button = page.locator('[data-action="crisisNotSafe"]');
       await expect(button).toBeVisible({ timeout: 60_000 });
-      await page.waitForTimeout(300);
+      await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { __mcsaLive?: boolean }).__mcsaLive)), { timeout: 60_000 }).toBe(true); // L917b: the app is live, so the tap tests ITS handler, not app.html's early fallback
       await button.click();
       await context.setOffline(true); // the request is in flight on a slow link — now the link is gone
       try {

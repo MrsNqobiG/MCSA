@@ -55,7 +55,7 @@ test(`"I'm not safe right now": tap to numbers within ${BUDGET_MS} ms of interac
   await page.goto('/?screen=crisis');
   const button = page.locator('[data-action="crisisNotSafe"]');
   await expect(button).toBeVisible();
-  await page.waitForTimeout(500); // hydrated
+  await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { __mcsaLive?: boolean }).__mcsaLive)), { timeout: 60_000 }).toBe(true); // L917b: the app is live, so the tap tests ITS handler, not app.html's early fallback
   await observe(page);
   await button.click();
   await expect(page.locator(`a[href="${FIRST_TEL}"]`).first()).toBeVisible();
@@ -88,7 +88,7 @@ test(`help from the home screen within ${BUDGET_MS} ms of interaction latency at
   await page.goto('/?screen=home');
   const help = page.locator('[data-action="goHelp"], [data-action="tb.go"]:has-text("Help")').first();
   await expect(help).toBeVisible();
-  await page.waitForTimeout(500);
+  await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { __mcsaLive?: boolean }).__mcsaLive)), { timeout: 60_000 }).toBe(true); // L917b: the app is live, so the tap tests ITS handler, not app.html's early fallback
   await observe(page);
   await help.click();
   await expect(page.locator(`a[href="${FIRST_TEL}"]`).first()).toBeVisible();

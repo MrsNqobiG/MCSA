@@ -106,7 +106,7 @@ function rootErrorPreload(): Promise<string> {
     .then((m: { imports?: unknown }) => (Array.isArray(m.imports) ? m.imports : [])
       .filter((f): f is string => typeof f === 'string' && /^_app\/immutable\/[\w.\/-]+\.js$/.test(f))
       .map((f) => `<link rel="modulepreload" href="/${f}">`).join(''))
-    .catch(() => ''));
+    .catch(() => { errorPreload = undefined; return ''; })); // L917b: a failure is retried, never kept for the process's life
 }
 
 export const handle: Handle = async ({ event, resolve }) => {

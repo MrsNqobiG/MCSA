@@ -127,4 +127,57 @@ describe.skipIf(!HAVE_DB)('grootman mentorship and goal co-signing', () => {
       for (const p of ['source', 'captured_at', 'derived_from', 'pipeline_version']) expect(cols, `${t}.${p}`).toContain(p);
     }
   });
+  // L658 (pre-gate coverage on the taken-over privacy branch): the paths no test reached
+  it('myGrootman names his active grootman, or nobody; the co-sign screen shows a mentee\'s goals, never another grootman\'s, never a man who asked to be deleted', async () => {
+    const man = await join(), groot = await join(), other = await join(), loner = await join();
+    expect(await gm.myGrootman(loner.id)).toBeNull();
+    const ment = await mentor(man.id, groot.id);
+    expect(await gm.myGrootman(man.id)).toEqual({ handle: groot.handle });
+    const r = await gm.shareGoal(man.id, { title: 'Call my brother', step: 'Sundays', daysShowedUp: 2, consented: true });
+    expect(r.ok).toBe(true);
+    const sid = (r as { shareId: string }).shareId;
+    const before = await gm.menteeShares(groot.id, ment);
+    expect(before).toMatchObject({ handle: man.handle, shares: [{ shareId: sid, memberHandle: man.handle, title: 'Call my brother', step: 'Sundays', daysShowedUp: 2, cosignedAt: null, tweak: null }] });
+    expect(await gm.menteeShares(other.id, ment), 'not his mentee').toBeNull();
+    expect(await gm.coSign(groot.id, sid)).toBe(true);
+    expect(await gm.coSign(groot.id, sid), 'already co-signed: nothing to change').toBe(false);
+    expect(await gm.suggestTweak(groot.id, sid, 'Try Wednesdays too')).toBe(true);
+    const after = await gm.menteeShares(groot.id, ment);
+    expect(after!.shares[0].cosignedAt).not.toBeNull();
+    expect(after!.shares[0].tweak).toBe('Try Wednesdays too');
+    expect(await gm.suggestTweak(groot.id, sid, '   '), 'an empty line is not a suggestion').toBe(false);
+    await op.query(`UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1`, [man.id]);
+    expect(await gm.menteeShares(groot.id, ment), 'he asked to be deleted: invisible at once').toBeNull();
+  });
+
+  it('a share with an empty title or step is refused; sharing the same title again hands back the one share; with no grootman it is refused', async () => {
+    const man = await join(), groot = await join(), loner = await join();
+    await mentor(man.id, groot.id);
+    expect(await gm.shareGoal(man.id, { title: '  ', step: 'x', daysShowedUp: 0, consented: true })).toEqual({ ok: false, reason: 'empty' });
+    expect(await gm.shareGoal(man.id, { title: 'x', step: ' ', daysShowedUp: 0, consented: true })).toEqual({ ok: false, reason: 'empty' });
+    const a = await gm.shareGoal(man.id, { title: 'Read at night', step: 'ten pages', daysShowedUp: 1, consented: true });
+    const b = await gm.shareGoal(man.id, { title: 'Read at night', step: 'twenty pages', daysShowedUp: 5, consented: true });
+    expect(b).toEqual(a);
+    expect((await gm.mySharedGoals(man.id)).filter((g) => g.title === 'Read at night')).toHaveLength(1);
+    expect(await gm.shareGoal(loner.id, { title: 'Walk', step: 'daily', daysShowedUp: 0, consented: true })).toEqual({ ok: false, reason: 'no_grootman' });
+  });
+
+  it('stopping a share that is not his (or is gone) changes nothing and says false', async () => {
+    const man = await join(), groot = await join(), stranger = await join();
+    await mentor(man.id, groot.id);
+    const r = await gm.shareGoal(man.id, { title: 'Sleep by eleven', step: 'phone out', daysShowedUp: 0, consented: true }) as { shareId: string };
+    expect(await gm.stopSharing(stranger.id, r.shareId)).toBe(false);
+    expect((await gm.mySharedGoals(man.id)).map((g) => g.title)).toContain('Sleep by eleven');
+    expect(await gm.stopSharing(man.id, r.shareId)).toBe(true);
+    expect(await gm.stopSharing(man.id, r.shareId), 'already gone').toBe(false);
+  });
+
+  it('the export of a man with no grootman and no shares says so plainly; a grootman\'s export lists his men', async () => {
+    const loner = await join(), man = await join(), groot = await join();
+    expect(await gm.grootmanExport(loner.id)).toEqual({ grootman: null, mentees: [], sharedGoals: [] });
+    await mentor(man.id, groot.id);
+    const ex = await gm.grootmanExport(groot.id);
+    expect(ex.mentees).toEqual([{ handle: man.handle, status: 'active' }]);
+    expect((await gm.myMen(groot.id)).map((m) => m.handle)).toEqual([man.handle]);
+  });
 });

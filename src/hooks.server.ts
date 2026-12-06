@@ -83,6 +83,9 @@ function secure(response: Response): Response {
   response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   response.headers.set('X-Frame-Options', 'DENY');
+  // L909ag: our own marker. The service worker treats an HTML page WITHOUT it (a host's, CDN's or edge's 200 maintenance
+  // page) like a proxy's error page: the man gets the kept page or the help card, never that page.
+  response.headers.set('X-MCSA-App', '1');
   // L365 (ASVS 5.0 V3.4.6): an answer with no policy of its own (the JSON API) still says no site may frame it.
   // Pages keep SvelteKit's nonce policy and /help its own; neither is touched here.
   if (!response.headers.has('Content-Security-Policy')) response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");

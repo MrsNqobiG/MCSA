@@ -116,3 +116,19 @@ test('no kept card and a 200 maintenance page for /help: the worker answers with
   await expect(page.locator('body')).not.toContainText('Down for maintenance');
   expect(served).toBeGreaterThan(0);
 });
+
+// L909ag (re-gate 10): a host's 200 maintenance page on an ordinary navigation is not shown: the kept page instead
+test('a 200 page our server did not send (no app marker) is never shown on a navigation: the kept page instead', async ({ context }) => {
+  expect(Boolean(process.env.CI || process.env.E2E_PREVIEW), 'run on the production build').toBe(true);
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await expect.poll(() => page.evaluate(async () => Boolean(await caches.match('/access')))).toBe(true); // kept at install
+  let served = 0;
+  await context.route('**/access', (r) => { if (r.request().serviceWorker()) { served++; return r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Down for maintenance</h1>' }); } return r.continue(); });
+  await page.goto('/access');
+  await expect(page.getByRole('heading', { name: 'Accessibility and read-aloud' })).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Down for maintenance');
+  expect(served).toBeGreaterThan(0);
+});

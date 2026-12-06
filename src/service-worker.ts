@@ -246,6 +246,8 @@ self.addEventListener('fetch', (event) => {
           // L164: a gateway, server or rate-limit page (a proxy's 502/530/429, or our own 5xx) is treated as no signal:
           // he gets the kept app or the card, never that page. Our own 4xx pages (a wrong address, sign in) still show.
           if (failedAnswer(res.status)) { answeredBadly = true; throw new Error('failed answer'); }
+          // L909ag: an HTML page our server did not send (no X-MCSA-App marker: a host's 200 maintenance page) is no answer
+          if ((res.headers.get('content-type') ?? '').startsWith('text/html') && res.headers.get('x-mcsa-app') !== '1') { answeredBadly = true; throw new Error('not our page'); }
           // the app page (any ?screen=) and the few KEPT_PAGE pages are kept under their own address for the next open with
           // no signal; never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
           if ((url.pathname === APP_URL || KEPT_PAGE.test(url.pathname)) && res.ok && !res.redirected && res.type === 'basic') {

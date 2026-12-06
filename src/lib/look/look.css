@@ -53,9 +53,9 @@ html[data-mode] .lk { --lk-hand: "Cormorant Garamond", Georgia, serif; }
 .lk-bar { display: flex; align-items: center; gap: var(--rel-sm); padding: 58px 20px 0; }
 .lk-bar.back { padding-left: 12px; }
 .lk-bar .lk-titles { flex: 1; min-width: 0; }
-/* U1 (audit 6 Dec): fluid, so a long one-word title fits a 320 px phone whole; a word is never broken in the middle
-   (break-word breaks only a word longer than the whole line, e.g. a long handle) */
-.lk-title { font: 500 calc(clamp(28px, 8.6vw, 38px) * var(--lk-a)) / 0.98 var(--lk-display); letter-spacing: -0.01em; overflow-wrap: break-word; font-synthesis: none; }
+/* U1 (audit 6 Dec): a word is never broken in the middle (break-word breaks only a word longer than the whole line, e.g.
+   a long handle); the size follows his text-size setting like every size here */
+.lk-title { font: 500 calc(38px * var(--lk-a)) / 0.98 var(--lk-display); letter-spacing: -0.01em; overflow-wrap: break-word; max-width: 100%; min-width: 0; font-synthesis: none; } /* review: max-width keeps a 24-character handle inside a centred flex (A15, A23); it then breaks, being longer than the line */
 .lk-sub { margin-top: 6px; color: var(--t-muted); font-size: calc(14px * var(--lk-a)); line-height: 1.4; }
 .lk-hand { font: 400 calc(22px * var(--lk-a)) / 1.15 var(--lk-hand); color: var(--w-ember-text); }
 .lk-sec { display: flex; align-items: baseline; justify-content: space-between; gap: var(--rel-sm); padding: 26px 20px 12px; }
@@ -138,14 +138,17 @@ html[data-mode] .lk { --lk-hand: "Cormorant Garamond", Georgia, serif; }
 }
 /* U1b (audit 6 Dec; operator "expensive without being expensive"): every tappable row and pick answers a press, in every
    mode: a tint, no motion, so it holds in Battery saver and Calm screen too. Help and crisis are not .lk: untouched. */
-.lk :is(.lk-row, .pick, .lk-card):is(button, a):active, .lk .pick:active { background-color: var(--t-wash); }
+.lk :is(.lk-row, .pick, .lk-card):is(button, a):not([aria-pressed="true"]):active, .lk .pick:not([aria-pressed="true"]):active { background-color: var(--t-wash); } /* review: a chosen pick keeps its own contrast while pressed */
 .lk :is(.lk-row, .pick, .tabs a, .tabs button):active { opacity: 0.86; }
 @media (prefers-reduced-motion: no-preference) {
   .lk :is(.lk-btn, .lk-ibtn, .lk-chip, .lk-card, .lk-seg button, .lk-row, .pick) { transition: box-shadow 0.25s var(--w-ease-house), transform 0.15s var(--w-ease-house), background-color 0.25s var(--w-ease-house), opacity 0.15s var(--w-ease-house); }
   .lk :is(.lk-btn, .lk-ibtn, .lk-chip, .lk-seg button):active { transform: translateY(1px) scale(0.98); }
-  /* a screen change eases in: 180 ms, opacity and a 6 px rise, nothing downloaded. Not in Battery saver or Calm screen. */
-  html:not([data-mode="saver"]):not([data-access-calm]) .phone .lk { animation: lk-enter 180ms var(--w-ease-house) both; }
-  @keyframes lk-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  /* a screen change (his tap) eases in: a TRANSITION from a starting style, 180 ms, opacity and a 6 px rise, nothing
+     downloaded; no keyframes (the approved look's rule). Not in Battery saver or Calm screen. A browser without
+     @starting-style simply shows the screen at once. */
+  /* review: never a screen that shows a plain help or distress card (data-plain), so it never fades in */
+  html:not([data-mode="saver"]):not([data-access-calm]) .phone .lk:not(:has([data-plain])) { transition: opacity 180ms var(--w-ease-house), transform 180ms var(--w-ease-house); }
+  @starting-style { html:not([data-mode="saver"]):not([data-access-calm]) .phone .lk:not(:has([data-plain])) { opacity: 0; transform: translateY(6px); } }
 }
 
 /* Brand on a photo scrim (quality-gate review): the dark-zone is dark in both themes, so the cream emblem shows there even in light theme */

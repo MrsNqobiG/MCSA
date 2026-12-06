@@ -8,14 +8,14 @@ import fs from 'node:fs';
  */
 const anim = (page: import('@playwright/test').Page) => page.evaluate(() => {
   const el = document.querySelector<HTMLElement>('.phone .lk');
-  return el ? getComputedStyle(el).animationName : 'no .lk';
+  return el ? (getComputedStyle(el).transitionProperty.includes('opacity') ? 'eases-in' : 'none') : 'no .lk';
 });
 
 test('a screen change eases in, in Best experience and Offline-ready', async ({ page }) => {
   await page.goto('/?screen=rooms');
-  expect(await anim(page)).toBe('lk-enter');
+  expect(await anim(page)).toBe('eases-in');
   await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'offline'));
-  expect(await anim(page)).toBe('lk-enter');
+  expect(await anim(page)).toBe('eases-in');
 });
 
 test('no screen motion in Battery saver, with Calm screen, or with reduced motion', async ({ page, browser }) => {
@@ -34,7 +34,7 @@ test('no screen motion in Battery saver, with Calm screen, or with reduced motio
 test('help and crisis have no screen motion at all (plain, LOCKED)', async ({ page }) => {
   for (const s of ['help', 'crisis']) {
     await page.goto(`/?screen=${s}`);
-    const names = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.phone *')].map((e) => getComputedStyle(e).animationName).filter((n) => n !== 'none'));
+    const names = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.phone > *, .phone .lk')].filter((e) => e.matches('.lk') || getComputedStyle(e).animationName !== 'none').map((e) => e.className));
     expect(names, s).toEqual([]);
   }
 });
@@ -43,5 +43,8 @@ test('every tappable row and pick in the look has a press state', () => {
   const css = fs.readFileSync('src/lib/look/look.css', 'utf8');
   const press = css.match(/@media \(prefers-reduced-motion: no-preference\)[\s\S]*?\n}\n/)?.[0] ?? '';
   expect(css).toMatch(/\.lk :is\([^)]*\.lk-row[^)]*\.pick[^)]*\):active/);
-  expect(press, 'the motion itself only without reduced motion').toContain('lk-enter');
+  expect(press, 'the screen ease-in only without reduced motion').toContain('@starting-style');
+  expect(css, 'no keyframes: motion only as a transition on his action (the approved look)').not.toMatch(/@keyframes|animation:/);
+  expect(css, 'a screen with a plain help or distress card never fades in').toMatch(/\.phone \.lk:not\(:has\(\[data-plain\]\)\)/);
+  expect(css, 'a chosen pick keeps its contrast while pressed').toMatch(/\.pick:not\(\[aria-pressed="true"\]\):active/);
 });

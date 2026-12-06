@@ -27,9 +27,10 @@ for (const width of [375, 320]) {
               const r = document.createRange();
               r.setStart(n, m.index!); r.setEnd(n, m.index! + m[0].length);
               const lines = new Set([...r.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top)));
-              // a single word wider than its whole box may still wrap: that is not a styling choice, so it is not counted
-              const box = el.getBoundingClientRect().width;
-              if (lines.size > 1 && r.getBoundingClientRect().width < box * 2) out.push(`"${m[0]}" in <${el.tagName.toLowerCase()}>`);
+              // Only a HANDLE or a code (it has an underscore or a digit: handles are [A-Za-z0-9_], never copy) may wrap when
+              // it is longer than its line. An ordinary word never may, however narrow its box was squeezed (review: measuring
+              // against the box let the squeezed title itself pass).
+              if (lines.size > 1 && !/[_\d]/.test(m[0])) out.push(`"${m[0]}" in <${el.tagName.toLowerCase()}>`);
             }
           }
         }

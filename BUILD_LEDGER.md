@@ -5463,3 +5463,10 @@ GUARD: `tests/e2e/no-mid-word-breaks.spec.ts`
 Press: a tint on rows, picks and card links in every mode (no motion, so it holds in Battery saver and Calm screen). Screen change: 180 ms opacity + 6 px rise on the look's screens, only without reduced motion and never in Battery saver or Calm screen; help and crisis are not part of the look and have no motion (measured). Nothing downloaded. RED: the enter animation and the row press rule did not exist (2 of 4 failed).
 **CHECKS:** unit+Tier-1 green, audits 25/25; Chromium 131/131 (feel-craft, a11y, look-modes, text-spacing, no-mid-word-breaks, journeys, crisis-path, scan-steps).
 GUARD: `tests/e2e/feel-craft.spec.ts`
+
+## U1c — DEFECT: U1b broke two approved rules and was committed with 3 unit tests red; reviewer BLOCK on U1a/U1b; fixed
+My error: `ad05f09` was committed and pushed while `look-kit` and `text-size-seam` were red (the chain did not stop on a failed test). (1) His text-size setting: every size is `calc(Npx * var(--lk-a))`; the fluid clamp broke that form, reverted (the A26 bar wrap alone keeps the title whole). (2) The approved look allows no keyframes: the screen ease-in is now a TRANSITION from `@starting-style`. Reviewer (one, non-crisis) = BLOCK: a 24-character handle could overflow a centred title (A15, A23): `.lk-title` gets `max-width: 100%; min-width: 0`. Minors fixed: a screen holding a plain help or distress card never fades in (`:not(:has([data-plain]))`); a chosen pick keeps its contrast while pressed. The no-mid-word check now exempts only handles and codes (underscore or digit) and was shown RED again on the old code.
+**CHECKS:** unit+Tier-1 1439/1439; audits 25/25; Chromium 131/131. GUARD for the process error: run tests before `git commit` as separate steps, never chained after a pipe.
+GUARD: `tests/e2e/no-mid-word-breaks.spec.ts`
+GUARD: `tests/e2e/feel-craft.spec.ts`
+GUARD: `tests/unit/look-kit.test.ts`

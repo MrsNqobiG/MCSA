@@ -23,3 +23,6 @@ Cloud sessions: read this file on each kb/vault fetch. Each entry is the operato
 
 ## 29 Nov 2026 (correction)
 - **/help card max-age — CONFLICT RESOLVED.** The operator gave two answers today; asked to settle it, the operator chose **"Keep 24h (what's built)"**. So /help is UNCHANGED (max-age stays). This SUPERSEDES the earlier "shorten it" entry above. Crisis: do not shorten /help; note in the honesty report that a corrected number can take up to ~24h to reach a brand-new phone (no worker / JS off).
+
+## 7 Dec 2026
+- **INTEGRATION — free CI jobs + speed-ups.** Operator, word for word: "yes to them all" (relayed by the other supervisor; confirmed directly to this supervisor: "Yes, confirmed"). Approved: macos-latest WebKit job, Semgrep OSS in CI, OSV-Scanner beside npm audit, Android emulator job (crisis card only); plus Screens' items 1-3 (mutation --workers, Chromium e2e shards). Free only; any cost stays a §12.2 stop.

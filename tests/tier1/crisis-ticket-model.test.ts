@@ -25,6 +25,7 @@ type Ticket = { id: string; tier: number | null; status: Status; claimedBy: stri
 type Model = { tickets: Ticket[] };
 const EXPERTS = ['00000000-0000-4000-8000-00000000f701', '00000000-0000-4000-8000-00000000f702', '00000000-0000-4000-8000-00000000f703'];
 const SEED = Number(process.env.FC_SEED ?? 20261001);
+const ADMIN = '00000000-0000-4000-8000-00000000a701';
 
 /** The ONE transition table: the model's expected next state comes from config, never from the code under test. */
 function expected(action: string, t: Ticket | null, tier: number | null): Status | null {
@@ -149,6 +150,22 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
     toString = () => `close(#${this.i}, expert${this.e})`;
   }
 
+  /** L402: an admin closes a ticket that names no account (every model ticket is raised anonymously) as not reachable */
+  class CloseUnreachable implements fc.AsyncCommand<Model, Model> {
+    constructor(readonly i: number) {}
+    check = (m: Readonly<Model>) => m.tickets.length > 0;
+    async run(m: Model) {
+      const t = m.tickets[this.i % m.tickets.length];
+      const res = await triage.closeUnreachable(t.id, ADMIN, 'nobody could be reached (synthetic model run)');
+      // the table says from where; the code also refuses while an expert holds a live Tier-1 lease (someone is on it)
+      const allowed = expected('closeUnreachable', t, t.tier) !== null && !(t.status === 'claimed' && t.tier === 1);
+      expect(res.ok, 'unreachableClosedOnlyWhenNoOneIsOnIt').toBe(allowed);
+      if (res.ok) { t.status = 'closed'; t.claimedBy = null; }
+      await checkAll(m);
+    }
+    toString = () => `closeUnreachable(#${this.i})`;
+  }
+
   class Timeout implements fc.AsyncCommand<Model, Model> {
     constructor(readonly i: number) {}
     check = (m: Readonly<Model>) => m.tickets.length > 0;
@@ -201,6 +218,7 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
         fc.tuple(idx, expert).map(([i, e]) => new Progress(i, e)),
         fc.tuple(idx, expert).map(([i, e]) => new Contact(i, e)),
         fc.tuple(idx, expert).map(([i, e]) => new Close(i, e)),
+        idx.map((i) => new CloseUnreachable(i)),
         idx.map((i) => new Timeout(i)),
         idx.map((i) => new Lapse(i))
       ],

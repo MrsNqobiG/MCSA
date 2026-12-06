@@ -70,9 +70,22 @@
         "claimed"
       ],
       "to": "closed",
-      "when": "actor = claimedBy and first contact recorded",
+      "when": "actor = claimedBy, first contact recorded on THIS claim, and the actor is not held",
       "sets": "claimedBy and the lease cleared",
       "code": "closeTicket"
+    },
+    {
+      "action": "closeUnreachable",
+      "from": [
+        "open",
+        "broadcast",
+        "fallback",
+        "claimed"
+      ],
+      "to": "closed",
+      "when": "no account is named (raised anonymously, or unlinked at his account deletion), actor is an admin with a typed reason, and no expert holds a live Tier-1 lease on it",
+      "sets": "claimedBy and the lease cleared",
+      "code": "closeUnreachable"
     }
   ],
   "properties": {
@@ -81,8 +94,8 @@
     "claimedIffClaimer": "A ticket is claimed exactly when it has a claimer.",
     "oneClaimer": "Two experts claiming at once: exactly one wins.",
     "onlyClaimerProgresses": "Only the expert holding the claim can renew it.",
-    "tier1EventuallyHandled": "Liveness, under a running sweep: a Tier-1 ticket cannot stay broadcast past its timeout, nor claimed past its lease without progress — it returns to fallback, where the backup roster is alerted and anyone may claim.",
+    "tier1EventuallyHandled": "Liveness, under a running sweep: a Tier-1 ticket cannot stay broadcast past its timeout, nor claimed past its lease without progress — it returns to fallback, where the backup roster is alerted and anyone may claim. L402: or an admin closed it as not reachable (it names no account), a logged human decision with a typed reason.",
     "onlyContactedCloses": "L391: only the expert holding the claim closes a ticket, and only after he recorded first contact; nothing else ever closes one."
   },
-  "knownGap": "Closed since L391 (30 Nov): the expert holding the claim closes a ticket after first contact (closeTicket). What 'closed' means clinically, and the outcome words (config/triage.v0.json closeOutcomes), are ⟦CLINICIAN-UNSIGNED⟧."
+  "knownGap": "Closed since L391 (30 Nov): the expert holding the claim closes a ticket after first contact on that claim (closeTicket). L402 (operator 6 Dec, \"Admin, with a typed reason\"): a ticket that names no account can be closed by an admin as not_reachable (closeUnreachable). What 'closed' means clinically, the outcome words (config/triage.v0.json closeOutcomes, not_reachable) and when an unreachable ticket may be closed are ⟦CLINICIAN-UNSIGNED⟧. Not in this table, stated: the hand-back of a HELD expert's claim (handBackHeld, L368: claimed -> fallback for Tier 1, open otherwise), and a non-Tier-1 claim, which has no lease and never returns on its own."
 }

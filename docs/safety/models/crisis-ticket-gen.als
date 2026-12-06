@@ -13,7 +13,8 @@ sig Ticket {
                                -- the code is held to it by tests/tier1/crisis-ticket-model.test.ts)
   var status: lone Status,     -- none = not raised yet
   var claimer: lone Expert,
-  var reached: lone Yes        -- L391: first contact recorded (a progress of kind 'contact')
+  var reached: lone Yes,       -- L391: first contact recorded (a progress of kind 'contact')
+  unreachable: lone Yes        -- L402: no account named (anonymous, or unlinked at deletion): fixed for the model's run
 }
 one sig Yes {}
 
@@ -56,16 +57,23 @@ pred leaseLapse[t: Ticket] {
   t.status' = Fallback and no t.claimer' and no t.reached'
   others[t]
 }
--- closeTicket: actor = claimedBy and first contact recorded
+-- closeTicket: actor = claimedBy, first contact recorded on THIS claim, and the actor is not held
 pred close[t: Ticket, e: Expert] {
   t.status in Claimed and t.claimer = e and some t.reached
+  t.status' = Closed and no t.claimer' and t.reached' = t.reached
+  others[t]
+}
+-- closeUnreachable: no account is named (raised anonymously, or unlinked at his account deletion), actor is an admin with a typed reason, and no expert holds a live Tier-1 lease on it
+-- (the live-lease condition is not modelled: the model has no clock; a Tier-1 claim is treated as always live, the stricter case)
+pred closeUnreachable[t: Ticket] {
+  some t.unreachable and t.status in Open + Broadcast + Fallback + Claimed and not (t.status = Claimed and t.tier = T1)
   t.status' = Closed and no t.claimer' and t.reached' = t.reached
   others[t]
 }
 pred stutter { status' = status and claimer' = claimer and reached' = reached }
 
 fact traces {
-  always (stutter or some t: Ticket | raise[t] or timeout[t] or leaseLapse[t] or some e: Expert | claim[t, e] or progress[t, e] or close[t, e])
+  always (stutter or some t: Ticket | raise[t] or timeout[t] or leaseLapse[t] or closeUnreachable[t] or some e: Expert | claim[t, e] or progress[t, e] or close[t, e])
 }
 
 -- the sweep runs (hooks interval): ASSUMED weak fairness, stated, not proven
@@ -75,11 +83,13 @@ pred sweepFair {
 }
 
 -- A Tier-1 ticket is always broadcast, claimed or fallback, or closed by the expert who reached him (L391): never 'open' (the slow queue) and never closed by the system.
-assert tier1NeverParked { always all t: Ticket | (t.tier = T1 and some t.status) implies (t.status in Broadcast + Claimed + Fallback or (t.status = Closed and some t.reached)) }
+assert tier1NeverParked { always all t: Ticket | (t.tier = T1 and some t.status) implies (t.status in Broadcast + Claimed + Fallback or (t.status = Closed and (some t.reached or some t.unreachable))) }
 -- L391: only the expert holding the claim closes a ticket, and only after he recorded first contact; nothing else ever closes one.
 -- L394: the close is only ever taken from a claim on which first contact was recorded (reached is cleared on every claim and
 -- every return to the queue, so this cannot hold vacuously: a re-claim starts with no contact)
-assert closedOnlyAfterContact { always all t: Ticket | (t.status != Closed and after t.status = Closed) implies (t.status = Claimed and some t.reached) }
+assert closedOnlyAfterContact { always all t: Ticket | (t.status != Closed and after t.status = Closed) implies ((t.status = Claimed and some t.reached) or some t.unreachable) }
+-- L402: a ticket that names an account is NEVER closed without contact (the admin path is only for the unreachable)
+assert reachableNeedsContact { always all t: Ticket | (no t.unreachable and t.status != Closed and after t.status = Closed) implies (t.status = Claimed and some t.reached) }
 assert contactIsPerClaim { always all t: Ticket | (t.status != Claimed and after t.status = Claimed) implies after no t.reached }
 assert closedIsFinal { always all t: Ticket | t.status = Closed implies always t.status = Closed }
 -- A ticket is claimed exactly when it has a claimer.
@@ -88,8 +98,8 @@ assert claimedIffClaimer { always all t: Ticket | t.status = Claimed iff some t.
 assert noTakeover { always all t: Ticket | (t.status = Claimed and t.status' = Claimed) implies t.claimer' = t.claimer }
 -- the sweep can always reach a Tier-1 ticket that is waiting (broadcast) or held (claimed): no dead end
 assert sweepReachesTier1 { always all t: Ticket | (t.tier = T1 and t.status in Broadcast + Claimed) implies (timeoutEnabled[t] or lapseEnabled[t]) }
--- Liveness, under a running sweep: a Tier-1 ticket cannot stay broadcast past its timeout, nor claimed past its lease without progress — it returns to fallback, where the backup roster is alerted and anyone may claim.
-assert tier1EventuallyHandled { sweepFair implies always all t: Ticket | t.status = Broadcast implies eventually t.status in Claimed + Fallback }
+-- Liveness, under a running sweep: a Tier-1 ticket cannot stay broadcast past its timeout, nor claimed past its lease without progress — it returns to fallback, where the backup roster is alerted and anyone may claim. L402: or an admin closed it as not reachable (it names no account), a logged human decision with a typed reason.
+assert tier1EventuallyHandled { sweepFair implies always all t: Ticket | t.status = Broadcast implies eventually (t.status in Claimed + Fallback or (t.status = Closed and some t.unreachable)) }
 -- nothing ever goes back to "not raised"
 assert noUnraise { always all t: Ticket | some t.status implies always some t.status }
 
@@ -102,6 +112,7 @@ check noUnraise for 3 but 2 Expert, 1..12 steps expect 0
 check closedOnlyAfterContact for 3 but 2 Expert, 1..12 steps expect 0
 check closedIsFinal for 3 but 2 Expert, 1..12 steps expect 0
 check contactIsPerClaim for 3 but 2 Expert, 1..12 steps expect 0
+check reachableNeedsContact for 3 but 2 Expert, 1..12 steps expect 0
 
 -- sanity: the model is not vacuous — these behaviours must EXIST
 run claimThenLapseThenReclaim {
@@ -109,4 +120,5 @@ run claimThenLapseThenReclaim {
 } for 2 but 2 Expert, 1..10 steps expect 1
 run closeAfterContact { some t: Ticket | eventually t.status = Closed } for 2 but 1 Expert, 1..6 steps expect 1
 run reclaimThenCloseAfterOwnContact { some t: Ticket, e1, e2: Expert | e1 != e2 and t.tier = T1 and eventually (t.claimer = e1 and some t.reached and eventually (t.status = Fallback and eventually (t.claimer = e2 and eventually t.status = Closed))) } for 2 but 2 Expert, 1..12 steps expect 1
+run adminClosesUnreachable { some t: Ticket | some t.unreachable and no t.reached and eventually t.status = Closed } for 2 but 1 Expert, 1..6 steps expect 1
 run timeoutFallsBack { some t: Ticket | eventually (t.status = Broadcast and after t.status = Fallback) } for 2 but 1 Expert, 1..6 steps expect 1

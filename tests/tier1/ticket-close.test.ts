@@ -62,7 +62,7 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
     expect(await triage.closeTicket(waiting, EXPERT, outcome())).toEqual({ ok: false, reason: 'not_yours' });
     expect(['broadcast', 'open']).toContain((await row(waiting)).status);
     expect(await triage.closeTicket(id, EXPERT, outcome())).toEqual({ ok: true });
-    expect(await triage.closeTicket(id, EXPERT, outcome()), 'closing twice').toEqual({ ok: false, reason: 'not_yours' });
+    expect(await triage.closeTicket(id, EXPERT, outcome()), 'closing twice: his own repeat is fine (L402 gate)').toEqual({ ok: true });
   });
 
   it("contact must be HIS, on THIS claim: an earlier claimer's contact before the ticket came back to the queue never lets another expert close it (gate)", async () => {
@@ -121,5 +121,41 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
       expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount).toBe(0);
       expect((await cl.query('SELECT 1 FROM clinical.crisis_tickets WHERE id = $1', [tid])).rowCount).toBe(0);
     } finally { await op.end(); }
+  });
+
+  it('L402 gate: a repeated close after HIS close is fine (a double tap); a closed ticket is never "returned to the queue"', async () => {
+    const id = await claimed();
+    await triage.recordProgress(id, EXPERT, 'contact');
+    expect(await triage.closeTicket(id, EXPERT, outcome())).toEqual({ ok: true });
+    expect(await triage.closeTicket(id, EXPERT, outcome()), 'the same expert again').toEqual({ ok: true });
+    expect(await triage.closeTicket(id, OTHER, outcome())).toEqual({ ok: false, reason: 'not_yours' });
+    expect(await triage.closeTicket('not-a-uuid', EXPERT, outcome())).toEqual({ ok: false, reason: 'not_yours' });
+  });
+
+  it('L402 (operator 6 Dec, "Admin, with a typed reason"): an admin closes a ticket that names no account; the reason stays in the clinical store, the audit gets the id only', async () => {
+    const ADMIN = '00000000-0000-4000-8000-00000000c1a1';
+    const t = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    expect(await triage.closeUnreachable(t.ticketId, ADMIN, 'too short'), 'a reason of at least 10 characters').toEqual({ ok: false, reason: 'bad_reason' });
+    const why = 'no route to him: raised signed out, nobody could reach him (synthetic)';
+    expect(await triage.closeUnreachable(t.ticketId, ADMIN, why)).toEqual({ ok: true });
+    expect((await row(t.ticketId)).status).toBe('closed');
+    const ev = (await cl.query(`SELECT meta FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'closed'`, [t.ticketId])).rows;
+    expect(ev.map((e) => e.meta)).toEqual([{ adminId: ADMIN, outcome: 'not_reachable', reason: why }]);
+    const audit = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'ticket.closed_unreachable' AND meta->>'ticketId' = $1`, [t.ticketId])).rows;
+    expect(audit.map((a) => a.meta)).toEqual([{ ticketId: t.ticketId }]);
+    expect(await triage.closeUnreachable(t.ticketId, ADMIN, why)).toEqual({ ok: false, reason: 'closed' });
+  });
+
+  it('L402: never a ticket that names an account (he can be reached), never one an expert is working on now (live Tier-1 lease)', async () => {
+    const ADMIN = '00000000-0000-4000-8000-00000000c1a1';
+    const why = 'nobody could be reached (synthetic test reason)';
+    const linked = await triage.raiseTicket({ raisedBy: EXPERT, source: 'help', hint: 'not_safe' });
+    expect(await triage.closeUnreachable(linked.ticketId, ADMIN, why)).toEqual({ ok: false, reason: 'reachable' });
+    const worked = await claimed(); // anonymous, claimed by an expert with a live lease
+    expect(await triage.closeUnreachable(worked, ADMIN, why)).toEqual({ ok: false, reason: 'being_worked' });
+    await cl.query(`UPDATE clinical.crisis_tickets SET lease_until = now() - interval '1 second' WHERE id = $1`, [worked]);
+    expect(await triage.closeUnreachable(worked, ADMIN, why), 'once the lease has run out, nobody is on it').toEqual({ ok: true });
+    const list = await triage.unreachableTickets();
+    expect(list.find((x) => x.id === linked.ticketId), 'a ticket naming an account is never listed').toBeUndefined();
   });
 });

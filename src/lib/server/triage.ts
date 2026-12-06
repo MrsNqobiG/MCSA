@@ -178,13 +178,16 @@ export const CLOSE_OUTCOMES: readonly string[] = triageCfg.closeOutcomes;
 /**
  * L391 (STPA UCA-20, open since L80): close a crisis ticket. L394 (gate): only the expert holding the claim, only after HE
  * recorded first contact on THIS claim (a contact event since the claim began: an earlier claimer's contact before the
- * ticket came back to the queue never counts, as handBackHeld already scopes it), never while his reads are HELD. ONE
- * statement decides and acts (no check-then-act: a lapse in between can never make a false answer). Closed, claim and
+ * ticket came back to the queue never counts, as handBackHeld already scopes it), never while his reads are HELD. The
+ * hold is read first, from the operational store (the stores cannot be joined): a hold placed in the moment between that
+ * read and the close is not seen (L402 gate, stated; STPA UCA-20). The close itself is ONE statement (no check-then-act
+ * inside the clinical store: a lapse in between can never make a false answer). Closed, claim and
  * lease cleared; a 'closed' event with who and the outcome IN THE CLINICAL STORE; the audit log gets the event only
  * (events, never health content). The outbox cancels anything still waiting; the sweep never touches a closed ticket.
  */
 export async function closeTicket(ticketId: string, expertId: string, outcome: string)
   : Promise<{ ok: true } | { ok: false; reason: 'bad_outcome' | 'no_contact' | 'not_yours' | 'returned' | 'held' }> {
+  if (!TICKET_ID.test(ticketId)) return { ok: false, reason: 'not_yours' }; // L402 gate: the strict id, as claim and hand-back use
   if (!CLOSE_OUTCOMES.includes(outcome)) return { ok: false, reason: 'bad_outcome' };
   const held = ((await getPool('operational').query(
     `SELECT 1 FROM operational.staff_holds WHERE account_id = $1 AND released_at IS NULL LIMIT 1`, [expertId])).rowCount ?? 0) > 0;
@@ -210,9 +213,61 @@ export async function closeTicket(ticketId: string, expertId: string, outcome: s
   // nothing changed: say why, read-only (the answer can never be a reason that was not true when it was read)
   const now = (await clinical.query(`SELECT status, claimed_by FROM clinical.crisis_tickets WHERE id = $1`, [ticketId])).rows[0];
   if (now && now.status === 'claimed' && now.claimed_by === expertId) return { ok: false, reason: 'no_contact' };
+  if (now && now.status === 'closed') {
+    // L402 gate: a double tap or a resubmitted form after HIS close is not an error; anyone else's close is "not yours",
+    // never "returned to the queue" (a closed ticket is in no queue)
+    const mine = await clinical.query(`SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'closed' AND meta->>'expertId' = $2 LIMIT 1`, [ticketId, expertId]);
+    return (mine.rowCount ?? 0) > 0 ? { ok: true } : { ok: false, reason: 'not_yours' };
+  }
   const lapsed = await clinical.query(
     `SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'lease_lapsed' AND meta->>'expertId' = $2 LIMIT 1`, [ticketId, expertId]);
   return { ok: false, reason: (lapsed.rowCount ?? 0) > 0 ? 'returned' : 'not_yours' };
+}
+
+/**
+ * L402 (operator 6 Dec: "Admin, with a typed reason"). A ticket that names no account (raised anonymously, or unlinked when
+ * he deleted his account) can never be closed by the expert rule, because first contact needs a way to reach him; such a
+ * ticket would sit in the queue for ever. An ADMIN may close it as `not_reachable` with a typed reason (10 to 300
+ * characters). Never a ticket that names an account (he can still be reached), and never while an expert holds a live
+ * Tier-1 lease on it (someone is working it now). The reason is kept in the CLINICAL store with the event; the audit log
+ * gets the event and the ticket id only. ⟦CLINICIAN-UNSIGNED⟧: whether and when an unreachable ticket may be closed.
+ */
+export const UNREACHABLE_OUTCOME = 'not_reachable';
+export async function closeUnreachable(ticketId: string, adminId: string, reason: string)
+  : Promise<{ ok: true } | { ok: false; reason: 'bad_reason' | 'not_found' | 'reachable' | 'being_worked' | 'closed' }> {
+  const why = reason.trim();
+  if (why.length < 10 || why.length > 300) return { ok: false, reason: 'bad_reason' };
+  if (!TICKET_ID.test(ticketId)) return { ok: false, reason: 'not_found' };
+  const clinical = getPool('clinical');
+  const { rows } = await clinical.query(
+    `WITH closed AS (
+       UPDATE clinical.crisis_tickets t SET status = 'closed', claimed_by = NULL, claimed_at = NULL, lease_until = NULL
+        WHERE t.id = $1 AND t.status <> 'closed' AND t.raised_by IS NULL
+          AND NOT (t.status = 'claimed' AND t.lease_until IS NOT NULL AND t.lease_until > now())
+        RETURNING t.id
+     ), ev AS (
+       INSERT INTO clinical.ticket_events (ticket_id, kind, meta) SELECT id, 'closed', $2 FROM closed RETURNING 1
+     )
+     SELECT id FROM closed`,
+    [ticketId, JSON.stringify({ adminId, outcome: UNREACHABLE_OUTCOME, reason: why })]
+  );
+  if (rows.length) {
+    await auditEvent(adminId, 'ticket.closed_unreachable', { ticketId });
+    return { ok: true };
+  }
+  const now = (await clinical.query(`SELECT status, raised_by, lease_until > now() AS live FROM clinical.crisis_tickets WHERE id = $1`, [ticketId])).rows[0];
+  if (!now) return { ok: false, reason: 'not_found' };
+  if (now.status === 'closed') return { ok: false, reason: 'closed' };
+  if (now.raised_by !== null) return { ok: false, reason: 'reachable' };
+  return { ok: false, reason: 'being_worked' };
+}
+
+/** L402: the tickets an admin may close as unreachable: no account named, not closed, no words, newest first. */
+export async function unreachableTickets(limit = 200): Promise<{ id: string; createdAt: string; tier: number | null; status: string; beingWorked: boolean }[]> {
+  const { rows } = await getPool('clinical').query(
+    `SELECT id, created_at, severity_tier, status, (status = 'claimed' AND lease_until IS NOT NULL AND lease_until > now()) AS worked
+       FROM clinical.crisis_tickets WHERE raised_by IS NULL AND status <> 'closed' ORDER BY created_at DESC LIMIT $1`, [limit]);
+  return rows.map((r) => ({ id: String(r.id), createdAt: new Date(r.created_at).toISOString(), tier: r.severity_tier, status: String(r.status), beingWorked: r.worked === true }));
 }
 
 /**

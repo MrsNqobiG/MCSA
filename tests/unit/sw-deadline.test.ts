@@ -1,5 +1,6 @@
+import fs from 'node:fs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { deadline, timedFetch, keepWithin, settle, pool, fetchWhole } from '../../src/lib/sw-deadline';
+import { deadline, timedFetch, keepWithin, settle, pool, fetchWhole, carryOver } from '../../src/lib/sw-deadline';
 
 /**
  * L909q (crisis path): the worker's deadlines. One deadline covers headers, the BODY and storing (L909m's timer stopped at
@@ -113,5 +114,26 @@ describe('fetchWhole (L909u, the /help route)', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('text/javascript');
     expect(await res.text()).toBe('<p>numbers</p>');
+  });
+});
+
+describe('carryOver (L909w, an update on a slow link)', () => {
+  it('copies the content-hashed chunks the old shell has, and returns only the ones still missing', async () => {
+    const old = new Map([['/_app/immutable/a.1.js', new Response('A')], ['/_app/immutable/b.1.js', new Response('B')]]);
+    const oldCache = { match: async (p: string) => old.get(p) };
+    const stored = new Map<string, Response>();
+    const into = { put: async (p: string, r: Response) => { stored.set(p, r); } };
+    const missing = await carryOver(['/_app/immutable/a.1.js', '/_app/immutable/b.1.js', '/_app/immutable/c.2.js'], into, [oldCache]);
+    expect(missing).toEqual(['/_app/immutable/c.2.js']);
+    expect([...stored.keys()]).toEqual(['/_app/immutable/a.1.js', '/_app/immutable/b.1.js']);
+    expect(await stored.get('/_app/immutable/a.1.js')!.text()).toBe('A');
+  });
+  it('no previous shell (a first install): everything is still missing', async () => {
+    expect(await carryOver(['/x', '/y'], { put: async () => undefined }, [])).toEqual(['/x', '/y']);
+  });
+  it('the worker carries only the content-hashed `build` list, never the static `files` (their names do not change with content)', () => {
+    const sw = fs.readFileSync('src/service-worker.ts', 'utf8');
+    expect(sw).toContain('carryOver(build, shell, oldShells)');
+    expect(sw).not.toMatch(/carryOver\((files|shellAssets)/);
   });
 });

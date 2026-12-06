@@ -68,3 +68,23 @@ export function fetchWhole(req: RequestInfo, ms: number, f: typeof fetch = fetch
     return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
   }, ms);
 }
+
+/**
+ * L909w: before an UPDATE fetches anything, copy the content-hashed files it shares with the previous version's shell
+ * (same name = same bytes for /_app/immutable/), and return the paths still missing. A slow link that runs out of the
+ * install budget then still has every unchanged chunk, instead of losing the old complete shell at activate. Only the
+ * `immutable` list is carried: other static files keep their name when their content changes.
+ */
+export async function carryOver(
+  immutablePaths: string[],
+  into: Pick<Cache, 'put'>,
+  oldCaches: Pick<Cache, 'match'>[]
+): Promise<string[]> {
+  const missing: string[] = [];
+  for (const p of immutablePaths) {
+    let hit: Response | undefined;
+    for (const c of oldCaches) { hit = await c.match(p); if (hit) break; }
+    if (hit) await into.put(p, hit); else missing.push(p);
+  }
+  return missing;
+}

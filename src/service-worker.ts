@@ -11,7 +11,7 @@ const files = assets.map((x) => abs(x.path));
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackText } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
-import { settle, timedFetch, keepWithin, pool, fetchWhole } from '$lib/sw-deadline';
+import { settle, timedFetch, keepWithin, pool, fetchWhole, carryOver } from '$lib/sw-deadline';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -100,7 +100,12 @@ self.addEventListener('install', (event) => {
       const shell = await caches.open(SHELL);
       // L909j/L909m/L909r: AT MOST 4 AT A TIME (L909r; L909m started all ~130 at once), each failure or timeout tolerated. addAll() failed the WHOLE install when one built chunk could not be fetched, and a failed
       // install discards the worker together with the card it just kept. A missing asset is fetched and kept on demand.
-      await pool(shellAssets, SHELL_PARALLEL, (a) => keep(shell, a), SHELL_BUDGET_MS); // L909r/L909t: 4 at a time, 90 s overall
+      // L909w: an update first copies the unchanged content-hashed chunks from the previous version's shell(s), so the 90 s
+      // budget goes on files that are really new, and a slow link no longer turns an update into a half-kept offline app
+      const oldShells = await Promise.all((await caches.keys()).filter((k) => k.startsWith('mcsa-shell-') && k !== SHELL).map((k) => caches.open(k)));
+      const stillMissing = new Set(await carryOver(build, shell, oldShells));
+      const toFetch = shellAssets.filter((a) => !build.includes(a) || stillMissing.has(a));
+      await pool(toFetch, SHELL_PARALLEL, (a) => keep(shell, a), SHELL_BUDGET_MS); // L909r/L909t: 4 at a time, 90 s overall
       // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on
       try { await keep(shell, APP_URL); } catch { /* kept on the next successful open instead */ }
       await settle(PRECACHED_PAGES.map((page) => keep(shell, page))); // in parallel; a failure is kept on the next open

@@ -60,6 +60,10 @@
       "value": "Not sent: no connection, and this phone could not keep it. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
     },
+    "deleteKeepsHelp": {
+      "value": "A help request you already sent stays with the on-call team, without your name, so it still reaches someone.",
+      "status": "COPY-UNREVIEWED, ⟦LAWYER⟧ and ⟦CLINICIAN⟧ — new (L402, operator 6 Dec: \"Build + mark for review\"): the delete confirmation, after the list of what is removed. Since L381 an open help request is kept, unlinked, when he deletes his account; the screen must not say everything goes. Written by the build. POPIA s18 wording for the lawyer; crisis surface plain, no kasi."
+    },
     "dmBlock": {
       "value": "Block",
       "status": "COPY-UNREVIEWED — new; the design has no block control, the MDR requires an easy one"

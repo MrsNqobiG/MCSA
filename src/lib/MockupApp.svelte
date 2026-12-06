@@ -558,6 +558,7 @@
           <h1>Delete your data</h1>
           <p>Gone in 30 days. Help page still works after.</p>
           <p class="more">You will be signed out now. Your handle, posts, check-ins and consent history are removed after the 30 days. Sign in again before then and you can cancel. After that it cannot be undone.</p>
+          <p class="more" data-testid="delete-keeps-help">{copyOverrides.additions.deleteKeepsHelp.value}</p>
         </div>
         {#if notice}<p class="error" role="alert">{notice}</p>{/if}
         <div class="foot">

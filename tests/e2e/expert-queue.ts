@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
- * L320: the expert's queue is paged (L301: 50 a page, Tier 1 first, then the longest waiting). A spec must find its
+ * L320: the expert's queue is paged (L301: 50 a page, Tier 1 first, newest alert first, then the rest by tier, longest waiting first). A spec must find its
  * ticket the way an expert does — through the page's own "Next" links — never by assuming the queue fits on page 1.
  * CI runs the Tier-1 suite and then the browser suite on one database, and the Tier-1 suite leaves hundreds of open
  * tickets (466aa0c: 573 open, 12 pages), so a new ticket was past page 1 and four claim specs failed.

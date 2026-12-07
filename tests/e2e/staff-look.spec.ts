@@ -14,8 +14,8 @@ test('E4: on call is one stable name; aria-pressed, the dot and the fill carry t
   await sw.click();
   await expect(sw).toHaveAttribute('aria-pressed', 'false');
   await expect(sw).toHaveAccessibleName('On call'); // the name never flips to "Off"
-  expect(await sw.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe(onBg);
-  expect(await sw.locator('.pip').evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe(onPip); // filled → ring
+  await expect.poll(() => sw.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe(onBg); // polled: a transition may still run
+  await expect.poll(() => sw.locator('.pip').evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe(onPip); // filled → ring
 });
 
 test('D2 at 375px: each rally choice is one line, full width', async ({ page }) => {

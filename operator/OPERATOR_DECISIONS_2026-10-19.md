@@ -994,3 +994,14 @@ The operator asked to be covered for letting applicants read the public wall. **
   - Previews of posts and threads may be shortened, with "Show more".
 - **Permissions:** unchanged. Asked only at the moment they help him (24 Oct, 26 Oct).
 - **Applied to:** the UI build prompt (Manus brief), the component list (C07, C15, C17, C19, C47, C48, T5) and the Manus pack README.
+
+## 11 Nov — The website look, rolled out (operator, in chat with the website-look session; written §12.5 decision)
+*Recorded at the operator's request ("Yes, record both", 11 Nov). Branch claude/website-look. Later sections win.*
+- **Theme: LIGHT by default, with a clear, ready dark mode.** Operator: "take these and make them look more like the site... my light mode the default and have a clear ready dark mode". **Supersedes the 6 Nov line "dark by default, with a light option".** Help and crisis screens keep their own plain light palette in both.
+- **The design pass is approved:** "Yes, roll it out" (docs/design/website-pass-2026-11-11). Look and feel only: words, order, notifications and UX logic stay as built ("you can only keep what exists or improve it").
+- **Light cards sit lighter than the page** (#fffaf4), a recorded departure from the website's light column, for AA headroom (docs/extracted/overrides/theme.website.json).
+- **Cards take the buttons' corner rounding (3px):** "I want the cards to have the same corner rounding as buttons".
+- **Handwritten font (Caveat Brush) in Best experience only;** font budget 100 KB in Best experience, **80 KB kept for Offline-ready and Battery saver:** "raise budget for best experience but keep 80 for the modes that would benefit most from it". Licence: SIL OFL 1.1 (config/fonts.v0.json).
+- **Phone-mode words: true today, plus "Coming".** Until Offline-ready's extra saving and Battery saver's sync-on-open are built, each mode says only what it does today, and the planned behaviour is shown on its own line marked "Coming" (src/lib/phone-mode.js, BUILT flags). ⟦COPY-UNREVIEWED⟧
+- **Text-size test:** the "more than 300 font-size rules" floor is replaced by a stricter per-screen rule: every one of the 40 screens carries text-scaled sizes, none fixed ("Per-screen check").
+- **Installs:** go-ahead to "install all the things that need my go-ahead" for this work, and "inform the other sessions" (done 11 Nov). Installed: the Caveat Brush font file (OFL); fontTools in a scratch-folder venv (not the repo). Not installed: impeccable's installer (it adds edit hooks); Tailwind (not needed for the look; the operator may still ask for it).

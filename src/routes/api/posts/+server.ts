@@ -4,7 +4,7 @@ import type { RequestHandler } from './$types';
 import { createPost } from '$lib/server/posts';
 import { limited } from '$lib/server/ratelimit';
 
-const Body = z.object({ roomId: z.string().min(1).max(32), body: z.string().min(1).max(5000), parentId: z.string().uuid().optional(), rally: z.boolean().optional() });
+const Body = z.object({ roomId: z.string().min(1).max(32), body: z.string().min(1).max(5000), parentId: z.string().uuid().optional(), rally: z.boolean().optional(), visibility: z.enum(['room', 'public', 'trusted']).optional() });
 
 /**
  * Publish a post. It is ALWAYS published; the lexicon can only add a human-review item

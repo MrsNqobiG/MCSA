@@ -177,3 +177,76 @@ Limits first, then what you changed (with the path list for my yes), then your c
   3. The expert's urgent list under a flood: **"Pages, never hidden (Recommended)"** — newest first, 50 a page, the total count and a link to older ones.
   4. The deletion and privacy branches: **"Combine them, one gate (Recommended)"**.
 - **6 Dec 2026 (in this session; recorded 8 Dec):** the dev dependencies @vitest/coverage-v8 5.0.1 (**"Yes, on my branches too (Recommended)"**) and fake-indexeddb 6.2.8 (**"Yes, add fake-indexeddb (Recommended)"**).
+- **10 Nov 2026, about 01:45 SAST, to session A (workstream 1), regressions for the post-demo build (word for word):**
+  > only do one thorough regression at the after building everything
+  Read as: each loop still gets its failing test first, its targeted tests and its 2-agent review; the full regression runs once, after the post-demo building is done, and before any merge into `build/v2-refresh`.
+- **10 Nov 2026, the website look (word for word, given to Cowork; recorded by session B with `WEBSITE_LOOK_PROMPT_2026-11-10.md`):**
+  > "i told you to use the manus ui and make it look like the website"
+
+  > "why does it look like this and not have all the changes I asked for (both functionally and asthetically) only some and how to we get a light mode"
+- **10 Nov 2026, the showcase (word for word, given to Cowork; recorded by session B with `SHOWCASE_PROMPT_2026-11-10.md`):**
+  > "all the stuff you said would be there isnt?"
+
+  > "i want to showcase everything we've built bro"
+
+- **10 Nov 2026, session C's screens work (word for word, given to Cowork):**
+  > "what about all the firesides and the different screens and accounts and all their functionalities"
+
+  Earlier he asked for "full screens, full operation". Session C (`build/screens`, ledger L600 onwards) builds it per `SESSION_C_SCREENS_PROMPT_2026-11-10.md`.
+- **10 Nov 2026, about 12:30 SAST, to session C, the pace (word for word):**
+  > build first and build only, do a thorough regression pass at the end
+
+  Read as: session C builds every unit (each unit's failing test written first, unit tests run as it goes); browser specs, the 2-agent reviews and the full regression run once, at the end, before anything is merged.
+- **20 Nov 2026, ~21:58 SAST, the expert new-request banner's update mechanism (asked by session A via the supervisor; operator's word for word):** **"live push"** — server-sent events, not refresh-on-focus. Built after #44 loop 1. Rules unchanged: on-screen only, no paid push (the outbox stays pending until a §12.3 provider is approved), no polling loop. The SSE path stays clear of the crisis path; if the stream fails or times out the page keeps working (fail-open); each connection makes a server-side auth check; staff must stay signed in to receive it.
+  - **Clarified same evening (session 1's relay, operator's choice "Both"):** SSE while the page is open, PLUS a one-shot re-check on return (tab focus, visibility, online) in case the stream dropped while he was away. This is not a polling loop (§9): a single re-check on an event, as L309 uses `online`. The page falls back to the "Check for new tickets" button if the stream drops. This supersedes the "live push"-only wording above by adding the re-check; the SSE half, the auth, the no-paid-push and the fail-open rules are the same.
+- **20 Nov 2026, ~22:05 SAST, four screen decisions (RELAYED, not heard directly: given in the operator's chat with the "Session supervision and quality management" session, which relayed them word for word to session C; recorded by session C):**
+  - Grootman "Bring in the on-call team": **"Open /help for now"**.
+  - A17 Saved: **"Yes, private to him"** (a save control on posts and a Saved list only he sees).
+  - A5 feeling pick: **"Yes, pending clinician"**: it saves as a check-in; "Struggling" follows the heavy-face rule; the routing is marked CLINICIAN-UNSIGNED. Tier-1, test first.
+  - Mood colour shown to others: **"Yes, opt-in"**: he chooses to show it; always with a word or face, never colour alone.
+  - A13 map: not asked; deferred past the demo by default.
+  - **Provenance note (session C):** A5 changes crisis behaviour ("Struggling" → the heavy-face rule) and mood colour reads the clinical store. Both are relayed through a peer session, not confirmed in the building session's own chat. Per CLAUDE.md §2 and the post-demo rule "ask the operator before any change to crisis behaviour", the session that builds A5 and mood colour confirms these two with the operator directly before building. A17 and the grootman /help routing change no crisis behaviour.
+- **20 Nov 2026, ~22:25 SAST, asked directly by session C in its own chat:** "Should A5 ("Struggling" follows the heavy-face rule) and opt-in mood colour be built as relayed?" Answer, word for word: **"Yes, build them"**. This confirms the two relayed decisions above that change crisis behaviour (A5) and show other men something from the clinical store (mood colour). Session C's reading: A5 is built test-first as its own class A loop. Mood colour's *architecture* still needs a written proposal: every obvious design bends a LOCKED rule (the gated, logged decryption of check-ins, or the four-store separation), so the design goes to the operator and WS6 before any code (§12.5).
+
+## 20 Nov 2026, ~22:56: mood colour shown to others, HOW (operator, asked directly in session C)
+- **Approved: option C** of `docs/plan/MOOD_COLOUR_PROPOSAL_2026-11-20.md`, with the WS6 review folded in: a consented band he publishes, sealed under its own field purpose in the clinical store, today only, Heavy hidden by default and indistinguishable from switch-off and no check-in. Operator words: "Approve option C".
+- Still open: the clinician signs off the band labels and which bands stay hidden (⟦CLINICIAN-UNSIGNED⟧). Build starts after the usage window resets (operator, 22:50, relayed by the supervisor).
+- **23 Nov 2026, ~23:30 SAST, where the live banner's "Reload the list" takes the expert when the queue runs past one page (asked by session A via the supervisor; the operator's answer as relayed):** **"Top of queue"**: Reload goes to page 1, to the request to claim next (Tier 1 first, then the longest waiting); the count line says how many are waiting, and the banner says a new one arrived. No jump to the newest: the fair order stands. This matches what was built (L313's link is `/expert`; L301's status line counts the whole queue), so no app change; recorded in L320.
+
+## 22 Nov 2026, ~01:20 and ~01:30 SAST: A5 open items, origin, L630 (relayed word for word by the supervisor session)
+- **A5 open items:** "Fine do it". Show the Tier-1 RED on pre-L632 code; an honest "not saved" state when the feelings consent is off (help still always shows); the STPA row for the composer trigger; the tests for the savePost args and the offline-queued origin.
+- **Should the on-call expert see that a help request came from the feeling pick on a post?** "See". Origin is carried end to end and shown on the expert's ticket view in plain words; ticket metadata in the clinical store, never in analytics or logs. /expert is session A's surface: session C builds the server and data part, session A reviews or owns the display line.
+- **L630 (the log-out wipe):** the supervisor's recommendation approved ("cool"): a behavioural Playwright test (no new dependency) that both private IndexedDB stores are empty after sign-out and after account deletion; wipeDb closes open connections first, with a ~5 s timeout that reports failure and never hangs; honest failure (deletion always completes on the server, s24; if the phone wipe fails he is told plainly his private journal is still on this phone, with a tap to clear it and a retry on next open; never "wiped" falsely; sign-out the same).
+- Both: quality-gate, merge into build/screens only when clean.
+
+## 28 Nov 2026: the device wipe, L436 scope, the gate until 1 Dec (relayed by the supervisor session in `handoffs/screens-look.md` on branch `kb/vault`; recorded here 29 Nov by the Screens and look cloud session, which did not hear them directly)
+- **What sign-out and account deletion leave on the phone:** operator, word for word: **"sign out keeps crisis card"**. As relayed by the supervisor: sign-out AND account deletion wipe everything user-linked EXCEPT the offline crisis card and the app shell. This supersedes Gate 0.5's "account deletion clears all Cache Storage, the crisis card included" (`docs/gate0/05-device-storage-policy.md`, amended the same day, L651). **Confirmed 29 Nov** (below).
+- **L436 scope:** operator, word for word: **"Leak fix only (Recommended)"**. L436 fixes its own blockers and passes a re-gate on its own change; findings already present at `d6dd66f` move to the L433 re-gate, which stays BLOCKED.
+- **Blocker 5 (`hooks.server.ts`):** the supervisor's answer: go ahead, test-first, full gate, Crisis and security to review (built as L649, widened by gate 3 as L651).
+- **Until 1 Dec:** the full quality gate runs on "Crisis/consent/security only"; the Dec 1 goal is "a fully working app".
+
+## 29 Nov 2026, about 16:50 UTC (received by this session; the time the operator answered is not known to it): deletion and the crisis card; a help request in flight at log-out (the operator's choices, relayed word for word by the supervisor session to the Screens and look cloud session, which did not hear them directly)
+- **Does "sign out keeps crisis card" also cover account deletion?** **"Yes, deletion keeps it"**. Deleting the account wipes everything tied to him EXCEPT the offline crisis card and the app shell. Confirms L647/L630 as built.
+- **A help request still in flight when he logs out:** **"Let it complete"**. This changes the behaviour: the request is not cancelled by a log-out; it completes so the on-call expert still receives it, and he is told it was sent. Built as L652. Open with Crisis and security: how the expert's response reaches a man who has since signed out (or that it may not); the ticket side of `/api/crisis/tickets`.
+
+## 29 Nov 2026, about 17:05 UTC (received by this session; the time the operator answered is not known to it): deletion with a help request in flight; the shared-phone trap (the operator's choices, relayed word for word by the supervisor session; not heard directly by the Screens and look cloud session)
+- **Account deletion with a help request in flight:** **"Let it complete too"**. Match the log-out behaviour: a help request already going completes even if he then deletes; the identity link is still erased, only the already-raised ticket lives on.
+- **The shared-phone trap (a kept, not-yet-sent request stops him logging out):** **"Add 'log out anyway'"**. He may log out and abandon the KEPT request, told plainly it won't be sent; the numbers stay reachable, no panel over them.
+- **The STPA row for this control action:** Crisis and security owns the safety file and adds it. Built as L653.
+
+## 30 Nov 2026: four questions from gate 5 (asked by the Screens and look cloud session in its own chat; the operator chose, word for word)
+- **Deleting an account right after a help request** (today the purge keeps his whole account while any ticket he raised is open, and nothing closes a ticket): **"Erase on schedule (Recommended)"**: after the 30 days his account is erased as usual; the crisis ticket is kept, its link to him cut. Server change in `src/lib/server/rights.ts` (Crisis and security). ⟦LAWYER⟧ to confirm under POPIA s24/s14.
+- **"Log out anyway: my help request will not be sent"**: **"One more try first"**: the phone tries once more (up to about 19 s), and the button's words say so.
+- **Deleting while a help request is still unsent:** **"No, deletion waits"**: no "Delete anyway"; deletion stays held until the request is sent or refused. The numbers stay one tap away.
+- **The phone cannot read its own storage** (cannot tell whether a help request is kept): **"Ask him"**: a plain question, "Did you ask for help in the last few minutes?", and the log-out or deletion waits only if he says yes.
+
+## 30 Nov – 1 Dec 2026: eight open questions after gate 5 (asked by the Screens and look cloud session in its own chat; the operator's choices, word for word, with the session's reading where the answer was free text)
+- **A help request started WHILE a log-out or deletion is talking to the server:** **"Hold the log-out for it (Recommended)"**: before the session ends, the phone checks again and lets a new request go first ("Let it complete").
+- **A database fault in the session lookup when he taps "I'm not safe":** **"do both"**. Reading: raise an anonymous Tier-1 ticket at once (fail open, no identity), AND keep his identified copy on the phone to go as his when the lookup works; the team may see both, marked as the same moment. Server side: Crisis and security.
+- **An older kept request when a newer one already reached the team:** **"wait and date them"**. Reading: log-out waits for the older one too, and every request carries the time he made it (the team sees when; his panels name it).
+- **His grootman during the 30-day deletion grace:** **"Stop sharing at once (Recommended)"**: asking for deletion stops all goal sharing straight away. ⟦LAWYER⟧ still confirms.
+- **The help page after a refused request:** **"option 1 + or try again"**. Reading: a plain line under the numbers, "Your request did not reach the on-call team. Please call a number above now, or try again." with the request able to be asked again. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+- **The waits (19 s; about 62 s in all after "Try once more"):** **"Keep, clinician decides (Recommended)"**.
+- **The deletion line once "Erase on schedule" lands:** **"Crisis removes it with the change (Recommended)"**: the purge change and the wording change land together, with a test that fails if the old line stays.
+- **Real-phone checks** (largest font at 320 px, TalkBack, real waits, unreadable storage): **"List them for after 1 Dec"**: kept in the honesty report as not done.
+

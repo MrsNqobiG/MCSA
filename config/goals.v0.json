@@ -1,0 +1,25 @@
+{
+  "version": "0.1.0",
+  "source": "handoff/docs/claude/MCSA_Brotherhood_Growth_Spec_v1.md §3 (17 Oct 2026; 19 Oct updates); screens N91 My goals, N92 Set a goal + if-then step; Better Me Journal spec §2 (N114 tracker)",
+  "status": "⟦COPY-UNREVIEWED⟧ the starter goals are the spec's examples: 'final list reviewed before launch' by an expert",
+  "themes": [
+    { "id": "money", "name": "Money & hustle", "note": "Not financial advice.", "starters": ["Track one week's spending", "Build a R50/week buffer", "Update my CV", "One side-hustle test this month", "Spot a scam"] },
+    { "id": "family", "name": "Fatherhood & relationships", "starters": ["15 minutes of phone-free time with my child", "One honest conversation", "One repair after a fight", "Call my father or a father figure"] },
+    { "id": "body", "name": "Body & fitness", "starters": ["Walk 20 minutes", "Bed by a set time", "One alcohol-free day a week", "Drink water"] },
+    { "id": "skills", "name": "Skills & purpose", "starters": ["One lesson this week", "Learn a trade skill", "Volunteer once", "Teach someone something", "Write down my values"] }
+  ],
+  "sensitiveStarters": { "One alcohol-free day a week": "⟦CLINICIAN-UNSIGNED⟧ (Brotherhood Growth spec §9: sensitive; private by default, as every goal here is)" },
+  "lookBack": { "day": 0, "questions": ["What worked?", "Next step?"] },
+  "notBuiltOnPage": "Not built yet: reminders, Make it smaller?, asking the crew or a grootman, and sharing a win.",
+  "notBuilt": [
+    "Make it smaller? (Better Man Excellence §8.4: the operator decides)",
+    "Reminders (push notifications; only if he asks)",
+    "Stuck? Ask the crew / Ask a grootman (crews not built; grootman design is a §12.6 stop)",
+    "Sharing a step or win with a crew or the wins wall",
+    "SMART goals per lesson and co-signing (Journal SMART spec §3: pro templates and co-signers)",
+    "A person to check in, offered once, opt-in (Excellence §3.1), and the day 3/7/14 touchpoints (§3.2): grootman time is a §12.6 stop",
+    "Lesson to goal step, and the Home 'next tiny step' card (Brotherhood spec §6)",
+    "The scam-awareness lesson that goes with 'Spot a scam'; the crew starter 'a game of soccer with the crew' (crews not built)",
+    "Past look-backs: only the latest is shown"
+  ]
+}

@@ -1,0 +1,26 @@
+<script lang="ts">
+  // N31 on its own page (L403): reachable signed out and from the native pages (sign-in, recovery, directory, staff).
+  // The help link comes first, as on every native page. The settings are kept on this phone only.
+  import HelpLink from '$lib/HelpLink.svelte';
+  import AccessSettings from '$lib/AccessSettings.svelte';
+  // Done goes back only to a page of ours; from anywhere else it opens the app (L403 review)
+  const back = () => {
+    let ours = false;
+    try { ours = Boolean(document.referrer) && new URL(document.referrer).origin === location.origin; } catch { /* no referrer */ }
+    if (ours && history.length > 1) history.back();
+    else location.href = '/';
+  };
+</script>
+
+<svelte:head><title>Accessibility and read-aloud · Men's Conference SA</title></svelte:head>
+
+<HelpLink />
+<main class="access-page">
+  <AccessSettings onDone={back} />
+  <p class="more"><a href="/works-offline.html">What works with no signal</a></p>
+</main>
+
+<style>
+  .access-page { max-width: 560px; margin: 0 auto; padding: 12px 16px 32px; }
+  .more a { color: var(--ink); min-height: 48px; display: inline-flex; align-items: center; }
+</style>

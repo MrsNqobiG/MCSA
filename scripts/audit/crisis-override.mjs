@@ -33,12 +33,20 @@ for (const o of real) {
 const labels = real.filter((o) => o.withdraw !== true);
 const childEnv = (extra = {}) => { const e = { ...process.env }; delete e.CRISIS_OUT_DIR; return { ...e, ...extra }; }; // never inherit an output dir; set it only on purpose
 const before = fs.existsSync(CARD) ? fs.readFileSync(CARD, 'utf8') : null;
-for (const field of ['number', 'href']) {
-  const tmp = path.join(os.tmpdir(), `mcsa-bad-override-${field}-${process.pid}.json`);
-  fs.writeFileSync(tmp, JSON.stringify({ overrides: [{ match: { href: labels[0].match.href }, field, value: 'x', source: 's', verifiedOn: 'd', verifiedBy: 'b' }] }));
+// L304: every row an override reaches (the GBV row included, now that it can be overridden), and words that smuggle a
+// number or markup into the card, must all be refused
+const bad = [];
+for (const href of [...new Set(labels.map((o) => o.match.href))]) {
+  for (const field of ['number', 'href']) bad.push({ href, field, value: 'x', why: `touching "${field}"` });
+  bad.push({ href, field: 'what', value: 'Call 12345 instead.', why: 'a number written into the words' });
+  bad.push({ href, field: 'name', value: '<b>Line</b>', why: 'markup in the words' });
+}
+for (const b of bad) {
+  const tmp = path.join(os.tmpdir(), `mcsa-bad-override-${process.pid}.json`);
+  fs.writeFileSync(tmp, JSON.stringify({ overrides: [{ match: { href: b.href }, field: b.field, value: b.value, source: 's', verifiedOn: 'd', verifiedBy: 'b' }] }));
   const run = spawnSync(process.execPath, [GEN], { env: childEnv({ CRISIS_OVERRIDES_PATH: tmp }), encoding: 'utf8' });
   fs.unlinkSync(tmp);
-  if (run.status === 0) failures.push(`generator ACCEPTED an override touching "${field}" (must exit non-zero)`);
+  if (run.status === 0) failures.push(`generator ACCEPTED an override ${b.why} for ${b.href} (must exit non-zero)`);
 }
 if (before !== null && fs.readFileSync(CARD, 'utf8') !== before) failures.push('a refused override still changed the generated card');
 

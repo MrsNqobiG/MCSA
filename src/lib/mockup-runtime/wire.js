@@ -65,11 +65,16 @@ import triage from '../../../config/triage.v0.json';
 import { presortWith } from '../lexicon.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
+import { searchResults, SEARCH_HIDDEN_ROOMS } from './search.js';
 
 /** Screens with no Help tab, no help control and no Back in the design itself. */
 export const NEEDS_HELP_BADGE = new Set(['role', 'consent', 'avatar', 'pro3', 'expert', 'health', 'mod']);
 
 const GBV_ROOM = gbv.room.id;
+/** L618 (safety review of L616): read an own property only; a handle may be "constructor" or "__proto__" */
+const own = (/** @type {any} */ o, /** @type {string} */ k) => (o && Object.hasOwn(o, k) ? o[k] : undefined);
+/** L606: the design's PEOPLE table, indexed by any key (real men are added as 'u:<handle>') */
+const PEOPLE_BY = /** @type {Record<string, { name: string, av: string, mood: string }>} */ (/** @type {unknown} */ (PEOPLE));
 
 // Add the room through the design's own data — once per process (SSR shares the module).
 if (!ROOMS.some((r) => r.id === GBV_ROOM)) {
@@ -119,6 +124,13 @@ function notifDot(logic) {
   return (probe.notifs ?? []).find((n) => n.dot && n.dot !== 'transparent')?.dot ?? 'transparent';
 }
 
+/** L611: the design's OWN booking-time styles (picked / free / off), borrowed by rendering A24 with the first time picked. */
+function bookTimeStyles(/** @type {any} */ logic) {
+  const probe = Object.getPrototypeOf(logic).renderVals.call({ state: { ...logic.state, screen: 'book', bookTime: 0 }, props: logic.props, go() {}, back() {}, setState() {} });
+  const pick = (/** @type {any} */ t) => ({ bg: t.bg, fg: t.fg, border: t.border });
+  return { on: pick(probe.bookTimes[0]), free: pick(probe.bookTimes[1]), off: pick(probe.bookTimes[2]) };
+}
+
 /** The design's OWN bubble styles, borrowed by rendering its Fatherhood room — no colour is typed here. */
 function bubbleStyles(logic) {
   const probe = Object.getPrototypeOf(logic).renderVals.call({
@@ -131,13 +143,18 @@ function bubbleStyles(logic) {
   };
 }
 
+/** L604 (W5, 7 Nov "don't ask twice"): his language is kept on THIS phone only (never sent), wiped at log-out with the rest. */
+const LANG_KEY = 'mcsa.lang';
+function keepLang(/** @type {string} */ id) { try { globalThis.localStorage?.setItem(LANG_KEY, id); } catch { /* storage may be blocked */ } }
+function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY); return LOCALES.some((l) => l.id === x) ? x : null; } catch { return null; } }
+
 /**
  * @param {any} logic an instance of the mock-up's Component
  * @param {{ signedIn: () => boolean,
  *           requestJoin: (payload: {role: string, acks: boolean[], consents: boolean[]}, resume: () => void) => void,
  *           saveAvatar: (recipe: Record<string, number>) => void,
- *           savePost: (post: {roomId: string, body: string}) => void,
- *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void,
+ *           savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string}) => void,
+ *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: () => void,
  *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
  *           openRoom: (roomId: string) => void, needSignIn: () => void,
@@ -146,22 +163,40 @@ function bubbleStyles(logic) {
  *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
  *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void,
  *           whenSessionKnown: (fn: () => void) => void,
+ *           hintedOffline?: () => boolean,
  *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
  *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
  *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
- *           setOnCall: (active: boolean) => void }} [host]
+ *           setOnCall: (active: boolean) => void,
+ *           loadRoomPrefs: (roomId: string) => void, saveRoomPref: (roomId: string, key: string, on: boolean) => void,
+ *           loadMember: (handle: string) => void, info: (text: string, title?: string) => void,
+ *           loadRecentStickers: () => void, sendSticker: (postId: string, category: string, number: number) => void,
+ *           loadAvailability: (handle: string) => void, openSession: () => void, openStaffPage: (path: string) => void,
+ *           loadStaffSummary: () => void, refreshStaffSummary: () => void,
+ *           loadRoomAbout: (roomId: string) => void }} [host]
  */
 export function wire(logic, host) {
+  { const kept = keptLang(); if (kept && logic.state.lang !== kept) logic.state = { ...logic.state, lang: kept }; }
+  // L619: the composer's default audience is the Majita wall (operator decision 25 Oct, "Default audience (A5/MJ-17)":
+  // "posts go to the Majita wall ... He can change it in place"); the design's "Room. Default." is superseded
+  logic.state = { ...logic.state, visibility: 'Public' };
   /** L165: his last move of each consent switch, waiting for the session check @type {Map<number, boolean>} */
   const consentIntent = new Map();
   const STYLE = bubbleStyles(logic);
   const PILL = pillStyles(logic);
   const NOTIF_DOT = notifDot(logic);
+  const BOOK = bookTimeStyles(logic);
   // L48: renderVals runs inside the host's $derived — loading a rally or a thread from here must be
   // deferred (a state write during derivation throws), and asked for once, not on every render.
   let pendingRally = null, pendingDm = null;
+  /** L607: asked once per room / per member, deferred out of the render @type {Set<string>} */
+  const asked = new Set();
+  const askOnce = (/** @type {string} */ key, /** @type {() => void} */ fn) => { if (asked.has(key)) return; asked.add(key); queueMicrotask(fn); };
   const baseRender = logic.renderVals.bind(logic);
   logic.renderVals = () => {
+    // L602: the design's member card reads PEOPLE[memberId]; a real man reached by search or a deep link may not be there yet
+    const mid = logic.state.memberId;
+    if (typeof mid === 'string' && mid.startsWith('u:') && !Object.hasOwn(PEOPLE_BY, mid)) PEOPLE_BY[mid] = { name: mid.slice(2), av: stockAvatar(mid.slice(2)), mood: STYLE.other.bg };
     const v = baseRender();
     const s = logic.state;
     v.screenId = s.screen;
@@ -173,7 +208,7 @@ export function wire(logic, host) {
         label: incomplete ? id + INCOMPLETE_SUFFIX : id,
         short: incomplete ? short + INCOMPLETE_SUFFIX.trimEnd() : short,
         incomplete,
-        pick: () => logic.setState({ lang: id }),
+        pick: () => { logic.setState({ lang: id }); keepLang(id); }, // L604 (W5): kept on this phone
         ...(s.lang === id ? PILL.on : PILL.off)
       };
     });
@@ -190,11 +225,18 @@ export function wire(logic, host) {
     // E2/E3 (M3): the copy follows the operator's SC5 decision and the REAL verification status
     v.e2Retention = copyOverrides.overrides.e2Retention?.value ?? copyDefaults.e2Retention;
     // L122 (honest copy): the notice's lead and footer, the moderator tag — the override wins, the design's words are the default
-    for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
+    for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag', 'helpSubline', 'privacyDeleteSub'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
+    if (logic.state.x_avatar) v.heroAv = logic.state.x_avatar; // L150: the picture he chose in "Describe your avatar"
     // the 'Who we are' section named a company (NPC) that no record confirms
     // L134: and the two sections that promised what is not true (hosting, a 12-month deletion, correcting his data)
     const SECTION_OVERRIDE = { 'Who we are': copyOverrides.overrides.whoWeAre.value, 'Who sees it': copyOverrides.overrides.whoSeesIt.value, 'Your rights': copyOverrides.overrides.yourRights.value };
     v.popiaSections = v.popiaSections.map((/** @type {{ title: string, body: string }} */ ps) => (ps.title in SECTION_OVERRIDE ? { ...ps, body: SECTION_OVERRIDE[/** @type {keyof typeof SECTION_OVERRIDE} */ (ps.title)] } : ps));
+    // L705 (class A): the A2 continue button shows an inactive state (greyed, aria-disabled, no press animation) until all
+    // three consent boxes are ticked, so a dead tap never looks actionable (7 Nov "leave no doubt"). This flag lives HERE,
+    // in the override layer, not in the generated logic.js (convert-mockup regenerates logic.js and would wipe it). It is
+    // derived the same way PopiaScreen reads each box (boxBg ticked), so it stays in step with the per-box aria-checked and
+    // with the generated popiaContinue gate (`if(popiaOk)`), which also needs all three ticked before it navigates.
+    v.popiaOk = Array.isArray(v.popiaChecks) && v.popiaChecks.length > 0 && v.popiaChecks.every((/** @type {{ boxBg: string }} */ pc) => pc.boxBg !== 'var(--t-surface)');
     // the design's demo notification said the crisis numbers were re-checked; no person has checked them (§12.4)
     v.notifs = v.notifs.filter((/** @type {{ text: string }} */ n) => !/re-checked\. All current/.test(n.text));
     // no streaks (17 Oct): the design's 5/6-day bar was invented; nothing is counted
@@ -254,7 +296,8 @@ export function wire(logic, host) {
       v.lessonNext = () => {
         const trackId = s.trackId, step = s.step ?? 0;
         baseNext();
-        if (host.signedIn()) host.saveLessonProgress(trackId, step + 1);
+        // L302: wait for the session check, or a step taken before it answers is never saved
+        try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveLessonProgress(trackId, step + 1); else host.choiceNotSent(); }); } catch { /* the step still moves on */ }
       };
     }
     // A12 (M5.3): a REAL rally is read from the server — its words with badges and review state
@@ -268,6 +311,21 @@ export function wire(logic, host) {
         const noRing = STYLE.other.bg;
         v.rallyComments = x.words.map((w) => ({ name: w.mine ? 'You' : w.handle, av: stockAvatar(w.handle), mood: noRing, text: w.body, badge: w.badge, pending: w.pending, opacity: w.pending ? 0.55 : 1 }));
         if (v.rallyPost) v.rallyPost = { ...v.rallyPost, solN: x.post.solidarityN - ((logic.state.reacted[s.rallyId] ?? {}).sol ? 1 : 0) };
+        // L603 (W4): Solidarity on a REAL rally is saved, like Solidarity on the feed. Only when the card IS this rally's post
+        // (the design falls back to another post when the rally's post is not loaded; that one is never touched)
+        if (v.rallyPost && v.rallyPost.id === s.rallyId && typeof v.rallyPost.solidarity === 'function') {
+          const baseSol = v.rallyPost.solidarity;
+          v.rallyPost = { ...v.rallyPost, solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; baseSol(); host.react(postId, 'solidarity', on); } };
+        } else if (v.rallyPost) {
+          // the rally's post is not in the phone's feed (a deep link, an older post): the card shows the SERVER's post, never
+          // the design's fallback post, and Solidarity is kept in the design's own `reacted` map under this rally's id
+          const mine = (logic.state.reacted[s.rallyId] ?? {}).sol;
+          v.rallyPost = {
+            ...v.rallyPost, id: s.rallyId, name: x.post.handle, av: stockAvatar(x.post.handle), mood: STYLE.other.bg, room: x.post.room,
+            time: shortAgo(x.post.createdAt), text: x.post.body, solN: x.post.solidarityN, solBg: mine ? 'var(--t-page)' : 'var(--t-surface)', // the design's own two Solidarity backgrounds (PAPER / surface)
+            solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; logic.setState({ reacted: { ...logic.state.reacted, [s.rallyId]: { ...(logic.state.reacted[s.rallyId] ?? {}), sol: on } } }); Promise.resolve(host.react(postId, 'solidarity', on)).then(() => host.openRally(postId)); } // the count comes back from the server
+          };
+        }
         v.sendComment = () => {
           const text = (s.comment ?? '').trim();
           if (!text) return;
@@ -312,10 +370,26 @@ export function wire(logic, host) {
       const ex = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
       if (host && ex) host.openDm(ex, true); else if (host) host.reportDemo();
     };
+    // A24 (L611): a REAL expert's calendar from the server: the next five real days, and the times he cannot take marked off
+    // (already booked, or too soon to reach). A demo expert keeps the design's sample days; Confirm books nothing for him.
+    const realEx = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
+    const cal = realEx ? own(s.x_avail, realEx) : null;
+    if (host && realEx && s.screen === 'book' && host.signedIn()) askOnce('avail:' + realEx, () => host.loadAvailability(realEx));
+    if (cal && Array.isArray(v.bookDays) && Array.isArray(v.bookTimes)) {
+      const di = Math.min(s.bookDay ?? 0, cal.days.length - 1);
+      const tpl = v.bookDays[0];
+      v.bookDays = cal.days.map((/** @type {any} */ d, /** @type {number} */ i) => ({ ...(v.bookDays[i] ?? tpl), dow: d.dow, d: d.d, pick: () => logic.setState({ bookDay: i, bookTime: null }) }));
+      v.bookTimes = cal.days[di].times.map((/** @type {any} */ t, /** @type {number} */ i) => ({
+        label: t.time, off: t.off, ...(t.off ? BOOK.off : s.bookTime === i ? BOOK.on : BOOK.free),
+        pick: () => { if (!t.off) logic.setState({ bookTime: i }); }
+      }));
+    }
     v.confirmBooking = () => {
       if (s.bookTime === null || s.bookTime === undefined) return; // the design's own rule: pick a time first
-      const ex = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
-      const day = ['Mon 15', 'Tue 16', 'Wed 17', 'Thu 18', 'Fri 19'][s.bookDay ?? 0];
+      const ex = realEx;
+      const cd = cal?.days[Math.min(s.bookDay ?? 0, cal.days.length - 1)];
+      if (cd && cd.times[s.bookTime]?.off) return; // never a time the calendar says he cannot take
+      const day = cd ? cd.dow + ' ' + cd.d : ['Mon 15', 'Tue 16', 'Wed 17', 'Thu 18', 'Fri 19'][s.bookDay ?? 0];
       const time = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'][s.bookTime];
       if (host && ex) host.requestBooking({ expertHandle: ex, mode: s.bookMode ?? 'Call', day, time });
       else if (host) host.reportDemo(); // a demo expert: nothing to book
@@ -326,6 +400,18 @@ export function wire(logic, host) {
       v.onCallLabel = on ? 'On call' : 'Off';
       v.onCallBg = on ? v.onCallBg : 'transparent';
       v.toggleOnCall = () => host.setOnCall(!on);
+    }
+    // A16 (L600, W1): the box filters ON THE PHONE (search.js). Signed in: rooms, verified experts, tracks and the real
+    // posts already loaded. Signed out: the design's own demo rows, filtered the same way (the screen carries DEMO DATA).
+    if (host && s.screen === 'search' && Array.isArray(v.searchResults)) {
+      const q = String(s.x_searchQ ?? '');
+      if (host.signedIn()) {
+        v.searchResults = searchResults({ q, tab: s.searchTab ?? 'All', go: (sc, extra) => logic.go(sc, extra), rooms: ROOMS, posts: s.posts ?? [], experts: s.x_experts ?? [], tracks: v.tracks ?? [], people: PEOPLE });
+      } else if (q.trim()) {
+        const n = q.trim().toLowerCase();
+        const kept = v.searchResults.filter((/** @type {{ title: string, sub: string }} */ r) => (r.title + ' ' + r.sub).toLowerCase().includes(n));
+        v.searchResults = kept.length ? kept : searchResults({ q, tab: 'All', go: () => {}, rooms: [], posts: [], experts: [], tracks: [], people: {} });
+      }
     }
     v.routeBody = gbvHit ? gbv.routingCard.body : copyDefaults.routeBody;
     v.routeNote = gbvHit ? gbv.routingCard.note : (copyOverrides.overrides.routeNote?.value ?? copyDefaults.routeNote);
@@ -352,6 +438,27 @@ export function wire(logic, host) {
         })
       };
       v.roomResources = [{ kind: 'Pinned', title: 'Nothing pinned yet', by: 'Waiting for an expert to supply and review resources' }];
+    }
+
+    // L613 (MJ-04, N11): the Resources tab shows this week's Fireside, the rules (house rules until the moderator writes
+    // his own) and the pins, from the server. Read once per room; until then the design's demo list stays (labelled).
+    if (host && s.screen === 'room' && host.signedIn()) {
+      const rk = s.roomId ?? ROOMS[0].id;
+      askOnce('about:' + rk, () => host.loadRoomAbout(rk));
+      const ab = own(s.x_roomAbout, rk);
+      if (ab) {
+        const W = { live: 'live now', ended: 'ended for this week', no_moderator: 'waits for its moderator' };
+        const held = ab.heldBy ? 'Held by ' + ab.heldBy : 'House rules';
+        v.roomResources = [
+          ...(ab.weekly ? [{ kind: 'This week', title: 'Weekly Fireside · ' + (W[/** @type {keyof typeof W} */ (ab.weekly.state)] ?? ab.weekly.day + ' ' + ab.weekly.time), by: ab.weekly.day + ' ' + ab.weekly.time + ' · ' + ab.weekly.questions.join(' · ') }] : []),
+          ...ab.rules.map((/** @type {string} */ r) => ({ kind: 'Rule', title: r, by: held })),
+          ...ab.pins.map((/** @type {{ title: string, byRole: string }} */ pn) => ({ kind: 'Pinned', title: pn.title, by: pn.byRole === 'expert' ? 'Pinned by a verified expert' : 'Pinned by the room moderator' }))
+        ];
+        // L628 (N11): the weekly Fireside banner for the redesign session's Resources screen; Join opens the room's own feed
+        if (ab.weekly) v.weeklyFireside = { state: ab.weekly.state, day: ab.weekly.day, time: ab.weekly.time, questions: ab.weekly.questions, join: () => logic.setState({ roomTab: 'feed' }) };
+        // L628 (MJ-04): the first-join rules sheet (who holds it, the rules, the pins), shown once after a join succeeds; "Got it" closes it
+        if (s.x_rulesSheetFor === rk) v.rulesSheet = { heldBy: ab.heldBy, rules: ab.rules, pins: ab.pins, gotIt: () => logic.setState({ x_rulesSheetFor: null }) };
+      }
     }
 
     // real posts in this room follow the design's thread. No mood ring for other men:
@@ -391,6 +498,52 @@ export function wire(logic, host) {
         const first = tabs[0];
         v.stickers = v.stickers.map((st, i) => ({ ...st, label: `${first.label} · ${i + 1}` }));
       }
+    }
+
+    // L612 (session C, step 4): the in-phone staff views point at the REAL staff pages, which check the role on the server
+    // (UI is never access control). Expert: E4's queue → /expert (the real claim view), E4 "Session" → his next real session
+    // thread (a DM the member opened; staff never write first). Moderator/admin: D1–D2 decisions and counts → /moderate,
+    // D3 escalation → /review. Anyone else keeps the design's labelled demo of these views.
+    if (host && host.signedIn() && s.x_role === 'expert') {
+      v.goSession = () => host.openSession();
+      if (Array.isArray(v.expertQueue)) v.expertQueue = v.expertQueue.map((/** @type {any} */ q) => ({ ...q, open: () => host.openStaffPage('/expert') }));
+    }
+    if (host && host.signedIn() && (s.x_role === 'moderator' || s.x_role === 'admin')) {
+      const toModerate = () => host.openStaffPage('/moderate');
+      if (Array.isArray(v.modStats)) v.modStats = v.modStats.map((/** @type {any} */ m) => ({ ...m, go: toModerate }));
+      if (Array.isArray(v.modQueue)) v.modQueue = v.modQueue.map((/** @type {any} */ q) => ({ ...q, open: toModerate }));
+      if (Array.isArray(v.rallyRequests)) v.rallyRequests = v.rallyRequests.map((/** @type {any} */ r) => ({ ...r, approve: toModerate, decline: toModerate }));
+      v.goEscalation = () => host.openStaffPage('/review');
+      if (Array.isArray(v.escalationPaths)) v.escalationPaths = v.escalationPaths.map((/** @type {any} */ e) => ({ ...e, pick: () => host.openStaffPage('/review') }));
+    }
+    // L706: the in-phone staff shells (E4 expert dashboard, D2 moderator queue) show COUNTS ONLY from /api/staff/summary.
+    // Fetched once when the screen opens (never on a timer, §9) and on the shell's Refresh; the component shows a number
+    // only when it is a real number (null → nothing, never 0). v.staff = { state, at, mfaEnrolled, expert?, verify?,
+    // review?, moderate? }. The counts never change what opens: the queue, every decision and every man's words stay native.
+    if (host && host.signedIn() && (s.screen === 'expert' || s.screen === 'mod') && (s.x_role === 'expert' || s.x_role === 'moderator' || s.x_role === 'admin')) {
+      askOnce('staffSummary', () => host.loadStaffSummary());
+      v.staff = s.x_staff;
+      v.staffRefresh = () => host.refreshStaffSummary();
+    }
+
+    // A6 (L608, W7): a sticker sent on a REAL post is saved (placeholder art, real mechanics). The category is the label's own
+    // (in the Better Man Journey room the labels are already the allowed tab's, above). Experts never send stickers (MDR);
+    // a demo post keeps the design's local close. "Recently used" is his own once the server answers.
+    if (host && s.overlay === 'sticker' && Array.isArray(v.stickers)) {
+      if (host.signedIn()) askOnce('stickers', () => host.loadRecentStickers());
+      if (host.signedIn() && Array.isArray(s.x_recentStickers)) v.recentStickers = s.x_recentStickers;
+      const target = (s.posts ?? []).find((/** @type {any} */ p) => p.id === s.stickerFor);
+      v.stickers = v.stickers.map((/** @type {any} */ st) => ({
+        ...st,
+        send: () => {
+          if (!target?.real) return st.send();
+          if (!host.signedIn()) { host.needSignIn(); return; }
+          if (s.x_role && s.x_role !== 'member' && s.x_role !== 'moderator') { host.info(copyOverrides.additions.stickersStaff.value, 'Stickers'); return; }
+          const [category, n] = String(st.label).split(' · ');
+          st.send(); // the design's own close
+          host.sendSticker(target.id.slice(2), category, Number(n));
+        }
+      }));
     }
 
     if (host) {
@@ -473,8 +626,83 @@ export function wire(logic, host) {
           };
         });
       }
-      // the design's own Report buttons (A15, A20) and the demo people they point at
-      v.reportMember = () => host.report({ kind: 'member', ref: String(v.member?.name ?? s.memberId ?? ''), roomId: null });
+      // A14 (L601, W2): "Your rooms" are the rooms he joined, never the design's first three. A private Fireside is never
+      // listed on his profile (Fireside privacy rule); the counts are his own (x_stats from /api/me), not 24 / 128 / 3.
+      if (host.signedIn() && Array.isArray(s.x_myRooms) && Array.isArray(v.myRooms)) {
+        // review (L606): the sensitive room is never listed on his profile either, and the count is the rows shown
+        const open = s.x_myRooms.filter((/** @type {string} */ id) => !SEARCH_HIDDEN_ROOMS(id));
+        const rows = open.map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)).filter(Boolean).map((/** @type {any} */ r) => ({ name: r.name, avs: r.avs.slice(0, 3), open: () => logic.go('room', { roomId: r.id }) }));
+        v.myRooms = rows.length ? rows : [{ name: copyOverrides.additions.profileNoRooms?.value ?? 'No rooms yet. Find one', avs: [], open: () => logic.go('rooms') }];
+        if (Array.isArray(v.stats)) {
+          // never the design's invented 24 / 128: his counts, or a dash while they are not known
+          const n = [s.x_stats?.posts, s.x_stats?.respectGiven, rows.length].map((x) => (typeof x === 'number' ? String(x) : '—'));
+          v.stats = v.stats.map((/** @type {any} */ st, /** @type {number} */ i) => ({ ...st, n: n[i] ?? st.n }));
+        }
+      }
+      // L620: A14's header and A18's "Held by" (generator copy seams requested from session B: profileName, profileMeta,
+      // roomHolderName). Signed in: his handle and the month he joined (no province: none is collected); the room's real
+      // holder or plainly none. Until the seams land the design's words still show; these values are ready for them.
+      if (host.signedIn() && s.x_me?.handle) {
+        v.profileName = s.x_me.handle;
+        const since = s.x_me.joinedAt ? new Date(s.x_me.joinedAt).toLocaleDateString('en-ZA', { month: 'long', year: 'numeric', timeZone: 'Africa/Johannesburg' }) : '';
+        v.profileMeta = '@' + s.x_me.handle + (since ? ' · here since ' + since : '');
+      }
+      if (s.screen === 'roomSettings' && host.signedIn()) {
+        const rk = s.roomId ?? ROOMS[0].id;
+        askOnce('about:' + rk, () => host.loadRoomAbout(rk));
+        const ab = own(s.x_roomAbout, rk);
+        if (ab?.denied) {
+          // L626: a sensitive room he is not in: the server does not say who holds it, so neither does the screen (never the design's James)
+          v.roomHolderName = ''; v.roomHolderAvatar = ''; v.moderatorTag = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions).roomHolderMembersOnly.value;
+        } else if (ab) {
+          const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
+          v.roomHolderName = ab.heldBy || add.roomNoHolder.value;
+          // L428 seam contract (session B): '' drops the picture; never null (null shows the design's James)
+          v.roomHolderAvatar = ab.heldBy ? stockAvatar(ab.heldBy) : '';
+          if (!ab.heldBy) v.moderatorTag = add.roomNoHolderTag.value;
+        }
+      }
+      // A15 (L602, W3): a REAL member (memberId 'u:<handle>', from a real post or a search result) shows only what the phone
+      // holds about him: his handle, his open-room posts already loaded, the rooms they sit in. No invented words.
+      const realMember = typeof s.memberId === 'string' && s.memberId.startsWith('u:') ? s.memberId.slice(2) : null;
+      if (realMember && v.member) {
+        const his = (s.posts ?? []).filter((/** @type {any} */ p) => p.real && p.who === s.memberId && !SEARCH_HIDDEN_ROOMS(p.roomId ?? ''));
+        v.member = {
+          ...v.member, name: realMember, av: own(PEOPLE_BY, s.memberId)?.av ?? stockAvatar(realMember), mood: STYLE.other.bg, meta: '', bio: '',
+          // L607: the rooms he chose to show, from the server (never a sensitive room or a Fireside); none until it answers
+          rooms: (own(s.x_memberRooms, realMember) ?? []).map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)?.name).filter(Boolean),
+          posts: his.slice(0, 10).map((/** @type {any} */ p) => ({ room: p.room, time: p.time, text: p.text })),
+          message: () => host.openDm(realMember, true)
+        };
+        if (host.signedIn()) askOnce('member:' + realMember, () => host.loadMember(realMember));
+      }
+      // A18 (L607, W6): his switches for this room, saved per room. 0 Notify me, 1 colour (off by default: operator 10 Nov),
+      // 2 "Let members message me" (not a setting: DMs follow their own safety design), 3 Show this room on my profile
+      // (never for a sensitive room or a private Fireside).
+      if (s.screen === 'roomSettings' && Array.isArray(v.roomSettings)) {
+        const roomId = s.roomId ?? ROOMS[0].id;
+        const KEYS = /** @type {const} */ (['notify', 'moodRing', null, 'showOnProfile']);
+        const p = own(s.x_roomPrefs, roomId);
+        const hidden = SEARCH_HIDDEN_ROOMS(roomId);
+        const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
+        if (host.signedIn()) askOnce('prefs:' + roomId, () => host.loadRoomPrefs(roomId));
+        v.roomSettings = v.roomSettings.map((/** @type {any} */ r, /** @type {number} */ i) => {
+          const key = KEYS[i];
+          // the DM switch keeps the design's own state (its line is true: only men he has talked with can message him)
+          const on = key === null ? r.knobLeft === '23px' : key === 'showOnProfile' && hidden ? false : p ? p[key] : i === 1 ? false : r.knobLeft === '23px';
+          const look = { trackBg: on ? 'var(--t-text)' : 'var(--t-wash)', knobLeft: on ? '23px' : '3px' }; // the design's INK / WASH tokens
+          const toggle = () => {
+            if (!host.signedIn()) { host.needSignIn(); return; }
+            if (key === null) { host.info(add.roomDmSwitch.value); return; }
+            if (key === 'showOnProfile' && hidden) { host.info(add.roomNeverOnProfile.value); return; }
+            if (!p) return; // his switches have not loaded yet: nothing is guessed
+            host.saveRoomPref(roomId, key, !p[key]);
+          };
+          return { ...r, ...look, toggle };
+        });
+      }
+      // the design's own Report buttons (A15, A20): a real member is reported by his HANDLE; a demo person files nothing
+      v.reportMember = () => (realMember ? host.report({ kind: 'member', ref: realMember, roomId: null }) : host.reportDemo());
       v.reportDm = () => host.report({ kind: 'dm', ref: String(s.dmId ?? ''), roomId: null });
       // A7 "I'm not safe right now" (operator, 23 Sep): the numbers show at once, exactly as the design
       // routes them; a signed-in man whose Crisis-features switch (consents[1]) is on ALSO raises a
@@ -485,17 +713,28 @@ export function wire(logic, host) {
       // sends this one request as his (the server records a single-use consent with the words shown). Signed out: never
       // asked (nobody could reach him). The numbers are first in every case.
       v.crisisNotSafe = () => {
-        v.goHelp();
+        if (logic.state.screen !== 'help') v.goHelp(); // L305: from HELP itself, no second "help" in the history (Back works once)
         host.whenSessionKnown(() => {
-          if (!host.signedIn()) return;
+          // L309 (operator, 10 Nov): no signal at start-up, but the phone's hint says he was signed in here. His switch is
+          // unknown offline, so he is asked in the moment (L133) before anything is kept as his; the server decides on arrival.
+          if (!host.signedIn()) { if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' }); return; }
           const c = logic.state.consents;
           if (Array.isArray(c) && c[1]) host.raiseTicket('not_safe');
           else logic.setState({ x_askNow: 'asking' });
         });
       };
-      const askCopy = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
+      // L305 (operator, 10 Nov): the same "I'm not safe right now" under the numbers on HELP, so a man who reached help from
+      // Home can ask for a person too. Shown only to a signed-in man (signed out it could tell nobody), and not while a
+      // request is already in flight or the question is being asked. The tap is A7's own; the numbers are already up.
+      // hidden only while a request is sending or kept on the phone; after "sent" or "not sent" he can ask again, as on A7
       // never stale: only on the help screen, only while he is signed in and the switch is off
-      v.askNow = s.x_askNow === 'asking' && s.screen === 'help' && host.signedIn() && !(Array.isArray(s.consents) && s.consents[1]);
+      // L309: known only by the hint (no signal at start-up), his switch is unknown, so the question stands
+      v.askNow = s.x_askNow === 'asking' && s.screen === 'help' && (host.signedIn() ? !(Array.isArray(s.consents) && s.consents[1]) : Boolean(host.hintedOffline?.()));
+      // L309 review: hidden while the question is SHOWN (not merely pending): if signal returns mid-question with his
+      // switch on, the question goes and the button comes back, so HELP is never left with neither
+      v.helpNotSafe = s.screen === 'help' && (host.signedIn() || Boolean(host.hintedOffline?.())) && s.x_ticket !== 'sending' && s.x_ticket !== 'queued' && !v.askNow;
+      v.helpNotSafeTap = () => v.crisisNotSafe();
+      const askCopy = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
       v.askNowQuestion = askCopy.askNowQuestion.value;
       v.askNowYesLabel = askCopy.askNowYes.value;
       v.askNowNoLabel = askCopy.askNowNo.value;
@@ -503,7 +742,7 @@ export function wire(logic, host) {
       v.askNowNo = () => { logic.setState({ x_askNow: '' }); };
       // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
       // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
-      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved' };
+      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut', refused: 'ticketRefused', sentAnon: 'ticketSentAnon' };
       const key = TICKET_LINES[/** @type {keyof typeof TICKET_LINES} */ (s.x_ticket)];
       v.ticketLine = key ? copyOverrides.additions[key].value : '';
       v.downloadData = host.downloadData;
@@ -516,8 +755,16 @@ export function wire(logic, host) {
       v.share = () => {
         const body = (s.text ?? '').trim();
         const roomId = s.roomPick;
-        if (body && roomId && host.signedIn()) host.savePost({ roomId, body, rally: !!s.reqRally });
-        return baseShare();
+        // L302: wait for the session check, or a post shared before it answers is silently never saved
+        const rally = !!s.reqRally;
+        if (body && roomId) {
+          // L609 (A5): his visibility pick goes with it (default: the wall, L619); the server decides who sees it
+          const visibility = ({ Room: 'room', Public: 'public', Trusted: 'trusted' })[/** @type {'Room' | 'Public' | 'Trusted'} */ (s.visibility ?? 'Public')] ?? 'public';
+          try { host.whenSessionKnown(() => { if (host.signedIn()) host.savePost({ roomId, body, rally, visibility }); else host.choiceNotSent(); }); } catch { /* the composer still closes */ }
+        }
+        const out = baseShare();
+        logic.setState({ visibility: 'Public' }); // L619: the design resets to Room after Share; his next post starts on the wall again
+        return out;
       };
     }
     return v;
@@ -525,8 +772,9 @@ export function wire(logic, host) {
 
   if (host) {
     const baseGo = logic.go;
-    logic.go = (screen, extra = {}) => {
+    logic.go = (/** @type {string} */ screen, /** @type {Record<string, unknown>} */ extra = {}) => {
       const from = logic.state.screen;
+      if (screen === 'search' && from !== 'search') extra = { ...extra, x_searchQ: '' }; // L600: a fresh search starts empty
       if (from === 'consent' && screen === 'avatar' && !host.signedIn()) {
         host.requestJoin(
           { role: 'member', acks: [...logic.state.popia], consents: [...logic.state.consents] },
@@ -534,7 +782,11 @@ export function wire(logic, host) {
         );
         return;
       }
-      if (from === 'avatar' && screen === 'home' && host.signedIn()) host.saveAvatar({ ...logic.state.avSel });
+      if (from === 'avatar' && screen === 'home') {
+        // L302: the same wait (reached after sign-up, when the session is already known; guarded the same way regardless)
+        const recipe = { ...logic.state.avSel };
+        try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveAvatar(recipe); else host.choiceNotSent(); }); } catch { /* the screen still moves on */ }
+      }
       // the PROFESSIONAL path (E1 → E2): the account is created here, as an expert, with the notice
       // acknowledgements from A2; the four A2b switches are not shown to a professional and stay off
       if (from === 'pro1' && screen === 'pro2') {
@@ -552,6 +804,19 @@ export function wire(logic, host) {
     };
   }
   return logic;
+}
+
+/**
+ * L613 (N7): rooms opened from approved Fireside requests join the design's own ROOMS list (as the Better Man Journey room
+ * does), so A11, A10, A18, search and the composer's room picker show them with no new screen. Only community ids (c-…);
+ * never a Fireside id and never a clash with a design room. Names and descriptions only: never a member count.
+ * @param {{ id: string, name: string, desc: string }[]} list
+ */
+export function addCommunityRooms(list) {
+  for (const r of list ?? []) {
+    if (!/^c-[0-9a-f]{10}$/.test(String(r.id)) || ROOMS.some((x) => x.id === r.id)) continue;
+    ROOMS.push({ id: r.id, name: String(r.name), desc: String(r.desc ?? ''), avs: [] });
+  }
 }
 
 /**
@@ -574,6 +839,8 @@ export function applyFeed(logic, posts, myHandle) {
       respectN: p.respectN - (p.myRespect ? 1 : 0), solN: p.solidarityN - (p.mySolidarity ? 1 : 0),
       respectAvs: faces(p.respectBy ?? []), solAvs: faces(p.solidarityBy ?? []),
       // M5.3: the design's rally fields from the server's state
+      // L625: sticker counts per category (label, n) for the redesign session's A4 card; never who sent them
+      stickers: Array.isArray(p.stickers) ? p.stickers.map((/** @type {{ label: string, n: number }} */ x) => ({ label: String(x.label), n: Number(x.n) })) : [],
       rally: !!p.rallyOpenedAt, rallyRequested: p.mine && p.myRallyRequest && !p.rallyOpenedAt,
       requestedBy: p.rallyOpenedAt ? (p.myRallyRequest && p.mine ? 'You asked for this rally' : p.rallyAsked ? `${p.rallyAsked} majita asked for this rally` : 'Opened by a moderator') : ''
     };

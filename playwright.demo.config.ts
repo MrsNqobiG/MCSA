@@ -8,6 +8,7 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: 'tests/demo',
+  testMatch: 'spoken-path.spec.ts', // L187: the link proofs in this folder have their own configs and need a live link
   timeout: 240_000,
   retries: 0,
   workers: 1,

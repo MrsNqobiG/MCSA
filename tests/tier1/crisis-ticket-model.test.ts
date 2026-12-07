@@ -50,9 +50,10 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
   async function checkAll(m: Model) {
     if (!m.tickets.length) return;
     const { rows } = await cl.query(`SELECT id, status, claimed_by, severity_tier FROM clinical.crisis_tickets WHERE id = ANY($1::uuid[])`, [m.tickets.map((t) => t.id)]);
-    const byId = new Map(rows.map((r: { id: string }) => [r.id, r]));
+    type Row = { id: string; status: string; claimed_by: string | null; severity_tier: number | null };
+    const byId = new Map((rows as Row[]).map((r) => [r.id, r]));
     for (const t of m.tickets) {
-      const r = byId.get(t.id) as { status: string; claimed_by: string | null; severity_tier: number | null };
+      const r = byId.get(t.id) as Row;
       expect(r, `ticket ${t.id} must still exist`).toBeTruthy();
       expect(r.status, `status of a tier-${t.tier} ticket`).toBe(t.status);
       expect(r.claimed_by).toBe(t.claimedBy);

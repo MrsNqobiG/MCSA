@@ -99,9 +99,10 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
 
   await page.locator('[data-action="deleteData"]').click();
   const panel = page.locator('[data-host-screen="delete-confirm"]');
-  await expect(panel).toContainText('Gone in 30 days. Help page still works after.'); // the design's own words
+  await expect(panel).toContainText('Most of your data goes in 30 days. The help page still works after.'); // L402: honest copy (config/copy-overrides)
+  await expect(panel).not.toContainText('Gone in 30 days');
   // L402 (operator 6 Dec): the screen says an open help request is kept, without his name (COPY-UNREVIEWED, LAWYER, CLINICIAN)
-  await expect(panel.getByTestId('delete-keeps-help')).toHaveText('A help request you already sent stays with the on-call team, without your name, so it still reaches someone.');
+  await expect(panel.getByTestId('delete-keeps-help')).toHaveText('A help request you already sent stays with the on-call team, without your name. Nobody can reply to you in this app after that. The help numbers still work.');
   await expect(page.locator('.help-badge')).toBeVisible();
   // he can back out
   await panel.locator('button.ghost').click();

@@ -2,9 +2,11 @@ import type pg from 'pg';
 import { runOnce } from './run-once';
 import retention from '../../../config/retention.v0.json';
 import { getPool } from './db';
-import { decryptField } from './crypto';
+import { decryptField, open as openField } from './crypto';
+import { openMood } from './mood-cipher';
 import { auditEvent } from './audit';
 import { log } from './log';
+import { grootmanExport } from './grootman';
 
 /**
  * Data-subject rights (POPIA s23 access, s24 deletion; NODE C3). A reasoned engineering
@@ -33,6 +35,15 @@ export async function exportData(accountId: string) {
        JOIN operational.consent_wordings w ON w.version = r.wording_version
       WHERE r.account_id = $1 ORDER BY r.id`, [accountId])).rows;
   const rooms = (await op.query(`SELECT room_id, joined_at FROM operational.room_members WHERE account_id = $1`, [accountId])).rows;
+  // L607: his room settings (A18)
+  // L618: his Fireside requests: his own words and the reason he was given
+  const firesideRequests = (await op.query(
+    `SELECT name, purpose, language, status, reason, created_at AS at, decided_at AS "decidedAt" FROM operational.fireside_requests WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
+  // L608: stickers he sent (the post id, never the post's words)
+  const stickers = (await op.query(
+    `SELECT post_id AS "postId", category, number, created_at AS at FROM operational.post_stickers WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
+  const roomSettings = (await op.query(
+    `SELECT room_id AS "roomId", notify, mood_ring AS "moodRing", show_on_profile AS "showOnProfile", updated_at AS "updatedAt" FROM operational.room_prefs WHERE account_id = $1 ORDER BY room_id`, [accountId])).rows;
   const posts = (await op.query(
     `SELECT id, room_id, body, created_at, deleted_at FROM operational.posts WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
 
@@ -48,7 +59,7 @@ export async function exportData(accountId: string) {
 
   // clinical fields are decrypted here for the data subject himself — counted and logged
   const checkRows = (await cl.query(`SELECT at, mood_enc FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
-  const checkIns = checkRows.map((r) => ({ at: r.at, mood: decryptField(r.mood_enc) }));
+  const checkIns = checkRows.map((r) => ({ at: r.at, mood: openMood(r.mood_enc) }));
   const ticketRows = (await cl.query(
     `SELECT id, created_at, source, status, content_enc FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY created_at`, [accountId])).rows;
   // L394 (gate): how each of his closed requests was closed (the clinical outcome is his information; it lives only here)
@@ -56,6 +67,14 @@ export async function exportData(accountId: string) {
     `SELECT ticket_id, meta->>'outcome' AS outcome, at FROM clinical.ticket_events WHERE kind = 'closed' AND ticket_id = ANY($1::uuid[])`,
     [ticketRows.map((t) => t.id)])).rows.map((e) => [e.ticket_id, { outcome: e.outcome, at: e.at }]));
   const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null, closed: closes.get(r.id) ?? null }));
+  // #44: the care thread of every ticket he raised — his lines AND the expert's replies to him, labelled by role, never the
+  // expert's identity. The whole thread is deleted with his ticket (s24), so the whole thread is his to see (s23).
+  // ⟦LAWYER: confirm the s23 scope of a counsellor's replies⟧
+  const careRows = (await cl.query(
+    `SELECT m.id, m.ticket_id, m.sender_role, m.created_at, m.body_enc
+       FROM clinical.care_messages m JOIN clinical.crisis_tickets t ON t.id = m.ticket_id
+      WHERE t.raised_by = $1 ORDER BY m.created_at, m.id`, [accountId])).rows;
+  const careMessages = careRows.map((r) => ({ ticketId: r.ticket_id, from: r.sender_role === 'member' ? 'you' : 'the on-call expert', at: r.created_at, text: openField('care.message.content', r.id, r.body_enc) }));
   const reviewed = (await cl.query(
     `SELECT post_ref, created_at, categories, status FROM clinical.review_items WHERE account_ref = $1 ORDER BY created_at`, [accountId])).rows;
 
@@ -70,12 +89,14 @@ export async function exportData(accountId: string) {
       WHERE actor = $1 OR meta->>'ticketId' = ANY($2) OR meta->>'accountRef' = $1
       ORDER BY id DESC`, [accountId, refs])).rows; // L380 gate: his own record is never cut (his refusals are unbounded now)
 
-  await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length });
+  const grootman = await grootmanExport(accountId); // L433 — his mentorship and the goals he chose to share (s23)
+
+  await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length });
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there.',
-    account, profile, consentHistory, rooms, posts, reactions, checkIns, helpRequests,
-    postsShownToAReviewer: reviewed,
+    account, profile, consentHistory, rooms, roomSettings, posts, reactions, stickers, firesideRequests, checkIns, helpRequests, careMessages,
+    postsShownToAReviewer: reviewed, grootman,
     accessLog
   };
 }

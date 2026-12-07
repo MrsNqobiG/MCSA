@@ -3164,6 +3164,23 @@ GUARD: `tests/unit/demo-link.test.ts` (the gate); none yet for the help page's h
 
 **Regression for L141–L147 (run with the demo databases being built part-way through, so not strictly alone):** audits 22 of 23 PASS (see the correction), 0 SKIP; Tier-1 + unit 339/339; Chromium 205 of 206. The one failure is `interaction-latency`, the known load-sensitive test (L109). **Not a clean green.** Re-run with nothing else running: 10/10 over five repeats, last run 144 and 64 ms. The budget was not changed. L148's tool and test landed after this run and are covered by their own unit test and mutations; `ratchet`, `secret-scan`, `no-typed-numbers` and `plan-tracker` were re-run and pass. The next full regression must run alone.
 
+## L149 · The website's look on member screens, through the generator — 8 Nov 2026 (branch `build/ui-refresh`)
+
+**OPERATOR (6 Nov; 8 Nov "i want the upgrade UI"; "Separate branch, start now"):** dark by default, a light option, help and crisis screens plain.
+**BUILT:** a theme seam in `tools/convert-mockup.mjs`: every palette colour in the generated screens becomes a variable (636 places, no generated file edited by hand). `tools/gen-tokens.mjs` writes the values from `docs/extracted/overrides/theme.website.json`, whose dark values come from the website's own `globals.css`. `/?screen=crisis` and `/?screen=help` keep the light palette and the phone's own fonts.
+**CHECKED:** contrast computed for 13 pairs in both themes; screenshots read for Home, avatar and crisis. Chromium 207/207, Tier-1 + unit 403/403.
+**NOT DONE (Phase 5 is 29 rows):** the website's fonts (each file's licence must be read first); staff pages; a control to choose the light theme; button and card shapes; photography; the 7 Nov details pass; 320 and 360 px checks beyond the suite's; a real phone. Dark values have been checked only by computed contrast and three screenshots, not on every screen.
+**MUTATIONS:** 2 of 2 killed.
+GUARD: `tests/unit/theme-seam.test.ts`
+
+## L150 · "Describe your avatar" replaces the builder, with pre-made pictures — 8 Nov 2026 (branch `build/ui-refresh`)
+
+**OPERATOR (19 Oct line 22; 31 Oct A1-34; 8 Nov "Pre-made images for now"):** he describes, and gets the closest of ten first-party pictures, labelled as pre-made.
+**BUILT:** `src/lib/avatar-describe.js`, `config/avatar-presets.v0.json`, a host panel in `src/lib/MockupApp.svelte`. His words are matched on the phone and never sent or stored; only a small number is saved, through the existing validated route, with no server change. The builder is hidden from eyes and screen readers.
+**LIMITS:** word matching only, not AI. Tags are written by the build, COPY-UNREVIEWED. **All ten pictures show a similar kind of man, which does not reflect "every culture and background" (operator ask: a wider set).** A real generator needs a provider (§12.3) and the lawyer's s72 check. The builder's old saved values are ignored.
+**MUTATIONS:** 3 of 3 killed.
+GUARD: `tests/unit/avatar-describe.test.ts`, `tests/e2e/avatar-describe.spec.ts`
+
 ## L151 · Worklist #35: proposal for help that survives Safari clearing the app — 8 Nov 2026
 
 **WHAT:** `docs/proposals/no-app-fallback.md`, document only, as the plan requires. Sources opened: WebKit (24 Mar 2020) and MDN. Recommends a generated contact file only after §12.4, because a saved contact cannot be corrected or withdrawn. Questions for the operator, clinician and GBV-sector reviewer are in the file. **OPEN:** whether the 2020 WebKit wording still holds; iPhone offline remains unproven (L130).
@@ -3470,6 +3487,587 @@ SESSION: 884e6a1e
 **HANDED TO SESSION 2 (by message):** the review findings that apply to any such proof: the unpadded check-in size; Playwright's `request` context inheriting the config's password; "kept" proven only by closing the page offline and seeing a `queuedBy` send; a network cut too soon after a reload being the no-signal-at-start-up case; the check-in precondition (not yet checked in today).
 GUARD: none possible — a cross-session decision recorded on another branch; the status files (`mcsa-s1-status.txt`, session 2's notes) are where the next session must look, and this entry says so.
 
+## L180 · Screen inventory: what each of the 40 screens really does — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: C (one docs file, read from the code)
+AGENTS: 0
+SESSION: 2026-11-09 session 2 (start ~17:30 SAST)
+REVIEW-FOUND: n/a
+RED: n/a (docs-only)
+**OPERATOR (9 Nov, via the session 2 prompt):** "focus on getting the front end working as much as possible first … full screens, full operation."
+**DONE:** `docs/plan/screen-inventory-2026-11-09.md`. Controls listed per screen by a script over `Phone.svelte`'s `data-screen-label` blocks (139 distinct handlers + 3 host buttons = 142), each traced through `wire.js` and `MockupApp.svelte` to its route and table.
+**COUNTS:** new look (colours) 38 of 40, plain by design 2 (A7, A8), website fonts 0. WORKS 18, PARTLY 11, DEMO ONLY 11. Controls: server 32, local 105, saves nothing 5.
+**FINDINGS (not fixed; each needs `wire.js` or `logic.js` work, class A or B):** A14 "Your rooms" shows design rooms, not his; A15 Report sends the demo person's display name as its ref; A12 Solidarity on a real rally is never saved; A16's search box has no handler; S1's language is not kept.
+**LIMIT:** read from code only; nothing clicked through since the merge `5afba9d`.
+GUARD: none possible — an inventory is a reading of the code at `5afba9d`; the five findings each get a test in the loop that fixes them.
+
+## L181 · The operator's 9 Nov regression rule, recorded word for word — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: C (records only; `operator/**` is listed as class A for specs, and this entry only appends the operator's own words)
+AGENTS: 0
+SESSION: 2026-11-09 session 2
+REVIEW-FOUND: n/a
+RED: n/a (docs-only). CHECK RUN: none (class C: no regression, per the rule itself).
+**DONE:** appended to `operator/OPERATOR_ANSWERS_2026-11-08.md`, commit `d97f910`: class A, full regression every loop; class B, type-check + unit tests for changed files + e2e for screens touched, full regression every 4th B loop; class C, none; always a full regression before a merge into `build/v2-refresh`, a demo build, an AWS deploy or a push.
+**HOW SESSION 2 APPLIES IT:** the fonts (L182) and avatar (L183) loops touch `tests/unit/**`, `static/` and new `config/` files, which the approved path list puts in class A (tests/unit) or leaves unlisted (= class A). So both stay class A, with a full regression each, until the operator's open question on splitting `tests/unit/**` is answered.
+GUARD: none possible — a recorded instruction; `scripts/audit/ratchet.mjs` still requires every later entry to name its check.
+
+## L182 · The website's typefaces in the app; help, crisis and the heavy-day card stay plain — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: A (`tests/unit/**`; `static/fonts/` and `config/fonts.v0.json` are unlisted, so class A; the generators are class B)
+AGENTS: 2 (Agent tool, the operator's class A review size: one for safety and correctness with ponytail-review, differential-review and sharp-edges; one for the tests), shared with L183, findings reported per unit
+SESSION: 2026-11-09 session 2
+REVIEW-FOUND: 9 (fonts): the composer's heavy-day card and the DM "If tonight is heavy" card took DM Sans (crisis wording: now `data-plain`, system fonts); "Recent searches" (heading + uppercase) took the title serif; the selector test was a substring check (a descendant `:not` or an extra selector would pass); the crisis font reset was unchecked; extra or external `@font-face` unchecked; no `@import`/`<link>` check on the help card; font-weight unchecked. Not fixed: the "VERIFIED" badge typed in capitals stays DM Sans (minor); the precache now carries 79,068 B of fonts and 13,515 B of licence text each release (`src/service-worker.ts` is locked to session 1 tonight; the help card is cached first, so help is not at risk).
+**OPERATOR (6 Nov; 9 Nov "Yes, download (Recommended)"):** the website's typefaces, each licence read before its file is added.
+**BUILT:** `static/fonts/` — DM Sans (variable, 36,932 B) and Cormorant Garamond 500 (23,312 B) from Fontsource 5.3.0 on jsDelivr; Montserrat 700 (18,824 B) from the website repo, byte-identical to Fontsource 5.3.0. Each with its OFL 1.1 licence, read in full: no Reserved Font Name. `config/fonts.v0.json` records source, sha256, copyright line. `tools/gen-tokens.mjs` writes the faces and three rules (body, level-1 titles, uppercase labels), each title/label selector excluding help and crisis; `tools/convert-mockup.mjs` gains a PLAIN SEAM marking the two distress cards; `.phone [data-plain]` keeps system fonts.
+**RED:** 38 of 41 new unit tests failed against the pre-change files (both loops' tests together). **GREEN:** 106/106 (new + theme-seam, tokens, avatar-describe).
+**MUTATIONS:** 3 of 3 killed (help exclusion dropped; plain-card rule broken; crisis font reset dropped — the first try of this one did not apply and was redone).
+**CHECKS RUN (regression `s2a`, one run over L182 + L183 together, not one per loop):** audits 21 of 23 at first (`ratchet`: the L180 GUARD line's wording; `type-ratchet`: counts up from the new untyped tools and test directives) → both fixed → `tier1.sh` re-run: **audits 23 of 23 PASS, 0 SKIP; Tier-1 + unit 466/466**. Chromium **205 of 207**: the two `interaction-latency` tests (304 ms and 264 ms against 200 ms, with about 600 MB RAM free); re-run alone on the same build: **3 of 3 runs pass**. Budget not loosened. The browser suite was not re-run after the type-only edits (no change to the built output).
+**BROWSER:** `tests/e2e/fonts.spec.ts` alone, 3/3: fonts load from `/fonts/` with 200, Home body DM Sans, titles Cormorant Garamond, A7, A8 and the heavy-day card compute to system-ui. Screenshot of Home read.
+**FOUND, not fixed (7 Nov details pass):** on Home the post's Report button is cut off at the right edge ("Repo…"), before this change too.
+GUARD: `tests/unit/fonts.test.ts`, `tests/e2e/fonts.spec.ts`
+
+## L183 · Forty avatar pictures: the ten, and each in three more skin tones — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: A (`tests/unit/**`; `tools/gen-avatar-tones.mjs` and `tools/png-lite.mjs` are unlisted, so class A; the presets and matcher are class B)
+AGENTS: 2, shared with L182 (see there), findings per unit
+SESSION: 2026-11-09 session 2
+REVIEW-FOUND: 8 (avatars): "light brown skin" found medium pictures first (fixed: "brown" added to tone 2); clothing words counted as skin ("light jacket" picked a light-skinned picture; fixed: light/brown/tan/medium/dark/darker/deep count only within two words of skin/skinned/complexion/tone/toned); the originals' alt named no skin tone, so screen readers heard the darkest as the unnamed default (fixed: ", dark brown skin"); the PNG reader did not refuse a non-PNG or an unknown colour type (fixed); the tests imported the constants they check, sampled the background at the generator's own reference pixel, and did not pin the originals (all fixed: literal words, every background-coloured pixel compared, sha256 of a1–a10). Accepted and written in the config's limit: the recolour also lightens a gold badge and blond tips. Not done: per-row PNG filtering (files are 40–52 KB each).
+**OPERATOR (8 Nov "all ten show a similar kind of man"; 9 Nov "Compose from parts", then after the sample sheet "All 40 (Recommended)"):** the parts turned out to be whole 96 px portraits, not layers, so the recolour is the part that could be done.
+**BUILT:** `tools/gen-avatar-tones.mjs` (deterministic: a second run gave byte-identical files, 31 of 31) and `tools/png-lite.mjs` (PNG on `node:zlib`, no dependency) write `static/avatars/tones/a<n>-t<k>.png` (30 files, 1.4 MB, never pre-cached: `/avatars/` is excluded by the service worker) and presets 11–40 in `config/avatar-presets.v0.json`. `src/lib/avatar-describe.js` matches skin words only beside a skin word. The save route already accepts 0–40; `src/lib/MockupApp.svelte` is unchanged.
+**LIMIT:** same faces and features; only skin tone changes. Still not every background: real variety needs commissioned art.
+**RED / GREEN / CHECKS:** as L182 (one shared run). Unit 41/41 in `tests/unit/avatar-tones.test.ts`; `tests/unit/avatar-describe.test.ts` unchanged and passing; `tests/e2e/avatar-describe.spec.ts` passed inside regression `s2a`.
+**MUTATIONS:** 3 of 3 killed (the originals' skin words carried over; clothing words counted as skin; the fair tone made darker).
+GUARD: `tests/unit/avatar-tones.test.ts`
+
+## L184 · Never cut off: a post's Report, Respect and Solidarity stay on screen at 48 px; the VERIFIED badge takes the label font — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: B (`tools/convert-mockup.mjs`, generated `src/lib/mockup/**`, `tests/e2e/never-cut-off.spec.ts`; no words about help, crisis or consent change)
+AGENTS: 1 (Agent tool, ponytail-review)
+SESSION: 2026-11-09 session 2
+REVIEW-FOUND: 4: the row anchor was not checked to match exactly once; the badge count was not pinned; Respect and Solidarity were 46 px, under the §9 48 dp floor (in the design before tonight); the spec checked Report only. All fixed.
+**OPERATOR (7 Nov "Details that leave no doubt": never cut off; 9 Nov "fix and continue"):** found in L182's screenshot: on Home a post's Report was pushed past the right edge.
+**BUILT:** two seams in `tools/convert-mockup.mjs`: the post action row wraps (as the A20 header already does), and Respect and Solidarity reach 48 px; a LABEL SEAM gives the design's three capital-typed VERIFIED badges `text-transform:uppercase`, so the label font applies (nothing visible changes but the font).
+**RED:** `tests/e2e/never-cut-off.spec.ts` on the previous build: 3 of 3 failed. **GREEN:** 6 of 6 (never-cut-off + fonts), on a fresh build. The first green run failed 1: the spec expected the font name in quotes, which Chrome only adds for names with a space (test fixed, code unchanged).
+**CHECKS RUN (class B, the 9 Nov rule):** type-ratchet PASS (286; src 224); unit `fonts` + `theme-seam` 54/54; e2e for the touched screens (Home, E4) 6/6. No full regression (B loop 1 of 4 since the rule).
+GUARD: `tests/e2e/never-cut-off.spec.ts`
+
+## L185 · The offline features, tested over the demo link: spec and config (local dry run only so far) — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: A (`tests/demo/**`, a test-runner config; no app code: the operator said "Change no app code for this tonight")
+AGENTS: 1 (Agent tool, tests reviewer; there is no app code for the safety reviewer)
+SESSION: 2026-11-09 session 2
+REVIEW-FOUND: 8: the network cut was not proven for the worker's own fetches (now: any response not from the worker fails the test); cold open did not open `/` (the home-screen address) nor check the Help tap; "sent" counted aborted attempts (now only answered responses); "kept on the phone" was never read (now the encrypted queue is read); the check-in was not shown unsent while cut (now asked of the server); slow-tunnel timeouts; stale results merged; serial mode stopped the rest after one failure.
+**OPERATOR (9 Nov, recorded word for word):** prove over the link, with the phone's network cut, which of cold open, help card, "I'm not safe" kept and sent later, check-in kept and sent later work.
+**BUILT:** `tests/demo/offline-link.spec.ts` and `playwright.link.config.ts`. It refuses any address but a trycloudflare.com link (a local dry run needs `LINK_DRYRUN=1`), reads the gate's password from the git-ignored log, and writes `test-results/offline-link.json`.
+**CHECKS RUN (local dry run on this branch's build, never over the link yet):** cold open PASS, help card PASS, check-in kept and sent PASS, **"I'm not safe" FAIL: the screen said "Saved on this phone, not sent yet" but the encrypted queue held nothing.** Likely the defect session 1 fixed as its step 4 (L163 on `build/v2-next`: a proxy-style error counted as an answer, deleting the kept copy), which this branch does not have yet. To confirm after the merge, never assumed.
+**LIMIT:** a phone-sized Chromium with a software network cut; Playwright answers the password prompt each time. Not a real phone, not airplane mode, not Safari, not the installed app, not a browser killed while offline.
+GUARD: `tests/demo/offline-link.spec.ts`
+
+## L186 · The security moment: read-only database and log proofs, and a link spec — 9 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: A (`scripts/dev/**`, `tests/demo/**`; no app code: the operator said "Change no app code tonight")
+AGENTS: 1 (Agent tool, ponytail-review + sharp-edges)
+SESSION: 2026-11-09 session 2
+REVIEW-FOUND: 8: printing the ciphertext's length beside the tapped word would reveal the mood (28 bytes + the word's length; now no length, and the bytes shown are after the IV and tag); the staff-delay test could lock the demo moderator out for 15 minutes if he had no second factor (now a database check first, and the test is skipped unless that check passed); the audit claim did not require all 23; the newest check-in might not be his (now by his handle, last 10 minutes); 42501 did not prove which login was used (now `pg_has_role`, plus a positive control on ticket status); the demo-database guard was a substring (now `^mcsa_demo(_x)?$` on localhost, all logins the same database); "tree at" named today's head, not the run's commit (relabelled).
+**OPERATOR (9 Nov, recorded word for word):** five security claims, each proven on the demo database or the latest logs, only what passes in the script.
+**BUILT:** `scripts/dev/security-proof.mjs` (read-only; writes `test-results/security-proof.json`) and `tests/demo/security-link.spec.ts` (run over the link by `playwright.link.config.ts`).
+**CHECKS RUN:** on `mcsa_demo_ui`: (2) PASS: the login is `mcsa_mon` (member of `mcsa_mon_role`), refused a post and a check-in with 42501, allowed ticket status; (3pre) PASS: Mod_demo has a second factor; (4) PASS: 23 of 23 in `scripts/dev/s2b-tier1-console.log` (the audits re-run after L182/L183's two fixes); (1) not yet: no check-in on that database. Local dry run of the spec: staff delays 136, 382, 596, 1120, 2162, 4099 ms, never locked; member limited (at the local server's scaled limit); (5) skipped (no gate locally).
+**NEVER SAY (the review):** secure, encrypted end to end, nobody can read it (the server holds the key), pen-tested, load-tested, brute-force proof, all audits pass (unless a fresh 23 of 23). The lockout is not harmless: anyone who knows a member's handle can lock him out for 15 minutes.
+GUARD: `tests/demo/security-link.spec.ts`
+
+## L187 · The offline and security proofs run over the new-look link: results — 10 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: A (`tests/demo/**`, `playwright.demo.config.ts`; no app code)
+AGENTS: 0 (the specs' reviews are L185 and L186; session 1's 2-agent reviews of its own proofs were read and applied)
+SESSION: 2026-11-10 session 2
+REVIEW-FOUND: n/a this loop. Applied from session 1's findings: a request context inherits the config's password (the "stranger" check now uses Node's own fetch and asserts the Basic challenge); cut the network only after `/api/me` has answered (otherwise it is the no-signal-at-start-up case, where nothing is kept).
+**FIXES:** L185 (A): "I'm not safe" was cut before his session check answered, so the test proved the start-up case, not the in-app one. L186 (A): the stranger check sent the password.
+**RUN OVER THE LINK** (`https://realtors-sealed-yrs-bar.trycloudflare.com`, new look, `mcsa_demo_ui`, merged build `b7c7c6f`, started by the operator 10 Nov ~00:40): first full run 5 of 7 (the two faults above); after the fixes, the final run (01:05) **6 of 7**: cold open PASS, help card PASS, "I'm not safe" kept and sent PASS, check-in kept and sent PASS, stranger refused PASS, member locked PASS (400 ×5, then 429, the right passphrase 429); staff delay FAIL on the timing assertion only: a second run inside 15 minutes started at the 4 s cap (6 × ~4.3 s, all 400, never locked), as designed; the first run (01:01) passed (550 … 4,502 ms). A diagnostic copy of test 3 (deleted after) showed one encrypted queue item while cut and two 200 answers on return (the in-app retry and the queue, one ticket by the shared reference).
+**DATABASE PROOFS** (`scripts/dev/security-proof.mjs`, 01:05): 7 of 7 PASS: (1) the synthetic member's check-in is AES-256-GCM bytes; (2) `mcsa_mon` refused a post and a check-in (42501), allowed ticket status; (3pre) Mod_demo has a second factor; (4) 23 of 23 in `scripts/dev/s2p-audits.log`.
+**AFTER:** `mcsa_demo_ui` reset (PASS demo-preflight); the link's `/api/health` answered ok afterwards.
+**ALSO:** `playwright.demo.config.ts` now runs only `spoken-path.spec.ts`; the link specs in the same folder (three, with session 1's) need a live link and would have failed the rehearsal. `--list`: 8 tests in 1 file, as before.
+GUARD: `tests/demo/offline-link.spec.ts`, `tests/demo/security-link.spec.ts`
+
+## L188 · Demo script: 1c "No signal" (airplane mode, over the link) and 1d "Security", from what passed — 10 Nov 2026 (branch `build/ui-refresh`, session 2)
+
+MODE: A (wording that names and promises help and crisis support, `docs/submission/DEMO_SCRIPT.md`)
+AGENTS: 1 (Agent tool: every sentence against the evidence)
+SESSION: 2026-11-10 session 2
+REVIEW-FOUND: 8, all fixed: "within seconds" and "sent first" were never measured over the link (now "keep talking … it may take up to two minutes"; the claims row says "sent when the signal returns"); the on-screen line was quoted short; 1b's "tested over the link" did not say how; 1d step 5 overreached ("each next one waits longer" was not monotonic in the run, 1,048 then 834 ms; "staff can't be locked out" holds only with a second factor; "the second factor is the real lock" was not proven); the audit time prints in UTC; no fallback if (1) prints FAIL; four stale times; the check-in note referred to a skipped step. Added: 1c raises a second ticket from man A.
+**OPERATOR (9–10 Nov, recorded word for word):** 1c a 60-second "No signal" moment with airplane mode, only what passed; a 60-second "Security" section, only what passed; each claim in the claims table; never "secure", "pen-tested", "load-tested"; the demo runs on the new look and session 2 writes these sections.
+**DONE:** 1c and 1d written; running order 7 min 15 s; the 3-minute version; 1b step 3; nine claims rows, each with where and when it was measured (L187); five "Do not claim" bullets. The spoken-path spec does not cover the new 1c, and nobody has run 1c on a real phone in airplane mode.
+RED: n/a (docs-only). CHECK RUN: the evidence is L187's run over the link.
+GUARD: `tests/demo/offline-link.spec.ts`, `tests/demo/security-link.spec.ts` (each claim row names the test that backs it)
+
+## L400 · Accessibility: TalkBack plan, SASL brief, support-tools tracker — 10 Nov 2026 (session B, branch `claude/post-demo-b-16af3e` from `build/ui-refresh`)
+
+MODE: C (docs only: `docs/accessibility/**`)
+AGENTS: 0
+SESSION: 2026-11-10 session B (started from session local_1a997169)
+REVIEW-FOUND: n/a
+**OPERATOR (9 Nov, the post-demo prompt):** workstream 2 items 1, 3 and 5: a TalkBack plan for his own phone; a SASL brief (record or fake no sign language); every support tool "fully operational".
+**DONE:** `docs/accessibility/talkback-test-plan.md` (crisis path first, twice: with signal and in airplane mode; joining and consent; every member screen; headings; staff pages; a results table). `docs/accessibility/sasl-brief.md` (slots on the help card, consent and joining; partner, interpreters, a Deaf reviewer, the clinician; file spec; the legal status of SASL left as ⟦NEEDS-SOURCE⟧, not cited from memory). `docs/accessibility/support-tools.md` (the 15 tools, the six rules, who each waits for).
+**COUNTED:** the converted screens hold 0 `<audio>` and 0 `<video>`, so "captions for every existing audio and video" has nothing to caption today; the player and the default ship, and every future clip must carry captions or a transcript.
+**OPEN FOR THE OPERATOR:** log-out wipes the accessibility settings with everything else on the phone (`wipeDevice`). Recommended: keep the wipe (a saved setting can tell the next person on a shared phone about a disability); the first-screen chip restores them in two taps.
+RED: n/a (docs-only).
+GUARD: n/a (docs-only; each tool's own loop names its guard)
+
+## L401 · Accessibility settings engine, applied on every page (N31; device only) — 10 Nov 2026 (session B)
+
+MODE: A (new unlisted files `src/lib/access-prefs.js`, `src/app.css`; `tests/unit/**`; plus `src/routes/+layout.svelte`, B)
+AGENTS: 2 (Agent tool, the 9 Nov class A review size: one for safety and correctness, one for the tests)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 17, fixed: the phone-font setting turned recovery codes and MFA keys out of monospace (l/I/1, O/0 confusable; now excluded); spacing and font rules reached the help and crisis screens and the help link (now excluded; contrast still reaches them on purpose, only raising it); focus mode had no guard for help/crisis (added); the e2e help-card check could pass before the layout ran (now proves the layout ran first); the leak check was both too broad and too narrow (now sentinels, context-wide incl. the service worker); the offline check did not prove a new document from the cache (now the house markers); onMount races (now polling `toHaveCSS`); contrast and calm checks had no control (added); the hostile-JSON case only tested a parse failure (added valid hostile JSON); seven missing unit cases (presets' exact values, prototype ids, every size, null documents, partial switch-off, odd values, empty card). OPEN from the review: native pages keep fixed px text (L403); settings apply after hydration, so first paint is at 100% (an early inline script needs a CSP hash: later); Chrome's voices can be empty until `voiceschanged` (the read-aloud UI loop waits for it).
+**OPERATOR (9 Nov):** "i also want all our differently abled support tools fully operational"; settings named by what they do, on the phone only, working signed out.
+**BUILT:** `src/lib/access-prefs.js`: text size to 200%, spacing (WCAG 1.4.12 values), line length, his font (app or phone; no "dyslexia font"), high contrast (existing tokens only), calm screen, focus mode, steady (no surprise changes), captions on by default, SASL slot on, alerts that always show and also vibrate (never under calm), read-aloud with the phone's own voice (user content only with `localService` voices; help lines read from the generated card, digit by digit, never typed); four presets named by what they do ("Easier reading", "Fewer distractions", "Biggest text, strongest contrast", "Calm and steady"; the canonical's "ADHD-friendly" is renamed to what it does, per the 24 Oct naming rule — the operator may rename). `+layout.svelte` applies them on every page and across tabs. `src/app.css` holds the rules.
+**CHECKS RUN:** RED seen (module missing). `tests/unit/access-prefs.test.ts` 32/32. Audits: prefs-local, token-diff, no-raw-html, no-typed-numbers, log-scan, secret-scan PASS; type-ratchet PASS (src 224, any 18, unchanged). **E2E NOT YET RUN:** `tests/e2e/access-settings.spec.ts` (8 tests) waits for the heavy lock (held by session A); its result goes in a later entry, never assumed.
+GUARD: `tests/unit/access-prefs.test.ts`, `tests/e2e/access-settings.spec.ts`, `scripts/audit/prefs-local.mjs`
+
+## L402 · Text-size seam: the app's screens scale with his text size (N31 easier reading; WCAG 1.4.4) — 10 Nov 2026 (session B)
+
+MODE: B (generator `tools/convert-mockup.mjs`, generated `src/lib/mockup/Phone.svelte`; no wording changed) + `tests/unit/**` (A)
+AGENTS: 1 (Agent tool, review of the seam)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 5: height→min-height collapsed the heat-bar chart (its bars are % of the box: now kept); a box with height and a smaller min-height lost its floor (now one floor, the largest); spaced "font-size: N" / "height: N" forms would slip past silently (now the converter fails on them); thin bars and dividers (≤12 px) keep their height; the Report pill carried two heights (the test caught it: now merged). One duplicate min-height left on purpose: session 1's A7 "ask now" button (its own 56 px).
+**BUILT:** every inline font size (403, incl. the two the design's logic computes) is `calc(Npx * var(--access-text, 1))`, the design size when unset; 70 one-line boxes (pills, buttons, rows) grow instead of clipping; 2 bars and chart boxes keep their height. Generated, never hand-edited.
+**CHECKS RUN:** RED: `tests/unit/text-size-seam.test.ts` against the pre-seam file: 4 of 6 fail; after: 6/6. Theme, fonts, icons unit tests 56/56 with it. Audits: screen-parity, extraction-accuracy, token-diff PASS. **E2E NOT YET RUN** (heavy lock): `tests/e2e/access-settings.spec.ts` (200% at 320 px on help, crisis and home), `never-cut-off.spec.ts`, `a11y.spec.ts`.
+GUARD: `tests/unit/text-size-seam.test.ts`
+
+## L403 · The settings screen (N31) at /access, native pages zoom, read-aloud of the help lines — 10 Nov 2026 (session B)
+
+MODE: A (new route `src/routes/access/**` and `src/lib/AccessSettings.svelte`, unlisted; wording that names help: "Read the help numbers aloud"; `tests/e2e/targets.ts`)
+AGENTS: 2 (Agent tool: one crisis-safety reader, one UI/tests reader)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 15, fixed: the spoken help lines added a word the card doesn't have ("Number:"; removed: name, what, digits only); the voice read the GBV line, which the card marks "not yet checked by phone", as surely as the checked lines (now not read aloud; the voice never sounds surer than the card); one long utterance can be cut short on Android Chrome and could not be stopped (now one utterance per line and a "Stop reading" button); Done could send him back to another site (now only to a page of ours, else the app); the Buzz switch showed "on" while disabled under Calm, with no reason (now off, with "Off while Calm screen is on"); a repeated message was not re-announced (cleared first); redundant `aria-checked` on native checkboxes (removed; the native state is read); "Recordings … are planned" promised something unsourced (removed; the note links to the help card); a premature claim about reading posts (removed); the spacing rule's comment said the help link was excluded but it wasn't (now `.help-link` too); the component said it works with no signal: true inside the app, not for /access (comment corrected); the 320 px check passed with no call links (now requires one on help and crisis); the read-aloud test now checks one utterance per checked line and that the pending line is not spoken. OPEN (Low): each switch's name includes its description (TalkBack reads both); kept for now, as the description says what it does.
+**BUILT:** `src/lib/AccessSettings.svelte`: quick sets, focus mode, easier reading (six sizes to double, spacing, shorter lines, the app's or the phone's font), high contrast, read-aloud (help lines from the generated card, voice, speed, try, stop; the honest "no voice" note), calm screen, no surprise changes, buzz as well as show, captions, SASL clips switch (says none are recorded), "Put everything back". `/access` page with the help link first. Native pages (sign-in, recovery, directory, staff) zoom to his text size like the browser's own zoom; the app shell scales itself (L402); `/help` untouched.
+**CHECKS RUN (before the review fixes):** under the heavy lock: `access-settings.spec.ts` 13/13 (first run 12/13: the calm-screen control showed Home has nothing that moves, so the test proved nothing; the control is now an added moving element); never-cut-off, a11y (axe, now incl. `/access`), help-first, fonts, crisis-path, text-spacing, scan-steps: 110/110 (Chromium, `scripts/dev/sb403-e2e3.log`). After the fixes: unit 35/35, type-ratchet unchanged, no-typed-numbers PASS. **The e2e re-run after the review fixes is queued for the lock**, never assumed.
+**FOR THE CLINICIAN:** the spoken form of the help lines (name, what, the number digit by digit; pending lines not read) goes on the sign-off list with the card's words.
+GUARD: `tests/e2e/access-settings.spec.ts`, `tests/unit/access-prefs.test.ts`, `/access` in `tests/e2e/targets.ts` (axe and scan steps)
+
+## L404 · No flashing for anyone: a build-failing audit (WCAG 2.3.1; canonical 24 Oct, Δ040) — 10 Nov 2026 (session B)
+
+MODE: A (`scripts/audit/**`, `tests/unit/**`)
+AGENTS: 2 (Agent tool: one on the audit's logic, one on its tests)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 17, fixed: on Windows the server/api skip never matched (backslash paths; now normalised), so server timers could have blocked the build; a comma inside a setInterval callback gave a false 5 ms; callbacks over 200 characters and named delays were missed (now bracket matching and a same-file constant lookup; an unreadable delay fails); comma lists of animations were missed after the first; var()/calc() speeds passed silently (now fail: speed unknown); longhands in different rules were missed; Svelte `style:animation=` missed; el.animate and SVG/SMIL not checked; uppercase units missed; `none` only checked first; comments were scanned; a wrong root could print PASS with 0 files (now fails on 0 files; fileURLToPath); tests asserted counts not messages, missed the 333/334 boundary, 1s vs 1000ms, fractional counts. NOT CHECKED (stated in the audit): video frames (no video today), requestAnimationFrame and setTimeout loops, animated WebP/AVIF.
+**BUILT:** `scripts/audit/no-flash.mjs`, conservative: any repeating visual change under 334 ms fails, and so does one whose speed it cannot read. Added to `run-all.mjs` (24 audits now: any "23 of 23" claim in old logs stays true for those runs; new runs print their own count).
+**CHECKS RUN:** RED seen (module missing). `tests/unit/no-flash.test.ts` 14/14. The repo today: PASS, 47 client files (the app has no animation at all). type-ratchet unchanged.
+**FIXES:** L403 (A): `speakLines` passed a loosely typed synth (one svelte-check error; type-ratchet caught it before commit of L404).
+GUARD: `scripts/audit/no-flash.mjs`, `tests/unit/no-flash.test.ts`
+
+## L405 · A24's unavailable booking times: disabled, named, not colour alone (config/a11y-known "book" removed) — 10 Nov 2026 (session B)
+
+MODE: A (`config/a11y-known.v0.json`, `tests/unit/**`; the converter seam itself is B)
+AGENTS: 2 (Agent tool; one review read L405 and L406 together, as the operator allowed on 9 Nov for units B and D; separate commits)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 0 defects in the seam: the real booking path (`wire.js` reads `bookTime`, never `bookTimes`) is untouched; the seam fails loudly if the design changes; the accessible name contains the visible time (WCAG 2.5.3). Test weakness noted: string checks on generated source (behaviour covered by the axe run).
+**BUILT:** converter UNAVAILABLE-TIME SEAM: the two times the design marks off are `disabled`, named "<time>, not available", struck through, in the muted token instead of a fixed #B7A08A (about 2:1). The known-defect entry is removed (4 entries left, all text-spacing).
+**CHECKS RUN:** RED by HEAD evidence (0 disabled times, the "book" entry present, the old colour present). `tests/unit/book-unavailable.test.ts` 4/4. Under the lock (`scripts/dev/sb406-e2e.log`): a11y (axe on every target incl. `book`, now with no allowance), bookings, text-spacing, scan steps: green.
+GUARD: `tests/unit/book-unavailable.test.ts`, `tests/e2e/a11y.spec.ts`
+
+## L406 · Better Man → Tools: the calm shell, box breathing and cyclic sighing (Coping Toolkit spec §1–§3; worklist CT-SHELL, CT-T1-T2) — 10 Nov 2026 (session B)
+
+MODE: A (new unlisted `src/lib/breathing.js`, `src/routes/tools/**`, `config/tools.v0.json`; wording that links to help; `tests/e2e/targets.ts`)
+AGENTS: 2 (shared with L405, see there)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 12, fixed: moving from one tool to another mid-session carried the running session over (now reset per tool); shell words were written on the page, outside config (now in `config/tools.v0.json`, ⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧); the "not kept" line showed internal jargon to him (now plain words; the reason stays in config); Stop could scroll out of view at large text (now sticky); with JavaScript off the length buttons did nothing and said nothing (now the steps in words); tests: the end-of-session timing was off by 4 s, "status" picked by position, no cyclic-sighing timing, no buzz test, no tool-switch test, the 404's help link unchecked, two tautologies in the unit test. Also found by running: my new 320 px check wrongly required `tel:` links on A7, which by design routes to the numbers through its own buttons (now: that route must show uncut).
+**BUILT:** `/tools` (grouped by need in plain words, evidence level shown) and `/tools/[id]`: help link first; how it works; "If you feel dizzy, stop and breathe normally."; 1, 3 or 5 minutes in whole rounds; words and a count for each step, announced politely; Stop always visible; a slow square that eases over whole seconds and stands still under calm screen or reduced motion; an optional buzz at each change (never under calm screen); afterwards "Did that help?" which is **not kept** (what the phone may store waits for the operator: worklist #51, DSP-07); the help card one tap away; evidence and sources from the spec. Timings from the spec (box 4-4-4-4); cyclic sighing's seconds (2 + 1 + 6) are a draft for the clinician. No AI, nothing sent.
+**CHECKS RUN:** RED seen (module missing). Unit `breathing.test.ts` 9/9. Under the lock: `tools.spec.ts` 8/8 (`scripts/dev/sb406-e2e3.log`), a11y incl. `/tools` and `/tools/box` green. no-flash PASS (51 files), type-ratchet unchanged.
+**NOT YET:** offline (the service worker caches only the app page; `/tools` with no signal gives the help card) — waits until `src/service-worker.ts` is free; linking Tools from the app's Better Man/Settings needs `MockupApp.svelte`; "Breathe with me (2 min)" under the numbers on the heaviest-face card is crisis wording (session A's area / clinician).
+**FOR THE CLINICIAN:** every timing and line in `config/tools.v0.json`.
+GUARD: `tests/unit/breathing.test.ts`, `tests/e2e/tools.spec.ts`
+
+## L408 · Docs: support-tools tracker brought up to date; real-phone offline plan (iPhone G-158, silent switch E-171) — 10 Nov 2026 (session B)
+
+MODE: C (docs only: `docs/accessibility/**`)
+AGENTS: 0
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: n/a
+**DONE:** `docs/accessibility/support-tools.md`: each tool's status and proof after L401–L406, and what still waits (the in-app panel, Settings row and first-screen chip, live regions, the SASL player and slots wait for `MockupApp.svelte` and the crisis card while session A has crisis units open). `docs/accessibility/real-phone-offline-plan.md`: step-by-step for the operator's iPhone (cold open in airplane mode, home-screen icon, "I'm not safe" kept and sent) and the silent switch / Calm screen / buzz checks on Android and iPhone; a results table. Nothing is marked proven on a real phone.
+RED: n/a (docs-only).
+GUARD: n/a (docs-only)
+
+## L407 · Private Fireside tier: four Firesides, consent first, never named to another man (post-demo workstream 4) — 10 Nov 2026 (session B)
+
+MODE: A (migration `db/migrations/0031_fireside_private_tier.sql`; consent `src/lib/server/consent-wording.ts`; new unlisted `src/lib/server/firesides.ts`, `src/routes/api/firesides/**`, `src/routes/firesides/**`, `config/firesides.v0.json`; `src/lib/server/dm.ts` (B); tests)
+AGENTS: 2 (Agent tool: one safety and correctness reader, one tests reader)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 16, fixed: an s24 account deletion could abort (the consent link's ON DELETE SET NULL would fire the membership trigger; found by me while asking the reviewers, confirmed by both: the link is now ON DELETE CASCADE and the trigger refuses every clear, swap or move into a private room); two leaves at once could both miss the withdrawal, and a crash could lose it (leave and join now one transaction each, serialised per man with an advisory lock); a private room could be made open or merely sensitive by a direct UPDATE (a trigger now refuses any change away from private); joining twice wrote a second consent (now one membership, one consent); the DM unlock counted a private membership (now excluded: a private Fireside never counts towards anything); "Nobody outside it can see" overclaimed (moderators and the audit reader can: now "no other member"); tests: the wording check was trivially true (now equals the shown words exactly), the audit check filtered by actor (now `meta` is `{}` and no audit row anywhere names a Fireside), the feed check had no control (the member sees his own post), no trigger-update cases, no double join, no leave-when-not-in, no other-man export check, the e2e counted keys loosely (now exact keys), held state could leak between tests (reset before and after each). RECORDED, NOT FIXED: the audit log shows *that* he joined a private Fireside (never which), visible to privileged audit readers (on the lawyer's list); `adult` is fail-closed if AGE_POLICY ever widens; there is no screen yet for staff to set a room's moderator (`held_by`), so nothing opens outside the test database.
+**OPERATOR (10 Nov ~01:20, recorded):** "Three (Recommended)" disability Firesides; LGBTQ+ "Yes, 18+ (Recommended)".
+**BUILT:** migration 0031 (claimed in `mcsa-sB-status.txt`): `rooms.tier` (open / sensitive / private; private ⇒ sensitive, so every existing sensitive-room rule applies: never on another man's home feed, never named in a notification line), `rooms.adults_only`, `rooms.held_by`, `room_members.consent_record_id` + a trigger that refuses a private membership without his own granted `fireside_private` consent; rollback described in the file. `firesides.ts`: discover (held, 18+ only for adults, disability Firesides only once `accessibilityReady`; never a count), join (consent first, one transaction), leave (deletes the membership; the last one records the withdrawal), audit events that never say which. Consent wording from config, generic on purpose (never names the Fireside). `/api/firesides` (GET, join with `consented: true`, leave); the old `/api/rooms/join|leave` cannot touch a Fireside. `/firesides`: help link first; the consent question before joining; the empty state says each opens once a moderator from that community holds it; the tab title never names a Fireside. Working names in config; `nameApproved: false`.
+**CHECKS RUN:** RED seen (without 0031: "column tier does not exist"). Tier-1 `firesides.test.ts` 18/18 and neighbours (reactions-membership, identity-consent, gbv, notification-privacy, rights-checkin, dm, consent-notice): 54/54 (`mcsa_sb_fs_test`). store-isolation, db-grants PASS with 0031. Under the lock: e2e firesides 3/3, dm, access-settings: 19/19 (`scripts/dev/sb407-e2e2.log`). type-ratchet unchanged.
+**NOT YET (needs session A's files):** posting and reading inside a Fireside (`posts.ts` `roomConfig` knows only the old rooms: recorded as a GAP test that must flip when wired), the Fireside in the app's room list (`wire.js`), offline (`service-worker.ts`). Disability Firesides stay closed (`accessibilityReady: false`) until workstream 2 is done and the TalkBack plan has run.
+**PEOPLE:** the final names (recommended: ask Blind SA, DeafSA, the QuadPara Association); a moderator from each community; the lawyer (`docs/quality/signoff/lawyer-firesides-and-access.md`); the clinician for the house rules (`clinician-session-b.md`).
+GUARD: `tests/tier1/firesides.test.ts`, `tests/e2e/firesides.spec.ts`, the trigger in migration 0031
+
+## L409 · "What works with no signal": a plain page of proven claims, precached (post-demo workstream 5 item 5) — 10 Nov 2026 (session B)
+
+MODE: A (wording that names help and promises what works offline: `static/works-offline.html`; `tests/e2e/offline*`)
+AGENTS: 2 (shared with L407's review)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 3, fixed: "each one was checked by an automated test" pointed at nothing on the page (now: the tests are named in the build record; the claims come from the DEMO_SCRIPT claims table and L401's offline test); WebKit returned green with no assertions (now a named skip: NOT PROVEN on WebKit); "no scripts" did not prove it works without JavaScript (now a JavaScript-off context). Nothing linked to the page (now from `/access`).
+**BUILT:** `static/works-offline.html`: no JavaScript, help link first; lists only what tests proved (the help card; the app opens; "I'm not safe" kept and sent later only if the app had loaded with signal; a check-in kept and sent; his reading and seeing settings still apply) and says what needs signal, and that nothing has been checked on an iPhone or a real phone in airplane mode. Precached by the existing service worker as a static file (no change to `service-worker.ts`).
+**CHECKS RUN:** under the lock: `offline-what-works.spec.ts` 2/2 (opens from the cache with the network cut, help link first, no scripts; reads the same with JavaScript off).
+GUARD: `tests/e2e/offline-what-works.spec.ts`
+
+## L410 · Never cut off: ellipsis text wraps, A26 rows wrap; the known-defect list is empty — 10 Nov 2026 (session B)
+
+MODE: A (`config/a11y-known.v0.json`, `tests/unit/**`; the converter seam is B)
+AGENTS: 2 (Agent tool; one review read L410 and L411 together; separate commits)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 0 defects in the seam (each site is a flex child with `min-width:0`, so wrapping works; the seam fails on drift). Noted, Low: the DM and moderator filter pill rows still don't wrap at very large text (not flagged by the text-spacing test); a long unbroken word may break mid-word (intended).
+**OPERATOR (7 Nov, "Details that leave no doubt"):** never-cut-off items. **(9 Nov, post-demo prompt):** "Fix each one and remove its entry. Never add an entry to make a test pass."
+**PROBE (RED):** with every allowance removed, under the lock: search 5, dms 2, notifs 1 clipped elements; `expert` no longer clipped (L402's growing boxes fixed it, so its entry was stale) (`scripts/dev/sb410-probe.log`).
+**BUILT:** converter NEVER-CUT-OFF SEAM: the design's 4 `nowrap + ellipsis` cuts now wrap (`overflow-wrap:anywhere`), A26's header and filter rows may wrap. `config/a11y-known.v0.json` → `known: []`.
+**CHECKS RUN:** unit `text-size-seam.test.ts` 9/9; under the lock (`scripts/dev/sb411-e2e.log`): text-spacing with no allowances, never-cut-off, a11y (axe, every target), help-first, scan steps, onboarding, notifications: green (77/77 with L411's specs).
+GUARD: `tests/e2e/text-spacing.spec.ts` (now with no allowances), `tests/unit/text-size-seam.test.ts`
+
+## L411 · The way in: "Make it easier to read or hear" chip on the first screen, "Accessibility and read-aloud" row in Settings — 10 Nov 2026 (session B)
+
+MODE: B (converter seam; the links name no help) + tests
+AGENTS: 2 (shared with L410)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 3 test weaknesses, fixed: the heading check accepted either title (now exactly "Accessibility and read-aloud" and the URL); the order check took the first `goHelp` anywhere (now the landing screen's, and `.help-first` is asserted first of all). Recorded: the chip and the row are English only (the other four languages show English here; no translation is written by the build); a cold open of `/access` with no signal gives the help card (the in-app move works offline, as the route's code is precached).
+**BUILT:** converter ACCESS LINK SEAM: on A0 the chip sits after the help button and the languages (never between a man and the numbers), 44 px; in S1 an "Accessibility and read-aloud" row by Language, 48 px. Both plain links to `/access`, no `MockupApp.svelte` change.
+**CHECKS RUN:** under the lock: `access-settings.spec.ts` 15/15 after the test fixes (`scripts/dev/sb411-e2e2.log`); help-first, scan steps, a11y green (`sb411-e2e.log`). **Also in this commit:** L410's converter seam and the regenerated `Phone.svelte` (the two seams share those files; L410's commit holds its config and tests).
+GUARD: `tests/e2e/access-settings.spec.ts` ("L411: the way in from the app")
+
+## L412 · Ledger correction found by the final regression: L166's GUARD named `regress.sh` without its folder — 10 Nov 2026 (session B)
+
+MODE: C (`BUILD_LEDGER.md`)
+AGENTS: 0
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: n/a
+**FIXES:** L166 (A): its GUARD line backticked `regress.sh`, which the ratchet resolves from the repo root and could not find; now `scripts/dev/regress.sh`. Inherited from `build/ui-refresh` and `build/v2-next` (session A's own regression will hit the same; told in the shared notes).
+**FINAL REGRESSION, first run (`sbfinal`, 05:07–05:35):** audits 23/24 (ratchet: this line), Tier-1 + unit 677/677, Chromium 290/291: `dm.spec.ts` failed on `read ECONNRESET` (the test server dropped a request; not an assertion). Alone, `--repeat-each=3`: 3/3 (`scripts/dev/sbfinal-dm.log`). The full regression is re-run after this commit.
+RED: n/a (docs-only). The ratchet now PASS (49 of 49 guards exist).
+GUARD: `scripts/audit/ratchet.mjs`
+
+## L413 · Session B final regression: GREEN — 10 Nov 2026 (session B)
+
+MODE: C (record)
+AGENTS: 0
+SESSION: 2026-11-10 session B
+**RUN:** `export DB=mcsa_sb_final_test; sh scripts/dev/regress.sh sbfinal2`, alone under the heavy lock, 05:34, on `c4ff1eb` (L400–L412). Counts read from `scripts/dev/sbfinal2-*.log`: audits **24 of 24 PASS** (incl. the new no-flash); Tier-1 + unit **677/677** (77 files); Chromium **291/291**, none flaky, none skipped (e2e-skips PASS). **REGRESSION GREEN.**
+**BEFORE IT:** `sbfinal` (05:07) was NOT GREEN: ratchet (L412's inherited L166 path) and `dm.spec.ts` on `read ECONNRESET` (3/3 alone); both explained in L412.
+**LIMITS:** Chromium only (Firefox and WebKit not run in this regression); nothing on a real phone; not with TalkBack; no load test.
+RED: n/a (record).
+GUARD: n/a (record)
+## L301 · The expert's queue: every open ticket counted and reachable, page by page, Tier 1 first — 10 Nov 2026
+
+MODE: A (the expert's crisis queue: `src/routes/expert/+page.server.ts`, `+page.svelte`)
+AGENTS: 2 (the operator's class A rule: safety and correctness with the three review skills, 120,056 tokens; tests, 124,013 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e (session A, workstream 1; L300 is the WS6 session's copy of the operator answers, `3906e55`)
+REVIEW-FOUND: 2 majors, 4 minors on the code; 1 blocker and 7 others on the test. Acted on: 12. Recorded: 3.
+- **Major:** the queue is live, so moving to the next page can skip a ticket claimed off an earlier page. My comment said it never could. Now the comment is honest, the page says "The queue moves as tickets are claimed: check page 1 again", and page 1 is one tap away. Keyset paging would remove the skip entirely: recorded as a later row.
+- **Major:** on page 2 or later, the line said "N Tier 1" with none of them on screen. Now "Tier 1 tickets are on page 1: go to page 1" shows there.
+- Minors, fixed:
+  - the count and the rows now come from one read-only REPEATABLE READ snapshot, so they never disagree;
+  - "Next N" counts what is actually left;
+  - "tickets 1 to 50" replaces the dash; "Page X of Y" added.
+- **Test blocker:** CI's database is named `mcsa`, so the cleanup guard ("name contains test") would refuse there, leave 55 tickets open and break `expert-refresh`. The guard now also accepts exactly `mcsa` when `GITHUB_ACTIONS=true` (the service container is fresh for each run). Locally, `env.sh` still refuses any name without "test". Nothing else is accepted.
+- Test, others fixed:
+  - the Tier 1 count is now asserted (+55, from `sourceDefaults.help_not_safe`);
+  - the order: no row ahead of a higher priority, and the raised tickets oldest first;
+  - "Previous" is clicked; `?page=999` must equal the last page;
+  - the "Showing" line is checked;
+  - the file runs serial;
+  - the cleanup covers the raise loop and fails loudly without a database address.
+- Recorded, not done:
+  - a test for equal `created_at` ties;
+  - unassessed (NULL tier) tickets are not counted on the line (a clinician item);
+  - the assertive status line is not re-announced on paging (as before).
+**FOUND:** light gate L141–148 blocker (`+page.server.ts:22-28`, LIMIT 50, no paging). The operator chose to fix it after the demo.
+RED: on the unfixed build, the line said "50" with 55 open (`scripts/dev/a300-red-e2e.log`). "Out of range" passed both ways; the clamp is now proven inside test 1 instead.
+**TESTS:** `tests/e2e/expert-queue-paging.spec.ts` 2/2. Targeted with expert-refresh, claim-repeat, expert-onboarding and sw-proxy-errors: 24 of 24 (`scripts/dev/a301-green3-e2e.log`). An earlier run had `a11y.spec.ts` green on every screen.
+**REGRESSION:** none yet. The operator, 10 Nov: one thorough full regression after all the post-demo building.
+GUARD: `tests/e2e/expert-queue-paging.spec.ts`
+
+## L302 · The same session-check race at the post, a lesson step and the avatar: each waits, and he is told if it cannot be sent — 10 Nov 2026
+
+MODE: A (`wire.js`, `MockupApp.svelte`, by operator decision)
+AGENTS: 2 (the operator's class A rule: safety and correctness, 130,719 tokens; tests, 118,610 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e (session A, workstream 1)
+REVIEW-FOUND: no blocker. 11 acted on, 2 recorded.
+- Code, fixed:
+  - the avatar path now tells him when it cannot send;
+  - the "Not sent" panel shows at most once per page, so it never covers every lesson tap;
+  - a sign-up that already succeeded on this page is never undone by a late start-up answer (it used to set `signedIn` back to false and lose his handle);
+  - `savePost`'s type now has `rally`.
+- Tests, fixed:
+  - the room pick no longer swallows a failure, and the composer must close (the signed-out test could pass with nothing done);
+  - room, words, rally and status 200 are asserted, exactly once;
+  - the lesson step must be `done: 1`;
+  - the lesson's failed-check and signed-out cases;
+  - an avatar test through `/?screen=avatar`.
+- Recorded:
+  - after a failed check, `/api/me` is not asked again on this page until he reopens the app, and the composer has cleared his words. He is told "Not sent", but "try again when you have signal" needs a reopen. Fix later: re-run the check on `online`, and keep the text.
+  - `/api/posts` has no repeat key (not new).
+**FOUND:** continuation prompt and post-demo prompt, workstream 1 item 3: `wire.js` lesson progress (~254), the post (~501), the avatar (~519). The room message and membership buttons ask him to sign in instead of dropping anything, and his text stays: left as they are.
+RED:
+- On the unfixed build, 3 of 4 failed: the post and the lesson step were never sent, and there was no notice (`scripts/dev/a302-red-e2e.log`). The signed-out case passed both ways, as it should.
+- The avatar test: killed by putting back the old line (`scripts/dev/a302-mut-e2e.log`).
+**TESTS:** `tests/e2e/session-race-more.spec.ts` 6/6. Targeted with rally, notifications-learn, onboarding, the check-in and consent races, privacy-checkin and demo-rehearsal: 34 of 34 (`scripts/dev/a302-green2-e2e.log`).
+**REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
+GUARD: `tests/e2e/session-race-more.spec.ts`
+
+## L303 · DEFECT (privacy): a check-in's stored size gave its mood away; every mood is now stored at one size — 10 Nov 2026
+
+MODE: A (clinical field encryption: `src/lib/server/mood-cipher.ts`, `checkin.ts`, `rights.ts`)
+AGENTS: 2 (the operator's class A rule: crypto and correctness with the three review skills, 124,827 tokens; tests, 107,910 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e (session A, workstream 1)
+REVIEW-FOUND: no blocker. 3 acted on, 6 recorded.
+- Acted on:
+  - no test pinned the real insert path: `rights-checkin.test.ts` now stores "okay" and "strong" through `storeCheckin` and asserts both are stored at the same size. That size is not hard-coded, so the test also guards a later move to MCS2. The same test checks the export returns the bare word. Putting `encryptField(moodId)` back in `checkin.ts` turns it red (seen).
+  - the padding-loss risk is guarded by that same test.
+  - the old-row reader is checked.
+- Recorded:
+  1. **Rows stored before this change still leak by size.** No backfill was done. Today only synthetic demo and test databases hold such rows, and they are reset. Re-seal them (`openMood` then `sealMood`) with the WP-5 re-seal, before the legacy format is switched off.
+  2. MCS2 (L160) must call `sealMood`/`openMood` for `clinical.checkin.mood`, never a bare `seal`. The DB test above fails if it does not.
+  3. **Other side channels for "heavy" (not this fix):** a check-in on an escalating face also writes a `crisis_tickets` row (source `checkin`, its tier), and the audit log pairs `checkin.recorded` with `ticket.created` in time. Whoever can read those knows it was an escalating mood. That is by design (the human queue must see it), but it is a privacy fact for the DPIA and the lawyer.
+  4. `tools/mutation-check.mjs` mutation C4's search text no longer matches `checkin.ts`, so it never applies (old).
+  5. `MOOD_IDS` is copied in the test, not imported.
+  6. There is no test for a value of exactly 16 bytes.
+**FOUND:** by the 10 Nov demo review (L166). `encryptField` output is 28 bytes plus the word, so 31, 32, 33 or 34 bytes pointed to low, okay or good, heavy, or strong.
+**FIXED:** `sealMood` pads the mood with NUL bytes to 16 bytes before `encryptField`, and refuses anything longer. `openMood` strips trailing NULs, so old unpadded rows read back unchanged. Used by the only writer (`checkin.ts`) and the only decrypting reader (`rights.ts`, the s23 export). The field format itself is unchanged.
+RED: `mood-padding.test.ts` with the helper as plain `encryptField`: 2 of 6 failed, sizes differ and an oversized mood was not refused (`scripts/dev/a303-red.log`).
+**TESTS:** `tests/tier1/mood-padding.test.ts` 6/6. `rights-checkin.test.ts` (with the new L303 test), `identity-consent.test.ts` and `dg1-idempotency.test.ts`: 19/19 before the new test; the new test 1/1.
+**REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
+GUARD: `tests/tier1/mood-padding.test.ts`; the L303 test in `tests/tier1/rights-checkin.test.ts`
+
+## L304 · The help card says what each organisation does, with no hours or cost; the in-app help screen drops "Free. 24 hours." — 10 Nov 2026
+
+MODE: A (the crisis help card and the in-app help screen: `docs/extracted/overrides/crisis-lines.override.json`, `tools/gen-crisis-card.mjs`, `tools/convert-mockup.mjs`, `config/copy-overrides.v0.json`, `config/crisis-card.pin.json`, the generated card, module and `Phone.svelte`)
+AGENTS: 2 (the operator's class A rule: card safety with the three review skills, 128,205 tokens; tests, 128,063 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e (session A, workstream 1)
+REVIEW-FOUND: no blocker. 1 major and 10 others acted on, 4 recorded.
+- **Major, fixed:** the in-app help screen (A8) still said "Free. 24 hours." under its heading, above every number. It is now a copy seam in the generator, overridden to empty, so the line is dropped (`config/copy-overrides.v0.json` `helpSubline`), and `honest-copy.spec.ts` guards it.
+- Generator hardening:
+  - override words may carry no markup and no number; this is now proven by the `crisis-override` audit for every overridden row, GBV included. That audit caught my own first guard, whose regex had lost its backslashes.
+  - two overrides for one row and field now fail;
+  - the stale comments are fixed.
+- Tests:
+  - A8's words are checked through the same `mergeCrisisLines` that `wire.js` uses (it was reading the wrong export). Stripping a `what` from `labelOverrides` turns it red (seen).
+  - the hours and cost check is widened and applied to every `what` override;
+  - one pending, dated entry per row;
+  - each card row's number is checked against the module.
+- **Recorded, for the clinician and the operator** (the operator approved these words as drafted; not changed without them):
+  - GBV "Social workers answer" is stronger than its source ("employs social workers");
+  - LifeLine "Talk to a trained professional" can read as a promise of who answers;
+  - "NGO" is jargon.
+  All three are in `docs/quality/signoff/clinician-crisis-path.md`.
+- Also recorded: a demo Saved item still says "talk, 24 hours, free" (design demo data in `logic.js`, behind the DEMO DATA label).
+**OPERATOR:** 9–10 Nov, "Approve, no hours". The two drafts that said "any time" (SADAG Suicide Crisis Line, LifeLine) lost those words under that rule. The card's old "Talk. 24 hours. Free." (an unconfirmed claim from the mock-up) is gone. The Cipla line's 18 Sep `what` override (verifiedBy operator) was replaced by the approved line, marked pending; its "no hours" reason carries over.
+RED: `tests/unit/crisis-card-what.test.ts` on the old card: 7 of 9 failed (`scripts/dev/a304-red.log`).
+**CHANGED:** five `what` lines, through the override file only. Each carries its source URL, the date read (9 Nov) and `verifiedBy: "pending"`. The generator now applies overrides to the GBV row too (its words used to be written into the tool). The card diff is only those five spans; no number or link changed. 5,954 bytes, zero JS. The pin was updated with this reason; the static copy is identical. Other languages: the card's lines are English only (only the heading is translated), so none falls out of step.
+**TESTS:**
+- `crisis-card-what.test.ts` 10/10. With the pin, crisis-merge and the others: unit 17/17, 24/24.
+- Browser: honest-copy, crisis-label, crisis-path, gbv, axe on every screen, help-first: 118 of 118 (`scripts/dev/a304-green2-e2e.log`).
+- The `crisis-override` audit: OK.
+**REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
+GUARD: `tests/unit/crisis-card-what.test.ts`; the `help` row in `tests/e2e/honest-copy.spec.ts`; `scripts/audit/crisis-override.mjs`
+
+## L305 · "I'm not safe right now" under the numbers on HELP — 10 Nov 2026
+
+MODE: A (crisis path: `tools/convert-mockup.mjs` seam, `wire.js`, the generated `Phone.svelte`)
+AGENTS: 2 (the operator's class A rule: crisis safety, 113,867 tokens; tests, 108,298 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e (session A, workstream 1)
+REVIEW-FOUND: no blocker. 5 acted on, 2 recorded.
+- Fixed:
+  - after "not sent" (retries spent) the button stayed hidden for the rest of the visit, so he could not ask again from HELP, while A7 still could. It now hides only while a request is sending or kept on the phone.
+  - tapping it on HELP pushed a second "help" into the history, so Back took two taps. It no longer navigates when he is already on help.
+  - tests now prove: the button hides while sending (one tap, one request) and while the in-the-moment question is asked; one Back leaves help.
+- Recorded:
+  - a definite refusal, other than consent, clears the line silently (the same on A7);
+  - the label is English only, as A7's is.
+**OPERATOR:** 10 Nov, "I'm not safe" under HELP on Home (recorded by session 2, `a5b47b0`).
+RED: on the old build, 3 of 3 failed: the button did not exist (`scripts/dev/a305-red-e2e.log`). My own test then clicked a hidden copy of the HELP control (two runs lost, 2 minutes per test); it now uses Home's own HELP tab, as `crisis-path.spec.ts` does.
+**DONE:** under the numbers, which stay first and unchanged, a signed-in man gets A7's own button, in A7's words and style (read from A7 by the generator, not retyped). It does exactly what A7's does: the same ticket and the same consent rules, with "Sent to the on-call team" only after the server confirms. Signed out, it is not shown (it could tell nobody).
+**TESTS:** `tests/e2e/help-not-safe.spec.ts` 4/4 (`scripts/dev/a305-green3-e2e.log`). On the same build: crisis-ask-now, crisis-ticket and crisis-retry, 15 of 15. The earlier run (axe on every screen, help-first, heavy-tap-help, kept-help-proxy) passed 78.
+**REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
+GUARD: `tests/e2e/help-not-safe.spec.ts`
+
+## L306 · DEFECT (crisis path): an expert could never read a man's words from the page; now he reads them from his claimed tickets — 10 Nov 2026
+
+MODE: A (the expert's view of clinical content: `src/routes/expert/+page.svelte`, `+page.server.ts`)
+AGENTS: 2 (the operator's class A rule: safety, 102,973 tokens; tests, 99,976 tokens). The builder checked each finding against the code.
+SESSION: 884e6a1e (session A, workstream 1)
+REVIEW-FOUND: no blocker. 5 acted on, 3 recorded.
+- **High, tests:** nothing proved a VERIFIED expert is refused another ticket's words (the only refusal test used a pending expert, stopped earlier). Now asserted: not his ticket → 403, with no words in the answer.
+- Also asserted: an empty reason → 400; a malformed ticket id → 400 (it was a 500; the action now checks the id first); exactly one `clinical.decrypt` audit entry per reading, with no words in it.
+- **Code:** the expert page is now `cache-control: no-store`, so Back on a shared device cannot bring a man's words back from the browser's cache.
+- Recorded:
+  - the words box does not say which ticket it belongs to when he holds several;
+  - the reason's 200-character limit is enforced only in the browser;
+  - if a "close" path is added later and keeps `claimed_by`, the claimer could still read the words: the view action does not check the status.
+**FOUND:** by the WS6 session (10 Nov), reported to session A. The View form sat only on UNCLAIMED tickets, where the view action always refuses ("claim the ticket first"), and his claimed tickets had no View form. So no expert could read a help request's words from the page; WS6's own test had to post the action directly.
+RED: on the old build, `expert-view-claimed.spec.ts` failed: the unclaimed row still offered View (`scripts/dev/a306-red-e2e.log`).
+**FIXED:** the form (reason, then "Read his words", an action-named button per the 7 Nov rules) is now on HIS claimed tickets and gone from unclaimed ones. The server rule is unchanged: only the expert who holds the claim, with a logged reason. A lapsed claim clears `claimed_by` (`triage.ts`), so he is refused once it lapses.
+**TESTS:** `tests/e2e/expert-view-claimed.spec.ts` 2/2. With staff-authz and claim-repeat: 4 of 4 (`scripts/dev/a306-green2-e2e.log`). Before the review additions, with the paging, onboarding and refresh specs: 7 of 7.
+**MERGE NOTE:** WS6 (`build/post-demo-security`, L350/L352) adds `recordStaffRead` in this load and `beforeDecrypt` in this view action: expect a small conflict there.
+**REGRESSION:** none yet: one thorough full regression after all the post-demo building (operator, 10 Nov).
+GUARD: `tests/e2e/expert-view-claimed.spec.ts`
+
+## L307 · The post-demo full regression (operator: "one thorough regression after building everything"), and the two audit faults it found — 10 Nov 2026
+
+MODE: C (records, an audit's test value, the type baseline; no app code)
+AGENTS: 0
+SESSION: 884e6a1e (session A, workstream 1)
+**REGRESSION `a7`, alone, over L301–L306 at `3324b9b`: NOT GREEN as run.**
+- Audits: 21 of 23. Both failures were mine, and both are fixed here:
+  - `ratchet`: L166's GUARD line named `regress.sh` in code quotes, which the audit reads as a missing file. It now names the full path.
+  - `no-typed-numbers`: L304's refusal test in `crisis-override.mjs` used a phone-shaped fake number. It now uses a five-digit run, which the generator must still refuse (the audit fails if it is accepted).
+  - Re-run of all audits (`scripts/dev/a7b-audits.log`): **23 of 23 PASS**.
+- Tier-1 + unit: 503/503.
+- Chromium: 266 of 268, 2 failed, both `interaction-latency.spec.ts` ("I'm not safe" tap to numbers, and help from Home, at 4× CPU slowdown, budget 200 ms).
+- Re-runs alone (the standing rule; the budget is unchanged): help from Home passed. **"I'm not safe" failed at 528 ms, then 256 ms, then passed** (`scripts/dev/a7-latency*.log`).
+**OPEN, the first job for the next session:** is "I'm not safe" really slower since L302 or L305, or is this the known load sensitivity? r8 (9 Nov, `db902a9`) passed it. Method: run the same test alternately on `d873a13` and on the current head, at least five times each, and compare the medians. If the head is slower, bisect L302 (the session waits) and L305 (the HELP button render and `crisisNotSafe`). Never loosen the budget.
+**Also:** `type-ratchet` was lower than the baseline (svelte-check errors in src 224 → 220) and is locked in with `--write` (`config/type-baseline.json`).
+GUARD: `scripts/audit/ratchet.mjs` and `scripts/audit/no-typed-numbers.mjs` (both caught these faults); `tests/e2e/interaction-latency.spec.ts` (the open item)
+
+## L414 · The settings and the calm tools open with no signal (service worker keeps a few data-free pages) — 10 Nov 2026 (session B)
+
+MODE: A (`src/service-worker.ts`; `tests/e2e/offline*`, `tests/unit/**`)
+AGENTS: 2 (Agent tool: one safety reader, one tests reader; shared with L415, separate commits)
+SESSION: 2026-11-10 session B (after merging `build/v2-next` 422769a into this branch, `dedf373`)
+REVIEW-FOUND: 7, fixed: a kept `/firesides` page would tell the next person on a shared phone that he opened the private Firesides, even empty (now never kept; a test proves it gives the help card offline); the precache ran one page at a time (now in parallel, after the card, failures kept for the next open); `?query` variants of a kept page would each be stored (now one entry per path); tests: `/access` offline could pass from the app shell's router (now the exact cache entry is proven before going offline, and no visit to it happens first), `/tools` precache could come from the `/tools/box` visit (separated), the worker's use of both lists was unchecked, near-miss addresses (`/tools/`, `/tools/Box`, `/firesides/`) unchecked.
+**BUILT:** `PRECACHED_PAGES` (`/access`, `/tools`) added at install, best effort, after the help card is safe; `KEPT_PAGE` (`/access`, `/tools`, `/tools/<id>`) kept on a good answer, like the app page. Never staff, sign-in, recovery, MFA, verify, API, `/directory` or `/firesides`. `/help` untouched.
+**CHECKS RUN:** RED seen (`scripts/dev/sb414-red.log`: `/access` with no signal did not open; the staff-page check passed). After: unit `sw-kept-pages.test.ts` 6/6, `sw-fallback` green; under the lock, `offline-pages.spec.ts` 4/4, offline-cold-open, sw-proxy-errors: green (`scripts/dev/sb416-e2e.log`).
+**NOTE:** my first RED run held the lock 07:14–08:33 because its build took 77 minutes beside a type check I ran at the same time; session B no longer runs anything else while its build holds the lock.
+GUARD: `tests/e2e/offline-pages.spec.ts`, `tests/unit/sw-kept-pages.test.ts`
+
+## L415 · Firesides: members talk inside (posting and reading wired in posts.ts), never on the home feed — 10 Nov 2026 (session B)
+
+MODE: A (`src/lib/server/posts.ts`, crisis list; `src/lib/server/firesides.ts`; `src/lib/server/feed.ts` (B); `src/routes/api/rooms/join/+server.ts` (B); `src/routes/firesides/**`; tests)
+AGENTS: 2 (shared with L414)
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 9, fixed: a member's own Fireside post appeared on his home feed with the Fireside's name (now never on the home feed: a shared screen); `/api/rooms/join` answered ok while joining nothing (now 404); the app's room list (`/api/me`) included private Fireside ids (now excluded; his Firesides are only on `/firesides`); four room upserts on every Fireside post (now once per process); the audit used `fireside.joined/left`, which told an audit reader he was in *a* private Fireside (now the same `room.joined/left` as every room); tests: the report check took the first Report button, which was another test's post (now the exact post), duplicate text across reruns (now unique), contexts leaked on failure (try/finally), a non-member read passed on an error body (now 200 with no posts), a reply notification and a non-member reaction were untested (added). RECORDED: a report on a Fireside post reaches every moderator's queue, not only the one who holds that Fireside (Δ077 question for the operator).
+**BUILT:** `roomConfig` knows the four Firesides (sensitive); `joinRoom`/`leaveRoom` refuse them (consent path only); `createPost` lets only members post and never auto-joins; `feedFor` and `myRooms` leave private rooms out. `/firesides`: "Open the conversation" for members: the posts (as text), "Write to the Fireside", Send ("Sent to the Fireside." only when the server says so; "Not sent … your words are still in the box"), and "Report this post" as a button on every other man's post.
+**CHECKS RUN:** Tier-1 `firesides.test.ts` 20/20 and neighbours (reactions-membership, recovery-feed, gbv, notification-privacy, rally, reports, dm): 63/63 incl. units (`mcsa_sb_fs_test`). Under the lock: `firesides.spec.ts` 4/4 (`scripts/dev/sb416-e2e3.log`; the first run failed 2: an obsolete home-feed control and the wrong Report button, both test faults, fixed), reactions-membership, a11y green.
+**FIXES:** L407 (A): a member saw his own Fireside post on the home feed, named.
+GUARD: `tests/tier1/firesides.test.ts`, `tests/e2e/firesides.spec.ts`
+## L308 · The open latency question from L307: tonight's code did not make "I'm not safe" slower; the tap is over budget on every build on this machine today — 10 Nov 2026
+
+MODE: C (measurement only; no app code, the budget unchanged)
+AGENTS: 0
+SESSION: session A (second, continuing workstream 1)
+**QUESTION (L307):** did L302 (`whenSessionKnown` waits) or L305 (HELP's button, `crisisNotSafe`'s screen check) make "I'm not safe, tap to numbers" slower? At WS6's request (via session 1), WS6's branch was added as a third build.
+**METHOD:** three production builds, each in its own temporary worktree: `d873a13` (last night, passed r8), `422769a` (head, L301–L307), `dd41f22` (`build/post-demo-security`). Both tests of `tests/e2e/interaction-latency.spec.ts`, Chromium, 4× CPU, the same database settings (`DB=mcsa_r1_test`, `scripts/dev/env.sh`, reset before every run), interleaved old → head → WS6, six rounds, one sitting, the heavy lock held and nothing else running.
+- A first attempt was thrown away: stopping it killed only its `tail`, so two loops ran at once and fought over the port and the CPU (`scripts/dev/a308-ab-INVALID-overlap.log`, not used).
+- A failed test restarts the Playwright worker, which empties the spec's `rows`, so its JSON keeps only the last worker's row. Each value is taken from the JSON when the test passed and from the log's "Received" when it failed (`scripts/dev/a308-ab-table.log`, from `a308-ab.log` and the 18 `a308-ab-<build>-<round>.log`).
+**RESULT ("I'm not safe", ms; budget 200):**
+- `d873a13`: 496, 280, 128, 264, 208, 264 → median **264**, over budget 5 of 6.
+- `422769a`: 232, 192, 104, 208, 384, 312 → median **220**, over budget 4 of 6.
+- `dd41f22`: 176, 200, 128, 304, 232, 992 → median **216**, over budget 3 of 6.
+- Home → help: medians 140, 116, 164; over budget 0, 1 and 1 of 6.
+**VERDICT:** the head is not slower than last night's build (its median is lower), so neither L302 nor L305 is the cause, and there is nothing to bisect. The tap is over budget on all three builds on this machine today, last night's included: r8's pass was a good moment, not proof. The spread within one build (104–384 ms) is wider than the gap between builds. The budget is not loosened.
+**OPEN:** "I'm not safe" at 4× CPU is about 1.3× the 200 ms budget at the median, on every build. Two next steps, neither done: (1) a profile of the tap (what renders between A7 and the numbers) to find real work to remove; (2) a run on a real entry-level Android phone, which this lab figure only stands in for (CLAUDE.md §7: real-device feel is a human task). Also: the spec's `rows` should be written per test, not in `afterAll`, so a failing run still reports every value.
+**CLEANUP:** the three temporary worktrees are removed (their `node_modules` junctions unlinked first; the shared `node_modules` checked intact).
+GUARD: `tests/e2e/interaction-latency.spec.ts` (unchanged, still red on this machine for "I'm not safe": an open item, not a pass)
+
+## L309 · The offline session hint: with no signal at start-up, a man signed in on this phone is still known, and his "I'm not safe" is kept and sent when signal returns — 10 Nov 2026
+
+MODE: A (crisis path: `src/lib/offline-queue.js`, `src/lib/MockupApp.svelte`, `src/lib/mockup-runtime/wire.js`)
+AGENTS: 2 (the operator's class A rule: crisis safety, with ponytail-review, differential-review and sharp-edges, 140,281 tokens; tests, 153,647 tokens). The builder checked each finding against the code.
+SESSION: session A (second, continuing workstream 1)
+**OPERATOR:** 10 Nov, "Yes, build it (Recommended)" (`operator/OPERATOR_ANSWERS_2026-11-08.md`): "a signed-in man who opens the app with no signal and taps 'I'm not safe' has the request kept and sent later. Numbers still first; the hint holds no identity and is wiped at log-out; the server still checks session and consent."
+**BEFORE:** with no signal, `/api/me` failed, the app counted him as signed out, and "I'm not safe" kept nothing: only the numbers showed.
+**BUILT:**
+- The hint is an HMAC-SHA-256 tag of his case-folded handle, under a non-extractable key, in the queue's own IndexedDB (`keys` store). It holds no secret and no handle: the session stays in the httpOnly cookie. It is written when the session check says he is signed in (and after sign-up), deleted when the check really says nobody is, and goes with the queue at log-out, deletion and wipe. Reading or clearing it never creates the database.
+- No signal at start-up and a hint: the numbers show first as always; then, because his Crisis-features switch is unknown offline, he is asked the in-the-moment question (L133). A Yes keeps the request, encrypted, under the tag (only the help request may be kept this way); HELP's own "I'm not safe" shows too.
+- When signal returns (the browser's `online` event, no polling) the session is checked again. Signed in: the queue flushes, and a request kept under the tag is sent as his (`queuedBy`) only if the tag of the signed-in man's handle matches; anyone else's sign-in deletes it (L94). The server's checks are unchanged (session cookie, `queuedBy`, consent).
+- Signed out by then: the retries stop, the kept copy is removed, and he is told "Not sent: you're signed out on this phone. Please use a number above now." (`ticketSignedOut`, new, ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧, added to `docs/quality/signoff/clinician-crisis-path.md` §3.2).
+- A sign-up on this page now records his handle at once, so a request can be kept as his straight away.
+- Device-storage policy: a row for the hint (`docs/gate0/05-device-storage-policy.md`).
+REVIEW-FOUND: no blocker. 11 acted on, 3 recorded.
+- Code, fixed: (1, high) after a hinted request, a "signed out" answer left "Saved… it goes when there's signal" on screen while it could never go: now stopped, removed, and said plainly; (2) HELP could show neither the question nor the button if signal returned mid-question with his switch on: the button now hides only while the question is shown; (3) two first-time key writes could race, and the loser's tag or ciphertext was then deleted as garbage: the first key stored wins (`add`, then read back), for the queue key too; (4) a hint still being written is awaited before a log-out wipe; (5) a fault inside the signed-in setup no longer counts as a failed check; `openExisting` never touches a database the browser does not list.
+- Tests, fixed: the first test passed through the in-app retry, not the hint: a cold-reopen test now proves the kept copy itself is sent as his (`queuedBy`), after a sign-in typed in capitals; the asks are asserted before every Yes, so the old code fails for the right reason; the "server decides" test checks the kept copy and the new line; the L94 test runs on a fresh page with no route that could hide a landing; log-out asserts the database is gone; `keptCount` no longer creates the database; absence checks wait past the 1.5 s hint bound; the numbers are asserted within a second of the tap; new cases: the No answer, HELP while hinted, an error body from `/api/me`.
+- Recorded: Firefox may log an IndexedDB AbortError from `openExisting`'s aborted upgrade; if the browser already counts itself online (a server outage, a captive portal), no `online` event comes and the kept copy waits for the next open (the in-app attempts still go); the spec cannot run on WebKit, where Playwright sees no request of a worker-controlled page (`playwright.config.ts` `WORKER_REQUESTS_SEEN`, never a skip), and Firefox's return of signal is a synthetic `online` event (its offline mode fires none).
+**DEFECT FOUND BY THE TEST (after the review):** the first GREEN run still failed 7 of 9: `rememberSignedIn` opened its IndexedDB transaction before awaiting the tag (the call's arguments are evaluated after its target), so the transaction had closed and the write failed silently. The tag is now computed first (a probe showed the keys present and no hint: `scripts/dev/a309-probe.log`).
+RED: on the unchanged head (`422769a`, its own temporary worktree, removed), 7 of 9 failed, each because nobody was known offline ("ask-now" never shown); the 2 guards for unchanged behaviour passed (`scripts/dev/a309-red-e2e.log`).
+**TESTS:** `tests/e2e/offline-session-hint.spec.ts` 9/9 (`scripts/dev/a309-green2-e2e.log`). With the 12 specs on the same paths (crisis-retry, kept-help-proxy, help-not-safe, crisis-ask-now, crisis-ticket, offline-queue, offline-cold-open, crisis-path, session-race-more, consent- and checkin-session-race, privacy-checkin): 120 of 120 on the fixed build (`scripts/dev/a309-green3-e2e.log`). Before the transaction fix the same 12 passed 113 of 113 (`a309-green-e2e.log`), when no hint was ever stored.
+**NOT TESTED:** Firefox and the two WebKit projects (the regression runs Chromium only); a real phone.
+**REGRESSION:** one thorough full regression after both jobs (operator, 10 Nov), below in the status file and the next entry.
+GUARD: `tests/e2e/offline-session-hint.spec.ts`
+
+## L310 · The one full regression over L308–L309 (operator: "one thorough regression after building everything"), and the two type errors it found — 10 Nov 2026
+
+MODE: C (JSDoc types only; no behaviour change)
+AGENTS: 0
+SESSION: session A (second, continuing workstream 1)
+**REGRESSION `a8`, alone, at `07e6e69`: NOT GREEN as run** (`scripts/dev/a8-summary.log`).
+- Audits: 22 of 23. `type-ratchet`: svelte-check errors in src 220 → 222, both mine (L309): `onMe`'s `me` lost the type `.then()` had given it, and `rememberSignedIn(handle)` had no JSDoc. Both typed here; src back to 220 (the baseline, not lowered).
+- Tier-1 + unit: 503/503.
+- Chromium: **277 of 277**, both `interaction-latency` tests included, and `e2e-skips` PASS (none flaky, none skipped).
+**After the fix:** a fresh build, then all audits: **23 of 23 PASS** (`scripts/dev/a8b-audits.log`); `offline-session-hint.spec.ts` 9/9 on that build (`a8b-hint-e2e.log`). The e2e and unit counts above stand: the fix adds two type annotations and changes nothing that runs.
+**On latency:** "I'm not safe" passed inside this run, as it did at r8; L308's A/B showed it is over budget at the median on this machine on every build. One pass is not a fix: L308's open item stands.
+GUARD: `scripts/audit/type-ratchet.mjs` (caught both)
+
+## L416 · Consent and room switches announced as switches; A2 tick boxes as checkboxes (WCAG 4.1.2) — 10 Nov 2026 (session B)
+
+MODE: A (consent controls; converter seam (B) + generated `Phone.svelte`; `tests/e2e/**`)
+AGENTS: 2 (Agent tool: one on the seam against `wire.js`/`logic.js`, one on the tests); a second pair re-read the tests with L417
+SESSION: 2026-11-10 session B
+REVIEW-FOUND: 6, fixed: the test was circular (it compared `aria-checked` with the knob that sets it; now against the design's own starting values and, signed in, against the server's consents, with sign-up values that differ from the defaults so a match proves the page read the server); the drawn glyph letter was part of each switch's name (now hidden); A2's tick boxes had no role (now checkboxes, from their drawn fill); `getByRole('switch')` unscoped (now by data-action). RECORDED, Low: the state is optimistic, like the picture: a queued or failed consent save leaves the switch flipped and says so only in the "kept on this phone" line (session 1's area); A18's room switches are local only (W6 not built).
+**BUILT:** converter SWITCH-ROLE SEAM: `role="switch"` and `aria-checked` on the A2b and S2 consent switches and the A18 room switches; `role="checkbox"` and `aria-checked` on A2's three tick boxes; the consent glyph `aria-hidden`. Fails on drift (exact counts).
+**CHECKS RUN:** RED by HEAD evidence (no `role="switch"` in `Phone.svelte`). Under the lock (`scripts/dev/sb417-e2e.log`): `switch-role.spec.ts` 4/4, `consent-session-race.spec.ts`, onboarding, a11y (axe, every target): 83/83 in the run.
+GUARD: `tests/e2e/switch-role.spec.ts`
+
+## L417 · Security review of L415: a Fireside never named in a DM header; a reply must answer a visible post in the same room — 10 Nov 2026 (session B)
+
+MODE: A (`src/lib/server/posts.ts`, crisis list; `src/lib/server/dm.ts` (B); tests)
+AGENTS: 2 (Agent tool: one safety reader, one tests reader)
+SESSION: 2026-11-10 session B
+**FOUND BY:** the automatic security review of the L415 commit: (HIGH) the DM header ("Met in …") named the room two men both posted in, so a private Fireside could be named; (MEDIUM) a reply's parent was not checked, so a non-member could attach a reply to a Fireside post from an open room (and its author would be notified).
+REVIEW-FOUND: 0 defects in the fixes; test gaps filled: the open-room preference untested (added), the GBV room's "a room" untested (added), the non-member reply from inside the Fireside's own room id untested (added), "nobody told" unasserted (now exactly one notification: the real reply). Noted: an expert or moderator who is not a member can no longer reply in a sensitive room (the same rule rally already used); `messages()` computes the header twice (minor).
+**BUILT:** `mayOpen` prefers a shared open room; a private room reads "a Fireside" (Δ082), a sensitive room "a room"; old threads get the new header (it is recomputed). `createPost`: a reply must answer a top-level, visible, not hidden or deleted post in the same room, or nothing is written and nobody is told.
+**CHECKS RUN:** Tier-1 55/55 (`firesides` 23, notification-privacy, notifications-learn, rally, dm, reactions-membership, gbv, recovery-feed; `mcsa_sb_fs_test`). Under the lock: firesides, dm, rally e2e green (83/83 with L416's specs, incl. session A's `offline-session-hint.spec.ts` on this branch's worker).
+**FIXES:** L415 (A): the two defects above. Per the operator's policy §9, `src/lib/server/` is already class A for these files.
+GUARD: `tests/tier1/firesides.test.ts` ("L417:" tests)
+
+## L418 · Merge interaction: session A's avatar race test clicked the old A3 builder, which the new look hides — 10 Nov 2026 (session B)
+
+MODE: A (`tests/e2e/session-race-more.spec.ts`: a test of class A code; no assertion loosened, removed or skipped)
+AGENTS: 0 (a selector adaptation in a test, the assertions unchanged; reviewed by reading the diff against L150 and L302)
+SESSION: 2026-11-10 session B
+**FOUND BY:** regression `sbfinal3` on `2ca3711`: audits 24/24, Tier-1 + unit 705/705, Chromium 323/324: `session-race-more.spec.ts` "an avatar chosen before the session check answers is saved" timed out clicking `[data-action="o.pick"]`, which is hidden on this lineage (`build/ui-refresh` L150, "Describe your avatar"; session A's L302 test was written on `build/v2-next`, where the builder still shows).
+**FIXED:** the test chooses through whichever picker the screen shows (the builder, or describe → "Find my avatar" → "That's me", which saves on leaving exactly as the builder path did). Unchanged: the session check held, one POST `/api/profile/avatar` after it answers, status 200, a recipe.
+**CHECKS RUN:** under the lock, `session-race-more.spec.ts` + `avatar-describe.spec.ts`, each twice: 14/14 (`scripts/dev/sb418-e2e.log`). Session A told (its test).
+GUARD: `tests/e2e/session-race-more.spec.ts`
+
+## L419 · Session B regressions after L414–L418, and the timing-test comparison — 10 Nov 2026 (session B)
+
+MODE: C (record)
+AGENTS: 0
+SESSION: 2026-11-10 session B
+**`sbfinal3` (on `2ca3711`, 10:5x):** audits 24/24, Tier-1 + unit 705/705, Chromium 323/324: the avatar race test (fixed in L418). The two interaction-latency tests PASSED in this run.
+**`sbfinal4` (on `f0048ea`, 11:16):** audits **24/24**, Tier-1 + unit **705/705**, Chromium **322/324**: the two `interaction-latency.spec.ts` tests (A7 "I'm not safe" → numbers 720 ms, Home → help 728 ms, budget 200 ms at 4× CPU slowdown). **NOT GREEN.** The code differs from `sbfinal3` only by L418's test change.
+**COMPARISON (same machine, same hour, under the lock):** this branch alone, the spec ×3: 6/6 failed (232–1,136 ms), and again (216–904 ms, 1 passed). `build/v2-next` `64e421d` (session A's branch, none of session B's changes), in a temporary worktree, ×3: **6/6 failed (296–1,008 ms)**. Free memory was 736–1,080 MB of 7.6 GB, with other sessions and apps open. So the failures follow the machine's state, not session B's code; session A recorded the same test at 528/256/pass-alone (L307) and green in its a8 run. Not tuned, not skipped, not loosened. Temporary worktree removed (junction first).
+**OPEN:** a GREEN full regression needs a quieter machine (close other apps and sessions), or the operator's call on how the latency budget is measured on this laptop.
+RED: n/a (record).
+GUARD: `tests/e2e/interaction-latency.spec.ts` (unchanged)
+
+## L420 · L418's adapted avatar test still exercises the race: proven by mutation — 10 Nov 2026 (session B)
+
+MODE: C (record; no code changed: the mutation was reverted, `git diff` empty, rebuilt)
+AGENTS: 0
+SESSION: 2026-11-10 session B
+**ASKED BY:** session A (L302's author): does the describe → "That's me" path go through `whenSessionKnown` → `saveAvatar`, or does it save by another route?
+**ANSWER, by reading:** "That's me" calls `chooseAvatar` → `v.goHome()`, the same avatar→home step as the builder's Home button; `wire.js:558` holds the save until the session check answers (L302). One POST `/api/profile/avatar`, status 200, as before.
+**MUTATION CHECK (under the lock):** L302's guard removed (`saveAvatar` called directly): the adapted test FAILS (no save arrives within 15 s: `scripts/dev/sb418-mut.log`). Restored: `wire.js` identical to HEAD; the build redone.
+GUARD: `tests/e2e/session-race-more.spec.ts`
+
+## L421 · The website's full palette, both modes (WEBSITE_LOOK_PROMPT step 1) — 10 Nov 2026 (session B)
+
+MODE: B (generators: `docs/extracted/overrides/theme.website.json`, `tools/gen-tokens.mjs`, generated `tokens.css`) + A (`scripts/audit/token-diff.mjs`, `tests/unit/**`, `operator/**`)
+AGENTS: 0 (the operator, 10 Nov: "build first and build only, do a thorough regression pass at the end": reviews run in the final pass)
+SESSION: 2026-11-10 session B
+**OPERATOR (10 Nov, recorded word for word):** "i told you to use the manus ui and make it look like the website"; "why does it look like this and not have all the changes I asked for (both functionally and asthetically) only some and how to we get a light mode"; "build first and build only, do a thorough regression pass at the end"; and, for the next workstream, "all the stuff you said would be there isnt?" / "i want to showcase everything we've built bro".
+**BUILT:** `theme.website.json` v2: all thirteen website tokens (DESIGN.md §2), Dark and Light columns, emitted as `--w-*` in both modes; the app's nine roles mapped onto them in both modes, replacing v1's old light palette; `color-scheme: light` on the light rule. Two recorded light-mode departures for AA (both website tokens): secondary text takes `sand` (the website's `muted` is 4.33:1 on its `ink-3`), accent text takes `copper` (its `ember-text` is 4.35:1 on `ink-3`). Help and crisis screens keep their plain high-contrast palette after the light rule. `token-diff` now accepts the thirteen website tokens from the same recorded file (still a closed list).
+**CHECKS RUN:** RED: `tests/unit/website-palette.test.ts` against the old generated CSS: 7 failed. After: website-palette 35/35 (the values matched against `mcsaworld/src/app/globals.css` itself), theme-seam, tokens, fonts: 93/93; all unit 459/459; token-diff PASS. No browser run (the operator's pace).
+**FOR THE OPERATOR:** the two AA departures above.
+GUARD: `tests/unit/website-palette.test.ts`, `scripts/audit/token-diff.mjs`
 ## L350 · "Who has seen my record" (N33; C14 "the access log lists every reader") — 10 Nov 2026
 
 MODE: A (staff routes `src/routes/review`, `moderate`, `verify`, `expert`; consent and privacy wording). Workstream 6, item 1 of the post-demo prompt; session A (WS6) on `build/post-demo-security`. Operator's 10 Nov pace: unit tests and touched e2e now, one full regression at the end.
@@ -3747,6 +4345,257 @@ GREEN is the full regression run next on this commit.
 **PROCESS, this session's own fault:** regression `ws6r7` was killed at 22:24 on 10 Nov when the session ended (mid Tier-1; audits 24/24 had passed). Its lock stayed in `mcsa-heavy.lock` until 00:08 on 11 Nov and blocked the other sessions overnight. Removed at once on resume; session B was told. The guard below covers the code only; the lock helper has no way to notice its own death.
 GUARD: `tests/e2e/verify-reveal.spec.ts`
 
+## L422 · One showcase build of everything: `build/showcase`, synthetic data, a demo-only `/showcase` hub, served on 4182 — 10 Nov 2026 (session B)
+
+MODE: B (`src/routes/showcase/**`, `config/showcase.v0.json`, `tools/seed-showcase.mjs`, docs) + A (`src/lib/server/showcase.ts`, a demo-only switch; `tests/unit/**`)
+AGENTS: 0 (the operator's pace, 10 Nov: build first, one thorough pass at the end)
+SESSION: 2026-11-10 session B
+**OPERATOR (10 Nov, recorded word for word):** "all the stuff you said would be there isnt?"; "i want to showcase everything we've built bro".
+**BUILT:** `build/showcase` from session B's tip with `build/post-demo-security` merged (`000cfac`; `build/v2-next` already in); three conflicts resolved keeping both sides (the audit list: `no-flash` and `security-boundary`; e2e targets; the ledger). `/showcase`: one card per feature in eleven groups, each with what it does, Try it, the demo account and a status (23 work · 8 partly · 4 on the fire), the help link first; on only when `SHOWCASE=on` AND `CLINICAL_RULES_MODE=demo`, otherwise a plain 404. `tools/seed-showcase.mjs`: through the app's own API on the running demo server: Admin_demo, three members, posts in four rooms incl. the LGBTQ+ Fireside, a reply, Respect, a rally request, a DM thread, a booking, a Tier-1 ticket; the four Firesides held by Mod_demo. Inventory updated (10 Nov section). `docs/submission/SHOWCASE.md` generated from the same config.
+**DEFECTS FOUND WHILE BUILDING, fixed:** SvelteKit refused the build (an extra export from `+page.server.ts`: the switch moved to `src/lib/server/showcase.ts`); the seed held the Firesides before they existed (now after first use, and it fails unless all four are held).
+**CHECKS RUN:** after the merge: unit 491/491; audits run singly: token-diff, no-raw-html, log-scan, secret-scan, no-flash, no-typed-numbers, prefs-local, staff-authz, security-boundary, monitor-boundary, ratchet: PASS. `tests/unit/showcase.test.ts` 5/5 (off without both switches; every WORKS card names a test file that exists; no passphrase or number on any card). Production build of `6f4b562`: PASS. Served: `/api/health` ok, `/showcase` 200, `/help` 200. Database read directly: roles admin 1, expert 2 (both on call), moderator 1, member 5; posts father 5, money 1, bmj 2, fs-lgbtq 2; 4 private Firesides held, 2 Fireside members; 1 rally request; 1 DM thread, 2 messages; 1 booking; 1 Tier-1 ticket (broadcast); 40 audit rows.
+**NOT RUN:** the browser specs on the merged `build/showcase` and its full regression: in the final pass, as the operator asked.
+**STATUS FILE:** `C:\Users\nqobi\Projects\mcsa-showcase-status.txt`.
+GUARD: `tests/unit/showcase.test.ts`
+
+## L423 · Dark/light switch: dark by default, light remembered on the phone, applied before first paint (WEBSITE_LOOK step 2) — 10 Nov 2026 (session B)
+
+MODE: B (`src/lib/theme.js`, `src/lib/AccessSettings.svelte`, the converter's APPEARANCE SEAM) + A (`src/app.html`, `static/theme-boot.js`: the document head; tests)
+AGENTS: 0 (the operator's pace: build first, one thorough pass at the end)
+SESSION: 2026-11-10 session B
+**BUILT:** `static/theme-boot.js` in `<head>` (same origin, so the CSP keeps `script-src 'self'`; JavaScript off → dark); `src/lib/theme.js`; an Appearance choice (Dark / Light) on `/access`; S1's "Appearance · Light only for now · Light" row (no longer true) now links to it with "Dark or light: your choice". Log-out clears it with everything on the phone. The help and crisis screens keep their plain palette in both modes.
+**CHECKS RUN:** `tests/unit/theme-switch.test.ts` 6/6. Written, run in the final pass: `tests/e2e/theme-switch.spec.ts` (switch, reload, before first paint, Settings row, help plain in light, offline, JavaScript off).
+GUARD: `tests/unit/theme-switch.test.ts`, `tests/e2e/theme-switch.spec.ts`
+
+## L424 · Typography: Caveat Brush not added (no screen has a second line); the decision and two candidates for the operator (WEBSITE_LOOK step 3) — 10 Nov 2026 (session B)
+
+MODE: C (docs)
+AGENTS: 0
+SESSION: 2026-11-10 session B
+**DONE:** licence read (SIL OFL 1.1, Google 2015, no Reserved Font Name); counted 0 two-line headlines in the screens, so the 67 KB font is not added (it would exceed the 80 KB font budget). Candidates using existing words only: A0 and A2b (`docs/design/caveat-brush-2026-11-10.md`). Cormorant Garamond 500 (titles), DM Sans (body), Montserrat (labels) are in use since L182; buttons take Montserrat with L425.
+RED: n/a (docs-only).
+GUARD: n/a (docs-only)
+
+## L425 · The website's components, spacing and StatusTag in the Manus screens (WEBSITE_LOOK steps 4–6) — 10 Nov 2026 (session B)
+
+MODE: A (`src/lib/MockupApp.svelte`, class A; `tests/unit/**`) + B (the converter's WEBSITE COMPONENTS AND SPACING SEAM, `tools/gen-tokens.mjs`, generated files)
+AGENTS: 0 (the operator's pace: build first, one thorough pass at the end)
+SESSION: 2026-11-10 session B
+**BUILT (Manus structure, flow and copy kept; visual properties from DESIGN.md §4–§7):** 72 pill corners on buttons → 3px (icon circles and fixed boxes keep theirs); 11 primary (ink-filled) buttons → the website's CTA: ember fill, on-ember text, 12px uppercase tracked Montserrat label, at least 52px, 22px sides; 1 outlined ghost → an ink-3 fill whose edge is its fill; 34 word-carrying buttons raised to the 48px floor; 202 gaps → the golden-ratio em scale (`--rel-3xs` … `--rel-xl`, in the generated tokens with the house ease); the website's StatusTag ("On the fire · Still cooking. Not live yet.") on the 11 screens the inventory marks DEMO ONLY, in place of the DEMO DATA chip. The help (A8) and crisis (A7) screens and the `[data-plain]` heavy-day card are excluded from every rule. NOT DONE, by the prompt's own rules: photographs and film grain (the operator is asked first; until he says yes, no photos); shadows (the app has no floating UI that needs one); eyebrows above headings (they need words the screens do not have).
+**DEFECT FOUND BY ITS OWN TEST, fixed:** the 48px touch-target step ran after the primary-button step and lowered 52px back to 48px.
+**FIXES:** L402, L410 (B): their unit tests pinned `gap:3px` and `gap:10px`; the pinned strings now read the scale values; what they protect (the chart's fixed height, A26 wrapping) is unchanged.
+**CHECKS RUN:** RED: the new test against the pre-seam screens fails (no ember button, raw pixel gaps). After: `tests/unit/website-components.test.ts` 7/7; all unit 509/509; audits run singly (token-diff, no-raw-html, log-scan, secret-scan, no-flash, no-typed-numbers, prefs-local, screen-parity, extraction-accuracy, i18n-coverage, ratchet): PASS. Browser runs, screenshots and the full regression: in the final pass.
+GUARD: `tests/unit/website-components.test.ts`
+
+## L426 · Final-pass review of L421–L425 (2 agents), and its fixes — 11 Nov 2026 (session B)
+
+MODE: A (`src/lib/MockupApp.svelte`, `scripts/audit/token-diff.mjs`, `tests/**`) + B (`tools/gen-tokens.mjs`, `theme.website.json`, showcase page, seed tool)
+AGENTS: 2 (Agent tool: a safety and correctness reader over L421–L425; a tests reader)
+SESSION: 2026-11-10/11 session B
+REVIEW-FOUND: 14, fixed: L421 had silently moved the help and crisis screens onto the website's light palette (they reuse the light values): the operator's prompt says they keep their own palette in both modes; now a dedicated `plain` palette (their values before v2) that the switch never reaches, checked for help AND crisis; the StatusTag and the showcase tag used the website's light ember-text, 4.35:1 on ink-3 (now the AA accent); the StatusTag could wrap into screen titles at 320px and ignored text size (now the short tag "On the fire", its sentence kept for screen readers and as the tooltip, text that scales); the seed tool checked only the database name (now the address must be this laptop and the database on localhost); tests: the e2e's iframe could never work (the app refuses framing; now it checks the attribute during loading), radio clicks before hydration (now retried until the theme lands), the plain-palette check covered only `help` and only text/surface, JS-off proved only "no attribute" (now the dark colour too), the plain regions could be empty and pass. NOT CHANGED, with reason: "the boot script loads on /help": it does not (`/help` is the static card, not `app.html`); the blocking boot script on a first visit: a few hundred bytes from this origin, precached after the first visit; long primary labels in 12px uppercase ("Sharp. Let's set you up", "Preview the expert view", translated `{v.t.enter}`): the website's button style, listed for the operator.
+**CHECKS RUN:** unit 510/510; audits token-diff, no-raw-html, no-flash, no-typed-numbers, secret-scan, log-scan, ratchet PASS; type-ratchet PASS (src 220, any 18).
+GUARD: `tests/unit/website-palette.test.ts` (plain palette, both screens), `tests/e2e/theme-switch.spec.ts`
+
+## L427 · The thorough final regression on `build/showcase`: GREEN — 11 Nov 2026 (session B)
+
+MODE: C (record)
+AGENTS: 0
+SESSION: 2026-11-10/11 session B
+**OPERATOR:** "continue building everything and do a thorough regression loop at the end".
+**RUN:** `export DB=mcsa_sb_final_test; sh scripts/dev/regress.sh sbfinal5`, alone under the heavy lock, on `24faf12` (session B L400–L426 + session A L300–L310 + the security session L350–L361, merged). Counts read from `scripts/dev/sbfinal5-*.log`: audits **25 of 25 PASS**; Tier-1 + unit **836 passed, 1 to-do** (95 files); Chromium **347/347**, none flaky, none silently skipped (e2e-skips PASS). **REGRESSION GREEN.**
+**LIMITS:** Chromium only (Firefox and WebKit not in this run); nothing on a real phone; not with TalkBack; no load test. The two interaction-latency tests passed in this run (they failed under low memory in L419).
+RED: n/a (record).
+GUARD: n/a (record)
+
+## L600 · W1 A16 Search: the box filters on the phone — 10 Nov 2026 (session C)
+
+MODE: A (`src/lib/mockup-runtime/**`, `src/lib/MockupApp.svelte`)
+AGENTS: 0 so far (the 2-agent review runs once at the end: operator, 10 Nov, "build first and build only, do a thorough regression pass at the end")
+SESSION: 2026-11-10 session C
+**BUILT:** `src/lib/mockup-runtime/search.js`: results from what the phone already holds (the design's rooms, verified experts, Learn tracks, real posts already loaded, the men who wrote them). No route; nothing new leaves the server. The design's promise "Search never reaches private rooms or messages" is kept: Better Man Journey and private Fireside posts are never searched, a man is listed only from open-room posts, a private Fireside is never named. Nothing found says so in words. The box has no handler in the design: the host listens by event delegation on the phone (no generator change) and puts his words back on returning; the box gets an accessible name. Signed out: the design's demo rows filter the same way.
+**NOT BUILT:** "Recent searches" stays the design's fixed chips (nothing is saved; a generator seam to drop or wire them is requested in `docs/plan/SESSION_C_NOTES_2026-11-10.md`).
+**CHECKS RUN:** RED `tests/unit/search.test.ts` (module missing), then 10/10. `tests/e2e/screens-search.spec.ts` written, NOT RUN yet (end regression).
+GUARD: `tests/unit/search.test.ts`, `tests/e2e/screens-search.spec.ts`
+
+## L601 · W2 A14 Profile: his rooms and his counts — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`, `src/routes/api/me/**`)
+AGENTS: 0 (review deferred to the end, operator 10 Nov)
+SESSION: 2026-11-10 session C
+**BUILT:** "Your rooms" lists the rooms he joined (`x_myRooms`), not `ROOMS.slice(0,3)`; a private Fireside is never listed on his profile; in no room, one row says "No rooms yet. Find one" and opens the rooms list. The three counts are his: `/api/me` now returns `stats` (posts he wrote, not deleted or demo; Respect he gave; counts only), rooms = his open rooms.
+**CHECKS RUN:** RED in `tests/unit/wire-screens.test.ts` (a new harness: the design's Component through `wire()` with a recording fake host), then green. E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("W2")
+
+## L602 · W3 A15 Member: a real man's card, and Report sends his handle — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`)
+AGENTS: 0 (review deferred to the end)
+SESSION: 2026-11-10 session C
+**BUILT:** a real member (`memberId` `u:<handle>`, from a real post or a search result) shows his handle, his open-room posts the phone already holds and their rooms; the design's invented bio and "Soweto · here since March" are blank for him. Message opens a real thread (server decides). Report sends his handle; on a demo person it shows the demo notice and files nothing (before: the demo person's display name was filed, and could match a real handle).
+**FIXES:** L33-era report wiring (PRE-POLICY): the demo display name as the report ref.
+**CHECKS RUN:** RED then green (`wire-screens.test.ts` "W3"). E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("W3")
+
+## L603 · W4 A12 Rally: Solidarity on a real rally is saved — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (review deferred to the end)
+SESSION: 2026-11-10 session C
+**BUILT:** Solidarity on a real rally goes through `/api/posts/:id/react`, as on the feed. Found while building: a real rally whose post is not in the phone's feed (a deep link, an older post) showed the design's FALLBACK post (another post's words) on the card; it now shows the server's post (handle, room, words, count), and its Solidarity saves and re-reads the count from the server. A re-read of the same rally keeps the card (no flash).
+**LIMIT:** for a rally outside his feed, whether HE already gave Solidarity is not known on the phone until he taps (the server's list carries 8 handles); the count is the server's.
+**CHECKS RUN:** tests written after the code; RED proven by reverting the code (2 of 10 fail), then 10/10. E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("W4")
+
+## L604 · W5 S1 Settings: the language is kept on this phone — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`)
+AGENTS: 0 (review deferred to the end)
+SESSION: 2026-11-10 session C
+**BUILT:** a picked language is stored on this phone (`localStorage` `mcsa.lang`, try/catch, never sent) and read back on the next open; only one of the five known locales is accepted. Log-out already clears storage (`wipeDevice`), so English returns.
+**CHECKS RUN:** RED (1 of 11), then 21/21 with search. E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("W5")
+
+## L606 · Review fixes for L600–L604, and the type ratchet — 10 Nov 2026 (session C)
+
+MODE: A
+AGENTS: 2 (Agent tool: one safety/correctness reader, one tests reader; read-only)
+SESSION: 2026-11-10 session C
+**FOUND BY:** the 2-agent review, and the interrupted regression `sc1` (audits 23/24: type-ratchet, src errors 220 → 244, explicit any 18 → 19; Tier-1 did not finish: the session ended).
+**REVIEW-FOUND:** (HIGH) search named the sensitive Better Man Journey room; (MED) A14 listed it on his profile and counted it; (LOW) the room count could differ from the rows shown; `/api/me` counted posts in hidden rooms; a failed count query took down `/api/me` (he would read as signed out); a post with no room opened Fatherhood. Tests: no `fs-*` room in the fixture, display name equal to handle (a mutant reporting the name survived), the cap asserted loosely, the storage stub not restored on failure, no signed-out profile test.
+**FIXED:** all of the above. Search and profile use `SEARCH_HIDDEN_ROOMS` (bmj and `fs-*`); the count is the rows shown; `/api/me` counts exclude hidden rooms, and a failed count returns `stats: null` (the profile shows "—", never a false 0 or the design's 24/128); posts with no room are not listed. Types: the rest parameter typed, `any[]` replaced by a `Result` typedef, a typed view of PEOPLE, `logic.go`'s parameters typed, the search-box effect's cast.
+**FIXES:** L600, L601, L602 (A): the defects above.
+**CHECKS RUN:** `search.test.ts` + `wire-screens.test.ts` 25/25. Type ratchet and the browser specs: in the end regression.
+GUARD: `tests/unit/search.test.ts` ("never named as rooms", "open room AND the sensitive room"), `tests/unit/wire-screens.test.ts` ("dash", "display name")
+
+## L607 · W6 A18 Room settings: his switches per room, saved and doing what they say — 10 Nov 2026 (session C)
+
+MODE: A (migration 0040, `src/lib/server/posts.ts`, `notifications.ts`, `rights.ts`, `wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (review at the end, operator 10 Nov)
+SESSION: 2026-11-10 session C
+**BUILT:** migration `0040_room_prefs.sql` (`operational.room_prefs`, provenance columns, FK cascade, rollback noted); `src/lib/server/room-prefs.ts`; `GET/POST /api/rooms/prefs` (zod); `GET /api/members/:handle`. "Notify me" off: a reaction on his post or a reply to it in that room makes no notification (other rooms unchanged). "Show this room on my profile" off: other men's view of him (A15, now from the server) leaves it out; a sensitive room or a private Fireside is never shown whatever the switch says. "Show my check-in colour here": saved, OFF by default (operator 10 Nov "Hidden by default"); when he turns it on he is told plainly that nobody's colour is shown to other men yet. "Let members message me": saves nothing and says why (DMs follow their own safety design). A man who blocked the viewer is not found. Export (s23) carries `roomSettings`. A switch that fails to save goes back and he is told.
+**LIMIT:** no man's colour is shown to other men anywhere (that needs the clinical store read across, a separate class A design); the switch only records his choice.
+**CHECKS RUN:** RED (module missing), then Tier-1 `room-prefs` 7/7 with reactions-membership, notifications-learn, notification-privacy, rights-checkin (25/25 together); unit 19/19 (+6 for A18/A15); svelte-check: no errors in the new files. `tests/e2e/screens-room-settings.spec.ts` written; runs in the end regression.
+GUARD: `tests/tier1/room-prefs.test.ts`, `tests/unit/wire-screens.test.ts` ("W6"), `tests/e2e/screens-room-settings.spec.ts`
+
+## L608 · W7 A6 Stickers: saved on posts; members and moderators only — 10 Nov 2026 (session C)
+
+MODE: A (migration 0041, `rights.ts`, `wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (review at the end)
+SESSION: 2026-11-10 session C
+**BUILT:** migration `0041_post_stickers.sql` (one per man per post: a new one replaces his last; FK cascade; provenance; rollback noted); `src/lib/server/stickers.ts`; `POST /api/posts/:id/sticker` (zod), `GET /api/stickers`. The server refuses experts and admins (MDR: experts never send stickers), refuses a category the Better Man Journey room does not allow, and refuses a post he may not see. The phone sends the tab's category and the sticker's number on a real post, closes the sheet as designed, and shows his own "Recently used"; a demo post sends nothing; an expert is told why. Export (s23) carries `stickers` (post id, never the post's words). The server's categories are pinned to the design's (`tests/unit/stickers-cats.test.ts`).
+**NOT BUILT:** stickers shown ON the post card: the design draws no place for them. Requested from session B as a generator seam (`docs/plan/SESSION_C_NOTES_2026-11-10.md`); `stickersOn()` is ready for the feed when it lands. Art stays placeholder (Appendix #7).
+**CHECKS RUN:** RED (module missing; 4 phone tests failing), then Tier-1 `stickers` 6/6 with gbv and rights-checkin (22/22); unit 37/37. `tests/e2e/screens-stickers.spec.ts` written; runs in the end regression.
+GUARD: `tests/tier1/stickers.test.ts`, `tests/unit/stickers-cats.test.ts`, `tests/unit/wire-screens.test.ts` ("W7"), `tests/e2e/screens-stickers.spec.ts`
+
+## L609 · A5 Composer: the visibility pick decides who sees the post — 10 Nov 2026 (session C)
+
+MODE: A (migration 0042, `posts.ts`, `feed.ts`, `wire.js`)
+AGENTS: 0 (review at the end)
+SESSION: 2026-11-10 session C
+**BUILT:** migration `0042_post_visibility.sql` (`posts.visibility` room/public/trusted, default public, so every earlier post and every writer that sends none keeps today's behaviour). Rules in `feed.ts`, in the design's own words: Room ("Only the room you pick") reaches Home only for the room's members, and the room itself for whoever opens it; Public ("Every room's feed") as before; Trusted ("majita you've messaged") only men he has a thread with and neither has blocked, on Home and in the room. His own posts always. The composer sends his pick (the design's default, Room). Replies are public within their thread, as before.
+**NOT BUILT (asked):** the composer's feeling pick ("Struggling / Okay / Sharp") is health information (the design's own consent text says so). Recommended: save it as a check-in (consent-gated, field-encrypted, clinical store); "Struggling" would then follow the heavy-face rule, which changes crisis behaviour, so it waits for the operator's yes. Until then the pick stays on the phone and is never sent. "Trusted" names the grootman, who is not built (A25, §12.6): only threads count today.
+**CHECKS RUN:** RED (Tier-1 4/5 failing; unit 4 failing), then Tier-1 `post-visibility` 5/5 with reactions-membership, firesides, gbv, rally, recovery-feed, dm (54/54); unit 41/41. E2E: end regression.
+GUARD: `tests/tier1/post-visibility.test.ts`, `tests/unit/wire-screens.test.ts` ("A5")
+
+## L610 · Security review of L609: "Trusted" means men HE has messaged — 10 Nov 2026 (session C)
+
+MODE: A (`src/lib/server/feed.ts`)
+AGENTS: 0 (the finding came from the automatic security review of the L609 commit)
+SESSION: 2026-11-10 session C
+**FOUND BY:** automatic security review of `efdd525` (HIGH): a "Trusted" post was shown to anyone with a DM thread with the author, so a man who opened a thread with him (where the author never wrote) could read his Trusted posts.
+**FIXED:** trusted requires a message the AUTHOR sent in a thread with the viewer (the design's words: "majita you've messaged"), and neither has blocked the other.
+**FIXES:** L609 (A): the defect above.
+**CHECKS RUN:** the new assertions fail on the L609 code (1 of 5, proven by reverting the fix) and pass with it (5/5).
+GUARD: `tests/tier1/post-visibility.test.ts` ("only men he has messaged")
+
+## L611 · A22–A24: booking a real expert from his real calendar — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`; `bookings.ts` server)
+AGENTS: 0 (review at the end)
+SESSION: 2026-11-10 session C
+**BUILT:** `availability()` in `src/lib/server/bookings.ts` and `GET /api/experts/:handle/availability` (signed in; verified experts only, else "no_such_expert", never a demo calendar). A24 for a real expert shows the next five REAL days in South African time (the design's "Mon 15 … Fri 19" were sample dates) and marks a time off when the expert already holds an active session then, or when it is inside the lead time (`nextSlot` would otherwise roll it to next week). Off times use the design's own off style, cannot be picked, and Confirm refuses them; Confirm sends the day the screen showed, which books exactly the moment shown (Tier-1 proves it). After a booking the calendar is read again; a time taken meanwhile says so ("That time was just taken"). A demo expert keeps the design's sample days, and Confirm books nothing (unchanged).
+**LIMIT:** experts cannot yet set their own hours (Pro spec P23): every time that is not booked or too soon is offered.
+**CHECKS RUN:** RED (Tier-1 5/5 failing with the server code reverted; unit 2 failing), then Tier-1 `booking-availability` 5/5 with booking-times and bookings (15/15); unit 35/35 incl. L405's `book-unavailable`. E2E: end regression.
+GUARD: `tests/tier1/booking-availability.test.ts`, `tests/unit/wire-screens.test.ts` ("A24")
+
+## L612 · E4, E5, D1–D3: the in-phone staff views point at the real staff pages — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (review at the end)
+SESSION: 2026-11-10 session C
+**BUILT:** a signed-in expert: E4's queue items open `/expert` (the real claim view); E4 "Session" opens the real DM thread of his next confirmed booking (A20: send, block, report are real), or says plainly that the member has not written yet (staff never message first, MDR) or that nothing is booked. A signed-in moderator or admin: D1's counts, D2's queue and its rally approve/decline open `/moderate` (where the decision is made and recorded); D3's escalation opens `/review`. The pages check the role on the server (UI is never access control). Anyone else keeps the design's labelled demo.
+**NOT BUILT:** E5's own screen stays the design's sample (its name, time, private note and input are fixed design text: a generator seam, requested from session B). The private session note has no store: it would be clinical-adjacent and needs a design decision.
+**CHECKS RUN:** RED (2 failing), then unit 34/34. E2E: end regression.
+GUARD: `tests/unit/wire-screens.test.ts` ("Staff views")
+
+## L613 · Firesides: Start a Fireside (N7), rules and pins (MJ-04), the weekly Fireside (N11), silent join and leave — 10 Nov 2026 (session C)
+
+MODE: A (migration 0043, `posts.ts`, `feed.ts`, `room-prefs.ts`, `src/routes/moderate/**`, `wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (review at the end)
+SESSION: 2026-11-10 session C
+**SOURCE:** Screens List v1 N7, MJ-04, N11, A10; operator decisions Δ077 (staff assign a room moderator), Δ138 (life-and-interest names; moderators approve them), H7/H14 (leaving is silent).
+**BUILT:** migration `0043_fireside_community.sql` (`fireside_requests`, `room_rules`, `room_pins`, `fireside_rituals`, `rooms.community`; provenance; rollback noted). `src/lib/server/fireside-community.ts`. N7: a member asks (name, purpose, language; the server checks only a name's shape, three open at most); `/moderate` lists requests; a moderator or admin approves (naming the moderator who will hold it, who must have the moderator role) or declines with a note he reads; approval opens a real open room (`c-…`) held by that moderator; he is notified of the decision. The phone: a START ONE pill on the rooms list opens the request form and his requests' status; approved rooms join the design's room list (search, A10, A11, A18, composer). MJ-04: house rules until the room's moderator writes his own; pins (a post of the room or a titled resource, http/https only) by the room's moderator, an admin or a verified expert; `/moderate` "Rooms you hold" edits rules, pins and the weekly Fireside; A10's Resources tab shows them. N11: a weekday, a time (South African time) and three questions; upcoming / live (its hour) / ended; "waits for its moderator" when nobody holds the room. Join and leave notify nobody (Tier-1 proves it). `knownRoom()` finds a community room opened by another process (re-read at most every 5 s).
+**NOT BUILT (wait for the operator):** challenges (MJ-25–MJ-29: who may start one is undecided), crews and huddles. The ritual's live thread, "Did that help?" (N11) and the first-join "Got it" (MJ-04) are not built: A10's Resources tab carries the banner and rules.
+**FIXES:** L604 (A): the language helpers sat between `wire()`'s JSDoc and the function, so the host lost its types (type ratchet src 220 → 231); moved above the JSDoc (src back to 220).
+**CHECKS RUN:** Tier-1 `firesides-community` 7/7 (written first; not run before the module existed) with firesides, reactions-membership, room-prefs, post-visibility, gbv (56/56); with reports and staff-authz and all unit tests: 510/510. Audits run alone: staff-authz, two-queues, no-raw-html, log-scan, secret-scan, no-typed-numbers, token-diff, type-ratchet: PASS. `tests/e2e/screens-firesides.spec.ts` written; runs in the end regression.
+GUARD: `tests/tier1/firesides-community.test.ts`, `tests/unit/wire-screens.test.ts` ("Firesides on the phone"), `tests/e2e/screens-firesides.spec.ts`
+
+## L614 · A18: "Let members message me" keeps the design's state — 10 Nov 2026 (session C)
+
+MODE: A (`wire.js`)
+AGENTS: 0
+SESSION: 2026-11-10 session C
+**FOUND BY:** reading session B's `tests/e2e/switch-role.spec.ts` ("A18: the room switches start as the design sets them": true, false, true, true) against L607 before the regression: L607 drew the DM switch OFF. Its line is true as drawn ("Only men you've talked with, always"), so it keeps the design's state; tapping it still saves nothing and says why.
+**FIXES:** L607 (A): the defect above.
+**CHECKS RUN:** unit 39/39 (two new: signed out true/false/true/true; signed in with his switches loaded, the DM switch stays as drawn).
+GUARD: `tests/unit/wire-screens.test.ts` ("A18 as the design draws it"), `tests/e2e/switch-role.spec.ts`
+
+## L615 · The booking spec follows L611's real calendar — 10 Nov 2026 (session C)
+
+MODE: A (`tests/e2e/bookings.spec.ts`, a test of class A code)
+AGENTS: 0
+SESSION: 2026-11-10 session C
+**FOUND BY:** reading the specs L611 touches before the regression: `bookings.spec.ts` expected the design's sample day "Thu 18", which L611 replaced with the expert's real next five days.
+**CHANGED (not loosened):** the spec reads the fourth day as the screen shows it, checks its shape (a weekday and a date) and asserts the booking carries exactly that day. The same strictness: the day he saw is the day booked. Everything else unchanged.
+**FIXES:** L611 (A): the spec it left stale.
+GUARD: `tests/e2e/bookings.spec.ts`
+
+## L616 · Security review of L613: no Trusted post as a pin; experts pin only in open rooms — 10 Nov 2026 (session C)
+
+MODE: A (`src/lib/server/fireside-community.ts`)
+AGENTS: 0 (the findings came from the automatic security review of the L613 commit)
+SESSION: 2026-11-10 session C
+**FOUND BY:** automatic security review of `c41fe8e`: (MEDIUM) a pinned post showed its words to everyone who reads the room, so a Trusted post (L609) could reach men it was not for; (MEDIUM) a verified expert could pin into any room, a sensitive room or a private Fireside included.
+**FIXED:** a Trusted post (or a reply) cannot be pinned, and a pin whose post later became Trusted shows nothing; a verified expert pins only in an open-tier room (the room's moderator and admins are unchanged).
+**FIXES:** L613 (A): the defects above.
+**CHECKS RUN:** the new test fails on the L613 code (1 of 8, proven by reverting the fix) and passes with it (8/8).
+GUARD: `tests/tier1/firesides-community.test.ts` ("security review of L613")
+
+## L618 · The class A review of L600–L616: one rule for Trusted posts, and eight fixes — 11 Nov 2026 (session C)
+
+MODE: A
+AGENTS: 2 (Agent tool, read-only: one safety and correctness reader, one tests reader)
+SESSION: 2026-11-10/11 session C
+**REVIEW-FOUND (safety):** (HIGH) migration 0043's CHECK required `decided_by` while the column is ON DELETE SET NULL, so deleting a staff account that had decided a Fireside request failed (s24); (MED) the export (s23) left out his Fireside requests; (MED) a handle such as "constructor" or "__proto__" crashed another man's view of that profile, and A24 for such an expert (lookups by handle read the prototype); (MED) "Mental Health" and "Faith" showed on a man's profile by default, though `config/notifications.v0.json` already never names them; (LOW) room settings could be written for a sensitive room or a Fireside he is not in (and a missing room row was a 500), and stayed after he left; (LOW) an expert-pin rule written for tier only; (LOW) pins unbounded; (LOW) stickers ignored the Trusted rule.
+**REVIEW-FOUND (tests):** a Trusted post was guarded on the feed and the room only (reactions, stickers, replies and the rally read it by id); the block was tested one way; the silence tests (notify off, silent join/leave) had no positive control; `held_by` on shared rooms was reset only on the happy path; staff-only decisions tested for members only; `communityRooms` never asserted to exclude Firesides; the sensitive room's `about` untested.
+**FIXED:** `src/lib/server/post-access.ts` `trustedSees()`, the ONE Trusted rule, now used by the feed, the room, reactions, stickers, replies and the rally. 0043's CHECK keeps "when and why" (who decided is kept until that staff account is deleted); not yet applied anywhere but test databases, so edited in place. Export carries `firesideRequests`. Own-property lookups in `wire.js`. `neverOnProfile` and `profileRooms` leave out `roomsNeverNamed`. Settings for a sensitive room or a Fireside only for members (else "bad_room", never a 500), removed when he leaves a room or a Fireside. Experts pin only in an open, non-sensitive room. Pins capped at 20. Tests: positive controls with `expect.poll`, `finally` resets, the block both ways, every path by id, expert decisions refused, `communityRooms` and `about` checked.
+**NOT CHANGED, flagged:** `operational.reports` (migration 0013) has the same CHECK + SET NULL pattern: deleting a moderator who decided a report should fail the same way. Older code, not session C's; listed for the operator.
+**FIXES:** L609, L613, L601, L607, L608 (A): the defects above.
+**CHECKS RUN:** RED proven by reverting the code with the new tests in place: 15 failing (Tier-1 and unit); restored: Tier-1 suites for visibility, room settings, Firesides (both), stickers, reactions, rally, rights, GBV, DMs 81/81; with all unit tests 512/512; type-ratchet PASS (src 220, any 18); staff-authz, two-queues, no-raw-html, log-scan PASS.
+GUARD: `tests/tier1/post-visibility.test.ts` ("L618"), `tests/tier1/room-prefs.test.ts`, `tests/tier1/firesides-community.test.ts` ("safety review of L616", "pins are capped"), `tests/unit/wire-screens.test.ts` ("handles that are object keys")
+
+## L619 · Regression sc2's three failures: the composer's default audience is the Majita wall; START ONE waits for the session check — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**FOUND BY:** full regression `sc2` at `6ffa4b1` (11 Nov 00:43–01:09, alone under the lock): audits **24/24**, Tier-1 + unit **804/804**, Chromium **330/333**. Failed: `rally.spec.ts` and `recovery-feed.spec.ts` (a post shared through the composer did not reach another man's Home) and `screens-firesides.spec.ts` (the request form never opened).
+**CAUSE 1:** L609 took the design's "Room. Default." for the composer, but the operator decided on 25 Oct (`operator/OPERATOR_DECISIONS_2026-10-19.md`, "Default audience (A5/MJ-17)"): "posts go to the Majita wall ... He can change it in place". L609 missed that decision. **FIXED:** the composer starts on Public (the wall) and returns to it after each Share; Room and Trusted stay his choice.
+**CAUSE 2:** START ONE tapped before the start-up session check answered read him as signed out ("Sign in first"). **FIXED:** it waits for the check, as the other controls do (L302 pattern).
+**FIXES:** L609 (A), L613 (A): the defects above.
+**CHECKS RUN:** RED (unit: the default test failing), then unit 49/49; under the lock on a fresh production build: rally, recovery-feed, screens-firesides, screens-search, screens-room-settings, screens-stickers, bookings, switch-role, reactions-membership: **22/22** (`scripts/dev/sc619-e2e.log`). A full regression follows.
+GUARD: `tests/unit/wire-screens.test.ts` ("the default is the Majita wall"), `tests/e2e/recovery-feed.spec.ts`, `tests/e2e/rally.spec.ts`, `tests/e2e/screens-firesides.spec.ts`
+
 ## L365 · DEFECT (security review of the WS6 branch): guard blind to holds in an outage, unlogged queue views, a cut evidence file called complete, forgeable "already over" rows; two ASVS header gaps — 11 Nov 2026
 
 MODE: A (`decrypt-guard.ts`, `experts.ts`, verify page, new `verify-log.ts`, `tools/verify-evidence.mjs`, `hooks.server.ts`, migration 0037). The operator asked to use the resources in `MCSA_All_Repo_and_YouTube_Links.md` that help this workstream, safely and at no cost. Two were used, both read-only and free:
@@ -3818,6 +4667,100 @@ AGENTS: 2 (safety and correctness; tests). No skeptics. The builder checked each
 - The new e2e cases in `help-csp.spec.ts` run in the next full regression. They are not run yet.
 GUARD: `tests/tier1/guard-blind.test.ts`; `tests/tier1/verify-view-log.test.ts`; `tests/tier1/lockdown-rows.test.ts`; `tests/unit/verify-evidence-cut.test.ts`; `tests/e2e/help-csp.spec.ts`
 
+## L620 · A14 header and A18 "Held by": real values for session B's seams (L428) — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`, `src/routes/api/me/**`)
+AGENTS: 0 (session B's two reviewers read the seam contract on their side)
+SESSION: 2026-11-11 session C
+**FOUND BY:** the operator's walkthrough of the preview (11 Nov): A14 showed the design's "RiseTogether · @rise_bro · here since May 2026 · Gauteng" and A18 "Held by James · Moderator" to a signed-in man. Both are fixed design text: session C asked session B for copy seams, built as L428 (`b8d0741`, `build/showcase`: `profileName`, `profileMeta`, `roomHolderName`, `roomHolderAvatar`).
+**BUILT:** signed in, A14's name is his handle and its line "@handle · here since <Month YYYY>" (`/api/me` now returns `joinedAt`; no province: none is collected). A18 shows the room's real holder and his stock picture, or "No moderator yet", no picture (session B's review: '' drops it; never null) and "House rules apply until a moderator holds this room." Signed out the design's words stay (DEMO DATA).
+**CHECKS RUN:** RED (4 unit tests failing), then unit 53/53.
+GUARD: `tests/unit/wire-screens.test.ts` ("L620")
+
+## L621 · /moderate keeps its logged reason after a decision and confirms it; the request status reads in the page's font — 11 Nov 2026 (session C)
+
+MODE: A (`src/routes/moderate/**`, `MockupApp.svelte`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**FOUND BY:** the operator's walkthrough: after approving a Fireside request the page asked "why are you opening this queue?" again and showed nothing (every form but ?/suggest lost the reason, the older ones included); the rules box was cramped; the request status list borrowed the recovery codes' monospace.
+**FIXED:** all eight decision forms post to `?why=<the logged reason>&/<action>`, so the queue comes back with a confirmation line (new: Fireside approved/declined, rules, pin, unpin, weekly Fireside); the rules box and day picker span the card in the page's font; the status list has its own plain style.
+**CHECKS RUN:** type-ratchet PASS (src 220); unit 489/489. `screens-firesides.spec.ts` gains the moderator leg (approve → confirmation, no "why" prompt, the room open); with reports, rally, switch-role and avatar specs: in the next run.
+GUARD: `tests/e2e/screens-firesides.spec.ts` ("L621"), `tests/e2e/reports.spec.ts`
+## L428 · Identity seams on A14 and A18 for session C (converter) — 11 Nov 2026 (session B)
+
+MODE: A (generator; 2-agent review)
+AGENTS: 2 (correctness reviewer; rules and privacy reviewer)
+SESSION: 2026-11-11 session B
+**ASKED BY:** session C (requests 6-8, operator walkthrough 11 Nov): A14 and A18 show the design's sample identity ("RiseTogether", "@rise_bro · here since May 2026 · Gauteng", holder "James" and his picture) to a signed-in man. Session C does not edit generators; its wire.js (build/screens L620) supplies the values.
+**BUILT:** `tools/convert-mockup.mjs`: copy seams may be scoped to one screen (`screen`, matched exactly once inside it); three `fallback` seams `profileName`, `profileMeta` (A14) and `roomHolderName` (A18, scoped: the bigbro mentor "James" stays); an attribute seam `roomHolderAvatar` on A18's holder picture (`''` drops it). A fallback renders the design's value while wire.js supplies none (undefined or null), so the demo and this branch render byte-for-byte as before; `''` empties or drops.
+**REVIEW-FOUND: 3**, fixed: the fallback regex had no leading boundary (now `(?<![\w.$])`); a string replacement would expand `$` patterns in a value (now a function); the null rule was undocumented (now stated beside the seam). For session C (not this branch's code): its wire.js must set `roomHolderAvatar` (`stockAvatar(holder)` or `''`), or James's face stays beside "No moderator yet"; and coerce "none" to `''`, never null. NOT CHANGED, with reason: the picture path is not scheme-checked (it comes from wire.js, never user input; an img src does not run script).
+**LIMITS:** on this branch wire.js supplies none of the four, so a signed-in man still sees the sample identity until build/screens L620 is merged (A14 carries the "On the fire" tag, A18 the DEMO DATA chip). The test reads the generated file; a reviewer server-rendered A14/A18 with values and confirmed the rendering and escaping.
+**CHECKS RUN:** unit 516/516 (49 files) + identity-seams 6/6; Phone.svelte compiles (34 warnings, same as before); audits 23 of 25 PASS, 2 SKIP (store-isolation, db-grants: no database in this worktree; not green, did not run).
+RED: identity-seams failed before the seams (literal `>RiseTogether<`, two `>James<`).
+GUARD: `tests/unit/identity-seams.test.ts`
+
+## L429 · The resource list put to use (free, local), review fixes, and the look-check sheet — 11 Nov 2026 (session B)
+
+MODE: B (tools, tests, docs; one generator refactor with identical output)
+AGENTS: 1 (Trail of Bits differential-review + ponytail-review over L421–L428, plus the Feaster UX audit rules)
+SESSION: 2026-11-11 session B
+**OPERATOR:** "safely and securely and without incurring cost make use of all and only the repos and resources in this file that will help with the tasks you have been asked to do" (`Downloads/MCSA_All_Repo_and_YouTube_Links.md`).
+**USED (free, nothing installed):** the adopted review skills already in this session (trailofbits `differential-review`, ponytail `ponytail-review`, superpowers); the UX audits in the repo (Feaster: buttons, icons, never cut off; Antonio: the DM header says "Met in a Fireside" without naming it, already true at `src/lib/server/dm.ts:80`); Playwright (adopted) for the sheet; the project's dependency audit: production 0 known vulnerabilities, dev tooling 14 (6 low, 8 moderate, 0 high; the one bundled into the app is a low `cookie` advisory inside SvelteKit: upgrades are the security session's). **NOT USED:** gitleaks, osv-scanner, semgrep, chaos-maker, toxiproxy, impeccable, ui-skills: none is on this laptop, and each needs a download (§12.3 stop, the operator's yes first); the videos themselves (the audits cover them); every Consider / Study only / Don't use entry.
+**REVIEW-FOUND: 4**, fixed: (1) the showcase seed never proved the server at `--origin` writes to the demo database it checks: a dev server on that port would have taken three signups and posts. It now stops after the first signup unless that account is in the demo database, and parses the database host instead of pattern-matching it; (2) the converter's plain-region positions (A7, A8, the heavy-day card) went stale after the button pass lengthened the text: recomputed before the gap pass (output byte-identical today); (3) no guard that a 12px uppercase primary label can never be cut off: added; (4) SHOWCASE.md still said the branch had no full regression, and the hub's switch is now described as it is (it ships in every build; 404 unless two server flags are set). NOT CHANGED, with reason: A14/A18 sample identity for a signed-in man (wire.js, session C's L620, not this branch); the text "›" chevron in S1 (the design's existing pattern); "Sharp. Let's set you up" (the mock-up's words; for the operator); Admin_demo reusing Mod_demo's encrypted TOTP (demo only; field encryption without row-bound data predates this range: for the security session).
+**LOOK CHECK (step 7):** `docs/design/look-check-2026-11-10/`, six captures at 390 px (Home A4, a Fireside A10, Profile A14; dark and light) from the showcase build e76ef06. The website side is missing: `https://mcsa.space` served a parked Hostinger domain page, so those captures were deleted and the script no longer has a default site.
+**CHECKS RUN:** website-components, identity-seams, showcase, seed-showcase-guard 21/21; audits 23 of 25 PASS, 2 SKIP (store-isolation, db-grants: no database in this worktree; not green, did not run). Converter output unchanged (no diff in src/lib/mockup).
+RED: seed-showcase-guard failed on the L422 seed (no same-database check, `@localhost:5432` pattern); the no-cut-off test is a new guard on passing code.
+GUARD: `tests/unit/seed-showcase-guard.test.ts`, `tests/unit/website-components.test.ts` (never cut off)
+## L700 · Website design pass, 5 screens for approval (11 Nov 2026; docs only, no app code)
+**Files:** `docs/design/website-pass-2026-11-11/` (index.html, README.md, img/, ref/).
+**What:** a plain-HTML proof of Majita + check-in sheet, Rooms, Better Man, You, Settings with the phone-mode switch; each in Best experience and a plain mode; light default, dark ready; a visual-first status-message panel using the app's own strings.
+**Operator, 11 Nov (chat):** light default with a ready dark mode; look only from the Manus zip; copy, order and notifications from the existing app; use impeccable, ui-skills, ui-ux-pro-max (cloned to the session scratchpad, read only, nothing installed).
+**Checks:** contrast computed per pair, both themes; axe 0 violations light + dark at 320 px; no page overflow or clipped text at 320 px and 1600 px.
+**Defects found and fixed in the loop:** avatar stretched over the photo card (selector too broad); "Relationships" clipped at 288 px; title under icon buttons at 288 px; skip link 42 px tall.
+GUARD: none possible — design proof only, no app code; the same checks become e2e (axe + 320 px + overflow) when the look rolls into the app.
+**Open:** operator yes/changes; Tailwind (§12.3); Caveat Brush as a fourth face; four build-vs-record differences listed on the page.
+## L622 · Merge build/showcase (session B, to b8d0741) into build/screens; Fireside requests join "who has seen my record" — 11 Nov 2026 (session C)
+
+MODE: A (merge; `src/routes/moderate/**`, `staff-read.ts`, `access-log.ts`, `fireside-community.ts`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**WHY:** session B built session C's A14/A18 identity seams (L428) on `build/showcase`; the merge also brings the website look (L421–L427) and the security branch's L350 staff-read records already merged there.
+**CONFLICTS:** `BUILD_LEDGER.md`, `operator/OPERATOR_ANSWERS_2026-11-08.md`: both sides kept (append-only records). `docs/audit/U4-db-grants.md`: generated, theirs (the audit regenerates it). `src/routes/moderate/+page.server.ts`: theirs (L350 staff reads) plus session C's Fireside requests and held rooms. `Phone.svelte` merged cleanly and `npm run convert:mockup` reproduces it exactly.
+**ADDED:** a man whose Fireside request is on /moderate sees that read in "who has seen my record" (N33), in plain words ("read your Fireside request, to decide on it"; COPY-UNREVIEWED); the requester's id is used for the record only and stripped before the page.
+**CHECKS RUN:** type-ratchet PASS (src 220); unit 582/582; Tier-1 firesides-community, staff-authz, reports, rally, access-log, room-prefs, post-visibility 46/46. A full regression follows.
+GUARD: `tests/tier1/access-log.test.ts`, `tests/unit/wire-screens.test.ts` ("L620"); the `Record<Kind, string>` type makes a kind without words a type error
+
+## L623 · A6: an honest success state when a sticker is sent — 11 Nov 2026 (session C)
+
+MODE: B→A (`MockupApp.svelte` is class A)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**SOURCE:** the operator's resources file (11 Nov, "make use of all and only the repos and resources ... that will help"): the Feaster UX audit's point 4, decided 7 Nov ("Every action gets an honest success state"). A sticker was sent silently.
+**BUILT:** "Sticker sent." after the server accepts it (not claimed to be on the post: stickers are not drawn on the post card until session B's seam lands). Failure lines were already there.
+**CHECKS RUN:** `screens-stickers.spec.ts` asserts the line; runs in regression sc4.
+GUARD: `tests/e2e/screens-stickers.spec.ts`
+
+## L624 · Security review of build/screens (trailofbits differential-review + OWASP ASVS V8): four fixes, and a timing bug — 11 Nov 2026 (session C)
+
+MODE: A (`fireside-community.ts`, `room-prefs.ts`, `notifications.ts`, `posts.ts`, `src/routes/api/**`, `src/routes/moderate/**`, `MockupApp.svelte`)
+AGENTS: 1 (Agent tool, read-only; ran the installed trailofbits `differential-review` skill, from the operator's resources file of 11 Nov)
+SESSION: 2026-11-11 session C
+**REVIEW-FOUND:** (MED) a room opened from a request (e.g. "After the Loss") was named on profiles by default and in notification lines; (LOW-MED) the requester's purpose, a note to staff, became the public description and `/api/rooms/community` needed no sign-in; (LOW) a pinned post's words outlived the author's deletion request; (LOW) the sticker, room-settings and pin write routes had no rate limit (CLAUDE.md §4). (INFO, kept: an expert's taken times are visible to signed-in men, never who booked them.)
+**FOUND WHILE FIXING:** right after an approval, posting into the new room could fail for up to 5 s in the same process (`knownRoom` re-reads at most every 5 s and the approval did not tell its own process).
+**FIXED:** community rooms are off a profile until he turns "Show this room on my profile" on, and never named in a notification line; the moderator writes the room's public line when approving (required; his purpose stays private; a new field on /moderate); `/api/rooms/community` needs a session (the phone loads it after the session check); a pinned post goes quiet once its author asks for deletion; `limited()` on the three routes (60/10 min, 120/10 min, 30/hour); an approved room is known to its process at once.
+**FIXES:** L613, L607, L608 (A): the defects above.
+**CHECKS RUN:** RED (3 new Tier-1 failing), then Tier-1 firesides-community, room-prefs, notification-privacy, notifications-learn, firesides, reactions-membership 56/56; unit all green; type-ratchet PASS. `screens-firesides.spec.ts` gains the description field and the signed-out 401.
+GUARD: `tests/tier1/firesides-community.test.ts` ("security review"), `tests/e2e/screens-firesides.spec.ts`
+
+## L625 · Sticker counts on each feed post (`p.stickers`), for the redesign session's A4 card — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `src/routes/api/feed/**`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**WHY:** agreed with the redesign session (it owns the converter now): it draws stickers on the A4 post card once the view-model carries them.
+**BUILT:** `/api/feed` adds `stickers: { label, n }[]` to each post (counts per category from `stickersOn()`, never who sent them; a failure gives none, never a broken feed); `applyFeed` carries it as `p.stickers` on real posts (empty when none); demo posts never have it.
+**CHECKS RUN:** RED (unit failing), then `wire-screens` 54/54; type-ratchet PASS; `screens-stickers.spec.ts` asserts the feed's count; runs in sc4.
+GUARD: `tests/unit/wire-screens.test.ts` ("L625"), `tests/e2e/screens-stickers.spec.ts`
 ## L366 · DEFECT (security review F6): the audit chain's hash depended on each database session's time zone — 11 Nov 2026
 
 MODE: A (migration 0038, `security/evidence.ts`). Operator 11 Nov: "for all these, recommend and assume my agreement".
@@ -3830,6 +4773,92 @@ MODE: A (migration 0038, `security/evidence.ts`). Operator 11 Nov: "for all thes
 **Open (minor):** a later `CREATE OR REPLACE` of these functions drops the pin silently. Only `tests/tier1/chain-timezone.test.ts` (catalogue check, every regression) would catch it; it is not yet in an audit script.
 **RED:** 3 of 3 failed against the code before the fix (behavioural). **TESTS:** chain-timezone, chain-check, evidence, verify-evidence-cut: pass.
 GUARD: `tests/tier1/chain-timezone.test.ts`
+## L701 · The website look rolled out: light default, phone modes, Best-only photos and handwriting, 20 rebuilt screens — 11 Nov 2026 (website-look session)
+**MODE: A** (theme boot script, service worker, crisis-adjacent DM card and tokens are class A; screens are B). Branch claude/website-look; merged build/showcase (L428–L429) and build/screens (L600–L625) before the final regression.
+**Operator decisions (11 Nov, in chat; recorded in OPERATOR_DECISIONS "11 Nov — The website look, rolled out" and CLAUDE.md line 72):** light by default with a ready dark mode; design pass approved ("Yes, roll it out"); look only (words, order, notifications, logic as built); cards take the buttons' 3px corners; Caveat Brush in Best experience only (fonts 100 KB in Best, 80 KB kept for the other modes); phone-mode words "true today + Coming"; per-screen text-size rule replaces the 300 floor; installs go-ahead (Caveat Brush file; fontTools in a scratch venv; impeccable installer and Tailwind NOT installed).
+**What:** R1 theme flip (theme.js, theme-boot.js, gen-tokens, AccessSettings default/order). R3 phone modes (src/lib/phone-mode.js with BUILT flags; Settings radio group with trade-off and "Coming" lines; status line; Battery saver stills motion). R4 photographs (tools/gen-look-images.mjs with the website's own sharp; 11 slots, 90 KB AVIF; never in server HTML; content-versioned URLs). R5 service worker never precaches /look/; cache-first on demand with an 8 s timeout. R6–R8 converter SCREEN SEAM (A7/A8 refused; fails if a rebuilt screen loses any handler, link or text box) and 20 rebuilt screens in src/lib/screens on a shared kit (src/lib/look). Session C's fields read first (profileName, profileMeta, roomHolderName, roomHolderAvatar with the '' contract, p.stickers). Session B's request: [data-plain] outside the phone takes the plain palette.
+**Defects found (quality-gate review BLOCK, regression wl1, own look-check) and fixed:**
+- Phone-mode words promised unbuilt saving, sync, freshness and sound.
+  GUARD: `tests/unit/phone-mode.test.ts`
+- Tab bar (z-index) covered host panels' buttons and the sticker sheet; check-in veil covered the focused help link.
+  GUARD: `tests/e2e/look-modes.spec.ts`
+- Reset rule `.lk button` overrode the primary button's on-ember text (axe contrast on A25, L2).
+  GUARD: `tests/unit/look-kit.test.ts`
+- VERIFIED badge and "Words open here" cognac on tan at 4.35:1 in light.
+  GUARD: `tests/e2e/look-modes.spec.ts`
+- Room's hidden heading moved to a class the text-spacing e2e did not recognise.
+  GUARD: `tests/e2e/text-spacing.spec.ts`
+- Seam could drop a control silently.
+  GUARD: `tools/convert-mockup.mjs`
+- Worker test passed on the avatar branch; photo fetch had no timeout; photos could never refresh.
+  GUARD: `tests/unit/sw-look-photos.test.ts`
+- Help/crisis block inherited the dark colour scheme.
+  GUARD: `tests/unit/look-kit.test.ts`
+- Reaction buttons squeezed so counts were hidden; "Relationships" clipped at 288 px; title under icon buttons.
+  GUARD: `tests/e2e/look-modes.spec.ts`
+- A18 avatar `||` would show the design face beside "No moderator yet" (session C).
+  GUARD: `tests/unit/look-kit.test.ts`
+- Ledger entry D-WP1 not an L-number, so the ratchet folded it into L427.
+  GUARD: `scripts/audit/ratchet.mjs`
+- Lock left held 09:36–14:05 after a session restart; two unit runs overlapped another session's lock.
+  GUARD: none possible — the heavy lock lives outside the repo; process fix: the lock is now taken only inside a wrapper that removes it on exit (scratch scripts wl-vitest.sh / wl-regress-queued.sh); reported to sessions A, B, C and the evidence pack.
+**Not built / not claimed:** Offline-ready's wider saving and Battery saver's sync-on-open (shown as "Coming"); 19 screens still generated (A0–A3, A5, A6, A12, A13, S2, E1–E5, D1–D3, map); native and staff pages not restyled; the full gallery; real-phone, TalkBack and large-font checks.
+## L311 · Why "I'm not safe" was over its 200 ms budget, and the fix: HELP's text is laid out once while the phone is idle — 11 Nov 2026
+
+MODE: A (crisis path: `src/lib/MockupApp.svelte`; the latency spec)
+AGENTS: 2 (the operator's class A rule: crisis safety with ponytail-review, differential-review and sharp-edges, 124,601 tokens; tests, 116,236 tokens). The builder checked each finding against the code.
+SESSION: session A (second, continuing workstream 1)
+**FOUND (L308's open item):** a profile of the tap at 4× CPU, signed out, on an unminified build (`scripts/dev/a311-profile.log`, `a311-trace.log`):
+- Event Timing split: input delay 7–31 ms, the tap's own code **3–7 ms**, then 140–419 ms until the next paint.
+- A Chrome trace of that wait: layout, and inside it `ShapeTextIncludingFirstLine` (text shaping) 107–246 ms. No font loads, no image decodes, no unusual characters: HELP simply has more text than A7 (824 characters against 144) at sizes and weights the page has not used yet, so nothing is cached.
+- The first suspect, the C1 screen-change `shell.focus()` (198 ms in one profile), was only where that layout happened: moving the focus after the paint made nothing faster (`a311-ab1.log`). Left unchanged.
+- With HELP opened once before, the same tap fell from a 396 to a 116 ms median (`a311-warm.log`).
+**BUILT:** `warmHelpText()`: once per page, when the phone is idle (`requestIdleCallback`, no deadline; Safari, which lacks it, after 2 s) and he is not on HELP, HELP's own text (`v.lines` after the label and withdrawal overrides, the heading, the language chips, the ask-now copy), in HELP's own sizes and weights, is laid out off-screen and removed in the same task: `aria-hidden`, `inert`, `visibility:hidden`, height 0, plain divs only. It is never painted, focusable or read out, and no number is typed. The numbers never wait for it; if it never runs, HELP is as before. A marker (`data-help-warm="done"` on `<html>`) is for the tests only.
+**MEASURED (same sitting, interleaved, 10 runs each, `a311-ab3.log`):** cold 172 ms median (3/10 over 200); HELP opened first 84 (0/10); **this warm-up 100 (0/10)**. It warms the layout, not the drawing; the layout was the bulk.
+REVIEW-FOUND: no blocker. 8 acted on, 3 recorded.
+- Code: the `inert` attribute itself (the property alone proves nothing where inert is unsupported); the 3 s deadline dropped, so a phone that is never idle is never made to do it.
+- Tests: the warm-up must be proven to LAY OUT the text (every row measured while attached, width above 0) in HELP's own font; its numbers must EQUAL HELP's rows (both ways, so a stale or withdrawn number fails), not merely be contained; the HELP and once-per-page cases now hold the idle callback and run it themselves (no timing); a new latency test, same 200 ms budget, taps after the warm-up. **The original cold latency test is unchanged.**
+- Mutation check: the box set to `display:none` fails the spec ("laid out, not display:none", `a311-mut-e2e.log`).
+- Recorded: (1) a tap that lands while the warm-up runs waits for it once, up to its length (at 4× CPU, the same 100–250 ms). A tap to the numbers then reuses its work, so it is never slower than before L311; other taps can be, once per page. (2) A tap in the first moment, before the phone has been idle, still pays the cold cost: the cold test reports it. (3) The warm-up copies HELP's styles in a second place: if HELP's sizes change, the font check catches a font change but not a size change.
+RED: on the unchanged build, the spec's first test failed ("the warm-up ran", `a311-red-e2e.log`); the HELP test passed both ways, as it should.
+**TESTS:** `tests/e2e/help-warm.spec.ts` 3/3 and `interaction-latency.spec.ts` 3/3 (`a311-green2-e2e.log`); with help-not-safe, crisis-path, crisis-retry, offline-session-hint, offline-cold-open, a11y and scan-steps: 127 passed, 1 timeout (`a311-green3-e2e.log`). The one failure — offline-session-hint "the kept copy is sent as his" — hit the 120 s test timeout on its FIRST `/api/me` wait, under the whole batch plus two other sessions loading the machine; nothing the warm-up touches. Run alone it is 9/9, that test in 8.5 s (`a311-reflake-e2e.log`): a load flake, not a regression.
+**NOT TESTED:** Firefox and the WebKit projects (WebKit takes the 2 s path); a real phone, where text shaping costs differently. The figures are a lab stand-in (CLAUDE.md §7).
+**REGRESSION:** none yet for L311: one thorough full regression after the building (operator, 10 Nov).
+GUARD: `tests/e2e/help-warm.spec.ts`; `tests/e2e/interaction-latency.spec.ts` (the after-warm-up test)
+
+## L312 · #44 the care thread, loop 1 (server): his own consented "I'm not safe" opens a thread; the live claiming expert reads and answers it, sealed — 20 Nov 2026
+
+MODE: A (crisis path, clinical store: migration 0044, `src/lib/server/care.ts`, `crypto.ts`, `triage.ts`, `rights.ts`)
+AGENTS: quality-gate (light: 3 lenses, a skeptic per finding; 6 agents). Gate result: BLOCK; every finding fixed below, then re-verified.
+SESSION: session A (continuing workstream 1)
+**SOURCE:** worklist #44 / A1-13 / AMENDMENT_02 item 11; F-008 brief ("staff never initiate"). Advisor-reviewed before build. Operator's pick in this chat (20 Nov).
+**SHAPE:**
+- A thread opens ONLY for his own consented Tier-1 "I'm not safe": source 'help', hint 'not_safe' (now kept on the ticket's 'created' event meta), raised_by him. Not for "someone else is in danger" (also Tier 1), not for an anonymous ticket, not for a malformed id. Staff never initiate.
+- The expert is the ticket's LIVE `claimed_by`, read every time: a lapsed lease is refused, a backup who claims is allowed (ST5 reused). His reply renews his lease as 'still_with_him' progress, so the man is never handed on mid-conversation ⟦CLINICIAN-UNSIGNED: whether a reply counts as contact⟧.
+- Bodies sealed app-side with a new v2-only purpose `care.message.content` (rowRef = the message id, made before the insert). open() never tries the unbound v1 reader for it (crypto.ts's own rule for a new purpose).
+- A post and a read each write exactly one audit event (ids, role, count; a read also its reason, the §2 checkpoint); never a body. Over 2000 characters is refused, never cut. An optional clientRef makes a repeat one message.
+**BUILT:** `0044_care_thread.sql` (`clinical.care_messages`, FK `ON DELETE CASCADE` from the ticket, provenance columns, unique client_ref; 0044 clears every sibling branch); `care.ts`; one purpose in `crypto.ts` + the v2-only set; one key (`hint`) in `triage.ts`'s created meta; `rights.ts` s23 export = the whole thread of each ticket he raised, by role ('you' / 'the on-call expert'), never the expert's identity ⟦LAWYER: s23 scope of a counsellor's replies⟧; retention `care: null` (OPEN); clinician file §3.5; STPA UCA-25/UCA-26.
+**GATE FINDINGS → FIXED:** (blocker) the pinned purpose-list test not updated → updated deliberately, plus a test that a v1 value never opens under the new purpose; (blocker) the new purpose still fell back to v1 → v2-only set; silent truncation → refused 'too_long'; export held only his lines while promising "everything" → whole thread by role; no s23/s24 test for the thread → both added (s24 by direct DB read, the expert's reply included); no reason-required test → added, with the reason in the audit; post unaudited → `clinical.care_posted`; any Tier-1 opened a thread → own not_safe only; reply did not renew the lease → renews; no UUID guard → added; no repeat key → clientRef; missing tests (he reads his own thread, empty refused) → added.
+**ALSO FIXED HERE (L311 defect, found by `type-ratchet`):** L311's `warmHelpText` added one svelte-check error (`shell.appendChild` on a `$state(null)` typed never); cast added, src back to 220. L311's commit had not run the type audit. GUARD: `scripts/audit/type-ratchet.mjs`.
+RED: with `participantRole` forced to null, the spec failed 4 of 8 (`scripts/dev/a312-red-mut.log`).
+**TESTS / AUDITS (after the gate fixes, under the lock, 22:35):** care-thread + mcs2-format + rights-checkin 62/62 (`a312-green2.log`); two more mutations caught — the own-not_safe gate dropped, and the v1 carve-out emptied — 2 failed (`a312-mut2.log`); full Tier-1 + unit **516/516** (`a312-tier1b.log`); audits PASS: store-isolation, db-grants (U4 regenerated: `clinical.care_messages` for the clinical role only), log-scan, secret-scan, no-raw-html, no-typed-numbers, ai-boundary, staff-authz, type-ratchet (src 220), stpa-trace (26 UCAs), ratchet. No e2e: server-only loop. The first GREEN (21:57) overlapped session L's lock (my wait loop fell through); every result above is from runs under the lock.
+**NOT IN THIS LOOP:** the ask-first invite nudge (behind `inviteEnabled`, F-008), routes and UI, read receipts, 'Seen by a counsellor'. **MERGE NOTES:** `crypto.ts` (WS6 L367 edits it), `triage.ts` (one meta key), the s23 export (session B also adds to it: additive), migration 0044 (session B renumbers its own).
+**REGRESSION:** none yet; one thorough regression at the end (operator).
+GUARD: `tests/tier1/care-thread.test.ts`; `tests/tier1/rights-checkin.test.ts` (s23/s24 care thread); `tests/tier1/mcs2-format.test.ts` (purpose list, v1 carve-out); `docs/safety/stpa-crisis-path.md` UCA-25/26 via `scripts/audit/stpa-trace.mjs`
+
+## L314 · INCIDENT (process): a heavy run while another session held the shared lock, by a prefix match — 20 Nov 2026
+
+MODE: C (a dev helper and its test; no app code)
+AGENTS: 0
+SESSION: session A (continuing workstream 1)
+**WHAT HAPPENED:** during L313, my lock wait decided it held `mcsa-heavy.lock` by comparing only the prefix "session A". WS6's lock text ("session A (WS6), … FINAL REGRESSION") starts the same, so at ~23:07–23:08:30 my script ran `reset_db` on `mcsa_r1_test` and one Tier-1 file twice during WS6's final regression. WS6's lock file was not touched. WS6 reports its regression uses `mcsa_sa6_test`, so its schema was never touched; the effect was extra CPU and RAM during its Tier-1 phase, which passed (632). Reported to WS6 and the supervisor at once.
+**EARLIER, SAME SESSION (21:57):** a lock wait that fell through after its timeout and ran a 2-second vitest unlocked, during session L's lock (different database). Same class of fault: running heavy work without proving the lock is ours.
+**ALSO:** the new helper's own unit test ran twice without the lock (about 1 s each, no database).
+**FIXED:**
+- `scripts/dev/heavy-lock.sh`: ownership is an exact, unique token written into the lock. `lock_acquire` returns non-zero and runs nothing when it cannot take the lock (no fall-through). `lock_release` removes only a lock carrying our token.
+- My runs move to a database of my own, `mcsa_sa1_test` (supervisor, 20 Nov), so no other session's reset can touch mine, and mine can touch no one's.
+GUARD: `tests/unit/heavy-lock.test.ts` (a lock whose text shares the prefix is not ours: not acquired, not held, not released; a second acquirer never takes or releases a held lock)
+## L626 · Two gaps from the operator's screenshots: demo experts listed on A22; A18 in a sensitive room he is not in — 11 Nov 2026 (session C)
 
 ## L367 · HARDENING (semgrep p/nodejs gcm-no-tag-length): one AES-GCM decipher did not state its tag length — 11 Nov 2026
 
@@ -3929,6 +4958,308 @@ MODE: additive UI (new `src/lib/evidence-check.js`, `src/routes/admin/security/v
 - **Stale wording:** `tools/verify-evidence.mjs` header and the ASVS map said "without the app / no dependency"; now that the tool shares `src/lib/evidence-check.js`, both say "no npm dependency; shares one rule module; still runs with no server or database".
 - **Author email:** L370 re-committed under uchirai.govere@gmail.com to match L365–L369 (the branch already mixes earlier emails).
 GUARD: `tests/unit/evidence-check.test.ts`; `tests/e2e/admin-evidence-ui.spec.ts`; `tests/tier1/held-handback.test.ts`
+## L429 · The resource list put to use (free, local), review fixes, and the look-check sheet — 11 Nov 2026 (session B)
+
+MODE: B (tools, tests, docs; one generator refactor with identical output)
+AGENTS: 1 (Trail of Bits differential-review + ponytail-review over L421–L428, plus the Feaster UX audit rules)
+SESSION: 2026-11-11 session B
+**OPERATOR:** "safely and securely and without incurring cost make use of all and only the repos and resources in this file that will help with the tasks you have been asked to do" (`Downloads/MCSA_All_Repo_and_YouTube_Links.md`).
+**USED (free, nothing installed):** the adopted review skills already in this session (trailofbits `differential-review`, ponytail `ponytail-review`, superpowers); the UX audits in the repo (Feaster: buttons, icons, never cut off; Antonio: the DM header says "Met in a Fireside" without naming it, already true at `src/lib/server/dm.ts:80`); Playwright (adopted) for the sheet; the project's dependency audit: production 0 known vulnerabilities, dev tooling 14 (6 low, 8 moderate, 0 high; the one bundled into the app is a low `cookie` advisory inside SvelteKit: upgrades are the security session's). **NOT USED:** gitleaks, osv-scanner, semgrep, chaos-maker, toxiproxy, impeccable, ui-skills: none is on this laptop, and each needs a download (§12.3 stop, the operator's yes first); the videos themselves (the audits cover them); every Consider / Study only / Don't use entry.
+**REVIEW-FOUND: 4**, fixed: (1) the showcase seed never proved the server at `--origin` writes to the demo database it checks: a dev server on that port would have taken three signups and posts. It now stops after the first signup unless that account is in the demo database, and parses the database host instead of pattern-matching it; (2) the converter's plain-region positions (A7, A8, the heavy-day card) went stale after the button pass lengthened the text: recomputed before the gap pass (output byte-identical today); (3) no guard that a 12px uppercase primary label can never be cut off: added; (4) SHOWCASE.md still said the branch had no full regression, and the hub's switch is now described as it is (it ships in every build; 404 unless two server flags are set). NOT CHANGED, with reason: A14/A18 sample identity for a signed-in man (wire.js, session C's L620, not this branch); the text "›" chevron in S1 (the design's existing pattern); "Sharp. Let's set you up" (the mock-up's words; for the operator); Admin_demo reusing Mod_demo's encrypted TOTP (demo only; field encryption without row-bound data predates this range: for the security session).
+**LOOK CHECK (step 7):** `docs/design/look-check-2026-11-10/`, six captures at 390 px (Home A4, a Fireside A10, Profile A14; dark and light) from the showcase build e76ef06. The website side is missing: `https://mcsa.space` served a parked Hostinger domain page, so those captures were deleted and the script no longer has a default site.
+**CHECKS RUN:** website-components, identity-seams, showcase, seed-showcase-guard 21/21; audits 23 of 25 PASS, 2 SKIP (store-isolation, db-grants: no database in this worktree; not green, did not run). Converter output unchanged (no diff in src/lib/mockup).
+RED: seed-showcase-guard failed on the L422 seed (no same-database check, `@localhost:5432` pattern); the no-cut-off test is a new guard on passing code.
+GUARD: `tests/unit/seed-showcase-guard.test.ts`, `tests/unit/website-components.test.ts` (never cut off)
+MODE: A (`src/routes/api/rooms/[id]/about/+server.ts`, new `src/lib/server/room-access.ts`)
+AGENTS: 1 (the advisor's review of the session, read-only)
+SESSION: 2026-11-20 session C
+**FOUND BY:** advisor review: design rooms get their `operational.rooms` row lazily (on the first post or join), so L629's `cfg.sensitive || tier !== 'open'` treated an unknown tier as non-open: `GET /api/rooms/money/about` returned 404 to everyone on a fresh database, and A18 then said "shown to its members" for an open room (`screens-firesides.spec.ts` would have failed in the final regression).
+**FIXED:** `membersOnly(cfg, tier)`: members only when sensitive, or when the tier is known and not open.
+**FIXES:** L629 (A): the defect above.
+**CHECKS RUN:** RED (module missing), then `tests/unit/about-access.test.ts` 4/4 (unknown tier on an open room is not walled; sensitive always; a known non-open tier always); type-ratchet, no-raw-html, log-scan, secret-scan, staff-authz PASS. E2E in the final regression.
+GUARD: `tests/unit/about-access.test.ts`, `tests/e2e/screens-firesides.spec.ts`
+
+## L430 · Better Man → Journal: private, encrypted on the phone, works offline, nothing sent (N119) — 11 Nov 2026 (session B)
+
+MODE: A (service worker kept-pages; on-phone encrypted store; 2-agent review)
+AGENTS: 2 (correctness/security; rules, accessibility and UX)
+SESSION: 2026-11-11 session B
+**OPERATOR:** "focus more on the functionality of the sections you were tasked with" (11 Nov); the UI sessions carry the look.
+**SPEC:** `handoff/docs/claude/MCSA_Better_Me_Journal_SMART_v1.md` §4; screen N119.
+**BUILT:** `/journal` (native page, help first): optional fixed prompts; "Save to this phone"; entries AES-GCM encrypted in IndexedDB under a non-extractable key (`src/lib/private-store.js`, the offline queue's method, its own database); newest first; delete one or all (each asks first); export to a text file; "Leave now" quick exit; the composer's lexicon pre-sort (the same ⟦CLINICIAN-UNSIGNED⟧ list, no AI) shows "Heavy day? Help is here" on his phone only, and the result carries no category, so nothing about a match is kept, sent or logged; told plainly on the page every time. Kept by the service worker for a cold open with no signal (`/journal` added to PRECACHED_PAGES and KEPT_PAGE). A localStorage marker: after the log-out wipe (which clears localStorage) the journal deletes itself before anything is shown. Copy in `config/journal.v0.json`, ⟦COPY-UNREVIEWED⟧.
+**REVIEW-FOUND: 15**, fixed: the delete reported success when the browser blocked or refused it (now true/false, and other tabs close their connection on a version change); two tabs opening at once could wipe a fresh journal (the wipe now needs a different marker, not a missing one); a connection left open on an error; the export link revoked after 1 s and never attached (now attached, revoked after 30 s, honest "should download now"); the privacy note said "locked" with no PIN (now "stored encrypted") and never said the phone checks his words (now said); no quick exit (added "Leave now"); focus fell to the page body after delete/confirm (now moved to the question, then back); no saving state and double saves (button disabled, "Saving…"); repeat status lines not re-announced; the help card not announced (the status says "A help card is below"); identical "Delete this entry" names (now with the date); empty-save error not tied to the box (aria-invalid, aria-describedby); small footer links (48px); backup state invisible (now "Backup: off"); e2e checks widened (whole stored row, any request carrying his words). NOT CHANGED, with reason: the explicit log-out wipe is one line in `MockupApp.svelte` (`await wipeAllPrivate()` in wipeDevice), session C's file: session C adds it after this merges, with a test (until then the marker deletes it on the next open, before anything is shown); the heavy-day card's fixed plain palette outside `.phone` is a tokens change: the redesign session builds it (until then: system font, high contrast, no photo, the page's own ink/white); the PIN lock (spec "PIN or quick exit": the quick exit is built).
+RED: tests/unit/journal.test.ts failed before src/lib/journal.js existed.
+GUARD: `tests/unit/journal.test.ts`, `tests/e2e/journal.spec.ts`, `tests/unit/sw-kept-pages.test.ts`
+
+## L431 · Better Man → My goals: a goal, an if-then step, Done / Not today, days you showed up (N91/N92) — 11 Nov 2026 (session B)
+
+MODE: A (shared encrypted store refactor; service worker; 2-agent review)
+AGENTS: 2 (correctness and the store; rules, accessibility and UX)
+SESSION: 2026-11-11 session B
+**SPEC:** `handoff/docs/claude/MCSA_Brotherhood_Growth_Spec_v1.md` §3 (and 19 Oct updates), Better Man Excellence §3 and §7; screens N91, N92.
+**BUILT:** `/goals` (native page, help first): a theme (four, from the spec) and a goal in his own words or a starter (the spec's examples, ⟦COPY-UNREVIEWED⟧; "One alcohol-free day a week" marked ⟦CLINICIAN-UNSIGNED⟧; Money & hustle says "Not financial advice"); the next tiny step as an if-then plan ("When ___, I will ___."); Done today / Not today, one answer per day, nothing resets, no run counts and no loss language; "days you showed up"; change the step; pause and pick up again; delete (asks first); the Sunday look-back (two questions, 30 seconds; the latest is shown). Encrypted on the phone in its own database through the same store as the journal (refactored into `src/lib/private-store.js`, `privateStore(name)`); every change is made to the goal as stored now, never from a copy the page loaded earlier, and never re-creates a deleted goal. Kept for a cold open (`/goals` in the service worker's lists). What is not built is listed in `config/goals.v0.json` and named on the page.
+**REVIEW-FOUND: 16**, fixed: a page left open past midnight showed the old day (today is re-read on load and when he comes back); a stale tab overwrote another tab's answers and could re-create a deleted goal (update from what is stored now; refuse if gone); a failed step edit closed the form and lost his words (closes only after the save); double taps saved two look-backs; an empty look-back hid the prompt; no length cap; focus fell to the body when Done/Not today were disabled while saving (no longer disabled; focus returns to the pressed button); unreadable goals vanished silently (counted); the money label; the alcohol starter unmarked; the not-built list incomplete (person check-in, day 3/7/14 touchpoints, lesson-to-step, Home card, scam lesson, crew starter, past look-backs); the page named only two of them; aria-label on a paragraph; form errors not tied to the inputs; the edit form unnamed; Done/Not today not tied to their goal (aria-describedby); focus on a legend (now the form's heading); e2e: cross-store log-out (journal opened first) and a two-tab change added. NOT CHANGED, with reason: Done/Not today stay toggle buttons with aria-pressed (a radio pair would read as a form choice, not an action that saves); the explicit log-out wipe (session C, as L430).
+RED: tests/unit/goals.test.ts failed before src/lib/goals.js existed.
+GUARD: `tests/unit/goals.test.ts`, `tests/e2e/goals.spec.ts`
+**L430-L431 CHECKS RUN:** unit journal 9/9, goals 14/14, sw-kept-pages 6/6 (32 with the store tests); type-ratchet PASS (src 220, any 18); no-raw-html, token-diff, log-scan, secret-scan, no-typed-numbers PASS; gitleaks (installed 11 Nov by session A): no new finding. **NOT RUN YET:** `tests/e2e/journal.spec.ts` and `tests/e2e/goals.spec.ts` (14 tests) and the axe sweep of /journal and /goals. One run at 15:12 was cut by the laptop shutting down (worker exit 0xC0000142, no test reached); the operator then asked (11 Nov evening) for ONE thorough regression at the end of all the work, so they run there. Not claimed as passing until then.
+
+## L432 · Admin home (/admin): one place for the admin tools — 20 Nov 2026 (session B)
+
+MODE: B (new native route; no shared files)
+SESSION: 2026-11-20 session B
+**OPERATOR (11 Nov):** "screens for admin … everything should have a UI"; proposal board docs/design/ui-proposal-2026-11-11 approved ("Yes, build all incl. grootman").
+**BUILT:** `src/routes/admin/+page.server.ts` (admin-only, server-side; no-store) and `+page.svelte` in the website look (generated --w-*/--t-* tokens, the three fonts, `.adm-` prefixes; switched to the redesign session's `.lk-` classes on the final merge). Rows link the tools that already work on this branch: audit chain, decryption monitor (live: reads today, holds), security console, experts waiting (live count, /verify). Counts and states only. "Check an evidence file" (/admin/security/verify) is session A's uncommitted L370: they add the row with it. Fireside requests stay on /moderate (moderator work).
+**CHECKS:** unit admin-home 5/5; axe /admin (signed in) in a11y.spec; type ratchet at baseline.
+GUARD: `tests/unit/admin-home.test.ts`
+
+## L433 · Grootman (mentorship) and opt-in goal co-signing — 20 Nov 2026 (session B)
+
+MODE: A (migration, consent purpose, s23 export; 1 advisor review + 1 gate review)
+SESSION: 2026-11-20 session B
+**OPERATOR (11 Nov):** grootman design approved (§12.6 stop lifted for this design: "Yes, build all incl. grootman"); goal sharing "Build it (opt-in only)". 20 Nov (relayed by the supervisor session, ~22:05): the "worried he's not safe" button "Open /help for now"; "Days you showed up" stays.
+**BUILT:** migration **0045** (renumbered from 0044, which session A's #44 care thread takes; highest committed anywhere was 0043): `operational.mentorship` and `operational.goal_shares`, provenance on both; a trigger refuses any share without the man's own granted `grootman_share` consent AND outside his own mentorship. Shared words (title, step, the grootman's one-line tweak) are field-encrypted. A shared goal is aspiration data (Data-Lifecycle type 2, operational). No `grootman` role: a grootman is authorised by a mentorship row. `src/lib/server/grootman.ts` (myGrootman, myMen, menteeShares, shareGoal (idempotent by title), stopSharing (deletes the copy, records the withdrawal), coSign, suggestTweak, grootmanExport); `rights.exportData` adds one `grootman` field (s23; s24 by cascade). `/grootman` (his men) and `/grootman/[id]` (co-sign or suggest one line; never edit or block). `/goals` shares a goal by form action with an explicit consent checkbox; the server-rendered "shared" state survives a reload and shows the co-sign and the tweak; Stop sharing is a form action. The goals page says plainly a goal is sent only if he shares it. Demo seed: Kagiso_showcase is Sipho_showcase's grootman.
+**NOT BUILT (listed in config/grootman.v0.json):** the real roster (an operations task); alerting the on-call team about another man (the card opens /help, operator 20 Nov). The shared "days you showed up" is a snapshot from share time.
+**REVIEW-FOUND (advisor, applied before the run):** the s23 test called the helper, not rights.exportData (now through the real export); sharing state lived only in the session (now server-rendered); re-share made duplicates (now idempotent); /admin linked an off-branch route and a member page (removed); /grootman/[id] with a bad id gave 500 (now 404); stopSharing did not upsert the wording (now does); the trigger did not check the mentorship's member (now does).
+**RUN (20 Nov 22:45-22:52, under the lock, DB mcsa_sb_grootman_test):** Tier-1 grootman 7/7 + unit 46 (7 files, 53 tests) PASS; audits 25/25 incl. store-isolation, db-grants, type-ratchet (src 220); Chromium e2e 81/82 — journal, goals, grootman, a11y (incl. /journal, /goals, /admin), offline-pages, tools. The 1: the grootman e2e's first assertion matched two elements (both the status line and the goal's "Shared" note were shown, so the share worked); the locator is now the status line. Its later steps (grootman co-signs in the browser, the man sees it, stops) did not run in the browser; the same steps pass at server level (Tier-1). Browser re-verification at the evidence regression.
+RED: tests/tier1/grootman.test.ts written before grootman.ts existed.
+GUARD: `tests/tier1/grootman.test.ts`, `tests/e2e/grootman.spec.ts`, `tests/unit/journal.test.ts` (a goal leaves the phone only by the consented share)
+
+**L430-L431 browser run (owed from 11 Nov):** journal.spec and goals.spec ran in this run: PASS (the journal heavy-word assertion was scoped to the card).
+**GATE (1 reviewer, 20 Nov, on the whole batch):** no blockers (authorisation scoped by mentorship in every read and update; consent enforced in the DB trigger and the action; words only through encryptField; queries parameterised; SvelteKit's origin check on; no {@html}; no crisis-path file). Non-blocking, recorded for the roster task: ending a mentorship hides its shares from the grootman but does not delete them; a roster-ending job should.
+
+## L702 · Extended look-modes e2e to all 25 rebuilt screens + 2 overlays; fixed the one axe defect it found — 21 Nov 2026 (website-look session)
+
+MODE: look-only (community screen; not class A)
+SESSION: 2026-11-21 website-look
+**WHY:** the extended quality gate (advisor + supervisor): the look-modes sweep had only ever covered a subset. Extended `tests/e2e/look-modes.spec.ts` to all 25 rebuilt screens + the checkin/sticker overlays, axe + no-overflow in five theme/mode/width configs (dark/best/320, light/saver/320, dark/offline/320, light/best/412, dark/best/412-large-text), plus geometric guards for the two operator-rejected defects (A4 reaction faces never over the count; A14 avatar never clipped by the band) and a panel-above-tab-bar hit-test and a Best→Battery-saver photo-removal test. Committed eabcb19.
+**DEFECT FOUND & FIXED:** the A4 home feed was `<div role="list">` with `<article role="listitem">` children. axe `aria-allowed-role` (4 nodes × 5 configs): `listitem` is not an allowed explicit role on `<article>`. **First fix (3cb4ff1)** used `role="feed"` + `aria-label`; the advisor flagged it as a look-only breach (feed promises a posinset/setsize contract the screen doesn't implement, and `aria-label="Majita feed"` is new English-only copy outside i18n). **Swapped (current)** to `<div class="post" role="listitem">` under the existing `role="list"`: keeps the list semantics, adds no new copy, and is CSS-neutral (the style block selects `.post`, never `article`, confirmed). Only HomeScreen used `role="list"`; MemberScreen/SavedScreen articles carry no explicit role and were clean.
+**RUN (21 Nov, under the lock, DB mcsa_wl_test):** before any fix, 6 passed / 5 failed — the 6 geometric+interaction tests passed, the 5 axe sweeps failed only on the home violation. The `role="feed"` version passed the dark/best/320 sweep (all 25 screens + 2 overlays) 1/1 in 38s, proving the root cause was the article role. The CURRENT `div role="listitem"` fix is a stricter subset of the same change (valid listitem, no feed contract) and has NOT yet been e2e-run on its own — it is verified in the full five-config run at step 6 / the evidence regression. Not claimed as e2e-passing until then.
+GUARD: `tests/e2e/look-modes.spec.ts` (axe + no-overflow sweep across all rebuilt screens and overlays)
+
+## L703 · New website link diffed against the built tokens before any regeneration (supervisor's required check) — 21 Nov 2026 (website-look session)
+
+MODE: check-only (no app code changed)
+SESSION: 2026-11-21 website-look
+**WHY:** the operator supplied a new website deploy (`6b017415…--mcsa-preview-655.netlify.app`) as the updated look reference; the supervisor required a palette/type/spacing/component diff against what was built, with any change listed here, before regenerating any screen.
+**METHOD:** two independent diffs. (1) Runtime: opened the deploy in the browser pane; read its computed `--color-*`/`--font-*` custom properties in both the dark (default) and light (`data-theme=light`) columns, and sampled a real button's border-radius (3px). (2) Source: `git log` on the `Projects/mcsaworld` repo (the deploy's source; my tokens were extracted from it 10 Nov) for every change since 10 Nov, and grepped those diffs for any new `@theme`/`--color-*`/`--font-*`/`--radius` definition.
+**RESULT — no app-screen regeneration needed:**
+- Palette: all 13 role colours in BOTH columns are byte-identical to `docs/extracted/overrides/theme.website.json` (dark ink #0c0806 … ember #a6724e … on-ember #0c0806; light ink #f7f0e6 … ember #85573a … on-ember #fbf6ef). No change.
+- Type: `--font-sans` DM Sans, `--font-display` Cormorant Garamond, `--font-label` Montserrat, `--font-caveat` Caveat — exactly `config/fonts.v0.json` (Caveat = the Best-experience handwriting font). No change.
+- Design tokens since 10 Nov: a source grep for *definition* lines only (`--color-*:`/`--font-*:`/`@theme`, no `| head`) found NO new token value — the only matches restate the existing dark/light values. The `@theme` palette/type block my app mirrors is untouched. Every CSS change since 10 Nov is a component rule that *references* existing tokens.
+- Component deltas on the deploy, listed per the supervisor (NOT regressions in the built app, and NOT restyled unasked — for the operator/supervisor to decide):
+  1. **Mobile bottom bar vs my TabBar.** The website's `.mb-item` active state is a TOP pill (20×3px, 4px offset, rounded all corners, `currentColor`) with the active label in `--color-ember-text` (cognac); my `.tab.on` is a top:0 pill (28×3px, rounded bottom only) in `--w-ember` with the active label in `--t-text` (full-strength). Different indicator placement/shape and active colour. The website bar also has a distinct ember-filled `.mb-cta` (a "Join" action); my bar is five equal app tabs — a deliberate IA difference (app tabs, not a marketing nav), and `--mb-h: 64px` is the *marketing* bar's height, not my TabBar's.
+  2. **Sheets.** The website menu sheet (`.mb-sheet`/`.mb-panel`) is a `<dialog>` with a `.62` ink `::backdrop` and calm-aware slide; my check-in/sticker sheets are in-phone overlays with the SAME `border-radius:24px 24px 0 0` top — matching radius, comparable (not identical) backdrop/motion mechanism.
+  3. **Photography.** The website added new marketing-slot photos since 10 Nov (`600cb82` + `118732e`,`a4c01c2`,`fa160e7`: life coach, new dad, podcast set, fireside seat, cricket mentor, rugby living-room, …). My Best-mode photo set (`static/look/`: room/profile/learn heads) is app-purpose-built from the website art and does not track the marketing slots — so no stale app photo, but the operator may want some of the new photography reflected in Best mode.
+  - Other changes since 10 Nov are marketing-only with no app counterpart: the hero slideshow (`mobile.css`), podcast copy, byte-budget, public a11y exceptions.
+- Radius: button 3px confirmed on the deploy; app cards keep the buttons' 3px per the operator's 11 Nov sidebar decision. (The earlier draft of this entry guessed "marketing feature cards are 24px" from one selector whose first match was transparent/zero-padding — removed as unverified; the only verified 24px is the menu-sheet top corners, marketing chrome.)
+- New hairline tokens on the deploy: `--color-line` (paper @ ~12% alpha), `--color-line-strong` (@ ~24%). The build's `--lk-hair` is text @ 16% — deliberately stronger, per the operator's 11 Nov "more contrast". Kept; not a regression.
+**LOCKED/plain-help check:** nothing in the new deploy conflicts with a LOCKED rule or the plain help/crisis screens (those keep their own high-contrast plain palette regardless).
+**SCOPE of this check:** tokens + source-level component changes only. The app-screen *layout* was the operator-approved design pass (L700, "roll it out"); this entry confirms the new deploy introduced nothing that pass did not already match. A per-screen 375px visual re-compare against `docs/design/website-pass-2026-11-11/` is listed for the evidence regression, not claimed here.
+GUARD: none possible — a one-time diff of an external deploy; the standing guard is `tests/unit/website-palette.test.ts` (component colours ⊆ generated tokens ⊆ theme.website.json) which already holds the built values to the same source.
+
+## L313 · The expert's live banner: a request waiting for someone to claim it shows on /expert without a reload (server push while open, one re-check on return) — 20–21 Nov 2026
+
+MODE: A (crisis-adjacent staff surface: a new stream route, the /expert page; the man's path untouched)
+AGENTS: quality-gate on the first design (light, 6 agents: BLOCK); advisor on the pivot; one security + correctness reviewer on the redesign (no blocker; 1 major, 6 minor).
+SESSION: session A (continuing workstream 1)
+**OPERATOR:** 20 Nov, "Both" (OPERATOR_ANSWERS_2026-11-08.md): server push while the page is open, plus a re-check on return; on-screen only, no paid push, no polling, the outbox stays pending, the SSE path clear of the crisis path, fail-open, per-connection auth.
+**FIRST DESIGN, BLOCKED (not shipped):** Postgres LISTEN/NOTIFY from `auditRaised`. The gate found: the channel is database-wide and every store's credential connects to the same database, so any non-clinical role could LISTEN and learn the moment of every crisis ticket (a §2 store-separation breach, even with an empty payload); an unhandled 'error' on the torn-down LISTEN client would crash the process that takes the man's ticket; half-open sockets; a slot in the man's clinical pool; check-in tickets published after an audit write. All removed by the redesign. GUARD for the near-miss: `tests/unit/no-db-notify.test.ts` fails if `pg_notify`, `NOTIFY` or `LISTEN` appears in src or the migrations.
+**BUILT:**
+- `src/lib/server/queue-watch.ts`: the queue MARK, one definition used by the /expert load, the stream's first event and the tick: `open` = tickets waiting to be claimed; `latest` = newest COALESCE(round_started_at, created_at) (round_started_at moves only when a lapsed claim returns a ticket). One timer per process (5 s, unref'd, never overlapping), running only while a stream is open; with none open, no timer and no query. Clinical credential only. Nothing on the man's path calls it (`triage.ts` unchanged).
+- `src/lib/server/expert-stream.ts` + `src/routes/expert/stream/+server.ts`: SSE, plain 403 (never a redirect) for anyone but a verified, MFA-enrolled expert; events 'hello' {open, latest}, 'ticket' {}, 'ping' {} only; each stream keeps its own mark (a claim followed by an arrival is still seen); the session re-checked before any 'ticket' and every 5 ticks (`isStillVerifiedExpert`, the route's own rule); a ping only after a successful check; at 3 streams a session's oldest is ended.
+- `src/lib/ExpertLiveBanner.svelte` (2 lines in `/expert/+page.svelte`, 4 in its load, for the three-way merge): "A help request has arrived since this list was loaded. Reload the list" in an assertive region (H3); "Live updates are paused…" in a separate polite one; a 20 s watchdog on silence; EventSource's own retry switched off; reopened only on return to a closed or silent stream; a hidden tab closes its stream; never reloads his list. ⟦COPY-UNREVIEWED⟧
+- STPA UCA-27.
+**REVIEW → FIXED:** the "claim then arrival" test could not fail (the count moved) → now only `latest` moves, asserted; a return opened two streams → a stream is fresh from when it opens; no watchdog before the first event → it starts on connect; "is waiting" could become untrue after another expert claims → reworded "has arrived since this list was loaded"; the periodic re-check had no test → added.
+**RECORDED (minor):** a ticket whose transaction started before a later one and committed after it, in the same tick as a claim, moves neither count nor latest and waits for the next arrival or reload (fix later: a monotonic entries counter); no per-process cap on streams (only verified, enrolled experts can open them); not tested behind the demo link's proxy, which may buffer a stream (the watchdog then says paused); a request can take up to about 5 s to show; the server reads its own store on a timer while an expert watches (the browser never polls).
+RED: the first design's Tier-1 file failed on the missing module (`a313-red.log`). After the redesign: `arrived()` forced false fails 6 of 10 (`a313b-mut.log`); earlier, the publish removed failed 3 (first design, `a313-mutA.log`).
+**TESTS (DB `mcsa_sa1_test`, under the lock):** `tests/tier1/expert-live.test.ts` 11/11 after the fixes (`a313c-t1.log`); full Tier-1 + unit 530/530 (`a313b-tier1.log`); audits PASS: store-isolation, staff-authz (16 staff route files), log-scan, secret-scan, no-raw-html, no-typed-numbers, ai-boundary, token-diff, type-ratchet (src 220), stpa-trace (27 UCAs), ratchet. Browser: the banner spec + expert-view-claimed + expert-queue-paging + staff-authz + a11y (axe at 320 px on every screen and staff page) + scan-steps: 56 passed, 1 failed in the shared sign-in helper (`targets.ts:148`, timed out filling the passphrase, before any banner step; `a313b-e2e.log`); the banner spec alone on the fixed build: 4/4 (`a313c-e2e.log`).
+**REGRESSION:** none yet; one thorough regression at the end (operator).
+GUARD: `tests/tier1/expert-live.test.ts`; `tests/e2e/expert-live-banner.spec.ts`; `tests/unit/no-db-notify.test.ts`
+## L434 · Staff summary for the in-phone staff shells (/api/staff/summary) — 21 Nov 2026 (session B)
+
+MODE: A (staff authz; reads the clinical store for counts only)
+SESSION: 2026-11-21 session B
+**OPERATOR (21 Nov, relayed by the supervisor session):** staff get the native pages AND in-phone versions, both calling the same server code, never a copy. The redesign session builds the in-phone UI; session B owns server logic, data and authz. Seam agreed with the redesign session.
+**BUILT:** `src/lib/server/staff-summary.ts` and `GET /api/staff/summary`: counts and states only (no handle, words, ids or decisions), no-store, fetched on screen open, never polled (§9). 401 signed out; 403 not staff. A pending expert gets only his status; staff without a second factor get `{ role, mfaEnrolled: false }` and no counts. Verified expert: expert block (status, on call, open Tier-1, claimed by him, confirmed bookings today) + review count. Moderator or admin: verify, review and moderation counts. Every man's-words view and every decision stays on the native routes, so the "why" checkpoint, the MFA gate and the crisis claim exist once. The moderation counts reuse /moderate's own lib functions; the open-ticket and open-review definitions mirror /expert's and /review's (for session A: point /expert at a shared count if it changes its statuses).
+**CHECKS:** Tier-1 staff-summary 6/6 (real DB); type ratchet at baseline (src 220); no-raw-html, token-diff, log-scan, secret-scan PASS.
+RED: tests/tier1/staff-summary.test.ts written before staff-summary.ts.
+GUARD: `tests/tier1/staff-summary.test.ts`
+
+## L626 · Two gaps from the operator's screenshots: demo experts listed on A22; A18 in a sensitive room he is not in — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`, `tools/seed-demo.mjs`)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**FOUND BY:** the screenshots for the operator (11 Nov, preview on `feec711`): (1) A22 showed the design's sample experts: the demo seed made Dr_Mokoena_demo and Dr_Ndlovu_demo verified but gave them no `expert_profiles` row, and `/api/experts` lists only experts with one; (2) A18 in Better Man Journey, for a man not in it, still showed the design's "Held by James" (`/about` is members-only, so the screen fell back to the design).
+**FIXED:** the seed gives each demo expert a synthetic profile (a profession from the design's own list, a years band, languages; never a registration); A18 for a room whose details the server withholds shows no holder name or picture and "Who holds this room is shown to its members."
+**CHECKS RUN:** RED (Tier-1 `demo-experts` and one unit test failing), then green: Tier-1 demo-experts, experts, booking-availability 9/9; unit 588/588; type-ratchet PASS. Full regression sc5 follows.
+GUARD: `tests/tier1/demo-experts.test.ts`, `tests/unit/wire-screens.test.ts` ("L626")
+
+## L627 · A demo seed for session C's features — 11 Nov 2026 (session C)
+
+MODE: B (`tools/seed-screens-demo.mjs`, one line in `tools/demo-db.mjs`; demo databases only)
+AGENTS: 0
+SESSION: 2026-11-11 session C
+**WHY:** the operator, 11 Nov (relayed by session B): "I wanna demo everything". Agreed with session B: session C owns `tools/seed-demo.mjs` and its own demo seed; `tools/seed-showcase.mjs` stays session B's.
+**BUILT:** `tools/seed-screens-demo.mjs`, run by `tools/demo-db.mjs` after the other seeds (never by the test reset): the community Fireside "Night Shift" (`c-5eed0d3e00`, open, held by Mod_demo) with three rules, two pins (Thabo_demo's post and a titled resource), a weekly Fireside (Sunday 19:00, three questions); Thabo_demo's approved request for it and a waiting one ("New Dads"); his post there with Mod_demo's sticker; his room settings (shown on his profile). Synthetic words, each marked "(demo)". Idempotent.
+**CHECKS RUN:** RED (script missing), then Tier-1 `seed-screens-demo` 3/3 (two runs, counts unchanged) with the demo-db and demo-preflight unit tests: 28/28.
+GUARD: `tests/tier1/seed-screens-demo.test.ts`
+
+## L628 · View-model fields for the redesign session's MJ-04 rules sheet and N11 weekly Fireside — 11 Nov 2026 (session C)
+
+MODE: A (`wire.js`, `MockupApp.svelte`)
+AGENTS: 0 (pure view-model wiring; unit-proven. Batched 2-agent class-A review at the day's end per the 11 Nov "one regression at the end" pace.)
+SESSION: 2026-11-11 session C
+**WHY:** agreed with session B (operator "I wanna demo everything"): the mock-up screens (the first-join rules sheet MJ-04, the weekly Fireside N11) belong to the redesign session's screens; session C supplies the wiring they read.
+**BUILT:** `v.weeklyFireside` ({ state, day, time, questions, join }) on the room screen when the room has a ritual; `join()` opens the room's own feed. `v.rulesSheet` ({ heldBy, rules, pins, gotIt }) shown once after a successful join (`x_rulesSheetFor`, set by the host in `setMembership`); `gotIt()` closes it. Both read `x_roomAbout` (loaded by the existing `askOnce`); undefined when nothing is set, so there is nothing to draw.
+**CHECKS RUN:** RED (2 unit failing), then `wire-screens` L628 3/3. Fast audits token-diff, no-raw-html, log-scan, secret-scan PASS; type-ratchet PASS (src 220). No generated-screen markup changed, so axe is unchanged. Final regression at the end.
+GUARD: `tests/unit/wire-screens.test.ts` ("L628")
+
+## L629 · Belt-and-braces: profile rooms and /about require open tier — 20 Nov 2026 (session C)
+
+MODE: A (`src/lib/server/room-prefs.ts`, `src/routes/api/rooms/[id]/about/+server.ts`)
+AGENTS: 0
+SESSION: 2026-11-20 session C
+**WHY:** the redesign session's automated review flagged that `/about` and `profileRooms` relied on `sensitive` alone. They are already safe (migration 0031 CHECK makes `(tier='open') = (NOT sensitive)`), but an explicit tier guard future-proofs against a non-sensitive non-open tier.
+**BUILT:** `profileRooms` adds `AND r.tier = 'open'`; `/about` re-reads the tier and walls any non-open room to members. A Tier-1 test forces the pathological case (bmj wrongly flagged show_on_profile) and proves it never reaches a profile.
+**CHECKS RUN:** Tier-1 room-prefs + firesides-community 23/23; type-ratchet PASS (src 220); no-raw-html, log-scan, secret-scan PASS. Final regression at the end.
+GUARD: `tests/tier1/room-prefs.test.ts` ("L629 (belt-and-braces)")
+
+## L631 · L629's /about guard walled open design rooms that had no row yet — 20 Nov 2026 (session C)
+
+MODE: A (`src/routes/api/rooms/[id]/about/+server.ts`, new `src/lib/server/room-access.ts`)
+AGENTS: 1 (the advisor's review of the session, read-only)
+SESSION: 2026-11-20 session C
+**FOUND BY:** advisor review: design rooms get their `operational.rooms` row lazily (on the first post or join), so L629's `cfg.sensitive || tier !== 'open'` treated an unknown tier as non-open: `GET /api/rooms/money/about` returned 404 to everyone on a fresh database, and A18 then said "shown to its members" for an open room (`screens-firesides.spec.ts` would have failed in the final regression).
+**FIXED:** `membersOnly(cfg, tier)`: members only when sensitive, or when the tier is known and not open.
+**FIXES:** L629 (A): the defect above.
+**CHECKS RUN:** RED (module missing), then `tests/unit/about-access.test.ts` 4/4 (unknown tier on an open room is not walled; sensitive always; a known non-open tier always); type-ratchet, no-raw-html, log-scan, secret-scan, staff-authz PASS. E2E in the final regression.
+GUARD: `tests/unit/about-access.test.ts`, `tests/e2e/screens-firesides.spec.ts`
+## L801 · FINDING + DEFECT (test harness): why `interaction-latency` goes over budget in long local runs, and the over-budget value the report lost — 20 Nov 2026
+
+MODE: B (test harness only: `tests/e2e/interaction-latency.spec.ts`, `tests/e2e/latency-record.ts`, `playwright.config.ts`, `tests/unit/latency-record.test.ts`; no app code; the 200 ms budget, the 4× slowdown, the steps and the pass/fail rule are unchanged)
+AGENTS: 0. The class A review was not run (no crisis-path product code changed); `review pending` for the end-of-phase review loop.
+SESSION: f3eccb42 (the latency session; the investigation started 7 Nov after L105 and resumed 20 Nov)
+**QUESTION (L103, L105, L109's open item):** the "I'm not safe" tap passes alone and went over its 200 ms budget as test #126 of 179 in full Chromium runs. Is a long run the cause: service-worker caches or IndexedDB growing in a shared browser, server memory or GC, timers left by earlier specs (`page.clock` in `crisis-retry`), or a measurement that includes something other than the tap?
+**METHOD:** a temporary probe (not committed; kept in the git-ignored `tmp/latency/`) did the spec's exact steps and also recorded every Event Timing entry, Long Animation Frames with script attribution, a fixed JS loop and a fixed forced-layout loop after the tap, host CPU busy% and % performance (`typeperf`), free memory, and CPU-seconds per process. It measured each tap twice: in the Playwright worker's long-lived browser, and in a freshly launched browser. Run A: a fresh server, the probe and the real spec only. Run B: the whole Chromium suite with the probe at its start, just before the real spec (#186 to #197 of 289), and at its end. The production build of `d873a13`, the heavy lock held, workers=1, own database `mcsa_lat_test`. 48 probe samples.
+**RESULT ("I'm not safe" ms at 4×; budget 200):**
+- Run A, start: median 188, 2 of 6 over. Run B, start: median 168, 1 of 6 over. Run B, before the real spec: median 240, 4 of 6 over. Run B, end: median 196, 2 of 6 over. The real spec in run B: 336, failed.
+- Long-lived worker browser vs fresh browser: median 192 vs 180; 4 of 12 vs 5 of 12 over.
+- The worst entry is `pointerdown` in 48 of 48 samples. 91% of it (median) is presentation delay: the frame that runs the click handler and draws the HELP screen. Its input delay and processing are a few ms.
+- Over 48 samples, the tap's time correlates with host CPU busy% just before the tap (0.61; 0.47 in the worker browser alone) and weakly with free memory (−0.21). It does not correlate with the size of Windows memory compression (−0.04).
+- CPU-seconds during the worker-browser probe windows, **among the processes a non-elevated probe can read**: the Claude desktop app's processes (five concurrent build sessions) 128, the test's own Chromium 116, then a web browser, node (the preview server and the test runner) 12, Edge WebView, python and a desktop chat app. A 12-thread laptop. Defender (MsMpEng), Memory Compression, System and PostgreSQL could not be read, so their CPU is unknown.
+**CAUSE:**
+- The tap's measured time is its own frame: the screen change and HELP's first style, layout and text shaping (L311 found the text shaping). Nothing else is counted.
+- On this laptop the tap sits close to its budget at 4× (medians 168 to 240 ms by position, all three cells within one run's noise). Whether it passes depends on how busy the host's CPU is at that moment. The over-budget values arrive at the start of a run on a fresh server as well as late. So run length is **not needed** to explain the failures at #126; a mid-run effect is not excluded (n = 6 per cell, and the mid cell was the highest).
+- "Passes alone every time" no longer holds: L308 measured it over budget alone on 10 Nov (median 264), and run A here did too. **Not separated:** on 7 Nov the standalone samples were all 56–80 ms; on 20 Nov the best "I'm not safe" of 24 samples was 80. That level shift is either a busier laptop or a heavier tap: 10 commits touched `MockupApp.svelte`, `wire.js`, `Phone.svelte` or `app.css` between `c98543a` (7 Nov) and `d873a13`. An A/B of the two builds in one sitting would separate them; not done.
+- Ruled out with evidence:
+  - browser accumulation: a freshly launched browser is no faster;
+  - service-worker caches, IndexedDB and `page.clock`: every test gets a fresh context, so none can carry over, and the fresh browser shares nothing at all;
+  - carry-over from the preceding test: the first sample at each position is not consistently worse (mid 304, then 120 and 248; end 200, then 192 and 312);
+  - preview-server memory or GC: node used 12 CPU-s against Chromium's 116 in the same windows, and a signed-out tap paints the numbers without waiting for any server answer.
+- L109's memory pressure is **not excluded**. Free memory correlates weakly (−0.21; −0.38 in the worker browser), and the probe could not read the CPU of Memory Compression or Defender. The stronger measured factor is CPU taken by other processes; on 20 Nov the largest readable one was the other build sessions themselves.
+**DEFECT FOUND (harness):** the spec kept its rows in memory and wrote `test-results/interaction-latency.json` in `afterAll`. A failing test restarts the Playwright worker and empties that memory, so the over-budget value never reached the file. Run B: 336 ms measured and failed, and the file held only the next test's row (home → help, 112). L308 noted the same.
+**FIXED:**
+- `tests/e2e/latency-record.ts`: each row is appended to the report the moment it is measured, before the budget assertion. Rows are never merged, so `--repeat-each` keeps every value. A run id that `playwright.config.ts` sets once per run (`E2E_RUN_ID`, inherited by every worker, a restarted one included) tells this run's file from an old one.
+- Each row also gives the worst event's name and its input delay, processing and presentation in ms, from Event Timing's own fields. The CI summary's reader (`.github/workflows/ci.yml`, `interaction` and `worstEventMs`) still finds the same fields.
+- Unchanged: the budget, the 4× slowdown, the steps, which number is checked (the worst entry's duration) and the assertion.
+**RED:** `tests/unit/latency-record.test.ts` against a stub that writes only its own row, as a restarted worker's `afterAll` did: 2 of 4 failed (the restart case and the repeat case). With the helper: 4 of 4.
+**CHECKED:**
+- The changed spec, for real (heavy lock held 22:42–22:46, production build of `d873a13`, `--repeat-each=2`): 3 of 4 went over budget on this laptop at that moment. "I'm not safe" measured 264 and 296 ms and home → help 208; one home → help passed at 112. **All four rows are in the report**, although each failure restarted the worker; before this loop the report would have held one. The pass/fail outcomes are the old code's: this is the near-budget finding above, not a change. Every worst entry is `pointerdown`, mostly presentation (233 of 264 ms; 267 of 296).
+- **Mutation** `CPU_SLOWDOWN` 4 → 20: both tests fail (1120 and 1704 ms) and both rows are kept. Restored.
+- `tests/unit/latency-record.test.ts` 4/4 (RED above).
+**NOT DONE, with reasons:**
+- Full regression alone: not run. Five sessions shared the lock tonight. The change touches only the latency spec, its helper and one config line, and the spec was run for real (above). **OPEN:** it needs a lock slot from the operator; until then this loop is not regression-green. `type-ratchet`, `ratchet` (L801 accepted), `secret-scan`, `log-scan`, `no-raw-html`, `no-typed-numbers`, `handover-drift` and `plan-tracker` were run. `ratchet` FAILS on a pre-existing line: L166's GUARD names a bare `regress.sh`. `e2e-skips` read the deliberate 20× mutation run's report.
+- **Merge note:** this commit is on `claude/wonderful-sinoussi-6a187d`, based on `build/v2-refresh`. `build/v2-next` has L311's third latency test, which uses `rows.push` and a numeric `worst()`, so merging there needs that test moved to `record()` and the new `worst()`.
+- L311's product remedy (HELP's text warmed at idle, `build/v2-next`, test-first, median 172 → 100 ms) is not on `build/v2-refresh`. That is where the product fix for the near-budget tap lives. This loop changes no app code.
+- The measurement that counts is still CI's runner and a real entry-level phone (L109, L308). Running the latency spec only while no other session is active is an operating rule, not code.
+GUARD: `tests/unit/latency-record.test.ts`
+## L704 · Merged v2-next (L313 expert live banner) and showcase (L434 staff-summary) into claude/website-look — 21 Nov 2026 (website-look session)
+
+MODE: A (resolved a conflict in a crisis-path file: src/routes/expert/+page.server.ts)
+SESSION: 2026-11-21 website-look
+**WHY:** the in-phone staff shells need B's `/api/staff/summary` (showcase `d6dd66f`, L434) and the app must carry session A's expert live banner (v2-next `ced9cb1`, L313). Supervisor asked both merges be recorded.
+**MERGES:** `git merge ced9cb1` then `git merge d6dd66f`. Merge commits `3e9d5f1` and `abc5df4`.
+**CONFLICTS RESOLVED:**
+- `src/routes/expert/+page.server.ts` (CRISIS PATH, class A) — only the import block conflicted. HEAD imported `expertBookingsWithMembers` + `recordStaffRead` (the §2 staff-read justification) + `beforeDecrypt` (the decrypt gate); ced9cb1 imported `expertBookings` + `queueMark`/`QueueMark` (the live banner). The auto-merged body (unconflicted) calls `expertBookingsWithMembers` (line 71), `recordStaffRead` (72), `beforeDecrypt` (141) AND `queueMark`/`QueueMark` (38/47) — every symbol from both sides except plain `expertBookings` (unused; `bookings.ts` exports both). Resolution = the union of imports, dropping the unused `expertBookings`. No crisis control lost: the justification checkpoint, the decrypt gate and the live banner all survive.
+- `BUILD_LEDGER.md` ×2 — both branches appended entries at EOF; kept both sides (L313 and L434 alongside my L700–L703).
+**VERIFICATION:** type-ratchet PASS after `svelte-kit sync` (src 217 < baseline 219; the resolved expert file has zero svelte-check errors). The crisis-path BEHAVIOUR (expert-live Tier-1, staff-read/decrypt on /expert, staff-summary Tier-1) is re-run under the lock in the evidence regression — type-clean is necessary, not sufficient; not claimed as behaviour-passing until that run.
+GUARD: `tests/tier1/expert-live.test.ts`, `tests/tier1/staff-summary.test.ts`, `tests/unit/no-db-notify.test.ts` (all merged in); the union import is covered by the expert page's own Tier-1 (any dropped symbol would fail compile/behaviour).
+
+## L705 · Quality-gate BLOCK on the restyled A2/A2b consent screens, fixed (class A) — 21 Nov 2026 (website-look session)
+
+MODE: A (consent screens; 6-lens quality gate = BLOCK, both findings fixed to the gate's own prescription)
+SESSION: 2026-11-21 website-look
+**GATE:** BLOCK, two majors.
+**F1 (correctness):** the A2 POPIA continue button, restyled to `lk-btn wide`, became an unconditional solid primary that LOOKED enabled and played its press animation on a dead tap until all three consent boxes were ticked — the restyle dropped the generated original's `v.popiaBg`/`v.popiaFg` greyed state. Against the 7 Nov "leave no doubt" rule (applies to every screen).
+**FIX:** exposed `v.popiaOk`; the CTA carries `class:inactive={!v.popiaOk}` (WASH/MUTED, the original greyed look) + `aria-disabled` and no press animation until `popiaOk`. The click gate `popiaContinue(){ if(popiaOk)… }` is unchanged — consent still enforced, no POPIA bypass. **Correction (L708, 23 Nov): the flag was first added to the GENERATED `logic.js`, which `convert-mockup` regenerated and wiped — it must live in `wire.js` (the override layer). See L708.**
+**F2 (crisis-safety):** `consent-words.test.ts` asserted wording with `toContain` on raw source, but each screen's header comment repeats the guarded strings verbatim — so the guard for the LOCKED "Not now — just show me the help numbers" help line (CLAUDE.md §2) and "Turning everything off never closes the help pathway." was tautological: deleting the real control would still pass.
+**FIX:** strip `<!-- … -->` comments before every assertion; 13/13 still pass on the rendered markup, and a deleted help line now fails.
+RED: the F1 e2e assertion fails against the pre-fix button (no aria-disabled); the F2 strip makes a comment-only match fail.
+GUARD: `tests/unit/consent-words.test.ts` (comment-stripped), `tests/e2e/onboarding.spec.ts` (A2 CTA `aria-disabled=true` until all three ticked, `false` after).
+
+## L706 · Real /api/staff/summary counts wired into the in-phone E4/D2 shells (honest states) — 21 Nov 2026 (website-look session)
+
+MODE: A (new host glue over a staff endpoint; counts only, no man's words)
+SESSION: 2026-11-21 website-look
+**WHY:** the operator wants the in-phone staff screens to show real numbers (B's /api/staff/summary, L434), not the demo placeholders the honest shells first shipped with. Seam agreed with B: counts only, requireStaff, fetched on screen open, never polled.
+**BUILT:** `MockupApp.loadStaffSummary()` / `refreshStaffSummary()` over `GET /api/staff/summary`; `wire.js` fetches once when E4 (expert) or D2 (mod) opens (`askOnce`, deferred, no timer — §9) and on the shell's Refresh, threading `s.x_staff` → `v.staff` ({ state:'loading'|'ok'|'error', at, mfaEnrolled, expert?, verify?, review?, moderate? }). E4 shows waiting / yours / today from `v.staff.expert`; D2 shows reports / rallies / words / to-review. The components stay v-only (fetch is in the host). Honest states: a count renders ONLY when it is a real number (`num()` = Number.isFinite ? n : null — **null shows nothing, never 0**); a loading and an error state each carry a Refresh; `mfaEnrolled:false` routes the shell to `/mfa/enrol`, never into counts; an "as of HH:MM" freshness stamp (no polling). The counts never change what opens: the queue, every decision and every man's words stay on the native route (/expert, /moderate, /review).
+**VERIFICATION:** crisis-merge Tier-1 18/18 (expert-live + staff-summary + no-db-notify) GREEN under the lock; type-ratchet PASS (src 217, after `svelte-kit sync`); staff-summary-shell 10/10; consent-words 13/13; token-diff, no-raw-html, no-typed-numbers PASS. The look-modes axe sweep of E1–E4/D2 passed in the run BEFORE the counts were added (the only failure there was onboarding's inactive-CTA click, since fixed). **NOT yet re-run after this commit** (the heavy lock was held by session A's long job through the usage window): (a) axe on the new E4/D2 counts block, (b) the onboarding consent-F1 spec with the `{force:true}` tap. Both are low-risk (standard markup; a test-only actionability change) and are covered by the evidence-pack session's authoritative final regression. Not claimed as e2e-passing until then.
+**HONESTY CORRECTION (23 Nov):** the E4/D2 **counts block renders only for a signed-in staff member** (`v.staff` is set only when `host.signedIn()` and the role is staff). look-modes runs **signed out**, so no test — including the evidence regression — has ever rendered the counts block in a browser. Its honest states (finite-guard, loading/error, mfaEnrolled→/mfa/enrol) are covered by the **source guard** `tests/unit/staff-summary-shell.test.ts`, not by a browser render. A signed-in e2e with stubbed `/api/staff/summary` responses (null fields, error, `mfaEnrolled:false`) is the outstanding way to exercise it in a browser; until then it is "never executed in a browser", not "axe-passing".
+RED: staff-summary-shell.test.ts asserts the finite-guard, the loading/error+Refresh states, the /mfa/enrol route and the freshness stamp; it fails against a shell that renders a bare count or 0.
+GUARD: `tests/unit/staff-summary-shell.test.ts`, `tests/tier1/staff-summary.test.ts` (B's endpoint)
+
+## L315 · DEFECT (crisis path): a help request kept offline was deleted unsent on reconnect when Crisis features was also switched on offline — 21 Nov 2026
+
+MODE: A (crisis path: `src/lib/offline-queue.js` flush, `src/lib/MockupApp.svelte` sendQueued)
+AGENTS: 2 (the class A rule: crisis safety, 111,258 tokens; tests, 110,387 tokens). The builder checked each finding against the code.
+SESSION: session A (continuing workstream 1)
+**OPERATOR:** 21 Nov, "fix the bug first" (before O4).
+**FOUND:** while designing O4 (advisor trace). With no signal he turns Crisis features ON (the consent move is kept) and taps "I'm not safe": the phone believes the switch is on, so the request is kept with consented:true. On the next open with signal the queue sends the help request FIRST (the canonical order crisis → consent → check-in), before the server has his consent. The server answers 403 consent_required; `classifyAnswer` calls that a definite refusal; the flush DELETED the request. It never reached the on-call team and nobody was told.
+**FIXED (the order unchanged, help first):** `sendQueued(path, body, last)` returns 'after_consent' for a help request refused 403 consent_required on the first ask (without settling the in-app attempt). The flush keeps that item and asks once more (last = true; that answer is final) as soon as the consent moves have been sent — before any check-in, so a failing check-in can never hold it back — and only if the kept copy is still there (the in-app attempt may have settled it: never a second ticket). If the flush stops on a 'retry' first, the request stays kept for the next flush. A consent he really withdrew still ends as before (refused, removed).
+REVIEW-FOUND: no blocker. Crisis safety: (high) an open app's in-app attempt could settle the kept copy and then the flush's second ask would raise a second ticket → the kept copy is read back before re-asking; (medium) a check-in 'retry' after the consent move left the request waiting until the next open → re-asked before any check-in. Tests: a 200 alone did not prove the ticket was his → asserts consented and queuedBy; the path not pinned → exactly [403 consent_required, 200]; `dispatchEvent` hid what covered the controls (the designed G1 "no connection" panel) → the panel is answered with a real tap and the controls clicked for real.
+**RECORDED:** a refusal after the second ask (consent truly off) still removes the request silently, as before (L305 recorded the same for A7); the stopped-flush and withdrawn-consent branches have no e2e of their own (fake-indexeddb for unit tests would be a §12.3 question).
+RED: on the unfixed code the spec failed — "his kept request reached the team" never true (`scripts/dev/a315-red.log`).
+**TESTS (DB `mcsa_sa1_test`, under the lock):** the spec plus crisis-retry, kept-help-proxy, offline-session-hint, help-not-safe, crisis-ask-now, offline-queue and consent-session-race: 41/41 with the first fix (`a315-green.log`) and 41/41 after the review fixes (`a315-green2.log`), none of the existing specs edited. Audits: type-ratchet PASS (src 220 → 218, baseline lowered), log-scan, secret-scan, no-raw-html, no-typed-numbers, ai-boundary.
+**REGRESSION:** none yet; one thorough regression at the end (operator).
+GUARD: `tests/e2e/kept-help-consent-order.spec.ts`
+
+## L316 · O5 "one request per action": already true; now guarded — 21 Nov 2026
+
+MODE: C (a test only; no app code)
+AGENTS: 0
+SESSION: session A (continuing workstream 1)
+**OPERATOR:** 21 Nov, O1–O9 approved; O5 started at the operator's "Yes, start O5".
+**FOUND:** with signal, one "I'm not safe" tap sends exactly one write (`POST /api/crisis/tickets`) and one check-in tap exactly one (`POST /api/checkin`); nothing else is written from the phone. The fan-out is already the server's, with its own retries: the ticket, its events and the Tier-1 broadcast in one call; audit writes buffered and replayed (AD1, `tests/tier1/audit-failopen.test.ts`); alerts through the outbox's rounds (`tests/tier1/alert-outbox.test.ts`). A lost request is retried on the phone's bounded schedule (`crisis-retry.spec.ts`).
+**NOT A RED:** the spec passed first time, so it guards existing behaviour; it was not written against a defect, and no mutation was run on it.
+**NOTE (O4 next):** the help request still has two senders after a failure: the in-app attempts (no `queuedBy`) and the kept copy (with `queuedBy`); the server keeps one ticket per clientRef. One sender per item belongs to O4's loop 3.
+**TESTS:** `tests/e2e/one-request-per-action.spec.ts` 2/2 (DB `mcsa_sa1_test`, under the lock; `scripts/dev/o5-e2e.log`).
+GUARD: `tests/e2e/one-request-per-action.spec.ts`
+
+## L317 · O4 loop 1: one sync manager — the state machine, tested whole, not wired in yet — 21 Nov 2026
+
+MODE: B (a new pure module and its unit test; no behaviour change, nothing imports it yet)
+AGENTS: 0 (loop 3, which moves the help request onto it, gets the class A two-agent review)
+SESSION: session A (continuing workstream 1)
+**OPERATOR:** 21 Nov, O4 ("one sync manager over every queued item… honest state everywhere"); started at "Yes, start O4". Plan from the advisor: loop 1 the pure machine; loop 2 consent moves and check-ins on it with honest lines; loop 3 the help request on it, with crisis-retry, kept-help-proxy, offline-session-hint, help-not-safe, crisis-ask-now and kept-help-consent-order unedited.
+**BUILT:** `src/lib/sync-manager.js`: clock, timers and send injected. States waiting → sending → sent | failed (a definite refusal) | waiting (try again). Canonical order (help, consent, check-in; `PRIORITY` imported from offline-queue.js, not copied). A waiting consent move holds the check-ins; nothing holds a help request, and a help request that must try again holds nothing. Retries on a bounded schedule, then nothing until drain() (app open, online): never a loop. One drain at a time. cancelAll() for log-out and wipe. Sent and failed in memory only (the storage policy purges on the server's answer). No IndexedDB version change; Background Sync left out (it needs the worker to know who is signed in): recorded for loop 3.
+RED: the spec failed on the missing module. Mutation: removing the "check-ins wait behind a waiting consent" rule fails 1 of 9.
+**TESTS:** `tests/unit/sync-manager.test.ts` 9/9 (under the lock). type-ratchet PASS.
+GUARD: `tests/unit/sync-manager.test.ts`
+
+## L318 · O4 loop 2: an honest line for check-ins and consent moves kept on the phone (saved, sending, Sent., not sent) — 21–22 Nov 2026
+
+MODE: A (`src/lib/MockupApp.svelte`, `src/lib/offline-queue.js`, the sync manager)
+AGENTS: 2 (the class A rule: crisis safety, 118,126 tokens; tests, 105,553 tokens). The builder checked each finding against the code.
+SESSION: session A (continuing workstream 1)
+**OPERATOR:** O4 approved 21 Nov; "Yes, loop 2", then "Continue loop 2"; parked at the usage stop ("Yes, park it", branch `wip/o4-sync-manager`); verified and merged on "Yes, verify and merge" / "Yes, merge it" (22 Nov).
+**BEFORE:** a check-in or consent move made with no signal showed "Saved on this phone, not sent yet"; when it went through later the line simply disappeared: he was never told it was sent.
+**BUILT:** the page's sync manager (L317's machine) tracks each check-in and consent move kept on the phone. Its send runs the one flush (crisis first, the L94 owner rule and the L165 consent order all unchanged), then asks whether that kind is still kept: none → "Sent."; refused by our server → "Not sent: it was not taken."; still kept → bounded retries, then the next open or 'online'. `flushQueue` now shares one run (a second caller joins it). A `sync-status` line (role=status, in the page before any text, never over HELP or A7) shows the state and clears 8 s after everything has settled. `keptByPath()` (read-only count by kind) throws on an unreadable queue, so "Sent." never stands on a queue that could not be read. Log-out, wipe and a change of signed-in handle cancel every timer and line. The help request keeps its own line (loop 3). ⟦COPY-UNREVIEWED⟧
+REVIEW-FOUND: no blocker. Fixed: a refusal could be pinned on a later item → refusals count only for the flush that saw them, and are cleared on wipe; "Sent." over an unreadable queue → never; settled lines never went away → cleared after 8 s (`clearSettled`); another man's sign-up on the same page → everything cancelled. Tests: "Sent" was not proven to follow the server → a server 500 must never show it, then a 200 must, with the request body checked; exact text; a consent move; hidden on HELP; log-out. Recorded: each backoff tick runs a full flush, so a kept help request is re-sent more often (the server keeps one ticket per clientRef); the live region speaks on each state change; the log-out check reloads the page, so it is weak; the heavy-day card's own screen was not checked separately.
+RED: on the unchanged code the spec failed (no line existed; `scripts/dev/o4l2-red.log`).
+**TESTS (DB `mcsa_sa1_test`, under the lock):** before the review fixes 48/48 across the spec and 9 offline, consent, check-in and crisis specs, a11y 47/47. Verification after the fixes (22 Nov): `tests/unit/sync-manager.test.ts` 10/10; type-ratchet (src 218), token-diff, no-raw-html, log-scan, secret-scan PASS; the 10 browser specs + a11y 96 passed, 1 failed in the new spec (the designed G1 panel covered the HELP tab: a test defect), fixed in the test, then `sync-honest-states.spec.ts` 3/3 (`o4l2-verify-e2e.log`, `o4l2-verify-e2e2.log`). The quality-gate was not run on this unit (the class A two-agent review was).
+**REGRESSION:** none yet; one thorough regression at the end (operator).
+GUARD: `tests/e2e/sync-honest-states.spec.ts`; `tests/unit/sync-manager.test.ts`
 
 ## L371 · TEST DEFECTS (found by the integrated regression on build/evidence 66b532b, 22 Nov 00:45): three WS6 Tier-1 tests failed after the merges — 23 Nov 2026
 
@@ -3946,6 +5277,16 @@ MODE: test-only (no app code; the guard is unchanged). Reported by the superviso
 2. evidence.test passes 7/7 with `test-results/` moved away; the old test failed the same way in the integrated log.
 3. verify-reveal passes 10/10. Its RED is the integrated run at 00:45; the clock cannot be moved in the database.
 GUARD: `tests/tier1/decrypt-guard.test.ts`; `tests/tier1/evidence.test.ts`; `tests/tier1/verify-reveal.test.ts`
+
+## L319 · Not reproduced: the "shared-limits 8 of 35" report in the evidence write-up — 23 Nov 2026
+
+MODE: investigation only (no code changed)
+SESSION: session A, on the supervisor's request (23 Nov)
+**REPORT:** EVIDENCE.md in build/evidence 6aeb65e listed `tests/tier1/shared-limits.test.ts` as failing 8 of 35 at 66b532b (guardedAttempt reached 3 instead of 6; limited() true too early; the store cap and overflow-sketch tests).
+**FOUND:** on DB `mcsa_sa1_test`, at 66b532b: 35/35 alone and 35/35 inside the full vitest run (1334 passed; its 5 failures are others already on the evidence list). At 9fcf074: 35/35. The evidence regression's own log (`--workers=1-tier1.log`, 22 Nov 00:45) has 6 failures and none is shared-limits: the write-up misreported it (the supervisor confirmed, 23 Nov). `src/lib/server/ratelimit.ts` and the test are unchanged since build/post-demo-security, so no merge could have changed them.
+**MOST LIKELY CAUSE OF ANY SIGHTING:** "3 instead of 6" is the limiter's designed fall-back (counting alone at half the limit) when the shared store does not answer within its 300 ms budget: a heavily loaded machine or a test database shared or reset under the run would produce exactly these failures. Not confirmed: loading the CPU on purpose was refused while another session held the heavy lock for Chromium.
+**OPEN:** none in the limiter. decrypt-guard and verify-reveal failures at 66b532b are routed to WS6 (supervisor).
+GUARD: `tests/tier1/shared-limits.test.ts` (unchanged; it already fails if the limiter regresses). GUARD: none possible — a misreported result in a write-up is caught by reading the run's own log, not by code.
 
 ## L372 · DEFECT (quality gate on L371 + supervisor 23 Nov: "a test that depends on the clock is a defect"): the decryption monitor could not be asked about a given day; the guard-importer rule was text-only — 23 Nov 2026
 
@@ -4126,3 +5467,171 @@ GUARD: `tests/tier1/purge-atomic.test.ts`
 - GUARD: `tests/tier1/rights-checkin.test.ts` (own help only, claimable, cancel race) · `tests/e2e/admin-gate.spec.ts` (admin close page, no words) · `tests/tier1/ticket-close.test.ts` (admin close, repeat close, queue order) · `tests/tier1/crisis-ticket-model.test.ts` · `tests/unit/close-outcomes.test.ts` · `tests/unit/security-anomaly.test.ts` (close bursts) · `tools/mutation-check.mjs` (22/22) · `tools/alloy-check.mjs` (10 UNSAT, 5 SAT)
 - Pre-gate (operator rule 6 Dec): Stryker on L402's changed code 97.3% (triage.ts 100%, rights.ts 93.2%; 249/256). The 7 survivors, unavoidable as tests go: the purge's transaction statements (BEGIN x2, ROLLBACK x2, the FOR UPDATE row lock) and the 'hold_check' step label change nothing a test can see without a fault injected between two statements; `live.rowCount → true` is reachable only with the deletion hold ON (off by operator decision). Coverage NOT measured (no coverage tool in this session); semgrep not here.
 - Coverage (operator 6 Dec: coverage tool on this branch too; @vitest/coverage-v8 5.0.1, dev only, exact): the changed code 100% statements, 100% branches (after two real branches got tests: the hold with no open ticket, no outcome labels; four impossible `rowCount ?? 0` fallbacks written without a branch). The admin page's own server file is covered by e2e only (admin-gate.spec.ts), not measured here.
+## L707 · docs/design/DESIGN.md — the design system written by hand as the interim Visual System stand-in — 21 Nov 2026 (website-look session)
+
+MODE: docs-only (no app code, no test run, no dependency)
+SESSION: 2026-11-21 website-look
+**WHY:** the operator (relayed by the supervisor) asked for a hand-written DESIGN.md following the google-labs-code/stitch-skills `extract-design-md` recipe, to serve as the **interim stand-in for the missing `MCSA_Visual_System_v1.md`** (CLAUDE.md §1a) until that document arrives.
+**BUILT:** `docs/design/DESIGN.md` — the full recipe structure (frontmatter colours map + §§1–6: atmosphere, colour palette & roles, typography, components, layout, Stitch notes). The recipe (SKILL.md + references/svelte.md + the example) was read from the repo via `gh api`; **no skill or dependency was installed**.
+**PROVENANCE (every value from source, none from memory):** colours and roles from `src/lib/generated/tokens.css` (generated by `tools/gen-tokens.mjs` from `docs/extracted/overrides/theme.website.json`); fonts from `config/fonts.v0.json`; radii, shadow (`--lk-lift`), the golden-ratio spacing scale, motion (`--w-ease-house`) and component rules from `src/lib/look/look.css`; the AA-darkening of MUTED/LINE/ACCENT cited to `docs/extracted/overrides/tokens.override.json`. Both themes (light default + dark), the fixed dark-zone, and the plain help/crisis palette are all included. Marked clearly as interim; it re-derives when the Visual System doc lands and that doc then wins.
+**CHECK:** all 32 unique hexes in DESIGN.md verified present in `src/lib/generated/tokens.css` (set-difference empty). No app code touched, so no build/test/axe needed.
+GUARD: none possible — a hand-written reference document; the standing machine guard that the *app* stays on these values is `tests/unit/website-palette.test.ts` + the `token-diff` audit (component colours ⊆ tokens module ⊆ source palette).
+
+## L708 · Evidence-regression failures from the website-look merge, fixed (consent, LOCKED plain-help, look guards, locator drift) — 23 Nov 2026 (website-look session)
+
+MODE: A (consent + crisis-adjacent: wire.js, MockupApp.svelte, PopiaScreen; RED first; advisor review + quality-gate)
+SESSION: 2026-11-23 website-look
+**FOUND BY:** the evidence-pack final regression (build/evidence 66b532b / Tier-1 log) + Session A (CI 466aa0c), relayed by the supervisor. All trace to this session's website-look work.
+**FIXES (commits ee00cf9 + the hardening after):**
+- **CONSENT (real bug, class A):** the A2 continue button stayed permanently `aria-disabled` — `v.popiaOk` had been added to the GENERATED `logic.js`, which `convert-mockup` regenerated and silently wiped, so `v.popiaOk` was `undefined`. Moved it to `wire.js` (the override layer, which regeneration never touches), derived from the ticked boxes exactly as `PopiaScreen` reads each (`pc.boxBg !== 'var(--t-surface)'`). Covers BOTH the member CTA ("I agree — take me in", onboarding.spec) and the pro CTA ("I agree — verify me", expert-onboarding.spec), same gate. The A2 button looked permanently inactive from `6f7bd7e` to `ee00cf9`, and that state reached the evidence branch.
+- **LOCKED (help/crisis stay plain):** `website-components` found only 2 plain blocks (A7, A8) — the composer's heavy-day `data-plain` card moved into `ComposerScreen` when A5 was rebuilt. The guard now scans the screen components too, matches bare `data-plain`, and — crucially — resolves each region's class names against its file's `<style>` block and rejects `--w-ember`, `--rel-*`, `--lk-lift`, the website display/label/hand fonts and the `scale(` press animation, so a class styled with the website look is caught (markup alone was vacuous for components). A7/A8 and the heavy-day card verified plain (`.talk`/`.later` are `--t-text`/transparent, 3px, system font).
+- **help-warm (L311):** the off-screen warm-up box now carries `data-plain`, so it shapes HELP's own system font; since the website look the themed `.phone` font is DM Sans and the warm-up had been shaping the wrong font (useless) since the look landed.
+- **look guards:** E4 VERIFIED badge text is caps (was "Verified", so `/^VERIFIED$/` matched nothing); `.room` restored to 48px (§9 ≥48) and its guard made numeric (≥44) instead of lowering the app; `ProVerify .ic` and the Rally compose `input` drop their rounder corners to the 3px card/button radius; Rally `.who` name/meta column gets `min-width:0` so it wraps and never clips under the WCAG 1.4.12 text-spacing override at 320 px.
+- **identity-seams:** A14/A18 moved to components (`ProfileScreen`/`RoomSettingsScreen`); the test reads them there, same guard (design words as fallback, no literal identity, only A18 binds the holder).
+- **Locator drift (behaviour verified, switches toggle):** `consent-session-race` reads the knob as `.sw.on`/`.sw:not(.on)` (was inline `left:23px/3px`); `switch-role` reads the title as `.tx b` (was an inline `font-weight:600` div).
+RED: `wl-cdiag-detail.log` (the three consent specs, before the fix); a new behavioural guard in `wire-screens.test.ts` is false on a fresh A2 and true only after all three boxes toggle.
+**VERIFICATION:** full unit suite 861/861; under the lock — consent-session-race, switch-role, onboarding, help-warm, never-cut-off all green, text-spacing's one clip (Rally) fixed; type-ratchet PASS (src 217, after `svelte-kit sync`). look-modes + expert-onboarding + session A's "I'm not safe" latency re-run in the final lock pass.
+GUARD: `tests/unit/consent-words.test.ts` (popiaOk in wire.js + inactive press-animation suppressed), `tests/unit/wire-screens.test.ts` (behavioural popiaOk over all 8 tick states + the click-gate no-op), `tests/e2e/help-warm.spec.ts` (the warm-up box shapes HELP's own system font — the L311 font fix's guard, help-warm.spec.ts:66), `tests/unit/website-components.test.ts` (plain regions resolved against CSS), `tests/unit/look-kit.test.ts`, `tests/unit/identity-seams.test.ts`, `tests/e2e/text-spacing.spec.ts` (the Rally solidarity-cluster cap)
+
+## L320 · CI's expert claim specs assumed the queue fits on page 1 (CI at 466aa0c: 573 open tickets, 12 pages) — 23–24 Nov 2026
+
+MODE: A (crisis path: the expert's claim view; tests only, no app change)
+SESSION: session A, on the supervisor's top-priority request (23 Nov)
+**REPORT:** CI on build/evidence 466aa0c failed four expert specs that pass locally: expert-live-banner:33 (claim button never clickable), expert-refresh:10 (expected 51 rows, got 50), expert-view-claimed:10 (its ticket not in the list), expert-view-claimed:53 (claim timeout).
+**ROOT CAUSE (proven):** CI's own page snapshots show 565–574 open tickets ("Page 1 of 12"). CI runs the Tier-1 vitest suite and then the browser suite on ONE database, and the vitest suite leaves ~520 open tickets (counted on `mcsa_sa1_test` after a full run: 495 Tier 1 from help). Since L301 the queue shows 50 a page, Tier 1 first, then the longest waiting, so a new ticket lands on the last page; the four specs looked only at page 1. The app was right (count line for the whole queue, pager links): not L313 (its diff does not touch the query), not a lost ticket.
+**FIX (tests):** `tests/e2e/expert-queue.ts` — `findOpenTicket` follows the page's own "Next" links until the ticket's row is shown (fails if no page has it); `openTotal` reads the whole-queue count line. The three claim specs find their ticket that way. expert-refresh asserts the count line is unchanged before the tap, has gone UP after it (a lease returned by an earlier spec can add more than one, ST5; the L147 fault leaves it exactly as it was), and that the new ticket is reachable by its id — twice. Nothing relaxed: every original check is still made, on any page.
+**OPERATOR (23 Nov ~23:30, via the supervisor):** "Top of queue" — the banner's "Reload the list" goes to page 1, the fair order stands, no jump to the newest. Already what is built; recorded in `operator/OPERATOR_ANSWERS_2026-11-08.md`.
+RED: the unchanged specs on a crowded DB (full Tier-1 run first): 4 failed, exactly CI's four (`scripts/dev/l320-red-e2e.log`).
+**TESTS (DB `mcsa_sa1_test`, under the lock, Chromium, --workers=1):** crowded (Tier-1 run first): the three specs + expert-queue-paging 9/9 (`l320-green2-crowded-e2e.log`); fresh DB: 7/7 (`l320-green2-fresh-e2e.log`). A first crowded run failed expert-refresh on an exact "+2" (530 vs 531: a returned lease), which is why the count check is "went up". MUTATION: the refresh form without `data-sveltekit-reload` (the L147 fault) → expert-refresh fails (count stays 516; `l320-mut-e2e.log`); page restored (no diff). Audits: type-ratchet, secret-scan, log-scan, no-raw-html PASS. Not run: the quality-gate (tests-only unit; supervisor approved the design).
+**CI-DESIGN ITEM (handoff, supervisor):** CI runs vitest and e2e on one database, so e2e starts with ~520 open tickets; e2e should start from a clean seeded DB. Not changed here (`.github/workflows/ci.yml` is shared).
+**NOT MINE:** expert-onboarding (the "I agree — verify me" button stays disabled) is the website-look consent gate; fixed on claude/website-look 873d7ae (redesign session).
+GUARD: `tests/e2e/expert-queue.ts` (+ the three specs; a ticket on no page fails); `tests/e2e/expert-refresh.spec.ts` (mutation-checked against L147).
+
+## L635: L630's honest wipe (operator 22 Nov: the supervisor's plan, "cool") (session C, 23 Nov; on wip/l630-wipe-private, NOT merged)
+**Built:** (1) `wipeDb` closes this page's own connections first (OPEN_DBS), waits on a blocked delete at most WIPE_WAIT_MS = 5 s, then reports false; never hangs. (2) `wipeDevice` always finishes the rest of the wipe and returns `{ privateGone }`. A false result sets `mcsa.private.wipe-pending.v1`, and the next app open tries again. (3) Honest states (⟦COPY-UNREVIEWED⟧). Sign-out: a "Signed out." panel saying his private journal and goals are still on this phone, with "Clear them now" and "Continue". Deletion: the account is deleted either way (s24); "Account deleted." with the same line and the same button; "Done." is shown only when the stores are really gone. A failed retry says so and names the next-open retry. (4) The source-text guard tests/unit/wipe-private.test.ts is removed and replaced by a behaviour test.
+**Defect found and fixed in this loop:** `PRIVATE_DBS.map(wipeDb)` passed the array index as `waitMs` (0 ms and 1 ms), so every wipe reported failure. The first e2e run caught it (sign-out and deletion tests red); it now reads `.map((name) => wipeDb(name))`.
+**Proof:** tests/e2e/private-wipe.spec.ts 3/3 + privacy-checkin.spec.ts 5/5, Chromium, production build, mcsa_sc_test (23 Nov 23:06, under the lock). The blocked case shows the panel in 6.8 s, and the stores are gone after "Clear them now". type-ratchet, no-raw-html, log-scan and secret-scan all 0.
+GUARD: `tests/e2e/private-wipe.spec.ts` (stores really gone after sign-out and after deletion; a blocked wipe is bounded and honest; this would have caught the .map index defect).
+**Open:** the quality gate re-run; merge. Other browsers run in CI.
+
+## L638: log-out never pulls him off help (gate BLOCKER on L635; supervisor 23 Nov: "help must never be interrupted") (session C, 23 Nov; on wip/l630-wipe-private, NOT merged, UNVERIFIED)
+**DEFECT (gate):** logOut waited on the sign-out call (up to 12 s) and the private wipe (up to 5 s) with no guard. If he opened help meanwhile, the redirect to "/" or the full-screen "Signed out." panel took him off the numbers. **Built:** one log-out at a time (`loggingOut`). `leaveToStart()` never moves him while help or crisis is on screen; the move waits (an `$effect`) until he leaves. The "Signed out." panel is hidden on help and crisis, as every host panel is, and its foot has a plain link to /help. "Clear them now" goes through the same rule.
+**Proof:** type-ratchet PASS. **NOT RUN:** tests/e2e/private-wipe.spec.ts's new L638 case (the lock was held by session A, 23:28–23:33+; usage cap reached).
+GUARD: `tests/e2e/private-wipe.spec.ts` (L638: a log-out finishing on help never moves him; the start waits until he leaves) — written 23 Nov; RUN 28 Nov (L647): passes, see L647.
+
+## L639: L635 gate majors (session C, 25 Nov; on wip/l630-wipe-private, NOT merged)
+**FINDINGS (L635 gate):** the next-open retry deleted any private store, including a journal written after a new sign-in. The retry test could pass with a retry that did nothing. OPEN_DBS was never pruned (a normal close fires no close event). The storage-blocked comment was false. The deletion-blocked, still-blocked and next-open paths had no test.
+**Built:** `wipeStale()` deletes only a store whose mark is not this life's mark (and any store when no mark is set yet). `closeDb()` closes and forgets at every close. The comment is corrected. In the e2e, the blocked test waits for the blocked deletes to finish and re-seeds the stores, so only the retry can clear them. New cases: deletion while blocked ("Account deleted.", then retry, then "Done."), a still-blocked retry ("Still not cleared"), and the next-open retry.
+**Proof:** `tests/e2e/private-wipe.spec.ts` 6/7 Chromium (25 Nov 00:25, under the lock). **FAILING: the next-open case.** After the reload the old-life journal is still there (expected ["mcsa-goals"], got both). The cause is not found yet; the code path reads correctly. Not merged. Debugging it is the next step.
+GUARD: `tests/e2e/private-wipe.spec.ts` (L639 cases; the next-open case is RED and open).
+
+## L646: the L639 next-open RED (session C, 26 Nov; on wip/l630-wipe-private, NOT merged)
+**FINDING:** the L639 next-open case failed once (25 Nov 00:25) and did not reproduce: alone 1/1, whole file 7/7 twice (26 Nov 23:37–23:41). A debug run showed the retry working: the old-life journal deleted, this life's goals kept, the marker cleared. The cause is not proven. The one nondeterministic input was `indexedDB.databases()`, which `wipeStale()` used to skip absent stores. If it lagged behind a reload, the old journal would be skipped while the marker was cleared, which matches the failure. **Fixed:** `wipeStale()` no longer consults `databases()`; each known store is opened by name (an absent one is created empty, then deleted).
+GUARD: `tests/e2e/private-wipe.spec.ts` (L639 next-open case).
+**Proof after this change:** see below, or NOT RUN if the lock stays held.
+
+## L647 · Account deletion cleared the offline crisis card (operator, 28 Nov: sign-out and deletion keep the card and the shell) — 28 Nov 2026 (Screens and look workstream)
+
+MODE: A (crisis path: the offline card; device storage policy)
+SESSION: 2026-11-28 Screens and look (workflow v2), on `wip/l630-wipe-private`
+**DEFECT:** `wipeDevice({ keepCrisisCard: false })`, the account-deletion path, deleted EVERY cache (the help card `mcsa-help-v1` and the app shell included) and unregistered the service worker. A man who deleted his account and then had no signal had no numbers on this phone. The rule came from Gate 0.5 (docs/gate0/05: "deletion clears all caches, crisis card included"). The operator replaced it on 28 Nov, relayed by the supervisor: "sign out keeps crisis card". Sign-out AND deletion wipe everything user-linked EXCEPT the offline crisis card and the app shell.
+**BUILT:** one rule for both paths. `src/lib/device-wipe.js` `cachesToWipe(keys)` keeps `mcsa-help-v1` and every `mcsa-shell-*`, and returns everything else (the art cache, which keeps the faces he picked; any older cache). `wipeDevice()` takes no flag, deletes only those caches, and never unregisters the worker. Sign-out now also clears the art cache; it used to keep every cache. docs/gate0/05 still says the old rule; the supervisor is having it corrected.
+**RED:** `tests/unit/wipe-caches.test.ts` failed (no module). The new e2e case in `private-wipe.spec.ts` failed on `dd86a6e`: after deletion, `caches.keys()` was `[]`, with no `mcsa-help-v1` (local log scripts/dev/L647-red.log, git-ignored on this branch).
+**ALSO (L646 item 1):** `private-wipe.spec.ts` and `privacy-checkin.spec.ts` had never been run since L646. Run now: one real failure, the blocked-wipe test's `waitForURL(pathname === '/')`. It matched the page he was already on (`/?screen=settings`), so the next read raced the move to the start ("Execution context was destroyed"). The wait is now pathname '/' AND no query, as the sign-out test already does. The L639 next-open RED has still not reproduced.
+**CHECKS:** Chromium 13/13 (`private-wipe` incl. L647, `privacy-checkin`; local log scripts/dev/L647-e2e.log); unit 595/595; audits 25/25 after the ledger heading fix (L635 was `###`, so its un-backticked GUARD was read as L631's).
+**NOT DONE:** the JS-off load of /help after deletion is not separately tested here (crisis-path covers the JS-off card; this test proves the cached card and its offline load in Chromium). WebKit takes the cache-level proof (L77). The L630 gate is still pending.
+GUARD: `tests/unit/wipe-caches.test.ts` (the rule; the names match the worker; MockupApp never unregisters or clears every cache)
+GUARD: `tests/e2e/private-wipe.spec.ts` (after deletion the card is cached, the worker stays, the card opens offline, the art cache is gone)
+## L436 · /goals privacy defect: the kept page held his shared-goal words and handle — 28 Nov 2026 (Screens and look workstream)
+
+MODE: A (privacy: personal data on a shared phone; consent withdrawal reachability)
+SESSION: 2026-11-28 Screens and look (workflow v2), branch `wip/goals-privacy` from showcase `d6dd66f`
+**DEFECT (session B gate on L433, 25 Nov):** the `/goals` server load returned his decrypted shared-goal titles and steps and his handle. The service worker keeps `/goals` (PRECACHED_PAGES at install, fetched with his cookie, and KEPT_PAGE on every visit) and log-out keeps the shell cache, so the next man on a shared phone could read them offline.
+**BUILT:** the `/goals` load returns `{}` for everyone (signed in equals signed out). His shares come from `GET /api/goals/shares` after the page opens: no-store, 401 signed out, 503 on failure, no handle and no step, `hasGrootman` as a boolean only, and every share listed, including those under an ended mentorship (`current: false`), so he can always stop them. `mySharesForPage` in `grootman.ts`. `shareGoal` de-duplicates only within his CURRENT mentorship, so a goal shared with a past grootman can be shared with a new one. Page states: loading ("Checking…"), offline ("there is no connection"), slow ("took too long", own 8 s AbortController timeout), server ("isn't answering properly"), signed out, ready. Only `ready` draws a shared note, Stop or Share. The newest read wins (sequence counter). Re-read after every share or stop, with focus moved to the goal. "Shared goals not on this phone" lists shares with no local goal, each with Stop sharing. Deleting a shared goal says the grootman's copy stays until he stops sharing. No grootman: a plain line, no consent form. `config/retention.v0.json`: goalShares and mentorship are null, lawyer items (no duration invented).
+**GATE 1 (full, 9 lenses, on `4ed83b4`): BLOCK.** 46 findings, 3 blockers: the failure message always blamed his connection; a failed re-read kept a stale share list; a share with no local goal could not be stopped. Majors: no waiting text; kept-copy e2e could read a pre-share copy; refresh untested; ended-mentorship shares; ledger missing. All are addressed above or in the tests below. The gate asks below go to the operator, a clinician or a lawyer.
+**RED:** Tier-1 `goals-privacy` RED on `d6dd66f` (the load returned the handle and the words). e2e kept-page check RED on the old page ("Walk every morning" in `caches.match('/goals')`; the gate showed that run could race, so it was replaced by the server-HTML check plus delete-then-reload). Gate-1 Tier-1 cases (ended mentorship, re-share) RED before `mySharesForPage`. The unit guards were mutation-checked: a `method` added to the fetch fails `journal.test.ts`, and the `d6dd66f` load fails `sw-kept-pages.test.ts`.
+**CHECKS (round 2, corrected by gate 2):** unit + Tier-1 43/43 on the affected files (`mcsa_sc_test`); ratchet and type-ratchet PASS. Chromium: the run logged in `scripts/dev/L436-e2e2.log` had 14 tests, 13 passed and 1 FAILED. The failure was a throw-away screenshot spec (a strict-locator error), not a product test; the three committed specs passed. An earlier version of this line said "13/13", which overstated the log. Screenshot for the operator: `mcsa-shots/L436-goals-after.png` (375 px, light, demo data).
+**NOT DONE / LISTED:** an index on `goal_shares.member_id` (the table is small; a migration needs a number agreed across branches). Back-forward cache after log-out is not tested. Gate asks: operator (does the 7 Nov Waiting rule cover a secondary section? should a grootman have an A14→A7 escalation route?); clinician (shared goal or tweak text through the distress lexicon?); lawyer (is a health-related goal special information under s26/s27? should shares be withdrawn at the deletion request rather than at purge? what happens to shares when a mentorship ends?).
+GUARD: `tests/tier1/goals-privacy.test.ts`
+GUARD: `tests/unit/sw-kept-pages.test.ts` (no kept route's load reads the session)
+GUARD: `tests/unit/journal.test.ts` (the one fetch is a pinned body-less GET)
+GUARD: `tests/e2e/grootman.spec.ts`
+GUARD: `tests/e2e/goals-shares.spec.ts`
+
+**GATE 2 (full, on `c74f6c6`): BLOCK.** 54 findings, 5 blockers, none against the leak fix itself. Four blockers were one fault this unit created: `shareGoal` de-duplicated only within the current mentorship, so a re-share left an ended-mentorship copy with no Stop on the page. Round 3: that change is REVERTED (one share per title, whatever the mentorship; the old copy is handed back and shown with Stop; Tier-1 proves stopping it deletes the row and records the withdrawal). `current` is per share (its own mentorship active). Other round-3 fixes: a stalled body is reported as "slow"; a failed action never swaps the page for the error page; the live region carries one message; focus held during re-reads; "Sorry," on failures; a sign-in link in the signed-out line; the delete confirmation warns when sharing is unknown; truthful orphan heading; Stop and Share described by their goal; the share and stop actions answer 503 on a server fault. New e2e: a failed re-read after a stop leaves no stale note (no reload).
+**OPEN, asked of the supervisor (scope):** blocker 5 (a DB fault in the session lookup reads as "signed out": the fix touches `hooks.server.ts`, the path /help also takes; Crisis and security's call). Pre-existing L433 items the gate also raised: no report control on the grootman's tweak (needs a report kind), the 300-character step limit vs the if-then text, the s23 export naming past grootmen, a `goal_shares.member_id` index. These carry to the L433 re-gate unless the operator says otherwise.
+
+## L648 — L436 + L630/L647 combined on build/evidence (29 Nov, cloud session)
+Branch `wip/privacy-wipe-together` = build/evidence `bc82a6f` + `5734f27` + `ce28f84` (union merges; retention.v0.json keeps both sides' keys). Round-3 e2e for L436 had never run: 3 `goals-shares` specs were stale against round 3's own copy/focus change (specs fixed, no app change).
+**CHECKS:** unit+Tier-1 1364/1364 (`mcsa_sc_test`); audits 25/25 (bundle 183.9 KB gz); Chromium vs the production build 96/96 (crisis-path, offline-*, private-wipe, privacy-checkin, goals*, grootman). Dev-server runs fail offline/landing specs here (no worker) - environment, not code.
+**NOT DONE:** full gate on the combined diff still due; blocker 5 (hooks session error) open with Crisis; other engines run in CI.
+GUARD: `tests/e2e/goals-shares.spec.ts`
+
+## L649 — a failed session lookup is flagged, never read as "signed out" (L436 gate-2 blocker 5; supervisor 28 Nov "go ahead")
+`hooks.server.ts` catch sets `locals.sessionError = true` and keeps `session = null` (nothing granted); `GET /api/goals/shares` answers 503 `unavailable` on the flag, 401 only when truly signed out. /help never reads the flag.
+**RED (written first):** `expected undefined to be true` (flag) and `expected 401 to be 503` (shares). The /help-through-the-hook test was green before and after by design; mutation (try/catch removed) turns it red.
+**L436 scope (operator, 28 Nov, word for word): "Leak fix only (Recommended)".** Findings present at `d6dd66f` (no report control on the tweak, 300-char step limit, s23 export naming past grootmen, `goal_shares.member_id` index) move to the L433 re-gate, which stays BLOCKED. **ASK: Crisis and security to review the hooks change.**
+GUARD: `tests/tier1/session-error.test.ts`
+
+## L650 — the L639 "next open retries" spec hang: cause found (a test race), fixed
+1 in 40 Chromium runs timed out in `seedStores`: the spec set the wipe-pending flag after a bare `goto`, the app could mount afterwards and run `wipeStale` against the store being seeded (opened with no tables, so the seed never resolved). The spec now waits for the app's start-up `/api/me` first. After: 200/200.
+**LISTED, not fixed:** the same window exists for a second tab opening the journal while another tab's `wipeStale` runs (`open(name)` creates an empty store before deleting it); it errors once and heals on the next open. No deterministic RED found, so no code change.
+GUARD: `tests/e2e/private-wipe.spec.ts`
+
+## L651 — DEFECT: gate 3 (full, on `097c758`) = BLOCK and NOT COMPLETE; its findings fixed (29 Nov)
+Gate 3 ran 8 of 9 lenses (test-rigour, every skeptic and the critic did not run: spend limit): 64 findings, 15 blocker entries. Fixed, RED first: "Account deleted." was false (now "Deletion started."); no deletion or sign-out panel is ever drawn over help; a completed log-out makes the page signed out (help offered "I'm not safe" under the old name); a sign-out call that fails is never "Signed out." (phone still cleared, Try again); a failed session lookup is now read correctly by the goals actions, `/api/me` (503, no `signedIn`), sign-out (ends the session by its cookie) and a QUEUED help request (503 "try again": it used to be dropped as "not yours"); `wipeStale` never creates a store and re-reads the mark per store; he is told before log-out/deletion that his journal and goals go; share/stop cannot be double-tapped; `docs/gate0/05` and `operator/` now record the 28 Nov rule.
+**CHECKS:** unit+Tier-1 1374/1374; audits 25/25; Chromium vs production build 173/173. **ASK Crisis and security:** review `src/routes/api/crisis/tickets/+server.ts` (one early 503 for a queued request on a flagged lookup), `/api/me`, sign-out, hooks.
+**OPEN, not fixed:** a shared goal outlives an ended mentorship (lawyer + operator; L433); whether a log-out should cancel a help request still in flight (operator/clinician; today it does, and he is told); no time limit on the share/stop form post; "sign out keeps crisis card" covering deletion is the supervisor's relay (⟦OPERATOR-TO-CONFIRM⟧). Re-gate (gate 4) due.
+GUARD: `tests/tier1/session-error.test.ts`
+GUARD: `tests/unit/wipe-stale.test.ts`
+GUARD: `tests/e2e/private-wipe.spec.ts`
+GUARD: `tests/unit/wipe-caches.test.ts`
+
+## L652 — a help request in flight is never cancelled by a log-out (operator, 29 Nov, relayed: "Let it complete"); deletion keeping the card confirmed ("Yes, deletion keeps it")
+FINDING: log-out cancelled a help request still being sent and deleted its kept copy; the team never heard from him. Now log-out waits for it (`help-request.js` `whenSettled`, one attempt's time at most). Sent: he is told, then taps "Log out now". Still not gone (no signal, kept on the phone): he is NOT signed out, so it can still go as his, and he is told why. Never drawn over help. RED first: unit `whenSettled is not a function`; e2e both L652 cases failed on the old build.
+**CHECKS:** unit+Tier-1 1378/1378; audits 25/25; Chromium vs production build 172/172. Not gated (usage pause): gate 4 covers L651 + L652.
+**HONESTY / OPEN:** the ticket runs on after he signs out, on a pseudonymous account: this app cannot show him the expert's answer on that phone once he is out (the panel says so); how a response reaches him is open with Crisis and security. A man with no signal and a kept request cannot log out on a shared phone until it goes (his journal and goals stay until then). Account DELETION with a request in flight still cancels it: not asked, not changed. No STPA row added yet for this control action. Words ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+GUARD: `tests/unit/help-request-settled.test.ts`
+GUARD: `tests/e2e/help-not-safe.spec.ts`
+
+## L653 — deletion lets a help request complete too; "Log out anyway" / "Delete anyway" for a kept, unsent request (operator, 29 Nov, relayed)
+FINDING: account deletion still cancelled a help request in flight, and L652 left a man with a kept request and no signal unable to log out on a shared phone. Now deletion waits like log-out (`helpBeforeLeaving`, one rule for both): sent first, then deleted, and he is told. Kept and unsent: nothing is deleted or signed out until he chooses; "Log out anyway" / "Delete anyway" say on the button that the request will not be sent. Never drawn over help. RED first: all three L653 e2e cases failed on `ee024cc`.
+**CHECKS:** unit+Tier-1 1378/1378; audits 25/25; Chromium vs production build 175/175. Not gated (usage pause): gate 4 covers L651 + L652 + L653. STPA row: asked of Crisis and security (they own the file). Words ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+GUARD: `tests/e2e/help-not-safe.spec.ts`
+
+## L654 — DEFECT: gate 4 (full, on `7066d0d`) = BLOCK and NOT COMPLETE (8 of 9 lenses; test-rigour, every skeptic and the critic cut off by the cloud monthly spend limit); its findings fixed
+72 findings (20 blocker entries, overlapping). Fixed, RED first where a test could show it: log-out/deletion now see EVERY unsent request (also one the phone could not keep: `help-request.js` `active()`), and an unreadable queue counts as unsent; a request refused while he waits is `stopped` and he is told, never passed over; the held lines say only what the phone knows (never "no signal"); the panels update when the request goes (`late`); sent first -> the log-out he asked for happens and he is told (no second tap); "Log out anyway" with no signal keeps his kept writes, his help request above all (`wipeDevice({ keepQueue })`), and says so; no "sending your help request" on an ordinary log-out; one bounded wait (attempt limit from the config + 1 s + 6 s, 19 s, stated to the clinician by a script); "Keep my account" disabled while deleting; no stale held notice; a kept copy from an earlier open is known when sent; a request started during the server call is told "not sent"; `/api/me` 503 re-checked on a fixed 10/30/90 s schedule; shared goals no longer called "kept nowhere else"; a second tab with his journal or goals reloads on the wipe (BroadcastChannel, one fixed word); private pages removed from every kept shell cache (an older build's /goals held his words); share/stop posts end after 15 s; the clinician sheet is generated (`tools/copy-for-clinician.mjs`) and checked; policy doc + help-request header corrected; axe + 320 px on the held panel.
+**CHECKS:** unit+Tier-1 1384/1384; audits 25/25; Chromium vs production build 163/163 twice. L638 log-out-on-help spec timed out once (2.0 min) in a run before this rework and passed in every run after; not reproduced, cause unknown.
+**OPEN, not this unit:** no code sets a crisis ticket to `closed`, so the s24 purge skips any account that raised one (Crisis and security; the deletion screen now says data is removed "once the team has closed your request"). `shareGoal` under an ENDED mentorship returns ok without a consent record (L433 scope). The STPA row (Crisis). Gate 5 due.
+GUARD: `tests/unit/help-request-settled.test.ts`
+GUARD: `tests/e2e/help-not-safe.spec.ts`
+GUARD: `tests/e2e/private-wipe.spec.ts`
+GUARD: `tests/unit/wipe-caches.test.ts`
+GUARD: `tests/unit/copy-for-clinician.test.ts`
+GUARD: `tests/e2e/goals-shares.spec.ts`
+
+## L655 — DEFECT: gate 5 (full, COMPLETE, on `d904ad1`) = BLOCK (56 standing, 39 blocking, 1 refuted, 31 asks); the operator's four answers built; the rest fixed
+Operator, 30 Nov, asked directly in this session (recorded in `operator/OPERATOR_ANSWERS_2026-11-08.md`): "Erase on schedule" (server change for Crisis and security, `rights.ts`; until it lands the deletion screen promises no timing); "One more try first" ("Try once more, then log out: if it still cannot be sent, it will not be"); "No, deletion waits" (no "Delete anyway"; he can delete once it has gone); "Ask him" (storage unreadable: "Did you ask for help in the last few minutes?").
+Fixed, RED first where a test could show it: a request the phone could not keep and stopped trying is `stopped`, never "keeps trying" (unit RED `expected 'pending' to be 'stopped'`); no stale "sent" (counted per send); wording says kept / trying / unsure only when true, no "the numbers always work"; a lost sign-out or delete answer is re-checked before anything is said; kept privacy changes or check-ins get one more try and, if still unsent, are named on the way out; the other tab reloads only after the private pages are gone; an in-flight session check cannot sign him back in; panels take focus; the help link is on every panel state; shares list bounded; the false ticket-route comment, storage policy and honesty report corrected; clinician sheet states one wait (19 s) and the most in all (62 s) from the code. Tests that could not fail now can (tickets counted, queue read directly, second-tab test seeds entries); `crisis-retry` "signed out mid-retry" rewritten to the operator's rule.
+**CHECKS:** unit+Tier-1 1385/1385; audits 25/25; Chromium 183/184 twice (the one: offline-queue log-out, now asserting L655's named unsent change) then that spec 5/5.
+**OPEN:** Crisis: the purge change ("Erase on schedule"), a ticket-close path, the STPA row, a live request on a lookup fault (operator Q). Operator: a request started DURING the sign-out/delete call is still told "not sent". Lawyer: s24 hold, grootman seeing shares in the grace period. Clinician: the sheet (now 25 lines + 4 questions). Real device: storage-unreadable rate, waits, 320 px at largest font, TalkBack. Gate 6 due.
+GUARD: `tests/unit/help-request-settled.test.ts`
+GUARD: `tests/e2e/help-not-safe.spec.ts`
+GUARD: `tests/e2e/private-wipe.spec.ts`
+GUARD: `tests/e2e/crisis-retry.spec.ts`
+GUARD: `tests/e2e/offline-queue.spec.ts`
+GUARD: `tests/unit/wipe-stale.test.ts`
+GUARD: `tests/unit/copy-for-clinician.test.ts`
+
+## L656 — DEFECT: gate 6 (on `351adf2`) NOT COMPLETE (spend cap; 5 of 15 reviewers, 32 findings); the operator's eight answers of 1 Dec built; findings fixed
+Operator, 1 Dec (recorded in `operator/OPERATOR_ANSWERS_2026-11-08.md`): a request started during a log-out goes anonymously and he is told ("Hold the log-out for it": the session cannot be held once the call is sent); a session-lookup fault sends one anonymous copy at once while his identified request keeps retrying ("do both"); an older kept request is waited for and the panel names its time ("wait and date them"); a deletion request stops goal sharing at once (grootman.ts, real-DB Tier-1 RED first); a refusal is said under the numbers and he can ask again ("option 1 + or try again"); waits kept for the clinician; Crisis swaps the deletion line with its purge change; real-phone checks listed for after 1 Dec.
+Gate 6 fixes: "Try once more" really tries (`tryNow`, unit RED first); held panels turn to "not sent" when a request ends unsent (`onStopped`); he is told when a request did not go after "Try once more"; a lost delete reply counts only "signed out" as proof; a kept run another tab already sent is not waited for; queued sends finish before the log-out goes on (13 s); clinician sheet corrected (no removed buttons; waits 26 s / 89 s; Q5 kept heavy check-in); the design's "Gone in 30 days" kept verbatim with the true caveat on its own line; shares list unbounded again.
+**CHECKS:** unit+Tier-1 1390/1391 then the one (a pinned blank line) updated; audits 25/25; Chromium 186/187, the one (`privacy-checkin` pinning the design's words) fixed and its spec 3/3. Final full re-run was cut by the operator's pause (1 Dec): due before any gate. **OPEN:** Crisis (purge swap, server mark for anonymous + identified pairs, UCA-31 for heavy check-ins), operator (kept heavy check-in holds log-out?), lawyer, clinician, real-phone checks. Pre-gate 91% tool score (Stryker/semgrep/coverage) waits for the §12.3 install approval.
+GUARD: `tests/unit/help-request-l656.test.ts`
+GUARD: `tests/tier1/grootman-deletion.test.ts`
+GUARD: `tests/e2e/help-not-safe.spec.ts`
+GUARD: `tests/e2e/privacy-checkin.spec.ts`
+
+## L657 — pre-gate mutation score for the privacy bundle (operator's 91% rule, 6 Dec): PARKED by the operator's pause ("Pause Screens", 6 Dec)
+help-request.js: 52% → **84.1%** (249/296) with a 27-case contract test (what is sent, the state line, the schedule, the anonymous copy, tryNow, whenSettled); 10 more cases for the survivors since, and two redundant lines removed (an attempt past the schedule finishes the same way; the kept flag was already false): third run STOPPED by the pause, not measured. Not yet measured: device-wipe, private-store, grootman (added to `tools/mutation-run.mjs`). Semgrep: not installed here (Integration has it). Coverage: waits for the @vitest/coverage-v8 install. Unit 955/955. Gate 7 still due after the 91% score.
+GUARD: `tests/unit/help-request-contract.test.ts`

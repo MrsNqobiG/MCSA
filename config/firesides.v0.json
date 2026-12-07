@@ -1,0 +1,117 @@
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ working names and wording; the operator approves the final names (recommended: ask Blind SA, DeafSA and the QuadPara Association what their members would call them); a lawyer confirms the special-information basis; community moderators are a people item",
+  "operatorDecisions": {
+    "date": "2026-11-10",
+    "source": "operator/OPERATOR_ANSWERS_2026-11-08.md, 10 Nov ~01:20",
+    "disabilityFiresides": "Three (Recommended): blind and partially sighted men; Deaf and hard of hearing men; men who use wheelchairs",
+    "lgbtqAdultsOnly": "Yes, 18+ (Recommended): a config switch, on by default; under-18s never see it in discovery"
+  },
+  "tiers": {
+    "private": "Ordinary conversation (words, the full sticker set, replies) with privacy as strict as the sensitive tier: never named on his profile, in a DM header (\"Met in a Fireside\", Δ082), a lock screen, a notification, the tab title, search for other men, or a shared link; no member counts anywhere; joining asks for explicit special-information consent first"
+  },
+  "words": {
+    "use": [
+      "Deaf (capital D, for SASL users)",
+      "hard of hearing",
+      "blind and partially sighted",
+      "men who use wheelchairs",
+      "a man with paraplegia",
+      "persons with disabilities",
+      "disabled people"
+    ],
+    "never": [
+      "differently abled",
+      "the blind",
+      "deaf and dumb",
+      "deaf-mute",
+      "wheelchair-bound",
+      "confined to a wheelchair",
+      "a paraplegic",
+      "suffers from",
+      "victim of",
+      "handicapped",
+      "normal"
+    ],
+    "sources": "WCAPD terminology guide, CPUT disability unit, Disability Connect, Blind SA (as listed in the post-demo prompt; not re-read by the build)"
+  },
+  "houseRules": [
+    "No hate speech.",
+    "Never out anyone: no screenshots, names or details from inside this Fireside.",
+    "No medical advice presented as fact."
+  ],
+  "firesides": [
+    {
+      "id": "fs-lgbtq",
+      "key": "lgbtq",
+      "name": "LGBTQ+ men",
+      "nameApproved": false,
+      "desc": "For gay, bisexual, trans and queer men. Talk freely; what is said here stays here.",
+      "tier": "private",
+      "adultsOnly": true,
+      "opensAfterAccessibility": false,
+      "extraRules": [
+        "No promotion of \"conversion\" practices."
+      ],
+      "access": [],
+      "welcome": "Welcome. This is a private Fireside: no member outside it can see that you are here, and nothing here shows on your profile. Be kind, keep what you hear inside, and say howzit when you are ready."
+    },
+    {
+      "id": "fs-blind",
+      "key": "blind",
+      "name": "Blind and partially sighted men",
+      "nameApproved": false,
+      "desc": "For blind and partially sighted men. Built to work with a screen reader and large text.",
+      "tier": "private",
+      "adultsOnly": false,
+      "opensAfterAccessibility": true,
+      "extraRules": [],
+      "access": [
+        "Passes the TalkBack plan (docs/accessibility/talkback-test-plan.md) before it opens."
+      ],
+      "welcome": "Welcome. This is a private Fireside: no member outside it can see that you are here. Say howzit when you are ready."
+    },
+    {
+      "id": "fs-deaf",
+      "key": "deaf",
+      "name": "Deaf and hard of hearing men",
+      "nameApproved": false,
+      "desc": "For Deaf and hard of hearing men. Captions on everything; sign language (SASL) video welcome once the app carries video.",
+      "tier": "private",
+      "adultsOnly": false,
+      "opensAfterAccessibility": true,
+      "extraRules": [],
+      "access": [
+        "Captions on everything.",
+        "The SASL slot shows (empty until real clips exist; docs/accessibility/sasl-brief.md)."
+      ],
+      "welcome": "Welcome. This is a private Fireside: no member outside it can see that you are here. Say howzit when you are ready."
+    },
+    {
+      "id": "fs-wheelchair",
+      "key": "wheelchair",
+      "name": "Men who use wheelchairs",
+      "nameApproved": false,
+      "desc": "For men who use wheelchairs, whatever the reason.",
+      "tier": "private",
+      "adultsOnly": false,
+      "opensAfterAccessibility": true,
+      "extraRules": [],
+      "access": [],
+      "welcome": "Welcome. This is a private Fireside: no member outside it can see that you are here. Say howzit when you are ready."
+    }
+  ],
+  "opening": {
+    "rule": "A Fireside opens only once a room moderator holds it (Δ077). In the demo database the moderators are synthetic and marked synthetic. Real moderators from each community are people the operator recruits.",
+    "accessibilityGate": "The three disability Firesides open only after workstream 2 (accessibility) is done; config flag accessibilityReady below.",
+    "accessibilityReady": false
+  },
+  "consent": {
+    "purpose": "fireside_private",
+    "status": "⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ the special-information basis is for the lawyer to confirm (POPIA s26/s27); the words never name a Fireside, so the consent history says nothing about which one after he leaves",
+    "wording": "This is a private Fireside. Being in it can say something about your health, your body or who you love, which the law treats as special personal information. We keep only that you are a member, never show it to other men, and delete it when you leave. Do you agree?",
+    "yes": "Yes, join",
+    "no": "Not now"
+  },
+  "dmMetLine": "Met in a Fireside"
+}

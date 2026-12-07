@@ -14,6 +14,57 @@ const src = loadPalette(); // tokens.json ⊕ docs/extracted/overrides/tokens.ov
 const outDir = path.join(ROOT, 'src', 'lib', 'generated');
 fs.mkdirSync(outDir, { recursive: true });
 
+/**
+ * L149: the website's look. `.phone` carries the theme so staff and native pages are unchanged in this slice. Inside it,
+ * the older names (--ink, --white…) follow the theme, so the host panels match. Help and crisis screens stay plain:
+ * light, the phone's own fonts, high contrast (operator, 6 Nov).
+ */
+function themeCss() {
+  const theme = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8'));
+  const vars = (k) => theme.map.map((m) => `  --t-${m.name}: ${m[k]};`).join('\n');
+  // v2 (10 Nov): every website token too, both modes, for the website's components (buttons, cards, tags)
+  const web = (k) => Object.entries(theme.website ?? {}).map(([n, v]) => `  --w-${n}: ${v[k]};`).join('\n') +
+    // L425: the website's golden-ratio spacing (DESIGN.md §4, in em so a gap grows with its text) and its house ease (§7)
+    (k === 'light' ? '\n' + [['3xs', 0.146], ['2xs', 0.236], ['xs', 0.382], ['sm', 0.618], ['md', 1], ['lg', 1.618], ['xl', 2.618], ['2xl', 4.236], ['3xl', 6.854], ['4xl', 11.09]].map(([n, v]) => `  --rel-${n}: ${v}em;`).join('\n') + '\n  --w-ease-house: cubic-bezier(0.16, 1, 0.3, 1);' : '');
+  const old = `  --ink: var(--t-text);\n  --white: var(--t-surface);\n  --paper: var(--t-page);\n  --muted: var(--t-muted);\n  --line: var(--t-line);\n  --accent: var(--t-accent);\n  --tint: var(--t-tint);\n  --wash: var(--t-wash);\n  background: var(--t-page);\n  color: var(--t-text);`;
+  // L426: help and crisis keep their own plain palette in both modes (theme.website.json "plain"), never the switch's
+  const plainVars = theme.map.map((m) => `  --t-${m.name}: ${theme.plain?.[m.name] ?? m.light};`).join('\n');
+  const plainFont =`  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;`;
+  const f = fontsCss();
+  // R1 (operator, 11 Nov: "my light mode the default and have a clear ready dark mode"): light is the default block,
+  // dark the [data-theme="dark"] option. Both are complete palettes; neither inherits from the other.
+  // R2: the photo zone (the website's .dark-zone) — type on a photograph is light on a dark scrim in BOTH themes, so
+  // these take the website's dark column and never change with the switch.
+  const zone = ['ink', 'ink-2', 'paper', 'sand', 'glow', 'ember-text'].map((n) => `  --z-${n}: ${theme.website[n].dark};`).join('\n');
+  return `${f.faces}.phone {\n${vars('light')}\n${web('light')}\n${zone}\n${old}\n${f.body}\n  color-scheme: light;\n}\n[data-theme="dark"] .phone {\n${vars('dark')}\n${web('dark')}\n  color-scheme: dark;\n}\n${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n[data-plain]:not(.phone [data-plain]) {\n${plainVars}\n${plainFont}\n  background: var(--t-surface);\n  color: var(--t-text);\n}\n`;
+  // ^ session B (11 Nov): [data-plain] on native pages (the /journal heavy-day card) takes the same plain palette as A7/A8,
+  //   never theme-switched (emitted last, after the dark block).
+}
+
+/**
+ * L182: the website's typefaces (config/fonts.v0.json; operator 6 Nov and 9 Nov). Served by the app itself, never a
+ * font host. Titles and labels are picked out of the generated screens by their own markup, and every such rule
+ * excludes the help and crisis screens, which keep the phone's own fonts (the .phone[data-screen] rule below also
+ * resets the body font there).
+ */
+function fontsCss() {
+  const rec = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'fonts.v0.json'), 'utf8'));
+  const faces = rec.files.map((x) => `@font-face {\n  font-family: "${x.family}";\n  src: url("/fonts/${x.file}") format("woff2");\n  font-weight: ${x.weight};\n  font-style: normal;\n  font-display: swap;\n}\n`).join('');
+  const themed = ':not([data-screen="crisis"]):not([data-screen="help"])';
+  return {
+    faces,
+    body: `  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`,
+    themed:
+      // an uppercase label that is also marked as a heading ("Recent searches", A16) stays a label (review of L182)
+      `.phone${themed} [role="heading"][aria-level="1"]:not([style*="text-transform:uppercase"]) {\n  font-family: "Cormorant Garamond", Georgia, serif;\n  font-synthesis: none;\n}\n` +
+      `.phone${themed} [style*="text-transform:uppercase"] {\n  font-family: "Montserrat", "DM Sans", sans-serif;\n}\n` +
+      // crisis wording inside a themed screen (the composer's distress card, marked by tools/convert-mockup.mjs) stays
+      // plain; !important so no title or label rule above can win inside it
+      `.phone [data-plain], .phone [data-plain] * {\n  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;\n}\n`
+  };
+}
+
 const palette = src.palette; // { INK, MUTED, LINE, ACCENT, TINT, WASH, PAPER }
 const moods = src.moods; // [{ id, label, color, mouthH, mouthT }]
 
@@ -34,7 +85,7 @@ ${Object.entries(palette).map(([k, v]) => `  --${k.toLowerCase()}: ${v};`).join(
 ${moods.map((m) => `  --mood-${m.id}: ${m.color};`).join('\n')}
   --white: #fff;
 }
-`;
+${themeCss()}`;
 
 fs.writeFileSync(path.join(outDir, 'tokens.ts'), ts);
 fs.writeFileSync(path.join(outDir, 'tokens.css'), css);

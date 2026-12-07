@@ -19,6 +19,14 @@ const HELP_URL = '/help';
 // cold open with no signal opens the APP. It holds no personal data — the page is the same for everyone
 // (+page.server.ts reads only ?screen= and the rally config); his data arrives later through /api/*.
 const APP_URL = '/';
+// L414 (post-demo workstream 2/5: the support tools "survive going offline"): pages that, like the app page, hold no
+// personal data (the same for everyone; his data comes through /api/*) and are kept for a cold open with no signal.
+// /access and /tools are kept at install (best effort, after the card); a tool page after one visit. Never /firesides.
+// Staff, sign-in and recovery pages are never kept (L164 and the operator's 10 Nov answer).
+// L430-L431: /journal and /goals too. Their pages are the same for everyone; his entries and goals live only in the
+// phone's encrypted store (src/lib/private-store.js).
+const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals'];
+const KEPT_PAGE = /^\/(access|tools|journal|goals|tools\/[a-z]{1,16})$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
 
 // Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
 /**
@@ -53,8 +61,10 @@ const STAFF_UNAVAILABLE = staffPage('Server not answering', 'The server is busy 
 /** L164: a gateway, server or rate-limit answer (a proxy's 502/530/429, or a 5xx) is no answer: treat it like no signal. */
 const failedAnswer = (status: number) => status >= 500 || status === 429 || status === 408;
 
-// L380 gate: the staff refusal page's fonts (~69 KB) are never precached on a man's phone: that page loads them itself
-const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/fonts/'))];
+// L380 gate / L403 merge: the fonts in /fonts/ are the app's own (tokens.css) and the staff refusal page uses the same
+// files, so they ARE precached; only their licence texts are not. R5: Best experience photographs (/look/) are never
+// precached: Offline-ready and Battery saver never pay for them.
+const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/look/') && !(f.startsWith('/fonts/') && f.endsWith('.txt')))];
 const ART = 'mcsa-art-v1';
 
 self.addEventListener('install', (event) => {
@@ -71,6 +81,7 @@ self.addEventListener('install', (event) => {
       await shell.addAll(shellAssets);
       // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on
       try { await shell.add(APP_URL); } catch { /* kept on the next successful open instead */ }
+      await Promise.allSettled(PRECACHED_PAGES.map((page) => shell.add(page))); // in parallel; a failure is kept on the next open
       await self.skipWaiting();
     })()
   );
@@ -112,6 +123,28 @@ self.addEventListener('fetch', (event) => {
           status: 503,
           headers: { 'content-type': 'text/plain; charset=utf-8', ...PLAIN_HEADERS } // L359: the worker's own answers carry a policy too
         });
+      })()
+    );
+    return;
+  }
+
+  // R5: Best experience photographs: cache-first on demand, kept after the first download, like avatar art. Only a page
+  // in Best experience ever asks for one. No signal and not kept: an honest empty answer (the screen shows its plain
+  // tone instead), never a stand-in picture.
+  if (url.pathname.startsWith('/look/')) {
+    event.respondWith(
+      (async () => {
+        const hit = await caches.match(event.request);
+        if (hit) return hit;
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 8000); // explicit timeout (CLAUDE.md §4); a photo is never worth a hang
+        const res = await fetch(event.request, { signal: ctrl.signal }).catch(() => null);
+        clearTimeout(t);
+        if (res?.ok) {
+          (await caches.open(ART)).put(event.request, res.clone()).catch(() => {});
+          return res;
+        }
+        return new Response(null, { status: 504, headers: PLAIN_HEADERS });
       })()
     );
     return;
@@ -159,17 +192,18 @@ self.addEventListener('fetch', (event) => {
           // it) is shown as it is: its honest 503 says the sign-in could not be checked, with the numbers first
           if (staff && res.headers.get('x-mcsa-gate')) return res;
           if (failedAnswer(res.status)) { answeredBadly = true; throw new Error('failed answer'); }
-          // the app page (any ?screen=) is kept under its own address for the next open with no signal;
-          // never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
-          if (url.pathname === APP_URL && res.ok && !res.redirected && res.type === 'basic') {
+          // the app page (any ?screen=) and the few KEPT_PAGE pages are kept under their own address for the next open with
+          // no signal; never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
+          if ((url.pathname === APP_URL || KEPT_PAGE.test(url.pathname)) && res.ok && !res.redirected && res.type === 'basic') {
             const copy = res.clone();
-            event.waitUntil(caches.open(SHELL).then((c) => c.put(event.request, copy)).catch(() => {}));
+            const key = url.pathname === APP_URL ? event.request : url.pathname; // a kept page has one entry, whatever its ?query
+            event.waitUntil(caches.open(SHELL).then((c) => c.put(key, copy)).catch(() => {}));
           }
           return res;
         } catch {
           if (staff) return new Response(answeredBadly ? STAFF_UNAVAILABLE : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } });
           // no signal: this exact page if it was kept → the app page (opens on its first screen) → the crisis card
-          const cached = await caches.match(event.request);
+          const cached = await caches.match(KEPT_PAGE.test(url.pathname) ? url.pathname : event.request);
           if (cached) return cached;
           if (url.pathname === APP_URL) {
             const app = await caches.match(APP_URL, { cacheName: SHELL });

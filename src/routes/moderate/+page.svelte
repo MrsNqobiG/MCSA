@@ -12,6 +12,9 @@
     possible_distress: 'AI not used: the post may be about distress. A person reviews this one.'
   };
   const DECISION: Record<string, string> = { removed: 'remove the post', kept: 'keep the post' };
+  // L621 (operator walkthrough, 11 Nov): a decision kept the queue's logged reason only on ?/suggest; every form now keeps it, so
+  // the queue and its confirmation come back instead of asking "why" again
+  const act = (name: string) => `?why=${encodeURIComponent(data.why)}&/${name}`;
 </script>
 
 <svelte:head><title>Reports queue</title></svelte:head>
@@ -26,6 +29,11 @@
   {#if form?.decided}<p class="ok" role="status">Recorded: {form.decided}.</p>{/if}
   {#if form?.rally}<p class="ok" role="status">Rally {form.rally === 'opened' ? 'opened — words are open on that post' : 'kept to stickers'}.</p>{/if}
   {#if form?.word}<p class="ok" role="status">Word shown.</p>{/if}
+  {#if form?.fireside}<p class="ok" role="status">Fireside request {form.fireside === 'approved' ? 'approved: the room is open, held by the moderator you named' : 'declined: he can read your note'}.</p>{/if}
+  {#if form?.rules}<p class="ok" role="status">Rules saved.</p>{/if}
+  {#if form?.pinned}<p class="ok" role="status">Pinned.</p>{/if}
+  {#if form?.unpinned}<p class="ok" role="status">Unpinned.</p>{/if}
+  {#if form?.ritual}<p class="ok" role="status">Weekly Fireside saved.</p>{/if}
 
   {#if data.needsWhy}
     <form method="GET" class="why">
@@ -34,6 +42,67 @@
       <button>Open queue</button>
     </form>
   {:else}
+    <!-- L613 (N7): "Start a Fireside" requests. A person decides; an approval names the moderator who holds the room (Δ077).
+         Names are life-and-interest words, never diagnosis (Δ138): that is your call, not the app's. -->
+    <h2 class="section">Fireside requests</h2>
+    {#if data.requests.length === 0}<p class="empty">No Fireside requests.</p>{/if}
+    {#each data.requests as fr (fr.id)}
+      <article class="item">
+        <h3>{fr.name} · asked by {fr.handle} · {fr.language}</h3>
+        <p class="body">{fr.purpose}</p>
+        <p class="demo">Life-and-interest words, never a diagnosis. If the name needs work, decline with a note that says so.</p>
+        <form method="POST" action={act('fireside')} class="decide">
+          <input type="hidden" name="id" value={fr.id} />
+          <label>Moderator who will hold it (handle) <input name="moderator" maxlength="24" autocomplete="off" /></label>
+          <label>Note he will read <input name="note" maxlength="300" required /></label>
+          <label>If approved: the line men will see under the room's name (his purpose above stays private) <input name="description" maxlength="300" /></label>
+          <div class="row">
+            <button name="decision" value="approved">Approve and open {fr.name}</button>
+            <button name="decision" value="declined" class="ghost">Decline {fr.name}</button>
+          </div>
+        </form>
+      </article>
+    {/each}
+    {#if data.held.length}
+      <!-- L613 (MJ-04, N11): the rooms you hold: rules, pins, the weekly Fireside -->
+      <h2 class="section">Rooms you hold</h2>
+      {#each data.held as room (room.id)}
+        <article class="item">
+          <h3>{room.name}</h3>
+          <form method="POST" action={act('rules')} class="decide">
+            <input type="hidden" name="roomId" value={room.id} />
+            <label>Rules, one per line <textarea name="rules" rows="4">{room.rules.join('\n')}</textarea></label>
+            <button>Save rules for {room.name}</button>
+          </form>
+          <h4>Pins</h4>
+          {#if room.pins.length === 0}<p class="empty">Nothing pinned.</p>{/if}
+          {#each room.pins as p (p.id)}
+            <form method="POST" action={act('unpin')} class="row">
+              <input type="hidden" name="id" value={p.id} />
+              <span class="body">{p.title}</span>
+              <button class="ghost">Unpin "{p.title}"</button>
+            </form>
+          {/each}
+          <form method="POST" action={act('pin')} class="decide">
+            <input type="hidden" name="roomId" value={room.id} />
+            <label>Pin a resource: title <input name="title" maxlength="120" required /></label>
+            <label>Link (optional, https://) <input name="url" maxlength="500" inputmode="url" /></label>
+            <button>Pin to {room.name}</button>
+          </form>
+          <h4>Weekly Fireside</h4>
+          {#if room.weekly}<p class="body">{room.weekly.day} {room.weekly.time} · {room.weekly.state === 'live' ? 'live now' : room.weekly.state === 'no_moderator' ? 'waits for its moderator' : room.weekly.state}</p>{/if}
+          <form method="POST" action={act('ritual')} class="decide">
+            <input type="hidden" name="roomId" value={room.id} />
+            <label>Day <select name="weekday">{#each ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as d, i (d)}<option value={i} selected={room.weekly?.day === d}>{d}</option>{/each}</select></label>
+            <label>Time (South African time, HH:MM) <input name="time" pattern="[0-2][0-9]:[0-5][0-9]" value={room.weekly?.time ?? '19:00'} required /></label>
+            <label>Opening question 1 <input name="q1" maxlength="160" value={room.weekly?.questions[0] ?? ''} required /></label>
+            <label>Opening question 2 <input name="q2" maxlength="160" value={room.weekly?.questions[1] ?? ''} required /></label>
+            <label>Opening question 3 <input name="q3" maxlength="160" value={room.weekly?.questions[2] ?? ''} required /></label>
+            <button>Save the weekly Fireside for {room.name}</button>
+          </form>
+        </article>
+      {/each}
+    {/if}
     <!-- M5.3: the design's D2 queue for real — rally requests (Open words / Keep it to stickers) -->
     <h2 class="section">Rally requests</h2>
     {#if data.rallies.length === 0}<p class="empty">No rally requests.</p>{/if}
@@ -41,7 +110,7 @@
       <article class="item rally">
         <h3>{rq.handle} · {rq.room} · {rq.asked} {rq.asked === 1 ? 'man' : 'majita'} asked{rq.byAuthor ? ' (including him)' : ''}</h3>
         <p class="body">{rq.body}</p>
-        <form method="POST" action="?/rally" class="row">
+        <form method="POST" action={act('rally')} class="row">
           <input type="hidden" name="postId" value={rq.id} />
           <button name="decision" value="opened">Open words for {rq.handle}</button>
           <button name="decision" value="declined" class="ghost">Keep {rq.handle}'s to stickers</button>
@@ -55,7 +124,7 @@
       <article class="item">
         <h3>{w.handle} on "{w.postExcerpt}"</h3>
         <p class="body">{w.body}</p>
-        <form method="POST" action="?/word" class="row">
+        <form method="POST" action={act('word')} class="row">
           <input type="hidden" name="id" value={w.id} />
           <button>Show {w.handle}'s word</button>
         </form>
@@ -98,7 +167,7 @@
             {/if}
           </section>
         {/if}
-        <form method="POST" action="?/decide" class="decide">
+        <form method="POST" action={act('decide')} class="decide">
           <input type="hidden" name="id" value={item.id} />
           <label for="note-{item.id}">Your note (logged with your decision)</label>
           <input id="note-{item.id}" name="note" required maxlength="300" />
@@ -120,7 +189,10 @@
   h3 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
   .demo { color: var(--line); font-size: 12px; border: 1px dashed var(--wash); border-radius: 10px; padding: 8px 10px; margin: 0; }
   .why, .decide { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  label { font-size: 14px; color: var(--muted); }
+  label { font-size: 14px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+  /* L621: the rules box spans the card and reads in the page's own font */
+  textarea, select { width: 100%; box-sizing: border-box; min-height: 48px; border: 1px solid var(--wash); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; line-height: 1.4; }
+  textarea { min-height: 140px; resize: vertical; }
   input { min-height: 48px; border: 1px solid var(--wash); border-radius: 12px; padding: 0 12px; font-size: 16px; min-width: 0; width: 100%; box-sizing: border-box; }
   button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: none; background: var(--ink); color: var(--white); font-weight: 700; font-size: 14px; }
   button.ghost { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }

@@ -128,6 +128,9 @@ export const handle: Handle = async ({ event, resolve }) => {
   } catch {
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
     lookupFailed = true;
+    // L649: the lookup FAILED, which is not "signed out". Nothing is granted (session stays null); a route may only use
+    // this to say "we couldn't check" instead of "sign in". No route may treat it as a session, and /help never reads it.
+    event.locals.sessionError = true;
   }
 
   // L374/L377: deny-by-default for every staff area (/admin, /verify, /expert, /moderate, /review). The wrong role is

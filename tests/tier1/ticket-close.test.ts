@@ -159,18 +159,24 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
     expect(list.find((x) => x.id === linked.ticketId), 'a ticket naming an account is never listed').toBeUndefined();
   });
 
-  it('L402 (operator 6 Dec, "All urgent shown, newest first"): a new urgent request is first, however many old ones wait; below Tier 1 the cap stays', async () => {
+  it('L402 (operator 6 Dec, "All urgent shown, newest first"; 8 Dec, "Pages, never hidden"): a new urgent request is first, however many old ones wait; every request is on some page, urgent ones before the rest', async () => {
     for (let i = 0; i < 55; i++) await triage.raiseTicket({ raisedBy: null, source: 'checkin', hint: 'heavy' }); // non-urgent backlog
     const old: string[] = [];
     for (let i = 0; i < 52; i++) old.push((await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' })).ticketId);
     await cl.query(`UPDATE clinical.crisis_tickets SET created_at = now() - interval '2 days', round_started_at = now() - interval '2 days' WHERE id = ANY($1::uuid[])`, [old]);
     const fresh = (await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' })).ticketId;
-    const q = await triage.expertQueue();
-    expect(String(q[0].id), 'the newest urgent request is first').toBe(fresh);
+    const first = await triage.expertQueue();
+    expect(first.length, 'a page holds at most 50').toBe(50);
+    expect(String(first[0].id), 'the newest urgent request is first').toBe(fresh);
+    const q: Record<string, unknown>[] = [];
+    for (let off = 0; ; off += 50) { const page = await triage.expertQueue(50, off); q.push(...page); if (page.length < 50) break; }
+    expect(new Set(q.map((r) => String(r.id))).size, 'no request is on two pages').toBe(q.length);
+    const waiting = Number((await cl.query(`SELECT count(*) AS n FROM clinical.crisis_tickets WHERE status IN ('open','broadcast','fallback')`)).rows[0].n);
+    expect(waiting, 'the backlog is there').toBeGreaterThanOrEqual(55 + 52 + 1);
+    expect(q.length, 'every waiting request is on some page').toBe(waiting);
     const urgent = q.filter((r) => r.severity_tier === 1).map((r) => String(r.id));
     for (const id of [...old, fresh]) expect(urgent, 'every waiting urgent request is listed').toContain(id);
-    expect(q.filter((r) => r.severity_tier !== 1).length, 'below Tier 1, at most 50').toBeLessThanOrEqual(50);
-    expect(q.findIndex((r) => r.severity_tier !== 1), 'urgent ones all come first').toBeGreaterThanOrEqual(urgent.length);
+    expect(q.findIndex((r) => r.severity_tier !== 1), 'urgent ones all come first').toBe(urgent.length);
   });
 
   it('L402 (mutation score): the edges of both closes', async () => {

@@ -2,7 +2,9 @@
   "note": "Corrections to LABELS on the crisis card, each with provenance. tools/gen-crisis-card.mjs applies these after loading docs/extracted/crisis-lines.json. An override may change only `name` or `what`. An override that touches `number` or `href` FAILS generation — numbers are never changed by this path (operator addendum CRISIS_LABEL v1, C1). The extracted file itself is never hand-edited: the mock-up really does carry the old label.",
   "overrides": [
     {
-      "match": { "href": "tel:0800456789" },
+      "match": {
+        "href": "tel:0800456789"
+      },
       "field": "name",
       "value": "Cipla Mental Health Helpline (via SADAG)",
       "source": "SADAG emergency-numbers page (sadag.org)",
@@ -11,13 +13,59 @@
       "reason": "The mock-up labels this number 'SADAG Mental Health Line'. SADAG's own page lists 0800 456 789 as the Cipla Mental Health Helpline. The digits are not known to be wrong; the label was."
     },
     {
-      "match": { "href": "tel:0800456789" },
+      "match": {
+        "href": "tel:0800567567"
+      },
       "field": "what",
-      "value": "Talk. Mental health support.",
-      "source": "operator addendum CRISIS_LABEL v1, C2",
-      "verifiedOn": "2026-09-18",
-      "verifiedBy": "operator",
-      "reason": "The mock-up says 'Talk. 24 hours. Free.' The operator did NOT verify hours or cost for this line, so the card makes no such claim until a human confirms both by voice (§12.4 re-dial list)."
+      "value": "Talk to a trained counsellor. SADAG is a mental health NGO.",
+      "source": "https://www.sadag.org — the Suicide page (\"Speak to a trained counsellor\") and About (\"premier Mental Health non-governmental organisation\"). The mock-up's \"24 hours. Free.\" is dropped until a person confirms it by phone.",
+      "verifiedOn": "2026-11-09",
+      "verifiedBy": "pending",
+      "reason": "Operator 9–10 Nov (\"Approve, no hours\"): what this organisation does, drafted by Cowork from the organisation's own pages (POST_DEMO_BUILD_PROMPT workstream 1 item 8). No hours or cost claim until a person confirms them by phone (§12.4). verifiedBy \"pending\": read from the source page, never checked by a person; the clinician reviews the words (docs/quality/signoff/clinician-crisis-path.md)."
+    },
+    {
+      "match": {
+        "href": "tel:0800456789"
+      },
+      "field": "what",
+      "value": "Talk. Mental health support. A helpline listed by SADAG.",
+      "source": "https://www.sadag.org — home page, under HELPLINE NUMBERS. SADAG gives no description of this line.",
+      "verifiedOn": "2026-11-09",
+      "verifiedBy": "pending",
+      "reason": "Operator 9–10 Nov (\"Approve, no hours\"): what this organisation does, drafted by Cowork from the organisation's own pages (POST_DEMO_BUILD_PROMPT workstream 1 item 8). No hours or cost claim until a person confirms them by phone (§12.4). verifiedBy \"pending\": read from the source page, never checked by a person; the clinician reviews the words (docs/quality/signoff/clinician-crisis-path.md)."
+    },
+    {
+      "match": {
+        "href": "https://wa.me/27768822775"
+      },
+      "field": "what",
+      "value": "Text instead of calling. From SADAG, a mental health NGO.",
+      "source": "https://www.sadag.org — home page, WHATSAPP NUMBERS. No hours shown: which of SADAG's four WhatsApp lines this is has not been matched by a person.",
+      "verifiedOn": "2026-11-09",
+      "verifiedBy": "pending",
+      "reason": "Operator 9–10 Nov (\"Approve, no hours\"): what this organisation does, drafted by Cowork from the organisation's own pages (POST_DEMO_BUILD_PROMPT workstream 1 item 8). No hours or cost claim until a person confirms them by phone (§12.4). verifiedBy \"pending\": read from the source page, never checked by a person; the clinician reviews the words (docs/quality/signoff/clinician-crisis-path.md)."
+    },
+    {
+      "match": {
+        "href": "tel:0861322322"
+      },
+      "field": "what",
+      "value": "Talk to a trained professional: trauma, suicide, relationships and more.",
+      "source": "https://www.lifelinesa.co.za — About (\"professionals manning the Line\") and the home page (\"from trauma and suicide to relationship issues\"). \"Any time\" left out until confirmed by phone.",
+      "verifiedOn": "2026-11-09",
+      "verifiedBy": "pending",
+      "reason": "Operator 9–10 Nov (\"Approve, no hours\"): what this organisation does, drafted by Cowork from the organisation's own pages (POST_DEMO_BUILD_PROMPT workstream 1 item 8). No hours or cost claim until a person confirms them by phone (§12.4). verifiedBy \"pending\": read from the source page, never checked by a person; the clinician reviews the words (docs/quality/signoff/clinician-crisis-path.md)."
+    },
+    {
+      "match": {
+        "href": "tel:0800428428"
+      },
+      "field": "what",
+      "value": "Violence or abuse at home. Social workers answer and can connect you to the police.",
+      "source": "https://gbv.org.za/about-us (\"employs social workers\", \"able to refer calls directly to SAPS\")",
+      "verifiedOn": "2026-11-09",
+      "verifiedBy": "pending",
+      "reason": "Operator 9–10 Nov (\"Approve, no hours\"): what this organisation does, drafted by Cowork from the organisation's own pages (POST_DEMO_BUILD_PROMPT workstream 1 item 8). No hours or cost claim until a person confirms them by phone (§12.4). verifiedBy \"pending\": read from the source page, never checked by a person; the clinician reviews the words (docs/quality/signoff/clinician-crisis-path.md)."
     }
   ]
 }

@@ -128,7 +128,7 @@ test('consent withdrawn mid-retry: the server refuses the next attempt, and the 
   await expect(page.locator(NUMBERS).first()).toBeVisible();
 });
 
-test('signed out mid-retry: no further attempt goes, and nothing is left on the phone', async ({ page }) => {
+test('L655 (operator 29–30 Nov: "Let it complete", "One more try first"): a kept, unsent request holds the log-out; only his "Try once more, then log out" ends it, and then nothing more goes and nothing is left', async ({ page }) => {
   await page.clock.install();
   await joinWithCrisisConsent(page);
   await openCrisis(page);
@@ -138,6 +138,14 @@ test('signed out mid-retry: no further attempt goes, and nothing is left on the 
   await expect.poll(() => bodies.length).toBeGreaterThanOrEqual(1);
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
   await page.locator('[data-action="logOut"]').click();
+  // not logged out: his request is kept and has not gone (before L652 this log-out cancelled it and emptied the queue)
+  const hold = page.locator('[data-host-screen="logout-help-first"]');
+  await expect(hold).toHaveAttribute('data-help-first', 'held', { timeout: 30_000 });
+  expect(await page.evaluate(async () => ((await indexedDB.databases?.()) ?? []).some((d) => d.name === 'mcsa-queue'))).toBe(true);
+  await hold.locator('[data-action="logOutAnyway"]').click();
+  const notes = page.locator('[data-host-screen="signed-out-notes"]');
+  await expect(notes).toContainText('Your help request was not sent', { timeout: 60_000 }); // told, never dropped in silence (gate 6)
+  await notes.getByRole('button', { name: 'Go to the start' }).click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   const before = bodies.length;
   await advance(page, 420);

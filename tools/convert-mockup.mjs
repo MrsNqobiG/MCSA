@@ -72,8 +72,29 @@ const SEAMS = [
   // words stay the default in copy-defaults.json; the override lives in config/copy-overrides.v0.json.
   { bind: 'popiaLead', startsWith: 'Plain language, on purpose.' },
   { bind: 'popiaFooter', startsWith: "Responsible party: Men's Conference SA NPC." },
-  { bind: 'moderatorTag', startsWith: 'Moderator · supervised weekly' }
+  { bind: 'moderatorTag', startsWith: 'Moderator · supervised weekly' },
+  // L304 (operator, 10 Nov: the help card's lines "without hours"): A8's line under its heading claims hours and cost that
+  // no person has confirmed by phone (§12.4). Optional, so an empty override drops it with no gap.
+  { bind: 'helpSubline', startsWith: 'Free. 24 hours.', optional: true },
+  // L402 (operator 8 Dec, "Honest lines, marked for review"): S2's delete row said "Gone in 30 days"; a help request he
+  // already sent stays, unlinked (config/retention.v0.json inFlightHelp). The override lives in config/copy-overrides.v0.json.
+  { bind: 'privacyDeleteSub', startsWith: 'Gone in 30 days. Help page' },
+  // L428 (session C, operator walkthrough 11 Nov): A14 and A18 showed the design's sample identity to a signed-in man.
+  // wire.js (build/screens L620) supplies his handle, "@<handle> · here since <Month YYYY>" and the room's real holder.
+  // fallback: until wire.js supplies a value the design's words render (signed out, demo), so nothing changes there.
+  { bind: 'profileName', startsWith: 'RiseTogether', screen: 'A14 Profile', fallback: true },
+  { bind: 'profileMeta', startsWith: '@rise_bro · here since', screen: 'A14 Profile', fallback: true },
+  { bind: 'roomHolderName', startsWith: 'James', screen: 'A18 Room settings', fallback: true }
 ];
+// A seam may be scoped to one screen (by its data-screen-label) when the same words are drawn on several screens: it
+// must then match exactly once INSIDE that screen's markup (and the screen label itself exactly once).
+const labelRange = (label) => {
+  const start = markup.indexOf(`data-screen-label="${label}"`);
+  if (start < 0 || markup.indexOf(`data-screen-label="${label}"`, start + 1) >= 0) fail(`screen "${label}" must be drawn exactly once`);
+  const next = markup.indexOf('data-screen-label="', start + 1);
+  return [start, next < 0 ? markup.length : next];
+};
+const FALLBACKS = {}; // bind -> the design's value, rendered while wire.js supplies none (undefined)
 
 // DROP SEAMS (L122, D-27) — whole controls the LOCKED rules forbid. Matched by their own visible label; the enclosing
 // <button> is removed. Each must match exactly once.
@@ -87,10 +108,13 @@ for (const label of ['Add a photo (optional)']) {
 }
 const copyDefaults = {};
 for (const seam of SEAMS) {
-  const at = markup.indexOf('>' + seam.startsWith);
-  if (at < 0 || markup.indexOf('>' + seam.startsWith, at + 1) >= 0) fail(`copy seam "${seam.bind}" must match exactly once`);
+  const [lo, hi] = seam.screen ? labelRange(seam.screen) : [0, markup.length];
+  const at = markup.indexOf('>' + seam.startsWith, lo);
+  const again = markup.indexOf('>' + seam.startsWith, at + 1);
+  if (at < 0 || at >= hi || (again >= 0 && again < hi)) fail(`copy seam "${seam.bind}"${seam.screen ? ' on ' + seam.screen : ''} must match exactly once`);
   const end = markup.indexOf('<', at + 1);
   copyDefaults[seam.bind] = markup.slice(at + 1, end);
+  if (seam.fallback) FALLBACKS[seam.bind] = copyDefaults[seam.bind];
   if (seam.optional) {
     const open = markup.lastIndexOf('<', at); // the element whose only child is this text
     const tag = markup.slice(open + 1).match(/^[A-Za-z][\w-]*/)?.[0];
@@ -101,6 +125,23 @@ for (const seam of SEAMS) {
   } else {
     markup = markup.slice(0, at + 1) + `{{ ${seam.bind} }}` + markup.slice(end);
   }
+}
+
+// L428 ATTRIBUTE SEAM (session C): A18's holder picture is the design's sample face. It becomes roomHolderAvatar: a
+// picture path from wire.js (an /avatars/… path, e.g. stockAvatar(holder)), or '' to drop the picture (no one holds the
+// room). undefined or null → the design's picture: wire.js must coerce "none" to '', never pass null through.
+{
+  const [lo, hi] = labelRange('A18 Room settings');
+  const name = markup.indexOf('{{ roomHolderName }}', lo);
+  if (name < 0 || name >= hi) fail('holder-avatar seam: roomHolderName not on A18');
+  const img = markup.lastIndexOf('<img ', name);
+  const imgEnd = markup.indexOf('>', img);
+  const tag = markup.slice(img, imgEnd + 1);
+  const m = tag.match(/^<img src="(\/avatars\/[a-z0-9_-]+\.png)"/);
+  if (img < lo || !m || markup.slice(imgEnd, name).includes('<img ')) fail('holder-avatar seam: the picture beside the holder changed');
+  FALLBACKS.roomHolderAvatar = m[1];
+  copyDefaults.roomHolderAvatar = m[1];
+  markup = markup.slice(0, img) + `<sc-if value="{{ roomHolderAvatar }}">` + tag.replace(m[1], '{{ roomHolderAvatar }}') + '</sc-if>' + markup.slice(imgEnd + 1);
 }
 
 // ACTION SEAMS — the design draws these as buttons but gives them no handler (they are
@@ -226,6 +267,23 @@ const H1_BY_SCREEN = {
   { const lab = markup.indexOf('data-screen-label="A20 DM conversation"'); const d = markup.indexOf('<div style="', lab + 10); if (lab < 0 || d < 0 || d - lab > 400) fail('dm header seam not found'); const ins = d + '<div style="'.length; markup = markup.slice(0, ins) + 'flex-wrap:wrap;row-gap:6px;' + markup.slice(ins); }
   // feed post: right after the Solidarity button, inside the same action row
   insertAfterClose('sc-camel-on-click="{{ p.solidarity }}"', 'post Report', pill('p.report'));
+  // L184 (7 Nov "never cut off"): beside two stretching buttons the post's Report was pushed past the edge on a phone;
+  // the row now wraps, so Report drops to its own line when there is no room (as the A20 header does)
+  {
+    const needle = 'sc-camel-on-click="{{ p.respect }}"';
+    const r = markup.indexOf(needle);
+    const row = markup.lastIndexOf('<div style="', r);
+    if (r < 0 || markup.indexOf(needle, r + 1) >= 0 || row < 0 || r - row > 120) fail('post action row seam must match exactly once');
+    const ins = row + '<div style="'.length;
+    markup = markup.slice(0, ins) + 'flex-wrap:wrap;row-gap:8px;' + markup.slice(ins);
+    // and the two reactions reach the §9 48 dp touch target (the design draws them 46 px)
+    for (const h of ['p.respect', 'p.solidarity']) {
+      const at = markup.indexOf(`sc-camel-on-click="{{ ${h} }}"`);
+      const s = markup.indexOf('height:46px', at);
+      if (at < 0 || s < 0 || s - at > 120) fail(`post action row seam: ${h} height not found`);
+      markup = markup.slice(0, s) + 'height:48px' + markup.slice(s + 'height:46px'.length);
+    }
+  }
   // room message: a row under each bubble, inside the message loop
   const loop = markup.indexOf('as="m"', markup.indexOf('{{ room.msgs }}'));
   const end = markup.indexOf('</sc-for>', loop);
@@ -253,7 +311,11 @@ const H1_BY_SCREEN = {
   const btnStyle = markup.slice(a7btn, notSafe).match(/ style="([^"]*)"/)?.[1];
   if (a7 < 0 || notSafe < 0 || !btnStyle) fail('ask-now seam: A7\'s "I\'m not safe right now" button style was not found');
   const askNow = `<sc-if value="{{ askNow }}"><div data-host="ask-now" role="group" aria-labelledby="ask-now-q" style="${style};padding-bottom:14px"><p id="ask-now-q" role="alert" style="margin:0 0 10px;font-weight:600">{{ askNowQuestion }}</p><div style="display:flex;flex-direction:column;gap:10px"><button sc-camel-on-click="{{ askNowYes }}" style="${btnStyle};min-height:56px;font-size:16px">{{ askNowYesLabel }}</button><button sc-camel-on-click="{{ askNowNo }}" style="${style};min-height:48px;background:transparent;border:0;text-align:left;cursor:pointer;padding:0">{{ askNowNoLabel }}</button></div></div></sc-if>`;
-  markup = markup.slice(0, at) + `<sc-if value="{{ ticketLine }}"><div data-host="ticket-status" role="status" style="${style};font-weight:600;padding-bottom:14px">{{ ticketLine }}</div></sc-if>` + askNow + markup.slice(at);
+  // L305 (operator, 10 Nov: "I'm not safe" under HELP on Home): under the numbers, the same button as A7, in A7's own
+  // words and style, for a signed-in man with nothing already in flight. The numbers stay first and unchanged.
+  const notSafeLabel = markup.slice(notSafe + 1, markup.indexOf('<', notSafe + 1));
+  const helpNotSafe = `<sc-if value="{{ helpNotSafe }}"><div data-host="help-not-safe" style="${style};padding-bottom:14px"><button sc-camel-on-click="{{ helpNotSafeTap }}" style="${btnStyle};min-height:56px;font-size:16px">${notSafeLabel}</button></div></sc-if>`;
+  markup = markup.slice(0, at) + `<sc-if value="{{ ticketLine }}"><div data-host="ticket-status" role="status" style="${style};font-weight:600;padding-bottom:14px">{{ ticketLine }}</div></sc-if>` + askNow + helpNotSafe + markup.slice(at);
 }
 
 // BOOK SEAM (M3.6) — A24's confirm button has no handler in the design. Matched by its unique
@@ -345,6 +407,28 @@ for (const inp of INPUTS) {
   markup = markup.slice(0, b) + '<button style="flex-shrink:0;width:30px;height:30px;' + markup.slice(b + btn.length);
   const ins = open + '<div style="'.length;
   markup = markup.slice(0, ins) + 'flex-wrap:wrap;row-gap:6px;' + markup.slice(ins);
+}
+
+// LABEL SEAM (L184) — the design types one badge in capitals ("VERIFIED") instead of styling it uppercase, so the
+// label font (tools/gen-tokens.mjs keys on text-transform:uppercase) missed it. Adding the style changes nothing visible.
+{
+  const re = /(<span style=")([^"]*)(">VERIFIED<\/span>)/g;
+  const n = (markup.match(re) ?? []).length;
+  if (n !== 3) fail(`label seam: expected the design's 3 VERIFIED badges, found ${n}`);
+  markup = markup.replace(re, (_, a, s, b) => (s.includes('text-transform') ? a + s + b : `${a}${s};text-transform:uppercase${b}`));
+}
+
+// PLAIN SEAM (L182, 9 Nov) — the composer's distress routing card is crisis wording, so it keeps the phone's own fonts
+// like A7 and A8 (CLAUDE.md §2: crisis copy plain) while the rest of the composer takes the website's. The card is the
+// first element inside the design's `distress` condition; it is marked, and tools/gen-tokens.mjs styles [data-plain].
+// The DM thread's "If tonight is heavy" card (A20, `dmDistress`) is crisis wording too (review of L182).
+for (const cond of ['distress', 'dmDistress']) {
+  const needle = `<sc-if value="{{ ${cond} }}"`;
+  const at = markup.indexOf(needle);
+  if (at < 0 || markup.indexOf(needle, at + 1) >= 0) fail(`plain seam: the ${cond} card must match exactly once`);
+  const div = markup.indexOf('<div ', at);
+  if (div < 0 || div - at > 120) fail(`plain seam: no card right inside the ${cond} condition`);
+  markup = markup.slice(0, div + '<div'.length) + ' data-plain=""' + markup.slice(div + '<div'.length);
 }
 
 // LAYOUT SEAM (L77, 1 Oct) — the design's rounded cards (`border-radius:18px;background:#F0E8DE;overflow:hidden`,
@@ -535,7 +619,295 @@ if (!/class Component extends DCLogic/.test(logic)) fail('class Component extend
     console.log(`colour seam: ${o.token} ${o.from} → ${o.to} (${inMarkup} in markup, ${inLogic} in logic)`);
     if ((svelte + logic).match(re)) fail(`colour seam: ${o.from} still present after substitution`);
   }
+  // L149 theme seam (operator, 6 Nov): every palette colour becomes a variable, so the look lives in one place
+  // (tools/gen-tokens.mjs + docs/extracted/overrides/theme.website.json) and help and crisis screens can stay plain.
+  const theme = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8'));
+  for (const { from, name } of theme.map) {
+    const re = new RegExp(from + '(?:' + (from.length === 4 ? 'FFF' : '') + ')?\\b', 'gi');
+    const count = (svelte.match(re) || []).length + (logic.match(re) || []).length;
+    if (!count) fail(`theme seam: ${from} not found`);
+    svelte = svelte.replace(re, `var(--t-${name})`);
+    logic = logic.replace(re, `var(--t-${name})`);
+    console.log(`theme seam: ${from} → --t-${name} (${count})`);
+  }
 }
+
+// L402 TEXT-SIZE SEAM (post-demo workstream 2; N31 "easier reading", WCAG 1.4.4): every fixed text size scales with
+// his on-phone setting (--access-text, set on <html> by src/lib/access-prefs.js; 1 when unset, so the design is
+// unchanged at normal size). A box with a fixed height but no fixed width holds a line of text (a pill, a button, a
+// row): its height becomes a minimum, so larger text grows the box instead of being cut off. Boxes with both a width
+// and a height (avatars, icons, dots) keep their size.
+{
+  let sized = 0;
+  let grown = 0;
+  svelte = svelte.replace(/font-size:(\d+(?:\.\d+)?)px/g, (_, n) => { sized++; return `font-size:calc(${n}px * var(--access-text, 1))`; });
+  // L402 review: a bar or divider (12 px or less) keeps its height; a box whose children size themselves in % of it
+  // (the heat-bar chart) keeps its height, or the bars collapse; a box that already has a min-height takes the larger.
+  let kept = 0;
+  svelte = svelte.replace(/style="([^"]*)"/g, (whole, css, at) => {
+    const h = css.match(/(^|;)\s*height:\s*(\d+(?:\.\d+)?)px/);
+    if (!h || /(^|;)\s*width:\s*\d/.test(css)) return whole;
+    const px = Number(h[2]);
+    const inner = svelte.slice(at + whole.length, at + whole.length + 600);
+    if (px <= 12 || /height:\s*(\{|\d+(?:\.\d+)?%)/.test(inner.split('</')[0])) { kept++; return whole; }
+    grown++;
+    // every height and min-height on the box becomes one floor, the largest of them, where the first one stood
+    const floors = [...css.matchAll(/(?:^|;)\s*(?:min-)?height:\s*(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+    let first = true;
+    const out = css.replace(/(^|;)(\s*)(?:min-)?height:\s*\d+(?:\.\d+)?px/g, (_, sep, sp) => {
+      if (!first) return '';
+      first = false;
+      return `${sep}${sp}min-height:${Math.max(...floors)}px`;
+    }).replace(/^;/, '');
+    return `style="${out}"`;
+  });
+  if (/(^|[;"])\s*font-size:\s+\d/.test(svelte) || /(^|[;"])\s*height:\s+\d/.test(svelte)) fail('text-size seam: a spaced "font-size: N" or "height: N" form appeared: extend the seam');
+  // the design computes two sizes in its logic (a post's text, '15px' or '17px'): scaled the same way where they land
+  svelte = svelte.replace(/font-size:\{([\w.]+)\}/g, (_, x) => { sized++; return `font-size:calc({${x}} * var(--access-text, 1))`; });
+  if (!sized) fail('text-size seam: no font sizes found');
+  if (/font-size:\d+(?:\.\d+)?px/.test(svelte)) fail('text-size seam: a fixed font size survived');
+  console.log(`text-size seam: ${sized} font sizes scale with --access-text; ${grown} one-line boxes grow instead of clipping; ${kept} bars and chart boxes keep their height`);
+}
+
+// L410 NEVER-CUT-OFF SEAM (operator 7 Nov, "never-cut-off items"; WCAG 1.4.12; config/a11y-known.v0.json text-spacing
+// entries search, dms, notifs): one-line text that the design cut off with an ellipsis now wraps, so all of it is always
+// there; A26's header and filter rows may wrap instead of running off the screen. At normal size, text that fits is
+// unchanged; text that didn't fit now shows in full on a second line instead of "…".
+{
+  const cut = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+  const n = svelte.split(cut).length - 1;
+  if (n !== 4) fail(`never-cut-off seam: expected 4 ellipsis cuts in the design, found ${n}`);
+  svelte = svelte.split(cut).join('overflow-wrap:anywhere');
+  const a26 = svelte.indexOf('data-screen-label="A26 Notifications"');
+  const rows = [
+    ['<div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px">', '<div style="padding:64px 16px 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'],
+    ['<div style="display:flex;gap:6px;padding:4px 20px 10px">', '<div style="display:flex;gap:6px;padding:4px 20px 10px;flex-wrap:wrap">']
+  ];
+  for (const [from, to] of rows) {
+    const at = svelte.indexOf(from, a26);
+    if (a26 < 0 || at < 0 || at - a26 > 2500) fail(`never-cut-off seam: A26 row not found: ${from}`);
+    svelte = svelte.slice(0, at) + to + svelte.slice(at + from.length);
+  }
+  console.log('never-cut-off seam: 4 ellipsis cuts now wrap; A26 header and filter rows wrap');
+}
+
+// L411 ACCESS LINK SEAM (N31 / ON-08; post-demo workstream 2 item 5): the "Make it easier to read or hear" chip on the
+// first screen (ON-08: "reachable early from the A0 chip"), below the help button, never between a man and the numbers;
+// and an "Accessibility and read-aloud" row in S1 Settings, by Language (N31 sits in "Language and access"). Plain links
+// to /access (the settings screen, L403); the route's code is in the precached build, so the in-app move needs no signal.
+{
+  const a0 = svelte.indexOf('data-screen-label="A0 Landing"');
+  const note = '<div style="text-align:center;font-size:calc(12px * var(--access-text, 1));color:var(--t-muted);margin-top:2px">Help is always one tap away';
+  const at = svelte.indexOf(note, a0);
+  if (a0 < 0 || at < 0 || at - a0 > 5000) fail('access link seam: the A0 help note not found');
+  const chip = '<a href="/access" data-access-link="chip" style="align-self:center;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:22px;border:1px solid var(--t-line);color:var(--t-text);font-size:calc(14px * var(--access-text, 1));font-weight:600;text-decoration:none">Make it easier to read or hear</a>\n    ';
+  svelte = svelte.slice(0, at) + chip + svelte.slice(at);
+  const s1 = svelte.indexOf('data-screen-label="S1 Settings"');
+  const lang = '<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--t-wash)"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Language</div>';
+  const li = svelte.indexOf(lang, s1);
+  if (s1 < 0 || li < 0 || li - s1 > 6000) fail('access link seam: the S1 Language row not found');
+  const row = '<a href="/access" data-access-link="settings" style="display:flex;align-items:center;gap:14px;min-height:48px;padding:14px 16px;border-bottom:1px solid var(--t-wash);color:var(--t-text);text-decoration:none"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Accessibility and read-aloud</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Text size, contrast, calm screen, read aloud</div></div><span aria-hidden="true" style="color:var(--t-line)">›</span></a>\n      ';
+  svelte = svelte.slice(0, li) + row + svelte.slice(li);
+  console.log('access link seam: A0 chip and S1 row link to /access');
+}
+
+// L416 SWITCH-ROLE SEAM (WCAG 4.1.2; session 1's open item 8; TalkBack plan J3): the A2b and S2 consent switches and the A18
+// room switches are buttons drawn as switches. A screen reader now hears "switch, on/off". The state is read from the
+// same knob position the screen draws (23px = on), which wire.js keeps true to the server's answer.
+{
+  for (const [action, expected] of [['c.toggle', 2], ['rs.toggle', 1]]) {
+    const v = action.split('.')[0];
+    const from = `<button data-action="${action}" onclick={${action}} style="`;
+    const n = svelte.split(from).length - 1;
+    if (n !== expected) fail(`switch-role seam: expected ${expected} ${action} button(s), found ${n}`);
+    svelte = svelte.split(from).join(`<button data-action="${action}" onclick={${action}} role="switch" aria-checked={${v}.knobLeft === '23px'} style="`);
+  }
+  // L416 review: the letter drawn beside each consent switch is decoration: hidden, so the switch is named by its title
+  const glyphs = svelte.match(/<div style="[^"]*">\{c\.glyph\}<\/div>/g) ?? [];
+  if (glyphs.length !== 1) fail(`switch-role seam: expected 1 consent glyph (A2b; S2 draws none), found ${glyphs.length}`);
+  svelte = svelte.replace(/<div style="([^"]*)">\{c\.glyph\}<\/div>/g, '<div aria-hidden="true" style="$1">{c.glyph}</div>');
+  // A2's three tick boxes are checkboxes; ticked is drawn as a filled box (boxBg), which this reads
+  const pcFrom = '<button data-action="pc.toggle" onclick={pc.toggle} style="';
+  if (svelte.split(pcFrom).length !== 2) fail('switch-role seam: the A2 tick box changed');
+  svelte = svelte.replace(pcFrom, `<button data-action="pc.toggle" onclick={pc.toggle} role="checkbox" aria-checked={pc.boxBg !== 'var(--t-surface)'} style="`);
+  console.log('switch-role seam: A2b and S2 consent switches and A18 room switches are role="switch" with aria-checked; A2 tick boxes are checkboxes');
+}
+
+// L423 APPEARANCE SEAM (operator 10 Nov: "how to we get a light mode"): the design's S1 row said "Light only for now",
+// which is no longer true. It becomes a link to the choice on /access, with words that say what it does.
+{
+  const s1 = svelte.indexOf('data-screen-label="S1 Settings"');
+  const from = '<div style="display:flex;align-items:center;gap:14px;padding:14px 16px"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Appearance</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Light only for now</div></div><span style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line)">Light</span></div>';
+  const at = svelte.indexOf(from, s1);
+  if (s1 < 0 || at < 0 || at - s1 > 8000) fail('appearance seam: the S1 Appearance row changed');
+  const to = '<a href="/access#appearance" data-access-link="appearance" style="display:flex;align-items:center;gap:14px;min-height:48px;padding:14px 16px;color:var(--t-text);text-decoration:none"><div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">Appearance</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Dark or light: your choice</div></div><span aria-hidden="true" style="font-size:calc(13px * var(--access-text, 1));color:var(--t-line)">›</span></a>';
+  svelte = svelte.slice(0, at) + to + svelte.slice(at + from.length);
+  console.log('appearance seam: S1 Appearance row links to the dark/light choice');
+}
+
+// L425 WEBSITE COMPONENTS AND SPACING SEAM (operator 10 Nov: "use the manus ui and make it look like the website";
+// WEBSITE_LOOK_PROMPT steps 4–5; Projects/mcsaworld DESIGN.md §4–§5). The Manus screens keep their structure, flow and
+// copy; these visual properties come from the website:
+//  - buttons: 3px corners, no pills (icon circles stay round); the primary (ink-filled) button becomes the website's CTA:
+//    ember fill, on-ember text, a 12px uppercase tracked label (Montserrat, by the existing uppercase rule), 52px tall,
+//    22px sides; an outlined ghost becomes an ink-3 fill whose edge is its fill (outlines = fills);
+//  - touch targets: at least 48px tall (the app's floor, stricter than the website's 44);
+//  - gaps: the website's golden-ratio em scale (rel-3xs … rel-lg), snapped from the design's hand-picked pixels.
+// Never inside the help (A8) or crisis (A7) screens or a [data-plain] region: they stay plain (CLAUDE.md §2).
+{
+  /** ranges [start, end) the seam must not touch; recomputed after each pass that changes the text's length (L429 review) */
+  let plain = [];
+  const findPlain = () => {
+    plain = [];
+    for (const label of ['A7 Crisis routing', 'A8 Help']) {
+      const a = svelte.indexOf(`data-screen-label="${label}"`);
+      if (a < 0) fail(`website seam: ${label} not found`);
+      const b = svelte.indexOf('data-screen-label=', a + 20);
+      plain.push([a, b < 0 ? svelte.length : b]);
+    }
+    for (let at = svelte.indexOf('data-plain=""'); at >= 0; at = svelte.indexOf('data-plain=""', at + 1)) {
+      const open = svelte.lastIndexOf('<div', at);
+      let depth = 0, i = open;
+      const re = /<div\b|<\/div>/g; re.lastIndex = open;
+      for (let m; (m = re.exec(svelte)); ) { depth += m[0] === '</div>' ? -1 : 1; if (depth === 0) { i = re.lastIndex; break; } }
+      plain.push([open, i]);
+    }
+  };
+  findPlain();
+  const isPlain = (pos) => plain.some(([a, b]) => pos >= a && pos < b);
+  const counts = { corners: 0, primary: 0, ghost: 0, targets: 0, gaps: 0 };
+  svelte = svelte.replace(/<button\b([^>]*?)style="([^"]*)"/g, (whole, attrs, css, pos) => {
+    if (isPlain(pos)) return whole;
+    let s = css;
+    const fixedBox = /(^|;)\s*width:\s*\d/.test(s) && /(^|;)\s*(min-)?height:\s*\d/.test(s);
+    // no pills: 8–20px corners on a button become 3px; 50% (icon circles) and square boxes keep theirs
+    s = s.replace(/border-radius:(\d+)px/, (m, n) => (Number(n) >= 8 && Number(n) <= 20 && !fixedBox ? (counts.corners++, 'border-radius:3px') : m));
+    const mh = Number((s.match(/min-height:(\d+)px/) ?? [])[1] ?? 0);
+    const primary = /background:var\(--t-text\)/.test(s) && /color:var\(--t-surface\)/.test(s) && mh > 0 && mh <= 60 && !/text-align:left/.test(s);
+    if (primary) {
+      counts.primary++;
+      s = s.replace('background:var(--t-text)', 'background:var(--w-ember)').replace('color:var(--t-surface)', 'color:var(--w-on-ember)')
+        .replace(/font-size:calc\([^)]*\)\)?/, 'font-size:calc(12px * var(--access-text, 1))')
+        .replace(/min-height:\d+px/, `min-height:${Math.max(52, mh)}px`)
+        .replace(/font-weight:\d+/, 'font-weight:700');
+      s += ';text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px';
+    } else if (/border:1\.5px solid var\(--t-text\)/.test(s) && /background:transparent/.test(s)) {
+      counts.ghost++;
+      s = s.replace('border:1.5px solid var(--t-text)', 'border:1.5px solid var(--w-ink-3)').replace('background:transparent', 'background:var(--w-ink-3)');
+    }
+    // touch targets: 48px floor for a button that holds words (not a fixed icon box)
+    if (!primary && !fixedBox && mh > 0 && mh < 48) { counts.targets++; s = s.replace(/min-height:\d+px/, 'min-height:48px'); }
+    return `<button${attrs}style="${s}"`;
+  });
+  // the golden-ratio scale, in em (DESIGN.md §4), snapped from the design's pixels at the 16px base
+  const REL = [['rel-3xs', 0.146], ['rel-2xs', 0.236], ['rel-xs', 0.382], ['rel-sm', 0.618], ['rel-md', 1], ['rel-lg', 1.618], ['rel-xl', 2.618]];
+  const snap = (px) => REL.reduce((best, r) => (Math.abs(r[1] * 16 - px) < Math.abs(best[1] * 16 - px) ? r : best))[0];
+  findPlain(); // the button pass lengthened the text: the positions of A7, A8 and [data-plain] moved
+  svelte = svelte.replace(/(^|[;"])gap:(\d+)px/g, (m, pre, n, pos) => (isPlain(pos) ? m : (counts.gaps++, `${pre}gap:var(--${snap(Number(n))})`)));
+  if (counts.primary < 10 || counts.corners < 50 || counts.gaps < 100) fail(`website seam: the design changed (${JSON.stringify(counts)})`);
+  console.log(`website seam: ${counts.corners} pill corners → 3px; ${counts.primary} primary buttons → ember CTA; ${counts.ghost} ghost → ink-3 fill; ${counts.targets} targets → 48px; ${counts.gaps} gaps → golden-ratio em`);
+}
+
+// L405 UNAVAILABLE-TIME SEAM (config/a11y-known.v0.json "book"; WCAG 1.4.1, 4.1.2): the design paints two booking times
+// as unavailable in a fixed light brown (about 2:1) and only makes them do nothing. Now they are disabled controls, named
+// "not available", struck through (meaning not by colour alone), in the muted token. Generated, never hand-edited.
+{
+  const from = "return { label:t2, pick:()=> off ? null : this.setState({bookTime:i}), bg: on ? INK : (off ? PAPER : 'var(--t-surface)'), fg: on ? 'var(--t-surface)' : (off ? '#B7A08A' : INK), border: on ? INK : WASH };";
+  if (logic.split(from).length !== 2) fail('unavailable-time seam: the design\'s bookTimes line changed');
+  logic = logic.replace(from, from.replace('return { label:t2, ', 'return { label:t2, off, ').replace("'#B7A08A'", "'var(--t-muted)'"));
+  const btn = '{#each v.bookTimes as bt}<button data-action="bt.pick" onclick={bt.pick} style="';
+  if (svelte.split(btn).length !== 2) fail('unavailable-time seam: the booking time button changed');
+  svelte = svelte.replace(btn, '{#each v.bookTimes as bt}<button data-action="bt.pick" onclick={bt.pick} disabled={bt.off} aria-label={bt.off ? `${bt.label}, not available` : undefined} style="text-decoration:{bt.off ? \'line-through\' : \'none\'};');
+  console.log('unavailable-time seam: 2 booking times disabled, named "not available", struck through');
+}
+
+// L428: a fallback seam renders the design's value while wire.js supplies none (undefined); '' still drops or empties
+for (const [bind, value] of Object.entries(FALLBACKS)) {
+  // '' means "none" (drops the picture, empties the line); null/undefined mean "not supplied" and show the design's value
+  const re = new RegExp(`(?<![\\w.$])v\\.${bind}\\b`, 'g');
+  const n = (svelte.match(re) || []).length;
+  if (n < 1) fail(`fallback seam "${bind}" not found in the generated screens`);
+  svelte = svelte.replace(re, () => `(v.${bind} ?? ${JSON.stringify(value)})`); // a function: no $-patterns in the value
+  console.log(`fallback seam: ${bind} (${n} use${n > 1 ? 's' : ''}), default ${JSON.stringify(value)}`);
+}
+
+// SCREEN SEAM (R6; operator 11 Nov: "Yes, roll it out" on docs/design/website-pass-2026-11-11) — a screen that has been
+// rebuilt in the approved look is drawn by its own component in src/lib/screens/. The component reads the SAME view
+// model (v): every word, handler, data-action and the order of things stay today's; only the look changes. The design's
+// block for that screen is replaced whole, from its `{#if v.is.X}` line to its own column-0 `{/if}`. Each block must be
+// found exactly once and must carry its own data-screen-label, or the conversion fails (drift is never silent). Help and
+// crisis screens (A7, A8) are never in this list: they keep their own plain design.
+const SCREENS = [
+  { cond: 'v.is.home', label: 'A4 Home feed', component: 'HomeScreen' },
+  { cond: 'v.is.rooms', label: 'A11 Room discovery', component: 'RoomsScreen' },
+  { cond: 'v.is.room', label: 'A10 Room', component: 'RoomScreen' },
+  { cond: 'v.is.roomSettings', label: 'A18 Room settings', component: 'RoomSettingsScreen' },
+  { cond: 'v.is.profile', label: 'A14 Profile', component: 'ProfileScreen' },
+  { cond: 'v.is.dms', label: 'A19 DM list', component: 'DmListScreen' },
+  { cond: 'v.is.dm', label: 'A20 DM conversation', component: 'DmScreen' },
+  { cond: 'v.is.notifs', label: 'A26 Notifications', component: 'NotifsScreen' },
+  { cond: 'v.is.search', label: 'A16 Search', component: 'SearchScreen' },
+  { cond: 'v.is.saved', label: 'A17 Saved', component: 'SavedScreen' },
+  { cond: 'v.is.member', label: 'A15 Member profile', component: 'MemberScreen' },
+  { cond: 'v.is.settings', label: 'S1 Settings', component: 'SettingsScreen' },
+  { cond: 'v.is.learn', label: 'L1 Learn', component: 'LearnScreen' },
+  { cond: 'v.is.lesson', label: 'L2 Lesson', component: 'LessonScreen' },
+  { cond: 'v.is.bigbro', label: 'A25 My grootman', component: 'BigBroScreen' },
+  { cond: 'v.is.experts', label: 'A22 Find an expert', component: 'ExpertsScreen' },
+  { cond: 'v.is.expertProfile', label: 'A23 Expert profile', component: 'ExpertProfileScreen' },
+  { cond: 'v.is.book', label: 'A24 Book a session', component: 'BookScreen' },
+  { cond: 'v.is.composer', label: 'A5 Composer + routing', component: 'ComposerScreen' },
+  { cond: 'v.is.rally', label: 'A12 Rally moment', component: 'RallyScreen' },
+  { cond: 'v.is.landing', label: 'A0 Landing', component: 'LandingScreen' },
+  { cond: 'v.is.role', label: 'A1 Role fork', component: 'RoleScreen' },
+  { cond: 'v.is.popia', label: 'A2 Informed consent (POPIA)', component: 'PopiaScreen' },
+  { cond: 'v.is.consent', label: 'A2b Your data, your call', component: 'ConsentScreen' },
+  { cond: 'v.is.privacy', label: 'S2 Privacy centre', component: 'PrivacyScreen' },
+  { cond: 'v.is.pro1', label: 'E1 Professional onboarding', component: 'ProOnboardScreen' },
+  { cond: 'v.is.pro2', label: 'E2 Verify credentials', component: 'ProVerifyScreen' },
+  { cond: 'v.is.pro3', label: 'E3 Verification status', component: 'ProStatusScreen' },
+  { cond: 'v.is.expert', label: 'E4 Expert dashboard', component: 'ExpertDashScreen' },
+  { cond: 'v.is.mod', label: 'D2 Moderator queue', component: 'ModQueueScreen', dropped: [{ action: 'f.pick', why: 'a filter over a demo queue; the real queue is filtered on the native /moderate page' }] },
+  { cond: 'v.ov.sticker', label: 'A6 Sticker picker', component: 'StickerSheet' },
+  { cond: 'v.is.tabs', marker: 'data-action="tb.go"', component: 'TabBar' },
+  { cond: 'v.ov.checkin', label: 'A9 Daily check-in', component: 'CheckinSheet' }
+];
+const NEVER = ['v.is.crisis', 'v.is.help'];
+{
+  const imports = [];
+  for (const s of SCREENS) {
+    if (NEVER.includes(s.cond)) fail(`screen seam: ${s.cond} is a help or crisis screen and keeps its own plain design`);
+    const head = `\n{#if ${s.cond}}\n`;
+    const at = svelte.indexOf(head);
+    if (at < 0 || svelte.indexOf(head, at + 1) >= 0) fail(`screen seam: "{#if ${s.cond}}" must appear exactly once at column 0`);
+    const end = svelte.indexOf('\n{/if}', at + head.length);
+    const block = svelte.slice(at + head.length, end);
+    const mark = s.label ? `data-screen-label="${s.label}"` : s.marker;
+    if (end < 0 || !block.includes(mark)) fail(`screen seam: ${s.cond} block not found or not "${mark}"`);
+    // drift is never silent (quality-gate review): every handler, link and input the design's block has must also be in
+    // the rebuilt component, or the conversion fails and names what is missing
+    const comp = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'screens', s.component + '.svelte'), 'utf8');
+    // A screen may intentionally DROP a design data-action, but only one that the honest seam replaces with a native route
+    // (21 Nov: in-phone staff decisions open /expert, /moderate, /review — never a phone-only copy). Each dropped action
+    // MUST be stated with a reason, MUST actually be in the design block (so the list can never go stale), and is the only
+    // thing the drift check is allowed to skip. Everything else the design has must still be in the rebuilt component.
+    const dropped = new Map((s.dropped ?? []).map((d) => [`data-action="${d.action}"`, d.why]));
+    for (const token of dropped.keys()) if (!block.includes(token)) fail(`screen seam: ${s.component} declares dropping ${token}, but the design's ${s.label ?? s.cond} block has no such action`);
+    const need = [...new Set([...block.matchAll(/data-action="([^"]+)"/g)].map((m) => 'data-action="' + m[1] + '"')),
+      ...new Set([...block.matchAll(/ href="([^"]+)"/g)].map((m) => 'href="' + m[1] + '"')),
+      ...new Set([...block.matchAll(/placeholder="([^"]+)"/g)].map((m) => 'placeholder="' + m[1] + '"'))]
+      .filter((n) => !dropped.has(n));
+    const lost = need.filter((n) => !comp.includes(n));
+    if (lost.length) fail(`screen seam: ${s.component} is missing what the design's ${s.label ?? s.cond} block has: ${lost.join(', ')}`);
+    if (dropped.size) console.log(`screen seam: ${s.component} intentionally drops ${[...dropped.entries()].map(([t, w]) => `${t} (${w})`).join(', ')}`);
+    svelte = svelte.slice(0, at + head.length) + `<${s.component} {v} />` + svelte.slice(end);
+    imports.push(`  import ${s.component} from '../screens/${s.component}.svelte';`);
+  }
+  svelte = `<!--SCREEN-IMPORTS-->\n${imports.join('\n')}\n<!--/SCREEN-IMPORTS-->\n` + svelte;
+  console.log(`screen seam: ${SCREENS.length} block(s) drawn by their rebuilt component (${SCREENS.map((s) => s.label ?? s.component).join(', ')})`);
+}
+const screenImports = svelte.slice(svelte.indexOf('<!--SCREEN-IMPORTS-->\n') + 22, svelte.indexOf('\n<!--/SCREEN-IMPORTS-->'));
+svelte = svelte.slice(svelte.indexOf('<!--/SCREEN-IMPORTS-->') + 22);
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
@@ -558,6 +930,7 @@ fs.writeFileSync(
   `<!-- GENERATED by tools/convert-mockup.mjs from docs/MCSA_App_-_Offline.html — do not edit.
      The mock-up's own markup, transpiled: layout, inline styles and copy are the design's. -->
 <script>
+${screenImports}
   /** @type {{ v: any }} */
   let { v } = $props();
 </script>

@@ -41,6 +41,14 @@
     "yourRights": {
       "value": "Read, download or delete your data at any time from Settings (correcting it is not built yet). Withdraw consent whenever you like — the help page keeps working. How long we keep your data is not decided yet: a lawyer sets it, and this notice will say.",
       "decision": "L134 (worklist N5; Amendment 02 A2-P1-12; Trust & Maintenance §6: \"a promise found false: change the words the same day\"). The design said \"our hosting is in South Africa\" (nothing is hosted: operator 8 Nov, no hosting), \"we keep data for 12 months after your last visit, then delete it\" (nothing deletes at 12 months; retention durations are OPEN for the lawyer, CLAUDE.md §5: never invent one) and \"Read, correct, download or delete\" (correcting is not built). These say only what is true today. COPY-UNREVIEWED."
+    },
+    "helpSubline": {
+      "value": "",
+      "decision": "L304 (operator, 10 Nov 2026: the help card's lines \"without hours\"): A8's \"Free. 24 hours.\" under the help heading claims hours and cost that no person has confirmed by phone (CLAUDE.md §12.4; HONESTY_REPORT.md lists it as unchecked). Empty: the line is dropped until a person confirms each line's hours and cost. COPY-UNREVIEWED."
+    },
+    "privacyDeleteSub": {
+      "value": "Most of it goes in 30 days. Help page still works after.",
+      "decision": "L402 (operator 8 Dec 2026, \"Honest lines, marked for review\"): the design's \"Gone in 30 days\" on S2's delete row is untrue since L381: a help request he already sent stays with the on-call team, unlinked. Written by the build. COPY-UNREVIEWED ⟦LAWYER⟧ ⟦CLINICIAN⟧."
     }
   },
   "additions": {
@@ -56,13 +64,25 @@
       "value": "Saved on this phone, not sent yet. It goes to the on-call team when there's signal. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
     },
+    "ticketSignedOut": {
+      "value": "Not sent: you're signed out on this phone. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L309, offline session hint): a request kept on the phone's hint, when signal returns and the server says nobody is signed in here, so it can never go as his. Plain crisis voice, no kasi. Never promises contact."
+    },
+    "ticketRefused": {
+      "value": "Your request did not reach the on-call team. Please call a number above now, or try again.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L656; operator 1 Dec: \"option 1 + or try again\"): the line under the numbers after the server refused his request. \"I'm not safe\" shows again under it, so he can try again. Plain crisis voice."
+    },
+    "ticketSentAnon": {
+      "value": "Sent to the on-call team without your name, because you had just logged out.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L656; operator 1 Dec: \"Hold the log-out for it\"): a request he started while his log-out was ending the session goes without identity (the help path's fail-open). Never promises contact."
+    },
     "ticketNotSaved": {
       "value": "Not sent: no connection, and this phone could not keep it. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
     },
     "deleteKeepsHelp": {
-      "value": "A help request you already sent stays with the on-call team, without your name, so it still reaches someone.",
-      "status": "COPY-UNREVIEWED, ⟦LAWYER⟧ and ⟦CLINICIAN⟧ — new (L402, operator 6 Dec: \"Build + mark for review\"): the delete confirmation, after the list of what is removed. Since L381 an open help request is kept, unlinked, when he deletes his account; the screen must not say everything goes. Written by the build. POPIA s18 wording for the lawyer; crisis surface plain, no kasi."
+      "value": "A help request you already sent stays with the on-call team, without your name. Nobody can reply to you in this app after that. The help numbers still work.",
+      "status": "COPY-UNREVIEWED, ⟦LAWYER⟧ and ⟦CLINICIAN⟧ — new (L402, operator 6 Dec: \"Build + mark for review\"): the delete confirmation, after the list of what is removed. Since L381 an open help request is kept, unlinked, when he deletes his account; the screen must not say everything goes. Written by the build. POPIA s18 wording for the lawyer; crisis surface plain, no kasi. Revised (L402 gate 7): the earlier ending \"so it still reaches someone\" promised a reply the app cannot give once his account is gone."
     },
     "dmBlock": {
       "value": "Block",
@@ -135,6 +155,82 @@
     "askNowNo": {
       "value": "No, just the numbers",
       "status": "L133 (N2): operator 24 Oct, decisions line 279, asked for: \"Send this to an on-call counsellor?\" Yes/No. Changed to \"the on-call team\" to match the canonical 7 Nov status line, and because the roster is verified experts of several professions, not counsellors. It promises no reply (the care thread is not built). COPY-UNREVIEWED; CLINICIAN-UNSIGNED; lawyer to confirm a Yes in the moment is valid consent."
+    },
+    "profileNoRooms": {
+      "value": "No rooms yet. Find one",
+      "status": "COPY-UNREVIEWED — L601 (session C): A14 \"Your rooms\" when he has joined none; opens the rooms list"
+    },
+    "roomDmSwitch": {
+      "value": "Messages aren't set per room. Only men you've talked with can message you, and you can block anyone from the chat itself.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 \"Let members message me\" is not a per-room setting; DMs follow their own safety design (MDR)"
+    },
+    "roomNeverOnProfile": {
+      "value": "This room never shows on your profile. Nobody outside it can see you are here.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 in a sensitive room or a private Fireside"
+    },
+    "moodRingSaved": {
+      "value": "Saved for this room. Other men do not see anyone's colour yet; when that is switched on, yours shows only in rooms where this is on.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 colour switch turned on; no man's colour is shown to others anywhere yet (Appendix #3)"
+    },
+    "stickersStaff": {
+      "value": "Experts and staff answer in words, not stickers. Stickers are for the majita.",
+      "status": "COPY-UNREVIEWED — L608 (session C): A6 for an expert or admin (MDR: experts never send stickers)"
+    },
+    "bookingSlotTaken": {
+      "value": "That time was just taken. Pick another one.",
+      "status": "COPY-UNREVIEWED — L611 (session C): A24 when the server refuses a time another booking holds"
+    },
+    "sessionNone": {
+      "value": "No sessions booked yet. Requests show on your expert page.",
+      "status": "COPY-UNREVIEWED — L612 (session C): E4 \"Session\" for an expert with no booking"
+    },
+    "sessionNotYet": {
+      "value": "{handle} has not written yet. Staff never message first: the thread opens when he does, and it shows in your inbox.",
+      "status": "COPY-UNREVIEWED — L612 (session C): E4 \"Session\" before the member has opened a thread (MDR: staff never initiate)"
+    },
+    "fsReqLead": {
+      "value": "Ask for a new Fireside. A moderator reads it, and if it opens, one of them holds it. Name it for a part of life, never a diagnosis.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 lead line"
+    },
+    "fsReqSent": {
+      "value": "Sent. A moderator decides; you will see the answer here and in your notifications.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 after sending"
+    },
+    "fsReqBadName": {
+      "value": "Use 3 to 40 letters and spaces for the name.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 name refused"
+    },
+    "fsReqTooMany": {
+      "value": "You have three requests waiting already. Give the moderators a little time.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 three open"
+    },
+    "fsReqMembersOnly": {
+      "value": "Fireside requests come from members.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 staff account"
+    },
+    "roomNoHolder": {
+      "value": "No moderator yet",
+      "status": "COPY-UNREVIEWED — L620 (session C): A18 \"Held by\" when no moderator holds the room"
+    },
+    "roomNoHolderTag": {
+      "value": "House rules apply until a moderator holds this room.",
+      "status": "COPY-UNREVIEWED — L620 (session C): A18 under \"No moderator yet\""
+    },
+    "stickerSent": {
+      "value": "Sticker sent.",
+      "status": "COPY-UNREVIEWED — L623 (session C): A6 success line (Feaster audit point 4, operator 7 Nov: every action gets an honest success state)"
+    },
+    "roomHolderMembersOnly": {
+      "value": "Who holds this room is shown to its members.",
+      "status": "COPY-UNREVIEWED — L626 (session C): A18 in a sensitive room he is not in"
+    },
+    "deleteHeadline": {
+      "value": "Most of your data goes in 30 days. The help page still works after.",
+      "status": "Replaces the design's \"Gone in 30 days. Help page still works after.\" (L402 gate 7): since L381 a help request he already sent stays, unlinked, and the audit log keeps events against an id; \"gone\" overstated it. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER⟧ ⟦CLINICIAN⟧ — operator 8 Dec \"Honest lines, marked for review\": written by the build; crisis-adjacent, plain, no kasi."
+    },
+    "deleteButton": {
+      "value": "Delete my data",
+      "status": "Replaces the design's \"Delete everything\" (L402 gate 7) for the same reason. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER⟧ ⟦CLINICIAN⟧ — operator 8 Dec \"Honest lines, marked for review\": written by the build; crisis-adjacent, plain, no kasi."
     }
   }
 }

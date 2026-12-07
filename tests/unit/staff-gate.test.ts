@@ -214,6 +214,7 @@ describe('deny by default on every staff area (L377)', () => {
         if (x.includes('MODERATORS')) return [...MODERATORS];
         const def = src.match(new RegExp(`const ${x}\\b[^=]*=\\s*\\[([^\\]]*)\\]`));
         if (!def) throw new Error(`${file}: cannot read the roles of ${x}`);
+        if (def[1].includes('...MODERATORS')) return [...MODERATORS];
         return [...def[1].matchAll(/'([a-z]+)'/g)].map((r) => r[1]);
       });
     };

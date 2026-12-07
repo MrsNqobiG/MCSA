@@ -6,6 +6,10 @@ import { BASE } from './tests/e2e/base';
 // http://localhost, and production is HTTPS-only anyway. The certificate is self-signed and test-only.
 ensureDevCert();
 
+// L801: one id per test run, set where the run starts; workers (and a worker restarted after a failure) inherit it.
+// Reports written row by row (tests/e2e/latency-record.ts) use it to tell this run's file from an old one.
+process.env.E2E_RUN_ID ??= `${Date.now()}-${process.pid}`;
+
 /**
  * L77 (operator, 1 Oct: "all tests to pass... including chromium etc"): five browser projects.
  * Each project runs on its OWN server and database — in CI a separate matrix job each, locally one
@@ -21,6 +25,9 @@ ensureDevCert();
 const BROWSERLESS = ['**/adversarial-api.spec.ts', '**/health.spec.ts', '**/no-limit-on-help.spec.ts'];
 const CHROMIUM_ONLY = ['**/slow-network.spec.ts', '**/interaction-latency.spec.ts']; // CDP throttling (network, CPU)
 const notChromium = [...BROWSERLESS, ...CHROMIUM_ONLY];
+// L309: a test that watches the requests of a page the service worker controls cannot run on WebKit, where Playwright
+// sees none of them (the L77 note below). Never a skip: listed here, with the reason, and run on the other engines.
+const WORKER_REQUESTS_SEEN = ['**/offline-session-hint.spec.ts'];
 
 // L77: the TEST browsers accept the throwaway certificate fully, so the service worker registers over HTTPS
 // as it does in production (a certificate error blocks service-worker registration in Chromium and Firefox
@@ -48,9 +55,9 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], ...chromiumTls } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'], ...firefoxTls }, testIgnore: notChromium },
-    { name: 'webkit', use: { ...devices['Desktop Safari'], ...webkitNoWorker }, testIgnore: notChromium },
+    { name: 'webkit', use: { ...devices['Desktop Safari'], ...webkitNoWorker }, testIgnore: [...notChromium, ...WORKER_REQUESTS_SEEN] },
     { name: 'mobile-chrome', use: { ...devices['Pixel 7'], ...chromiumTls }, testIgnore: notChromium },
-    { name: 'mobile-safari', use: { ...devices['iPhone 15'], ...webkitNoWorker }, testIgnore: notChromium }
+    { name: 'mobile-safari', use: { ...devices['iPhone 15'], ...webkitNoWorker }, testIgnore: [...notChromium, ...WORKER_REQUESTS_SEEN] }
   ],
   webServer: {
     // CI runs against the production build (so the service-worker/offline leg really

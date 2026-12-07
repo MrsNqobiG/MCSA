@@ -9,6 +9,7 @@ import { auditEvent } from '$lib/server/audit';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
+import { queueMark, type QueueMark } from '$lib/server/queue-watch';
 
 /**
  * E4 Expert dashboard (M1 slice: the Tier-1 claim view).
@@ -18,12 +19,44 @@ import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
  * M3.0: a PENDING expert (not yet verified by a person) is sent to the design's E3 wall and can
  * neither list, claim nor view a ticket — the actions refuse with 403 (authz.ts, audited by script).
  */
-export const load: PageServerLoad = async ({ locals }) => {
+/** L301: one page of the queue. The count line is the whole queue's, never the page's. */
+const PAGE_SIZE = 50;
+const OPEN = `status IN ('open','broadcast','fallback')`;
+
+export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
+  // L306 (review, 10 Nov): never kept by the browser, so Back on a shared device cannot bring a man's words back
+  setHeaders({ 'cache-control': 'no-store' });
   if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
   const me = requireStaff(locals, ['expert'], 'verified expert role');
   await sweepTimeouts();
-  const rows = await expertQueue(); // L402 (operator 6 Dec): all urgent shown, newest first
-
+  // the count and the page come from ONE snapshot (review, 10 Nov), so the line and the list never disagree
+  const client = await getPool('clinical').connect();
+  let counts: { total: number; tier1: number };
+  let mark: QueueMark; // L313: the live banner's baseline, from this snapshot (one definition: queue-watch.ts)
+  let rows: Record<string, any>[];
+  let page: number;
+  let pages: number;
+  try {
+    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    counts = (await client.query(
+      `SELECT count(*)::int AS total, (count(*) FILTER (WHERE severity_tier = 1))::int AS tier1 FROM clinical.crisis_tickets WHERE ${OPEN}`
+    )).rows[0] as { total: number; tier1: number };
+    mark = await queueMark(client);
+    pages = Math.max(1, Math.ceil(counts.total / PAGE_SIZE));
+    // any page number he types or keeps from an old link lands on a real page (never an empty queue, never an error)
+    const asked = Number.parseInt(url.searchParams.get('page') ?? '1', 10);
+    page = Math.min(pages, Math.max(1, Number.isFinite(asked) ? asked : 1));
+    // L402 (operator 6 Dec, "All urgent shown, newest first"; 8 Dec, "Pages, never hidden"): every urgent request first,
+    // newest alert round first, then the rest (triage.ts expertQueue: one order, tested there). The queue is live: a
+    // ticket claimed on an earlier page moves the rest up by one, so the next page can skip one; page 1 is one tap away.
+    rows = await expertQueue(PAGE_SIZE, (page - 1) * PAGE_SIZE, client);
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
   // M3.6/M3.7: his session requests and his on-call switch (plain forms; work without JS)
   const booked = await expertBookingsWithMembers(me.accountId);
   await recordStaffRead(me, booked.map((b: Record<string, any>) => b.memberId as string), 'booking'); // L350: N33; the id stays on the server
@@ -36,9 +69,12 @@ export const load: PageServerLoad = async ({ locals }) => {
   const returned = await returnedFor(me.accountId);
   return {
     closeChoices: CLOSE_OUTCOME_CHOICES, // L402: the close buttons come from config, never hard-coded
+    mark,
     tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null, waiting_since: r.waiting_since?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
-    returned, returnedLine: RETURNED_LINE, bookings, onCall
+    returned, returnedLine: RETURNED_LINE, bookings, onCall,
+    queue: { total: counts.total, tier1: counts.tier1, page, pages, from: rows.length ? (page - 1) * PAGE_SIZE + 1 : 0, to: (page - 1) * PAGE_SIZE + rows.length,
+      nextCount: Math.min(PAGE_SIZE, Math.max(0, counts.total - page * PAGE_SIZE)), size: PAGE_SIZE }
   };
 };
 
@@ -104,6 +140,7 @@ export const actions: Actions = {
     const form = await request.formData();
     const ticketId = String(form.get('ticketId') ?? '');
     const why = String(form.get('why') ?? '').trim();
+    if (!/^[0-9a-f-]{36}$/i.test(ticketId)) return fail(400, { message: 'Bad request.' });
     if (!why) return fail(400, { message: 'A reason is required to view clinical content (justification checkpoint).' });
     const { rows } = await getPool('clinical').query(
       `SELECT content_enc, claimed_by FROM clinical.crisis_tickets WHERE id = $1`,

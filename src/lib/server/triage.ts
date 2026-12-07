@@ -68,7 +68,7 @@ export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   const ticketId: string = rows[0].id;
   await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'created', $2)`, [
     ticketId,
-    JSON.stringify({ source: opts.source, tier, ...(opts.meta ?? {}) })
+    JSON.stringify({ source: opts.source, tier, ...(opts.hint ? { hint: opts.hint } : {}), ...(opts.meta ?? {}) }) // #44: the hint, so a care thread opens only for his own not_safe
   ]);
   // Tier-1 broadcast: top-priority, all on-call experts, first-to-claim (NODE A7).
   if (isTier1) await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'broadcast')`, [ticketId]);
@@ -267,22 +267,19 @@ export async function closeUnreachable(ticketId: string, adminId: string, reason
 }
 
 /**
- * L402 (operator 6 Dec, "All urgent shown, newest first"): the expert's waiting list. Every waiting Tier-1 request is
- * listed (no cap), the newest alert round first, so a new urgent request can never fall below old ones; below Tier 1, at
- * most 50, by tier then age, as before. No words.
+ * The expert's waiting list, one page. L402 (operator 6 Dec, "All urgent shown, newest first"; 8 Dec, "Pages, never
+ * hidden"): every waiting Tier-1 request comes before anything else, the newest alert round first, so a new urgent
+ * request can never sit below old ones; then the rest by tier and age. Paged (never cut): the caller shows the total and
+ * every page. id last, so the order is total. No words. `q` lets the page read it inside its one snapshot.
  */
-export async function expertQueue(): Promise<Record<string, any>[]> {
-  return (await getPool('clinical').query(
-    `SELECT * FROM ((SELECT id, created_at, source, severity_tier, status, timeout_at, COALESCE(round_started_at, created_at) AS waiting_since
-        FROM clinical.crisis_tickets
-       WHERE status IN ('open','broadcast','fallback') AND severity_tier = 1)
-     UNION ALL
-     (SELECT id, created_at, source, severity_tier, status, timeout_at, COALESCE(round_started_at, created_at) AS waiting_since
-        FROM clinical.crisis_tickets
-       WHERE status IN ('open','broadcast','fallback') AND severity_tier IS DISTINCT FROM 1
-       ORDER BY severity_tier NULLS LAST, created_at
-       LIMIT 50)) q
-     ORDER BY (severity_tier = 1) IS NOT TRUE, CASE WHEN severity_tier = 1 THEN waiting_since END DESC, severity_tier NULLS LAST, created_at`)).rows;
+export async function expertQueue(limit = 50, offset = 0, q: { query: (sql: string, p: unknown[]) => Promise<{ rows: Record<string, any>[] }> } = getPool('clinical')): Promise<Record<string, any>[]> {
+  return (await q.query(
+    `SELECT id, created_at, source, severity_tier, status, timeout_at, COALESCE(round_started_at, created_at) AS waiting_since
+       FROM clinical.crisis_tickets
+      WHERE status IN ('open','broadcast','fallback')
+      ORDER BY (severity_tier = 1) IS NOT TRUE, CASE WHEN severity_tier = 1 THEN COALESCE(round_started_at, created_at) END DESC,
+               severity_tier NULLS LAST, created_at, id
+      LIMIT $1 OFFSET $2`, [limit, offset])).rows;
 }
 
 /** L402: the tickets an admin may close as unreachable: no account named, not closed, no words, newest first. */

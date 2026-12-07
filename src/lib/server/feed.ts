@@ -1,5 +1,6 @@
 import { getPool } from './db';
-import { roomConfig } from './posts';
+import { knownRoom } from './posts';
+import { trustedSees } from './post-access';
 
 /**
  * The feed (NODE A5): ordered deterministically — joined rooms first, then newest first.
@@ -35,13 +36,22 @@ const REACTIONS = `
   (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id) AS rally_asked,
   EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_rally_request`;
 
+/**
+ * L609 (A5): who may see a post by its visibility. His own always. 'trusted': a man he has messaged (he sent a message in
+ * their thread) and neither has blocked the other. 'room' and 'public' are decided per place: the home feed (VISIBLE_ON_HOME) and the room itself.
+ */
+const SEES = trustedSees('$1'); // L618: the one rule, shared (post-access.ts)
+/** on Home a 'room' post reaches the room's members only ("Only the room you pick"); in the room itself, anyone who opens it */
+const VISIBLE_ON_HOME = `(p.visibility <> 'room' OR m.account_id IS NOT NULL OR p.account_id = $1)`;
+
 const BASE = `
   FROM operational.posts p
   JOIN operational.accounts a ON a.id = p.account_id
   JOIN operational.rooms r ON r.id = p.room_id
   LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $1
  WHERE p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL AND NOT p.is_demo
-   AND a.deletion_requested_at IS NULL`;
+   AND a.deletion_requested_at IS NULL
+   AND ${SEES}`;
 
 const shape = (r: Record<string, unknown>): FeedPost => ({
   id: r.id as string,
@@ -69,6 +79,8 @@ export async function feedFor(accountId: string, opts: { limit?: number; before?
             ${REACTIONS}
      ${BASE}
        AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1)
+       AND r.tier <> 'private' -- L415: a private Fireside is never on the home feed, his own included (a shared screen)
+       AND ${VISIBLE_ON_HOME}
        AND ($3::timestamptz IS NULL OR p.created_at < $3)
      ORDER BY (m.account_id IS NOT NULL) DESC, p.created_at DESC
      LIMIT $2`,
@@ -79,7 +91,7 @@ export async function feedFor(accountId: string, opts: { limit?: number; before?
 
 /** A room's own posts, oldest first (it reads as a conversation). A sensitive room is readable only by its members. */
 export async function roomPosts(accountId: string, roomId: string, limit = 100): Promise<FeedPost[]> {
-  const cfg = roomConfig(roomId);
+  const cfg = await knownRoom(roomId);
   if (!cfg) return [];
   const { rows } = await getPool('operational').query(
     `SELECT p.id, p.body, p.room_id, r.name AS room_name, p.created_at, a.handle, (p.account_id = $1) AS mine,

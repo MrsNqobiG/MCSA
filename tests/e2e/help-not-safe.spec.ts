@@ -351,7 +351,8 @@ test('L654: a server fault at the start-up session check (with signal) heals by 
   await join(page, [true, true, false, false]);
   let n = 0;
   await page.route('**/api/me', async (r) => { if (n++ === 0) await r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false,"reason":"unavailable"}' }); else await r.continue(); });
-  await page.goto('/?screen=home');
+  // wait for the refused check itself (the app is up by then), as openHelpFromHome does; a click before it was lost
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me') && r.status() === 503), page.goto('/?screen=home')]);
   await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click();
   await expect(page.locator(NUMBERS).first()).toBeVisible(); // the numbers never wait for any of this
   await expect(page.locator(BUTTON), 'signed in again once the check is retried (about 10 s), no reload').toBeVisible({ timeout: 20_000 });

@@ -8,11 +8,15 @@
   import Photo from '$lib/look/Photo.svelte';
   import { MODES } from '$lib/phone-mode.js';
   import { look, chooseMode } from '$lib/look/mode.svelte.js';
+  import { sound, setSound } from '$lib/look/sound.svelte.js';
+  import copy from '../../../config/copy-overrides.v0.json';
+  const C = copy.additions;
   let { v } = $props();
   let said = $state('');
   const ICON = { best: 'spark', offline: 'cloud', saver: 'battery' };
   /** @param {'best' | 'offline' | 'saver'} id */
   function pick(id) { if (look.mode !== id) said = chooseMode(id); }
+  function flipSound() { const on = !sound.on; const kept = setSound(on); said = `Sounds ${on ? 'on' : 'off'}. ${kept ? 'Saved on this phone.' : "This phone won't keep it after you close the app."}`; }
   /** J1: only plain same-site paths become links, whatever arrives */
   const doors = $derived((v.doors ?? []).filter((/** @type {{ href: string }} */ d) => /^\/[a-z][a-z/-]*$/.test(String(d?.href ?? ''))));
 </script>
@@ -36,6 +40,14 @@
       {/each}
     </div>
     <p class="promise"><Icon name="buoy" />Help always works, in every mode.</p>
+    {#if look.mode === 'best'}
+      <!-- U7: opt-in sounds, Best experience only, off by default, kept on this phone. Never on help or crisis. -->
+      <button class="lk-card sounds" role="switch" aria-checked={sound.on} data-sound-switch onclick={flipSound}>
+        <span class="lead"><Icon name="spark" /></span>
+        <span class="tx"><b>{C.soundsName.value}</b><small>{C.soundsWhat.value}</small></span>
+        <span class="sw" aria-hidden="true"><span class="knob"></span></span>
+      </button>
+    {/if}
     <p class="said" role="status" aria-live="polite">{#if said}<span class="tick"><Icon name="check" size={16} /></span>{said}{/if}</p>
 
     <div class="lk-card lk-rows">
@@ -93,5 +105,15 @@
   .langs { flex-basis: 100%; padding-left: calc(22px + var(--rel-md)); }
   /* operator, 11 Nov: what is not built is shown, marked, never presented as working. Not a control: nothing to tap. */
   .soon-tag { flex: none; padding: 2px 8px; border: 1px dashed var(--t-line); border-radius: var(--lk-radius-card); color: var(--t-muted); font-size: calc(12px * var(--lk-a)); white-space: nowrap; }
+  .sounds { display: flex; align-items: center; gap: var(--rel-md); width: calc(100% - 32px); min-height: 64px; margin: 12px 16px 0; padding: 12px 16px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); color: var(--t-text); text-align: left; }
+  .sounds .lead { color: var(--w-ember-text); display: grid; place-items: center; }
+  .sounds .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .sounds b { font-weight: 600; font-size: calc(16px * var(--lk-a)); }
+  .sounds small { color: var(--t-muted); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .sw { position: relative; width: 48px; height: 28px; flex: none; border-radius: 14px; box-shadow: inset 0 0 0 2px var(--t-line); }
+  .knob { position: absolute; top: 5px; left: 5px; width: 18px; height: 18px; border-radius: 50%; background: var(--t-line); }
+  .sounds[aria-checked="true"] .sw { background: var(--w-ember); box-shadow: none; }
+  .sounds[aria-checked="true"] .knob { left: 25px; background: var(--w-on-ember); }
+  @media (prefers-reduced-motion: no-preference) { html:not([data-mode]):not([data-access-calm]) .knob { transition: left 300ms var(--lk-spring), background-color 0.2s; } }
   .out { display: flex; justify-content: center; margin-top: 20px; }
 </style>

@@ -2,6 +2,7 @@
      and the order of things are today's, read from the same view model (v) the generated screen used; only the look is
      new. data-action names are unchanged, so the wiring and the tests that drive it still hold. -->
 <script>
+  import { play } from '$lib/look/sound.svelte.js';
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   import Face from '$lib/look/Face.svelte';
@@ -64,11 +65,11 @@
             </button>
           {/if}
           <div class="acts">
-            <button class="react" class:on={p.respectBorder === 'var(--t-text)'} aria-pressed={p.respectBorder === 'var(--t-text)'} data-action="p.respect" onclick={p.respect}>
+            <button class="react" class:on={p.respectBorder === 'var(--t-text)'} aria-pressed={p.respectBorder === 'var(--t-text)'} data-action="p.respect" onclick={(e) => { play('react'); p.respect(e); }}>
               <span class="rw">Respect</span><span class="n">{p.respectN}</span>
               {#if p.respectAvs.length}<span class="faces">{#each p.respectAvs as a}<img src={a} alt="" width="20" height="20" />{/each}</span>{/if}
             </button>
-            <button class="react" class:on={p.solBorder === 'var(--t-text)'} aria-pressed={p.solBorder === 'var(--t-text)'} data-action="p.solidarity" onclick={p.solidarity}>
+            <button class="react" class:on={p.solBorder === 'var(--t-text)'} aria-pressed={p.solBorder === 'var(--t-text)'} data-action="p.solidarity" onclick={(e) => { play('react'); p.solidarity(e); }}>
               <span class="rw">Solidarity</span><span class="n">{p.solN}</span>
               {#if p.solAvs.length}<span class="faces">{#each p.solAvs as a}<img src={a} alt="" width="20" height="20" />{/each}</span>{/if}
             </button>

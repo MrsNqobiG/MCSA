@@ -9,7 +9,7 @@
 // and move its words out of "coming" (tests/unit/phone-mode.test.ts refuses any claim whose flag is false).
 export const MODE_KEY = 'mcsa.mode.v1';
 
-export const BUILT = /** @type {const} */ ({ prefetch: false, syncOnOpen: false, sound: false, freshness: false });
+export const BUILT = /** @type {const} */ ({ prefetch: false, syncOnOpen: false, sound: true, freshness: false });
 
 export const MODES = /** @type {const} */ ([
   { id: 'best', name: 'Best experience', gets: 'Photos and the handwritten headline font, with gentle motion.', tradeOff: 'Uses more data: the photos and one font download once, then stay on the phone.', coming: null },

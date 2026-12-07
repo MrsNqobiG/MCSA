@@ -5534,3 +5534,9 @@ Audits: audit:all exit 0 (DB env); vitest 1459 pass; e2e 131 pass (staff-look, c
 GUARD: tests/e2e/staff-look.spec.ts; tests/unit/text-size-seam.test.ts.
 U6b-b (reviewer sonnet: PASS; regeneration reproduces Phone.svelte): E4 colour checks polled (transition-safe), run 3x green. LISTED (pre-existing, demo "On the fire" screens): Start, send and Record decision are live-looking buttons with no handler, so a screen reader hears working buttons; needs a demo-state treatment decided for all On the fire screens at once.
 GUARD: tests/e2e/staff-look.spec.ts (repeat-each 3).
+
+### U7 — Best-experience motion + opt-in sound (Screens and look, 8 Dec 2026)
+Files: src/lib/look/sound.svelte.js (new, WebAudio tone, no file), look.css (A4 react spring, A20 sent-bubble rise), Home/Dm/SettingsScreen.svelte, phone-mode.js BUILT.sound=true, copy-overrides (soundsName/soundsWhat COPY-UNREVIEWED), tests/e2e/best-motion.spec.ts.
+Gated: Best only (no data-mode), not Calm screen, not reduced motion, never a screen with a data-plain help/distress card; sound off by default, kept on this phone. Audits: audit:all 0, vitest 1459, e2e 17/17.
+Defect in loop: first look.css edit silently not applied, test went RED on it. GUARD: tests/e2e/best-motion.spec.ts (transition-property checks).
+Open: operator to look at A4/A20/S1 before more screens get motion; "Sounds on/off" status line is build wording.

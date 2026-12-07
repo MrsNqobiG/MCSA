@@ -1,0 +1,59 @@
+// U7: opt-in sounds for Best experience only (operator: "expensive without being expensive" — heavy motion and sound
+// only in Best experience, sound opt-in). Off by default. Synthesised on the phone with WebAudio: no file is ever
+// downloaded, nothing is added to the bundle beyond this. Never played on help or crisis: only the two callers below
+// (a Respect/Solidarity press on A4, a sent message on A20) ever call play(), and neither is a help or crisis surface.
+// Calm screen silences it too, and so does Offline-ready or Battery saver (look.mode !== 'best').
+import { look } from './mode.svelte.js';
+
+const KEY = 'mcsa.sound.v1';
+/** @returns {boolean} */
+function read() {
+  try { return localStorage.getItem(KEY) === 'on'; } catch { return false; }
+}
+export const sound = $state({ on: typeof window === 'undefined' ? false : read() });
+
+/**
+ * Turn sounds on or off on this phone.
+ * @param {boolean} on
+ * @returns {boolean} whether this phone kept the choice
+ */
+export function setSound(on) {
+  sound.on = on;
+  try { if (on) localStorage.setItem(KEY, 'on'); else localStorage.removeItem(KEY); return true; } catch { return false; }
+}
+
+/** @returns {boolean} whether a sound may play right now */
+export function soundAllowed() {
+  if (typeof document === 'undefined' || !sound.on || look.mode !== 'best') return false;
+  return !document.documentElement.hasAttribute('data-access-calm');
+}
+
+/** @type {AudioContext | null} */
+let ctx = null;
+const TONES = { react: [660, 0.05], send: [520, 0.07] };
+
+/**
+ * A short, quiet tone. Fails silent: a sound is never worth an error.
+ * @param {'react' | 'send'} kind
+ */
+export function play(kind) {
+  if (!soundAllowed()) return;
+  try {
+    const AC = window.AudioContext ?? /** @type {any} */ (window).webkitAudioContext;
+    if (!AC) return;
+    ctx ??= new AC();
+    const [hz, len] = TONES[kind];
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(hz, t);
+    o.frequency.exponentialRampToValueAtTime(hz * 1.5, t + len);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(ctx.destination);
+    o.start(t);
+    o.stop(t + len + 0.02);
+  } catch { /* silent */ }
+}

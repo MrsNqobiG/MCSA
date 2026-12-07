@@ -6,6 +6,7 @@ Kept current by the supervisor at every decision or state change, so whoever com
 - **RESUMED 8 Dec.** Operator, word for word: "resume the build too". This ends the 7 Dec "pause everything." All three workstreams were told to carry on from where they stopped, in the 6 Dec build order (foundations first).
 - Where each workstream stopped and what's next: `status/crisis-security.md`, `status/screens-look.md`, `status/integration-ci.md` (this branch). Read those three before doing anything.
 - Every operator decision, word for word and dated: `status/operator-answers.md`. Later entries win.
+- **Screens and look STOPPED 8 Dec (planned stop):** U7 (Best-experience motion + opt-in sound on A4, A20, S1) pushed on `claude/journeys-dec1` @ `e7418b0`. Waiting for the operator to look before motion spreads to more screens. Next after that: Better Man content queue (after the privacy gate). Details: `status/screens-look.md`.
 
 ## 2. The rules you must follow
 1. **The constitution is `CLAUDE.md` at the repo root** (build branches, not this vault branch). Despite the name, it applies to every agent. Its [LOCKED] items are never changed. Its §12 stop points are hard stops: deployment, paid or cloud resources, new dependencies, crisis numbers, anything that weakens a LOCKED item. Those need the operator's yes.
@@ -44,6 +45,7 @@ Kept current by the supervisor at every decision or state change, so whoever com
 3. **Integration, re-gate 11:** a CDN in front passing X-MCSA-App? Rolling deploys? (Written for Fly; hosting is now Render.)
 4. **Consent screen:** the "What each one means" link goes nowhere (it does in the mock-up too). Lawyer or operator.
 5. Not answered yet: the callback feature idea (dial or star-code for a callback, for men without data). Should Crisis write a design-only spec?
+6. **Screens and look, U7:** do the A4 spring, the A20 rise-in and the S1 Sounds switch (off by default, Best only) feel right? Yes → put motion on more screens; changes → say which. Also: review the new copy ('Sounds', 'A soft tap when you react or send. Best experience only.').
 
 ## 6. What a non-Claude agent can't reach, and what to use instead
 - **The live board** (a claude.ai artifact) can't be reached from other tools. This vault (`status/`, this file) holds the same truth.

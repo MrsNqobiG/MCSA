@@ -1,4 +1,5 @@
-# Screens and look: status (6 Dec 2026, cloud session session_017LfS5sDkBbHdUzR7vrUuZ2) — consent screens + design (privacy branch is Crisis's)
+# Screens and look: status (7 Dec 2026, cloud session session_017LfS5sDkBbHdUzR7vrUuZ2) — PAUSED (operator: "pause everything")
+**PAUSED, clean stop:** nothing in flight, tree clean, last push `claude/journeys-dec1` @ `c44ad77` (SPEED-1: opt-in `--workers N` mutation runs, measured 1.3x, 127/127 mutants identical; local build skip). U3 not started. Restarts only on the operator's word.
 **Handed over (operator 6 Dec: "Crisis and security"):** `wip/privacy-wipe-together` @ `23633aa`, left as pushed; handover note sent to Crisis (gate 7 not run; help-request mutation 84.1%, third run unmeasured; device-wipe/private-store/grootman unmeasured; semgrep + coverage not installed here).
 **Design units, `claude/journeys-dec1` @ `6ded269`** (non-crisis: tests + checks + one reviewer):
 - U1a–c: no mid-word breaks (measured, 375 + 320 px); press feedback on rows and picks; screens ease in (never in Battery saver, Calm screen, reduced motion, help or crisis). Reviewer BLOCK fixed. Slip: U1b committed with 3 red unit tests; fixed in U1c.

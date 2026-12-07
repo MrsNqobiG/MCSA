@@ -16,6 +16,8 @@ const MAP = [
   ['PG_URL_MONITOR', 'mcsa_mon_role']
 ];
 
+const ROLE_TIMEOUTS = { statement_timeout: '10s', idle_in_transaction_session_timeout: '30s', lock_timeout: '5s' };
+
 const ownerUrl = process.env.PG_URL_OWNER;
 if (!ownerUrl) { console.error('PG_URL_OWNER not set'); process.exit(1); }
 const client = new pg.Client({ connectionString: ownerUrl });
@@ -37,6 +39,11 @@ try {
     await client.query(`GRANT ${ident(groupRole)} TO ${ident(user)}`);
     // deny-by-default: make sure the login user holds nothing else
     await client.query(`ALTER ROLE ${ident(user)} SET search_path = ''`);
+    // L925 (backend audit gap 4): the SERVER ends what the app gave up on. The pools' client-side query_timeout (8 s,
+    // src/lib/server/db.ts) only stops waiting; the query kept running and holding locks. Server-side defaults per login
+    // role (a transaction may still SET LOCAL higher, as the audit-chain walk does): a statement over 10 s is cancelled,
+    // a transaction left idle over 30 s is ended (its locks released), and a lock wait over 5 s gives up.
+    for (const [k, v] of Object.entries(ROLE_TIMEOUTS)) await client.query(`ALTER ROLE ${ident(user)} SET ${k} = '${v}'`);
     console.log(`ok   ${user} -> ${groupRole}`);
   }
   console.log('provisioning complete');

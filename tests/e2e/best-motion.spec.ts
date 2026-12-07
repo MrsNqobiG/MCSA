@@ -75,3 +75,47 @@ test('A4 and A20: the spring and the rise run in Best, not in Battery saver or r
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'saver');
   await expect(page.locator('[data-action="p.respect"]').first()).not.toHaveCSS('transition-property', /transform/);
 });
+
+// review U7 (FAIL, fixed): the sound had looser gates than the motion
+for (const [name, prep] of [
+  ['reduced motion', async (page: Page) => { await page.emulateMedia({ reducedMotion: 'reduce' }); }],
+  ['Offline-ready', async (page: Page) => { await setStore(page, { 'mcsa.mode.v1': 'offline' }); }],
+  ['Calm screen', async (page: Page) => { await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.documentElement.setAttribute('data-access-calm', ''))); }],
+] as const) {
+  test(`A4: sound stays silent under ${name} even when it was turned on`, async ({ page }) => {
+    await countTones(page);
+    await setStore(page, { 'mcsa.sound.v1': 'on' });
+    await prep(page);
+    await page.goto('/?screen=home');
+    const r = page.locator('[data-action="p.respect"]').first();
+    await r.waitFor();
+    if (name === 'Calm screen') await page.evaluate(() => document.documentElement.setAttribute('data-access-calm', ''));
+    await r.click();
+    expect(await tones(page)).toBe(0);
+  });
+}
+
+test('A4: no sound while a plain help or distress card is on screen; the spring stops there too', async ({ page }) => {
+  await countTones(page);
+  await setStore(page, { 'mcsa.sound.v1': 'on' });
+  await page.goto('/?screen=home');
+  const screen = page.locator('[data-screen-label="A4 Home feed"]');
+  await screen.locator('[data-action="p.respect"]').first().waitFor();
+  await screen.evaluate((el) => { const d = document.createElement('div'); d.dataset.plain = ''; d.textContent = 'plain card'; el.appendChild(d); });
+  await expect(screen.locator('[data-action="p.respect"]').first()).not.toHaveCSS('transition-property', /transform/);
+  await screen.locator('[data-action="p.respect"]').first().click();
+  expect(await tones(page)).toBe(0);
+});
+
+test('A20: only the newest message is set to rise, and none when a distress card shows', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?screen=dm');
+  const screen = page.locator('[data-screen-label="A20 DM conversation"]');
+  const bubs = screen.locator('.bub');
+  const n = await bubs.count();
+  expect(n).toBeGreaterThan(1);
+  for (let i = 0; i < n - 1; i++) await expect(bubs.nth(i)).not.toHaveCSS('transition-property', /transform/);
+  await expect(bubs.last()).toHaveCSS('transition-property', /transform/);
+  await screen.locator('.msgs').evaluate((el) => { const d = document.createElement('div'); d.dataset.plain = ''; d.textContent = 'heavy'; el.appendChild(d); });
+  await expect(bubs.last()).not.toHaveCSS('transition-property', /transform/);
+});

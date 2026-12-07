@@ -5540,3 +5540,6 @@ Files: src/lib/look/sound.svelte.js (new, WebAudio tone, no file), look.css (A4 
 Gated: Best only (no data-mode), not Calm screen, not reduced motion, never a screen with a data-plain help/distress card; sound off by default, kept on this phone. Audits: audit:all 0, vitest 1459, e2e 17/17.
 Defect in loop: first look.css edit silently not applied, test went RED on it. GUARD: tests/e2e/best-motion.spec.ts (transition-property checks).
 Open: operator to look at A4/A20/S1 before more screens get motion; "Sounds on/off" status line is build wording.
+U7b — reviewer (sonnet) FAIL on U7, fixed: send tone now only after the server took the message (MockupApp sendDm r.ok); sound also silent under reduced motion, Calm screen and any on-screen data-plain card; other-tab switch followed; A20 rise targets the last .row only; switch named by its label. vitest 1462, e2e 24/24, audit:all 0.
+GUARD: tests/unit/sound-gate.test.ts (shown RED with the tone moved out of r.ok) + tests/e2e/best-motion.spec.ts (reduced motion / Offline-ready / Calm / plain-card / newest-bubble cases).
+LISTED: switch still shows under Calm screen (sound muted there, no note); switch track uses an inset box-shadow line like the existing radios.

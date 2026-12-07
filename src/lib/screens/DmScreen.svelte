@@ -2,7 +2,6 @@
      handler come from the same view model (v). The "If tonight is heavy" card is crisis wording: its words are unchanged,
      it stays marked data-plain (the phone's own fonts) and only its button grows to the 48px target. -->
 <script>
-  import { play } from '$lib/look/sound.svelte.js';
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
@@ -36,7 +35,7 @@
   </div>
   <div class="compose">
     <input value={v.dmText} oninput={v.onDmText} placeholder="Message" />
-    <button class="lk-ibtn fill" data-action="sendDm" onclick={(e) => { if (String(v.dmText ?? '').trim()) play('send'); v.sendDm(e); }} aria-label={v.a11y.send}><Icon name="send" /></button>
+    <button class="lk-ibtn fill" data-action="sendDm" onclick={v.sendDm} aria-label={v.a11y.send}><Icon name="send" /></button>
   </div>
 </div>
 

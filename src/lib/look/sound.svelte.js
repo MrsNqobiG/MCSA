@@ -2,7 +2,7 @@
 // only in Best experience, sound opt-in). Off by default. Synthesised on the phone with WebAudio: no file is ever
 // downloaded, nothing is added to the bundle beyond this. Never played on help or crisis: only the two callers below
 // (a Respect/Solidarity press on A4, a sent message on A20) ever call play(), and neither is a help or crisis surface.
-// Calm screen silences it too, and so does Offline-ready or Battery saver (look.mode !== 'best').
+// Calm screen, reduced motion and any plain help or distress card on screen silence it too, and so does Offline-ready or Battery saver (look.mode !== 'best').
 import { look } from './mode.svelte.js';
 
 const KEY = 'mcsa.sound.v1';
@@ -11,6 +11,8 @@ function read() {
   try { return localStorage.getItem(KEY) === 'on'; } catch { return false; }
 }
 export const sound = $state({ on: typeof window === 'undefined' ? false : read() });
+// a switch made in another open tab applies here too, like the phone mode
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === null || e.key === KEY) sound.on = read(); });
 
 /**
  * Turn sounds on or off on this phone.
@@ -25,7 +27,10 @@ export function setSound(on) {
 /** @returns {boolean} whether a sound may play right now */
 export function soundAllowed() {
   if (typeof document === 'undefined' || !sound.on || look.mode !== 'best') return false;
-  return !document.documentElement.hasAttribute('data-access-calm');
+  if (document.documentElement.hasAttribute('data-access-calm')) return false;
+  // review U7: never while reduced motion is asked for, and never while a plain help or distress card is on screen
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+  return !document.querySelector('[data-plain]:not([data-warm])'); // the hidden help warm-up box (MockupApp) is not on screen
 }
 
 /** @type {AudioContext | null} */

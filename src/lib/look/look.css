@@ -150,11 +150,11 @@ html[data-mode] .lk { --lk-hand: "Cormorant Garamond", Georgia, serif; }
   html:not([data-mode="saver"]):not([data-access-calm]) .phone .lk:not(:has([data-plain])) { transition: opacity 180ms var(--w-ease-house), transform 180ms var(--w-ease-house); }
   @starting-style { html:not([data-mode="saver"]):not([data-access-calm]) .phone .lk:not(:has([data-plain])) { opacity: 0; transform: translateY(6px); } }
   /* U7: Best experience only (<html> with no data-mode), never Calm screen, never a screen with a help or distress
-     card. A Respect/Solidarity press springs (A4); a newly sent message rises in (A20). Transitions only, no keyframes. */
+     card. A Respect/Solidarity press springs (A4); the newest message in a conversation rises in (A20: one he sends, one that arrives, or the last one when he opens it). Transitions only, no keyframes. */
   html:not([data-mode]):not([data-access-calm]) [data-screen-label^="A4 "]:not(:has([data-plain])) .react { transition: transform 360ms var(--lk-spring), background-color 0.2s var(--w-ease-house); }
   html:not([data-mode]):not([data-access-calm]) [data-screen-label^="A4 "]:not(:has([data-plain])) .react:active { transform: scale(0.9); transition-duration: 80ms; }
-  html:not([data-mode]):not([data-access-calm]) [data-screen-label^="A20 "]:not(:has([data-plain])) .msgs > .row:last-of-type > .bub { transition: opacity 220ms var(--w-ease-house), transform 340ms var(--lk-spring); transform-origin: bottom right; }
-  @starting-style { html:not([data-mode]):not([data-access-calm]) [data-screen-label^="A20 "]:not(:has([data-plain])) .msgs > .row:last-of-type > .bub { opacity: 0; transform: translateY(12px) scale(0.94); } }
+  html:not([data-mode]):not([data-access-calm]) [data-screen-label^="A20 "]:not(:has([data-plain])) .msgs > .row:nth-last-child(1 of .row) > .bub { transition: opacity 220ms var(--w-ease-house), transform 340ms var(--lk-spring); transform-origin: bottom right; }
+  @starting-style { html:not([data-mode]):not([data-access-calm]) [data-screen-label^="A20 "]:not(:has([data-plain])) .msgs > .row:nth-last-child(1 of .row) > .bub { opacity: 0; transform: translateY(12px) scale(0.94); } }
 }
 /* the spring's overshoot curve, named once */
 .lk { --lk-spring: cubic-bezier(0.34, 1.56, 0.64, 1); }

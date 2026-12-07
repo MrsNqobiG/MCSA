@@ -1,4 +1,5 @@
 <script>
+  import { play } from '$lib/look/sound.svelte.js'; // U7: the send tone plays only once the server has taken the message
   // Host for the converted mock-up: instantiates the mock-up's own logic class and feeds
   // its view-model to the transpiled markup. Backend wiring is layered on in wire.js —
   // the generated files are never edited. The host also owns the ONE step the mock-up
@@ -351,7 +352,7 @@
       } catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
     },
     sendDm: async (threadId, body, handle) => {
-      try { const r = await api('/api/dm/' + encodeURIComponent(threadId), { body }); if (r?.ok) { const t = await api('/api/dm/' + encodeURIComponent(threadId)); if (t?.ok) logic.setState({ x_dmThread: t, x_dmFor: handle }); loadDms(); } else if (r?.reason === 'blocked') bookNotice = copyOverrides.additions.dmBlockedNotice.value; }
+      try { const r = await api('/api/dm/' + encodeURIComponent(threadId), { body }); if (r?.ok) { play('send'); const t = await api('/api/dm/' + encodeURIComponent(threadId)); if (t?.ok) logic.setState({ x_dmThread: t, x_dmFor: handle }); loadDms(); } else if (r?.reason === 'blocked') bookNotice = copyOverrides.additions.dmBlockedNotice.value; }
       catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
     },
     blockDm: async (handle, on) => {

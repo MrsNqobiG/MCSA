@@ -42,9 +42,9 @@
     <p class="promise"><Icon name="buoy" />Help always works, in every mode.</p>
     {#if look.mode === 'best'}
       <!-- U7: opt-in sounds, Best experience only, off by default, kept on this phone. Never on help or crisis. -->
-      <button class="lk-card sounds" role="switch" aria-checked={sound.on} data-sound-switch onclick={flipSound}>
+      <button class="lk-card sounds" role="switch" aria-checked={sound.on} data-sound-switch aria-labelledby="sounds-name" aria-describedby="sounds-what" onclick={flipSound}>
         <span class="lead"><Icon name="spark" /></span>
-        <span class="tx"><b>{C.soundsName.value}</b><small>{C.soundsWhat.value}</small></span>
+        <span class="tx"><b id="sounds-name">{C.soundsName.value}</b><small id="sounds-what">{C.soundsWhat.value}</small></span>
         <span class="sw" aria-hidden="true"><span class="knob"></span></span>
       </button>
     {/if}

@@ -9,6 +9,7 @@
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed, addCommunityRooms } from './mockup-runtime/wire.js';
   import { matchAvatars, presetSrc, PRESET_KEY } from './avatar-describe.js';
+  import Icon from '$lib/look/Icon.svelte';
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
@@ -797,7 +798,8 @@
 
   {#if v.screenId === 'avatar'}
     <!-- L150: replaces the builder. Before <Phone> in the document, so it comes first in reading and tab order. -->
-    <div class="panel describe" data-host-screen="describe">
+    <!-- U5: this one host panel takes the website look (lk: its tokens and type); the other host panels are unchanged -->
+    <div class="panel describe lk" data-host-screen="describe">
       <div class="head row">
         <h1>Describe your avatar</h1>
         <button type="button" class="skip" data-action="goHome" onclick={v.goHome}>Skip</button>
@@ -807,7 +809,7 @@
         <textarea id="describe-text" rows="3" maxlength="300" bind:value={describeText} placeholder="Dreads and a beard, or grey hair and glasses"></textarea>
         <button type="submit" class="primary">Find my avatar</button>
       </form>
-      <p class="note">Demo: these are pre-made pictures, not made for you yet. What you type stays on this phone.</p>
+      <p class="note"><span class="note-i" aria-hidden="true"><Icon name="info" size={18} /></span><span>Demo: these are pre-made pictures, not made for you yet. What you type stays on this phone.</span></p>
       {#if describeResult}
         <fieldset>
           <legend>{describeResult.matched ? 'Closest to what you said' : 'Nothing matched those words. Pick one anyway, or try other words.'}</legend>
@@ -1081,11 +1083,25 @@
   /* L150 */
   :global(.phone[data-screen="avatar"] [data-screen-label^="A3"]) { visibility: hidden; }
   .describe form { display: flex; flex-direction: column; gap: 10px; }
-  .describe label[for] { font-weight: 600; font-size: 15px; }
   .describe textarea { width: 100%; padding: 12px; font: inherit; font-size: 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--wash); color: var(--ink); resize: vertical; box-sizing: border-box; }
-  .describe .note { margin: 0; font-size: 14px; color: var(--muted); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; }
+  /* U5: the demo line is information, not a warning: a quiet line with an info mark, no dashed box (words unchanged) */
+  .describe .note { margin: 0; display: flex; gap: 10px; align-items: flex-start; font-size: calc(14px * var(--lk-a)); line-height: 1.5; color: var(--t-muted); }
+  .describe .note-i { flex: none; margin-top: 2px; color: var(--w-ember-text); }
+  .describe .head h1 { font: 500 calc(38px * var(--lk-a)) / 1 var(--lk-display); letter-spacing: -0.01em; font-synthesis: none; }
+  .describe label[for] { font: 600 calc(13.5px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; color: var(--t-text); }
+  .describe textarea { padding: 12px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-text); font-size: calc(16px * var(--lk-a)); }
+  .describe textarea:focus-visible { outline: 3px solid var(--w-glow); outline-offset: 1px; }
+  .describe legend { padding: 0 0 10px; font: 700 calc(11px * var(--lk-a)) / 1.3 var(--lk-label); letter-spacing: 0.16em; text-transform: uppercase; color: var(--t-accent); }
+  .describe .choice.on { border-color: var(--w-ember); }
+  .describe .skip { color: var(--t-muted); }
+  .describe { gap: calc(24px * var(--lk-a)); padding-top: 66px; }
+  .describe .head { margin-bottom: 4px; }
+  .describe form { gap: 12px; }
+  .describe textarea { min-height: 96px; }
+  /* the look's primary button (as .lk-page .primary in look.css), for this panel's two buttons */
+  .describe .primary { min-height: 54px; width: 100%; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--lk-radius-btn); background: var(--w-ember); color: var(--w-on-ember); font: 700 calc(12.5px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+  .describe .primary:focus-visible { outline: 3px solid var(--w-glow); outline-offset: 2px; }
   .describe fieldset { border: 0; padding: 0; margin: 0; }
-  .describe legend { font-weight: 600; font-size: 15px; padding: 0 0 10px; }
   .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .skip { min-height: 48px; min-width: 48px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
   .choices { display: flex; gap: 12px; justify-content: space-between; }

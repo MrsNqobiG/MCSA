@@ -5510,3 +5510,9 @@ U3b (reviewer sonnet: PASS, 3 medium): A19 empty line now "No messages yet." (th
 SPEED-1b defect: build-if-changed.sh hashed only src/ static/ + build config and skipped a rebuild after config/copy-overrides.v0.json changed, so a test ran against a stale build (it passed only because its check was loose). Now hashes every file except tests and prose; probe confirmed (a new config file triggers a rebuild).
 GUARD: none possible as an automatic test without a build-in-the-test fixture — the probe above is manual; the helper is local-only, never CI. Operator review per RT1.
 GUARD: tests/e2e/empty-states.spec.ts (exact A19 text; A20 at 320px).
+
+### LOOK-U5 — onboarding A1 Role fork + A3 Describe your avatar (8 Dec)
+Files: src/lib/screens/RoleScreen.svelte (greeting + choices in the thumb zone, chevrons; words unchanged), src/lib/MockupApp.svelte (A3 describe panel only: class lk, display type, look fields/buttons, demo line = info mark not a dashed box, words unchanged; other host panels untouched), tests/e2e/onboarding-look.spec.ts.
+Found on the way: .lk-page (look.css) is for whole native pages (static, block, 100vh) and fights a host panel; used .lk alone.
+Audits: audit:all exit 0 (DB env); vitest 1447 pass; e2e 143 pass (onboarding-look, avatar-describe, onboarding, switch-role, expert-onboarding, a11y, text-spacing, no-mid-word-breaks, look-modes, feel-craft, scan-steps, crisis-path).
+GUARD: tests/e2e/onboarding-look.spec.ts.

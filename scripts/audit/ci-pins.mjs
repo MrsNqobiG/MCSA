@@ -121,6 +121,8 @@ for (const f of files) {
   }
   // L919: OSV-Scanner over the lockfile, the binary pinned by version and SHA-256, its outcome in the report
   if (f === 'ci.yml' && !(nc.includes('/releases/download/v2.7.1/osv-scanner_linux_amd64') && /echo "[0-9a-f]{64}  \$RUNNER_TEMP\/osv-scanner" \| sha256sum -c -/.test(nc) && nc.includes('"$RUNNER_TEMP/osv-scanner" scan source --lockfile package-lock.json') && nc.includes('echo "osv:       ${{ steps.osv.outcome }}"'))) fails.push(`${f}: the OSV-Scanner step (pinned release, SHA-256 check, lockfile scan, outcome reported) is missing or changed (L919)`);
+  // L920 (operator, 8 Dec: macOS "manual only", 10x minutes): never on push or schedule, a fixed macOS image
+  if (/runs-on: macos/.test(text) && (!/^on:\n  workflow_dispatch:\n\n/m.test(text) || /runs-on: macos-latest/.test(text))) fails.push(`${f}: a macOS job may run on manual dispatch only, on a fixed image (L920)`);
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
   // L904b: an outcome line with no value (a renamed or deleted step id) must fail the report gate, whatever the floor
   if (f === 'ci.yml' && !text.includes('outcome lines with no value')) fails.push(`${f}: the report gate no longer refuses outcome lines with no value (L904b)`);

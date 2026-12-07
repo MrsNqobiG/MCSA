@@ -5786,3 +5786,6 @@ GUARD: none possible yet — the follow-up unit's e2e (scripts held, link droppe
 
 - **L919** (operator, 7 Dec: OSV-Scanner, free, pinned) CI: `osv` step in build-audit-test after npm audit — osv-scanner v2.7.1 release binary, SHA-256 fb7dab19…f6ee8 from the release's SHA256SUMS, `scan source --lockfile package-lock.json`; outcome in OUTCOMES, floor 40 / Chromium-only 28. Not the docker action (its image is by tag only). NOT run locally: running a downloaded binary here was refused, so its first real result is the next CI run; a finding that needs a dependency change is an operator stop (§12.3).
   GUARD: scripts/audit/ci-pins.mjs (L919 line; mutation: SHA check removed → FAIL). ci-pins PASS.
+
+- **L920** (operator, 8 Dec: macOS WebKit "manual only") CI: new .github/workflows/safari-manual.yml — workflow_dispatch only, macos-15 (fixed image), crisis-path.spec.ts on webkit + mobile-safari (102 tests), skip gate, actions SHA-pinned. Postgres via `brew install postgresql@16`: major version pinned only (brew has no exact pin; the step logs `postgres --version`). NOT run yet: dispatch shows in the Actions UI only once the file is on main.
+  GUARD: scripts/audit/ci-pins.mjs (L920: a macOS job with any trigger but workflow_dispatch, or macos-latest → FAIL; both mutations checked). ci-pins PASS.

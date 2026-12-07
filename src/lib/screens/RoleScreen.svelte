@@ -27,7 +27,7 @@
   .brandbar { padding: 48px 18px 0; }
   /* U5 (audit gap 6): the brand stays at the top; the greeting and both choices sit in the lower part of the screen,
      where a thumb reaches, instead of leaving the bottom half empty. On a short screen the space collapses to nothing. */
-  .role .lk-scroll { display: flex; flex-direction: column; gap: var(--rel-sm); padding-bottom: calc(56px * var(--lk-a)); }
+  .role .lk-scroll { display: flex; flex-direction: column; gap: var(--rel-sm); padding-bottom: calc(112px * var(--lk-a)); } /* the kit's own: clears the sync line (bottom 88px) */
   .head { margin-top: auto; padding: 32px 20px 10px; }
   .chev { flex: none; color: var(--t-muted); display: grid; place-items: center; }
   .role .pick + .pick { margin-top: 0; } /* the column gap spaces them now */

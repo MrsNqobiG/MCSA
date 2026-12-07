@@ -38,3 +38,22 @@ test('A3: the panel is in the website look and its demo line reads as informatio
   await expect(note.locator('svg')).toHaveCount(1);
   await expect(panel.locator('button.primary')).toHaveCSS('min-height', '54px');
 });
+
+for (const screen of ['role', 'avatar']) {
+  test(`${screen}: HELP is on top and one tap takes him to the help screen`, async ({ page }) => {
+    await page.goto(`/?screen=${screen}`);
+    const help = page.locator('button.help-badge[data-action="goHelp"]');
+    await help.click({ trial: true }); // fails if anything covers it
+    await help.click();
+    await expect(page.locator('[data-screen-label="A8 Help"]')).toBeVisible();
+  });
+}
+
+test('A3 with nothing matched: the line under the choices is a readable sentence, not an all-caps label', async ({ page }) => {
+  await page.goto('/?screen=avatar');
+  await page.fill('#describe-text', 'zzqx');
+  await page.locator('[data-host-screen="describe"] button[type=submit]').click();
+  const legend = page.locator('[data-host-screen="describe"] legend');
+  await expect(legend).toHaveText(/^Nothing matched those words\./);
+  await expect(legend).toHaveCSS('text-transform', 'none');
+});

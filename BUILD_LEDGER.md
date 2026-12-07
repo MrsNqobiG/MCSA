@@ -5516,3 +5516,5 @@ Files: src/lib/screens/RoleScreen.svelte (greeting + choices in the thumb zone, 
 Found on the way: .lk-page (look.css) is for whole native pages (static, block, 100vh) and fights a host panel; used .lk alone.
 Audits: audit:all exit 0 (DB env); vitest 1447 pass; e2e 143 pass (onboarding-look, avatar-describe, onboarding, switch-role, expert-onboarding, a11y, text-spacing, no-mid-word-breaks, look-modes, feel-craft, scan-steps, crisis-path).
 GUARD: tests/e2e/onboarding-look.spec.ts.
+U5b (reviewer sonnet: PASS, 3 low): A3 "nothing matched" line no longer all-caps (sentence style), A3 panel on the page tone like every look screen, A1 bottom padding back to the kit's 112px (clears the sync line). Tests added: HELP on top and one tap to A8 from A1 and A3; the no-match line is not uppercased. e2e 77 pass, audit:all 0.
+GUARD: tests/e2e/onboarding-look.spec.ts.

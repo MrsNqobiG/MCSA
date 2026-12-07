@@ -1091,10 +1091,10 @@
   .describe label[for] { font: 600 calc(13.5px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; color: var(--t-text); }
   .describe textarea { padding: 12px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-text); font-size: calc(16px * var(--lk-a)); }
   .describe textarea:focus-visible { outline: 3px solid var(--w-glow); outline-offset: 1px; }
-  .describe legend { padding: 0 0 10px; font: 700 calc(11px * var(--lk-a)) / 1.3 var(--lk-label); letter-spacing: 0.16em; text-transform: uppercase; color: var(--t-accent); }
+  .describe legend { padding: 0 0 10px; font: 600 calc(15px * var(--lk-a)) / 1.4 "DM Sans", system-ui, sans-serif; color: var(--t-text); } /* a sentence when nothing matched: never all-caps */
   .describe .choice.on { border-color: var(--w-ember); }
   .describe .skip { color: var(--t-muted); }
-  .describe { gap: calc(24px * var(--lk-a)); padding-top: 66px; }
+  .describe { gap: calc(24px * var(--lk-a)); padding-top: 66px; background: var(--t-page); } /* the page tone every look screen uses */
   .describe .head { margin-bottom: 4px; }
   .describe form { gap: 12px; }
   .describe textarea { min-height: 96px; }

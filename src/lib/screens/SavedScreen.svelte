@@ -2,6 +2,9 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import copy from '../../../config/copy-overrides.v0.json';
+  const C = copy.additions;
   let { v } = $props();
 </script>
 
@@ -11,6 +14,7 @@
     <div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Saved</div><p class="lk-sub">Only you can see this. Nobody is told you saved it.</p></div>
   </div>
   <div class="lk-scroll list" tabindex="0">
+    {#if v.saved.length === 0}<EmptyState icon="bookmark" text={C.savedEmpty.value} />{/if}
     {#each v.saved as sv}
       <article class="lk-card lk-pad item">
         <div class="who"><img class="lk-av sm" src={sv.av} alt="" width="34" height="34" /><span class="lk-meta grow"><b>{sv.name}</b> · {sv.room}</span><span class="lk-label kind">{sv.kind}</span></div>

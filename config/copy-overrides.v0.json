@@ -221,6 +221,13 @@
     "roomHolderMembersOnly": {
       "value": "Who holds this room is shown to its members.",
       "status": "COPY-UNREVIEWED — L626 (session C): A18 in a sensitive room he is not in"
-    }
+    },
+    "emptyFilter": { "value": "Nothing under {filter} right now.", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A19 Inbox / A26 Notifications when the chosen filter has nothing; {filter} is the filter's own label. Wording proposed by the build, no fact in it; the operator may change it." },
+    "emptyShowAll": { "value": "Show all", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): the button under emptyFilter; picks the All filter. Wording proposed by the build, no fact in it; the operator may change it." },
+    "inboxEmpty": { "value": "No messages yet. They start from the rooms.", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A19 Inbox, All filter, no threads; the screen already says messages come only from majita met in a room. Wording proposed by the build, no fact in it; the operator may change it." },
+    "inboxEmptyCta": { "value": "Find a room", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): the button under inboxEmpty; the design's own goRooms (same words as A21's button). Wording proposed by the build, no fact in it; the operator may change it." },
+    "dmThreadEmpty": { "value": "No messages yet. Say something when you're ready.", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A20 a conversation with no messages. Wording proposed by the build, no fact in it; the operator may change it." },
+    "notifsEmpty": { "value": "All quiet for now.", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A26 Notifications, All filter, nothing to show. Wording proposed by the build, no fact in it; the operator may change it." },
+    "savedEmpty": { "value": "Nothing saved yet.", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A17 Saved with nothing in it; no 'tap to save' hint, because saving a post is not built. Wording proposed by the build, no fact in it; the operator may change it." }
   }
 }

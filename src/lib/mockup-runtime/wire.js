@@ -358,6 +358,7 @@ export function wire(logic, host) {
         const t = s.x_dmThread;
         const p = PEOPLE[s.dmId] ?? { name: handle, av: stockAvatar(handle), mood: noRing };
         v.dmPerson = { ...p, metIn: t && s.x_dmFor === handle ? t.metIn : '…' };
+        v.dmMsgsLoaded = Boolean(t && s.x_dmFor === handle); // U3: A20 shows "no messages yet" only once the thread has loaded, never while it loads
         v.dmMsgs = t && s.x_dmFor === handle ? t.messages.map((m) => ({ text: m.body, dir: m.mine ? STYLE.mine.dir : STYLE.other.dir, bg: m.mine ? STYLE.mine.bg : STYLE.other.bg, fg: m.mine ? STYLE.mine.fg : STYLE.other.fg })) : [];
         v.sendDm = () => { const text = (s.dmText ?? '').trim(); if (!text || !t) return; logic.setState({ dmText: '' }); host.sendDm(t.threadId, text, handle); };
         v.blockDmLabel = t?.blocked ? copyOverrides.additions.dmUnblock.value : copyOverrides.additions.dmBlock.value;

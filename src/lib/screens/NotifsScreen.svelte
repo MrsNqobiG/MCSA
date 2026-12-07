@@ -3,7 +3,11 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import copy from '../../../config/copy-overrides.v0.json';
+  const C = copy.additions;
   let { v } = $props();
+  const current = $derived(v.notifFilters?.find((/** @type {{bg:string}} */ f) => f.bg === 'var(--t-text)'));
 </script>
 
 <div class="lk" data-screen-label="A26 Notifications">
@@ -14,6 +18,13 @@
   </div>
   <div class="lk-seg filters">{#each v.notifFilters as f}<button aria-pressed={f.bg === 'var(--t-text)'} data-action="f.pick" onclick={f.pick}>{f.label}</button>{/each}</div>
   <div class="lk-scroll" tabindex="0">
+    {#if v.notifs.length === 0}
+      {#if current && current.label !== 'All'}
+        <EmptyState icon="bell" text={C.emptyFilter.value.replace('{filter}', current.label)} action="f.pick" cta={C.emptyShowAll.value} onclick={v.notifFilters[0].pick} />
+      {:else}
+        <EmptyState icon="bell" text={C.notifsEmpty.value} />
+      {/if}
+    {:else}
     <div class="lk-card lk-rows">
       {#each v.notifs as n}
         <div class="lk-row item" class:unread={n.dot !== 'transparent'}>
@@ -25,6 +36,7 @@
         </div>
       {/each}
     </div>
+    {/if}
     <p class="lk-note">Batched once a day. Twelve majita, one ping.</p>
   </div>
 </div>

@@ -3,8 +3,13 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import copy from '../../../config/copy-overrides.v0.json';
+  const C = copy.additions;
   import Brand from '$lib/look/Brand.svelte';
   let { v } = $props();
+  // U3: the filter he is on, from the design's own segmented buttons (the pressed one)
+  const current = $derived(v.dmFilters?.find((/** @type {{bg:string}} */ f) => f.bg === 'var(--t-text)'));
 </script>
 
 <div class="lk" data-screen-label="A19 DM list">
@@ -27,6 +32,13 @@
   {/if}
   {#if v.dmOpen}
     <div class="lk-scroll" tabindex="0">
+      {#if v.dmThreads.length === 0}
+        {#if current && current.label !== 'All'}
+          <EmptyState icon="message" text={C.emptyFilter.value.replace('{filter}', current.label)} action="f.pick" cta={C.emptyShowAll.value} onclick={v.dmFilters[0].pick} />
+        {:else}
+          <EmptyState icon="message" text={C.inboxEmpty.value} action="goRooms" cta={C.inboxEmptyCta.value} onclick={v.goRooms} />
+        {/if}
+      {:else}
       <div class="lk-card lk-rows">
         {#each v.dmThreads as d}
           <button class="lk-row" data-action="d.open" onclick={d.open}>
@@ -35,6 +47,7 @@
           </button>
         {/each}
       </div>
+      {/if}
       <p class="lk-note">Only majita you've talked with in a room, or an expert who reached out first. The colour ring is how he's doing today.</p>
     </div>
   {/if}

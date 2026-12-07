@@ -4,6 +4,9 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import copy from '../../../config/copy-overrides.v0.json';
+  const C = copy.additions;
   let { v } = $props();
 </script>
 
@@ -12,12 +15,14 @@
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
     <span class="ring" style:--ring={v.dmPerson.mood}><img src={v.dmPerson.av} alt="" width="40" height="40" /></span>
     <div class="who"><div class="nm" role="heading" aria-level="1">{v.dmPerson.name}</div><div class="lk-meta">Met in {v.dmPerson.metIn}</div></div>
+    <!-- U3: Report and Block on their own full-width row, two equal buttons, always visible (never folded into a menu) -->
     <div class="acts">
-      <button class="quiet" data-action="reportDm" onclick={v.reportDm}><Icon name="flag" size={16} />Report</button>
-      <button class="quiet" data-action="blockDm" onclick={v.blockDm}>{v.blockDmLabel}</button>
+      <button class="quiet" data-action="reportDm" onclick={v.reportDm}><Icon name="flag" size={18} />Report</button>
+      <button class="quiet" data-action="blockDm" onclick={v.blockDm}><Icon name="shield" size={18} />{v.blockDmLabel}</button>
     </div>
   </header>
   <div class="lk-scroll msgs" tabindex="0">
+    {#if v.dmMsgs.length === 0 && v.dmMsgsLoaded !== false}<p class="none" data-empty>{C.dmThreadEmpty.value}</p>{/if}
     {#each v.dmMsgs as m}
       <div class="row" style:flex-direction={m.dir}><div class="bub" style:background={m.bg} style:color={m.fg}>{m.text}</div></div>
     {/each}
@@ -40,9 +45,12 @@
   .ring img { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .who { flex: 1; min-width: 120px; }
   .nm { font: 500 calc(24px * var(--lk-a)) / 1.05 var(--lk-display); overflow-wrap: anywhere; }
-  .acts { display: flex; gap: var(--rel-3xs); }
-  .quiet { min-height: 48px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; border-radius: 3px; background: var(--t-wash); color: var(--t-text); font-weight: 600; font-size: calc(12.5px * var(--lk-a)); }
+  .acts { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: var(--rel-xs); padding: 4px 4px 0; }
+  .quiet { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font-weight: 600; font-size: calc(14px * var(--lk-a)); }
   .msgs { display: flex; flex-direction: column; gap: var(--rel-sm); padding: 16px 16px calc(96px * var(--lk-a)); }
+  /* U3: a conversation sits by the message box, as in every messenger; the space above stays empty, not the space below */
+  .msgs > :first-child { margin-top: auto; }
+  .none { align-self: center; max-width: 28ch; text-align: center; color: var(--t-muted); font-size: calc(15px * var(--lk-a)); line-height: 1.45; text-wrap: balance; }
   .row { display: flex; }
   .bub { max-width: 78%; padding: 11px 15px; border-radius: 18px; font-size: calc(15.5px * var(--lk-a)); line-height: 1.45; box-shadow: var(--lk-lift); overflow-wrap: anywhere; }
   .heavy { align-self: flex-end; max-width: 85%; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); color: var(--t-text); box-shadow: inset 0 0 0 2px var(--t-text); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }

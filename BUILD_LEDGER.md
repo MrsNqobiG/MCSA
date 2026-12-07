@@ -5500,3 +5500,9 @@ Files: tools/mutation-run.mjs (--workers N: N copies of the seeded test DB, made
 Measured, passkeys: --workers 1 = 542 s, --workers 3 = 407 s (1.3x on 4 CPUs: CPU-bound); 127/127 mutants same status, 0 differ. Build skip saves ~10 s per unchanged build. Stryker incremental NOT used: the command runner can't see test changes, so it would reuse stale "survived" results.
 Audits: audit:all exit 0 with DB env (none skipped). One earlier audit:all exit 1 against the default DB was not reproduced, not explained.
 GUARD: tests/unit/mutation-worker.test.ts (refuses non-test DB, bad args); equivalence = per-mutant diff above (manual, re-run when the runner changes).
+
+### LOOK-U3 — A19/A20/A26/A17 layout + empty states (8 Dec, after the operator's "resume the build too")
+Files: src/lib/look/EmptyState.svelte (new), DmListScreen/DmScreen/NotifsScreen/SavedScreen.svelte, wire.js (+dmMsgsLoaded: no "no messages" flash while a thread loads), config/copy-overrides.v0.json (+7 additions, COPY-UNREVIEWED, no facts; Saved gives no "tap to save" hint, saving isn't built), tests/e2e/empty-states.spec.ts.
+A20: Report + Block on their own row, equal, 48px, never in a menu; messages sit by the message box. Empty lists: icon + line + next step only where one exists; empty filter offers Show all.
+Audits: audit:all exit 0 (25/25, DB env); vitest 1447 pass; e2e 136 pass (empty-states, dm, notifications-learn, a11y, text-spacing, no-mid-word-breaks, look-modes, feel-craft, scan-steps, crisis-path). Slip: 2 type errors (v used before declared) caught by type-ratchet before commit, fixed.
+GUARD: tests/e2e/empty-states.spec.ts; type-ratchet (caught the slip).

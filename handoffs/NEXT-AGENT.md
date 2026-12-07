@@ -38,7 +38,7 @@ Kept current by the supervisor at every decision or state change, so whoever com
 - Research for Better Man (coping content, clinician-unsigned): `docs/research/better-man-research-2026-12-06.md` and `…-gaps-2026-12-06.md`. Item 6 (sleep) goes under Courses; the rest go under Better Man.
 
 ## 5. Open questions waiting on the operator (ask these when resuming)
-1. **Crisis, deletion branch:** gate 7 BLOCKED, with 16 blocking findings. Four questions are in `status/crisis-security.md` §1: when an admin may close a ticket, the delete-screen wording, the urgent list under a flood, and whether to combine the privacy and deletion branches for one gate.
+1. ~~Crisis, deletion branch~~ ANSWERED 8 Dec ("Accept all four"): see status/operator-answers.md. Crisis is fixing the gate-7 findings on the combined privacy + deletion branch.
 2. **Integration, L917:** record and push now, or show the numbers in place (plus ticket replay) first? See `status/integration-ci.md`.
 3. **Integration, re-gate 11:** a CDN in front passing X-MCSA-App? Rolling deploys? (Written for Fly; hosting is now Render.)
 4. **Consent screen:** the "What each one means" link goes nowhere (it does in the mock-up too). Lawyer or operator.

@@ -52,7 +52,10 @@ describe('text-size seam', () => {
     expect(fixed).toEqual([]);
   });
   it('the heat-bar chart keeps its fixed height, so its % bars do not collapse (L402 review)', () => {
-    expect(phone).toContain('style="display:flex;gap:var(--rel-3xs);align-items:flex-end;height:40px"'); // L425: the gap is on the golden-ratio scale; the fixed height stays
+    // U6b: D1 is drawn by its rebuilt component now (tools/convert-mockup.mjs screen seam); the fixed height moved with it
+    const d1 = fs.readFileSync('src/lib/screens/HealthScreen.svelte', 'utf8');
+    expect(d1).toMatch(/\.bars \{[^}]*height: 40px/);
+    expect(phone).not.toContain('data-screen-label="D1 Room health"'); // and the old inline block is gone, not drawn twice
   });
   it('no box carries a height floor twice from this seam', () => {
     const dup = styles.filter((s) => (s.match(/min-height:/g) ?? []).length > 1 && !s.includes('min-height:56px;font-size:calc(16px')); // the A7 ask-now button's own deliberate 56px (session 1)

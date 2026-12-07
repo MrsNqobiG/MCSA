@@ -865,6 +865,9 @@ const SCREENS = [
   { cond: 'v.is.pro3', label: 'E3 Verification status', component: 'ProStatusScreen' },
   { cond: 'v.is.expert', label: 'E4 Expert dashboard', component: 'ExpertDashScreen' },
   { cond: 'v.is.mod', label: 'D2 Moderator queue', component: 'ModQueueScreen', dropped: [{ action: 'f.pick', why: 'a filter over a demo queue; the real queue is filtered on the native /moderate page' }] },
+  { cond: 'v.is.session', label: 'E5 Session thread', component: 'SessionScreen' },
+  { cond: 'v.is.health', label: 'D1 Room health', component: 'HealthScreen' },
+  { cond: 'v.is.escalation', label: 'D3 Escalation', component: 'EscalationScreen' },
   { cond: 'v.ov.sticker', label: 'A6 Sticker picker', component: 'StickerSheet' },
   { cond: 'v.is.tabs', marker: 'data-action="tb.go"', component: 'TabBar' },
   { cond: 'v.ov.checkin', label: 'A9 Daily check-in', component: 'CheckinSheet' }

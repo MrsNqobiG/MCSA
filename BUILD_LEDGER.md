@@ -5525,3 +5525,10 @@ Defect found: E4's on/off colour came from the demo's own state field, which wir
 Audits: audit:all exit 0 (DB env); vitest 1447 pass; e2e 73 pass (staff-look, never-cut-off, a11y, text-spacing, no-mid-word-breaks, look-modes).
 GUARD: tests/e2e/staff-look.spec.ts (aria-pressed + word flip together). Stale-colour case with a real server switch not exercised (needs a staff sign-in fixture) — listed.
 U6b next: E5, D1, D3 are still inline mock-up markup in Phone.svelte (rounded cards, dashed note): rebuild as look screens.
+U6a-b (reviewer sonnet: PASS, 1 medium): E4's toggle kept a name that flipped to "Off" (read "Off, not pressed"); now one name "On call", state by aria-pressed + filled/hollow dot + fill. Test asserts the stable name and that fill and dot change (the old "not black" check was vacuous).
+GUARD: tests/e2e/staff-look.spec.ts.
+
+### LOOK-U6b — E5 Session thread, D1 Room health, D3 Escalation rebuilt in the look (8 Dec)
+Files: src/lib/screens/{SessionScreen,HealthScreen,EscalationScreen}.svelte (new; same v, words unchanged; D3 chosen path by aria-pressed + ring; E5 supervision line an info line, not a dashed box), tools/convert-mockup.mjs (3 seam entries), src/lib/mockup/Phone.svelte (regenerated: only those 3 blocks changed; converter's drift check passed), tests/unit/text-size-seam.test.ts (the 40px bar height check follows D1 to its component; shown to fail at 4px), tests/e2e/staff-look.spec.ts.
+Audits: audit:all exit 0 (DB env); vitest 1459 pass; e2e 131 pass (staff-look, crisis-path, scan-steps, a11y, text-spacing, no-mid-word-breaks, look-modes, never-cut-off, feel-craft).
+GUARD: tests/e2e/staff-look.spec.ts; tests/unit/text-size-seam.test.ts.

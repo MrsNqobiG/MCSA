@@ -16,10 +16,12 @@
   <div class="top">
     <span class="ic" aria-hidden="true"><Icon name="shield" size={22} /></span>
     <div class="who"><div class="name" role="heading" aria-level="1">Your expert view <span class="badge">VERIFIED</span></div><p class="lk-meta">The real claim queue and your sessions open here.</p></div>
-    <!-- U6a: the look's own colours (never a black block beside brown buttons); state as a dot + word + aria-pressed.
+    <!-- U6a: the look's own colours (never a black block beside brown buttons). A toggle button keeps ONE name ("On call",
+         review 8 Dec: a name that flips to "Off" reads "Off, not pressed"); the state is aria-pressed, a filled or hollow
+         dot and the fill — never colour alone.
          State from the LABEL, which follows the server's switch (wire.js); the colour field could lag it when the demo's
          starting state differed from the server's. -->
-    <button class="oncall" class:on={v.onCallLabel === 'On call'} aria-pressed={v.onCallLabel === 'On call'} data-action="toggleOnCall" onclick={v.toggleOnCall}><i class="pip" aria-hidden="true"></i>{v.onCallLabel}</button>
+    <button class="oncall" class:on={v.onCallLabel === 'On call'} aria-pressed={v.onCallLabel === 'On call'} data-action="toggleOnCall" onclick={v.toggleOnCall}><i class="pip" aria-hidden="true"></i>On call</button>
   </div>
   <div class="lk-scroll body" tabindex="0">
     {#if v.staff?.state === 'ok' && v.staff.mfaEnrolled === false}

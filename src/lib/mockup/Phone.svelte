@@ -31,6 +31,9 @@
   import ProStatusScreen from '../screens/ProStatusScreen.svelte';
   import ExpertDashScreen from '../screens/ExpertDashScreen.svelte';
   import ModQueueScreen from '../screens/ModQueueScreen.svelte';
+  import SessionScreen from '../screens/SessionScreen.svelte';
+  import HealthScreen from '../screens/HealthScreen.svelte';
+  import EscalationScreen from '../screens/EscalationScreen.svelte';
   import StickerSheet from '../screens/StickerSheet.svelte';
   import TabBar from '../screens/TabBar.svelte';
   import CheckinSheet from '../screens/CheckinSheet.svelte';
@@ -236,76 +239,17 @@
 
 
 {#if v.is.session}
-<div data-screen-label="E5 Session thread" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-surface)">
-  <div style="padding:64px 16px 10px;display:flex;align-items:center;gap:var(--rel-sm);border-bottom:1px solid var(--t-page)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
-    <div style="width:38px;height:38px;border-radius:50%;padding:2px;background:#5A6478"><img src="/avatars/a5.png" alt="" style="width:100%;height:100%;border-radius:50%;display:block"></div>
-    <div style="flex:1"><div style="font-size:calc(16px * var(--access-text, 1));font-weight:700" role="heading" aria-level="1">Zakes</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">Session 2 of 4 · today, 18:00</div></div>
-    <button style="min-height:48px;padding:0 12px;border-radius:3px;border:1.5px solid var(--t-text);background:var(--t-surface);color:var(--t-text);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer">Start</button>
-  </div>
-  <div style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
-    <div style="padding:14px 16px;border-radius:16px;background:var(--t-page)">
-      <div style="font-size:calc(12px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">Private note · only you</div>
-      <div style="font-size:calc(15px * var(--access-text, 1));line-height:1.45;margin-top:6px">Sleep improving. Son mentioned again. Agreed to try the 23:00 rule. Watch for the anniversary in October.</div>
-    </div>
-    {#each v.sessionMsgs as m}
-      <div style="display:flex;flex-direction:{m.dir}"><div style="max-width:78%;padding:10px 14px;border-radius:16px;background:{m.bg};color:{m.fg};font-size:calc(15px * var(--access-text, 1));line-height:1.4">{m.text}</div></div>
-    {/each}
-    <div style="padding:12px 14px;border-radius:14px;border:1.5px dashed var(--t-tint);font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);line-height:1.45">Supervision: flag this thread if you need a second opinion. Your supervisor sees only what you flag.</div>
-  </div>
-  <div style="padding:10px 16px 44px;display:flex;gap:var(--rel-xs);border-top:1px solid var(--t-page)">
-    <input placeholder="Write to Zakes" style="flex:1;min-width:0;min-height:44px;border-radius:22px;border:1.5px solid var(--t-wash);padding:0 16px;font-size:calc(15px * var(--access-text, 1));outline:none;color:var(--t-text);background:var(--t-surface)">
-    <button style="width:44px;height:44px;border-radius:50%;border:0;background:var(--t-text);color:var(--t-surface);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0" aria-label={v.a11y.send}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"></path></svg></button>
-  </div>
-</div>
+<SessionScreen {v} />
 {/if}
 
 
 {#if v.is.health}
-<div data-screen-label="D1 Room health" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-wash)">
-  <div style="padding:64px 20px 10px"><div style="font-size:calc(24px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Room health</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Signals about the room, never about one man.</div></div>
-  <div style="flex:1;overflow:auto;padding:6px 16px 40px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
-    {#each v.healthRooms as hr}
-      <div style="padding:16px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:var(--rel-sm)">
-        <div style="display:flex;align-items:baseline;gap:var(--rel-sm)"><div style="font-size:calc(16px * var(--access-text, 1));font-weight:700">{hr.name}</div><div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)">{hr.mods}</div><div style="margin-left:auto;font-size:calc(12px * var(--access-text, 1));font-weight:700;color:{hr.stateFg}">{hr.state}</div></div>
-        <div style="display:flex;gap:var(--rel-3xs);align-items:flex-end;height:40px">
-          {#each hr.bars as b}<div style="flex:1;height:{b.h};background:{b.c};border-radius:2px"></div>{/each}
-        </div>
-        <div style="display:flex;gap:var(--rel-md);font-size:calc(12px * var(--access-text, 1));color:var(--t-muted)"><span>{hr.a}</span><span>{hr.b}</span><span style="margin-left:auto">{hr.c}</span></div>
-      </div>
-    {/each}
-    <div style="border-radius:18px;background:var(--t-page);padding:14px 16px;font-size:calc(13px * var(--access-text, 1));line-height:1.45">A room going quiet matters more than a room going loud. Quiet rooms get a mentor visit, not a warning.</div>
-  </div>
-</div>
+<HealthScreen {v} />
 {/if}
 
 
 {#if v.is.escalation}
-<div data-screen-label="D3 Escalation" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--t-wash)">
-  <div style="padding:64px 16px 6px;display:flex;align-items:center;gap:var(--rel-sm)"><button data-action="back" onclick={v.back} style="width:36px;height:36px;border:0;background:transparent;color:var(--t-text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-8px" aria-label={v.a11y.back}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><div><div style="font-size:calc(22px * var(--access-text, 1));font-weight:700;letter-spacing:-.02em" role="heading" aria-level="1">Escalation</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Case 2026-0914 · opened 12 minutes ago</div></div></div>
-  <div style="flex:1;overflow:auto;padding:10px 16px 40px;display:flex;flex-direction:column;gap:var(--rel-sm)" tabindex="0">
-    <div style="padding:16px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:var(--rel-sm)">
-      <div style="font-size:calc(12px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">What was reported</div>
-      <div style="font-size:calc(16px * var(--access-text, 1));line-height:1.4">"Men like you are why she left." — reply under a post about custody.</div>
-      <div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted)">Relationships · reported by two men · author has one prior removal</div>
-    </div>
-    <div style="padding:16px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:var(--rel-sm)">
-      <div style="font-size:calc(12px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">Where it goes</div>
-      {#each v.escalationPaths as ep}
-        <button data-action="ep.pick" onclick={ep.pick} style="display:flex;align-items:flex-start;gap:var(--rel-sm);padding:12px 14px;border-radius:3px;border:1.5px solid {ep.border};background:{ep.bg};text-align:left;cursor:pointer;color:var(--t-text)">
-          <div style="flex:1"><div style="font-size:calc(15px * var(--access-text, 1));font-weight:600">{ep.title}</div><div style="font-size:calc(13px * var(--access-text, 1));color:var(--t-muted);line-height:1.4">{ep.sub}</div></div>
-        </button>
-      {/each}
-    </div>
-    <div style="padding:16px;border-radius:18px;background:var(--t-surface);display:flex;flex-direction:column;gap:var(--rel-sm)">
-      <div style="font-size:calc(12px * var(--access-text, 1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-line)">Trail</div>
-      {#each v.escalationTrail as et}
-        <div style="display:flex;gap:var(--rel-sm);font-size:calc(13px * var(--access-text, 1))"><span style="color:var(--t-line);width:56px;flex-shrink:0">{et.time}</span><span style="flex:1;line-height:1.4">{et.text}</span></div>
-      {/each}
-    </div>
-    <button style="min-height:52px;border:0;border-radius:3px;background:var(--w-ember);color:var(--w-on-ember);font-size:calc(12px * var(--access-text, 1));font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:0.14em;padding-left:22px;padding-right:22px">Record decision</button>
-    <div style="font-size:calc(12px * var(--access-text, 1));color:var(--t-muted);line-height:1.45;padding:0 4px">Every decision is written down with your name on it, and the man affected is told what was decided and why.</div>
-  </div>
-</div>
+<EscalationScreen {v} />
 {/if}
 
 

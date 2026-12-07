@@ -34,7 +34,7 @@ test('A19: an open inbox with no threads points to the rooms; an empty filter of
   await page.route('**/api/dm', (r) => r.fulfill({ json: { ok: true, unlocked: true, marks: [1, 1, 1, 1, 1], threads: [] } }));
   await page.goto('/?screen=dms');
   const screen = page.locator('[data-screen-label="A19 DM list"]');
-  await expect(screen.locator('[data-empty]')).toContainText('No messages yet. They start from the rooms.', { timeout: 10000 });
+  await expect(screen.locator('[data-empty] p')).toHaveText('No messages yet.', { timeout: 10000 }); // exact: no claim about where messages come from
   await expect(screen.locator('.lk-rows')).toHaveCount(0);
   await screen.getByRole('button', { name: 'Unread' }).click();
   await expect(screen.locator('[data-empty]')).toContainText('Nothing under Unread right now.');
@@ -60,4 +60,12 @@ test('A20: Report and Block share their own row as equal 48px buttons; the conve
   const last = await screen.locator('.bub').last().boundingBox();
   const box = await screen.locator('.compose').boundingBox();
   expect(box!.y - (last!.y + last!.height)).toBeLessThan(140); // by the message box, not stranded at the top
+});
+
+test('A20 at 320px: Report and Block are both fully on screen, never pushed off or clipped', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/?screen=dm');
+  const screen = page.locator('[data-screen-label="A20 DM conversation"]');
+  await expect(screen.getByRole('button', { name: 'Report' })).toBeInViewport({ ratio: 1 });
+  await expect(screen.locator('[data-action="blockDm"]')).toBeInViewport({ ratio: 1 });
 });

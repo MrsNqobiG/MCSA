@@ -4,42 +4,89 @@
  * migrations here express CREATE ROLE / GRANT, which ORM-style runners fight).
  * Applies db/migrations/*.sql in name order, each in its own transaction, tracked in
  * public.schema_migrations. Connects as the owner (PG_URL_OWNER).
+ *
+ * L924 (backend audit, gap 5): safe with more than one runner and next to live traffic.
+ *  - One runner at a time: a session advisory lock is held for the whole run; a second runner waits (up to
+ *    MIGRATE_WAIT_MS), then finds the work done — or, if the first runs longer than that, FAILS (retry the release).
+ *  - A migration never WAITS longer than MIGRATE_LOCK_TIMEOUT (default 5s) for a lock: each runs with SET LOCAL
+ *    lock_timeout, and one that cannot get its lock rolls back whole and fails the run. This bounds the WAIT only:
+ *    once granted, a lock is held until that migration commits, and while a lock request waits, later queries on the
+ *    same table queue behind it. Keeping holds short is the author's job (docs/runbooks/migrations.md).
+ *  - An applied migration may not change: its SHA-256 is recorded, and every applied file is checked BEFORE anything new
+ *    is applied, so a changed file stops the run with nothing half-advanced. Rows applied before L924 are fingerprinted
+ *    from the file as it is on first sight (trust on first use: an edit made before L924 cannot be detected).
+ *  - Rollback is forward-only by design: a new migration undoes an old one (docs/runbooks/migrations.md).
+ * MIGRATIONS_DIR overrides db/migrations (tests only).
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import pg from 'pg';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
-const dir = path.join(ROOT, 'db', 'migrations');
+const dir = process.env.MIGRATIONS_DIR || path.join(ROOT, 'db', 'migrations');
 const url = process.env.PG_URL_OWNER;
 if (!url) {
   console.error('PG_URL_OWNER not set — cannot migrate.');
   process.exit(1);
 }
+// the TWO-key advisory form: a separate keyspace from the single-key hashtext() locks the app takes (run-once jobs,
+// the audit chain), so no app lock can ever collide with the migration runner's
+const LOCK_KEYS = [4207911, 924];
+const WAIT_RAW = process.env.MIGRATE_WAIT_MS ?? '120000';
+const LOCK_TIMEOUT = process.env.MIGRATE_LOCK_TIMEOUT ?? '5s';
+// a zero lock_timeout means NO timeout in PostgreSQL: refused, as is anything over a minute or not a plain number
+const lockMs = /^[1-9]\d*(ms|s)$/.test(LOCK_TIMEOUT) ? (LOCK_TIMEOUT.endsWith('ms') ? parseInt(LOCK_TIMEOUT, 10) : parseInt(LOCK_TIMEOUT, 10) * 1000) : NaN;
+if (!(lockMs > 0 && lockMs <= 60_000)) { console.error('FAIL MIGRATE_LOCK_TIMEOUT must be 1ms–60s, written like 5s or 500ms (0 would disable it)'); process.exit(1); }
+if (!/^[1-9]\d*$/.test(WAIT_RAW)) { console.error('FAIL MIGRATE_WAIT_MS must be a positive whole number of milliseconds'); process.exit(1); }
+const WAIT_MS = Number(WAIT_RAW);
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 const client = new pg.Client({ connectionString: url });
 await client.connect();
+let code = 0;
 try {
+  const deadline = Date.now() + WAIT_MS;
+  while (!(await client.query('SELECT pg_try_advisory_lock($1, $2) AS ok', LOCK_KEYS)).rows[0].ok) {
+    if (Date.now() > deadline) throw new Error(`another migration run held the lock for over ${WAIT_MS} ms`);
+    await new Promise((r) => setTimeout(r, 500));
+  }
   await client.query(`CREATE TABLE IF NOT EXISTS public.schema_migrations (
     name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`);
-  const applied = new Set((await client.query('SELECT name FROM public.schema_migrations')).rows.map((r) => r.name));
+  await client.query('ALTER TABLE public.schema_migrations ADD COLUMN IF NOT EXISTS sha256 text');
+  const applied = new Map((await client.query('SELECT name, sha256 FROM public.schema_migrations')).rows.map((r) => [r.name, r.sha256]));
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
+  const text = new Map(files.map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
+  // every applied file is checked first: a changed one stops the run before anything new is applied
+  const changed = files.filter((f) => applied.has(f) && applied.get(f) !== null && applied.get(f) !== sha(text.get(f)));
+  if (changed.length) throw new Error(`${changed.join(', ')} was applied but its file has changed since — fix forward with a new migration`);
   for (const f of files) {
-    if (applied.has(f)) { console.log(`skip ${f} (applied)`); continue; }
-    const sql = fs.readFileSync(path.join(dir, f), 'utf8');
+    const sql = text.get(f);
+    if (applied.has(f)) {
+      if (applied.get(f) === null) {
+        await client.query('UPDATE public.schema_migrations SET sha256 = $2 WHERE name = $1', [f, sha(sql)]);
+        console.log(`skip ${f} (applied; fingerprint recorded)`);
+      } else console.log(`skip ${f} (applied)`);
+      continue;
+    }
     await client.query('BEGIN');
     try {
+      await client.query(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT}'`);
       await client.query(sql);
-      await client.query('INSERT INTO public.schema_migrations (name) VALUES ($1)', [f]);
+      await client.query('INSERT INTO public.schema_migrations (name, sha256) VALUES ($1, $2)', [f, sha(sql)]);
       await client.query('COMMIT');
       console.log(`ok   ${f}`);
     } catch (e) {
       await client.query('ROLLBACK');
-      console.error(`FAIL ${f}: ${e.message}`);
-      process.exit(1);
+      throw new Error(`${f}: ${e.message}`);
     }
   }
+  for (const name of applied.keys()) if (!files.includes(name)) console.log(`note ${name} is applied but its file is gone`);
   console.log('migrations complete');
+} catch (e) {
+  console.error(`FAIL ${e.message}`);
+  code = 1;
 } finally {
-  await client.end();
+  await client.end(); // ends the session, which releases the advisory lock
 }
+process.exit(code);

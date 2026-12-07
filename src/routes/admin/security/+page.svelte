@@ -82,7 +82,7 @@
     <button>Export the evidence file</button>
   </form>
   <h2>Requests nobody can reach</h2>
-  <p>Help requests that name no account cannot be closed by an expert. See them, and close one only when nobody can reach him, on <a href="/admin/tickets">Requests nobody can reach</a>.</p> <!-- ⟦COPY-UNREVIEWED⟧ L402 -->
+  <p>Help requests that name no account give nobody a way to reply to him in the app. See them, and close one once its alerts have run out and nobody can reach him, on <a href="/admin/tickets">Requests nobody can reach</a>.</p> <!-- ⟦COPY-UNREVIEWED⟧ L402 -->
 </main>
 
 <style>

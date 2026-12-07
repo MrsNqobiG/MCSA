@@ -39,5 +39,7 @@
     "supported": "supported",
     "referred_on": "referred on"
   },
-  "closeOutcomeLabelsNote": "L402 (gate): the words the expert page shows for each close outcome, one per entry in closeOutcomes; a missing label means the button is not shown. ⟦CLINICIAN-UNSIGNED⟧ with the outcomes. The admin's not_reachable close (L402, operator 6 Dec) is separate: it is not an expert outcome."
+  "closeOutcomeLabelsNote": "L402 (gate): the words the expert page shows for each close outcome, one per entry in closeOutcomes; a missing label means the button is not shown. ⟦CLINICIAN-UNSIGNED⟧ with the outcomes. The admin's not_reachable close (L402, operator 6 Dec) is separate: it is not an expert outcome.",
+  "adminCloseMinWaitMinutes": 1440,
+  "adminCloseMinWaitNote": "⟦CLINICIAN-UNSIGNED⟧ L402 (operator 8 Dec, \"Only after the alerts ran out\"): an admin may close a request that names no account as not_reachable only once it has sat this long since its LAST alert round began (created, broadcast, fallback or a lapsed claim's return, whichever is latest), and only when it is not claimed, has never had contact recorded, and, for Tier 1, only after it has fallen back to the backup roster. 1440 (24 hours) is a placeholder chosen by the build to err on keeping a request visible; a clinician sets the real value."
 }

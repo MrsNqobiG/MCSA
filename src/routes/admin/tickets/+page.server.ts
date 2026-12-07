@@ -5,10 +5,11 @@ import { requireStaff } from '$lib/server/authz';
 import { closeUnreachable, unreachableTickets } from '$lib/server/triage';
 
 /**
- * L402 (operator 6 Dec: "Admin, with a typed reason"). Help requests that name no account (raised signed out, or kept
- * without his name when he deleted his account) cannot be closed by the expert rule, which needs first contact. An admin
- * sees them here, never their words: id, age, tier, state. Closing one as "not reachable" takes a typed reason and a
- * second confirming tap; the reason stays in the clinical store, the audit log gets the event and the id only.
+ * L402 (operator 6 Dec: "Admin, with a typed reason"; 8 Dec: "Only after the alerts ran out"). Help requests that name
+ * no account give nobody a way to reply in the app (triage.ts closeUnreachable says who sends them and when one may be
+ * closed). An admin sees them here, never their words: id, age, tier, state, and whether it may be closed now. Closing
+ * one as "not reachable" takes a typed reason and a second confirming tap; the reason is kept encrypted in the clinical
+ * store, the audit log gets the event and the id only.
  * Server-side role check on load and on the action (the staff gate also refuses everyone else first).
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

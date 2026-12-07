@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
+import triageCfg from '../../config/triage.v0.json';
 
 /**
  * L391 (Screens' gate 4 via the supervisor, 30 Nov; STPA UCA-20, OPEN since L80): no code path ever closed a crisis
@@ -18,9 +19,11 @@ const DAY = 24 * 60 * 60 * 1000;
 
 describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
   let triage: typeof import('../../src/lib/server/triage');
+  let decryptField: typeof import('../../src/lib/server/crypto').decryptField;
   let cl: pg.Pool, au: pg.Pool;
   beforeAll(async () => {
     triage = await import('../../src/lib/server/triage');
+    ({ decryptField } = await import('../../src/lib/server/crypto'));
     cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
     au = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT });
     return async () => { await Promise.all([cl.end(), au.end()]); };
@@ -132,31 +135,86 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
     expect(await triage.closeTicket('not-a-uuid', EXPERT, outcome())).toEqual({ ok: false, reason: 'not_yours' });
   });
 
-  it('L402 (operator 6 Dec, "Admin, with a typed reason"): an admin closes a ticket that names no account; the reason stays in the clinical store, the audit gets the id only', async () => {
-    const ADMIN = '00000000-0000-4000-8000-00000000c1a1';
+  const ADMIN = '00000000-0000-4000-8000-00000000c1a1';
+  const WAIT = triageCfg.adminCloseMinWaitMinutes;
+  /** every clock the admin rule reads moved back by `minutes` (its creation, its round, its fallback events) */
+  const age = async (id: string, minutes: number) => {
+    await cl.query(`UPDATE clinical.crisis_tickets SET created_at = created_at - make_interval(mins => $2), round_started_at = round_started_at - make_interval(mins => $2), claimed_at = claimed_at - make_interval(mins => $2) WHERE id = $1`, [id, minutes]);
+    await cl.query(`UPDATE clinical.ticket_events SET at = at - make_interval(mins => $2) WHERE ticket_id = $1`, [id, minutes]);
+  };
+  /** an anonymous Tier-1 request whose first alert round ran out unclaimed: the sweep moved it to the backup roster */
+  const fellBack = async () => {
     const t = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
-    expect(await triage.closeUnreachable(t.ticketId, ADMIN, 'too short'), 'a reason of at least 10 characters').toEqual({ ok: false, reason: 'bad_reason' });
+    await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = now() - interval '1 second' WHERE id = $1`, [t.ticketId]);
+    await triage.sweepTimeouts();
+    expect((await row(t.ticketId)).status).toBe('fallback');
+    return t.ticketId;
+  };
+
+  it('L402 (operator 6 Dec, "Admin, with a typed reason"; 8 Dec, "Only after the alerts ran out"): an admin closes an anonymous urgent request only after the backup round and the wait; the reason is encrypted, the audit gets the id only', async () => {
+    const t = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
     const why = 'no route to him: raised signed out, nobody could reach him (synthetic)';
-    expect(await triage.closeUnreachable(t.ticketId, ADMIN, why)).toEqual({ ok: true });
-    expect((await row(t.ticketId)).status).toBe('closed');
-    const ev = (await cl.query(`SELECT meta FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'closed'`, [t.ticketId])).rows;
-    expect(ev.map((e) => e.meta)).toEqual([{ adminId: ADMIN, outcome: 'not_reachable', reason: why }]);
-    const audit = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'ticket.closed_unreachable' AND meta->>'ticketId' = $1`, [t.ticketId])).rows;
-    expect(audit.map((a) => a.meta)).toEqual([{ ticketId: t.ticketId }]);
-    expect(await triage.closeUnreachable(t.ticketId, ADMIN, why)).toEqual({ ok: false, reason: 'closed' });
+    expect(await triage.closeUnreachable(t.ticketId, ADMIN, 'too short'), 'a reason of at least 10 characters').toEqual({ ok: false, reason: 'bad_reason' });
+    await age(t.ticketId, WAIT + 60);
+    expect(await triage.closeUnreachable(t.ticketId, ADMIN, why), 'never while its first alert round runs, however old').toEqual({ ok: false, reason: 'too_soon' });
+    expect((await row(t.ticketId)).status).toBe('broadcast');
+    const id = await fellBack();
+    expect(await triage.closeUnreachable(id, ADMIN, why), 'the backup round has only just begun').toEqual({ ok: false, reason: 'too_soon' });
+    await age(id, WAIT - 1);
+    expect(await triage.closeUnreachable(id, ADMIN, why), 'a minute short of the wait').toEqual({ ok: false, reason: 'too_soon' });
+    await age(id, 2);
+    expect(await triage.closeUnreachable(id, ADMIN, why)).toEqual({ ok: true });
+    expect((await row(id)).status).toBe('closed');
+    const ev = (await cl.query(`SELECT meta FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'closed'`, [id])).rows;
+    expect(ev).toHaveLength(1);
+    expect(Object.keys(ev[0].meta).sort(), 'never the reason in plain text').toEqual(['adminId', 'outcome', 'reason_enc']);
+    expect(ev[0].meta).toMatchObject({ adminId: ADMIN, outcome: 'not_reachable' });
+    expect(JSON.stringify(ev[0].meta)).not.toContain('nobody could reach him');
+    expect(decryptField(Buffer.from(ev[0].meta.reason_enc, 'base64')), 'the reason, field-encrypted').toBe(why);
+    const audit = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'ticket.closed_unreachable' AND meta->>'ticketId' = $1`, [id])).rows;
+    expect(audit.map((a) => a.meta)).toEqual([{ ticketId: id }]);
+    expect(await triage.closeUnreachable(id, ADMIN, why)).toEqual({ ok: false, reason: 'closed' });
   });
 
-  it('L402: never a ticket that names an account (he can be reached), never one an expert is working on now (live Tier-1 lease)', async () => {
-    const ADMIN = '00000000-0000-4000-8000-00000000c1a1';
+  it('L402 (operator 8 Dec): never one naming an account, never while claimed (any tier, any lease), never after any contact, never by an admin on hold', async () => {
     const why = 'nobody could be reached (synthetic test reason)';
     const linked = await triage.raiseTicket({ raisedBy: EXPERT, source: 'help', hint: 'not_safe' });
+    await age(linked.ticketId, WAIT + 60);
     expect(await triage.closeUnreachable(linked.ticketId, ADMIN, why)).toEqual({ ok: false, reason: 'reachable' });
-    const worked = await claimed(); // anonymous, claimed by an expert with a live lease
+    const worked = await claimed(); // anonymous Tier-1, claimed, live lease
+    await age(worked, WAIT + 60);
     expect(await triage.closeUnreachable(worked, ADMIN, why)).toEqual({ ok: false, reason: 'being_worked' });
     await cl.query(`UPDATE clinical.crisis_tickets SET lease_until = now() - interval '1 second' WHERE id = $1`, [worked]);
-    expect(await triage.closeUnreachable(worked, ADMIN, why), 'once the lease has run out, nobody is on it').toEqual({ ok: true });
+    expect(await triage.closeUnreachable(worked, ADMIN, why), 'a lapsed lease the sweep has not returned yet is still claimed').toEqual({ ok: false, reason: 'being_worked' });
+    const low = await triage.raiseTicket({ raisedBy: null, source: 'checkin', hint: 'heavy' });
+    expect(await triage.claimTicket(low.ticketId, EXPERT)).toBe(true);
+    await age(low.ticketId, WAIT + 60);
+    expect((await row(low.ticketId)).lease_until, 'a non-Tier-1 claim has no lease').toBeNull();
+    expect(await triage.closeUnreachable(low.ticketId, ADMIN, why), 'a lower-tier claim, no lease: still held').toEqual({ ok: false, reason: 'being_worked' });
+    // contact recorded, then the claim lapsed and the ticket went back to the backup roster: only an expert's close fits
+    const reached = await claimed();
+    expect((await triage.recordProgress(reached, EXPERT, 'contact')).ok).toBe(true);
+    await cl.query(`UPDATE clinical.crisis_tickets SET lease_until = now() - interval '1 second' WHERE id = $1`, [reached]);
+    await triage.sweepTimeouts();
+    expect((await row(reached)).status).toBe('fallback');
+    await age(reached, WAIT + 60);
+    expect(await triage.closeUnreachable(reached, ADMIN, why)).toEqual({ ok: false, reason: 'contacted' });
+    const op = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    try {
+      const HELD = crypto.randomUUID();
+      const ok = await triage.raiseTicket({ raisedBy: null, source: 'checkin', hint: 'heavy' });
+      await age(ok.ticketId, WAIT + 1);
+      await op.query(`INSERT INTO operational.staff_holds (account_id, reason, reads_in_window) VALUES ($1, 'decrypt_rate', 99)`, [HELD]);
+      expect(await triage.closeUnreachable(ok.ticketId, HELD, why)).toEqual({ ok: false, reason: 'held' });
+      expect((await row(ok.ticketId)).status).toBe('open');
+      expect(await triage.closeUnreachable(ok.ticketId, ADMIN, why), 'a lower-tier request, unclaimed, after the wait').toEqual({ ok: true });
+    } finally { await op.end(); }
     const list = await triage.unreachableTickets();
     expect(list.find((x) => x.id === linked.ticketId), 'a ticket naming an account is never listed').toBeUndefined();
+    // the sweep above also returned `worked` (its lease had run out): a new backup round, so its wait starts again
+    expect(list.find((x) => x.id === worked)).toMatchObject({ status: 'fallback', beingWorked: false, closable: false, contacted: false });
+    expect(list.find((x) => x.id === low.ticketId)).toMatchObject({ beingWorked: true, closable: false });
+    expect(list.find((x) => x.id === reached)).toMatchObject({ beingWorked: false, closable: false, contacted: true, status: 'fallback' });
   });
 
   it('L402 (operator 6 Dec, "All urgent shown, newest first"; 8 Dec, "Pages, never hidden"): a new urgent request is first, however many old ones wait; every request is on some page, urgent ones before the rest', async () => {
@@ -180,7 +238,6 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
   });
 
   it('L402 (mutation score): the edges of both closes', async () => {
-    const ADMIN = '00000000-0000-4000-8000-00000000c1a1';
     expect(triage.CLOSE_OUTCOME_CHOICES).toEqual([{ value: 'supported', label: 'supported' }, { value: 'referred_on', label: 'referred on' }]);
     const id = await claimed();
     expect(await triage.closeTicket(id, EXPERT, outcome()), 'his claim, no contact yet').toEqual({ ok: false, reason: 'no_contact' });
@@ -192,14 +249,20 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
     expect(await triage.closeUnreachable('not-a-uuid', ADMIN, 'x'.repeat(10))).toEqual({ ok: false, reason: 'not_found' });
     expect(await triage.closeUnreachable('00000000-0000-4000-8000-0000000000ff', ADMIN, 'x'.repeat(10))).toEqual({ ok: false, reason: 'not_found' });
     const worked = await claimed();
-    const listed = await triage.unreachableTickets();
+    let listed = await triage.unreachableTickets();
+    expect(listed.find((x) => x.id === t.ticketId), 'raised just now: listed, not yet closable').toMatchObject({ closable: false, contacted: false });
+    expect(await triage.closeUnreachable(t.ticketId, ADMIN, 'x'.repeat(10))).toEqual({ ok: false, reason: 'too_soon' });
+    await age(t.ticketId, WAIT + 1);
+    listed = await triage.unreachableTickets();
     const a = listed.find((x) => x.id === t.ticketId), w = listed.find((x) => x.id === worked);
-    expect(a).toMatchObject({ id: t.ticketId, status: 'open', beingWorked: false });
+    expect(a).toMatchObject({ id: t.ticketId, status: 'open', beingWorked: false, closable: true, contacted: false });
     expect(a!.tier === null || typeof a!.tier === 'number').toBe(true);
-    expect(Date.parse(a!.createdAt)).toBeGreaterThan(Date.now() - 600_000);
+    expect(Date.parse(a!.createdAt)).toBeGreaterThan(Date.now() - (WAIT + 11) * 60_000);
+    expect(Date.parse(a!.createdAt)).toBeLessThan(Date.now() - WAIT * 60_000);
     expect(w).toMatchObject({ status: 'claimed', beingWorked: true });
     expect(await triage.closeUnreachable(t.ticketId, ADMIN, 'x'.repeat(10)), 'exactly 10 is enough').toEqual({ ok: true });
     const t2 = await triage.raiseTicket({ raisedBy: null, source: 'checkin', hint: 'heavy' });
+    await age(t2.ticketId, WAIT + 1);
     expect(await triage.closeUnreachable(t2.ticketId, ADMIN, 'y'.repeat(300)), 'exactly 300 is allowed').toEqual({ ok: true });
   });
 });

@@ -9,7 +9,10 @@
     bad_reason: 'Write a reason of 10 to 300 characters: why nobody can reach him.',
     not_found: 'That request was not found.',
     reachable: 'This request names an account, so he can still be reached. Only the expert holding it can close it, after contact.',
-    being_worked: 'An expert is working on this request right now. It was not closed.',
+    being_worked: 'An expert is holding this request now. It was not closed.',
+    contacted: 'Someone recorded contact with him on this request. Only the expert who reached him closes it. It was not closed.',
+    too_soon: 'Not yet: an urgent request must first go to the backup team, and every request must wait the set time after its last alert. It was not closed.',
+    held: 'Your account is on hold, so you cannot close requests. It was not closed.',
     closed: 'This request is already closed.'
   };
 </script>
@@ -20,8 +23,8 @@
 
 <main class="native">
   <h1>Requests nobody can reach</h1>
-  <p class="lead">These help requests name no account: they were sent signed out, or kept without his name when he deleted his account. An expert can only close a request after reaching the man, so these would stay in the queue for ever.</p>
-  <p class="note" role="note">Close one only when nobody can reach him. Closing is final. Your reason is kept with the request; the audit log records that you closed it. Whether and when such a request may be closed is waiting for a clinician's sign-off.</p>
+  <p class="lead">These help requests name no account: they were sent signed out, or by a man who did not agree to his account being linked, or kept without his name when he deleted his account. Nobody can reply to him in the app. An expert can still close one after reaching him another way; otherwise it can wait in the queue with no end.</p>
+  <p class="note" role="note">You can close one only when the alerts have run out: nobody holds it, nobody recorded contact, an urgent one has already gone to the backup team, and the set waiting time since its last alert has passed. Closing is final. Your reason is kept, encrypted, with the request; the audit log records that you closed it. Whether and when such a request may be closed, and the waiting time, are waiting for a clinician's sign-off.</p>
 
   {#if form?.closed}<p class="ok" role="status">Closed as not reachable.</p>{/if}
   {#if form?.error}<p class="err" role="alert">{ERR[form.error] ?? 'It was not closed.'}</p>{/if}
@@ -34,7 +37,7 @@
       <input type="hidden" name="reason" value={form.confirm.reason} />
       <input type="hidden" name="confirmed" value="yes" />
       <button class="primary">Yes, close it</button>
-      <a href="/admin/tickets">No, keep it open</a>
+      <a class="keep" href="/admin/tickets">No, keep it open</a>
     </form>
   {/if}
 
@@ -44,8 +47,8 @@
     <ul class="list">
       {#each data.tickets as t (t.id)}
         <li>
-          <p><span class="id">Request {t.id.slice(0, 8)}</span> · raised {when(t.createdAt)} · {t.tier === 1 ? 'urgent (Tier 1)' : t.tier ? `Tier ${t.tier}` : 'not yet assessed'} · {t.beingWorked ? 'an expert is on it now' : t.status}</p>
-          {#if !t.beingWorked}
+          <p><span class="id">Request {t.id.slice(0, 8)}</span> · raised {when(t.createdAt)} · {t.tier === 1 ? 'urgent (Tier 1)' : t.tier ? `Tier ${t.tier}` : 'not yet assessed'} · {t.beingWorked ? 'an expert holds it now' : t.contacted ? 'contact was recorded' : t.closable ? t.status : 'alerts still running or waiting time not passed'}</p>
+          {#if t.closable}
             <form method="POST" action="?/close">
               <input type="hidden" name="ticketId" value={t.id} />
               <label for={`r-${t.id}`}>Why nobody can reach him</label>
@@ -64,6 +67,6 @@
   .list li { margin: 16px 0; }
   textarea { display: block; width: 100%; min-height: 64px; margin: 8px 0; }
   .confirm { margin: 16px 0; }
-  .confirm a { display: inline-block; min-height: 48px; line-height: 48px; margin-left: 16px; }
+  .confirm a.keep { display: inline-block; min-height: 48px; min-width: 48px; line-height: 48px; margin-left: 16px; }
   button { min-height: 48px; }
 </style>

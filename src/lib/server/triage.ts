@@ -229,41 +229,87 @@ export async function closeTicket(ticketId: string, expertId: string, outcome: s
 }
 
 /**
- * L402 (operator 6 Dec: "Admin, with a typed reason"). A ticket that names no account (raised anonymously, or unlinked when
- * he deleted his account) can never be closed by the expert rule, because first contact needs a way to reach him; such a
- * ticket would sit in the queue for ever. An ADMIN may close it as `not_reachable` with a typed reason (10 to 300
- * characters). Never a ticket that names an account (he can still be reached), and never while an expert holds a live
- * Tier-1 lease on it (someone is working it now). The reason is kept in the CLINICAL store with the event; the audit log
- * gets the event and the ticket id only. ⟦CLINICIAN-UNSIGNED⟧: whether and when an unreachable ticket may be closed.
+ * L402 (operator 6 Dec: "Admin, with a typed reason"; 8 Dec: "Only after the alerts ran out"). A ticket that names no
+ * account (sent signed out, sent by a signed-in man who did not agree to his account being linked, or unlinked when he
+ * deleted his account) gives nobody a way to reply to him in the app. An expert may still close one the usual way, after
+ * claiming it and recording contact (he may have phoned); otherwise it can wait in the queue indefinitely. So an ADMIN may
+ * close it as `not_reachable` with a typed reason (10 to 300 characters), and only when ALL of these hold, checked in
+ * the one UPDATE (no window between check and write):
+ *   - it names no account and is not closed;
+ *   - it is not claimed, whatever the tier or lease (an expert holds it now);
+ *   - no contact was ever recorded on it (someone reached him: only an expert's close fits);
+ *   - Tier 1: it has fallen back to the backup roster (status 'fallback'), so the first alert round ran out unclaimed;
+ *     it is never closed while 'broadcast';
+ *   - it has sat adminCloseMinWaitMinutes (⟦CLINICIAN-UNSIGNED⟧, config/triage.v0.json) since its LAST alert round
+ *     began: the latest of its creation, round_started_at and its last 'fallback' event (the timeout sweep moves it to
+ *     the backup roster without touching round_started_at, so the event is the only record of that moment);
+ *   - the admin is not under a staff hold (as closeTicket refuses a held expert).
+ * The reason is field-encrypted (AES-256-GCM, as the ticket's words are) in the clinical store with the event; the audit
+ * log gets the event and the ticket id only. A non-Tier-1 claim abandoned without contact still has no way out
+ * (lifecycle knownGap): that is unchanged, and listed.
  */
 export const UNREACHABLE_OUTCOME = 'not_reachable';
+const MIN_WAIT_MINUTES: number = (triageCfg as { adminCloseMinWaitMinutes?: number }).adminCloseMinWaitMinutes ?? NaN;
+if (!Number.isInteger(MIN_WAIT_MINUTES) || MIN_WAIT_MINUTES < 0)
+  throw new Error('REFUSING TO START: config/triage.v0.json adminCloseMinWaitMinutes must be a whole number of minutes');
+/** the SQL test for "an admin may close this now"; `t` is clinical.crisis_tickets, $W the minimum wait in minutes */
+const CLOSABLE_BY_ADMIN = (w: string) => `t.raised_by IS NULL AND t.status IN ('open','fallback')
+          AND (t.severity_tier IS DISTINCT FROM 1 OR t.status = 'fallback')
+          AND GREATEST(t.created_at, t.round_started_at,
+                       (SELECT max(f.at) FROM clinical.ticket_events f WHERE f.ticket_id = t.id AND f.kind = 'fallback')) <= now() - make_interval(mins => ${w})
+          AND NOT EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'progress' AND e.meta->>'kind' = 'contact')`;
+export type UnreachableRefusal = 'bad_reason' | 'not_found' | 'reachable' | 'being_worked' | 'contacted' | 'too_soon' | 'closed' | 'held';
 export async function closeUnreachable(ticketId: string, adminId: string, reason: string)
-  : Promise<{ ok: true } | { ok: false; reason: 'bad_reason' | 'not_found' | 'reachable' | 'being_worked' | 'closed' }> {
+  : Promise<{ ok: true } | { ok: false; reason: UnreachableRefusal }> {
   const why = reason.trim();
   if (why.length < 10 || why.length > 300) return { ok: false, reason: 'bad_reason' };
   if (!TICKET_ID.test(ticketId)) return { ok: false, reason: 'not_found' };
+  const held = Number((await getPool('operational').query(
+    `SELECT 1 FROM operational.staff_holds WHERE account_id = $1 AND released_at IS NULL LIMIT 1`, [adminId])).rowCount) > 0;
+  if (held) return { ok: false, reason: 'held' };
   const clinical = getPool('clinical');
   const { rows } = await clinical.query(
     `WITH closed AS (
        UPDATE clinical.crisis_tickets t SET status = 'closed', claimed_by = NULL, claimed_at = NULL, lease_until = NULL
-        WHERE t.id = $1 AND t.status <> 'closed' AND t.raised_by IS NULL
-          AND NOT (t.status = 'claimed' AND t.lease_until IS NOT NULL AND t.lease_until > now())
+        WHERE t.id = $1 AND ${CLOSABLE_BY_ADMIN('$3::int')}
         RETURNING t.id
      ), ev AS (
        INSERT INTO clinical.ticket_events (ticket_id, kind, meta) SELECT id, 'closed', $2 FROM closed RETURNING 1
      )
      SELECT id FROM closed`,
-    [ticketId, JSON.stringify({ adminId, outcome: UNREACHABLE_OUTCOME, reason: why })]
+    [ticketId, JSON.stringify({ adminId, outcome: UNREACHABLE_OUTCOME, reason_enc: encryptField(why).toString('base64') }), MIN_WAIT_MINUTES]
   );
   if (rows.length) {
     await auditEvent(adminId, 'ticket.closed_unreachable', { ticketId });
     return { ok: true };
   }
-  const now = (await clinical.query(`SELECT status, raised_by, lease_until > now() AS live FROM clinical.crisis_tickets WHERE id = $1`, [ticketId])).rows[0];
-  if (!now) return { ok: false, reason: 'not_found' };
-  if (now.status === 'closed') return { ok: false, reason: 'closed' };
-  if (now.raised_by !== null) return { ok: false, reason: 'reachable' };
-  return { ok: false, reason: 'being_worked' };
+  return { ok: false, reason: (await whyNotClosable(ticketId)) ?? 'too_soon' };
+}
+
+/** read-only: why an admin may not close this ticket now (null: nothing stands in the way) */
+async function whyNotClosable(ticketId: string): Promise<Exclude<UnreachableRefusal, 'bad_reason' | 'held'> | null> {
+  const r = (await getPool('clinical').query(
+    `SELECT t.status, t.raised_by IS NULL AS anon,
+            EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'progress' AND e.meta->>'kind' = 'contact') AS contacted,
+            (${CLOSABLE_BY_ADMIN('$2::int')}) AS closable
+       FROM clinical.crisis_tickets t WHERE t.id = $1`, [ticketId, MIN_WAIT_MINUTES])).rows[0];
+  if (!r) return 'not_found';
+  if (r.status === 'closed') return 'closed';
+  if (!r.anon) return 'reachable';
+  if (r.status === 'claimed') return 'being_worked';
+  if (r.contacted) return 'contacted';
+  return r.closable ? null : 'too_soon';
+}
+
+/** L402: the open tickets that name no account, newest first, each with whether an admin may close it now and if not why. */
+export async function unreachableTickets(limit = 200): Promise<{ id: string; createdAt: string; tier: number | null; status: string; beingWorked: boolean; closable: boolean; contacted: boolean }[]> {
+  const { rows } = await getPool('clinical').query(
+    `SELECT t.id, t.created_at, t.severity_tier, t.status, (t.status = 'claimed') AS worked,
+            EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'progress' AND e.meta->>'kind' = 'contact') AS contacted,
+            (${CLOSABLE_BY_ADMIN('$2::int')}) AS closable
+       FROM clinical.crisis_tickets t WHERE t.raised_by IS NULL AND t.status <> 'closed' ORDER BY t.created_at DESC, t.id LIMIT $1`, [limit, MIN_WAIT_MINUTES]);
+  return rows.map((r) => ({ id: String(r.id), createdAt: new Date(r.created_at).toISOString(), tier: r.severity_tier, status: String(r.status),
+    beingWorked: r.worked === true, closable: r.closable === true, contacted: r.contacted === true }));
 }
 
 /**
@@ -282,13 +328,6 @@ export async function expertQueue(limit = 50, offset = 0, q: { query: (sql: stri
       LIMIT $1 OFFSET $2`, [limit, offset])).rows;
 }
 
-/** L402: the tickets an admin may close as unreachable: no account named, not closed, no words, newest first. */
-export async function unreachableTickets(limit = 200): Promise<{ id: string; createdAt: string; tier: number | null; status: string; beingWorked: boolean }[]> {
-  const { rows } = await getPool('clinical').query(
-    `SELECT id, created_at, severity_tier, status, (status = 'claimed' AND lease_until IS NOT NULL AND lease_until > now()) AS worked
-       FROM clinical.crisis_tickets WHERE raised_by IS NULL AND status <> 'closed' ORDER BY created_at DESC LIMIT $1`, [limit]);
-  return rows.map((r) => ({ id: String(r.id), createdAt: new Date(r.created_at).toISOString(), tier: r.severity_tier, status: String(r.status), beingWorked: r.worked === true }));
-}
 
 /**
  * L368 (security review F4; operator 11 Nov, "recommend and assume my agreement"): an expert whose reads are HELD

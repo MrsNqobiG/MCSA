@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import fc from 'fast-check';
 import pg from 'pg';
+import triageCfg from '../../config/triage.v0.json';
 import lifecycle from '../../config/crisis-ticket-lifecycle.v0.json';
 
 /**
@@ -21,11 +22,13 @@ const HAVE_DB = Boolean(process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT)
 if (!HAVE_DB) console.error('TIER-1 crisis-ticket model SKIPPED: database not configured.');
 
 type Status = (typeof lifecycle.states)[number];
-type Ticket = { id: string; tier: number | null; status: Status; claimedBy: string | null; contactBy?: string | null };
+/** everContact: any contact ever recorded (L402: the admin close never follows one); waited: the admin wait has passed since its last alert round */
+type Ticket = { id: string; tier: number | null; status: Status; claimedBy: string | null; contactBy?: string | null; everContact?: boolean; waited?: boolean };
 type Model = { tickets: Ticket[] };
 const EXPERTS = ['00000000-0000-4000-8000-00000000f701', '00000000-0000-4000-8000-00000000f702', '00000000-0000-4000-8000-00000000f703'];
 const SEED = Number(process.env.FC_SEED ?? 20261001);
 const ADMIN = '00000000-0000-4000-8000-00000000a701';
+const WAIT = triageCfg.adminCloseMinWaitMinutes;
 
 /** The ONE transition table: the model's expected next state comes from config, never from the code under test. */
 function expected(action: string, t: Ticket | null, tier: number | null): Status | null {
@@ -130,7 +133,7 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
       const mine = t.status === 'claimed' && t.claimedBy === EXPERTS[this.e];
       const res = await triage.recordProgress(t.id, EXPERTS[this.e], 'contact');
       expect(res.ok, 'onlyClaimerProgresses').toBe(mine);
-      if (res.ok) { t.contactBy = EXPERTS[this.e]; await farDeadlines(t.id); }
+      if (res.ok) { t.contactBy = EXPERTS[this.e]; t.everContact = true; await farDeadlines(t.id); }
       await checkAll(m);
     }
     toString = () => `contact(#${this.i}, expert${this.e})`;
@@ -158,13 +161,28 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
     async run(m: Model) {
       const t = m.tickets[this.i % m.tickets.length];
       const res = await triage.closeUnreachable(t.id, ADMIN, 'nobody could be reached (synthetic model run)');
-      // the table says from where; the code also refuses while an expert holds a live Tier-1 lease (someone is on it)
-      const allowed = expected('closeUnreachable', t, t.tier) !== null && !(t.status === 'claimed' && t.tier === 1);
-      expect(res.ok, 'unreachableClosedOnlyWhenNoOneIsOnIt').toBe(allowed);
+      // L402 (operator 8 Dec): the table says from where (never broadcast, never claimed); an urgent one only once it fell
+      // back; never after any contact; only once the wait has passed since its last alert round
+      const allowed = expected('closeUnreachable', t, t.tier) !== null && (t.tier !== 1 || t.status === 'fallback') && !t.everContact && t.waited === true;
+      expect(res.ok, 'unreachableClosedOnlyAfterTheAlertsRanOut').toBe(allowed);
       if (res.ok) { t.status = 'closed'; t.claimedBy = null; }
       await checkAll(m);
     }
     toString = () => `closeUnreachable(#${this.i})`;
+  }
+
+  /** L402: time passes beyond the admin wait (every clock the rule reads moved back); nothing else changes */
+  class Age implements fc.AsyncCommand<Model, Model> {
+    constructor(readonly i: number) {}
+    check = (m: Readonly<Model>) => m.tickets.length > 0;
+    async run(m: Model) {
+      const t = m.tickets[this.i % m.tickets.length];
+      await cl.query(`UPDATE clinical.crisis_tickets SET created_at = created_at - make_interval(mins => $2), round_started_at = round_started_at - make_interval(mins => $2), claimed_at = claimed_at - make_interval(mins => $2) WHERE id = $1`, [t.id, WAIT + 1]);
+      await cl.query(`UPDATE clinical.ticket_events SET at = at - make_interval(mins => $2) WHERE ticket_id = $1`, [t.id, WAIT + 1]);
+      t.waited = true;
+      await checkAll(m);
+    }
+    toString = () => `age(#${this.i})`;
   }
 
   class Timeout implements fc.AsyncCommand<Model, Model> {
@@ -175,7 +193,7 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
       await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = now() - interval '1 second' WHERE id = $1 AND timeout_at IS NOT NULL`, [t.id]);
       await triage.sweepTimeouts();
       const to = t.tier === 1 ? expected('timeout', t, t.tier) : null;
-      if (to) { t.status = to; t.claimedBy = null; t.contactBy = null; }
+      if (to) { t.status = to; t.claimedBy = null; t.contactBy = null; t.waited = false; } // a new alert round: the wait starts again
       await checkAll(m);
     }
     toString = () => `timeout(#${this.i})`;
@@ -189,7 +207,7 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
       await cl.query(`UPDATE clinical.crisis_tickets SET lease_until = now() - interval '1 second' WHERE id = $1 AND lease_until IS NOT NULL`, [t.id]);
       await triage.sweepTimeouts();
       const to = t.tier === 1 ? expected('leaseLapse', t, t.tier) : null;
-      if (to) { t.status = to; t.claimedBy = null; t.contactBy = null; }
+      if (to) { t.status = to; t.claimedBy = null; t.contactBy = null; t.waited = false; }
       await checkAll(m);
     }
     toString = () => `lapse(#${this.i})`;
@@ -208,6 +226,31 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
     expect(m.tickets[0].status).toBe('closed');
   });
 
+  it('L402 (operator 8 Dec): the admin close waits for the alerts to run out (a fixed sequence, not left to chance)', async () => {
+    const m: Model = { tickets: [] };
+    await new Raise(false).run(m);
+    await new CloseUnreachable(0).run(m); // too soon
+    await new Age(0).run(m);
+    await new CloseUnreachable(0).run(m); // allowed
+    expect(m.tickets[0].status).toBe('closed');
+    await new Raise(true).run(m);
+    await new Age(1).run(m);
+    await new CloseUnreachable(1).run(m); // broadcast: refused however old
+    await new Timeout(1).run(m);
+    await new CloseUnreachable(1).run(m); // the backup round has just begun
+    await new Claim(1, 0).run(m);
+    await new Contact(1, 0).run(m);
+    await new Lapse(1).run(m);
+    await new Age(1).run(m);
+    await new CloseUnreachable(1).run(m); // contact was recorded: refused
+    expect(m.tickets[1].status).toBe('fallback');
+    await new Raise(true).run(m);
+    await new Timeout(2).run(m);
+    await new Age(2).run(m);
+    await new CloseUnreachable(2).run(m); // fell back, waited, never reached: allowed
+    expect(m.tickets[2].status).toBe('closed');
+  });
+
   it('every random sequence keeps the code equal to the table, and every safety property holds', async () => {
     const idx = fc.nat({ max: 7 });
     const expert = fc.nat({ max: EXPERTS.length - 1 });
@@ -220,6 +263,7 @@ describe.skipIf(!HAVE_DB)('crisis ticket — random command sequences against th
         fc.tuple(idx, expert).map(([i, e]) => new Contact(i, e)),
         fc.tuple(idx, expert).map(([i, e]) => new Close(i, e)),
         idx.map((i) => new CloseUnreachable(i)),
+        idx.map((i) => new Age(i)),
         idx.map((i) => new Timeout(i)),
         idx.map((i) => new Lapse(i))
       ],

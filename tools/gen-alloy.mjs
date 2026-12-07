@@ -98,9 +98,9 @@ pred close[t: Ticket, e: Expert] {
   others[t]
 }
 -- ${closeU.code}: ${closeU.when}
--- (the live-lease condition is not modelled: the model has no clock; a Tier-1 claim is treated as always live, the stricter case)
+-- (the minimum wait is not modelled: the model has no clock. "No contact ever" is the past-time 'historically')
 pred closeUnreachable[t: Ticket] {
-  some t.unreachable and t.status in ${set(closeU.from)} and not (t.status = Claimed and t.tier = T1)
+  some t.unreachable and t.status in ${set(closeU.from)} and (t.tier = T1 implies t.status = Fallback) and historically no t.reached
   t.status' = ${cap(closeU.to)} and no t.claimer' and t.reached' = t.reached
   others[t]
 }
@@ -123,6 +123,10 @@ assert tier1NeverParked { always all t: Ticket | (t.tier = T1 and some t.status)
 -- every return to the queue, so this cannot hold vacuously: a re-claim starts with no contact)
 assert closedOnlyAfterContact { always all t: Ticket | (t.status != Closed and after t.status = Closed) implies ((t.status = Claimed and some t.reached) or some t.unreachable) }
 -- L402: a ticket that names an account is NEVER closed without contact (the admin path is only for the unreachable)
+-- L402 (operator 8 Dec): nothing closes a ticket while its alert round runs or while an expert holds it, except his close after contact
+assert adminWaitsForAlerts { always all t: Ticket | ((t.status = Broadcast or t.status = Claimed) and (after t.status = Closed)) implies (t.status = Claimed and some t.reached) }
+-- L402 (operator 8 Dec): once anyone recorded contact, only the expert's close after contact can close it
+assert contactedNeverClosedByAdmin { always all t: Ticket | ((once (some t.reached)) and t.status != Closed and (after t.status = Closed)) implies (t.status = Claimed and some t.reached) }
 assert reachableNeedsContact { always all t: Ticket | (no t.unreachable and t.status != Closed and after t.status = Closed) implies (t.status = Claimed and some t.reached) }
 assert contactIsPerClaim { always all t: Ticket | (t.status != Claimed and after t.status = Claimed) implies after no t.reached }
 assert closedIsFinal { always all t: Ticket | t.status = Closed implies always t.status = Closed }
@@ -147,6 +151,8 @@ check closedOnlyAfterContact for 3 but 2 Expert, 1..12 steps expect 0
 check closedIsFinal for 3 but 2 Expert, 1..12 steps expect 0
 check contactIsPerClaim for 3 but 2 Expert, 1..12 steps expect 0
 check reachableNeedsContact for 3 but 2 Expert, 1..12 steps expect 0
+check adminWaitsForAlerts for 3 but 2 Expert, 1..12 steps expect 0
+check contactedNeverClosedByAdmin for 3 but 2 Expert, 1..12 steps expect 0
 
 -- sanity: the model is not vacuous — these behaviours must EXIST
 run claimThenLapseThenReclaim {

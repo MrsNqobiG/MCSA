@@ -20,3 +20,14 @@ test('health exposes the monitor heartbeat and the load figures as numbers, and 
   expect(Object.keys(body.load.shed).sort()).toEqual(['decorative', 'everything_else', 'feed_reactions']);
   for (const v of Object.values(body.load.shed)) expect(typeof v).toBe('number');
 });
+
+// L926: readiness against the real stores — every configured store answers, booleans only, never cached
+test('readiness: every store answers a real query; the answer is booleans only and never cached', async ({ request }) => {
+  const res = await request.get('/api/health/ready');
+  expect(res.status()).toBe(200);
+  expect(res.headers()['cache-control']).toBe('no-store');
+  const body = await res.json();
+  expect(body.ready).toBe(true);
+  expect(Object.keys(body.stores).length).toBeGreaterThanOrEqual(5);
+  for (const v of Object.values(body.stores)) expect(v).toBe(true);
+});

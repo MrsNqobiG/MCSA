@@ -5821,3 +5821,8 @@ GUARD: `tests/tier1/migrate-safety.test.ts` (6: concurrent runners; changed file
 tools/provision-db.mjs: each store login role gets `statement_timeout=10s`, `idle_in_transaction_session_timeout=30s`, `lock_timeout=5s` (a transaction may SET LOCAL higher, as the 120 s audit-chain walk does). Runs on every provision (CI, deploy). RED: all 3 tests fail before provisioning. vitest 1463 pass; gameday 9/9 and load with the limits on.
 MODE: A · AGENTS: gate (light) · SESSION: Integration and CI cloud session · REVIEW-FOUND: backend audit · FIXES: provision.
 GUARD: `tests/tier1/role-timeouts.test.ts` (rolconfig per store role; the server cancels a long statement; an idle transaction is ended with 25P03).
+
+## L926 · DEFECT (backend audit gap 2, operator bar 8 Dec): /api/health always said ok:true and checked only that store URLs were SET; nothing told whether this instance could reach its stores — 7 Dec 2026 (Integration and CI workstream)
+New /api/health/ready: every configured store answers `SELECT 1` within 1 s or counts as down; 200 all up, 503 otherwise; booleans only; no-store. Under /api/health, so never shed. /api/health stays LIVENESS and the platform check on purpose: it answers while every store is down, because help is served without a database (fail-open, CLAUDE.md §4–5); pointing the platform at readiness would let a DB outage take /help out of rotation.
+MODE: A · AGENTS: gate (light) · SESSION: Integration and CI cloud session · REVIEW-FOUND: backend audit · FIXES: new endpoint.
+GUARD: `tests/unit/health-ready.test.ts` (all up 200; refused/hung/wrong store 503 within budget; no error text; never shed — mutation: no budget → FAIL) and `tests/e2e/health.spec.ts` (real stores).

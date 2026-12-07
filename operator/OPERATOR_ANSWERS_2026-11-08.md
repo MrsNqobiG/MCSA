@@ -171,3 +171,9 @@ Limits first, then what you changed (with the path list for my yes), then your c
   2. Who may close a ticket nobody can reach (anonymous, or account deleted): **"Admin, with a typed reason (Recommended)"** — an admin closes it as `not_reachable` with a typed reason, logged; the outcome word is ⟦CLINICIAN-UNSIGNED⟧.
   3. The expert's waiting list: **"All urgent shown, newest first (Recommended)"** — every Tier-1 ticket shown, no cap, newest waiting first; the 50 cap only below Tier 1.
   4. The delete screen: **"Build + mark for review (Recommended)"** — the build writes one plain line saying an open help request stays with the on-call team without his name, marked COPY-UNREVIEWED, ⟦LAWYER⟧ and ⟦CLINICIAN⟧.
+- **8 Dec 2026 (asked in the Crisis and security session after deletion/close gate 7; word for word):**
+  1. When an admin may close a request nobody can reach: **"Only after the alerts ran out (Recommended)"** — never while any expert holds it or has recorded contact; an urgent one only after its alert round AND the backup round passed with no claim; plus a minimum wait in config, ⟦CLINICIAN-UNSIGNED⟧.
+  2. The delete screen: **"Honest lines, marked for review (Recommended)"** — no "everything", no "reaches someone"; his open request stays with the team without his name, nobody can reply in the app, the numbers work now; COPY-UNREVIEWED, ⟦LAWYER⟧, ⟦CLINICIAN⟧; Screens told.
+  3. The expert's urgent list under a flood: **"Pages, never hidden (Recommended)"** — newest first, 50 a page, the total count and a link to older ones.
+  4. The deletion and privacy branches: **"Combine them, one gate (Recommended)"**.
+- **6 Dec 2026 (in this session; recorded 8 Dec):** the dev dependencies @vitest/coverage-v8 5.0.1 (**"Yes, on my branches too (Recommended)"**) and fake-indexeddb 6.2.8 (**"Yes, add fake-indexeddb (Recommended)"**).

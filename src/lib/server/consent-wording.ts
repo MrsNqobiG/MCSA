@@ -5,6 +5,7 @@ import copyOverrides from '../../../config/copy-overrides.v0.json';
 import copyDefaults from '../mockup/copy-defaults.json';
 import firesides from '../../../config/firesides.v0.json';
 import grootman from '../../../config/grootman.v0.json';
+import { effectivePopiaSections } from '../popia-sections.js';
 
 /**
  * The exact words a man agreed to, taken from the mock-up's own screens at runtime
@@ -37,8 +38,13 @@ export function wordings(): Map<Purpose, Wording> {
   if (v.popiaChecks.length !== ACK_PURPOSES.length || v.consents.length !== SWITCH_PURPOSES.length) {
     throw new Error('mock-up consent screens changed shape — re-map purposes before recording consent');
   }
-  // L122: 'notice_read' covers the notice's own lead and footer too (the effective words: override, else the design's)
-  const notice = ['popiaLead', 'popiaFooter'].map((k) => (copyOverrides.overrides as Record<string, { value: string }>)[k]?.value ?? (copyDefaults as Record<string, string>)[k]).join('\n');
+  // L122: 'notice_read' covers the notice's own lead and footer too (the effective words: override, else the design's).
+  // L402 gate 7: and every section of the notice as shown (popia-sections.js, the screen's own function), so a change to
+  // what the notice says (a help request outliving deletion) makes a new wording version
+  const ov = copyOverrides.overrides as Record<string, { value: string }>;
+  const sections = effectivePopiaSections(v.popiaSections, ov).map((ps: { title: string; body: string }) => `${ps.title}: ${ps.body}`);
+  const notice = [ov.popiaLead?.value ?? (copyDefaults as Record<string, string>).popiaLead, ...sections,
+    ov.popiaFooter?.value ?? (copyDefaults as Record<string, string>).popiaFooter].join('\n');
   v.popiaChecks.forEach((c: { label: string }, i: number) => add(ACK_PURPOSES[i], ACK_PURPOSES[i] === 'notice_read' ? `${c.label}\n${notice}` : c.label));
   v.consents.forEach((c: { title: string; sub: string }, i: number) => add(SWITCH_PURPOSES[i], `${c.title} — ${c.sub}`));
   // L133: the question he answered and the button he pressed, exactly as shown (config, COPY-UNREVIEWED)

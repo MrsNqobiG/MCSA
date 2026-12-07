@@ -8,7 +8,7 @@ import { signInAsSyntheticExpert } from './targets';
  * tickets with no paging, and its line ("N open tickets, M Tier 1") counted only the 50 shown. Past 50, a man's ticket
  * could not be reached from the queue at all, and the count was wrong. Now: the line counts every open ticket from the
  * database, plain links (no JavaScript needed) page through the rest, Tier 1 first, then oldest first, and on a later
- * page he is told when Tier 1 tickets are on page 1.
+ * page he is told the newest Tier 1 tickets are on page 1.
  * Serial, one file: a ticket raised or claimed by another spec mid-walk would shift the pages (a false failure).
  */
 test.describe.configure({ mode: 'serial' });
@@ -82,7 +82,7 @@ test('past 50 open tickets: the line counts them all, in order, and every one is
     expect(after.total).toBeGreaterThan(50);
     await expect(ex.locator('a.prev-page')).toHaveCount(0); // page 1 has no Previous
 
-    // walk forward: at most 50 a page, never twice, Tier 1 before the rest, oldest first
+    // walk forward: at most 50 a page, never twice, Tier 1 before the rest, newest Tier 1 first (operator 6 Dec)
     const order: { id: string; tier: number }[] = [];
     const pageIds: string[][] = [];
     let pages = 0;
@@ -95,7 +95,8 @@ test('past 50 open tickets: the line counts them all, in order, and every one is
       order.push(...onPage);
       if (pages > 1) {
         await expect(ex.locator('.showing')).toContainText(`Page ${pages} of `);
-        await expect(ex.locator('.tier1-elsewhere a'), 'on a later page he is told the Tier 1 tickets are on page 1').toHaveAttribute('href', '/expert');
+        await expect(ex.locator('.tier1-elsewhere a'), 'on a later page he is told the newest Tier 1 tickets are on page 1').toHaveAttribute('href', '/expert');
+        await expect(ex.locator('.tier1-elsewhere a')).toHaveText('The newest Tier 1 tickets are on page 1: go to page 1');
       }
       const next = ex.locator('a.next-page');
       if ((await next.count()) === 0) break;
@@ -111,7 +112,8 @@ test('past 50 open tickets: the line counts them all, in order, and every one is
     for (let i = 1; i < order.length; i++) expect(order[i].tier, `ticket ${i + 1} is not ahead of a higher-priority one`).toBeGreaterThanOrEqual(order[i - 1].tier);
     const pos = ids.map((id) => order.findIndex((r) => r.id === id));
     expect(pos.every((p) => p >= 0), 'each ticket this test raised was on a page').toBe(true);
-    for (let i = 1; i < pos.length; i++) expect(pos[i], 'the older ticket comes first').toBeGreaterThan(pos[i - 1]);
+    // L402 (operator 6 Dec, "All urgent shown, newest first"): each was raised after the one before, so it comes before it
+    for (let i = 1; i < pos.length; i++) expect(pos[i], 'the newer urgent request comes first').toBeLessThan(pos[i - 1]);
 
     // walk back one page: Previous shows exactly the page before
     const last = pages;

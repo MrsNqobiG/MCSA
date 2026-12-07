@@ -711,8 +711,8 @@
     try {
       // L653 (operator, 29 Nov: "Let it complete too") and L655 (30 Nov: "No, deletion waits"): the request goes first,
       // while the account is still his. Not sent yet: nothing is deleted, and there is no "delete anyway"; he can delete once
-      // it has gone or been refused. The server then removes his account later; the ticket stays with the team (L655: the
-      // operator's "Erase on schedule" is a server change for Crisis and security).
+      // it has gone or been refused. The server removes his account after the grace period; his own open help request is
+      // kept with the team without his name (rights.ts purgeClinical, L402); the account is not held for it.
       const how = opts.asked === 'no' ? 'none' : await helpBeforeLeaving(() => { notice = HELP_FIRST_WAITING; }, { assumeAsked: opts.asked === 'yes' });
       if (how === 'unknown' && opts.asked !== 'yes') { delHeld = 'ask'; notice = HELP_FIRST_ASK; focusNotice(); return; }
       if (how === 'unknown') { delHeld = 'unsure'; notice = HELP_FIRST_UNSURE_DELETE; holdNow(); focusNotice(); return; }

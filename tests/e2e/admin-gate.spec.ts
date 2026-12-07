@@ -2,7 +2,9 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 import path from 'node:path';
+import pg from 'pg';
 import { signInAsDemoModerator, signInAsSyntheticAdmin } from './targets';
+const triageCfg: { adminCloseMinWaitMinutes: number } = JSON.parse(fs.readFileSync(new URL('../../config/triage.v0.json', import.meta.url), 'utf8'));
 import { STAFF_STRINGS } from '../../src/lib/generated/staff-i18n';
 
 /**
@@ -118,9 +120,22 @@ test('an admin closes a request nobody can reach: reason, then "Yes, close it"; 
   const raised = await request.post('/api/crisis/tickets', { data: { source: 'help', hint: 'not_safe', text: words }, headers: { origin: new URL(baseURL!).origin } });
   expect(raised.status(), 'an anonymous request (no session) is raised').toBe(200);
   const { ticketId } = await raised.json();
+  const fresh = (await (await request.post('/api/crisis/tickets', { data: { source: 'help', hint: 'not_safe' }, headers: { origin: new URL(baseURL!).origin } })).json()).ticketId;
+  // operator 8 Dec, "Only after the alerts ran out": the first request's alert rounds ran out a day and more ago (a fixture
+  // on the clinical store: it fell back to the backup roster, nobody claimed it); the second was raised just now
+  const c = new pg.Client({ connectionString: process.env.PG_URL_OWNER ?? process.env.PG_URL_CLINICAL });
+  await c.connect();
+  try {
+    const mins = triageCfg.adminCloseMinWaitMinutes + 60;
+    await c.query(`UPDATE clinical.crisis_tickets SET status = 'fallback', created_at = now() - make_interval(mins => $2), round_started_at = now() - make_interval(mins => $2) WHERE id = $1`, [ticketId, mins]);
+    await c.query(`UPDATE clinical.ticket_events SET at = now() - make_interval(mins => $2) WHERE ticket_id = $1`, [ticketId, mins]);
+  } finally { await c.end(); }
   expect(await signInAsSyntheticAdmin(page)).toBeTruthy();
   await page.goto('/admin/tickets');
   await expect(page.locator('main')).not.toContainText(words);
+  const waiting = page.locator('li', { hasText: `Request ${String(fresh).slice(0, 8)}` });
+  await expect(waiting, 'a request whose alerts still run is listed').toContainText('alerts still running or waiting time not passed');
+  await expect(waiting.getByRole('button', { name: 'Close as not reachable' }), 'and cannot be closed').toHaveCount(0);
   const item = page.locator('li', { hasText: `Request ${String(ticketId).slice(0, 8)}` });
   await expect(item).toBeVisible();
   await item.getByLabel('Why nobody can reach him').fill('raised signed out, nobody can reach him (synthetic)');

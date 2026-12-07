@@ -116,8 +116,9 @@
     {data.queue.total === 0 ? 'No open tickets.' : `${data.queue.total} open ticket${data.queue.total === 1 ? '' : 's'}, ${data.queue.tier1} Tier 1.`}
   </p>
   {#if data.queue.page > 1 && data.queue.tier1 > 0}
-    <!-- review, 10 Nov: on a later page the Tier 1 tickets are not on screen; never let that be missed -->
-    <p class="tier1-elsewhere"><a href="/expert" data-sveltekit-reload>Tier 1 tickets are on page 1: go to page 1</a></p>
+    <!-- review, 10 Nov: on a later page the newest Tier 1 tickets are not on screen; never let that be missed. L402: with
+         more than a page of Tier 1 tickets some are on later pages too, so it says "the newest" (true in every case) -->
+    <p class="tier1-elsewhere"><a href="/expert" data-sveltekit-reload>The newest Tier 1 tickets are on page 1: go to page 1</a></p>
   {/if}
   <!-- L147: a real reload. Handled inside the page, the same address never fetched the list again, so this did nothing. -->
   <form method="GET" class="refresh" data-sveltekit-reload><button class="ghost">Check for new tickets</button></form>
@@ -205,6 +206,8 @@
   .meta { color: var(--line); font-size: 12.5px; }
   button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: none; background: var(--ink); color: var(--white); font-weight: 700; font-size: 14px; }
   button.ghost { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }
+  /* L402 gate 7: the safe way out of the close confirmation is a full-size control, not a small text link */
+  a.ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 48px; padding: 0 18px; border-radius: 12px; background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); font-weight: 700; font-size: 14px; text-decoration: none; }
   /* the labelled why-form takes its own full line; min-width:0 lets the text input shrink below its
      browser default (~20 chars), which is what overflowed a 320 px screen (a11y sweep, 23 Sep) */
   .viewform { display: flex; flex-direction: column; gap: 6px; flex: 1 1 100%; min-width: 0; }

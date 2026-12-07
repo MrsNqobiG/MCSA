@@ -60,6 +60,7 @@ import { LOCALES, STRINGS, INCOMPLETE, INCOMPLETE_SUFFIX, A11Y_KEYS } from '../g
 import copyDefaults from '../mockup/copy-defaults.json';
 import gbv from '../../../config/gbv.v0.json';
 import copyOverrides from '../../../config/copy-overrides.v0.json';
+import { effectivePopiaSections } from '../popia-sections.js';
 import lexicon from '../../../config/lexicon.v1.json';
 import triage from '../../../config/triage.v0.json';
 import { presortWith } from '../lexicon.js';
@@ -229,8 +230,7 @@ export function wire(logic, host) {
     if (logic.state.x_avatar) v.heroAv = logic.state.x_avatar; // L150: the picture he chose in "Describe your avatar"
     // the 'Who we are' section named a company (NPC) that no record confirms
     // L134: and the two sections that promised what is not true (hosting, a 12-month deletion, correcting his data)
-    const SECTION_OVERRIDE = { 'Who we are': copyOverrides.overrides.whoWeAre.value, 'Who sees it': copyOverrides.overrides.whoSeesIt.value, 'Your rights': copyOverrides.overrides.yourRights.value };
-    v.popiaSections = v.popiaSections.map((/** @type {{ title: string, body: string }} */ ps) => (ps.title in SECTION_OVERRIDE ? { ...ps, body: SECTION_OVERRIDE[/** @type {keyof typeof SECTION_OVERRIDE} */ (ps.title)] } : ps));
+    v.popiaSections = effectivePopiaSections(v.popiaSections, copyOverrides.overrides);
     // L705 (class A): the A2 continue button shows an inactive state (greyed, aria-disabled, no press animation) until all
     // three consent boxes are ticked, so a dead tap never looks actionable (7 Nov "leave no doubt"). This flag lives HERE,
     // in the override layer, not in the generated logic.js (convert-mockup regenerates logic.js and would wipe it). It is

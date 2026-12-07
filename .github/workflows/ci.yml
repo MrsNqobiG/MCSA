@@ -86,6 +86,17 @@ jobs:
         run: |
           npm audit --omit=dev --audit-level=moderate 2>&1 | tee "$RUNNER_TEMP/ci-out/01b-npm-audit.log"
           npm audit --audit-level=high 2>&1 | tee "$RUNNER_TEMP/ci-out/01c-npm-audit-all.log"
+      - id: osv
+        continue-on-error: true
+        timeout-minutes: 5
+        # L919 (operator, 7 Dec: OSV-Scanner approved, free, pinned): a second advisory source (OSV.dev) over the whole
+        # lockfile, next to npm audit. The release binary is pinned by version AND SHA-256 (from the release's own
+        # osv-scanner_SHA256SUMS), as the Alloy jar is; never a moving tag. It sends package names and versions only.
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/osv-scanner" https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+          echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+          "$RUNNER_TEMP/osv-scanner" scan source --lockfile package-lock.json 2>&1 | tee "$RUNNER_TEMP/ci-out/01d-osv-scanner.log"
       - id: sbom
         continue-on-error: true
         # L73: a software bill of materials for what ships (runtime dependencies), every build — npm's own
@@ -224,6 +235,7 @@ jobs:
           {
             echo "install:   ${{ steps.install.outcome }}"
             echo "depaudit:  ${{ steps.depaudit.outcome }}"
+            echo "osv:       ${{ steps.osv.outcome }}"
             echo "sbom:      ${{ steps.sbom.outcome }}"
             echo "migrate:   ${{ steps.migrate.outcome }}"
             echo "provision: ${{ steps.provision.outcome }}"
@@ -458,6 +470,6 @@ jobs:
           blank=$(grep -E '^([a-z0-9-]+ \| )?[a-z0-9-]+:[[:space:]]*$' SUMMARY.txt || true)
           [ -z "$blank" ] || { echo "outcome lines with no value:"; echo "$blank"; exit 1; }
           [ -z "$bad" ] || { echo "not every step succeeded:"; echo "$bad"; exit 1; }
-          # L918: 17 main + 1 scorecard + 3 per Chromium shard x 3 + 3 per browser job x 4 = 39; a Chromium-only build/** push has 27 (L908)
-          floor=39; [ "$CHROMIUM_ONLY" = 1 ] && floor=27
+          # L918/L919: 18 main + 1 scorecard + 3 per Chromium shard x 3 + 3 per browser job x 4 = 40; a Chromium-only build/** push has 28 (L908)
+          floor=40; [ "$CHROMIUM_ONLY" = 1 ] && floor=28
           [ "$(grep -c ': *success$' SUMMARY.txt)" -ge "$floor" ] || { echo "fewer step outcomes than expected"; exit 1; }

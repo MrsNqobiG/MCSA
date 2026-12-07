@@ -67,7 +67,7 @@ for (const f of files) {
     if (bIf === undefined) fails.push(`${f}: the e2e-browsers job must open with its condition (L908a: an if: elsewhere, or none, is not checked)`);
     else if (bIf.trim() !== "github.event_name != 'push' || !startsWith(github.ref, 'refs/heads/build/')") fails.push(`${f}: the e2e-browsers condition may skip only a push to build/** (L908), found: ${bIf}`);
     const CHROMIUM_ONLY = `CHROMIUM_ONLY: "${'${{'} github.event_name == 'push' && startsWith(github.ref, 'refs/heads/build/') && needs.e2e-browsers.result == 'skipped' && '1' || '0' }}"`;
-    if (text.split(CHROMIUM_ONLY).length - 1 < 2 || !text.includes('\n  group: ci-${{ github.event_name }}-${{ github.ref }}\n') || !text.includes('floor=39; [ "$CHROMIUM_ONLY" = 1 ] && floor=27')) fails.push(`${f}: the report must lower its floor only when the browser matrix was skipped by design (needs.e2e-browsers.result == 'skipped') (L908)`);
+    if (text.split(CHROMIUM_ONLY).length - 1 < 2 || !text.includes('\n  group: ci-${{ github.event_name }}-${{ github.ref }}\n') || !text.includes('floor=40; [ "$CHROMIUM_ONLY" = 1 ] && floor=28')) fails.push(`${f}: the report must lower its floor only when the browser matrix was skipped by design (needs.e2e-browsers.result == 'skipped') (L908)`);
   }
   if (f === 'ci.yml' && !text.includes('npm audit --audit-level=high')) fails.push(`${f}: the whole-tree audit (npm audit --audit-level=high) is missing (L81: shipped framework code is listed as dev)`);
   if (f === 'ci.yml' && !(text.includes('node tools/alloy-check.mjs') && text.includes('sha256sum -c') && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);
@@ -119,6 +119,8 @@ for (const f of files) {
     const keys = Object.keys(MODULES).sort();
     if (matrix.join(',') !== keys.join(',')) fails.push(`${f}: the module matrix (${matrix.join(', ')}) is not tools/mutation-modules.mjs MODULES (${keys.join(', ')}) (L902c)`);
   }
+  // L919: OSV-Scanner over the lockfile, the binary pinned by version and SHA-256, its outcome in the report
+  if (f === 'ci.yml' && !(nc.includes('/releases/download/v2.7.1/osv-scanner_linux_amd64') && /echo "[0-9a-f]{64}  \$RUNNER_TEMP\/osv-scanner" \| sha256sum -c -/.test(nc) && nc.includes('"$RUNNER_TEMP/osv-scanner" scan source --lockfile package-lock.json') && nc.includes('echo "osv:       ${{ steps.osv.outcome }}"'))) fails.push(`${f}: the OSV-Scanner step (pinned release, SHA-256 check, lockfile scan, outcome reported) is missing or changed (L919)`);
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
   // L904b: an outcome line with no value (a renamed or deleted step id) must fail the report gate, whatever the floor
   if (f === 'ci.yml' && !text.includes('outcome lines with no value')) fails.push(`${f}: the report gate no longer refuses outcome lines with no value (L904b)`);

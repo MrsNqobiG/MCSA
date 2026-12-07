@@ -37,11 +37,23 @@ export function getPool(store: Store): pg.Pool {
   // L62: PostgreSQL ending an IDLE connection (restart, failover, pg_terminate_backend) makes the
   // pool emit 'error'. Unheard, Node treats it as fatal and the whole server exits. The pool
   // already discards that client and opens a new one on the next query — so: log the store and
-  // the code (never a query, parameter or row), count it for the monitor, and carry on.
-  pool.on('error', (err: Error & { code?: string }) => {
-    log.error('db_connection_dropped', { store, code: err.code ?? 'unknown' });
-    recordFailOpen('db_connection_dropped');
+  // the error code (never a query, parameter or row), count it for the monitor, and carry on.
+  // L922 (CI gameday): a connection killed while a request HOLDS it (pool.connect(), e.g. mid-claim) emits 'error' on the
+  // CLIENT, which the pool does not listen to; unheard, the server exited and /help came back without numbers. So every
+  // client carries its own listener from the moment it connects, and that is where the drop is logged and counted. The
+  // pool re-emits an idle client's error: it still needs a listener (or Node exits), but counts nothing a second time.
+  // pg emits 'error' TWICE for one held client (the server's FATAL message, then the socket's end): one drop is counted
+  // once, and the listener stays on so the second emission is heard too. The code goes in `reason` (log.ts allows it).
+  pool.on('connect', (client: pg.PoolClient) => {
+    let heard = false;
+    client.on('error', (err: Error & { code?: string }) => {
+      if (heard) return;
+      heard = true;
+      log.error('db_connection_dropped', { store, reason: err.code ?? 'unknown' });
+      recordFailOpen('db_connection_dropped');
+    });
   });
+  pool.on('error', () => { /* heard and counted by the client's own listener above */ });
   pools.set(store, pool);
   return pool;
 }

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
 import cfg from '../../config/monitor.v0.json';
 // @ts-expect-error plain JS core
@@ -47,7 +47,7 @@ describe.skipIf(!HAVE_DB)('a dropped database connection never takes the server 
     // give the pool time to notice the socket closing (the 'error' event is asynchronous)
     await new Promise((r) => setTimeout(r, 500));
     const snap = metrics.snapshotAndReset();
-    expect(snap.failOpen.db_connection_dropped).toBeGreaterThanOrEqual(1);
+    expect(snap.failOpen.db_connection_dropped).toBe(1); // L922: one drop, counted once
     const again = await pool.query('SELECT pg_backend_pid() AS pid');
     expect(again.rows[0].pid).not.toBe(pid); // a fresh connection answered
 
@@ -56,5 +56,62 @@ describe.skipIf(!HAVE_DB)('a dropped database connection never takes the server 
     const alerts = await runDetectors({ q: (sql: string, p?: unknown[]) => mon.query(sql, p), now: new Date(), cfg, only: ['background_failures'], metrics: snap });
     expect(alerts).toHaveLength(1);
     expect(alerts[0].summary.dbConnectionsDropped).toBeGreaterThanOrEqual(1);
+  });
+
+  // L922 (CI gameday, 7 Dec): a connection killed while a request HOLDS it (pool.connect(), mid-claim) emits 'error' on the
+  // CLIENT, not the pool — the pool only listens to idle clients. Unheard, the server process exited and /help came back
+  // without numbers. Every client the pool opens must carry its own listener.
+  it('a connection killed while checked out is heard too: counted, the process lives, the next query works', async () => {
+    const pool = db.getPool('operational');
+    const client = await pool.connect();
+    metrics.snapshotAndReset();
+    const pid = (await client.query('SELECT pg_backend_pid() AS pid')).rows[0].pid as number;
+    expect(client.listenerCount('error'), 'the held client listens for errors').toBeGreaterThanOrEqual(1);
+    const errors: unknown[] = [];
+    const onUncaught = (e: unknown) => errors.push(e);
+    process.on('uncaughtException', onUncaught);
+    try {
+      expect((await owner.query('SELECT pg_terminate_backend($1) AS ok', [pid])).rows[0].ok).toBe(true);
+      await new Promise((r) => setTimeout(r, 500));
+    } finally {
+      process.off('uncaughtException', onUncaught);
+      client.release(true); // a broken client is destroyed, never returned
+    }
+    expect(errors).toEqual([]);
+    // pg emits 'error' twice for a held client (FATAL message, then socket end): still ONE drop for the person reading it
+    expect(metrics.snapshotAndReset().failOpen.db_connection_dropped).toBe(1);
+    expect((await pool.query('SELECT 1 AS ok')).rows[0].ok).toBe(1);
+  });
+
+  // L922 (gate): gameday's case — the backend dies WHILE a query runs on a held client. The query rejects (the caller's
+  // own catch answers), the process lives, the drop is counted once, and the error code reaches the log.
+  it('a connection killed mid-query on a held client: the query rejects, the process lives, counted once with its code', async () => {
+    const pool = db.getPool('operational');
+    const client = await pool.connect();
+    metrics.snapshotAndReset();
+    const pid = (await client.query('SELECT pg_backend_pid() AS pid')).rows[0].pid as number;
+    const errors: unknown[] = [];
+    const onUncaught = (e: unknown) => errors.push(e);
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(' ')); });
+    process.on('uncaughtException', onUncaught);
+    try {
+      const running = client.query('SELECT pg_sleep(5)');
+      await new Promise((r) => setTimeout(r, 200));
+      expect((await owner.query('SELECT pg_terminate_backend($1) AS ok', [pid])).rows[0].ok).toBe(true);
+      await expect(running).rejects.toBeTruthy();
+      await new Promise((r) => setTimeout(r, 500));
+    } finally {
+      process.off('uncaughtException', onUncaught);
+      spy.mockRestore();
+      client.release(true);
+    }
+    expect(errors).toEqual([]);
+    expect(metrics.snapshotAndReset().failOpen.db_connection_dropped).toBe(1);
+    const drop = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).find((j) => j?.msg === 'db_connection_dropped');
+    expect(drop, 'the drop is logged').toBeTruthy();
+    expect(typeof drop.reason).toBe('string');
+    expect(Object.keys(drop).filter((k) => k.startsWith('_dropped_'))).toEqual([]);
+    expect((await pool.query('SELECT 1 AS ok')).rows[0].ok).toBe(1);
   });
 });

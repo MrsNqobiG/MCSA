@@ -96,10 +96,12 @@ describe.skipIf(!HAVE_DB)('a dropped database connection never takes the server 
     const spy = vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(' ')); });
     process.on('uncaughtException', onUncaught);
     try {
-      const running = client.query('SELECT pg_sleep(5)');
+      // the outcome is captured at once (as a request handler's own await would): the rejection can land before the
+      // terminate call returns, and an unheard rejection would be reported by vitest, not by this test (CI, f7cfe1b)
+      const running = client.query('SELECT pg_sleep(5)').then(() => null, (e: unknown) => e);
       await new Promise((r) => setTimeout(r, 200));
       expect((await owner.query('SELECT pg_terminate_backend($1) AS ok', [pid])).rows[0].ok).toBe(true);
-      await expect(running).rejects.toBeTruthy();
+      expect(await running, 'the running query rejects').toBeTruthy();
       await new Promise((r) => setTimeout(r, 500));
     } finally {
       process.off('uncaughtException', onUncaught);

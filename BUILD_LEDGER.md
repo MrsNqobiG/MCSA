@@ -5805,3 +5805,8 @@ GUARD: `tests/tier1/db-pool-drop.test.ts` — held-idle and mid-query kills, exa
 All in DEV deps under @stryker-mutator/core 10.0.0 (latest 10.1.1 pins the same): fast-uri 3.1.8, minimatch 10.2.6, qs 6.15.1. Operator approved the upgrade in this session (§12.3). package.json `overrides`, scoped to Stryker: minimatch 11.0.10 (major; 11.0.8 still had GHSA-3924, low; 11.0.10 is 7 days old — taken to close every known advisory, dev-only), qs 6.16.1, fast-uri 3.1.9. npm audit: 0 at any level. Stryker on ai-governance: 78% = baseline. Also: L918–L922 ledger bullets rewritten as `## L` entries (the ratchet read them as part of L917c and failed on e0a75ed).
 MODE: A · AGENTS: 0 · SESSION: Integration and CI cloud session · REVIEW-FOUND: CI (OSV) · FIXES: lockfile overrides.
 GUARD: `.github/workflows/ci.yml` (the osv step fails CI on any advisory; pinned by `scripts/audit/ci-pins.mjs`).
+
+## L922b · DEFECT (CI on f7cfe1b, Tier 1: 1457 passed but 1 unhandled rejection): L922's mid-query test awaited the killed query only after the terminate call returned, so its rejection could land unheard first — 7 Dec 2026 (Integration and CI workstream)
+Test-only race (the app's handlers await their own queries). The query's outcome is now captured when it starts. 5/5 local runs clean.
+MODE: A · AGENTS: 0 · SESSION: Integration and CI cloud session · REVIEW-FOUND: CI · FIXES: test.
+GUARD: `tests/tier1/db-pool-drop.test.ts` (vitest fails the run on any unhandled rejection, as it did here).

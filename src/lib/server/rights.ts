@@ -114,16 +114,21 @@ export async function requestDeletion(accountId: string): Promise<void> {
 }
 
 /**
- * Cancels a pending deletion. Returns whether one was pending and is now cancelled. L402 gate 7: a cancel that waited
- * on the purge's row lock finds the account already gone (or nothing pending) and changes nothing: it is never
- * audited as a cancellation that did not happen.
+ * Cancels a pending deletion. L402 gate 7: only a deletion still pending and not yet begun is cancelled ('cancelled',
+ * audited); once the purge has marked the account ('started') it always finishes; with nothing pending, nothing changes.
+ * Never audited as a cancellation that did not happen.
  */
-export async function cancelDeletion(accountId: string): Promise<boolean> {
+export async function cancelDeletion(accountId: string): Promise<'cancelled' | 'nothing_pending' | 'started'> {
   const r = await getPool('operational').query(
-    `UPDATE operational.accounts SET deletion_requested_at = NULL WHERE id = $1 AND deletion_requested_at IS NOT NULL`, [accountId]);
-  if (!r.rowCount) return false;
-  await auditEvent(accountId, 'subject.deletion_cancelled', {});
-  return true;
+    `UPDATE operational.accounts SET deletion_requested_at = NULL
+      WHERE id = $1 AND deletion_requested_at IS NOT NULL AND purge_started_at IS NULL RETURNING id`, [accountId]);
+  if (r.rowCount) {
+    await auditEvent(accountId, 'subject.deletion_cancelled', {});
+    return 'cancelled';
+  }
+  // read-only: why not (the purge has begun and will finish, or nothing was pending)
+  const why = await getPool('operational').query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND purge_started_at IS NOT NULL`, [accountId]);
+  return why.rowCount ? 'started' : 'nothing_pending';
 }
 
 /**
@@ -157,19 +162,21 @@ async function purgeOnce(lock: pg.PoolClient, now: Date): Promise<{ purged: stri
   const purged: string[] = [], held: string[] = [], failed: string[] = [];
   for (const { id } of due) {
     let step = 'connect';
-    // L402 (gate): the account row is locked and re-checked for the whole purge of this account, so a cancellation that
-    // lands after the due list was read either wins (nothing is deleted) or waits until the purge has finished
-    // L402 gate 7: getting the connection is inside the try, so a full pool or a restart fails THIS account (audited,
-    // retried next sweep) and the loop goes on to the next one
+    // L402 gate 7: the account row is locked and re-checked, then MARKED (purge_started_at) and committed before any of
+    // his records is touched. A cancellation that lands before the mark wins (nothing is deleted); one that lands after
+    // it is refused (cancelDeletion), so a later failure can never leave him a live account with half his records gone:
+    // every sweep finishes a marked account. Getting the connection is inside the try, so a full pool or a restart fails
+    // THIS account (audited, retried next sweep) and the loop goes on to the next one.
     let opc: pg.PoolClient | undefined;
     try {
       opc = await op.connect();
       step = 'hold_check';
       await opc.query('BEGIN');
       const still = await opc.query(
-        `SELECT 1 FROM operational.accounts WHERE id = $1 AND deletion_requested_at IS NOT NULL AND deletion_requested_at <= $2 FOR UPDATE`, [id, cutoff]);
+        `SELECT purge_started_at IS NOT NULL AS started FROM operational.accounts
+          WHERE id = $1 AND deletion_requested_at IS NOT NULL AND deletion_requested_at <= $2 FOR UPDATE`, [id, cutoff]);
       if (!still.rowCount) { await opc.query('ROLLBACK'); continue; } // cancelled meanwhile: nothing touched
-      if (retention.holds.openCrisisTicket) {
+      if (retention.holds.openCrisisTicket && !still.rows[0].started) {
         const live = await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1 AND status <> 'closed' LIMIT 1`, [id]);
         if (live.rowCount) {
           await opc.query('ROLLBACK');
@@ -178,16 +185,18 @@ async function purgeOnce(lock: pg.PoolClient, now: Date): Promise<{ purged: stri
           continue;
         }
       }
+      step = 'mark';
+      await opc.query(`UPDATE operational.accounts SET purge_started_at = COALESCE(purge_started_at, now()) WHERE id = $1`, [id]);
+      await opc.query('COMMIT');
       step = 'sessions';
-      // L402 gate 7: no live session of his can add a row while his clinical records are purged (committed at once)
+      // no live session of his can add a row while his clinical records are purged (committed at once)
       await op.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [id]);
       step = 'clinical';
       // L402 gate 7: no 'tickets_unlinked {accountRef, count}' event: it told the permanent log how many open help
       // requests this account still had. subject.deleted already records the deletion.
       await purgeClinical(id);
       step = 'identity';
-      await opc.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
-      await opc.query('COMMIT');
+      await op.query(`DELETE FROM operational.accounts WHERE id = $1 AND purge_started_at IS NOT NULL`, [id]);
       purged.push(id);
       await auditEvent('system', 'subject.deleted', { accountRef: id });
     } catch {

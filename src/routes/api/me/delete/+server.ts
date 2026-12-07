@@ -13,7 +13,8 @@ export const POST: RequestHandler = async ({ request, locals, cookies }) => {
   if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });
   if ('cancel' in parsed.data) {
     // L402 gate 7: only a deletion still pending is cancelled; otherwise say so, never "cancelled"
-    if (!(await cancelDeletion(locals.session.accountId))) return json({ ok: false, reason: 'nothing_pending' }, { status: 409 });
+    const r = await cancelDeletion(locals.session.accountId);
+    if (r !== 'cancelled') return json({ ok: false, reason: r }, { status: 409 });
     return json({ ok: true, cancelled: true });
   }
   await requestDeletion(locals.session.accountId); // also revokes every session

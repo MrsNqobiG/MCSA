@@ -229,24 +229,23 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount, 'he is still there').toBe(1);
   });
 
-  it('L402 (gate 7): a cancellation that arrives while the purge holds his row waits, then finds him gone: never audited as cancelled', async () => {
+  it('L402 (gate 7): once the purge has begun on his account, a cancellation is refused ("started") at once and the purge finishes: never audited as cancelled', async () => {
     const me = await join();
     const t = await triage.raiseTicket({ raisedBy: me.accountId, source: 'help', hint: 'not_safe' });
     await rights.requestDeletion(me.accountId);
     const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
     const stall = await cl.connect();
-    let cancelled: Promise<boolean> | undefined;
     try {
-      // hold his help request's row so the purge stops inside, after it has locked his account row
+      // hold his help request's row so the purge stops inside its clinical step, after it marked his account
       await stall.query('BEGIN');
       await stall.query('SELECT 1 FROM clinical.crisis_tickets WHERE id = $1 FOR UPDATE', [t.ticketId]);
       const purge = rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
-      expect(await waitingOnLock(owner, '%crisis_tickets%FOR UPDATE%'), 'the purge holds his row and waits inside').toBe(true);
-      cancelled = rights.cancelDeletion(me.accountId);
-      expect(await waitingOnLock(owner, '%SET deletion_requested_at = NULL%'), 'his cancel waits on the purge').toBe(true);
+      expect(await waitingOnLock(owner, '%crisis_tickets%FOR UPDATE%'), 'the purge waits inside its clinical step').toBe(true);
+      expect((await op.query('SELECT purge_started_at IS NOT NULL AS m FROM operational.accounts WHERE id = $1', [me.accountId])).rows[0].m, 'marked, committed').toBe(true);
+      expect(await rights.cancelDeletion(me.accountId), 'refused at once, without waiting').toBe('started');
+      expect((await op.query('SELECT deletion_requested_at IS NOT NULL AS d FROM operational.accounts WHERE id = $1', [me.accountId])).rows[0].d, 'still pending').toBe(true);
       await stall.query('COMMIT');
       expect((await purge).purged).toContain(me.accountId);
-      expect(await cancelled, 'nothing was cancelled').toBe(false);
     } finally { stall.release(); await owner.end(); }
     expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount, 'he is gone').toBe(0);
     const cancels = (await au.query(`SELECT 1 FROM audit.log WHERE actor = $1 AND event_type = 'subject.deletion_cancelled'`, [me.accountId])).rowCount;
@@ -372,6 +371,8 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
       expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount).toBe(1);
       const ev = (await au.query(`SELECT actor, meta FROM audit.log WHERE event_type = 'subject.deletion_failed' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
       expect(ev.map((e) => [e.actor, e.meta])).toEqual([['system', { accountRef: me.accountId, step: 'identity' }]]);
+      // L402 gate 7: his records are already gone, so he can no longer cancel into a half-deleted account
+      expect(await rights.cancelDeletion(me.accountId), 'the deletion has started: it finishes').toBe('started');
     } finally {
       await owner.query('GRANT DELETE ON operational.accounts TO mcsa_op_role');
       await owner.end();
@@ -413,8 +414,8 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
   it('a deletion request can be cancelled inside the grace period', async () => {
     const me = await join();
     await rights.requestDeletion(me.accountId);
-    expect(await rights.cancelDeletion(me.accountId), 'a pending deletion is cancelled').toBe(true);
-    expect(await rights.cancelDeletion(me.accountId), 'nothing pending: nothing cancelled').toBe(false);
+    expect(await rights.cancelDeletion(me.accountId), 'a pending deletion is cancelled').toBe('cancelled');
+    expect(await rights.cancelDeletion(me.accountId), 'nothing pending: nothing cancelled').toBe('nothing_pending');
     const cancels = (await au.query(`SELECT 1 FROM audit.log WHERE actor = $1 AND event_type = 'subject.deletion_cancelled'`, [me.accountId])).rowCount;
     expect(cancels, 'one cancellation, audited once').toBe(1);
     const later = new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY);

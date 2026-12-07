@@ -177,8 +177,9 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     // the audit says how many were kept, by count only
     const ev = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'subject.deleted' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
     expect(ev).toHaveLength(1);
-    const un = (await au.query(`SELECT actor, meta FROM audit.log WHERE event_type = 'subject.tickets_unlinked' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
-    expect(un.map((x) => [x.actor, x.meta.count]), 'the kept count is audited when the unlink happens, by the system').toEqual([['system', 1]]);
+    // L402 gate 7: the permanent log never learns how many open help requests he still had
+    expect((await au.query(`SELECT 1 FROM audit.log WHERE meta->>'accountRef' = $1 AND event_type NOT IN ('subject.deleted')
+      AND event_type LIKE 'subject.%' AND event_type NOT IN ('subject.deletion_requested')`, [me.accountId])).rowCount, 'no count of kept requests').toBe(0);
     expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'subject.deletion_held' AND meta->>'accountRef' = $1`, [me.accountId])).rows[0].n).toBe(0);
   });
 
@@ -200,20 +201,56 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     expect(await triage.claimTicket(help.ticketId, ex.accountId)).toBe(true);
   });
 
-  it('L402 (gate): a cancellation that races the purge wins, or waits; never a half-deleted account', async () => {
+  /** true once some backend is waiting on a row lock while running `like` (proof that the race really happened) */
+  const waitingOnLock = async (owner: pg.Pool, like: string) => {
+    for (let i = 0; i < 100; i++) {
+      const r = await owner.query(`SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE $1`, [like]);
+      if (r.rowCount) return true;
+      await new Promise((res) => setTimeout(res, 20));
+    }
+    return false;
+  };
+
+  it('L402 (gate 7): a cancellation committed while the purge waits on his row wins: nothing of his is deleted', async () => {
     const me = await join();
     await rights.requestDeletion(me.accountId);
+    const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
     const holder = await op.connect();
     try {
       await holder.query('BEGIN');
       await holder.query('UPDATE operational.accounts SET deletion_requested_at = NULL WHERE id = $1', [me.accountId]); // his cancel, not yet committed
       const purge = rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
-      await new Promise((r) => setTimeout(r, 300)); // the purge now waits on his row
+      expect(await waitingOnLock(owner, '%FOR UPDATE%'), 'the purge really waits on his row').toBe(true);
       await holder.query('COMMIT');
       const out = await purge;
       expect(out.purged).not.toContain(me.accountId);
-    } finally { holder.release(); }
+      expect(out.failed).not.toContain(me.accountId);
+    } finally { holder.release(); await owner.end(); }
     expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount, 'he is still there').toBe(1);
+  });
+
+  it('L402 (gate 7): a cancellation that arrives while the purge holds his row waits, then finds him gone: never audited as cancelled', async () => {
+    const me = await join();
+    const t = await triage.raiseTicket({ raisedBy: me.accountId, source: 'help', hint: 'not_safe' });
+    await rights.requestDeletion(me.accountId);
+    const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    const stall = await cl.connect();
+    let cancelled: Promise<boolean> | undefined;
+    try {
+      // hold his help request's row so the purge stops inside, after it has locked his account row
+      await stall.query('BEGIN');
+      await stall.query('SELECT 1 FROM clinical.crisis_tickets WHERE id = $1 FOR UPDATE', [t.ticketId]);
+      const purge = rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
+      expect(await waitingOnLock(owner, '%crisis_tickets%FOR UPDATE%'), 'the purge holds his row and waits inside').toBe(true);
+      cancelled = rights.cancelDeletion(me.accountId);
+      expect(await waitingOnLock(owner, '%SET deletion_requested_at = NULL%'), 'his cancel waits on the purge').toBe(true);
+      await stall.query('COMMIT');
+      expect((await purge).purged).toContain(me.accountId);
+      expect(await cancelled, 'nothing was cancelled').toBe(false);
+    } finally { stall.release(); await owner.end(); }
+    expect((await op.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount, 'he is gone').toBe(0);
+    const cancels = (await au.query(`SELECT 1 FROM audit.log WHERE actor = $1 AND event_type = 'subject.deletion_cancelled'`, [me.accountId])).rowCount;
+    expect(cancels, 'no cancellation that did not happen').toBe(0);
   });
 
   // L402 (pre-gate mutation score): the purge's own edges, each a test that a small bug would fail
@@ -229,13 +266,53 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     for (const list of [late.purged, late.held, late.failed]) expect(list.every((x) => uuid.test(x)), 'only account ids').toBe(true);
     expect(late.held).toEqual([]);
     expect(late.failed).toEqual([]);
-    expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'subject.tickets_unlinked' AND meta->>'accountRef' = $1`, [me.accountId])).rows[0].n, 'nothing kept, nothing claimed kept').toBe(0);
+  });
+
+  it('L402 (gate 7): a help request an expert is working on (claimed) or that went to the backup roster is kept as it is: only his name goes', async () => {
+    const me = await join();
+    const ex = await join();
+    await op.query(`UPDATE operational.accounts SET role = 'expert', expert_status = 'verified' WHERE id = $1`, [ex.accountId]);
+    const held = await triage.raiseTicket({ raisedBy: me.accountId, source: 'help', hint: 'not_safe' });
+    expect(await triage.claimTicket(held.ticketId, ex.accountId)).toBe(true);
+    expect((await triage.recordProgress(held.ticketId, ex.accountId, 'contact')).ok).toBe(true);
+    const back = await triage.raiseTicket({ raisedBy: me.accountId, source: 'help', hint: 'not_safe' });
+    await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = now() - interval '1 second' WHERE id = $1`, [back.ticketId]);
+    await triage.sweepTimeouts();
+    const before = (await cl.query('SELECT id, status, claimed_by, claimed_at, lease_until FROM clinical.crisis_tickets WHERE id = ANY($1::uuid[]) ORDER BY id', [[held.ticketId, back.ticketId]])).rows;
+    expect(before.map((r) => r.status).sort()).toEqual(['claimed', 'fallback']);
+    await rights.requestDeletion(me.accountId);
+    expect((await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY))).purged).toContain(me.accountId);
+    const after = (await cl.query('SELECT id, status, claimed_by, claimed_at, lease_until, raised_by FROM clinical.crisis_tickets WHERE id = ANY($1::uuid[]) ORDER BY id', [[held.ticketId, back.ticketId]])).rows;
+    expect(after.map(({ raised_by, ...r }) => r), 'status, claim, claim time and lease unchanged').toEqual(before);
+    expect(after.map((r) => r.raised_by)).toEqual([null, null]);
+    expect(await triage.closeTicket(held.ticketId, ex.accountId, triage.CLOSE_OUTCOMES[0]), 'his expert can still close it after the contact he recorded').toEqual({ ok: true });
+  });
+
+  it('L402 (gate 7): a check-in he adds while the purge runs is caught by its next pass; nothing of his is left behind', async () => {
+    const me = await join();
+    const help = await triage.raiseTicket({ raisedBy: me.accountId, source: 'help', hint: 'not_safe' });
+    await rights.requestDeletion(me.accountId);
+    const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    const stall = await cl.connect();
+    try {
+      await stall.query('BEGIN');
+      await stall.query('SELECT 1 FROM clinical.crisis_tickets WHERE id = $1 FOR UPDATE', [help.ticketId]);
+      const purge = rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY));
+      for (let i = 0; i < 100 && !(await owner.query(`SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%crisis_tickets%FOR UPDATE%'`)).rowCount; i++) await new Promise((r) => setTimeout(r, 20));
+      // the first pass's snapshot is already taken: this row is committed after it
+      await owner.query(`INSERT INTO clinical.checkins (account_ref, mood_enc) VALUES ($1, '\\x00')`, [me.accountId]);
+      await stall.query('COMMIT');
+      expect((await purge).purged).toContain(me.accountId);
+    } finally { stall.release(); await owner.end(); }
+    expect((await cl.query('SELECT 1 FROM clinical.checkins WHERE account_ref = $1', [me.accountId])).rowCount, 'the late row went too').toBe(0);
+    expect((await cl.query('SELECT raised_by FROM clinical.crisis_tickets WHERE id = $1', [help.ticketId])).rows[0]).toEqual({ raised_by: null });
   });
 
   it('a purge that fails in the clinical step leaves him whole (nothing half-deleted), says which step, and the next sweep finishes it', async () => {
     const me = await join();
     const help = await triage.raiseTicket({ raisedBy: me.accountId, source: 'help', hint: 'not_safe' });
     await rights.requestDeletion(me.accountId);
+    await auth.createSession(me.accountId); // L402 gate 7: he signed in again in the grace period and did not cancel
     const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
     try {
       await owner.query('REVOKE DELETE ON clinical.review_items FROM mcsa_cl_role');
@@ -246,6 +323,8 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
       expect((await cl.query('SELECT raised_by FROM clinical.crisis_tickets WHERE id = $1', [help.ticketId])).rows[0].raised_by, 'his ticket untouched (rolled back)').toBe(me.accountId);
       const ev = (await au.query(`SELECT actor, meta FROM audit.log WHERE event_type = 'subject.deletion_failed' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
       expect(ev.map((e) => [e.actor, e.meta])).toEqual([['system', { accountRef: me.accountId, step: 'clinical' }]]);
+      expect((await op.query('SELECT 1 FROM operational.sessions WHERE account_id = $1', [me.accountId])).rowCount,
+        'his live session was ended before his clinical records were touched, so it can add nothing meanwhile').toBe(0);
     } finally {
       await owner.query('GRANT DELETE ON clinical.review_items TO mcsa_cl_role');
       await owner.end();
@@ -317,7 +396,10 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
   it('a deletion request can be cancelled inside the grace period', async () => {
     const me = await join();
     await rights.requestDeletion(me.accountId);
-    await rights.cancelDeletion(me.accountId);
+    expect(await rights.cancelDeletion(me.accountId), 'a pending deletion is cancelled').toBe(true);
+    expect(await rights.cancelDeletion(me.accountId), 'nothing pending: nothing cancelled').toBe(false);
+    const cancels = (await au.query(`SELECT 1 FROM audit.log WHERE actor = $1 AND event_type = 'subject.deletion_cancelled'`, [me.accountId])).rowCount;
+    expect(cancels, 'one cancellation, audited once').toBe(1);
     const later = new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY);
     const out = await rights.purgeDueDeletions(later);
     expect(out.purged).not.toContain(me.accountId);

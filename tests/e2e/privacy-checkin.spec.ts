@@ -126,6 +126,8 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   expect(me.deletionRequestedAt).not.toBeNull();
   expect((await call(page, '/api/me/delete', { cancel: true })).json.cancelled).toBe(true);
   expect((await call(page, '/api/me')).json.deletionRequestedAt).toBeNull();
+  // L402 gate 7: a second cancel has nothing to cancel and says so
+  expect((await call(page, '/api/me/delete', { cancel: true })).json).toEqual({ ok: false, reason: 'nothing_pending' });
 });
 
 test.describe('the service worker itself', () => {

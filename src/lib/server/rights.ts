@@ -109,9 +109,17 @@ export async function requestDeletion(accountId: string): Promise<void> {
   await auditEvent(accountId, 'subject.deletion_requested', { graceDays: retention.deletionGraceDays });
 }
 
-export async function cancelDeletion(accountId: string): Promise<void> {
-  await getPool('operational').query(`UPDATE operational.accounts SET deletion_requested_at = NULL WHERE id = $1`, [accountId]);
+/**
+ * Cancels a pending deletion. Returns whether one was pending and is now cancelled. L402 gate 7: a cancel that waited
+ * on the purge's row lock finds the account already gone (or nothing pending) and changes nothing: it is never
+ * audited as a cancellation that did not happen.
+ */
+export async function cancelDeletion(accountId: string): Promise<boolean> {
+  const r = await getPool('operational').query(
+    `UPDATE operational.accounts SET deletion_requested_at = NULL WHERE id = $1 AND deletion_requested_at IS NOT NULL`, [accountId]);
+  if (!r.rowCount) return false;
   await auditEvent(accountId, 'subject.deletion_cancelled', {});
+  return true;
 }
 
 /**
@@ -162,9 +170,13 @@ async function purgeOnce(lock: pg.PoolClient, now: Date): Promise<{ purged: stri
           continue;
         }
       }
+      step = 'sessions';
+      // L402 gate 7: no live session of his can add a row while his clinical records are purged (committed at once)
+      await op.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [id]);
       step = 'clinical';
-      const kept = await purgeClinical(id);
-      if (kept > 0) await auditEvent('system', 'subject.tickets_unlinked', { accountRef: id, count: kept });
+      // L402 gate 7: no 'tickets_unlinked {accountRef, count}' event: it told the permanent log how many open help
+      // requests this account still had. subject.deleted already records the deletion.
+      await purgeClinical(id);
       step = 'identity';
       await opc.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
       await opc.query('COMMIT');
@@ -191,21 +203,31 @@ async function purgeOnce(lock: pg.PoolClient, now: Date): Promise<{ purged: stri
  * with its events. Returns how many were kept. The audit log still holds his account uuid beside a kept ticket's id
  * (append-only: not erased there; HONESTY_REPORT).
  */
-async function purgeClinical(id: string): Promise<number> {
+async function purgeClinical(id: string): Promise<void> {
   const keep = retention.inFlightHelp !== 'delete_all';
-  const sources = KEEP_SOURCES;
   const c = await getPool('clinical').connect();
   try {
     await c.query('BEGIN');
-    await c.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
-    await c.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
-    await c.query(`SELECT id FROM clinical.crisis_tickets WHERE raised_by = $1 FOR UPDATE`, [id]);
-    const kept = Number((await c.query(
-      `UPDATE clinical.crisis_tickets SET raised_by = NULL
-        WHERE raised_by = $1 AND status <> 'closed' AND source = ANY($2) AND $3::boolean`, [id, sources, keep])).rowCount);
-    await c.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // the rest; ticket_events cascade
+    // L402 gate 7: each pass is ONE statement under one snapshot: his ticket rows locked, his own open help requests kept
+    // unlinked, every other row of his deleted; the keep test is IS TRUE / IS NOT TRUE, so a NULL can never leave a row
+    // neither kept nor deleted (data-modifying CTEs run whether or not the SELECT reads them). A row added while it ran
+    // (by a session that was still live) is caught by the next pass; if rows still appear after four passes, the step
+    // fails and the account stays due for the next sweep.
+    for (let pass = 0; ; pass++) {
+      const r = (await c.query(
+        `WITH ci AS (DELETE FROM clinical.checkins WHERE account_ref = $1 RETURNING 1),
+              ri AS (DELETE FROM clinical.review_items WHERE account_ref = $1 RETURNING 1),
+              mine AS (SELECT id, status, source FROM clinical.crisis_tickets WHERE raised_by = $1 FOR UPDATE),
+              k AS (UPDATE clinical.crisis_tickets t SET raised_by = NULL FROM mine
+                     WHERE t.id = mine.id AND (mine.status <> 'closed' AND mine.source = ANY($2) AND $3::boolean) IS TRUE RETURNING t.id),
+              d AS (DELETE FROM clinical.crisis_tickets t USING mine
+                     WHERE t.id = mine.id AND (mine.status <> 'closed' AND mine.source = ANY($2) AND $3::boolean) IS NOT TRUE RETURNING t.id)
+         SELECT ((SELECT count(*) FROM ci) + (SELECT count(*) FROM ri) + (SELECT count(*) FROM mine))::int AS touched`,
+        [id, KEEP_SOURCES, keep])).rows[0];
+      if (r.touched === 0) break; // nothing of his was left at this pass's snapshot
+      if (pass === 3) throw new Error('purge_not_settled');
+    }
     await c.query('COMMIT');
-    return kept;
   } catch (e) {
     await c.query('ROLLBACK').catch(() => {});
     throw e;

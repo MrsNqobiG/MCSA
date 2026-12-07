@@ -183,20 +183,8 @@ jobs:
             })().catch(e => { console.error(e.message); process.exit(1); });
           "
           (npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs) 2>&1 | tee "$RUNNER_TEMP/ci-out/06b-reseed.log"
-      - id: e2e
-        continue-on-error: true
-        run: |
-          npx playwright install --with-deps chromium > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
-          # L77: one browser project per job (each needs its own server and database — the limiters are real);
-          # the JSON report feeds the skip gate: any skipped, failed or flaky test fails this step
-          npx playwright test --project=chromium 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
-          node scripts/audit/e2e-skips.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07b-e2e-skips.log"
-          cp test-results/e2e-report.json "$RUNNER_TEMP/ci-out/e2e-report.json" 2>/dev/null || true
-          # L71: the slow-network measurements (tests/e2e/slow-network.spec.ts) — published, never a failure if absent
-          cp test-results/network-report.json "$RUNNER_TEMP/ci-out/network-report.json" 2>/dev/null || true
-          cp test-results/interaction-latency.json "$RUNNER_TEMP/ci-out/interaction-latency.json" 2>/dev/null || true # L87
       # L904 (operator via supervisor, 28 Nov): a picture of every screen, 375 px, light mode, viewport only, on the synthetic
-      # demo database (after e2e, so it also shows what the suite added — all synthetic). Published on ci-results under
+      # demo database (L918: e2e now runs in its own shard jobs, so this shows the seeded demo data only — all synthetic). Published on ci-results under
       # screens/<short-sha>/ with index.json. Its own Playwright config: never part of the e2e report or the skip gate.
       - id: screens
         continue-on-error: true
@@ -205,6 +193,8 @@ jobs:
           set -o pipefail
           # L908a: the commit actually checked out (a nightly checks out build/evidence; GITHUB_SHA is then main's head)
           sha=$(git rev-parse HEAD); export SCREENS_OUT="$RUNNER_TEMP/ci-out/screens/${sha::7}"
+          # L918: the Chromium e2e moved to the e2e-chromium shards; the browser is installed here now
+          npx playwright install --with-deps chromium > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
           npx playwright test --config playwright.screens.config.ts 2>&1 | tee "$RUNNER_TEMP/ci-out/07c-screens.log"
       - id: load
         continue-on-error: true
@@ -246,7 +236,6 @@ jobs:
             echo "semgrep:   ${{ steps.semgrep.outcome }}"
             echo "tier1:     ${{ steps.tier1.outcome }}"
             echo "reseed:    ${{ steps.reseed.outcome }}"
-            echo "e2e:       ${{ steps.e2e.outcome }}"
             echo "screens:   ${{ steps.screens.outcome }}"
             echo "load:      ${{ steps.load.outcome }}"
             echo "gameday:   ${{ steps.gameday.outcome }}"
@@ -254,6 +243,62 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with: { name: ci-main, path: '${{ runner.temp }}/ci-out', retention-days: 14 }
+
+  # L918 (operator, 8 Dec: "shards on push"): the Chromium e2e in three shards on EVERY push, each with its own database
+  # and server (as e2e-browsers: the limiters are real). Was one step in build-audit-test. Free Linux minutes only.
+  e2e-chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mcsa_owner
+          POSTGRES_PASSWORD: ci-owner-pass
+          POSTGRES_DB: mcsa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { ref: "${{ github.event_name == 'schedule' && 'build/evidence' || '' }}" }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22, cache: npm }
+      - run: mkdir -p "$RUNNER_TEMP/ci-out"
+      - id: install
+        continue-on-error: true
+        run: npm ci 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
+      - id: setup
+        continue-on-error: true
+        run: (npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs && npm run build) 2>&1 | tee "$RUNNER_TEMP/ci-out/02-setup.log"
+      - id: e2e
+        continue-on-error: true
+        run: |
+          npx playwright install --with-deps chromium > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
+          # the JSON report feeds the skip gate: any skipped, failed or flaky test in this shard fails this step
+          npx playwright test --project=chromium --shard=${{ matrix.shard }}/3 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
+          node scripts/audit/e2e-skips.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07b-e2e-skips.log"
+          cp test-results/e2e-report.json "$RUNNER_TEMP/ci-out/e2e-report.json" 2>/dev/null || true
+          # L71/L87: the slow-network and latency measurements land in whichever shard ran those specs
+          cp test-results/network-report.json "$RUNNER_TEMP/ci-out/network-report.json" 2>/dev/null || true
+          cp test-results/interaction-latency.json "$RUNNER_TEMP/ci-out/interaction-latency.json" 2>/dev/null || true
+      - name: collect e2e failure context
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci-out/e2e-context"
+          find test-results -name 'error-context.md' 2>/dev/null | while read -r f; do cp "$f" "$RUNNER_TEMP/ci-out/e2e-context/$(basename "$(dirname "$f")").md"; done || true
+          {
+            echo "install:   ${{ steps.install.outcome }}"
+            echo "setup:     ${{ steps.setup.outcome }}"
+            echo "e2e:       ${{ steps.e2e.outcome }}"
+          } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with: { name: 'ci-chromium-${{ matrix.shard }}', path: '${{ runner.temp }}/ci-out', retention-days: 14 }
 
   # L79 (operator, 1 Oct: every test on every browser): one job per browser project, each with its OWN
   # database and server — the app's limiters (sign-ups per IP, failed MFA codes) are real and are never
@@ -344,7 +389,7 @@ jobs:
   # The ONLY job with write access (scripts/audit/ci-pins.mjs enforces it).
   report:
     runs-on: ubuntu-latest
-    needs: [build-audit-test, e2e-browsers, scorecard]
+    needs: [build-audit-test, e2e-chromium, e2e-browsers, scorecard]
     if: always()
     permissions:
       contents: write # the ci-results publish step only (see the top of this file)
@@ -364,6 +409,9 @@ jobs:
             echo "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             if [ -f ci-main/OUTCOMES.txt ]; then cat ci-main/OUTCOMES.txt; else echo "main:      missing"; fi
             if [ -f ci-scorecard/OUTCOMES.txt ]; then cat ci-scorecard/OUTCOMES.txt; else echo "scorecard: missing"; fi
+            for s in 1 2 3; do
+              if [ -f "ci-chromium-$s/OUTCOMES.txt" ]; then sed "s/^/chromium-$s | /" "ci-chromium-$s/OUTCOMES.txt"; else echo "chromium-$s | job:       missing"; fi
+            done
             for p in firefox webkit mobile-chrome mobile-safari; do
               if [ "$CHROMIUM_ONLY" = 1 ]; then echo "$p | job:       not run on a build/** push; the nightly/manual five-browser run exists only once this ci.yml is on main"
               elif [ -f "ci-$p/OUTCOMES.txt" ]; then sed "s/^/$p | /" "ci-$p/OUTCOMES.txt"; else echo "$p | job:       missing"; fi
@@ -375,7 +423,8 @@ jobs:
             # L86: the Scorecard result, aggregate and per check (score -1 = could not be evaluated with a read-only token)
             if [ -f ci-scorecard/scorecard.json ]; then node -e 'const s=require(process.argv[1]); console.log("  OpenSSF Scorecard " + s.score + "/10 — " + s.checks.map((c) => c.name + " " + c.score).join(", "))' "$PWD/ci-scorecard/scorecard.json"; fi
             # L87: crisis-path interaction latency (Event Timing, 4x CPU slowdown, budget 200 ms = web.dev "good" INP)
-            if [ -f ci-main/interaction-latency.json ]; then node -e 'const r=require(process.argv[1]); console.log("  interaction latency (" + r.cpuSlowdown + "x CPU, budget " + r.budgetMs + " ms): " + r.rows.map((x) => x.interaction + " " + x.worstEventMs + " ms").join("; "))' "$PWD/ci-main/interaction-latency.json"; fi
+            lat=$(ls ci-chromium-*/interaction-latency.json 2>/dev/null | head -n 1) # L918: the shard that ran the spec
+            if [ -n "$lat" ]; then node -e 'const r=require(process.argv[1]); console.log("  interaction latency (" + r.cpuSlowdown + "x CPU, budget " + r.budgetMs + " ms): " + r.rows.map((x) => x.interaction + " " + x.worstEventMs + " ms").join("; "))' "$PWD/$lat"; fi
             # L77: on WebKit the offline-card test may step down to a cache-level proof (a Playwright limit); say which happened
             for p in webkit mobile-safari; do
               if [ "$CHROMIUM_ONLY" = 1 ]; then echo "  $p offline card: not run on a build/** push (the nightly/manual run exists only once this ci.yml is on main)"; elif [ ! -f "ci-$p/e2e-report.json" ]; then echo "  $p offline card: UNKNOWN (no test report published)"; elif grep -q "cache-level proof" "ci-$p/e2e-report.json"; then echo "  $p offline card: cache-level proof (Playwright WebKit did not complete the offline navigation)"; elif grep -q "offline: card served from service-worker cache" "ci-$p/e2e-report.json"; then echo "  $p offline card: full offline load from the service worker"; else echo "  $p offline card: UNKNOWN (test not found in the report)"; fi
@@ -409,6 +458,6 @@ jobs:
           blank=$(grep -E '^([a-z0-9-]+ \| )?[a-z0-9-]+:[[:space:]]*$' SUMMARY.txt || true)
           [ -z "$blank" ] || { echo "outcome lines with no value:"; echo "$blank"; exit 1; }
           [ -z "$bad" ] || { echo "not every step succeeded:"; echo "$bad"; exit 1; }
-          # 18 main + 1 scorecard + 3 per browser job x 4 = 31; a Chromium-only build/** push has 19 (L908)
-          floor=31; [ "$CHROMIUM_ONLY" = 1 ] && floor=19
+          # L918: 17 main + 1 scorecard + 3 per Chromium shard x 3 + 3 per browser job x 4 = 39; a Chromium-only build/** push has 27 (L908)
+          floor=39; [ "$CHROMIUM_ONLY" = 1 ] && floor=27
           [ "$(grep -c ': *success$' SUMMARY.txt)" -ge "$floor" ] || { echo "fewer step outcomes than expected"; exit 1; }

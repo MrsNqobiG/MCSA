@@ -11,6 +11,7 @@
  *      projects in playwright.config.ts must run in CI.
  *   6. (L908) runs the browser matrix nightly and on manual run, skips it ONLY on a push to build/**, and lowers the
  *      report gate's floor only when that matrix was skipped by design (never when it failed or was cancelled).
+ *   7. (L918) runs the Chromium e2e as three shards on every push, each through the skip gate, and the report waits for all.
  * Static: it checks the YAML text, so it catches what it greps for.
  */
 import fs from 'node:fs';
@@ -51,13 +52,22 @@ for (const f of files) {
     // to a new image (and Python) without notice, so the job that installs it runs on a fixed image
     if (!/\n  build-audit-test:\n(?:\s+#.*\n)*\s+runs-on: ubuntu-24\.04\b/.test(jobsText)) fails.push(`${f}: build-audit-test must run on the fixed ubuntu-24.04 image (its Python matches the Semgrep lock) (L903g)`);
     if (!text.includes('--project=chromium')) fails.push(`${f}: the main job no longer runs the chromium project (L79)`);
+    // L918: the Chromium e2e runs as three shards on EVERY push (no condition), and the report waits for all of them
+    const shardJob = jobsText.match(/\n  e2e-chromium:\n([\s\S]*?)(?=\n  [a-z0-9-]+:\s*\n|$)/)?.[1] ?? '';
+    if (!shardJob) fails.push(`${f}: the e2e-chromium shard job is missing (L918)`);
+    else {
+      if (/^ {4}if:/m.test(shardJob)) fails.push(`${f}: the e2e-chromium job must run on every event, with no condition (L918)`);
+      if (!/\n\s+shard: \[1, 2, 3\]\n/.test(shardJob) || !shardJob.includes('npx playwright test --project=chromium --shard=${{ matrix.shard }}/3 ')) fails.push(`${f}: e2e-chromium must run shards 1, 2 and 3 of 3 of the chromium project (L918)`);
+      if (!shardJob.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: e2e-chromium dropped the skip gate (L77/L918)`);
+    }
+    if (!text.includes('needs: [build-audit-test, e2e-chromium, e2e-browsers, scorecard]') || !text.includes('for s in 1 2 3; do')) fails.push(`${f}: the report must wait for and list every Chromium shard (L918)`);
     // L908: Chromium-only on build/** pushes; all five nightly and on manual run
     if (!/^  schedule:\s*\n\s+- cron: '[^']+'/m.test(text) || !/^  workflow_dispatch:/m.test(text)) fails.push(`${f}: the nightly schedule or the manual (workflow_dispatch) trigger is missing; the four other browsers run only there (L908)`);
     const bIf = jobsText.match(/\n  e2e-browsers:\n(?:\s+#.*\n)*\s+if: (.*)\n/)?.[1];
     if (bIf === undefined) fails.push(`${f}: the e2e-browsers job must open with its condition (L908a: an if: elsewhere, or none, is not checked)`);
     else if (bIf.trim() !== "github.event_name != 'push' || !startsWith(github.ref, 'refs/heads/build/')") fails.push(`${f}: the e2e-browsers condition may skip only a push to build/** (L908), found: ${bIf}`);
     const CHROMIUM_ONLY = `CHROMIUM_ONLY: "${'${{'} github.event_name == 'push' && startsWith(github.ref, 'refs/heads/build/') && needs.e2e-browsers.result == 'skipped' && '1' || '0' }}"`;
-    if (text.split(CHROMIUM_ONLY).length - 1 < 2 || !text.includes('\n  group: ci-${{ github.event_name }}-${{ github.ref }}\n') || !text.includes('floor=31; [ "$CHROMIUM_ONLY" = 1 ] && floor=19')) fails.push(`${f}: the report must lower its floor only when the browser matrix was skipped by design (needs.e2e-browsers.result == 'skipped') (L908)`);
+    if (text.split(CHROMIUM_ONLY).length - 1 < 2 || !text.includes('\n  group: ci-${{ github.event_name }}-${{ github.ref }}\n') || !text.includes('floor=39; [ "$CHROMIUM_ONLY" = 1 ] && floor=27')) fails.push(`${f}: the report must lower its floor only when the browser matrix was skipped by design (needs.e2e-browsers.result == 'skipped') (L908)`);
   }
   if (f === 'ci.yml' && !text.includes('npm audit --audit-level=high')) fails.push(`${f}: the whole-tree audit (npm audit --audit-level=high) is missing (L81: shipped framework code is listed as dev)`);
   if (f === 'ci.yml' && !(text.includes('node tools/alloy-check.mjs') && text.includes('sha256sum -c') && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);

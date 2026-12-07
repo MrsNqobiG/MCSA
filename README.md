@@ -5,6 +5,7 @@ Shared context for every MCSA session, local or cloud. Read the relevant file he
 | Path | What |
 |---|---|
 | `graph/graph.json` | Code-only knowledge graph of `build/evidence` (Graphify, local AST, no LLM). Query it instead of grepping: `uv tool install graphifyy` (or `pip install graphifyy`), then `graphify query "<question>" --graph graph/graph.json`, `graphify explain "<name>" --graph …`, `graphify path "A" "B" --graph …`. |
+| `handoffs/NEXT-AGENT.md` | **Any agent (Claude, Gemini, other) taking over: start here.** Kept current. |
 | `handoffs/*.md` | One-page handoffs per workstream (crisis-security, integration-ci, screens, website-look, session-b, supervisor). Start here. |
 | `docs/mcsa-workflow-v2.md` | Operating manual: unit loop, lock rule, tools. |
 | `docs/mcsa-efficiency-plan.md` | Current queue, including Priority 0. |

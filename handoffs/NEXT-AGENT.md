@@ -1,0 +1,53 @@
+# MCSA: start here for any agent taking over (Gemini, Claude or another)
+
+Kept current by the supervisor at every decision or state change, so whoever comes next can carry on without the last session's chat. **Last updated: 8 Dec 2026, by the Claude supervisor session.**
+
+## 1. Right now
+- **RESUMED 8 Dec.** Operator, word for word: "resume the build too". This ends the 7 Dec "pause everything." All three workstreams were told to carry on from where they stopped, in the 6 Dec build order (foundations first).
+- Where each workstream stopped and what's next: `status/crisis-security.md`, `status/screens-look.md`, `status/integration-ci.md` (this branch). Read those three before doing anything.
+- Every operator decision, word for word and dated: `status/operator-answers.md`. Later entries win.
+
+## 2. The rules you must follow
+1. **The constitution is `CLAUDE.md` at the repo root** (build branches, not this vault branch). Despite the name, it applies to every agent. Its [LOCKED] items are never changed. Its §12 stop points are hard stops: deployment, paid or cloud resources, new dependencies, crisis numbers, anything that weakens a LOCKED item. Those need the operator's yes.
+2. Operator decisions in `operator/OPERATOR_DECISIONS_2026-10-19.md` (build branches) beat CLAUDE.md where they differ.
+3. **Never invent facts:** no phone numbers, organisations, laws or statistics unless they're copied from `/docs` or given by the operator. Never type a helpline number; import it from `docs/extracted/crisis-lines.json`.
+4. **No AI or ML anywhere on the crisis path.** The help card works offline, with JavaScript off, and stays under 50 KB.
+5. Lead every report with limitations: what's stubbed, unverified or weaker than it looks.
+
+## 3. Operator working preferences (copied from the Claude supervisor's private memory, which you can't read)
+- **Build order (6 Dec, word for word):** "finish the foundations then the mock up screens then we finish the directory stuff the we do screens then harden". Foundations means crisis path, sign-in and identity, the data stores, and consent. The crisis path gets first call on usage and merges.
+- **Zero defects, keep the loop, go faster:** every unit runs the full regression. A shortfall must be proven unavoidable, not assumed.
+- **Pre-gate score ≥ 91** before any full quality gate: Stryker mutation and coverage ≥ 91%, Semgrep, types, axe and audits clean. A score under 91 must be proven unavoidable.
+- **The full 9-lens quality gate** (`.claude/workflows` / skill `quality-gate`) runs on crisis, consent and security units. Other units get tests, checks and one reviewer.
+- **Bring solutions, not problems:** each problem comes with the expert method and one recommended fix. State limits plainly.
+- **Build it and mark it for the professional.** Don't ask the operator about wording. Build it and tag it `⟦CLINICIAN-UNSIGNED⟧`, `⟦UNREVIEWED⟧`, LAWYER, and so on. §12 stops still ask.
+- **Design:** "expensive without being expensive", with "peak mastery" on every screen. Rich motion and sound only in Best experience mode, and sound is opt-in. Help and crisis screens stay plain.
+- **Hosting: Render, Frankfurt** (6 Dec). Synthetic data only until a lawyer signs off the POPIA s72 cross-border transfer. Creating any Render resource is a §12.2 stop.
+- Plain, short English to the operator. Relay operator decisions word for word, and mark your own reading as yours.
+
+## 4. How the work is organised
+| Workstream | Owns | Status file |
+|---|---|---|
+| Crisis and security | crisis path, sign-in, stores, consent, privacy branch `wip/privacy-wipe-together` | `status/crisis-security.md` |
+| Screens and look | consent screens, design units on `claude/journeys-dec1`, Better Man content | `status/screens-look.md` |
+| Integration and CI | merges, pushes, CI (`.github/workflows`), the graph | `status/integration-ci.md` |
+
+- **Merge order:** foundations units first (Crisis, including the privacy branch), then Screens. Only Integration merges.
+- Unit loop, lock rule and tools: `docs/mcsa-workflow-v2.md`. Handoffs per workstream: `handoffs/*.md`.
+- Code graph: `graph/graph.json` (see README.md for the graphify commands).
+- Research for Better Man (coping content, clinician-unsigned): `docs/research/better-man-research-2026-12-06.md` and `…-gaps-2026-12-06.md`. Item 6 (sleep) goes under Courses; the rest go under Better Man.
+
+## 5. Open questions waiting on the operator (ask these when resuming)
+1. **Crisis, deletion branch:** gate 7 BLOCKED, with 16 blocking findings. Four questions are in `status/crisis-security.md` §1: when an admin may close a ticket, the delete-screen wording, the urgent list under a flood, and whether to combine the privacy and deletion branches for one gate.
+2. **Integration, L917:** record and push now, or show the numbers in place (plus ticket replay) first? See `status/integration-ci.md`.
+3. **Integration, re-gate 11:** a CDN in front passing X-MCSA-App? Rolling deploys? (Written for Fly; hosting is now Render.)
+4. **Consent screen:** the "What each one means" link goes nowhere (it does in the mock-up too). Lawyer or operator.
+5. Not answered yet: the callback feature idea (dial or star-code for a callback, for men without data). Should Crisis write a design-only spec?
+
+## 6. What a non-Claude agent can't reach, and what to use instead
+- **The live board** (a claude.ai artifact) can't be reached from other tools. This vault (`status/`, this file) holds the same truth.
+- **Claude cloud sessions** can't be messaged by you. Hand work over through this vault: write it in the workstream's status file, or here.
+- **Claude's private memory** is copied in §3 above.
+
+## 7. How to write to this vault
+Work in a throwaway worktree off `origin/kb/vault`, change only files under `status/`, `handoffs/` or `docs/`, commit, then `git push origin HEAD:kb/vault`. Never push code branches unless you're doing Integration's job with the operator's go. **When you stop, update §1 and §5 of this file**, so the next agent can carry on.

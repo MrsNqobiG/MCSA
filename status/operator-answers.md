@@ -26,3 +26,6 @@ Cloud sessions: read this file on each kb/vault fetch. Each entry is the operato
 
 ## 7 Dec 2026
 - **INTEGRATION — free CI jobs + speed-ups.** Operator, word for word: "yes to them all" (relayed by the other supervisor; confirmed directly to this supervisor: "Yes, confirmed"). Approved: macos-latest WebKit job, Semgrep OSS in CI, OSV-Scanner beside npm audit, Android emulator job (crisis card only); plus Screens' items 1-3 (mutation --workers, Chromium e2e shards). Free only; any cost stays a §12.2 stop.
+
+## 8 Dec 2026
+- **ALL — resume.** Operator, word for word: "resume the build too". Ends the 7 Dec "pause everything." (relayed by the other supervisor). All three carry on from their stop points in the 6 Dec order. Same message: the repo set up so Gemini can pick up where Claude leaves off: handoffs/NEXT-AGENT.md (kept current) + GEMINI.md at repo root.

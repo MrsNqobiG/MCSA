@@ -5775,3 +5775,8 @@ GUARD: tests/e2e/early-tap.spec.ts table (6 controls on crisis, popia, landing; 
 Test-only unit ALONE. shared-limits, signin-step and mood-padding mock $app/env/private. The live mocks use getters over process.env (the old Proxy read live; a frozen copy broke the "stalled store" tests, which repoint a store after mocking). My L916 search was cut short by `head`, so these were missed. Local Tier 1: 460 passed on a freshly reseeded database (as CI runs it).
 MODE: A · AGENTS: 0 (CI failure fix, no gate) · SESSION: Integration and CI cloud session, started 28 Nov 2026 · REVIEW-FOUND: CI run 47712638865 · FIXES: L916 (A).
 GUARD: tests/unit/env-declared.test.ts "no test, tool or script names the deprecated $env/dynamic module" (red on a96fc5d's three files).
+
+## L917c · RECORD (operator, 8 Dec: "Record them, push now"): L917 gate majors 3 and 4 stay OPEN — 8 Dec 2026 (Integration and CI workstream)
+OPEN 1: an early tap navigates to /help over the same slow link; on a first visit (no worker, no kept card) a dropped link gives the browser's error page. OPEN 2: an early tap from a signed-in man with Crisis features on makes no ticket. Follow-up crisis unit: render the numbers in place from crisis-lines.json and replay the tap's ticket once the app is live. Also open: home and composer render no help control before the app is live.
+MODE: A · AGENTS: 0 (a record) · SESSION: Integration and CI cloud session, started 28 Nov 2026 · REVIEW-FOUND: L917 light gate · FIXES: none.
+GUARD: none possible yet — the follow-up unit's e2e (scripts held, link dropped, numbers shown in place; ticket sent once live) is its guard.

@@ -67,8 +67,9 @@
   .refresh { min-height: 44px; border: 0; background: transparent; color: var(--t-accent); font-weight: 600; font-size: calc(13px * var(--lk-a)); padding: 0; }
   .mfa { display: flex; align-items: center; gap: var(--rel-xs); min-height: 48px; padding: 12px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); font-weight: 600; font-size: calc(14px * var(--lk-a)); text-decoration: none; }
   .grp { display: flex; flex-direction: column; gap: 10px; }
-  .acts { display: flex; gap: var(--rel-xs); }
-  .acts .lk-btn { flex: 1; }
+  /* U6a: stacked, full width: each choice fits on one line instead of two cramped all-caps halves */
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .grp .lk-btn { text-wrap: balance; line-height: 1.25; }
   .row { display: flex; align-items: center; gap: var(--rel-md); text-align: left; color: var(--t-text); }
   .rtx { flex: 1; display: flex; flex-direction: column; gap: 2px; }
   .rtx b { font-weight: 600; font-size: calc(15px * var(--lk-a)); }

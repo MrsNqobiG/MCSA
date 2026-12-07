@@ -5518,3 +5518,10 @@ Audits: audit:all exit 0 (DB env); vitest 1447 pass; e2e 143 pass (onboarding-lo
 GUARD: tests/e2e/onboarding-look.spec.ts.
 U5b (reviewer sonnet: PASS, 3 low): A3 "nothing matched" line no longer all-caps (sentence style), A3 panel on the page tone like every look screen, A1 bottom padding back to the kit's 112px (clears the sync line). Tests added: HELP on top and one tap to A8 from A1 and A3; the no-match line is not uppercased. e2e 77 pass, audit:all 0.
 GUARD: tests/e2e/onboarding-look.spec.ts.
+
+### LOOK-U6a — E4 on-call switch + D2 rally choices (8 Dec)
+Files: src/lib/screens/ExpertDashScreen.svelte (on call in the look's colours, dot + word + aria-pressed; header wraps so the title stays one line), ModQueueScreen.svelte (rally choices stacked, one line each), tests/e2e/staff-look.spec.ts.
+Defect found: E4's on/off colour came from the demo's own state field, which wire.js leaves stale when the server's switch differs (on could draw as off). The new state reads the label, which follows the server.
+Audits: audit:all exit 0 (DB env); vitest 1447 pass; e2e 73 pass (staff-look, never-cut-off, a11y, text-spacing, no-mid-word-breaks, look-modes).
+GUARD: tests/e2e/staff-look.spec.ts (aria-pressed + word flip together). Stale-colour case with a real server switch not exercised (needs a staff sign-in fixture) — listed.
+U6b next: E5, D1, D3 are still inline mock-up markup in Phone.svelte (rounded cards, dashed note): rebuild as look screens.

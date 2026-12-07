@@ -16,7 +16,10 @@
   <div class="top">
     <span class="ic" aria-hidden="true"><Icon name="shield" size={22} /></span>
     <div class="who"><div class="name" role="heading" aria-level="1">Your expert view <span class="badge">VERIFIED</span></div><p class="lk-meta">The real claim queue and your sessions open here.</p></div>
-    <button class="oncall" class:on={v.onCallBg === 'var(--t-text)'} style:background={v.onCallBg} style:color={v.onCallFg} data-action="toggleOnCall" onclick={v.toggleOnCall}>{v.onCallLabel}</button>
+    <!-- U6a: the look's own colours (never a black block beside brown buttons); state as a dot + word + aria-pressed.
+         State from the LABEL, which follows the server's switch (wire.js); the colour field could lag it when the demo's
+         starting state differed from the server's. -->
+    <button class="oncall" class:on={v.onCallLabel === 'On call'} aria-pressed={v.onCallLabel === 'On call'} data-action="toggleOnCall" onclick={v.toggleOnCall}><i class="pip" aria-hidden="true"></i>{v.onCallLabel}</button>
   </div>
   <div class="lk-scroll body" tabindex="0">
     {#if v.staff?.state === 'ok' && v.staff.mfaEnrolled === false}
@@ -51,12 +54,15 @@
 </div>
 
 <style>
-  .top { display: flex; align-items: center; gap: var(--rel-sm); padding: 52px 20px 12px; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rel-sm); padding: 52px 20px 12px; } /* U6a: on call takes its own line when the title needs the room */
   .ic { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--t-surface); box-shadow: var(--lk-lift); }
-  .who { flex: 1; min-width: 0; }
-  .name { font-weight: 700; font-size: calc(17px * var(--lk-a)); display: flex; align-items: center; gap: var(--rel-xs); }
+  .who { flex: 1 1 200px; min-width: 0; }
+  .name { font-weight: 700; font-size: calc(17px * var(--lk-a)); display: flex; flex-wrap: wrap; align-items: center; gap: var(--rel-xs); }
   .badge { font: 700 calc(10px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.06em; text-transform: uppercase; border: 1.5px solid var(--t-text); border-radius: 3px; padding: 2px 6px; }
-  .oncall { min-height: 48px; padding: 0 14px; flex: none; border: 1.5px solid var(--t-text); border-radius: 3px; background: transparent; color: var(--t-text); font-weight: 700; font-size: calc(12px * var(--lk-a)); }
+  .oncall { min-height: 48px; margin-left: auto; padding: 0 14px; flex: none; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); box-shadow: inset 0 0 0 1px var(--lk-hair); font: 700 calc(11.5px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.1em; text-transform: uppercase; }
+  .oncall.on { background: var(--w-ember); color: var(--w-on-ember); box-shadow: none; }
+  .pip { width: 9px; height: 9px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 2px currentColor; }
+  .oncall.on .pip { background: currentColor; }
   .body { display: flex; flex-direction: column; gap: var(--rel-sm); padding: 8px 16px calc(40px * var(--lk-a)); }
   .counts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 2px 4px; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
   .counts .c { color: var(--t-text); }

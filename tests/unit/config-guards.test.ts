@@ -17,6 +17,20 @@ describe('the deletion purge refuses to start without its kept sources (L402)', 
       await expect(import('../../src/lib/server/rights')).rejects.toThrow(/REFUSING TO START: config\/retention\.v0\.json inFlightHelpSources/);
     });
   }
+  for (const bad of ['delete_all', undefined, 'keep']) {
+    it(`inFlightHelp = ${JSON.stringify(bad)}: refuses (L402 gate 7: only the operator's behaviour)`, async () => {
+      vi.resetModules();
+      vi.doMock('../../config/retention.v0.json', () => ({ default: { ...retention, inFlightHelp: bad } }));
+      await expect(import('../../src/lib/server/rights')).rejects.toThrow(/REFUSING TO START: config\/retention\.v0\.json inFlightHelp must be "keep_unlinked"/);
+    });
+  }
+  for (const bad of [undefined, -1, 1.5, '60']) {
+    it(`adminCloseMinWaitMinutes = ${JSON.stringify(bad)}: refuses (L402 gate 7)`, async () => {
+      vi.resetModules();
+      vi.doMock('../../config/triage.v0.json', () => ({ default: { ...triageCfg, adminCloseMinWaitMinutes: bad } }));
+      await expect(import('../../src/lib/server/triage')).rejects.toThrow(/REFUSING TO START: config\/triage\.v0\.json adminCloseMinWaitMinutes/);
+    });
+  }
   it('a proper list loads', async () => {
     vi.resetModules();
     vi.doMock('../../config/retention.v0.json', () => ({ default: { ...retention, inFlightHelpSources: ['help'] } }));

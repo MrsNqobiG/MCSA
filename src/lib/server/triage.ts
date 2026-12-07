@@ -301,13 +301,18 @@ async function whyNotClosable(ticketId: string): Promise<Exclude<UnreachableRefu
   return r.closable ? null : 'too_soon';
 }
 
-/** L402: the open tickets that name no account, newest first, each with whether an admin may close it now and if not why. */
-export async function unreachableTickets(limit = 200): Promise<{ id: string; createdAt: string; tier: number | null; status: string; beingWorked: boolean; closable: boolean; contacted: boolean }[]> {
+/** L402: the open tickets that name no account, newest first, one page, each with whether an admin may close it now. */
+/** L402 gate 7: how many open tickets name no account (the admin page shows the total and pages, never a silent cut) */
+export async function unreachableCount(): Promise<number> {
+  return Number((await getPool('clinical').query(`SELECT count(*)::int AS n FROM clinical.crisis_tickets WHERE raised_by IS NULL AND status <> 'closed'`)).rows[0].n);
+}
+
+export async function unreachableTickets(limit = 50, offset = 0): Promise<{ id: string; createdAt: string; tier: number | null; status: string; beingWorked: boolean; closable: boolean; contacted: boolean }[]> {
   const { rows } = await getPool('clinical').query(
     `SELECT t.id, t.created_at, t.severity_tier, t.status, (t.status = 'claimed') AS worked,
             EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'progress' AND e.meta->>'kind' = 'contact') AS contacted,
             (${CLOSABLE_BY_ADMIN('$2::int')}) AS closable
-       FROM clinical.crisis_tickets t WHERE t.raised_by IS NULL AND t.status <> 'closed' ORDER BY t.created_at DESC, t.id LIMIT $1`, [limit, MIN_WAIT_MINUTES]);
+       FROM clinical.crisis_tickets t WHERE t.raised_by IS NULL AND t.status <> 'closed' ORDER BY t.created_at DESC, t.id LIMIT $1 OFFSET $3`, [limit, MIN_WAIT_MINUTES, offset]);
   return rows.map((r) => ({ id: String(r.id), createdAt: new Date(r.created_at).toISOString(), tier: r.severity_tier, status: String(r.status),
     beingWorked: r.worked === true, closable: r.closable === true, contacted: r.contacted === true }));
 }

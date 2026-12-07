@@ -209,12 +209,27 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
       expect((await row(ok.ticketId)).status).toBe('open');
       expect(await triage.closeUnreachable(ok.ticketId, ADMIN, why), 'a lower-tier request, unclaimed, after the wait').toEqual({ ok: true });
     } finally { await op.end(); }
-    const list = await triage.unreachableTickets();
+    const list = await triage.unreachableTickets(10_000);
     expect(list.find((x) => x.id === linked.ticketId), 'a ticket naming an account is never listed').toBeUndefined();
     // the sweep above also returned `worked` (its lease had run out): a new backup round, so its wait starts again
     expect(list.find((x) => x.id === worked)).toMatchObject({ status: 'fallback', beingWorked: false, closable: false, contacted: false });
     expect(list.find((x) => x.id === low.ticketId)).toMatchObject({ beingWorked: true, closable: false });
     expect(list.find((x) => x.id === reached)).toMatchObject({ beingWorked: false, closable: false, contacted: true, status: 'fallback' });
+  });
+
+  it('L402 gate 7: the admin list is paged with its total, newest first, never cut off silently', async () => {
+    for (let i = 0; i < 3; i++) await triage.raiseTicket({ raisedBy: null, source: 'checkin', hint: 'heavy' });
+    const total = await triage.unreachableCount();
+    const direct = Number((await cl.query(`SELECT count(*)::int AS n FROM clinical.crisis_tickets WHERE raised_by IS NULL AND status <> 'closed'`)).rows[0].n);
+    expect(total).toBe(direct);
+    const seen: string[] = [];
+    for (let off = 0; ; off += 2) { const page = await triage.unreachableTickets(2, off); expect(page.length).toBeLessThanOrEqual(2); seen.push(...page.map((t) => t.id)); if (page.length < 2) break; }
+    expect(new Set(seen).size, 'each on exactly one page').toBe(seen.length);
+    expect(seen.length, 'every one reachable').toBe(total);
+    const all = await triage.unreachableTickets(10_000);
+    expect(all.map((t) => t.id)).toEqual(seen);
+    for (let i = 1; i < all.length; i++) expect(Date.parse(all[i].createdAt)).toBeLessThanOrEqual(Date.parse(all[i - 1].createdAt));
+    expect((await triage.unreachableTickets()).length, 'the default page is 50 at most').toBeLessThanOrEqual(50);
   });
 
   it('L402 (operator 6 Dec, "All urgent shown, newest first"; 8 Dec, "Pages, never hidden"): a new urgent request is first, however many old ones wait; every request is on some page, urgent ones before the rest', async () => {
@@ -249,11 +264,11 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
     expect(await triage.closeUnreachable('not-a-uuid', ADMIN, 'x'.repeat(10))).toEqual({ ok: false, reason: 'not_found' });
     expect(await triage.closeUnreachable('00000000-0000-4000-8000-0000000000ff', ADMIN, 'x'.repeat(10))).toEqual({ ok: false, reason: 'not_found' });
     const worked = await claimed();
-    let listed = await triage.unreachableTickets();
+    let listed = await triage.unreachableTickets(10_000);
     expect(listed.find((x) => x.id === t.ticketId), 'raised just now: listed, not yet closable').toMatchObject({ closable: false, contacted: false });
     expect(await triage.closeUnreachable(t.ticketId, ADMIN, 'x'.repeat(10))).toEqual({ ok: false, reason: 'too_soon' });
     await age(t.ticketId, WAIT + 1);
-    listed = await triage.unreachableTickets();
+    listed = await triage.unreachableTickets(10_000);
     const a = listed.find((x) => x.id === t.ticketId), w = listed.find((x) => x.id === worked);
     expect(a).toMatchObject({ id: t.ticketId, status: 'open', beingWorked: false, closable: true, contacted: false });
     expect(a!.tier === null || typeof a!.tier === 'number').toBe(true);

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 
@@ -334,6 +334,33 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     expect((await au.query(`SELECT actor FROM audit.log WHERE event_type = 'subject.deleted' AND meta->>'accountRef' = $1`, [me.accountId])).rows.map((r) => r.actor)).toEqual(['system']);
   });
 
+  it('L402 gate 7: no connection for one account fails only that account (audited, step connect); the sweep goes on to the next', async () => {
+    const a = await join();
+    const b = await join();
+    await rights.requestDeletion(a.accountId);
+    await rights.requestDeletion(b.accountId);
+    const { getPool } = await import('../../src/lib/server/db');
+    const pool = getPool('operational');
+    const real = pool.connect.bind(pool);
+    let calls = 0;
+    // only the promise form counts (pool.query uses the callback form inside pg): call 1 is the sweep's own run-once lock,
+    // call 2 the first due account's connection
+    const spy = vi.spyOn(pool, 'connect').mockImplementation(((cb?: unknown) => {
+      if (typeof cb === 'function') return (real as (c: unknown) => void)(cb);
+      calls++;
+      return calls === 2 ? Promise.reject(new Error('pool exhausted (synthetic)')) : real();
+    }) as unknown as typeof pool.connect);
+    let out;
+    try { out = await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY)); } finally { spy.mockRestore(); }
+    const mine = [a.accountId, b.accountId];
+    expect(out.failed.filter((x) => mine.includes(x)), 'exactly one of the two failed').toHaveLength(1);
+    expect(out.purged.filter((x) => mine.includes(x)), 'and the other was still purged').toHaveLength(1);
+    const failedId = out.failed.find((x) => mine.includes(x))!;
+    const ev = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'subject.deletion_failed' AND meta->>'accountRef' = $1`, [failedId])).rows;
+    expect(ev.map((e) => e.meta)).toEqual([{ accountRef: failedId, step: 'connect' }]);
+    expect((await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY))).purged, 'the next sweep finishes it').toContain(failedId);
+  });
+
   it('a purge that fails at the identity step says so, and leaves the account for the next sweep', async () => {
     const me = await join();
     await rights.requestDeletion(me.accountId);
@@ -359,19 +386,9 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     for (const id of ids) expect(out.purged).toContain(id);
   });
 
-  it('the settings are honoured: a hold (NODE C3, off today) keeps him whole and says so; "delete_all" erases even his help request', async () => {
+  it('the settings are honoured: a hold (NODE C3, off today) keeps him whole and says so', async () => {
     const retention = rights._retentionSettings();
     const later = () => new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY);
-    // 1. "delete_all": even his help request goes
-    const b = await join();
-    const tb = await triage.raiseTicket({ raisedBy: b.accountId, source: 'help', hint: 'not_safe' });
-    await rights.requestDeletion(b.accountId);
-    const was = retention.inFlightHelp;
-    retention.inFlightHelp = 'delete_all';
-    try {
-      expect((await rights.purgeDueDeletions(later())).purged).toContain(b.accountId);
-      expect((await cl.query('SELECT 1 FROM clinical.crisis_tickets WHERE id = $1', [tb.ticketId])).rowCount, '"delete_all" erases it').toBe(0);
-    } finally { retention.inFlightHelp = was; }
     // 2. the hold: he is kept whole while his request is open, and the audit says why
     const a = await join();
     const ta = await triage.raiseTicket({ raisedBy: a.accountId, source: 'help', hint: 'not_safe' });

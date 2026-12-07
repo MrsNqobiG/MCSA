@@ -20,7 +20,7 @@ const NEXT: Record<string, string> = {
   export: 'Check what was exported and why. An unexplained export may be a breach: open an incident.',
   tripwire: 'A record nobody should ever touch was touched. Treat it as a breach until shown otherwise: lock down and open an incident.',
   staff_refused: 'This staff account kept trying pages its role does not allow. Ask the person; if they cannot explain it, check the account for misuse.', // ⟦COPY-UNREVIEWED⟧ L386
-  ticket_close: 'This account closed many help requests in a short time. Check each was really reached; a wrong close cannot be undone.' // ⟦COPY-UNREVIEWED⟧ L394
+  ticket_close: 'This account closed many help requests in a short time. For an expert close, check each man was really reached; for an admin "not reachable" close, check each request had run out of alerts and nobody could reach him. A wrong close cannot be undone.' // ⟦COPY-UNREVIEWED⟧ L394, L402 gate 7
 };
 
 // review fix: only a reference ever reaches a line, never free text a caller passed by mistake

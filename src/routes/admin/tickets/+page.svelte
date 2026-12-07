@@ -8,7 +8,7 @@
   const ERR: Record<string, string> = {
     bad_reason: 'Write a reason of 10 to 300 characters: why nobody can reach him.',
     not_found: 'That request was not found.',
-    reachable: 'This request names an account, so he can still be reached. Only the expert holding it can close it, after contact.',
+    reachable: 'This request names an account, so it is not closed from this page. Only an expert who claimed it can close it, after recording contact.',
     being_worked: 'An expert is holding this request now. It was not closed.',
     contacted: 'Someone recorded contact with him on this request. Only the expert who reached him closes it. It was not closed.',
     too_soon: 'Not yet: an urgent request must first go to the backup team, and every request must wait the set time after its last alert. It was not closed.',
@@ -31,7 +31,7 @@
 
   {#if form?.confirm}
     <form method="POST" action="?/close" class="confirm">
-      <p><strong>Close this request as not reachable?</strong> This cannot be undone.</p>
+      <p><strong>Close request {form.confirm.ticketId.slice(0, 8)} as not reachable?</strong> This cannot be undone.</p>
       <p class="reason">Your reason: {form.confirm.reason}</p>
       <input type="hidden" name="ticketId" value={form.confirm.ticketId} />
       <input type="hidden" name="reason" value={form.confirm.reason} />
@@ -41,9 +41,8 @@
     </form>
   {/if}
 
-  {#if data.tickets.length === 0}
-    <p>No open request is unreachable.</p>
-  {:else}
+  <p class="count" role="status">{data.total === 0 ? 'No open request names no account.' : `${data.total} open request${data.total === 1 ? '' : 's'} name no account. Page ${data.page} of ${data.pages}, newest first.`}</p>
+  {#if data.tickets.length > 0}
     <ul class="list">
       {#each data.tickets as t (t.id)}
         <li>
@@ -59,10 +58,19 @@
         </li>
       {/each}
     </ul>
+    {#if data.pages > 1}
+      <nav class="paging" aria-label="Pages">
+        {#if data.page > 1}<a href={`/admin/tickets?page=${data.page - 1}`}>Newer</a>{/if}
+        {#if data.page < data.pages}<a href={`/admin/tickets?page=${data.page + 1}`}>Older</a>{/if}
+      </nav>
+    {/if}
   {/if}
 </main>
 
 <style>
+  main { padding: 0 16px 32px; max-width: 720px; margin: 0 auto; }
+  .paging { display: flex; gap: 16px; }
+  .paging a { display: inline-flex; align-items: center; min-height: 48px; min-width: 48px; }
   .list { list-style: none; padding: 0; }
   .list li { margin: 16px 0; }
   textarea { display: block; width: 100%; min-height: 64px; margin: 8px 0; }

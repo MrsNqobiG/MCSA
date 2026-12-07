@@ -14,12 +14,16 @@ import { grootmanExport } from './grootman';
  * config/retention.v0.json, marked LEGAL-UNSIGNED.
  */
 export const deletionGraceDays = (): number => retention.deletionGraceDays;
-/** Tests only: the settings object the purge reads (to prove the hold and "delete_all" paths do what they say). */
-export const _retentionSettings = (): { holds: { openCrisisTicket: boolean }; inFlightHelp: string } => retention as unknown as { holds: { openCrisisTicket: boolean }; inFlightHelp: string };
+/** Tests only: the settings object the purge reads (to prove the hold path does what it says). */
+export const _retentionSettings = (): { holds: { openCrisisTicket: boolean } } => retention as unknown as { holds: { openCrisisTicket: boolean }; inFlightHelp: string };
 /** L402 (operator 6 Dec): the sources of HIS OWN help requests, kept unlinked at the purge. Refuses to start without them. */
 const KEEP_SOURCES: string[] = (retention as unknown as { inFlightHelpSources: unknown }).inFlightHelpSources as string[];
 if (!Array.isArray(KEEP_SOURCES) || !KEEP_SOURCES.length || !KEEP_SOURCES.every((x) => typeof x === 'string'))
   throw new Error('REFUSING TO START: config/retention.v0.json inFlightHelpSources must list the help-request sources kept at deletion');
+// L402 gate 7: one behaviour only, the operator's (29 Nov "let it complete"; 6 Dec "Only his own help requests"). The build
+// had added a "delete_all" value nobody asked for that erased his open help requests; any value but this one refuses.
+if ((retention as unknown as { inFlightHelp: unknown }).inFlightHelp !== 'keep_unlinked')
+  throw new Error('REFUSING TO START: config/retention.v0.json inFlightHelp must be "keep_unlinked" (operator 29 Nov / 6 Dec)');
 
 /** s23 — everything we hold about him, in plain form, for HIM. Never secrets. */
 export async function exportData(accountId: string) {
@@ -152,11 +156,15 @@ async function purgeOnce(lock: pg.PoolClient, now: Date): Promise<{ purged: stri
     `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1`, [cutoff])).rows;
   const purged: string[] = [], held: string[] = [], failed: string[] = [];
   for (const { id } of due) {
-    let step = 'hold_check';
+    let step = 'connect';
     // L402 (gate): the account row is locked and re-checked for the whole purge of this account, so a cancellation that
     // lands after the due list was read either wins (nothing is deleted) or waits until the purge has finished
-    const opc = await op.connect();
+    // L402 gate 7: getting the connection is inside the try, so a full pool or a restart fails THIS account (audited,
+    // retried next sweep) and the loop goes on to the next one
+    let opc: pg.PoolClient | undefined;
     try {
+      opc = await op.connect();
+      step = 'hold_check';
       await opc.query('BEGIN');
       const still = await opc.query(
         `SELECT 1 FROM operational.accounts WHERE id = $1 AND deletion_requested_at IS NOT NULL AND deletion_requested_at <= $2 FOR UPDATE`, [id, cutoff]);
@@ -183,13 +191,13 @@ async function purgeOnce(lock: pg.PoolClient, now: Date): Promise<{ purged: stri
       purged.push(id);
       await auditEvent('system', 'subject.deleted', { accountRef: id });
     } catch {
-      await opc.query('ROLLBACK').catch(() => {});
+      await opc?.query('ROLLBACK').catch(() => {});
       // ids and the step only: never the error text (it can carry values) and never content. The account stays due,
       // so the next sweep finishes it; the clinical deletes are safe to repeat.
       failed.push(id);
       await auditEvent('system', 'subject.deletion_failed', { accountRef: id, step });
     } finally {
-      opc.release();
+      opc?.release();
     }
   }
   return { purged, held, failed };
@@ -204,7 +212,6 @@ async function purgeOnce(lock: pg.PoolClient, now: Date): Promise<{ purged: stri
  * (append-only: not erased there; HONESTY_REPORT).
  */
 async function purgeClinical(id: string): Promise<void> {
-  const keep = retention.inFlightHelp !== 'delete_all';
   const c = await getPool('clinical').connect();
   try {
     await c.query('BEGIN');
@@ -219,11 +226,11 @@ async function purgeClinical(id: string): Promise<void> {
               ri AS (DELETE FROM clinical.review_items WHERE account_ref = $1 RETURNING 1),
               mine AS (SELECT id, status, source FROM clinical.crisis_tickets WHERE raised_by = $1 FOR UPDATE),
               k AS (UPDATE clinical.crisis_tickets t SET raised_by = NULL FROM mine
-                     WHERE t.id = mine.id AND (mine.status <> 'closed' AND mine.source = ANY($2) AND $3::boolean) IS TRUE RETURNING t.id),
+                     WHERE t.id = mine.id AND (mine.status <> 'closed' AND mine.source = ANY($2)) IS TRUE RETURNING t.id),
               d AS (DELETE FROM clinical.crisis_tickets t USING mine
-                     WHERE t.id = mine.id AND (mine.status <> 'closed' AND mine.source = ANY($2) AND $3::boolean) IS NOT TRUE RETURNING t.id)
+                     WHERE t.id = mine.id AND (mine.status <> 'closed' AND mine.source = ANY($2)) IS NOT TRUE RETURNING t.id)
          SELECT ((SELECT count(*) FROM ci) + (SELECT count(*) FROM ri) + (SELECT count(*) FROM mine))::int AS touched`,
-        [id, KEEP_SOURCES, keep])).rows[0];
+        [id, KEEP_SOURCES])).rows[0];
       if (r.touched === 0) break; // nothing of his was left at this pass's snapshot
       if (pass === 3) throw new Error('purge_not_settled');
     }

@@ -1,0 +1,874 @@
+{
+ "unit": "L402 combined deletion + privacy unit (wip/delete-keeps-ticket, incl. wip/privacy-wipe-together) \u2014 gate 7 re-run after fixes and pre-gate (repo /home/user/del)",
+ "mode": "full",
+ "gate": "BLOCK",
+ "lenses_that_did_not_run": [],
+ "findings": [
+  {
+   "lens": "fidelity",
+   "severity": "blocker",
+   "where": "src/lib/MockupApp.svelte:730 (with :671 and :636)",
+   "what": "Account deletion drops a help request he starts while the delete call is running. logOut sends such a request anonymously (sendAnonymousNow, :636). confirmDelete only marks it 'lost', and wipeDevice() then calls helpRequester.cancel() (:671). The request is cancelled and x_ticket is set to 'signedOut'. The operator's 1 Dec answer covers deletion by name: 'A help request started WHILE a log-out or deletion is talking to the server: Hold the log-out for it \u2026 lets a new request go first (Let it complete)'. It also contradicts 29 Nov 'Let it complete too'. docs/gate0/05-device-storage-policy.md:30 then says this case is 'an operator question' and that a sign-out drops it. Both are false: the operator answered, and sign-out now sends it.",
+   "failing_scenario": "A signed-in man taps 'Delete my data'. While POST /api/me/delete is in flight (busy), he taps the HELP badge, which stays visible, and then 'I'm not safe'. The delete returns ok, so lost=true and wipeDevice() cancels the live request. No ticket reaches the on-call team, and he reads 'Not sent: you're signed out on this phone'. The same tap during a log-out would have sent an anonymous Tier-1 ticket.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:244 (1 Dec 'Hold the log-out for it', log-out OR deletion); :233 (29 Nov 'Let it complete too'); CLAUDE.md \u00a72 help path",
+   "fix": "The proposed fix is right but incomplete. `lost` also covers x_ticket 'queued'/'notSaved', where helpRequester may not be active and the kept copy sits in the queue that wipeDevice() then wipes. The anonymous send must cover that copy too: send it, or skip wipeQueue for it, before the wipe. Only a send that fails within HELP_FIRST_WAIT_MS should be reported as 'signedOut'. Correct the device-storage-policy line for both sign-out and deletion.",
+   "proof": "tests/e2e/help-not-safe.spec.ts: a deletion twin of the L656 'Hold the log-out for it' test. Hold the /api/me/delete response, tap HELP and 'I'm not safe', release, then assert one ticket with raised_by NULL in clinical.crisis_tickets and the ticketSentAnon line shown.",
+   "skeptic": "Opened src/lib/MockupApp.svelte:708-740. In confirmDelete, after res.ok, `lost` is computed (helpRequester.active() or x_ticket in sending/queued/notSaved). wipeDevice() is then called with no keepQueue, which calls helpRequester.cancel() (:671) and wipeQueue(), and x_ticket is set to 'signedOut'. Nothing sends the request. logOut (:633-636) does call helpRequester.sendAnonymousNow() for exactly this case, under L656 'Hold the log-out for it'. operator/OPERATOR_ANSWERS_2026-11-08.md:244 (1 Dec) names 'a log-out or deletion' and says to let the new request go first. :233 (29 Nov, 'Let it complete too') says deletion must match log-out. The HELP badge (:1074) is not disabled while busy: it only skips closeDelete, then calls v.goHelp(), so the request can start during the delete call. docs/gate0/05-device-storage-policy.md:30 says this case is 'an operator question' and is dropped for sign-out too. That is false on both points: the 1 Dec answer exists, and logOut now sends it anonymously."
+  },
+  {
+   "lens": "fidelity",
+   "severity": "blocker",
+   "where": "src/lib/MockupApp.svelte:716",
+   "what": "'No, delete my data' (the 'Ask him' panel) skips the help check entirely (how = 'none'), even while a help request on this page is live. logOut's matching 'no' (ignoreUnreadable) still waits for a live request ('no' still waits for a request this page is trying, :596 comment). The deletion then goes ahead, and wipeDevice cancels the live request. This breaks 30 Nov 'No, deletion waits' and 'Ask him' ('the log-out or deletion waits only if he says yes' is about unreadable storage, not a live request) and 29 Nov 'Let it complete too'.",
+   "failing_scenario": "The phone cannot read its queue, so the delete panel shows 'Did you ask for help in the last few minutes?'. He opens HELP (the panel hides) and taps 'I'm not safe'; the request is now live. He returns and taps 'No, delete my data'. confirmDelete sets how='none', deletes, sees lost=true and cancels the request. Nothing reaches the team.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:240-241 (30 Nov 'No, deletion waits', 'Ask him'); :233",
+   "fix": "The fix is correct: call helpBeforeLeaving with ignoreUnreadable for asked==='no', as logOut does. The test must start the request inside the busy window (hold the storage read or the first await), not by leaving through the badge, because the badge resets the 'ask' panel.",
+   "proof": "tests/e2e/help-not-safe.spec.ts: storage unreadable, a request made live, then 'No, delete my data'. Assert the delete call is not made, or is made only after the ticket exists.",
+   "skeptic": "Opened MockupApp.svelte:716 and helpBeforeLeaving (:555-584). opts.asked==='no' short-circuits to how='none', so a live request on this page is never checked. logOut instead passes ignoreUnreadable, which still waits for a live request (:561, :569). I tried to refute the claim's exact route: the HELP badge (:1074) calls closeDelete() when del==='confirm' and !busy. That resets delHeld, so going to HELP from the 'ask' panel and coming back shows the normal delete button, which does run the check. The help-first link (:1056) does a full page reload. So the scenario as written does not happen. It can still be reached another way. confirmDelete sets busy=true before awaiting helpKept(). If he taps the badge during that await, the panel is not closed (busy), and he can tap 'I'm not safe' on the help screen. The call then returns with delHeld='ask'. When he leaves help, the 'ask' panel reappears, and 'No, delete my data' deletes and cancels the live request. The window is narrow (one storage read), but the outcome is a dropped help request. That breaks 29 Nov 'Let it complete too' (:233) and 30 Nov 'No, deletion waits' (:240). 'Ask him' (:241) is about unreadable storage only."
+  },
+  {
+   "lens": "fidelity",
+   "severity": "blocker",
+   "where": "src/lib/server/rights.ts:224-250 (purgeClinical); config/retention.v0.json:25; docs/submission/HONESTY_REPORT.md:95",
+   "what": "The purge unlinks a kept help request only by setting crisis_tickets.raised_by to NULL. clinical.care_messages rows on that kept ticket still carry sender_ref = his account uuid (care.ts:101 writes it; the purge never touches care_messages, and they cascade only when the ticket is deleted). Kept tickets are exactly the source='help' not_safe tickets that have care threads. So the clinical store still links his uuid to the kept ticket. The retention note ('The clinical store then holds nothing that names him') and the honesty report ('kept with no link to him in the clinical store') are false, and the operator's 'identity link still erased' is not met inside the clinical store.",
+   "failing_scenario": "He sends 'I'm not safe' (consented), an expert claims it, he posts one care message, and the expert's lease lapses. He deletes his account. After the purge, SELECT ticket_id FROM clinical.care_messages WHERE sender_ref = '<his uuid>' still returns the kept ticket id. The test 'nothing of his is linked any more' checks only raised_by, so it passes.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:168, :233 ('identity link still erased, only the already-raised ticket lives on'), :238 ('its link to him cut'); CLAUDE.md \u00a75 (s24 deletion genuinely removes the identity link)",
+   "fix": "sender_ref is NOT NULL, so either use a fixed nil-uuid sentinel or migrate the column to nullable (with a rollback path). Put the change in the same single statement as a CTE keyed on the kept ids (k) and sender_role='member', and count it in `touched`. Check participantRole/hasThread so the sentinel can never match a participant. Also check clinical.ticket_events meta on kept tickets for his uuid; this was not verified here.",
+   "proof": "tests/tier1/rights-checkin.test.ts: in the 'Only his own help requests' test, post a member care message on the kept ticket before the purge. After it, assert care_messages WHERE sender_ref = his id returns 0 rows and the kept ticket's thread still exists.",
+   "skeptic": "Opened rights.ts:215-251. purgeClinical deletes checkins and review_items, and nulls raised_by on kept tickets. It never touches clinical.care_messages. db/migrations/0044_care_thread.sql: sender_ref uuid NOT NULL is 'the man's or the expert's account uuid', and rows cascade only when the ticket is deleted. care.ts:101 inserts the member's senderId as sender_ref. Kept tickets (source help/manual, not closed) are the ones a care thread belongs to. After the purge, the clinical store therefore still links his uuid to the kept ticket. config/retention.v0.json:25 ('The clinical store then holds nothing that names him') and HONESTY_REPORT.md:95 ('kept with no link to him in the clinical store') are false. The operator's 'identity link still erased' (:233) and 'its link to him cut' (:238) are not met."
+  },
+  {
+   "lens": "fidelity",
+   "severity": "major",
+   "where": "src/lib/server/triage.ts:252-259 (CLOSABLE_BY_ADMIN, MIN_WAIT_MINUTES)",
+   "what": "The operator's 8 Dec rule has two parts: an urgent request may be closed only after its alert round AND the backup round passed with no claim, PLUS a minimum wait. The code has no 'backup round passed' condition. It checks only that status = 'fallback' (the backup round has begun; fallback has no timeout of its own) plus the configurable wait. The guard accepts adminCloseMinWaitMinutes = 0. So the two conditions become one, and any clinician-set small value lets an admin close an urgent request the moment the backup roster is alerted.",
+   "failing_scenario": "A clinician sets adminCloseMinWaitMinutes to 0 (allowed: only negatives are refused). An anonymous Tier-1 request times out to 'fallback', and the backup roster has just been alerted. An admin opens /admin/tickets, which shows it as closable, and closes it as not_reachable before any backup expert could claim it.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:175 (8 Dec 'Only after the alerts ran out \u2026 an urgent one only after its alert round AND the backup round passed with no claim; plus a minimum wait')",
+   "fix": "Either add a distinct backup-round length (\u27e6CLINICIAN-UNSIGNED\u27e7, must be > 0) that must pass since the last 'fallback' event in addition to the minimum wait, or refuse a minimum wait of 0 at startup. Do not invent a value: ship it as unsigned config like the others.",
+   "proof": "tests/tier1/ticket-close.test.ts: with the min wait forced to 0 (config override), assert that a Tier-1 ticket that has just fallen back is refused 'too_soon'. tests/unit/config-guards.test.ts: assert startup refuses a backup-round length of 0.",
+   "skeptic": "Opened triage.ts:231-260 and config/triage.v0.json:43-44. CLOSABLE_BY_ADMIN requires only status='fallback' for Tier 1, plus a wait of MIN_WAIT_MINUTES since the latest of created/round_started_at/last fallback event. The startup guard rejects only negatives and non-integers, so 0 is accepted. No backup-round length exists: the fallback state has no timeout of its own (the alert-outbox just alerts the backups). The 8 Dec rule (:175) has two separate conditions: alert round AND backup round passed with no claim, plus a minimum wait. The code merges them into one. Today's placeholder is 1440 minutes, so the failure needs a clinician config change to a small value. That keeps it at major, not blocker."
+  },
+  {
+   "lens": "fidelity",
+   "severity": "major",
+   "where": "src/lib/server/grootman.ts:137-150 (shareGoal), :19-25 (myGrootman); src/routes/goals/+page.server.ts:31",
+   "what": "'Stop sharing at once' is built as hiding his shares from his grootman. New sharing is not stopped. A man who asked for deletion and signs in again during the grace period (without cancelling) can still share a goal. shareGoal checks no deletion state, so it stores the share and a consent record, and the page tells him 'Shared with your grootman. He can co-sign it.' That is false: sharedForGrootman hides it and coSign refuses it. In the other direction, a man who is himself a grootman and asks for deletion keeps receiving his mentees' shares: myGrootman and shareGoal ignore the grootman's deletion_requested_at, and he can read them if he signs in during the grace period.",
+   "failing_scenario": "He asks for deletion, signs in again on day 3 and does not cancel, then shares 'Walk daily'. The share is stored and he is told his grootman can co-sign it. The grootman never sees it, and coSign returns false.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:247 (1 Dec 'Stop sharing at once: asking for deletion stops all goal sharing straight away')",
+   "fix": "In shareGoal's transaction, refuse with a new reason ('deletion_pending') when the member's accounts.deletion_requested_at IS NOT NULL, or when the active mentorship's grootman has one, and show an honest message on /goals. Add the grootman's deletion check to myGrootman.",
+   "proof": "tests/tier1/grootman-deletion.test.ts: after requestDeletion, shareGoal returns ok:false and writes no consent_records row; with the grootman's deletion requested, the mentee's shareGoal is refused.",
+   "skeptic": "Opened grootman.ts. myMen and sharedForGrootman filter on the mentee's deletion_requested_at (L656 'Stop sharing at once'). coSign uses the same mentorship join, so it refuses as the claim says. shareGoal (:137-170) checks no deletion state and writes the consent_records row and the goal_shares row. myGrootman checks no deletion state either. Sign-in does not check deletion_requested_at (grep of auth.ts/passkeys.ts/routes/api/auth: no hits), and requestDeletion only revokes sessions. So he can sign in during the grace period without cancelling. src/routes/goals/+page.server.ts:31 then tells him 'Shared with your grootman. He can co-sign it.', which is false. A grootman who has asked for deletion still has his mentees' shares visible via sharedForGrootman, which ignores m.grootman_id's own deletion state. Under operator 1 Dec (:247), asking for deletion stops all goal sharing at once."
+  },
+  {
+   "lens": "fidelity",
+   "severity": "major",
+   "where": "src/lib/screens/PrivacyScreen.svelte:27",
+   "what": "The operator's 30 Nov answer asked for 'a test that fails if the old line stays' when the purge change landed. The only guard (tests/e2e/privacy-checkin.spec.ts:103) checks the delete confirmation panel, not the S2 privacy row. Nothing tests privacyDeleteSub (grep of tests: no hits). PrivacyScreen keeps a hard-coded fallback to the old untrue line 'Gone in 30 days. Help page still works after.'",
+   "failing_scenario": "The privacyDeleteSub override is renamed or removed, or wire.js stops copying it into v. S2's 'Delete your data' row then shows 'Gone in 30 days' again, which has been untrue since kept help requests outlive deletion, and every test still passes.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:250 (30 Nov 'the purge change and the wording change land together, with a test that fails if the old line stays'); :176 (8 Dec 'no everything')",
+   "fix": "Dropping the literal fallback is not enough: copy-defaults.json:10 still supplies the old line through wire.js whenever the override is missing. Remove or replace that default too, or have wire.js fail loudly when the override is absent. Add the e2e assertion on ?screen=privacy against the deleteData row.",
+   "proof": "tests/e2e/privacy-checkin.spec.ts: before clicking deleteData, expect(page.locator('[data-action=\"deleteData\"]')).not.toContainText('Gone in 30 days').",
+   "skeptic": "Opened PrivacyScreen.svelte:27, mockup-runtime/wire.js:229 and copy-defaults.json:10. v.privacyDeleteSub = copyOverrides.overrides.privacyDeleteSub?.value ?? copyDefaults.privacyDeleteSub. The default, and the component's literal fallback, are both the old 'Gone in 30 days. Help page still works after.' A grep of tests finds no privacyDeleteSub test. The only 'Gone in 30 days' assertion (privacy-checkin.spec.ts:103) checks the confirm panel, not the S2 row. The 30 Nov answer (:250) asked for a test that fails if the old line stays. The current render is correct, but nothing guards it."
+  },
+  {
+   "lens": "fidelity",
+   "severity": "minor",
+   "where": "docs/safety/stpa-crisis-path.md:80 (UCA-31)",
+   "what": "The safety record's UCA-31 control text says '\"Log out anyway\" / \"Delete anyway\" only by his choice'. No 'Delete anyway' exists: the operator removed it on 30 Nov ('No, deletion waits'), and the code and tests (help-not-safe.spec.ts:296) confirm there is none. The hazard analysis therefore describes a control on the crisis path that does not exist. src/lib/help-request.js:25 repeats it.",
+   "failing_scenario": "A clinician or reviewer reads UCA-31 and believes a man can abandon a kept help request by deleting anyway. The real behaviour, an unconditional hold, is misdescribed.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:240",
+   "fix": "A grep guard for 'Delete anyway' must be case-sensitive or exclude the 'no \"delete anyway\"' comments in MockupApp.svelte, or it will fail on correct text.",
+   "proof": "A unit check in tests/unit that greps docs/safety/stpa-crisis-path.md and src/ for 'Delete anyway' outside quoted refusals and fails on a hit.",
+   "skeptic": "docs/safety/stpa-crisis-path.md:80 (UCA-31) reads '\"Log out anyway\" / \"Delete anyway\" only by his choice'. src/lib/help-request.js:25 repeats 'Delete anyway'. The code has no such control: MockupApp.svelte:713 and :1319 explicitly say there is no 'delete anyway', per operator 30 Nov 'No, deletion waits' (:240). The safety record describes a control that does not exist."
+  },
+  {
+   "lens": "correctness",
+   "severity": "major",
+   "where": "src/lib/server/rights.ts:193-199",
+   "what": "A clinical row written after purgeClinical commits but before the account row is deleted is never purged. It stays orphaned: the account is gone, so no later sweep finds that id. Deleting sessions at step 'sessions' does not stop a request that already passed getSession. The 4-pass loop only covers rows that land while the transaction is open. Nothing covers the window between the clinical COMMIT and the identity DELETE.",
+   "failing_scenario": "His account is due. A check-in POST (or a linked help ticket POST) passes getSession in hooks just before the 'sessions' step. The sweep marks him, deletes his sessions, runs purgeClinical and commits. The in-flight request then INSERTs into clinical.checkins with account_ref = his id. The sweep deletes operational.accounts and audits subject.deleted. The check-in row (health data) stays forever with his uuid, and the deleted account means no sweep will ever see it again. This breaks s24 / 'deletion genuinely removes'.",
+   "rule_or_source": "CLAUDE.md \u00a75 (s24 deletion with cascade; 'account deletion genuinely removes the identity link'); rights.ts:226-229 comment claims a row added while it ran is caught",
+   "fix": "Re-running purgeClinical after the identity DELETE narrows the window but does not close it: a help-ticket POST that is still in flight can insert after that run too. The help path does not read operational consent, so it cannot be stopped by the account row being gone. A durable fix is a tombstone: keep the purged ids in operational (for example a deleted_subjects table holding only the uuid and a time). On every later sweep, purgeClinical each tombstoned id until a pass finds nothing over a settle period, then drop the tombstone. Write subject.deleted only once the tombstone clears, or add a second event when it does. Also re-check purge_started_at IS NULL in the session lookup or the write paths (see COR-2).",
+   "proof": "Tier-1 test: block the identity DELETE with a lock, insert a clinical.checkins row for the id after purgeClinical has committed, release the lock, then assert that no clinical row with that account_ref remains after the sweep (or after the next sweep).",
+   "skeptic": "Opened rights.ts:150-234. The order is: mark and commit, then DELETE sessions, then purgeClinical (its own clinical transaction, committed), then DELETE operational.accounts. The 4-pass loop only re-reads inside the open clinical transaction, so a row committed after that COMMIT is not seen. checkin.ts:18-46 (storeCheckin) checks only hasConsent(accountId), which reads operational consent_records. Those records survive until the account row's cascade at the 'identity' step, so a check-in that passed getSession (auth.ts:109-121) before the 'sessions' step can still INSERT clinical.checkins in that window. A not_safe mood can also raise a crisis_tickets row with raised_by = his id (insertTicket, triage.ts:58). Clinical has no FK to operational (separate stores), so nothing stops the insert. After identity is deleted, the due query (rights.ts:160) cannot find the id again, and the row stays forever. The comment at rights.ts:226-229 claims more than the code does. The window is narrow but reachable under load."
+  },
+  {
+   "lens": "correctness",
+   "severity": "major",
+   "where": "src/lib/server/auth.ts:22-37 (authenticate), src/lib/server/rights.ts:109-114 (requestDeletion), rights.ts:160-161 (due query)",
+   "what": "Once the purge has marked an account (purge_started_at), the account can still sign in, through passphrase or recovery code. requestDeletion also resets deletion_requested_at to now(). The due query uses only deletion_requested_at <= cutoff. So a marked, partly purged account leaves the sweep for another 30 days, and cancelDeletion refuses it ('started'). This contradicts the migration's claim that 'every sweep finishes the account'.",
+   "failing_scenario": "The sweep marks him, then fails at 'identity' (or at 'clinical' with purge_not_settled). His check-ins are already deleted and his help requests unlinked. He signs in again, which nothing refuses, and sees a live account missing his records. He presses Delete again: MockupApp confirmDelete calls /api/me/delete, and requestDeletion sets deletion_requested_at = now(). The account is no longer due, so it stays live and half-deleted for 30 more days. Any 'cancel' he sends gets 409 'started'.",
+   "rule_or_source": "db/migrations/0046_purge_started.sql:3-4 ('every sweep finishes the account'); rights.ts:166-169 comment",
+   "fix": "The proposed fix is right. Add one thing: getSession should also refuse a marked account, or a session made by recovery before the mark would survive (the sweep deletes sessions only once, at the 'sessions' step). Refusing sign-in must never block /help: the help path needs no account, so nothing breaks there.",
+   "proof": "Tier-1 test: mark an account (purge_started_at set, deletion_requested_at old), call requestDeletion(id), then run purgeDueDeletions and assert it is purged. A second test: authenticate on a marked account returns null.",
+   "skeptic": "Opened auth.ts:22-37 (authenticate) and getSession (auth.ts:109-121). Neither reads purge_started_at or deletion_requested_at, so a marked account can sign in again. requestDeletion (rights.ts:109-114) sets deletion_requested_at = now() unconditionally, and api/me/delete/+server.ts calls it on any confirm. The due query (rights.ts:160) and the FOR UPDATE re-check (rights.ts:176-177) both need deletion_requested_at <= cutoff, so after a re-request a marked account is not due for deletionGraceDays more days. cancelDeletion returns 'started' (409). This contradicts db/migrations/0046_purge_started.sql lines 3-4 ('every sweep finishes the account'). Reachable whenever the 'identity' step fails, or 'clinical' fails with purge_not_settled or a DB error, after the mark has committed. The same re-request also resets the timer for an account that is pending but not yet marked, which pushes back a deletion he already asked for."
+  },
+  {
+   "lens": "correctness",
+   "severity": "minor",
+   "where": "config/retention.v0.json:30",
+   "what": "The config states a rule the code no longer follows. inFlightHelpSourcesNote says 'Any inFlightHelp value other than \"delete_all\" keeps them'. Since L402 gate 7, rights.ts:25-26 refuses to start on any value other than 'keep_unlinked', and 'delete_all' no longer exists.",
+   "failing_scenario": "An operator or lawyer reads the config and believes any value other than delete_all is accepted and keeps help requests. Setting, say, 'keep' would instead stop the server from starting.",
+   "rule_or_source": "src/lib/server/rights.ts:25-26",
+   "fix": "Replace the last sentence with: 'inFlightHelp must be \"keep_unlinked\"; any other value refuses to start (rights.ts, L402 gate 7).'",
+   "proof": "tests/unit/config-guards.test.ts: assert that inFlightHelpSourcesNote does not mention 'delete_all' and does name 'keep_unlinked'.",
+   "skeptic": "config/retention.v0.json:30, inFlightHelpSourcesNote, ends with 'Any inFlightHelp value other than \"delete_all\" keeps them'. rights.ts:25-26 now throws REFUSING TO START on any value other than 'keep_unlinked', and nothing handles 'delete_all' any more. The note states a rule the code does not follow, in a file marked for lawyer review."
+  },
+  {
+   "lens": "correctness",
+   "severity": "minor",
+   "where": "src/lib/server/grootman.ts:155-157 with src/routes/goals/+page.server.ts:32",
+   "what": "Sharing a title that already has a share under an ENDED mentorship returns ok with the old share's id. The action then says 'Shared with your grootman. He can co-sign it.' That is false: the share sits with the ended mentorship and the current grootman cannot see it (sharedForGrootman filters on m.status = 'active').",
+   "failing_scenario": "Tab A shows goal 'X' unshared. In tab B he shares 'X' with grootman G1. The G1 mentorship ends and G2 becomes his grootman. Tab A, not refreshed, posts ?/share for 'X'. shareGoal finds the dupe under the ended G1 mentorship and returns ok. He is told G2 can co-sign it, but G2 never sees it.",
+   "rule_or_source": "",
+   "fix": "The proposed fix is right. Return ok only when the dupe's mentorship_id equals men.rows[0].id; otherwise return {ok:false, reason:'shared_elsewhere'}. Add that reason to the ShareResult type, and map it in the action to a 409 telling him to stop the old share first.",
+   "proof": "Tier-1 grootman test: create a share under an ended mentorship, give him a new active grootman, call the share action with the same title, and assert the reply is not 'Shared with your grootman'.",
+   "skeptic": "grootman.ts:155-157: the dupe search covers every goal_shares row of the member, whatever the mentorship, and returns {ok:true, shareId: dupe.id} even when that share sits under an ended mentorship. The comment at lines 152-154 confirms ended-mentorship copies are kept. goals/+page.server.ts:32 maps any ok to 'Shared with your grootman. He can co-sign it.' coSign (grootman.ts:~196) needs m.status = 'active' on the share's own mentorship, so the current grootman cannot see the share or co-sign it, and the message is false. It is reachable through a stale tab or a repeated form post, since the refreshed page shows Stop rather than Share for that title."
+  },
+  {
+   "lens": "crisis-safety",
+   "severity": "blocker",
+   "where": "src/lib/MockupApp.svelte:728-734 (confirmDelete, the `lost` branch)",
+   "what": "A help request he starts while the account-deletion call is talking to the server is cancelled and its kept copy wiped. Unlike log-out, there is no anonymous send. The operator's 1 Dec answer covers deletion explicitly. Log-out implements it (MockupApp.svelte:635-636, sendAnonymousNow). Deletion computes `lost`, calls wipeDevice() (helpRequester.cancel() + wipeQueue()) and only shows 'Not sent: you're signed out on this phone'. STPA UCA-31 (1), 'leave while it is unsent without his own choice, so the wipe cancels it', is declared guarded, but no test covers the deletion case. help-not-safe.spec.ts:373 tests log-out only.",
+   "failing_scenario": "He is on a weak link and taps 'Delete my data'. /api/me/delete is slow. Meanwhile he taps HELP and then \"I'm not safe right now\". helpRequester.start() keeps a copy and its first attempt times out (12 s). /api/me/delete then returns ok:true and requestDeletion has revoked every session. `lost` is true, wipeDevice() cancels the run and deletes the kept copy, and x_ticket becomes 'signedOut'. No ticket is ever raised, identified or anonymous. The on-call team never hears of a man who said he is not safe. With log-out in the same situation, an anonymous Tier-1 ticket is raised.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:244 (\"A help request started WHILE a log-out or deletion is talking to the server: 'Hold the log-out for it' ... lets a new request go first\"); :233 (\"Let it complete too\"); docs/safety/stpa-crisis-path.md:80 UCA-31 (1)",
+   "fix": "The proposed fix is right in shape. Mirror logOut, and compute it BEFORE wipeDevice: `const anonOk = lost && helpRequester.active() ? await Promise.race([helpRequester.sendAnonymousNow(), timeout(HELP_FIRST_WAIT_MS)]) : false`. Then set x_ticket to anonOk ? 'sentAnon' : 'signedOut', and show HELP_SENT_ANON_LINE or its deletion wording on the delete-done panel (COPY-UNREVIEWED). One case needs more care: when `lost` is true only because x_ticket is 'queued'/'notSaved' and the run is already done (schedule spent, copy kept), active() is still true because ended is null, so sendAnonymousNow works. That holds only while cur is not null, so it must run before cancel(). Add the e2e case the claim describes.",
+   "proof": "Add an e2e case to tests/e2e/help-not-safe.spec.ts that mirrors the :373 log-out case for deletion. Hold /api/me/delete with a route delay, tap \"I'm not safe\" while it is pending, abort the identified POST, release the delete with ok:true. Assert that one POST /api/crisis/tickets without `consented` reached the server and that the sentAnon line shows. This fails on HEAD.",
+   "skeptic": "Opened /home/user/del/src/lib/MockupApp.svelte:708-740 (confirmDelete). In the res?.ok branch, `lost` is computed and then wipeDevice() runs at once. wipeDevice() (:669-674) calls helpRequester.cancel(), which runs finish(cur), sets cur=null and settles 'stopped', and then wipeQueue(), which deletes the kept encrypted copy. confirmDelete never calls sendAnonymousNow. Compare logOut :635-636, which does send it under a HELP_FIRST_WAIT_MS race. Nothing stops him starting a help request mid-call: `busy` disables only the delete-panel buttons, and HELP stays reachable. help-request.js start() (:125-147) makes a new run when no run is live. Operator 1 Dec (OPERATOR_ANSWERS_2026-11-08.md, the 'started WHILE a log-out or deletion is talking to the server' bullet) names deletion explicitly: 'Hold the log-out for it ... lets a new request go first'. help-not-safe.spec.ts has delete tests only for a request that exists BEFORE the delete (:275-326). No test covers a request started during the delete call. The failing scenario holds: the identified POST fails or times out, the delete returns ok and revokes his sessions (rights.ts requestDeletion), the wipe cancels the run and deletes the copy, and x_ticket becomes 'signedOut'. No ticket is ever raised. This breaks an operator decision on the crisis path, so blocker stands."
+  },
+  {
+   "lens": "crisis-safety",
+   "severity": "blocker",
+   "where": "docs/safety/stpa-crisis-path.md:80 (UCA-31 guard column); src/lib/help-request.js:23-25",
+   "what": "The safety analysis says the client offers \"'Log out anyway' / 'Delete anyway' only by his choice\". help-request.js says a wipe is reached after he \"chose 'Log out anyway' / 'Delete anyway'\". Neither is true. The operator forbade 'Delete anyway', and the code has none (MockupApp.svelte:713, :1319). The guard statement in the crisis safety file is false.",
+   "failing_scenario": "A clinician or assessor reads UCA-31 and concludes that a man can abandon an unsent help request and delete his account by his own choice, and that this path is guarded and tested. No such path or test exists. The analysis misdescribes the control structure it claims to cover.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:240 (\"No, deletion waits\": no \"Delete anyway\"); CLAUDE.md \u00a70 ground rule 2 / \u00a713 (no claim weaker than it looks)",
+   "fix": "Fix both texts as proposed. Also make UCA-31's P(1) guard honest about the mid-call case: either state it as covered once CRISIS-1's fix and test land, or list 'a request started while the delete call runs' under 'Not covered' until then. Fix help-request.js:23-25 to match what the code actually does. A text-grep test alone is weak. Better to tie the guard to the e2e tests that prove each path.",
+   "proof": "A unit test (for example in tests/unit/copy-for-clinician.test.ts or a new stpa-claims test) that fails if docs/safety/stpa-crisis-path.md or src/ contains 'Delete anyway' outside a sentence saying it does not exist. Pair it with the existing help-not-safe.spec.ts:296 behaviour test.",
+   "skeptic": "docs/safety/stpa-crisis-path.md:80 (UCA-31 guard column) says the client side includes '\"Log out anyway\" / \"Delete anyway\" only by his choice'. src/lib/help-request.js:23-25 says a wipe is reached 'only after the request was sent, refused, or he chose \"Log out anyway\" / \"Delete anyway\"'. No 'Delete anyway' exists: MockupApp.svelte:713 and :1319 say so, and help-not-safe.spec.ts:309 asserts deleteAnyway has count 0. Operator 30 Nov chose 'No, deletion waits' (no 'Delete anyway'). The log-out button is now 'Try once more, then log out' (:1153), not 'Log out anyway'. The help-request.js claim is also false on its own terms, because of CRISIS-1: deletion reaches cancel() for a request started mid-call without his choice. A false statement in the crisis safety analysis is a blocker under the gate's rubric."
+  },
+  {
+   "lens": "crisis-safety",
+   "severity": "blocker",
+   "where": "src/lib/MockupApp.svelte:606-641 (logOut with opts.anyway); src/lib/help-request.js:129 (start() returns early while a run is not done)",
+   "what": "On the 'Try once more, then log out' path, a fresh \"I'm not safe\" tap made during the final try or the sign-out call is never sent. While the abandoned run is not `done`, start() folds the new tap into that run, which wipeDevice() then cancels. If the run is done, the new run is active, but `started` is forced false by `!opts.anyway`, so sendAnonymousNow() is skipped and the run is wiped. Operator 1 Dec says a request started while a log-out talks to the server goes first. The 'anyway' choice abandons only the KEPT request he was told about (operator 29 Nov).",
+   "failing_scenario": "A man on a shared phone with a kept, unsent request taps 'Try once more, then log out'. During the up-to-13 s try he taps HELP and then \"I'm not safe\" again. start() returns early because cur.done is false, and the button shows nothing new. The try fails, sign-out succeeds, wipeDevice() cancels, and HELP_NOT_SENT_OUT_LINE shows. His second, current cry for help is dropped with no anonymous ticket. Without 'anyway', the same tap would have gone anonymously.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:244 (\"Hold the log-out for it\"); :234 (\"Add 'log out anyway'\": he may abandon the KEPT request)",
+   "fix": "Use a run identity, not timestamps. Expose helpRequester.currentRef(). In logOut, capture `const abandonedRef = helpRequester.currentRef()` when opts.anyway. Then started = !helpSent && helpRequester.active() && (!opts.anyway || helpRequester.currentRef() !== abandonedRef). For a tap during the try itself (folded into the abandoned run), have start() record `cur.retapped = true` when it returns early. logOut then also treats an abandoned run with retapped set as started and sends its anonymous copy. Add the e2e case for both sub-cases: a tap during the try, and a tap after the try during sign-out.",
+   "proof": "An e2e case in tests/e2e/help-not-safe.spec.ts: kept request, tap 'Try once more, then log out', tap \"I'm not safe\" during the try with the identified POST aborted, sign-out ok. Assert that one anonymous POST /api/crisis/tickets reached the server and the sentAnon line shows.",
+   "skeptic": "Read help-request.js. tryNow() (:157-162) sets run.done=false and calls attempt(). While that attempt is in flight, start() returns early (:126, `cur && !cur.done`), so a new tap is folded into the run he chose to abandon. When the try fails with the schedule spent, attempt() calls finish(), so done=true. After that, a new tap makes a NEW run (cur replaced, ended=null, active() true). In logOut (MockupApp.svelte:635), `started = !helpSent && !opts.anyway && helpRequester.active()` is forced false by opts.anyway. sendAnonymousNow is skipped and wipeDevice() (:640) cancels the new run and deletes its kept copy. He does see HELP_NOT_SENT_OUT_LINE (helpNotSent is true), so it is not silent. But a NEW request made after his 'anyway' choice is dropped, against operator 1 Dec 'Hold the log-out for it'. Operator 29 Nov 'log out anyway' lets him abandon only the KEPT request. This is the same class of fault as CRISIS-1: an operator decision on the crisis path is broken and a man's request is dropped. Severity is raised to blocker for consistency with CRISIS-1. The window is narrower (the end of the try through the flush and sign-out call), but the code does the wrong thing."
+  },
+  {
+   "lens": "crisis-safety",
+   "severity": "minor",
+   "where": "src/lib/server/rights.ts:361-363 (purgeOnce: purgeClinical COMMIT, then identity DELETE)",
+   "what": "Sessions are deleted once, before purgeClinical. Nothing seen stops a new session in the gap between purgeClinical's commit and the identity DELETE: no purge_started_at check was found outside rights.ts. A help ticket raised in that gap keeps raised_by = his deleted uuid. It is never unlinked, so closeUnreachable refuses it forever as 'reachable', no care thread can reach him, and the clinical store keeps his uuid after 'subject.deleted'.",
+   "failing_scenario": "The purge marks his account and deletes his sessions, and purgeClinical commits. He signs in at that moment (grace is over, but the row still exists) and taps \"I'm not safe\" with consent on. A Tier-1 ticket is inserted with raised_by = id. The identity row is then deleted. The ticket stays forever 'naming an account' that does not exist: the admin page never lists it, and only an expert who records contact can close it, but nobody can contact him.",
+   "rule_or_source": "config/crisis-ticket-lifecycle.v0.json closeUnreachable 'when' (no account is named ... unlinked at his account deletion); config/retention.v0.json inFlightHelpNote",
+   "fix": "The proposed fixes each leave a gap. Refusing sign-in and getSession for purge_started_at IS NOT NULL does not cover a request whose getSession ran before the mark. One unlink pass after the identity DELETE does not cover an insert that commits after that pass. Do both: (a) getSession and sign-in or recovery refuse accounts with purge_started_at IS NOT NULL, and (b) the ticket-raise path re-reads the account (exists AND purge_started_at IS NULL) right before INSERT and sets raised_by NULL otherwise. Add (c) a final unlink pass after the identity DELETE. The stores are separate, so no cross-store join or FK can close the race completely. State any residual gap in UCA-31.",
+   "proof": "A Tier-1 real-DB test in tests/tier1/rights-checkin.test.ts: hook the identity step and insert a help ticket for the account just before it runs. Assert that after the sweep no clinical.crisis_tickets row has raised_by = the purged id.",
+   "skeptic": "The claim's line numbers are wrong: rights.ts is 253 lines. purgeOnce is at :156-213: sessions are deleted at :193, purgeClinical commits at :197, and the identity DELETE is at :199. authenticate() (auth.ts:22-37) and recoverWithCode (identity.ts:150-180) never check deletion_requested_at or purge_started_at. getSession (auth.ts:108-119) does not either. No purge_started_at check exists outside rights.ts (grep). So a session can be created, or a request whose getSession passed earlier can insert a ticket with raised_by = his id, after purgeClinical's last pass and before or after the identity DELETE. That ticket is never unlinked. Per config/crisis-ticket-lifecycle.v0.json:84, closeUnreachable needs 'no account is named', so an admin can never close it and nobody can reach him. The window is milliseconds and needs a sign-in or in-flight request at that exact moment, hence minor. Note: sign-in during the 30-day grace is allowed in general. That is not itself the fault here, but it widens who can be mid-request."
+  },
+  {
+   "lens": "crisis-safety",
+   "severity": "minor",
+   "where": "docs/safety/stpa-crisis-path.md:80 (UCA-31); src/lib/server/rights.ts:398-404 (the `d` CTE)",
+   "what": "The purge deletes every non-help ticket of his whatever its status, including one an expert has CLAIMED and is working (for example a check-in 'heavy' item). The expert's 'mine' list loses it mid-care with no line telling him why. UCA-31 lists only 'the purge erases the raised ticket' (his help request). No STPA row covers the control action 'purge deletes a ticket an expert currently holds'. The operator chose to delete those tickets (6 Dec item 1), but the hazard is not recorded or guarded.",
+   "failing_scenario": "A man's check-in item (Tier 2) is claimed by an expert who is still with him when the 30-day purge runs. The row and its events vanish. On reload the expert sees nothing in 'mine' and no 'returned' line. The safety analysis does not list this outcome.",
+   "rule_or_source": "CLAUDE.md \u00a76 ratchet (no hazard without a named GUARD); docs/safety/stpa-crisis-path.md UCA table",
+   "fix": "Add the UCA row with an explicit Tier-1 test: a claimed check-in or composer ticket is deleted at purge, and the claimer sees a plain removal line, not a silent disappearance. Whether the claimer gets that line is a clinician or operator choice, so surface it as [OPEN-OPERATOR], not built silently. Also note that composer-sourced items (lexicon pre-sort) are among the deleted tickets.",
+   "proof": "tests/tier1/rights-checkin.test.ts: a claimed checkin ticket is deleted at purge (asserted explicitly). Also a ratchet check that every UCA row cites a test file that exists.",
+   "skeptic": "rights.ts purgeClinical (:223-253): the `d` CTE deletes every ticket of his that is not (status<>'closed' AND source in KEEP_SOURCES), whatever its status, so a CLAIMED check-in or composer ticket is deleted. tests/tier1/rights-checkin.test.ts:186-201 asserts that check-in and composer items go, but only unclaimed ones. The claimed test at :270 covers help requests only. The operator chose this deletion (OPERATOR_ANSWERS_2026-11-08.md, 6 Dec item 1: 'check-in items and other automatic tickets are deleted with him'), so the deletion itself is not a fault. The real faults are these. The expert holding the claim loses it from 'mine' with no line (expert/+page.server.ts uses only returnedFor/RETURNED_LINE, and nothing records a removal by deletion). The STPA table (docs/safety/stpa-crisis-path.md, UCA-31 and UCA-23) has no row for 'purge deletes a ticket an expert is working'. The cited \u00a76 ratchet governs ledger defects, not STPA completeness, so the rule source is weak. The effect is still a real unanalysed control action on the clinical path, so minor."
+  },
+  {
+   "lens": "clinical-fit",
+   "severity": "blocker",
+   "where": "src/lib/server/triage.ts:331; src/routes/expert/+page.svelte:180 and :127; docs/submission/HONESTY_REPORT.md:169",
+   "what": "The expert queue sorts Tier-1 tickets by COALESCE(round_started_at, created_at) DESC. But when the timeout sweep moves a ticket to the backup roster (sweepOnce, status 'fallback'), round_started_at does not change. The code says so itself at triage.ts:244-245, and BUILD_LEDGER.md:5068 confirms it. So the backup alert is not counted as an alert round. The page still says \"Tier 1 first, newest alert first\", the link says \"The newest Tier 1 tickets are on page 1\", and the honesty report says \"the newest alert round first\". These statements are false for every fallen-back ticket. The ordering also pushes down the requests that already went unanswered through a whole first round.",
+   "failing_scenario": "At 10:00 Tier-1 ticket A is raised and broadcast. At 10:02 it times out with no claim, goes to 'fallback', and the backup expert is alerted. Between 10:01 and 10:03, 50 more Tier-1 tickets arrive (a flood) and are still in their first round. The backup expert opens /expert after the alert. Page 1 holds the 50 newer tickets, and A sorts by 10:00, so it is on page 2. The page tells him page 1 holds the newest alerts. The request he was alerted about, the one that has waited longest unclaimed, is not on the page he is sent to.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:172 (\"newest waiting first\") and :177 (\"Pages, never hidden\"); the page's own claim at src/routes/expert/+page.svelte:180",
+   "fix": "The fix is sound. Use the same GREATEST(created_at, round_started_at, max fallback event) expression in the ORDER BY and in waiting_since, so the displayed 'waiting since' matches the sort. A simpler alternative is to set round_started_at = now() in sweepOnce's UPDATE, since the backup alert is a new round. That also fixes waiting_since, but check it against the alert_round and tier1_unclaimed detectors before changing it. Either way the clinician is asked about the order.",
+   "proof": "A tier1 test in tests/tier1/ (beside the expertQueue tests). Create A, then age it past tier1TimeoutSeconds and run sweepTimeouts so A is 'fallback'. Then create B as a later broadcast Tier-1 whose created_at is after A's creation but before A's fallback event. Assert that expertQueue returns A before B. The test fails on the current code.",
+   "skeptic": "Opened src/lib/server/triage.ts. expertQueue (line 331) sorts Tier 1 by COALESCE(round_started_at, created_at) DESC. sweepOnce (lines 423-435) moves a timed-out ticket to 'fallback' and writes 'timeout' and 'fallback' events, but its UPDATE never touches round_started_at. Only the lapsed-lease path (lines 349-352 and 452-453) starts a new round. The code's own comment at 244-245 says the same thing, and CLOSABLE_BY_ADMIN works around it by reading the max 'fallback' event, which expertQueue does not do. So for any ticket that timed out unclaimed, three statements are false: expert/+page.svelte:180 (\"newest alert first\"), :127 (\"The newest Tier 1 tickets are on page 1\") and HONESTY_REPORT.md:169 (\"the newest alert round first\"). The flood scenario happens as described. Because a statement is false, blocker severity stands."
+  },
+  {
+   "lens": "clinical-fit",
+   "severity": "blocker",
+   "where": "config/copy-overrides.v0.json:83-85 (deleteKeepsHelp); src/lib/MockupApp.svelte:96 (HELP_SENT_BEFORE_DELETE), :1309, :1331, :1343",
+   "what": "The delete screen tells every man \"A help request you already sent stays with the on-call team, without your name.\" HELP_SENT_BEFORE_DELETE adds \"and the team keeps it\". The purge does not do that. It keeps only his help/manual tickets that are NOT closed. A help request an expert has already closed is deleted at the purge, with its events (rights.ts purgeClinical, CTE 'd'). The operator asked for \"his OPEN request stays with the team\". The copy dropped the word open, so the line is false in a case that will happen.",
+   "failing_scenario": "He taps \"I'm not safe\". An expert claims it, records contact and closes it as 'supported'. A week later he deletes his account. The confirmation tells him his request \"stays with the on-call team\". Thirty days later the purge deletes that ticket and its care thread. He was told something about his crisis record that is not true. And a man who reads it as \"the team is still holding my case\" may believe care is still going on when it is closed.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:176 (\"his open request stays with the team without his name\"); src/lib/server/rights.ts purgeClinical (keep test: status <> 'closed' AND source = ANY(inFlightHelpSources))",
+   "fix": "Adding \"still open\" alone leaves one case untrue: a request that is open when he deletes but is closed during the 30 days is then deleted. Better wording: \"A help request you sent that is still open stays with the on-call team, without your name, until they close it.\" Make HELP_SENT_BEFORE_DELETE match (\"keeps it until it is closed\"). Keep the review markers, and add both lines to the clinician sheet.",
+   "proof": "A unit test that reads config/copy-overrides.v0.json deleteKeepsHelp and the HELP_SENT_BEFORE_DELETE constant and asserts each one qualifies the request as open. Pair it with the existing tier1 purge test (tests/tier1/rights-checkin.test.ts) extended so a closed help ticket is asserted deleted. The copy and the behaviour are then pinned together.",
+   "skeptic": "In config/copy-overrides.v0.json:84, deleteKeepsHelp says \"A help request you already sent stays with the on-call team\". It is shown to every man at MockupApp.svelte:1309 (delete confirm, with no condition), and again at :1331 and :1343. rights.ts:238-240 keeps only tickets where status <> 'closed' AND source is help/manual. Every other ticket is deleted. That includes a help request that was closed before the purge, and one an expert closes during the 30-day grace. The operator line at OPERATOR_ANSWERS:176 says \"his open request stays\". The copy is false in a case that will occur, so blocker stands. HELP_SENT_BEFORE_DELETE (\"the team keeps it\") appears only after a just-sent request (delHelpSent), so it is open at that moment, but it is still kept only until it is closed."
+  },
+  {
+   "lens": "clinical-fit",
+   "severity": "minor",
+   "where": "src/lib/server/triage.ts:256-261 (CLOSABLE_BY_ADMIN); src/routes/admin/tickets/+page.svelte (the 'not yet assessed' label)",
+   "what": "The admin may close a ticket that names no account and has severity_tier NULL (\"not yet assessed\") after only the minimum wait. Such a ticket gets no alert round at all, because only tier 1 broadcasts. The test is `t.severity_tier IS DISTINCT FROM 1 OR t.status = 'fallback'`, which treats unassessed as known not-urgent. NULL tickets come from source 'manual', or 'help' without a not_safe/other_danger hint (defaultTier, triage.ts:22-29). Both are in KEEP_SOURCES, so they are exactly the tickets kept unlinked at deletion. The operator's rule protects urgent requests until their alert rounds have run out. An unassessed request has never been judged non-urgent, and it gets neither alert rounds nor that protection.",
+   "failing_scenario": "A request is raised through the API as {source:'manual', text:'...'}, or a help request is raised with no hint. It is stored with tier NULL and status 'open', and is kept unlinked when the man deletes. Nobody claims it for 24 hours. An admin, who cannot see the words, closes it as not_reachable. No human ever assessed its severity, and it leaves the expert queue for good.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:175 (an urgent one only after its alert round AND the backup round passed); src/lib/server/triage.ts:28 (\"unassessed \u2192 human queue decides\"); CLAUDE.md:61 (human-gated crisis path)",
+   "fix": "Adding `severity_tier IS NOT NULL` means a crafted or spam 'manual' ticket can never leave the queue: it is never broadcast, never falls back and is never closable. The NULL-as-Tier-1 variant has the same result, because status stays 'open' and never becomes 'fallback'. Choose one deliberately and record that consequence. Either reject hint-less help and API 'manual' at the route (raise it as help/not_safe), or require that an expert has claimed or read it before an admin may close it. The clinician decides.",
+   "proof": "In tests/tier1/ticket-close.test.ts: raise {source:'manual'} with raisedBy null, backdate created_at by more than adminCloseMinWaitMinutes, and assert closeUnreachable returns ok:false and the ticket stays open.",
+   "skeptic": "CLOSABLE_BY_ADMIN (triage.ts:257) does treat severity_tier NULL like a known non-urgent tier. NULL comes from defaultTier only for source manual/dm, help without a not_safe/other_danger hint, or checkin without heavy. But no UI path raises a NULL-tier anonymous ticket. Grep shows every client help call (help-request.js:61/105/135, wire.js:722/741) sends hint 'not_safe' (tier 1), and checkin.ts always sets raisedBy to the account. A NULL-tier unlinked ticket arises only from a hand-crafted POST to /api/crisis/tickets (source 'manual', or help with no hint), or from a man's own manual ticket kept at deletion, which itself needs such a crafted call. So the fault is real but rare, not 'a case that will occur'. Downgraded to minor."
+  },
+  {
+   "lens": "clinical-fit",
+   "severity": "major",
+   "where": "tools/copy-for-clinician.mjs:24-53; docs/review/copy-for-clinician-2026-11-29.md:3",
+   "what": "The clinician's sign-off sheet says it is \"exactly what a man reads in this build\" in the log-out, deletion and help-in-flight flows. It is generated only from MockupApp.svelte constants and SettingsScreen. So it leaves out the deletion lines that live in config/copy-overrides.v0.json and are marked \u27e6CLINICIAN\u27e7: deleteKeepsHelp, deleteHeadline, deleteButton, privacyDeleteSub, and the new yourRights sentence. It also leaves out ticketRefused and ticketSentAnon, both marked \u27e6CLINICIAN-UNSIGNED\u27e7. These lines appear on the same delete panels the sheet covers; deleteKeepsHelp is shown right under HELP_SENT_BEFORE_DELETE at MockupApp.svelte:1331 and :1343. Lines marked for clinician review therefore never reach the clinician, and the copy-for-clinician --check test passes regardless.",
+   "failing_scenario": "The clinician signs every row on the sheet. deleteKeepsHelp (\"\u2026Nobody can reply to you in this app after that\u2026\") and the new delete headline and button were never shown to them, yet they ship to men who delete while in crisis. The sheet's header makes it look complete, so nobody notices the gap.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:176 (\"COPY-UNREVIEWED, \u27e6LAWYER\u27e7, \u27e6CLINICIAN\u27e7\", that is, marked for review); CLAUDE.md \u00a76 \"Anything only a human or professional can verify \u2026 is listed, not claimed\"",
+   "fix": "The fix as proposed works. Limit it to the entries shown on the log-out and deletion surfaces (deleteKeepsHelp, deleteHeadline, deleteButton, privacyDeleteSub, yourRights, ticketSentAnon), or else retitle the sheet. Put the other \u27e6CLINICIAN\u27e7 ticket lines (ticketRefused etc.) on a sheet of their own rather than dropping them.",
+   "proof": "Extend tests/unit/copy-for-clinician.test.ts: for every key in copy-overrides whose status/decision matches /CLINICIAN/, assert that its value appears in docs/review/copy-for-clinician-2026-11-29.md.",
+   "skeptic": "tools/copy-for-clinician.mjs reads only MockupApp.svelte constants (the rows at 24-53), the button strings and the SettingsScreen note. The generated header claims the text is \"exactly what a man reads in this build\". I listed copy-overrides entries whose status mentions CLINICIAN. They include deleteKeepsHelp, deleteHeadline, deleteButton, privacyDeleteSub, yourRights, ticketRefused and ticketSentAnon, among others (ticketSending, ticketQueued, ticketSignedOut, ticketNotSaved, askNow*). None of them is in docs/review/copy-for-clinician-2026-11-29.md: grep for the deleteKeepsHelp words and deleteHeadline returns nothing. deleteKeepsHelp is rendered right next to the sheet's row HELP_SENT_BEFORE_DELETE (MockupApp.svelte:1331/1343). So --check cannot catch the omission."
+  },
+  {
+   "lens": "clinical-fit",
+   "severity": "minor",
+   "where": "config/retention.v0.json:25 (inFlightHelpNote) and :30 (inFlightHelpSourcesNote)",
+   "what": "Two config notes are now false. inFlightHelpSourcesNote says \"Any inFlightHelp value other than \\\"delete_all\\\" keeps them\". But rights.ts:24-25 refuses to start on any value except \"keep_unlinked\". inFlightHelpNote says \"such a ticket cannot be closed truthfully (closing needs first contact)\". But the same unit adds the admin not_reachable close for exactly these tickets, and the note even mentions it earlier.",
+   "failing_scenario": "A lawyer or clinician reads retention.v0.json to sign off. They conclude that kept tickets can never be closed, and that some other inFlightHelp value is a supported mode. Both conclusions are wrong for this build.",
+   "rule_or_source": "CLAUDE.md \u00a70 ground rule 2 (lead with limitations; never present a stub or a behaviour falsely); src/lib/server/rights.ts:24-25",
+   "fix": "Rewrite both notes. Say inFlightHelp must be \"keep_unlinked\" or the server refuses to start. Say a kept ticket is closed by the claiming expert after contact, or by an admin as not_reachable under the triage.v0.json rules.",
+   "proof": "tests/unit/config-guards.test.ts: assert retention.v0.json notes do not contain \"other than \\\"delete_all\\\"\" or \"cannot be closed truthfully\".",
+   "skeptic": "In config/retention.v0.json:30, the note says \"Any inFlightHelp value other than \\\"delete_all\\\" keeps them\". But rights.ts:25-26 throws REFUSING TO START unless the value is exactly 'keep_unlinked'. The note at :25 says an admin may close a kept ticket as not reachable (L402), then ends \"such a ticket cannot be closed truthfully (closing needs first contact)\", which the same note and triage.ts closeUnreachable contradict. Both are false statements in a sign-off document, but their effect is small. Minor stands."
+  },
+  {
+   "lens": "clinical-fit",
+   "severity": "minor",
+   "where": "src/routes/api/crisis/tickets/+server.ts:51-55",
+   "what": "The new comment says that raising an anonymous ticket at once when the session lookup fails \"is an open operator question\". The operator answered it (\"do both\"), and it is built on the phone (src/lib/help-request.js:65, tests/unit/help-request-l656.test.ts). The comment misstates the state of the crisis path.",
+   "failing_scenario": "A maintainer reading the crisis route believes a man whose session lookup fails gets no ticket until the lookup works. They may then re-open or re-implement a decision already made, or miss the existing anonymous-copy behaviour when changing this route.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:245 (\"do both\")",
+   "fix": "Replace the sentence with a pointer: the anonymous copy is sent by the phone (help-request.js L656, operator 1 Dec \"do both\"); this route only holds back the queued identified copy.",
+   "proof": "none possible as a behaviour test: it is a comment. A grep audit line in scripts/audit could fail on the phrase \"open operator question\" next to a decision recorded in operator/.",
+   "skeptic": "The comment was added in this diff at src/routes/api/crisis/tickets/+server.ts:51-55. It calls raising an anonymous ticket at once \"an open operator question\". OPERATOR_ANSWERS_2026-11-08.md:245 records the answer \"do both\", and src/lib/help-request.js:65-70 implements it: on a 503 'unavailable' or 401 'signed_out', the phone sends an anonymous copy (sendAnonymous). The comment is stale and misdescribes the crisis path. Minor."
+  },
+  {
+   "lens": "legal-popia",
+   "severity": "blocker",
+   "where": "src/lib/server/rights.ts:405-441 (purgeClinical); config/retention.v0.json:25; docs/submission/HONESTY_REPORT.md:95",
+   "what": "At the purge, his own open help request is 'unlinked' by setting crisis_tickets.raised_by to NULL. The same ticket's care thread is left alone: clinical.care_messages rows he wrote keep sender_ref = his account uuid and sender_role 'member', along with his sealed message bodies. The text says otherwise. retention.v0.json says 'The clinical store then holds nothing that names him', and HONESTY_REPORT \u00a74.2 says the requests are 'kept with no link to him in the clinical store'. Both are false whenever a care thread exists. The unlinking does not hold either: the uuid the purge removes from raised_by is still on the same ticket's child rows, and the audit log joins that uuid to his whole event history.",
+   "failing_scenario": "A signed-in man with Crisis-features consent taps 'I'm not safe'. A Tier-1 help ticket is raised with raised_by = U. An expert claims it, and he posts a line in the care thread (care.ts:101 inserts sender_ref = U). The ticket is still 'claimed' when he deletes his account. 30 days later purgeClinical keeps the ticket (status <> 'closed', source 'help') and nulls raised_by. The care_messages row with sender_ref = U and his words stays forever. SELECT ticket_id FROM clinical.care_messages WHERE sender_ref = U returns the kept ticket. Joined to audit.log (actor = U: consents, staff.area_refused routes, clinical.care_posted), the 'unlinked' ticket is re-attached to the deleted man's whole history.",
+   "rule_or_source": "docs/converted/MCSA_Data-Lifecycle.md:45 ('deletion must genuinely remove the identity link'); config/retention.v0.json:25 (the build's own claim); CLAUDE.md \u00a70 rule 2 / \u00a713 (no false statements)",
+   "fix": "The proposed fix is sound with one correction: no migration is needed if a fixed nil uuid is used, because NOT NULL is satisfied. participantRole compares against raised_by, which is now NULL, and readThread selects only sender_role, so re-pointing breaks neither reads nor replies. Include the re-point CTE's row count in 'touched' so the settle loop re-checks it, or make it idempotent: on a later pass, rows with sender_ref = $1 no longer exist. Do not delete the member messages, because the expert still needs the thread. The reworded retention note and HONESTY_REPORT \u00a74.2 must also name the audit 'clinical.care_posted' events (actor = his uuid, ticketId) as a remaining link, alongside ticket.created.",
+   "proof": "In tests/tier1/rights-checkin.test.ts, extend the 'help request in flight' case: claim the kept help ticket, post a member care message as him, purge, then assert SELECT 1 FROM clinical.care_messages WHERE sender_ref = $1 returns 0 rows, and that the message rows on the kept ticket still exist.",
+   "skeptic": "I opened rights.ts:223-253 (purgeClinical). The single statement deletes checkins and review_items, nulls raised_by on his kept open help/manual tickets, and deletes his other tickets. Nothing touches clinical.care_messages. db/migrations/0044_care_thread.sql:14-28 has ON DELETE CASCADE from the ticket only, and `sender_ref uuid NOT NULL` with no FK. care.ts:101-104 inserts sender_ref = input.senderId, which is his account uuid when role = 'member'. A kept ticket keeps every member row with sender_ref = U, so `SELECT ticket_id FROM clinical.care_messages WHERE sender_ref = U` re-links the unlinked ticket to him. That makes the inFlightHelpNote in config/retention.v0.json false ('The clinical store then holds nothing that names him'). It is reachable: a help-source ticket is the one that has a thread, and help-source tickets are exactly the ones kept (inFlightHelpSources includes 'help'). holds.openCrisisTicket is false, so nothing stops the purge. care.ts also writes audit 'clinical.care_posted' with actor U and the ticketId, a second audit link that the honesty text does not name. I could not refute this."
+  },
+  {
+   "lens": "legal-popia",
+   "severity": "blocker",
+   "where": "src/lib/MockupApp.svelte:1305; src/routes/api/me/delete/+server.ts:14-18; docs/submission/HONESTY_REPORT.md:130",
+   "what": "The delete confirmation tells him 'Sign in again before then and you can cancel.' No screen or control anywhere in the client calls POST /api/me/delete with {cancel:true}. MockupApp.svelte:724 only ever sends {confirm:'DELETE'}, and /api/me's deletionRequestedAt is read nowhere in the UI. A man who signs back in during the grace period is not told his account is still set for deletion, and he cannot stop it. This unit rewrote this panel ('Honest lines') and the cancel endpoint and left the false promise in place. HONESTY_REPORT's M2 row, edited in this unit, also says 'a cancellation that races the purge wins'. Since gate 7 that is untrue once purge_started_at is set: cancelDeletion returns 'started' and the endpoint answers 409.",
+   "failing_scenario": "He taps 'Delete my data', changes his mind on day 10, and signs in again as the screen told him to. Nothing tells him the deletion is still pending, and nothing offers a cancel. He keeps posting and checking in. On day 30 the sweep erases his account, and everything he wrote since signing back in goes with it.",
+   "rule_or_source": "CLAUDE.md \u00a70 rule 2 ('Lead with limitations') and \u00a713 ('No quality caveats hidden in optimism'); POPIA s18 notice accuracy (reasoned reading, lawyer to confirm)",
+   "fix": "Do one of two things. Either build the cancel control: when /api/me returns deletionRequestedAt, show a plain 'Your data is set to be deleted on <date> \u2014 Keep my account' row that posts {cancel:true}, and handle 409 'started' with 'Deletion has started and will finish'. Or remove the sentence. In either case, correct the HONESTY_REPORT M2 row to say a cancellation wins only before the purge marks the account.",
+   "proof": "Add an e2e test: request deletion, sign in again, and assert the pending-deletion notice and a working cancel control are visible. Add a copy test that fails if the delete panel promises cancelling while no client code calls the cancel body.",
+   "skeptic": "MockupApp.svelte:1305 still says 'Sign in again before then and you can cancel.' The only client call to /api/me/delete is MockupApp.svelte:724, with {confirm:'DELETE'}. A grep of src for 'cancel: true', 'deletionRequestedAt' and 'me/delete' outside the server finds no UI that sends {cancel:true} and none that reads deletionRequestedAt for display. The only read is a sign-out check at line 725. auth.ts signIn/getSession do not block sign-in during the grace period, so he can sign in but has no control and no notice. The line is not mock-up copy: grep finds it only in MockupApp.svelte, not in docs/extracted. HONESTY_REPORT M2 row (line 72): 'a cancellation that races the purge wins'. rights.ts:121-131 and the +server.ts 409 now refuse a cancel once purge_started_at is set, so the row is false after the mark. Both are false statements to a man and in the honesty report."
+  },
+  {
+   "lens": "legal-popia",
+   "severity": "minor",
+   "where": "src/lib/server/rights.ts:370-383 (mark \u2192 sessions \u2192 clinical \u2192 identity); sign-in path (no purge_started_at / deletion_requested_at check in src/lib/server/auth.ts)",
+   "what": "The purge deletes his sessions, then purges his clinical rows in its own committed transaction, then deletes the account row. Sign-in never checks purge_started_at, so he can sign in again between the 'sessions' step and the 'identity' step. A check-in or ticket he writes after purgeClinical commits lands in the clinical store with account_ref/raised_by = his uuid. That store has no foreign key to operational, so nothing cascades. The row outlives the account permanently, and no later sweep finds it because the account no longer exists. The same applies while a marked account keeps failing at the 'clinical' step: he can sign in and use the app indefinitely, and cancelling is refused.",
+   "failing_scenario": "The sweep marks his account and deletes his sessions. He signs in during the few seconds purgeClinical runs. After that transaction commits, his phone flushes a queued check-in, and /api/checkin inserts clinical.checkins (account_ref = U). Then the account row is deleted. The check-in, which is special personal information, is never deleted, which breaks s24.",
+   "rule_or_source": "docs/converted/MCSA_Data-Lifecycle.md:213 (cascade deletion via provenance); CLAUDE.md \u00a75 (account deletion genuinely removes the identity link)",
+   "fix": "Refuse sign-in and treat sessions as invalid when purge_started_at IS NOT NULL. Do it in the authenticate/getSession SQL, not only in signIn, so recovery and MFA sign-ins are covered too. With getSession returning null, an 'I'm not safe' tap falls to the anonymous path and help is never refused, so check that the help route fails open as it does for a signed-out man. As a belt-and-braces step, run purgeClinical(id) once more after the account DELETE (it is idempotent).",
+   "proof": "Add a tier1 test: mark an account (purge_started_at = now()) and assert auth.signIn returns null and an existing session lookup returns null. Add a second test that a check-in posted with a pre-mark session after the mark is refused.",
+   "skeptic": "auth.ts:22-27 (authenticate), :90-96 (signIn) and :109-120 (getSession) never check purge_started_at or deletion_requested_at; no file outside rights.ts reads purge_started_at. purgeOnce (rights.ts:189-199) commits the mark, deletes sessions, runs purgeClinical in its own committed transaction, and only then deletes the account. If he signs in after the sessions delete, a clinical write that lands between purgeClinical's COMMIT and the account DELETE survives with account_ref/raised_by = U. clinical has no FK, and later sweeps look only for due accounts, which no longer exist. The window is small: purgeClinical re-checks within its transaction until a pass touches nothing, so only the gap after its commit is exposed. The case where the 'clinical' step keeps failing is not a leak, because the next sweep cleans those rows. Minor is right."
+  },
+  {
+   "lens": "legal-popia",
+   "severity": "minor",
+   "where": "src/lib/server/grootman.ts:137-170 (shareGoal), :49-56 (sharedForGrootman), :36-40 (myMen)",
+   "what": "The operator's decision 'asking for deletion stops all goal sharing straight away' is applied only when the deleting man is the member. When the deleting man is a grootman, shareGoal still sends his mentees' new goals to him, and if he signs back in during the grace period, sharedForGrootman and myMen show them to him. Also, a member in deletion grace who signs back in can still share. The share is written and hidden from the grootman, but he is told 'Shared with your grootman. He can co-sign it.', which is untrue.",
+   "failing_scenario": "A grootman requests deletion. During his 30-day grace, a mentee shares a goal. The mentorship is still 'active', so shareGoal writes it, with a consent record saying it goes to his grootman. The goal title and step are disclosed to a man who has asked to leave, and the mentee is told he can co-sign.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:238 ('Stop sharing at once (Recommended)': asking for deletion stops all goal sharing straight away)",
+   "fix": "Fix the member side without waiting for the operator. In shareGoal, inside the transaction, refuse when the sharer's account has deletion_requested_at IS NOT NULL. Return a distinct reason such as 'deletion_pending' with honest copy, rather than reusing 'no_grootman', which would tell him he has no grootman. Ask the operator before filtering on the grootman's own deletion_requested_at. The proof test needs a case where requestDeletion(man) is followed by shareGoal(man) and asserts no goal_shares row and no consent record.",
+   "proof": "In tests/tier1/grootman-deletion.test.ts: the grootman requests deletion, then assert that a mentee's shareGoal returns no_grootman and that sharedForGrootman for that grootman returns [].",
+   "skeptic": "operator/OPERATOR_ANSWERS_2026-11-08.md:247 (not :238 as cited): 'His grootman during the 30-day deletion grace: \"Stop sharing at once (Recommended)\": asking for deletion stops all goal sharing straight away.' grootman.ts: the reads filter on the MEMBER's deletion_requested_at (myMen :36-40, sharedForGrootman :49-56, menteeShares). shareGoal (:137-170) checks only for an active mentorship. It never checks the sharer's own deletion_requested_at, and he can sign in during grace because auth does not block it. So a share is written, with a new grootman_share consent record, and goals/+page.server.ts:31 tells him 'Shared with your grootman. He can co-sign it.' That is false, because the grootman's reads hide it. This member-side part is a real fault against the operator's wording. The grootman-side part (a mentee sharing to a grootman who asked for deletion) is not clearly covered: the question was about 'his grootman', the deleting member's. I could not determine whether the operator meant it, so it should be asked rather than asserted."
+  },
+  {
+   "lens": "security",
+   "severity": "major",
+   "where": "src/lib/server/rights.ts:111",
+   "what": "requestDeletion sets deletion_requested_at = now() with no condition. For an account the purge has already MARKED (purge_started_at set, a later step failed), a second deletion request moves the due date back 30 days. purgeOnce only picks accounts with deletion_requested_at <= cutoff, so the started purge does not finish for another grace period. The account stays live with its clinical records already removed. That is the exact state that migration 0046 and the purgeOnce comment say can no longer happen.",
+   "failing_scenario": "Day 31: the sweep marks account X, deletes its sessions, and the clinical step commits. The identity DELETE then fails (pool exhausted / restart), so X goes into the failed list. X signs in again: authenticate() and recoverWithCode do not look at purge_started_at. He opens Settings > Delete and confirms, sending POST /api/me/delete {confirm:'DELETE'}. That sets deletion_requested_at = now(). Every hourly sweep now skips X for 30 days. X has a live account and an open session. His check-ins and his tickets are gone or unlinked. A cancel is refused with 409 'started'. The 0046 comment says 'every sweep finishes the account', and that is false here.",
+   "rule_or_source": "db/migrations/0046_purge_started.sql:1-4 and src/lib/server/rights.ts:174-178 (the stated invariant 'every sweep finishes a marked account'); CLAUDE.md \u00a75 s24 deletion",
+   "fix": "Use `SET deletion_requested_at = COALESCE(deletion_requested_at, now())`. Also make the purge's due selection include `OR purge_started_at IS NOT NULL` in both the outer SELECT and the FOR UPDATE re-check, so a marked account is finished on the next sweep whatever its requested date. Do not block sign-in: he must still be able to reach the app and /help.",
+   "proof": "Tier-1 test: mark an account (simulate an identity-step failure after purgeClinical), call requestDeletion again, run purgeDueDeletions(now + 1 hour). The account must be in purged, and the operational.accounts row must be gone.",
+   "skeptic": "Opened src/lib/server/rights.ts:109-114. requestDeletion runs `UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1` with no condition. purgeOnce (rights.ts:158-161 and the FOR UPDATE re-check at ~172-175) picks only accounts where deletion_requested_at <= cutoff, and it does not treat purge_started_at as a reason to proceed. Sign-in is still possible on a marked account: auth.ts:22-38 authenticate() and identity.ts:152-180 recoverWithCode() never read deletion_requested_at or purge_started_at, and recoverWithCode creates a fresh session. src/routes/api/me/delete/+server.ts only needs a session before it calls requestDeletion. So the scenario holds: mark is committed, the clinical step commits, the identity DELETE fails, the man signs in and confirms DELETE again, and deletion_requested_at moves to now(). Every sweep then skips the account for another 30 days while cancel returns 409 'started'. That breaks the invariant stated in 0046_purge_started.sql:3-4 ('every sweep finishes the account') and in the rights.ts comment. The trigger needs a failure plus a re-request, so major is the right severity, not blocker. Checked the fix: COALESCE keeps the first date. cancelDeletion sets the column to NULL, so a request made after a cancel still gets a fresh date. Nothing else reads the old value."
+  },
+  {
+   "lens": "security",
+   "severity": "major",
+   "where": "src/lib/server/rights.ts:87-94",
+   "what": "The s23 export's access-log query lost its LIMIT 500 and now loads every audit row for the account into Node memory. It then pretty-prints the whole object with JSON.stringify(data, null, 2) (src/routes/api/me/export/+server.ts). Any signed-in member can grow that row count without limit at no cost: every refused GET to /admin, /verify, /expert, /moderate or /review writes one staff.area_refused event (staff-gate.ts recordRefusal, never rate-limited, by operator choice), and accounts are free. The 5-per-hour export limit does not bound the size of each export. All of this runs in the same process that serves POST /api/crisis/tickets and /expert.",
+   "failing_scenario": "A member loops GET /admin a few million times; each request is refused and audited. He then calls GET /api/me/export 5 times in an hour, or from several accounts at once. Each call reads millions of rows plus the 'route'/'method' columns into one array and builds one huge string. Memory grows until the Node process stalls or is killed. While that lasts, Tier-1 ticket creation and the expert queue fail. The phone falls back to the cached card, but no expert is alerted.",
+   "rule_or_source": "CLAUDE.md \u00a74 'Rate limiting on auth and write endpoints, fail-open on the crisis path: no limiter, outage or error may ever stand between a man and the numbers'; CLAUDE.md \u00a710 'pagination everywhere'",
+   "fix": "Do the de-duplication the operator allowed, in the export query: group his own staff.area_refused rows by (route, method, date) with a count, and list all other events row by row. Alternatively, stream the access-log section from a cursor. Either way, never cut the record silently.",
+   "proof": "Tier-1 test: insert 200k staff.area_refused rows for one actor, then call exportData. Assert the peak heap delta stays under a fixed bound and the response is streamed or paged with a total count.",
+   "skeptic": "git diff bc82a6f HEAD -- src/lib/server/rights.ts shows `ORDER BY id DESC LIMIT 500` removed. Now (rights.ts:87-94) the query loads every matching audit.log row into one array. src/routes/api/me/export/+server.ts limits each account to 5 exports per hour but nothing bounds the size of an export, and it pretty-prints the whole object with JSON.stringify(data, null, 2) into a single string. staff-gate.ts:216-225 recordRefusal writes one audit event for every refused signed-in staff-area request, with no throttle. The operator ordered that in operator/OPERATOR_ANSWERS_2026-11-08.md:167 ('log EVERY refused attempt ... don't throttle'), and the same line allows de-duplication 'in the VIEW, not the log'. So one member can grow his own row count without limit and then make the shared Node process build one huge array and string. Pagination is required by CLAUDE.md \u00a710. I could not determine the actual memory ceiling, because I did not run anything."
+  },
+  {
+   "lens": "security",
+   "severity": "major",
+   "where": "config/retention.v0.json:30",
+   "what": "False statement in the authority config. inFlightHelpSourcesNote says 'Any inFlightHelp value other than \"delete_all\" keeps them (L402: an unknown value can never erase a live help request).' The code now refuses to start for ANY value other than 'keep_unlinked', 'delete_all' included (rights.ts:23-26). Anyone reading the config to decide what a value does gets the wrong behaviour.",
+   "failing_scenario": "An operator or lawyer reads retention.v0.json to learn what happens if inFlightHelp is changed. From the note they conclude that any value except 'delete_all' keeps his help requests. They set, for example, 'keep' and the server refuses to start. The note also describes a 'delete_all' mode that gate 7 deliberately removed.",
+   "rule_or_source": "src/lib/server/rights.ts:23-26 (the actual rule); CLAUDE.md \u00a70 ground rule 2 (lead with limitations / never present a stub as working)",
+   "fix": "Replace the last sentence with: 'inFlightHelp must be \"keep_unlinked\"; any other value refuses to start (rights.ts, L402 gate 7).' Add a guard test that fails if any retention note mentions an inFlightHelp value that rights.ts rejects.",
+   "proof": "Unit test in tests/unit/config-guards.test.ts: assert that retention.v0.json's notes do not contain the string 'delete_all' while rights.ts rejects it. Or generate the note from the guard.",
+   "skeptic": "config/retention.v0.json:30 ends 'Any inFlightHelp value other than \"delete_all\" keeps them (L402: an unknown value can never erase a live help request).' rights.ts:23-26 throws REFUSING TO START for any value other than 'keep_unlinked', and its comment says 'delete_all' was removed at gate 7. So the note is false about what the authority config does, and it describes a mode that no longer exists. The effect is fail-safe (the server refuses to start, nothing is erased), so I rate it major rather than blocker. It is still a false statement in a LEGAL-UNSIGNED file that lawyers are meant to read."
+  },
+  {
+   "lens": "security",
+   "severity": "minor",
+   "where": "src/lib/server/rights.ts:223-245",
+   "what": "purgeClinical unlinks a kept help ticket (raised_by = NULL) but leaves clinical.care_messages rows on that ticket with sender_role 'member' and sender_ref = his account uuid. After the purge the clinical store still names the deleted account beside his sealed words. The inFlightHelpNote claims 'The clinical store then holds nothing that names him', which is false. Unlinking also makes care.ts hasThread() return false (it requires raised_by NOT NULL). The expert holding the claim can then no longer read the thread he was in, and the man's messages become unreadable orphans with no deletion path. This is latent today only because no route imports src/lib/server/care.ts. The existing test asserts sender_ref is gone only for a CLOSED ticket (tests/tier1/rights-checkin.test.ts:120-153), so it cannot catch this.",
+   "failing_scenario": "His own Tier-1 'not_safe' help ticket is claimed. He and the expert exchange care messages. He deletes his account, and after 30 days the purge keeps the ticket unlinked. `SELECT 1 FROM clinical.care_messages WHERE sender_ref = <his uuid>` returns rows. The expert's readCareThread returns 'no_thread' for a man he was talking to mid-crisis.",
+   "rule_or_source": "config/retention.v0.json:25 (inFlightHelpNote, the claim); CLAUDE.md \u00a75 'account deletion genuinely removes the identity link (s13 retention tie)'",
+   "fix": "Inside the same purgeClinical statement, add a CTE `UPDATE clinical.care_messages SET sender_ref = <fixed nil uuid> WHERE sender_role = 'member' AND sender_ref = $1 RETURNING 1` and include its count in 'touched'. Ask the operator how the claiming expert should read a thread on an unlinked ticket (hasThread keys on raised_by). Until then, state the gap in the note.",
+   "proof": "Tier-1 test: open a not_safe ticket, post member and expert care messages while it is open, run the purge, then assert no care_messages row has sender_ref = his uuid and the ticket is still present and unlinked.",
+   "skeptic": "purgeClinical (rights.ts:223-245) runs UPDATE crisis_tickets SET raised_by = NULL on kept tickets, but it never touches clinical.care_messages. In 0044_care_thread.sql:14-18, sender_ref is the man's uuid with ON DELETE CASCADE from the ticket only, so the man's member messages on a kept ticket keep his uuid. That makes the inFlightHelpNote (retention.v0.json:25), 'The clinical store then holds nothing that names him', false whenever a thread exists. care.ts:54-57 hasThread requires raised_by != null, so after the unlink the claiming expert gets 'no_thread'. tests/tier1/rights-checkin.test.ts:120-153 asserts sender_ref is gone only for a CLOSED, deleted ticket, so it cannot catch this. The fault is latent: grep finds no src/routes import of $lib/server/care, and the only INSERT into care_messages is in care.ts. Production can therefore create no such rows today, so minor is correct."
+  },
+  {
+   "lens": "security",
+   "severity": "minor",
+   "where": "src/lib/server/grootman.ts:121-126",
+   "what": "The L656 comment above myMen (grootman.ts:27-28) states that a man who has asked for deletion is 'invisible to his grootman from that moment (every read and every co-sign or tweak below)'. grootmanExport is below it and reads the grootman's mentees with no deletion_requested_at filter. The grootman's own s23 export therefore still lists the handle and mentorship status of a man in his deletion grace. The statement is false, and one grootman read is missed.",
+   "failing_scenario": "Member M asks for deletion and so becomes invisible on the grootman's pages. During the 30-day grace his grootman G downloads his own data (GET /api/me/export). G's export lists M's handle and 'active' mentorship under 'mentees'.",
+   "rule_or_source": "src/lib/server/grootman.ts:27-28 (the stated rule, operator 1 Dec 'Stop sharing at once', operator/OPERATOR_ANSWERS_2026-11-08.md, 30 Nov\u20131 Dec section)",
+   "fix": "Either add `AND a.deletion_requested_at IS NULL` to the mentees query in grootmanExport, or narrow the L656 comment to myMen, sharedForGrootman, menteeShares and the co-sign or tweak paths, and record the export as a \u27e6LAWYER\u27e7 question: is the relationship G's own s23 data during M's grace?",
+   "proof": "Tier-1 test in tests/tier1/grootman-deletion.test.ts: M requests deletion, then grootmanExport(G).mentees must not contain M's handle (or the test asserts the documented exception).",
+   "skeptic": "grootman.ts:27-28 (added in this diff) says a man who asked for deletion is invisible to his grootman in 'every read ... below'. grootmanExport (grootman.ts:~121-126) selects mentees with no deletion_requested_at filter, so G's s23 export still lists M's handle and status during M's grace. The operator's 1 Dec decision (OPERATOR_ANSWERS_2026-11-08.md:247) is 'asking for deletion stops all goal sharing straight away'. The export shows no goals, only the handle and the mentorship status, and that relationship is arguably G's own data under s23. So the operator decision is not broken. What is false is the code comment, and one grootman read is inconsistent with the rule the comment states. The effect is small."
+  },
+  {
+   "lens": "experience",
+   "severity": "blocker",
+   "where": "src/lib/MockupApp.svelte:1305",
+   "what": "Before an irreversible action, the delete confirmation tells him 'Sign in again before then and you can cancel.' That is false. No screen in the app can cancel a deletion: nothing on the client ever sends {cancel:true} to /api/me/delete, and nothing reads the deletionRequestedAt value that /api/me returns. Signing in does not cancel the deletion either (recover and sign-in never touch deletion_requested_at). The only proof of 'cancel' is a test that calls the API directly. HONESTY_REPORT.md:205 repeats the claim ('Cancel inside the grace period by signing in').",
+   "failing_scenario": "A man taps 'Delete my data' on a shared phone in a bad moment. Two days later he regrets it and, as the screen promised, signs in again with his handle and passphrase. He lands on home. Nothing says his account is still set to be erased, and there is no control to cancel. He keeps posting. On day 30 the purge erases his account, posts, check-ins and consent history: the very thing the screen told him signing in would prevent.",
+   "rule_or_source": "CLAUDE.md ground rules 2-3 (never present a stub as working; lead with limitations); operator/OPERATOR_DECISIONS_2026-10-19.md:931 (the deletion undo window is still open with the lawyer); operator/OPERATOR_DECISIONS_2026-10-19.md:949 (the 7 Nov rule: leave him no doubt about what happens next); tests/e2e/privacy-checkin.spec.ts:117-128 proves only the API",
+   "fix": "Same as proposed, but correct BUILD_LEDGER.md:205 (where the claim actually is) and qualify HONESTY_REPORT.md:72 ('cancellation exists only as an API, no screen'). If fix (a) is built, also show the pending-deletion panel on every signed-in load, not only right after sign-in. While deletion is pending, either tell him his posts are hidden or block posting, because the feed queries hide them.",
+   "proof": "In tests/e2e/privacy-checkin.spec.ts, replace the direct call at line 127 with a UI path: after signing in during the grace period, expect getByRole('button', { name: /cancel my deletion/i }) to be visible, click it, then expect /api/me's deletionRequestedAt to be null. Separately, a unit test that fails if the delete-confirm copy mentions cancelling while no client file sends {cancel:true}.",
+   "skeptic": "The confirm copy at src/lib/MockupApp.svelte:1305 says 'Sign in again before then and you can cancel.' A grep of src for a client sender of {cancel:true} finds none: only the API accepts it (src/routes/api/me/delete/+server.ts:8-16 calls cancelDeletion in rights.ts:121-124). Nothing on the client reads deletionRequestedAt for display. MockupApp.svelte:725 reads it only to settle a lost delete reply. Sign-in does not cancel: authenticate() in src/lib/server/auth.ts:22-39 does not check deletion_requested_at and does not clear it, so a man can sign in during the grace period and nothing changes. It is worse than the claim says. feed.ts:53, rally.ts, reactions.ts and others filter on deletion_requested_at IS NULL, so after signing back in he posts into a feed that hides his posts, with no explanation. The copy line is older than this unit (it is a context line in the diff), but this unit reworked the panel around it, so it is in scope. One correction to the claim: the 'Cancel inside the grace period by signing in' text is at BUILD_LEDGER.md:205, not HONESTY_REPORT.md:205 (docs/submission/HONESTY_REPORT.md:205 is about chain-verifier cost). HONESTY_REPORT.md:72 says 'a cancellation that races the purge wins', which implies cancellation works, without saying it is API-only. The operator's decisions (OPERATOR_DECISIONS_2026-10-19.md, 31 Oct 'Still open' line: deletion undo window is a lawyer item) leave the window open, so fix (b) is the safe interim."
+  },
+  {
+   "lens": "experience",
+   "severity": "major",
+   "where": "src/lib/MockupApp.svelte:1339-1344",
+   "what": "When the deletion succeeds, the 'Delete my data' button he just pressed is replaced by the 'delete-done' panel. That panel's .head has no role=status, and its h1 has no tabindex and is never focused. The done-private-left sibling has role=status, and the log-out panels focus their h1. So focus falls to the page body and nothing is announced. This unit added crisis lines to that panel: 'Your help request was not sent. If you need someone now, the numbers are on the help page.', HELP_SENT_BEFORE_DELETE and deleteKeepsHelp. A screen-reader user never hears them.",
+   "failing_scenario": "A blind man using TalkBack has a help request that the server refuses (delHelpStopped). He confirms the deletion. The confirm panel is swapped for 'Done.', focus lands on the document body and nothing is spoken. He never hears that his help request was not sent, or that the numbers are on the help page.",
+   "rule_or_source": "operator/OPERATOR_DECISIONS_2026-10-19.md:954-956 (every action gets a short, honest success state that says what happened); CLAUDE.md \u00a79 (visible focus states; loading and error states explicit everywhere); src/routes/journal/+page.svelte:4-5 (the build's own rule: focus never falls to the page body when a button removes itself)",
+   "fix": "As proposed. Apply it to both 'done' and 'done-private-left', since done-private-left also never moves focus. Note that a role=status region inserted together with its content is not reliably announced, so focusing the h1 (tabindex=-1) is the part that matters.",
+   "proof": "An e2e in tests/e2e/help-not-safe.spec.ts, for both the sent and the refused case: after the confirm click, expect(page.locator('[data-host-screen=\"delete-done\"] h1')).toBeFocused(), and expect the .head to have role 'status'.",
+   "skeptic": "At MockupApp.svelte:1339-1344 the del==='done' panel's .head has no role and its h1 has no tabindex. Nothing focuses it. The only focus helper, focusNotice (line 743), targets [data-host-screen=\"delete-confirm\"] [role=alert], and the $effect at line 765 handles only logout-help-first. The done-private-left sibling has role=\"status\" (line 1328), but its h1 is not focused either. The confirm button is removed when del changes, so focus drops to the body. HELP_SENT_BEFORE_DELETE, HELP_NOT_SENT_BEFORE_DELETE and deleteKeepsHelp render inside this unannounced panel. The journal comment at src/routes/journal/+page.svelte:4-5 states the build's own rule, and this panel breaks it."
+  },
+  {
+   "lens": "experience",
+   "severity": "major",
+   "where": "tools/copy-for-clinician.mjs:10-12; docs/review/copy-for-clinician-2026-11-29.md:1-3",
+   "what": "The clinician sign-off sheet is titled 'log-out, deletion and a help request in flight' and says 'the text below is exactly what a man reads in this build'. But the tool reads only MockupApp.svelte constants and SettingsScreen.svelte, so every delete-screen line this unit put in config/copy-overrides.v0.json is missing from it, even though each is marked \u27e6CLINICIAN\u27e7. The missing lines are deleteKeepsHelp, deleteHeadline, deleteButton ('Delete my data'), privacyDeleteSub and the new yourRights sentence. So are the L656 under-the-numbers lines ticketRefused and ticketSentAnon (ticketRefused appears only inside question 4). The sheet's test only checks that the sheet matches the tool's output, so it cannot fail on a missing source.",
+   "failing_scenario": "The clinician signs the sheet as complete. The lines the operator ruled on 8 Dec ('Honest lines, marked for review ... \u27e6CLINICIAN\u27e7') were never put in front of him, yet they go out under a sign-off that appears to cover deletion.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:176 (8 Dec: COPY-UNREVIEWED, \u27e6LAWYER\u27e7, \u27e6CLINICIAN\u27e7); CLAUDE.md ground rule 2 and \u00a713",
+   "fix": "As proposed. Also make the tool fail hard when a CLINICIAN-marked override used on the delete, log-out or help surfaces is not emitted, so the sheet cannot silently drop one. The yourRights override is notice copy, so include it or state that it is out of scope.",
+   "proof": "A unit test in tests/unit/copy-for-clinician.test.ts that loads config/copy-overrides.v0.json and asserts that the sheet contains the value of every overrides or additions entry whose decision or status mentions CLINICIAN.",
+   "skeptic": "tools/copy-for-clinician.mjs reads only MockupApp.svelte constants (konst), a fixed button list, and the SettingsScreen log-out note. It never reads config/copy-overrides.v0.json. A node check of that config found these entries marked CLINICIAN: deleteKeepsHelp, deleteHeadline, deleteButton, privacyDeleteSub, yourRights (overrides), ticketRefused, ticketSentAnon, and the other ticket* lines. grep finds 0 occurrences of deleteKeepsHelp or its text in docs/review/copy-for-clinician-2026-11-29.md. The sheet is titled '... log-out, deletion and a help request in flight' and says 'the text below is exactly what a man reads in this build'. tests/unit/copy-for-clinician.test.ts runs only --check (sheet equals generator output) and checks the wait numbers, so it cannot detect a missing source. The 8 Dec ruling (OPERATOR_DECISIONS_2026-10-19.md, 8 Dec item 2) requires these lines to be marked for clinician review."
+  },
+  {
+   "lens": "experience",
+   "severity": "minor",
+   "where": "config/copy-overrides.v0.json additions.deleteKeepsHelp; rendered at src/lib/MockupApp.svelte:1309",
+   "what": "The confirmation shows every man, whether or not he ever asked for help, the line 'A help request you already sent stays with the on-call team, without your name.' The wording assumes he sent one.",
+   "failing_scenario": "A man who has never asked for help opens 'Delete your data' while someone else is looking at the phone. The screen reads as if he sent a help request. That can expose him on a shared phone and confuses a man who never asked.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:173,176 (the substance approved: his open request stays, without his name); the wording is the build's (status: 'Written by the build')",
+   "fix": "As proposed ('If you sent a help request, it stays ...'). Change only the confirm-panel use. In the done panels the line appears only under delHelpSent, where the presupposition is true, so a separate unconditional key for that case may be needed. Regenerate the clinician sheet once F3 is fixed.",
+   "proof": "Update the exact-text e2e at tests/e2e/privacy-checkin.spec.ts:105 to the conditional wording.",
+   "skeptic": "At MockupApp.svelte:1309 the confirm panel renders deleteKeepsHelp ('A help request you already sent stays with the on-call team...') with no condition, for every man. The yourRights override already uses the conditional form ('If you delete your account, a help request you already sent stays...'), so the delete screen is inconsistent and reads as though he sent one. The shared-phone 'exposure' part of the scenario is weak: the line is identical for every user, so it reveals nothing about him specifically. The confusion and the false presupposition remain."
+  },
+  {
+   "lens": "experience",
+   "severity": "minor",
+   "where": "src/routes/admin/tickets/+page.svelte:49",
+   "what": "For a row that may be closed, the state is shown as the raw database status (t.status), so the admin reads 'open' or 'fallback' instead of a plain statement that the alerts have run out and the request may be closed. Every other state on the row is written in plain words.",
+   "failing_scenario": "An admin sees 'Request 3f2a\u2026 \u00b7 raised 8 Dec 2026, 21:40 \u00b7 urgent (Tier 1) \u00b7 fallback' and has to guess what 'fallback' means, on the one row where he is about to make a final, irreversible decision.",
+   "rule_or_source": "operator/OPERATOR_DECISIONS_2026-10-19.md:949 (leave no doubt about what happened and what happens next); the page's own comment at +page.svelte:2 ('Staff surface: plain words')",
+   "fix": "Replace `t.closable ? t.status : ...` with a plain line such as 'alerts have run out: you may close it'.",
+   "proof": "A unit or e2e test on /admin/tickets with a closable seeded ticket that asserts the row text matches neither /\\bfallback\\b/ nor a bare 'open'.",
+   "skeptic": "At src/routes/admin/tickets/+page.svelte:49, the last branch of the state expression is `t.closable ? t.status : ...`, which prints the raw DB status ('open' or 'fallback') only on closable rows. Every other branch is a plain sentence, and the page comment on line 3 says 'Staff surface: plain words'. The lead note explains when closing is allowed, which softens the impact, but the row itself still shows a raw enum."
+  },
+  {
+   "lens": "experience",
+   "severity": "minor",
+   "where": "src/routes/admin/tickets/+page.svelte:53-55",
+   "what": "Every closable row has a textarea labelled 'Why nobody can reach him' and a button named 'Close as not reachable', with nothing in either name saying which request it is. The expert page gives the matching controls unique names (aria-label '..., ticket from 21:40'); this page does not.",
+   "failing_scenario": "An admin using a screen reader moves through the form controls and hears several identical 'Close as not reachable' buttons and identical fields, with no request id. He can type a reason into the wrong request's form and close the wrong request, which cannot be undone.",
+   "rule_or_source": "CLAUDE.md \u00a79 (UX and inclusion floor); operator/OPERATOR_DECISIONS_2026-10-19.md:983-984 (buttons name the action they take)",
+   "fix": "Add the request to both names, for example aria-label={`Close request ${t.id.slice(0,8)} as not reachable`} on the button and the same 8-character id in the label text.",
+   "proof": "An e2e with two closable tickets that asserts getByRole('button', { name: /Close request <id1>/ }) and getByRole('button', { name: /Close request <id2>/ }) are distinct and each resolves to exactly one control.",
+   "skeptic": "At +page.svelte:53-55 each closable row's label 'Why nobody can reach him' and button 'Close as not reachable' carry no request id, so a screen reader hears identical controls. The textarea ids are unique, so the labels associate correctly but are indistinguishable. The scenario 'close the wrong request, which cannot be undone' is partly refuted: the first POST only returns form.confirm, and the confirm step (lines 36-44) shows 'Close request <8-char id> as not reachable?' and his reason before the final close. The fault is the ambiguous accessible names, and an irreversible wrong close is less likely than the claim says."
+  },
+  {
+   "lens": "experience",
+   "severity": "minor",
+   "where": "src/routes/expert/+page.svelte:399-405",
+   "what": "The 'Close: supported' and 'Close: referred on' buttons show on every claimed ticket, including one where no first contact has been recorded on this claim. The server always refuses those with 'Record first contact before closing'. The form is a plain POST, so the page reloads at the top, and the refusal, or the confirmation shown inside the list, sits far below where he tapped.",
+   "failing_scenario": "An expert on a 320 px phone taps 'Close: supported' on a ticket he has not yet marked as contacted. The page reloads at the top, the error line appears away from the ticket, and he may believe the close worked, or not find the confirmation he needs to press.",
+   "rule_or_source": "operator/OPERATOR_DECISIONS_2026-10-19.md:949 and 968-969 (leave no doubt; every error says what failed and gives one next step)",
+   "fix": "Besides hiding the buttons until contact is recorded on this claim, give the line-47 error role=\"alert\". Make the first (unconfirmed) close step refuse no_contact on the server, so he is never asked to confirm a close that will be refused.",
+   "proof": "A unit test on load(): for a claimed ticket with no contact event since claimed_at, closeChoices are not rendered for it. An e2e: after 'Close: supported', the confirmation is in the viewport.",
+   "skeptic": "The location is wrong. src/routes/expert/+page.svelte has 228 lines, and the close buttons are at lines 85-88 (confirm at 76-83). The behaviour is real. The close action in +page.server.ts:113-126 returns confirmClose on the first tap without checking for contact, so an expert who has not recorded contact gets a confirm prompt, confirms, and only then is refused with 'Record first contact before closing'. No use:enhance is used, so each POST reloads the page at the top. The confirm prompt is inside the list item. The error is at line 47, at the top, as a plain <p class=\"err\"> with no role=alert."
+  },
+  {
+   "lens": "architecture",
+   "severity": "blocker",
+   "where": "src/lib/server/rights.ts:233-243 (purgeClinical CTE k)",
+   "what": "When his own help ticket is kept at the purge, only crisis_tickets.raised_by is set to NULL. His lines in that ticket's care thread stay in clinical.care_messages with sender_role='member' and sender_ref = his account uuid (0044_care_thread.sql:18; care.ts:101-103). The thread is not deleted, because only deleted tickets cascade. So the clinical store keeps a row naming the deleted account, next to his own words, with no retention limit. The operator's 29 Nov ruling says the identity link is still erased (OPERATOR_ANSWERS_2026-11-08.md:168). config/retention.v0.json:25 says 'The clinical store then holds nothing that names him', and HONESTY_REPORT.md:95 says the requests are kept 'with no link to him in the clinical store'. Both are false.",
+   "failing_scenario": "He taps \"I'm not safe\" (source 'help', hint not_safe), an expert claims it and the care thread opens, and he writes one line. He asks for deletion, and the ticket is still 'claimed' 30 days later. The purge runs: raised_by becomes NULL, the account row goes, and he is reported as purged. Then `SELECT 1 FROM clinical.care_messages WHERE sender_ref = '<his uuid>'` returns his row, and with the ticket id the kept ticket is re-linked to him inside the clinical store.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:168 (\"identity link still erased, only the already-raised ticket lives on\"); CLAUDE.md \u00a75 (s24 deletion genuinely removes the identity link); config/retention.v0.json:25; docs/submission/HONESTY_REPORT.md:95",
+   "fix": "The proposed CTE is sound: setting sender_ref to a fixed nil uuid does not break care.ts, because participantRole reads raised_by (already NULL), not sender_ref, and readCareThread selects by ticket_id. Count those rows in 'touched' as proposed. Prefer making sender_ref nullable in a new numbered migration (with a rollback line) over a magic nil uuid, so no code can mistake the sentinel for an account. Also re-word the retention note and HONESTY_REPORT once fixed, so they still say that the audit log keeps clinical.care_posted events with his uuid beside the ticket id.",
+   "proof": "tier1 test: raise a 'help'/not_safe ticket, claim it, post one member care line, requestDeletion, purge past the grace period. Assert that `SELECT count(*) FROM clinical.care_messages WHERE sender_ref = $1` is 0 and that the kept ticket's thread still holds the expert's line. Better still, add an audit that lists every uuid-typed column in the clinical schema and fails if any of them holds a purged account's id.",
+   "skeptic": "Opened rights.ts purgeClinical (~lines 233-243 in /home/user/del/src/lib/server/rights.ts): the single CTE statement touches only clinical.checkins, clinical.review_items and clinical.crisis_tickets (k sets raised_by=NULL, d deletes). Nothing touches clinical.care_messages; the only care_messages reference in rights.ts is the s23 export query (line ~79). db/migrations/0044_care_thread.sql:16-18 shows ticket_id ON DELETE CASCADE and sender_ref uuid NOT NULL holding 'the man's or the expert's account uuid'; care.ts:101-103 inserts sender_ref = input.senderId with role 'member' when he is raised_by. A kept ticket is UPDATEd, not deleted, so its thread and his uuid survive with no retention limit. config/retention.v0.json inFlightHelpNote ('The clinical store then holds nothing that names him') and HONESTY_REPORT.md:95 ('no link to him in the clinical store') are therefore false, and OPERATOR_ANSWERS_2026-11-08.md (29 Nov: 'identity link still erased') is not met. Could not refute."
+  },
+  {
+   "lens": "architecture",
+   "severity": "blocker",
+   "where": "src/lib/server/rights.ts:111 (requestDeletion) with rights.ts:161 and the re-check SELECT ... FOR UPDATE in purgeOnce; src/lib/server/auth.ts:90-121",
+   "what": "The purge_started_at mark is meant to guarantee that a marked account always finishes. Three gaps break that. (a) Sign-in and getSession never check deletion_requested_at or purge_started_at, so a marked, half-purged account can be signed into and used. (b) requestDeletion sets `deletion_requested_at = now()` unconditionally. (c) The due query and the re-check select on `deletion_requested_at <= cutoff` and ignore purge_started_at. When a purge fails after its clinical step, a second delete request pushes the account out of the due set for another 30 days. Cancellation is refused ('started') during that time, so he is left with a live account whose check-ins and tickets are already gone. That is the exact state the code comment and migration 0046 say can no longer happen.",
+   "failing_scenario": "Sweep at 10:00: the account is marked and the clinical step commits (check-ins deleted). The identity DELETE then fails, for example from a connection reset or a stalled operational DB, so the step is recorded as 'identity' failed. At 10:20 he signs in (allowed) and sees his check-ins gone. He taps Delete your data again, and deletion_requested_at becomes 10:20. The 11:00 and later sweeps skip him because 10:20 is not <= the cutoff. For 30 days his account, posts and handle stay live, and any cancel returns 409 'started'.",
+   "rule_or_source": "db/migrations/0046_purge_started.sql:1-4 ('every sweep finishes the account'); rights.ts comment above the mark step ('a later failure can never leave him a live account with half his records gone')",
+   "fix": "The proposed fix is right. Apply the OR purge_started_at IS NOT NULL to both the due query and the FOR UPDATE re-check (the re-check must not 'continue' a marked account). Use COALESCE in requestDeletion. Refuse marked accounts in authenticate/getSession, and also make /api/me/delete answer 'started' rather than re-requesting.",
+   "proof": "tier1 test: inject a failure at step 'identity' (as purge-steps.test.ts does), call requestDeletion again and then signIn. Assert that signIn returns null and that the next purgeDueDeletions(now) purges the account.",
+   "skeptic": "Confirmed all three gaps in /home/user/del. (a) auth.ts authenticate (lines 22-38) and getSession (~108-119) never read deletion_requested_at or purge_started_at, so a marked account can sign in and get a session. (b) rights.ts requestDeletion runs `SET deletion_requested_at = now()` unconditionally. (c) purgeOnce's due query and the FOR UPDATE re-check both require deletion_requested_at <= cutoff and ignore purge_started_at. cancelDeletion refuses once purge_started_at is set ('started'). So after an 'identity' step failure, a re-request moves deletion_requested_at past the cutoff: the marked, half-purged account stays live and cannot be cancelled for another grace period, which contradicts 0046_purge_started.sql:1-4 and the comment in purgeOnce."
+  },
+  {
+   "lens": "architecture",
+   "severity": "major",
+   "where": "src/lib/server/rights.ts:191-200 (sessions step, then purgeClinical, then the identity DELETE)",
+   "what": "The comment 'no live session of his can add a row while his clinical records are purged' is false. A request that read his session before the sessions DELETE, or a new sign-in (not refused, see ARCH-2), can insert a check-in or review item after purgeClinical's last clean pass and before or after the identity DELETE. clinical.checkins.account_ref has no FK by design, so the row outlives the account. Once the account row is gone, no later sweep can find that uuid, so the row is never deleted. The four-pass loop only catches rows committed before a pass starts, so it narrows this window without closing it.",
+   "failing_scenario": "His phone flushes a queued check-in (offline-queue) just as the hourly sweep reaches him. getSession succeeds at T0, the sweep deletes sessions at T1 and purges clinical at T2 (a pass sees 0 rows and breaks), the check-in INSERT commits at T3, and the account row is deleted at T4. A mood row with his uuid then stays in clinical.checkins permanently.",
+   "rule_or_source": "CLAUDE.md \u00a75 (s24 deletion verified by direct DB read; account deletion genuinely removes the identity link)",
+   "fix": "A two-phase purge (identity row deleted only in a later sweep, after re-running purgeClinical) works and fits the existing mark. Combine it with ARCH-2's getSession/authenticate refusal of marked accounts, so no new session can start inside the window.",
+   "proof": "tier1 test with a barrier: hold a getSession result, run purgeDueDeletions, then call the check-in write with the stale session. Assert that clinical.checkins has 0 rows for his uuid after the next sweep.",
+   "skeptic": "rights.ts: the sessions DELETE runs on the pool after the mark. purgeClinical loops until a pass sees touched=0 and then commits. The identity DELETE follows as a separate statement. clinical.checkins.account_ref has no FK (stores are separate by design). A request that loaded his session (auth.ts getSession has no deletion check) before the sessions DELETE can still insert a check-in after purgeClinical's last pass has committed and before the account row is gone. After that no sweep can find the uuid, because the due query reads operational.accounts. The four-pass loop narrows the window but does not close it. Could not find a re-check of account existence in the check-in write path that would close it."
+  },
+  {
+   "lens": "architecture",
+   "severity": "blocker",
+   "where": "config/retention.v0.json:30 (inFlightHelpSourcesNote)",
+   "what": "The note says 'Any inFlightHelp value other than \"delete_all\" keeps them (L402: an unknown value can never erase a live help request)'. Since gate 7, rights.ts refuses to start unless inFlightHelp === 'keep_unlinked', and the 'delete_all' value was removed (rights.ts comment: 'any value but this one refuses'). The config describes behaviour that no longer exists, in a LEGAL-UNSIGNED file the lawyer will read.",
+   "failing_scenario": "A lawyer or operator reads the note and sets inFlightHelp to 'delete_all', or to anything else they believe is safe. The server then refuses to start, which takes down /help as served by the server, the expert queue and the purge, contrary to what the note promised.",
+   "rule_or_source": "src/lib/server/rights.ts (REFUSING TO START check on inFlightHelp, added in this diff)",
+   "fix": "Rewrite the sentence: 'The only accepted value is \"keep_unlinked\"; the server refuses to start with any other (L402 gate 7).'",
+   "proof": "unit test in tests/unit/config-guards.test.ts: the retention notes must not mention a value the loader rejects, for example by asserting that no 'delete_all' appears in config/retention.v0.json.",
+   "skeptic": "rights.ts lines 24-26 now throw 'REFUSING TO START' unless inFlightHelp === 'keep_unlinked', and the comment says the 'delete_all' value was removed. config/retention.v0.json inFlightHelpSourcesNote still says 'Any inFlightHelp value other than \"delete_all\" keeps them'. That describes behaviour that no longer exists, in a LEGAL-UNSIGNED config read by the lawyer. Under this gate's rubric a false statement is a blocker. One correction to the failing scenario: the static zero-JS help card is served cache-first (HONESTY_REPORT M1 row), so a refused start takes down the server-side routes (expert queue, purge, server-rendered pages) but not the cached card."
+  },
+  {
+   "lens": "architecture",
+   "severity": "blocker",
+   "where": "docs/submission/HONESTY_REPORT.md:72 (M2 row)",
+   "what": "The submission report says 'a cancellation that races the purge wins'. After this change, a cancellation that arrives after the purge marks the account is refused (cancelDeletion returns 'started', 409). Only a cancellation that lands before the mark wins.",
+   "failing_scenario": "A reader relies on the report: any cancellation request during the sweep wins. In fact, POST /api/me/delete {cancel:true} after the mark commit returns 409 {reason:'started'} and the account is purged.",
+   "rule_or_source": "CLAUDE.md \u00a70 rule 2 and \u00a713 (honesty report states limitations exactly); rights.ts cancelDeletion",
+   "fix": "Change the clause to 'a cancellation that lands before the purge marks the account wins; once marked, the deletion always finishes'.",
+   "proof": "Extend the honesty-claims audit (or a unit test) to tie this sentence to rights.ts cancelDeletion's 'started' branch.",
+   "skeptic": "HONESTY_REPORT.md:72 (M2 row) says 'a cancellation that races the purge wins'. rights.ts cancelDeletion now only clears a deletion when purge_started_at IS NULL, and otherwise returns 'started'; /api/me/delete turns that into 409. A cancellation that lands after the mark commits loses, so the submission report's statement is false. Under the rubric, a false statement in the honesty report (CLAUDE.md \u00a70 rule 2, \u00a713) is a blocker, not major."
+  },
+  {
+   "lens": "architecture",
+   "severity": "blocker",
+   "where": "src/lib/MockupApp.svelte:1305; src/routes/api/me/delete/+server.ts:14-18",
+   "what": "The delete confirmation, which this unit edited, still tells him 'Sign in again before then and you can cancel.' No client code sends {cancel:true} to /api/me/delete (grep across src finds only the server schema), and /api/me exposes no pending-deletion state. The new three-way cancel logic (cancelled / nothing_pending / started) therefore cannot be reached from the app, and the copy promises an action that does not exist. This is pre-existing copy, but this unit changed the cancellation semantics and the same panel.",
+   "failing_scenario": "He deletes, has second thoughts on day 3, and signs in as the screen told him. There is no cancel control anywhere, so his account is purged on day 30.",
+   "rule_or_source": "CLAUDE.md \u00a70 rule 3 (never present a stub as working); copy-overrides.v0.json 'a promise found false: change the words the same day' (L134)",
+   "fix": "Either build the cancel control as proposed, using /api/me's deletionRequestedAt, which already exists, to show 'Deletion pending - cancel' and an honest 'started' answer, or replace the sentence the same day (copy-overrides policy) with marked COPY-UNREVIEWED wording that does not promise a cancel. The copy test should key on the absence of any {cancel:true} caller.",
+   "proof": "e2e test: request deletion, sign in again, find the cancel control and tap it. Assert the account's deletion_requested_at is NULL. Until it is built, add a copy test that fails while the sentence exists without a caller.",
+   "skeptic": "MockupApp.svelte:1305 still says 'Sign in again before then and you can cancel.' A grep of src finds no client code that sends {cancel:true}: MockupApp.svelte:724 only sends {confirm:'DELETE'}, and cancelDeletion is called only from the server route. One detail in the claim is wrong: /api/me does expose deletionRequestedAt (src/routes/api/me/+server.ts:40). But no UI uses it to offer a cancel, so the promise still cannot be kept. The line was not changed in this diff (it is only context), so the copy predates the unit, but the man is shown a false promise on the panel this unit works on. Raised to blocker under the rubric (false statement; wrong outcome for him: purged on day 30 despite the screen saying he could cancel)."
+  },
+  {
+   "lens": "architecture",
+   "severity": "minor",
+   "where": "src/lib/server/rights.ts:220",
+   "what": "The purgeClinical doc comment says 'Returns how many were kept', but the function returns Promise<void>. The count was deliberately removed in gate 7.",
+   "failing_scenario": "A maintainer reads the comment, expects a count and re-adds a kept-count audit or log against his uuid. Gate 7 removed exactly that (it told the permanent log how many open help requests the account had).",
+   "rule_or_source": "",
+   "fix": "Delete the sentence 'Returns how many were kept.'",
+   "proof": "None mechanical beyond type-checking; covered by review only (GUARD: none possible - prose).",
+   "skeptic": "The purgeClinical doc comment in rights.ts says 'Returns how many were kept.', but the signature is `async function purgeClinical(id: string): Promise<void>`. The gate-7 comment in purgeOnce confirms that the count was removed on purpose. The comment is stale and invites re-adding the removed count."
+  },
+  {
+   "lens": "architecture",
+   "severity": "minor",
+   "where": "src/lib/server/triage.ts (unreachableCount / unreachableTickets) and rights.ts purgeClinical/exportData; db/migrations (no index on clinical.crisis_tickets.raised_by)",
+   "what": "The new admin page runs `WHERE raised_by IS NULL AND status <> 'closed'` twice per load, and the purge runs `WHERE raised_by = $1` up to four times per account. No index covers raised_by: only (status, timeout_at), lease_until and client_ref exist. Closed tickets are never deleted (retention is null), so these become full scans of an ever-growing table.",
+   "failing_scenario": "With tens of thousands of closed tickets, each /admin/tickets load and each purged account scans the whole crisis_tickets table, and every scanned row also runs the correlated ticket_events subqueries for the CLOSABLE_BY_ADMIN test.",
+   "rule_or_source": "CLAUDE.md \u00a710 ('indexes on hot paths')",
+   "fix": "New numbered migration with a rollback line: `CREATE INDEX crisis_tickets_raised_by_idx ON clinical.crisis_tickets (raised_by)` plus a partial `CREATE INDEX crisis_tickets_unlinked_open_idx ON clinical.crisis_tickets (created_at DESC) WHERE raised_by IS NULL AND status <> 'closed'`.",
+   "proof": "An audit that runs EXPLAIN on the purge and admin-list queries against the migrated schema and fails on a Seq Scan of clinical.crisis_tickets.",
+   "skeptic": "A grep of db/migrations for an index on raised_by finds none. triage.ts:307 (count) and :315 (list) both filter `raised_by IS NULL AND status <> 'closed'`, and purgeClinical filters `raised_by = $1` once per pass (up to 4 passes) under FOR UPDATE, as does the hold check in purgeOnce. Closed tickets have null retention, so the table only grows. These are hot paths (the admin page and every purge) with no index, contrary to CLAUDE.md \u00a710. Not load-tested, so the effect is a performance fault, not a correctness one."
+  },
+  {
+   "lens": "test-rigour",
+   "severity": "major",
+   "where": "src/lib/server/rights.ts:192-200",
+   "what": "The purge assumes no new clinical row can be written for him after his sessions are deleted. That is false. signIn (src/lib/server/auth.ts:90) does not refuse an account that is marked for deletion or whose purge has started. A request that passed its session lookup before the 'sessions' step is not stopped either. storeCheckin checks only operational consent, which still exists until the identity delete. A clinical row written between purgeClinical's COMMIT and the identity DELETE is never removed: clinical tables have no foreign key to accounts, and once the account row is gone no sweep will select that uuid again. The ledger lists 'signIn does not refuse an account marked for purge' as OPEN, but nothing prevents it and no test covers it.",
+   "failing_scenario": "The purge marks him and deletes his sessions. He signs in again (allowed) or has a check-in request already in flight. purgeClinical commits. His POST /api/checkin (mood 'heavy') then inserts clinical.checkins plus a check-in ticket raised_by=<his uuid>. The purge then runs DELETE FROM operational.accounts. Result: a deleted man's mood record and ticket stay in the clinical store for ever, linked to his uuid. That is an s24 deletion that is not complete, while HONESTY_REPORT says 'the account and everything linked to it is erased'.",
+   "rule_or_source": "CLAUDE.md \u00a75 (s24 deletion; 'account deletion genuinely removes the identity link'); CLAUDE.md \u00a77 Tier 1 'consent capture ... s23/s24 endpoints'; BUILD_LEDGER.md:5641 OPEN line",
+   "fix": "The proposed 'clinical write paths check in-transaction that the account is not purge_started' cannot be done: the clinical role cannot read operational (CLAUDE.md \u00a72, store separation). Instead: (1) authenticate/signIn/recovery and getSession refuse any account WHERE purge_started_at IS NOT NULL; (2) after the identity DELETE, call purgeClinical(id) once more while the id is still in hand, which catches a request already in flight past its session check; (3) on failure at that step, keep the id somewhere the next sweep can find it (for example a purge-pending list in the operational store keyed by id, removed only after a clean final clinical pass), because once the accounts row is gone nothing reselects it. Correct the comment at rights.ts:192.",
+   "proof": "Add a Tier-1 test to rights-checkin.test.ts. Stall the purge after purgeClinical commits (owner trigger: BEFORE DELETE ON operational.accounts with pg_sleep, or an advisory lock). Call auth.signIn and checkin.storeCheckin for him. Let the purge finish. Assert clinical.checkins and crisis_tickets WHERE account_ref/raised_by = his id return 0 rows, and that signIn returned null once purge_started_at was set.",
+   "skeptic": "Opened src/lib/server/auth.ts: authenticate() (l.22-38) selects the account by handle with no deletion_requested_at / purge_started_at filter, and signIn (l.90-96) and getSession (l.108-118) do not check them either. So after rights.ts:189 marks the account and l.193 deletes his sessions, he can sign in again and get a live session. storeCheckin (checkin.ts:18-56) checks only hasConsent, and the consent records live until the accounts row is deleted. It inserts clinical.checkins and, for an escalating mood, a ticket with raised_by=<his id>. purgeClinical (rights.ts:221-256) commits before the identity DELETE at l.199. A row written in that window is never selected again: the sweep at l.161 reads operational.accounts, which is gone. The comment at l.192 ('no live session of his can add a row') is therefore false. BUILD_LEDGER.md:5641 lists 'signIn does not refuse an account marked for purge' as OPEN, and I found no test for it. The window is narrow but reachable, and the result is an incomplete s24 erasure."
+  },
+  {
+   "lens": "test-rigour",
+   "severity": "major",
+   "where": "src/routes/api/me/delete/+server.ts:17",
+   "what": "Nothing at the route proves that a cancel arriving after the purge has started is refused with 409 'started'. tests/tier1/admin-delete-routes.test.ts covers only 'nothing_pending'. The 'started' case is tested only by calling rights.cancelDeletion directly. A change to `if (r === 'nothing_pending')` would answer {ok:true, cancelled:true} for a deletion that is already running, and every test would still pass (Stryker does not create that mutant: reports/mutation/l402-c5.json shows 7 of 7 killed). The third race order is also untested: a cancel that blocks on the purge's FOR UPDATE and is re-checked after the mark commits.",
+   "failing_scenario": "The route's condition is changed to `r === 'nothing_pending'`. His account is marked purge_started_at. POST /api/me/delete {cancel:true} returns 200 {ok:true, cancelled:true}. He is told his deletion was cancelled, and the next sweep erases him.",
+   "rule_or_source": "CLAUDE.md \u00a77 Tier 1 (s23/s24 endpoints test-first); operator rule recorded at rights.ts:117-121 ('Never audited as a cancellation that did not happen')",
+   "fix": "No code change is needed. Add the missing route test.",
+   "proof": "In admin-delete-routes.test.ts: request deletion, set purge_started_at (owner pool) for that account, POST {cancel:true}, and assert status 409 and body {ok:false, reason:'started'}. In rights-checkin.test.ts: open a transaction holding the account row FOR UPDATE, call cancelDeletion (it blocks), set purge_started_at and commit, then assert the result is 'started'.",
+   "skeptic": "Opened tests/tier1/admin-delete-routes.test.ts: l.90-111 cover 401, 400, a 409 for nothing_pending, then request followed by cancel. Nothing posts {cancel:true} after purge_started_at is set. The route (src/routes/api/me/delete/+server.ts:15-17) is correct today (`r !== 'cancelled'`), but the mutant `r === 'nothing_pending'` would return 200 {cancelled:true} for a deletion already running, and no test would fail. The 'started' result is tested only through rights.cancelDeletion directly (rights-checkin.test.ts:232-251 and l.406). The race where the cancel blocks on the purge's FOR UPDATE and is re-evaluated after the mark commits is also untested: test l.215-230 covers the cancel committing first, and l.232 covers the mark already committed, never the cancel waiting on the lock. It is reachable, because he can sign in again after the mark (F1). It is rated major because this is a Tier-1 s24 endpoint (CLAUDE.md \u00a77), and a regression would tell a man his deletion was cancelled when it was not."
+  },
+  {
+   "lens": "test-rigour",
+   "severity": "major",
+   "where": "src/lib/server/triage.ts:258-259",
+   "what": "Part of the admin-close rule is not proven by any test: the third leg of GREATEST, the last 'fallback' event (the operator's 8 Dec 'Only after the alerts ran out'). Every ticket-close test either ages created_at, round_started_at and the events together, or uses a ticket created moments ago, so created_at alone gives 'too_soon'. Removing the subquery passes every test, and Stryker does not mutate SQL text, so the ledger's 'triage 99.4%' does not cover it. The ledger GUARD names ticket-close.test.ts for this rule, which overstates it.",
+   "failing_scenario": "An anonymous Tier-1 ticket sits in 'broadcast' longer than adminCloseMinWaitMinutes, for example because the sweep was down. The timeout sweep (triage.ts:426) then moves it to 'fallback' without touching round_started_at, and the backup roster is alerted now. If the event leg is removed, closeUnreachable returns ok:true straight away, closing a man's urgent request while the backup round has just begun. No test fails.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md (8 Dec 'Only after the alerts ran out', as cited at triage.ts:236-246); CLAUDE.md \u00a72 Tier 1 'timeout fallback to backup'",
+   "fix": "No code change is needed. Add the test.",
+   "proof": "In ticket-close.test.ts: raise an anonymous not_safe ticket and age created_at and round_started_at by WAIT+60 while it is still 'broadcast'. Set timeout_at in the past and run sweepTimeouts so it moves to 'fallback' with a fresh event. Assert closeUnreachable returns too_soon. Then age only the ticket_events 'fallback' row by WAIT+1 and assert ok:true.",
+   "skeptic": "Opened tests/tier1/ticket-close.test.ts:140-170. age() moves created_at, round_started_at and every ticket_events row back together. fellBack() creates a fresh ticket, so its 'the backup round has only just begun' too_soon is already produced by created_at alone. The first ticket's too_soon at l.159 comes from status='broadcast', not from the event leg. So removing the third leg of GREATEST, `(SELECT max(f.at) ... kind='fallback')`, at triage.ts:258-259 leaves every assertion passing. I confirmed sweepOnce (triage.ts:421-436) sets status='fallback' and inserts the fallback event without touching round_started_at, so the event is the only record of when the backup round began. The scenario in the claim (an old broadcast ticket swept late) would then be closable at once. The fix is test-only and correct."
+  },
+  {
+   "lens": "test-rigour",
+   "severity": "blocker",
+   "where": "config/retention.v0.json:30",
+   "what": "These written statements say the code does things it does not do. (a) inFlightHelpSourcesNote says 'Any inFlightHelp value other than \"delete_all\" keeps them'. Since L402 gate 7, rights.ts:25-26 refuses to start on any value other than 'keep_unlinked'. (b) The purgeClinical doc comment (rights.ts:220) says 'Returns how many were kept', but it returns void. (c) The test comment at rights-checkin.test.ts:177 says 'the audit says how many were kept, by count only', while the assertions below it prove the opposite. The retention config notes are what the lawyer and clinician review.",
+   "failing_scenario": "A reviewer or the operator reads config/retention.v0.json, believes any value except 'delete_all' is accepted, and sets inFlightHelp to e.g. 'keep'. The app then refuses to start (REFUSING TO START), which also takes down the help API that runs on the same server.",
+   "rule_or_source": "CLAUDE.md \u00a70 ground rules 1-2 (never invent facts; lead with limitations); task severity rule ('a statement is false')",
+   "fix": "As proposed. Also make the proof guard positive: assert that inFlightHelpSourcesNote does not contain the string 'other than \"delete_all\"', so a rewrite cannot quietly bring the claim back.",
+   "proof": "Extend tests/unit/config-guards.test.ts to assert retention.inFlightHelpSourcesNote contains no 'delete_all' wording that contradicts the guard (or that the note names 'keep_unlinked' as the only accepted value).",
+   "skeptic": "Opened config/retention.v0.json:30. It says 'Any inFlightHelp value other than \"delete_all\" keeps them', but rights.ts:25-26 throws REFUSING TO START on any value except 'keep_unlinked', and tests/unit/config-guards.test.ts:20 tests 'keep' as a bad value. The statement is false, and it sits in the file the lawyer and clinician review. rights.ts:220 says 'Returns how many were kept' while purgeClinical is declared Promise<void> (l.221). rights-checkin.test.ts:177 says 'the audit says how many were kept, by count only' directly above assertions that no count is recorded (l.179-181). Rated blocker under the task rule 'a statement is false'. The practical effect of (a) is a refused start, not data loss. The fix is text-only and safe."
+  },
+  {
+   "lens": "test-rigour",
+   "severity": "minor",
+   "where": "tests/tier1/rights-checkin.test.ts:388",
+   "what": "`expect(passes % 4).toBe(0)` does not pin the 'four passes, then give up' limit (rights.ts:244, `pass === 3`). Any multiple works: changing it to `pass === 7` (8 passes) passes. So does `pass === 1` whenever an even number of accounts are due in the sweep. Stryker has no numeric-literal mutator, so the mutation score cannot show this gap.",
+   "failing_scenario": "Someone edits rights.ts:244 to `if (pass === 7)`. The purge now makes 8 locking passes per account before failing. The test still passes, because 8 % 4 === 0.",
+   "rule_or_source": "",
+   "fix": "Count passes only for this account, for example by checking the statement's parameter $1 === me.accountId in the spy, and assert `passes === 4`.",
+   "proof": "The same test with an exact count fails on the `pass === 7` and `pass === 1` mutants.",
+   "skeptic": "Opened rights-checkin.test.ts:375-389. The spy on pool.connect returns touched=1 on every 'AS touched' statement for every account purgeDueDeletions processes, not just his. The sweep (rights.ts:161) picks up every account due by the far-future cutoff, including ones left by other tests in the same DB. So passes = 4 x (number of due accounts), and `% 4 === 0` cannot pin the limit at rights.ts:244: `pass === 7` always passes, and `pass === 1` passes whenever an even number of accounts are due. The fix is correct; the parameter is `[id, KEEP_SOURCES]`, so match rest[0][0] === me.accountId."
+  },
+  {
+   "lens": "test-rigour",
+   "severity": "minor",
+   "where": "tests/tier1/rights-checkin.test.ts:178-179",
+   "what": "The operator's gate-7 rule is that 'the permanent log never learns how many open help requests he still had'. The tests guard against a new subject.* event type, but the meta of subject.deleted itself is never pinned: only its row count is checked. A count added back into subject.deleted's meta (rights.ts:201) would pass every test.",
+   "failing_scenario": "Someone writes `auditEvent('system','subject.deleted',{accountRef:id, kept:n})`. The append-only audit log now records how many open help requests the deleted man had, and no test fails.",
+   "rule_or_source": "src/lib/server/rights.ts:194-195 (L402 gate 7 decision); CLAUDE.md \u00a72 'audit log (events, never health content)'",
+   "fix": "Assert the exact meta in the 'help request in flight' test.",
+   "proof": "expect(ev.map(e=>e.meta)).toEqual([{ accountRef: me.accountId }]) in rights-checkin.test.ts, after the subject.deleted query.",
+   "skeptic": "rights-checkin.test.ts:177-181 checks only that one subject.deleted row exists, `toHaveLength(1)`, never its meta. The 'no count' check at l.179-180 excludes subject.deleted itself (`event_type NOT IN ('subject.deleted')`). So `auditEvent('system','subject.deleted',{accountRef:id, kept:n})` at rights.ts:201 would pass every test. The fix (toEqual([{accountRef: me.accountId}])) is correct and does not conflict with the current code, which writes exactly { accountRef: id }."
+  },
+  {
+   "lens": "test-rigour",
+   "severity": "minor",
+   "where": "tests/e2e/private-wipe.spec.ts:152,223",
+   "what": "Two tests sleep a fixed 3000 ms and then assert that something did NOT happen: the URL did not change, and no delete-* screen is on top of the numbers. Nothing waits for the sign-out or delete response and the wipe to actually finish. On a slow run where they finish after 3 s, the 'never moves him off the numbers' check passes without testing anything, and the URL is not checked again afterwards.",
+   "failing_scenario": "The deletion result screen wrongly opens over the help numbers. On a loaded CI runner the /api/me/delete reply and the wipe finish 3.5 s after release(). The negative assertion has already passed, so the regression is green.",
+   "rule_or_source": "CLAUDE.md \u00a72 (help path never obstructed); task brief: timing that flakes",
+   "fix": "Before each negative assertion, wait for evidence of completion: page.waitForResponse on '/api/auth/signout' or '/api/me/delete', then poll storesLeft(page) until it is [] (the wipe finished). Assert the URL and the absence of delete-* screens after that, and check the URL again just before the 'back' click.",
+   "proof": "The same specs, with the completion waits, fail when the result screen is made to open while on help.",
+   "skeptic": "Opened tests/e2e/private-wipe.spec.ts. In the L638 test (l.137-160), waitForTimeout(3000) is followed by `expect(page.url()).toBe(url)`, a one-shot check with nothing waiting for the signout response or the wipe. A wrong move after 3 s would pass, and the URL is never checked again before the 'back' click. The later toHaveCount(0) on help-not-safe auto-waits, but that only proves the signed-out state, not that he stayed put. In the gate-3 deletion test (l.209-226), `toHaveCount(0)` on delete-* screens passes at once if the delete reply has not yet arrived, and the following back click then shows delete-done either way. A regression that opens the result over the numbers after 3 s stays green. The fix is sound: wait for page.waitForResponse on the route, then poll storesLeft until it is [], then make the negative assertions."
+  },
+  {
+   "lens": "critic",
+   "severity": "major",
+   "where": "src/lib/server/rights.ts:109-114 (requestDeletion) and :121-132 (cancelDeletion); src/lib/server/grootman.ts:39, :54, :67",
+   "what": "The operator's 1 Dec answer was 'Stop sharing at once: asking for deletion stops all goal sharing straight away'. The build does not stop or withdraw any share. It only filters shares out of the grootman's reads while deletion_requested_at IS NOT NULL. requestDeletion leaves operational.goal_shares untouched and writes no grootman_share withdrawal. So when the deletion is cancelled (cancelDeletion sets deletion_requested_at back to NULL), every goal he shared shows up again to his grootman and can be co-signed. He gave no new consent. His consent history still shows the share consent as granted for the whole period in which the operator's rule says sharing had stopped. This differs from the existing 'built as hiding' findings: those cover new shares made during the grace period and the grootman-side reads. This finding covers resurrection on cancel and the missing withdrawal record (s11(2)(b), which the purpose-built stopSharing writes).",
+   "failing_scenario": "Member M shares goal 'Stop drinking on weekdays' with grootman G. M asks for deletion, and G's /grootman view no longer lists him. On day 3, M signs in and POSTs /api/me/delete {cancel:true}; the route exists and the server answers cancelled. G's sharedForGrootman and myMen list M's goal again at once, and coSign succeeds. M was never asked again. consent_records for M hold a grootman_share granted=true row and no granted=false row, so a s23 export or an Information Regulator query shows consent that was never withdrawn even though sharing 'stopped'.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:247 ('Stop sharing at once ... asking for deletion stops all goal sharing straight away'); CLAUDE.md \u00a75 (withdrawal s11(2)(b) recorded and propagates)",
+   "fix": "In requestDeletion, in one operational transaction with the deletion_requested_at UPDATE: DELETE FROM operational.goal_shares WHERE member_id = $1, and insert one consent_records row (purpose 'grootman_share', granted false, the current wording version) when any share was removed. This is the same pair stopSharing writes. A cancel then restores nothing. The deletion_requested_at filters in grootman.ts can stay as a backstop.",
+   "proof": "tier1 test: share a goal, then requestDeletion, then cancelDeletion. Assert sharedForGrootman(G) is empty, goal_shares has no row for M, and consent_records holds a grootman_share granted=false row written at request time.",
+   "skeptic": "critic: not separately re-checked"
+  },
+  {
+   "lens": "critic",
+   "severity": "major",
+   "where": "src/lib/MockupApp.svelte:41 (DELETE_NO_ANSWER_LINE) with :733-735 and :506 (requestDelete)",
+   "what": "When the delete call gets no readable answer and the /api/me re-check also fails, he is told 'we cannot tell whether your deletion started. Open this again when you have signal to check.' Opening it again cannot tell him. requestDelete only opens 'confirm' (when the phone still thinks he is signed in) or 'signin' ('Sign in first. You need a handle for this'), and nothing reads deletionRequestedAt. In this branch wipeDevice() is never called either. If the server did start the deletion (all sessions ended), his private journal and goals, the encrypted queue and the session hint stay on the phone. That contradicts the operator's 28/29 Nov rule that deletion wipes everything user-linked except the card and shell. The phone also still shows him as signed in.",
+   "failing_scenario": "He taps 'Delete my data' on a weak connection. The POST reaches the server: requestDeletion commits and his sessions are deleted. The reply is lost, and the /api/me re-check times out. He sees DELETE_NO_ANSWER_LINE. Later, with signal, he opens Settings > Delete your data as told. If the page has not re-checked, he sees the same confirm panel with no status. After a reload he sees 'Sign in first'. Neither says the deletion started. His mcsa-journal and mcsa-goals stay readable on the phone for the next person who picks it up. If he signs in again (sign-in does not refuse a pending deletion) and taps delete again, requestDeletion resets the 30-day clock.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:223 and :229 (deletion wipes everything tied to him except the card and shell); CLAUDE.md \u00a70 ground rule 2 / \u00a713 (no statement that is untrue)",
+   "fix": "Either make the line true: expose deletionRequestedAt in the signed-in /api/me answer, show 'Your deletion has started (date)' in requestDelete when it is set, and on the next open, when /api/me says signedIn:false after an unresolved delete (keep a no-content marker in localStorage), run wipeDevice(). Or change the line so it promises nothing the app cannot do.",
+   "proof": "e2e: route /api/me/delete to commit server-side and then abort the response, and make /api/me fail once. Then restore the network and reopen the delete row. Assert the panel states that the deletion started, and that mcsa-journal and mcsa-goals are gone after the next open.",
+   "skeptic": "critic: not separately re-checked"
+  },
+  {
+   "lens": "critic",
+   "severity": "major",
+   "where": "config/copy-overrides.v0.json overrides.yourRights; src/lib/server/consent-wording.ts:41-48",
+   "what": "This unit put the deletion promise into the privacy notice itself ('If you delete your account, a help request you already sent stays with the on-call team without your name'). consent-wording.ts now hashes every section into the notice_read wording, so this sentence is stored as the exact words each new member acknowledged (s18 notice, s11 burden of proof). The sentence is false for a help request already closed and for one sent signed out. The purge keeps only his help/manual tickets that are not closed (rights.ts:237-240); a closed one is deleted with its events. The clinical-fit finding covers deleteKeepsHelp on the delete screen. This is a separate fault: the false wording is now the permanent, versioned consent record of what he was told, and operator 6 Dec item 4 / 8 Dec item 2 say 'his OPEN request'.",
+   "failing_scenario": "A man signs up and his notice_read record stores the sentence. He asks for help, an expert reaches him and closes the ticket 'supported', and later he deletes his account. The purge deletes that ticket and its events. His consent record (shown in his s23 export and kept as proof) says it would stay with the team.",
+   "rule_or_source": "operator/OPERATOR_ANSWERS_2026-11-08.md:173 and :176 ('his open request stays with the team'); src/lib/server/rights.ts:237-240",
+   "fix": "Change yourRights to 'If you delete your account, a help request of yours that is still open stays with the on-call team without your name.' (still marked \u27e6LAWYER\u27e7 \u27e6CLINICIAN\u27e7). The wording hash then versions it automatically.",
+   "proof": "unit test that reads overrides.yourRights.value and additions.deleteKeepsHelp.value and fails unless each contains 'open' (or the config-declared equivalent), tied to retention.inFlightHelp === 'keep_unlinked'.",
+   "skeptic": "critic: not separately re-checked"
+  },
+  {
+   "lens": "critic",
+   "severity": "minor",
+   "where": "docs/submission/TECHNICAL_SUMMARY.md (His rights paragraph, changed in this unit)",
+   "what": "The submission summary says that at deletion 'an \"I'm not safe\" request of his own that is still open is kept'. The code keeps every open ticket of his with source 'help' or 'manual' (config/retention.v0.json inFlightHelpSources; rights.ts:237-240). That includes 'help' with hint other_danger, 'help' with no hint, and any 'manual' ticket. The submission therefore understates what is kept after deletion.",
+   "failing_scenario": "A man sends a help request with hint other_danger (someone else is in danger), then deletes his account. The judges' summary says only 'I'm not safe' requests survive deletion, but this one is kept with its words, unlinked, with no retention limit.",
+   "rule_or_source": "config/retention.v0.json inFlightHelpSources; operator/OPERATOR_ANSWERS_2026-11-08.md:170 (source help OR manual)",
+   "fix": "Reword it as 'his own help requests (the help page's requests and any raised by hand) that are still open are kept'.",
+   "proof": "Add the sentence to the existing doc-claims check (or a unit test) that compares submission text naming kept sources against inFlightHelpSources.",
+   "skeptic": "critic: not separately re-checked"
+  }
+ ],
+ "refuted": [
+  {
+   "lens": "clinical-fit",
+   "what": "An admin can record the clinical outcome 'not_reachable' on a request whose words no person has ever read. The admin page never shows the words, and CLOSABLE_BY_ADMIN does not require a 'claimed' or 'decrypted' event (both kinds exist in clinical.ticket_events). The admin is asked to type \"why nobody can reach him\", but has no way to know whether the words themselves contain a way to reach him. The record then states a clinical fact nobody checked, and the request leaves the expert queue unread.",
+   "why": "CLOSABLE_BY_ADMIN (triage.ts:256-260) implements exactly the conditions the operator chose on 8 Dec (OPERATOR_ANSWERS_2026-11-08.md:175): never while claimed or after contact, an urgent one only after fallback, and a minimum wait from config. On 6 Dec (:170) the operator also chose the admin close with a typed reason. HONESTY_REPORT.md:169 discloses that the page shows no words and that \"Whether and when that is clinically right is unsigned\". Adding a 'decrypted' requirement would add a rule the operator did not set, so it is not a code defect. The concern is valid as a clinician/operator ask: 'not_reachable' may be recorded on a request no one read. It should go on the asks list, not be filed as a defect."
+  },
+  {
+   "lens": "test-rigour",
+   "what": "The test says the recorded notice_read wording is 'exactly as the screen shows it'. But it computes the 'shown' side with the same effectivePopiaSections call the server uses. It never reads what the A2 screen actually renders (wire.js:233). If wire.js stopped applying the overrides, for example by reverting to the raw design sections, the screen would show the old 'Who sees it' / 'Your rights' words, including the false hosting and 12-month promises. The consent record would still hold the override words, and no test would fail. Nothing in tests/ checks the rendered A2 screen text: grep finds the override text only in reports.spec.ts, on a different screen.",
+   "why": "The failing scenario does not hold. If the line `v.popiaSections = effectivePopiaSections(...)` at wire.js:233 were deleted, A2 would show the design sections from src/lib/mockup/logic.js:383-390. Those contain 'NPC', 'Our hosting is in South Africa', 'Read, correct' and '12 months after your last visit'. tests/e2e/honest-copy.spec.ts:16-19 loads /?screen=popia and asserts the body text matches none of /\\bNPC\\b/, /hosting is in South Africa/, /12 months after your last visit/, /Read, correct/. Every overridden section ('Who we are', 'Who sees it', 'Your rights') therefore has a negative on-screen guard that fails if its override is dropped from the screen. What remains is narrower: no test asserts the positive equality of the rendered A2 text with the recorded notice_read wording, including the 'stays with the on-call team without your name' sentence. A regression that renders some other text, free of those forbidden phrases, would go undetected. The claimed scenario itself is refuted."
+  }
+ ],
+ "asks": [
+  {
+   "who": "operator",
+   "question": "Your 1 Dec answer 'Hold the log-out for it' named 'a log-out or deletion'. Should a help request started while the account-deletion call is running also go to the on-call team without his name, as log-out now does? Today deletion cancels it.",
+   "blocks": "F1 fix scope"
+  },
+  {
+   "who": "operator",
+   "question": "Does 'Stop sharing at once' (1 Dec) also cover (a) refusing new shares from a man in his deletion grace period and (b) stopping mentees' shares to a grootman who has asked for his own deletion?",
+   "blocks": "F5 fix scope"
+  },
+  {
+   "who": "clinician",
+   "question": "For an anonymous urgent (Tier-1) request, how long must the backup roster have it unclaimed before the backup round counts as 'passed', separate from the overall minimum wait before an admin may close it as not reachable?",
+   "blocks": "F4: the backupRoundMinutes value"
+  },
+  {
+   "who": "lawyer",
+   "question": "After account deletion, a kept help request's care-thread messages still carry his pseudonymous account id (sender_ref), and the audit log keeps it beside the ticket id. Must the clinical-store link be cut (as F3 proposes), and is the audit-log link acceptable under POPIA s24/s14?",
+   "blocks": "F3 and the retention note in config/retention.v0.json"
+  },
+  {
+   "who": "operator",
+   "question": "Once the deletion purge has started on an account (purge_started_at is set), should sign-in and recovery for that account be refused? And should pressing Delete again keep the original request time rather than restarting the 30 days?",
+   "blocks": "COR-2 fix: whether to change authenticate/recoverWithCode and requestDeletion"
+  },
+  {
+   "who": "lawyer",
+   "question": "If a check-in or a linked help request lands in the moment between his records being purged and his account row being deleted, must the build guarantee it is removed (for example by a second clinical pass before 'subject.deleted' is recorded)?",
+   "blocks": "COR-1: how strict the post-commit sweep must be"
+  },
+  {
+   "who": "operator",
+   "question": "On the 'Try once more, then log out' path, should a NEW \"I'm not safe\" tap made during the final try or the sign-out call still go anonymously (as for a plain log-out), or does choosing 'anyway' abandon it too?",
+   "blocks": "CRISIS-3 fix"
+  },
+  {
+   "who": "clinician",
+   "question": "adminCloseMinWaitMinutes = 1440 (24 h after the last alert round) before an admin may close an anonymous request as not_reachable: is that the right minimum? Should a care-thread exchange without a recorded 'contact' block the admin close?",
+   "blocks": "Signing off closeUnreachable (config/triage.v0.json, CLINICIAN-UNSIGNED)"
+  },
+  {
+   "who": "lawyer",
+   "question": "Kept help requests are unlinked at purge, but the append-only audit log keeps his account uuid beside the ticket id (ticket.created). Is that acceptable under POPIA s24, and how long may the kept words be retained?",
+   "blocks": "config/retention.v0.json inFlightHelp sign-off"
+  },
+  {
+   "who": "real_device_test",
+   "question": "On a real Android phone with a throttled link: start 'Delete my data', then tap HELP and \"I'm not safe\" before the delete answers. Does any ticket reach the on-call team?",
+   "blocks": "Confirming CRISIS-1 on device and its fix"
+  },
+  {
+   "who": "clinician",
+   "question": "Under a flood of imminent-risk (Tier 1) requests, should on-call experts see the NEWEST first (operator 6 Dec) or the one that has waited LONGEST first? And should a request that already went a full alert round with no claim and has gone to the backup roster be placed above newer ones still in their first round?",
+   "blocks": "CLIN-1 (queue order and its wording)"
+  },
+  {
+   "who": "clinician",
+   "question": "May a non-clinical admin close an imminent-risk request that names no account as 'not reachable' when no expert has ever read its words? Or must at least one verified expert have read the words first? Is 24 hours (adminCloseMinWaitMinutes = 1440, a build placeholder) an acceptable minimum wait after the last alert?",
+   "blocks": "CLIN-5, and config/triage.v0.json adminCloseMinWaitMinutes"
+  },
+  {
+   "who": "clinician",
+   "question": "How should a request whose severity was never assessed (tier NULL: a 'manual' request, or a help request without a hint) be treated: as urgent, as non-urgent, or as never closable by an admin?",
+   "blocks": "CLIN-3"
+  },
+  {
+   "who": "clinician",
+   "question": "When a man's account is purged, his open check-in escalation, his open composer pre-sort (which may hold suicidal wording from his post) and his DM flags are deleted unreviewed. That includes one an expert is holding mid-contact, which vanishes from that expert's list without notice. Is that acceptable? Should the holding expert at least be told why it went?",
+   "blocks": "rights.ts purgeClinical deletes non-help tickets whatever their status (operator 6 Dec chose the scope; the clinical consequence is unsigned)"
+  },
+  {
+   "who": "clinician",
+   "question": "Is recording 'first contact' enough to close an imminent-risk ticket as 'supported' or 'referred on'? Are those the right outcome words, and does 'closed' need anything more, such as a safety plan or a referral confirmed?",
+   "blocks": "config/triage.v0.json closeOutcomes / closeOutcomeLabels (CLINICIAN-UNSIGNED)"
+  },
+  {
+   "who": "clinician",
+   "question": "Please review these exact delete-screen lines, which are shown one after another to a man who deletes just after asking for help: \"Your help request was sent to the on-call team first, and the team keeps it. This app cannot show you their answer after this. If you need someone now, the numbers are on the help page.\" followed by \"A help request you already sent stays with the on-call team, without your name. Nobody can reply to you in this app after that. The help numbers still work.\" Are they right, and should they say 'open'?",
+   "blocks": "CLIN-2, CLIN-4"
+  },
+  {
+   "who": "lawyer",
+   "question": "Under POPIA s24/s14, may a deleted account's open help-request words be kept without a retention limit, and may the append-only audit log keep his account uuid beside that ticket id?",
+   "blocks": "config/retention.v0.json inFlightHelp (LAWYER, OPEN)"
+  },
+  {
+   "who": "lawyer",
+   "question": "After an s24 deletion, the build keeps the man's own help requests that were not closed: his typed words, the care-thread messages he and the expert exchanged, and the ticket events. These are kept with no retention limit and no route for him to reach them. Is keeping them lawful under POPIA s14 and s24(1), and what retention period must apply, both while the ticket is open and after it is closed?",
+   "blocks": "config/retention.v0.json inFlightHelp/perTypeRetention.care (null) and the honest wording of the delete screen"
+  },
+  {
+   "id_note": "",
+   "who": "lawyer",
+   "question": "After the operational account row is deleted, the append-only audit log still holds his account uuid next to his events and the kept ticket id, and clinical rows may hold the same uuid. Is that uuid still 'personal information' under s1, so that s24 deletion is incomplete while it stays? If so, is an append-only hash-chained log a recognised exception, or must a re-keying or tombstone be designed?",
+   "blocks": "Whether LEGAL-1's fix (nulling clinical references) is enough, or the audit log design must change"
+  },
+  {
+   "who": "lawyer",
+   "question": "Men who acknowledged the earlier privacy notice (notice_read, old wording version) were never told that a help request now survives account deletion. The build records a new wording version only for new sign-ups and has no re-acknowledgement. Does s18 require re-notifying existing members before this retention applies to their help requests, or is the line on the delete confirmation screen enough?",
+   "blocks": "Whether a re-acknowledgement flow must be built for a changed notice_read version"
+  },
+  {
+   "who": "clinician",
+   "question": "An admin, who need not be a health professional, can close an unlinked crisis help request as 'not_reachable' after 24 hours, a placeholder. Is that acceptable, and what wait and which role should apply?",
+   "blocks": "config/triage.v0.json adminCloseMinWaitMinutes and the admin close route (CLINICIAN-UNSIGNED)"
+  },
+  {
+   "who": "operator",
+   "question": "'Stop sharing at once' when a man asks for deletion: does it also cover a grootman who asks for deletion, meaning his mentees' goals stop going to him and he can no longer see them during his grace period, or only a member who asks for deletion?",
+   "blocks": "LEGAL-4 scope"
+  },
+  {
+   "who": "operator",
+   "question": "After the purge has started on an account (purge_started_at set), may the man still sign in? And should a second 'Delete my account' leave the original due date unchanged instead of restarting the 30 days?",
+   "blocks": "SEC-1 fix choice (COALESCE in requestDeletion vs refusing sign-in for marked accounts)"
+  },
+  {
+   "who": "operator",
+   "question": "Should the s23 export stream the full access log, or show the staff.area_refused events grouped by route, method and day? You allowed de-duplication in a view but never in the log, and grouping only changes the export.",
+   "blocks": "SEC-2 fix"
+  },
+  {
+   "who": "clinician",
+   "question": "When a man deletes his account while an expert is mid-conversation with him in a care thread on his open 'I'm not safe' request, should the expert keep read access to that thread after the account link is cut?",
+   "blocks": "SEC-4: hasThread() requires raised_by, so unlinking currently hides the thread from the claiming expert"
+  },
+  {
+   "who": "lawyer",
+   "question": "Is a deleting member's handle appearing in his grootman's own s23 export during the 30-day grace acceptable, given the operator's 'Stop sharing at once' decision?",
+   "blocks": "SEC-5 fix choice"
+  },
+  {
+   "who": "lawyer",
+   "question": "Should a man who requested deletion be able to undo it during the 30-day grace period, and if so how must the app tell him when he signs back in (POPIA s24)? Today the delete screen promises 'Sign in again before then and you can cancel', but no screen offers a cancel.",
+   "blocks": "F1: whether to build the cancel control or remove the promise"
+  },
+  {
+   "who": "clinician",
+   "question": "Please review the delete-screen lines that are not on the 29 Nov sign-off sheet: 'Most of your data goes in 30 days. The help page still works after.', 'A help request you already sent stays with the on-call team, without your name. Nobody can reply to you in this app after that. The help numbers still work.', the button 'Delete my data', the Privacy screen line 'Most of it goes in 30 days. Help page still works after.', and the under-the-numbers lines ticketRefused and ticketSentAnon. Are these the right words?",
+   "blocks": "F3 and F4: a complete clinician sign-off for the deletion surface"
+  },
+  {
+   "who": "real_device_test",
+   "question": "With TalkBack on a low-end Android at 320 px and the largest system font, delete an account (a) with a help request just sent and (b) with one the server refused. Is every line on the done panel announced, and is any button cut off or covered (including by the 'Logging out\u2026' box)?",
+   "blocks": "F2, and the large-font and overlay items in could_not_determine"
+  },
+  {
+   "who": "operator",
+   "question": "When an account is deleted and his open help request is kept, should the care-thread lines he wrote on that ticket be kept with his account id removed, or deleted along with his identity?",
+   "blocks": "ARCH-1 fix (whether the member's care lines are re-pointed to a nil sender or deleted)"
+  },
+  {
+   "who": "operator",
+   "question": "Once a deletion has started on the server, may he still sign in to that account during the remaining minutes or hours, or should sign-in be refused from that moment?",
+   "blocks": "ARCH-2 / ARCH-3 fix (refusing sign-in and sessions for a marked account)"
+  },
+  {
+   "who": "lawyer",
+   "question": "Is keeping his own words in a kept help request's care thread, with no account id but tied to a ticket whose id sits beside his account id in the append-only audit log, acceptable under POPIA s24/s13?",
+   "blocks": "Closing the LAWYER marker on config/retention.v0.json inFlightHelp"
+  },
+  {
+   "who": "operator",
+   "question": "Should sign-in and recovery refuse an account whose purge has started (purge_started_at set), and should the clinical write paths refuse it too? At present the ledger lists this as OPEN, and a write in the window between the clinical purge and the identity delete leaves clinical rows linked to a deleted uuid for ever.",
+   "blocks": "F1, the s24 completeness of the L402 purge"
+  },
+  {
+   "who": "lawyer",
+   "question": "If a race leaves a deleted man's check-in or ticket row in the clinical store with his now-orphaned account uuid, is that a breach of POPIA s24/s14 that has to be fixed before launch, or one to record and sweep afterwards?",
+   "blocks": "The severity and priority of F1"
+  },
+  {
+   "who": "operator",
+   "question": "When a man who asked for deletion cancels it in the grace period, should the goals he had shared with his grootman come back automatically, or stay stopped until he shares them again?",
+   "blocks": "CRIT-1 fix choice (delete shares and record withdrawal at the request vs hide them)"
+  },
+  {
+   "who": "lawyer",
+   "question": "Must the notice_read wording a member acknowledged be corrected (and members re-asked) when it overstated what survives deletion, or is a new wording version for new members enough?",
+   "blocks": "CRIT-3 remediation for members who already acknowledged the current yourRights text"
+  }
+ ],
+ "could_not_determine": [
+  "fidelity: Whether 'Screens told' (operator 8 Dec item 2) happened: no record found in the repo.",
+  "fidelity: Why commit d1f65e7 merges origin/wip/staff-deny-default (the L374-L390 staff gate, hooks.server.ts, staff-gate.ts, i18n staff strings) into this deletion unit, and whether that branch passed its own gate; the operator's 8 Dec 'Combine them' names only the deletion and privacy branches. Not judged as a defect.",
+  "fidelity: Whether 'asking for deletion stops ALL goal sharing' (operator 1 Dec) was meant to cover shares TO a man who is himself a grootman and asks for deletion; the code does not cover that case (see F5).",
+  "fidelity: Whether the existing session-lookup 'do both' anonymous/identified pair leaves a link between a kept unlinked ticket and an anonymous twin after deletion; the pair marking is listed OPEN in L656 and was not traced.",
+  "fidelity: Runtime behaviour: per instructions nothing was run, so every finding is from reading code and tests.",
+  "correctness: Whether PostgreSQL behaves as intended when the purgeClinical CTE locks rows with FOR UPDATE in `mine` and the sibling k/d CTEs update or delete those rows in the same statement. I could not run it. Read-only analysis says it should work, and the author's tests are said to pass, but I did not verify that.",
+  "correctness: Whether the 1440-minute adminCloseMinWait and the outcome words are clinically right. These are clinician items and are marked unsigned.",
+  "correctness: Whether keeping an unlinked ticket while the audit log keeps his uuid beside it is acceptable under POPIA s24. This is a lawyer item and is already flagged.",
+  "correctness: Whether the staff gate in hooks already refuses a pending expert before /expert/stream. I did not read staff-gate.ts in full.",
+  "crisis-safety: Whether sign-in (src/lib/server/auth.ts) refuses an account whose purge_started_at is set. A grep found no purge_started_at or deletion_requested_at check outside rights.ts, but I did not read auth.ts in full. F5 depends on this.",
+  "crisis-safety: Whether the purgeClinical data-modifying CTE behaves as described under real READ COMMITTED concurrency, for example a claim or close committing while the SELECT ... FOR UPDATE waits. I reasoned about it but did not run it, as I was told not to.",
+  "crisis-safety: Whether the alert outbox keeps re-alerting a Tier-1 'fallback' ticket during the 24 h adminCloseMinWait. That decides whether 'the alerts ran out' (operator 8 Dec) is literally true when an admin closes one. I did not read alert-outbox.ts beyond a grep.",
+  "crisis-safety: Whether removing the blank line before the UCA table in docs/safety/stpa-crisis-path.md (after the '- **D** = ...' list item) makes GFM render the whole UCA table as lazy list-item text and not as a table. I did not verify GFM's behaviour here.",
+  "crisis-safety: Whether a care-thread exchange ('still_with_him' progress, not 'contact') on a ticket later unlinked by the purge should count as 'contact recorded' under operator 8 Dec item 1. closeUnreachable would let an admin close such a ticket as not_reachable.",
+  "clinical-fit: Whether any existing test pins the expert-queue order for a fallen-back Tier-1 ticket against newer broadcast ones. I did not run tests (forbidden) and did not read every spec.",
+  "clinical-fit: SAHPRA medical-device classification: I did not open SAHPRA guidance, so I make no regulatory claim. In the code I read for this unit I found no diagnostic, treatment or prediction claim. Triage stays config-driven and marked CLINICIAN-UNSIGNED.",
+  "clinical-fit: Whether operator/OPERATOR_DECISIONS_2026-10-19.md says anything that changes the queue-order or admin-close rules. I read only the OPERATOR_ANSWERS diff for this unit.",
+  "clinical-fit: Whether an expert who loses a claimed composer/check-in/DM ticket at the purge is told anything. The ticket and its events are deleted in one statement, and I found no notice in the code I read, but I did not search every expert surface.",
+  "legal-popia: Whether a bare account uuid, after the operational account row is gone, is still 'personal information' under POPIA s1. The build treats it as a link (it nulls crisis_tickets.raised_by and flags the uuid left in the audit log) but leaves it in care_messages. Lawyer question, see asks.",
+  "legal-popia: Whether any deployed data predates this unit. If none does, the missing re-notice of the changed notice_read wording matters only after launch.",
+  "legal-popia: Runtime behaviour. I ran no tests or database queries, as instructed. Every finding comes from reading the code and SQL.",
+  "legal-popia: Whether the image-only research PDFs or the missing Build Plan say anything about kept crisis records. They were not readable here.",
+  "security: Whether the unbounded s23 export in finding SEC-2 will actually exhaust memory on the deployed host: I did not measure the row size or the process memory limit, and I ran nothing",
+  "security: Whether some upstream proxy or platform rate limit (outside the repo) caps how many requests reach /admin from one account",
+  "security: Whether operational.sessions.account_id cascades or the identity-step DELETE ever affects a row count of zero in practice (assumed not, given the FOR UPDATE and mark)",
+  "security: Whether the care-thread routes (care.ts) are scheduled to ship before submission; today no route imports src/lib/server/care.ts, so SEC-4 is latent",
+  "security: Large parts of the 119-file diff outside this unit's security surface (MockupApp.svelte client flows, i18n, Alloy models, mutation reports) were not read in full",
+  "experience: Whether text in a kept help request (content_enc), or in a care-thread message kept with it, can contain his handle or name. If it can, 'without your name' (deleteKeepsHelp, yourRights) is not strictly true. I did not decrypt or inspect any content.",
+  "experience: How the panels' fixed px font sizes (.head p 16px, .more 14px !important, h1 30px) behave under the app's text-size setting and under Android's system font scaling at 320 px. This needs a real-device check.",
+  "experience: Whether the absolutely positioned .leaving box (bottom 88px, z-index 3) covers any control at 320 px while 'Logging out\u2026' is shown. I could not render it.",
+  "experience: Whether isiZulu, isiXhosa, Setswana or Afrikaans users get any visible incomplete marker on the new English-only delete and log-out panels. The language label is marked incomplete in wire.js:209, but I did not trace whether that marker is visible from inside the host panels.",
+  "experience: Whether SvelteKit's native (non-enhanced) POST on /expert's close form lands the expert on the confirmation without scrolling at 320 px. I could not run a browser.",
+  "architecture: Whether the column-level grants of the app's operational role cover the new purge_started_at column at runtime (docs/audit/U4-db-grants.md regenerated 7 Dec but I did not connect to a database or run scripts/audit/db-grants.mjs)",
+  "architecture: How long the claiming expert keeps a live care thread on a kept, unlinked ticket, and whether he can still post replies after the man's account is gone (participantRole only checks the live claim); not traced end to end",
+  "architecture: Whether the demo runbook (docs/runbooks/demo-usb-rehearsal.md, 10 Nov) is still a live constraint: that date has passed. Nothing in the runbook touches deletion, the admin tickets page or the expert queue order beyond 'Dr_Mokoena_demo on /expert'; I did not run the reset to see if migration 0046 applies cleanly",
+  "architecture: Whether the 1440-minute admin minimum wait is always longer than the Tier-1 backup round (config/alert timing not traced), i.e. whether 'the backup round passed' (operator 8 Dec #1) holds in every configuration",
+  "test-rigour: Whether tests/unit/private-store-idb.test.ts 'a wipe while this page is in the middle of using the store closes this page's own connection first' can fail. Each connection privateStore opens sets onversionchange to closeDb, so the delete may go through even if the for-loop over OPEN_DBS (src/lib/private-store.js:37) is removed. If so, the test passes without the behaviour its name claims. I could not run Stryker or vitest, and the ledger's private-store 100% has no committed per-mutant evidence for this line.",
+  "test-rigour: Whether any account in the CI test database is left due for deletion across sweeps. The 'no connection' test in tests/tier1/rights-checkin.test.ts (calls===2 is 'the first due account') depends on that, because the due list has no ORDER BY. If such an account exists, the test fails loudly rather than passing vacuously.",
+  "test-rigour: Whether a request from a man whose purge has started could be served in practice by a browser tab still holding the old cookie. Sessions are deleted at the 'sessions' step, but an in-flight request that already passed the session lookup is not stopped (see F1). I did not trace hooks.server.ts session caching.",
+  "critic: Whether any route outside those read lets a man in deletion grace re-create grootman visibility other than through POST /api/me/delete {cancel:true} (I did not read every route).",
+  "critic: Whether the operator intended 'Stop sharing at once' to survive a cancelled deletion; the answer (OPERATOR_ANSWERS_2026-11-08.md:247) says sharing stops, and says nothing about bringing it back.",
+  "critic: What api() in MockupApp returns for a non-2xx reply (I did not read it), so I could not confirm every path into DELETE_NO_ANSWER_LINE."
+ ]
+}

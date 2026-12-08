@@ -1,11 +1,38 @@
-# Crisis and security: status (8 Dec 2026, evening) — gate-7 fixes DONE (all 57); gate 8 pre-gate running
-**Supervisor messages of 8 Dec: received and acknowledged here** (send_message back fails; this file is the reply).
-- Operator answers (1)–(4): applied. (1) sign-in, recovery and new clinical writes are refused once the purge has started, refused like a wrong passphrase (the user's own option text). The relayed wording "sign-in says the account is being deleted" and "cancel on sign-in" are NOT built: **operator to confirm**; if wanted, the message shows only after the right passphrase (never reveals an account exists), and cancel is today in Privacy (S2) any time before the purge. (2) care-thread lines kept, account id stripped. (3) "Keep my account" in Privacy until the purge starts. (4) shares withdrawn from that moment; earlier consent records kept as proof (LAWYER).
-- #18 (operator, "Alert, then closable"): an unassessed request is now URGENT everywhere (one rule, src/lib/server/urgent.js) — **more on-call alerts than before**.
-- Migrations: 0046 is mine; my raised_by index renumbered to **0048** (Screens owns 0047). On merge keep Screens' `saved` block in rights.ts exportData (s23).
-- "Peak mastery" (three messages): taken into the five-area audit after gate 8, plus a psychology pass on help, A7, A8, crisis card, delete, expert and staff (SAMHSA six principles, no shame, plain, honest states), testing depth (property/model-checked, mutation ≥91, chaos/gameday on the crisis path), data layer + content-free observability, offline card best practice. Visual findings go to Screens. Integration's N1–N6/S1–S5 received; ranked in the same list.
-- DATA_MODE=synthetic sign-up path: will review once Integration points to the commit.
-**Gate 8 pre-gate so far:** coverage on changed lines 100% statements / 97.6% branches (the one miss: `rowCount ?? 0` on a DELETE); semgrep 10/10 rule tests, 0 findings; 25/25 audits, type ratchet unchanged (196 / any 18); Alloy, STPA, clinician sheet PASS. Mutation: part A first pass 77% → tests added + URGENT made one constant; reruns in progress.
+# Crisis and security: HANDOVER (8 Dec 2026, evening) — PAUSED by the operator; nothing restarts without the operator's word
+Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the builds and prepare for gemini to take over until tomorrow". This lane has stopped. No new gate or build was started after that message.
+
+## Branches (repo checkout used: a separate worktree; tips below are the truth)
+| Branch | Tip | Pushed? | Gated? |
+|---|---|---|---|
+| `wip/delete-keeps-ticket` (the L402 unit: deletion + privacy, includes `wip/privacy-wipe-together`) | `03d4d84` | **NOT pushed** — origin has `cc17986`, 273 commits behind (see "Push" below) | **NOT gated.** Gate 7 re-run was BLOCK; all its findings are now fixed or answered; gate 8 not run |
+| `wip/privacy-wipe-together` | `322dfc2` | not pushed (6 commits); all of it is inside `wip/delete-keeps-ticket` | not gated on its own (merged into the L402 unit) |
+| `wip/staff-deny-default` (staff refusal logging) | `e588c28` | not pushed (3 commits) | NOT gated; pre-gate not run |
+| other `wip/*` of this lane (checkin-helpurl, crisis-handle-error, ff-sw-proxy, l322-final, l324-copy, l326-gate-fixes, l328-sw-fallback, o6-queue-alert-3, ticket-lookup-glitch) | — | already on origin, nothing unpushed | as in "Earlier" below |
+
+**Push:** the supervisor asked for WIP pushes of these three branches for Gemini. The user's standing rule for this session is "push only after a clean gate". I have asked the user to confirm the handover push; **until this line says otherwise, the three branches are NOT on origin** and exist only in this container (lost if it is reclaimed). Never merge any of them into a build branch: none is gated.
+
+## Done since gate 7 (all on `wip/delete-keeps-ticket`, not gated)
+- All 57 gate-7 re-run findings: fixed in code/tests/docs, or answered by the operator (8 Dec "Accept all four"; #18 "Alert, then closable"). Journal saved: `audits/gates/l402-gate7-rerun-2026-12-08.md` (+ `.json`, the full findings and asks).
+- Built: cancel ("Keep my account" in Privacy until the purge starts); sign-in, recovery and new clinical writes refused once the purge starts; a help request made during deletion goes anonymously; kept ticket's care lines lose his id; shares withdrawn at deletion request (one withdrawal record); unassessed requests are URGENT everywhere (`src/lib/server/urgent.js`) — **more on-call alerts than before**; expert Close only after first contact; s23 export groups refused staff attempts by route/method/day; raised_by index is migration **0048** (0046 mine; 0047 is Screens').
+- Gate 8 pre-gate: coverage on changed lines 100% statements / 97.6% branches (only miss `rowCount ?? 0` on a DELETE); semgrep 10/10 rule tests, 0 findings; audits 25/25; type ratchet unchanged (196, any 18); Alloy (12 properties), STPA trace, gen-alloy --check, clinician sheet all PASS; Stryker part A (triage, alert outbox, urgent, expert page) **100% (67/67)**; Stryker part B (rights, grootman, auth, identity, /api/me, goals): still running at the pause (85 mutants); its score is added here when it ends — if this line still says so, it was not recorded.
+
+## Exact next step (when the operator restarts this lane)
+1. If Stryker B < 91: kill the survivors with tests (or prove them equivalent and list them).
+2. Append the ledger entry for gate 8 (≤5 lines, GUARD lines incl. #13 "GUARD: none possible in e2e today — the path is not reachable in the UI; unit-level guard", the admin-gate TOTP flake, the pre-existing onboarding/staff-refusal test fixes).
+3. Run the full quality gate (gate 8) on the L402 unit; push `wip/delete-keeps-ticket` only if clean; Integration merges.
+4. Then: the opt-in unit (anonymised research data; wording from the operator or a lawyer); then the five-area audit + psychology pass on help/A7/A8/crisis card/delete/expert/staff (ranked, merged with Integration's N1–N6/S1–S5, to the supervisor before big rework); CLINICAL_FIELD_KEY rotation (now this lane's).
+
+## Open asks
+- Operator: the relay says "sign-in says the account is being deleted" and "Cancel deletion on sign-in". Built today: refused like a wrong passphrase (the user's own option text); cancel lives in Privacy. Confirm or ask for the change (if wanted: the message shows only after the right passphrase).
+- Operator/lawyer/clinician asks from gate 7: see the journal's Asks table. Copy is marked ⟦COPY-UNREVIEWED⟧ / ⟦CLINICIAN⟧ / LAWYER.
+- Integration: point me at the DATA_MODE=synthetic sign-up commit to review.
+
+## What Gemini (or any agent) must NOT do on this lane
+- No merges into any build branch; none of these branches is gated.
+- No crisis-number edits, ever: numbers come only from `docs/extracted/crisis-lines.json` (+ its override file), and are unverified until a human re-dials them (CLAUDE.md §12.4).
+- §12 stops: no deploy, no paid/cloud resource, no new dependency, nothing that weakens a [LOCKED] item; no AI/ML on the crisis path; the help path stays fail-open.
+- Do not edit BUILD_LEDGER.md except by appending; do not weaken or skip a test to get green.
+- Do not change the triage tiers, lexicon or wait values: they are ⟦CLINICIAN-UNSIGNED⟧ config.
 
 ## Earlier (gate 7 re-run)
 # Crisis and security: status (8 Dec 2026) — GATE 7 RE-RUN BLOCK (deletion + privacy unit); waiting on operator answers

@@ -546,12 +546,14 @@ export function wire(logic, host) {
     // Until it answers, or if it fails, the screen says so; the design's sample rooms are never shown to staff.
     if (host && v.staff && s.screen === 'health') {
       const rooms = v.staff.state === 'ok' ? v.staff.moderate?.rooms : null;
-      v.healthRooms = Array.isArray(rooms) ? rooms.map((/** @type {{ name: string, days: number[], thisWeek: number, changePct: number | null, openReports: number, lastDecisionDays: number | null, state: string }} */ r) => {
+      // review U10: an expert (not a moderator) has no rooms block: say so; a failed room query says so too
+      v.healthNote = v.staff.state === 'ok' && !v.staff.moderate ? 'Room health is for moderators.' : v.staff.state === 'ok' && rooms === null ? "Couldn't load room health." : '';
+      v.healthRooms = Array.isArray(rooms) ? rooms.map((/** @type {{ name: string, days: number[], thisWeek: number | null, changePct: number | null, openReports: number | null, lastDecisionDays: number | null, state: string, suppressed: boolean }} */ r) => {
         const max = Math.max(1, ...r.days);
         return {
           name: r.name, mods: '', state: r.state,
-          a: r.changePct === null ? `${r.thisWeek} posts this week · too few last week to compare` : r.changePct > 0 ? `${r.thisWeek} posts this week · up ${r.changePct}%` : r.changePct < 0 ? `${r.thisWeek} posts this week · down ${-r.changePct}%` : `${r.thisWeek} posts this week · level`,
-          b: `Open reports ${r.openReports}`,
+          a: r.suppressed ? 'Support room: small numbers are not shown' : r.changePct === null ? `${r.thisWeek} posts this week · too few last week to compare` : r.changePct > 0 ? `${r.thisWeek} posts this week · up ${r.changePct}%` : r.changePct < 0 ? `${r.thisWeek} posts this week · down ${-r.changePct}%` : `${r.thisWeek} posts this week · level`,
+          b: r.openReports === null ? 'Open reports: a few' : `Open reports ${r.openReports}`,
           c: r.lastDecisionDays === null ? 'No moderator decision yet' : r.lastDecisionDays === 0 ? 'Last moderator decision: today' : r.lastDecisionDays === 1 ? 'Last moderator decision: yesterday' : `Last moderator decision: ${r.lastDecisionDays} days ago`,
           bars: r.days.map((n) => ({ h: n === 0 ? '2px' : Math.round((n / max) * 100) + '%', c: n / max >= 0.7 ? 'var(--t-text)' : n / max >= 0.4 ? 'var(--t-accent)' : 'var(--t-tint)' }))
         };

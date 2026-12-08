@@ -15,13 +15,15 @@
       <p class="said" role="status" data-state="loading">Checking the rooms…</p>
     {:else if v.staff?.state === 'error'}
       <p class="said" role="alert" data-state="error">Couldn't load room health. <button class="refresh" data-action="staffRefresh" onclick={v.staffRefresh}>Try again</button></p>
+    {:else if v.healthNote}
+      <p class="said" role="status" data-state="note">{v.healthNote}</p>
     {:else if v.staff?.state === 'ok'}
       <p class="said" role="status">As of {new Date(v.staff.at).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })} · <button class="refresh" data-action="staffRefresh" onclick={v.staffRefresh}>Refresh</button></p>
     {/if}
     {#each v.healthRooms as hr}
       <article class="lk-card lk-pad room">
         <div class="top"><b>{hr.name}</b>{#if hr.mods}<span class="lk-meta">{hr.mods}</span>{/if}<span class="state" class:flag={hr.state === 'Needs a visit'}>{hr.state}</span></div>
-        <div class="bars" aria-hidden="true">{#each hr.bars as b}<i style:height={b.h} style:background={b.c}></i>{/each}</div>
+        {#if hr.bars.length}<div class="bars" aria-hidden="true">{#each hr.bars as b}<i style:height={b.h} style:background={b.c}></i>{/each}</div>{/if}
         <div class="figs lk-meta"><span>{hr.a}</span><span>{hr.b}</span><span class="last">{hr.c}</span></div>
       </article>
     {/each}

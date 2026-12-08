@@ -23,7 +23,7 @@ export interface StaffSummary {
   expert?: { status: ExpertStatus; onCall: boolean | null; tier1Open: number | null; mineClaimed: number | null; bookingsToday: number | null };
   verify?: { pending: number };
   review?: { open: number };
-  moderate?: { reports: number; rallies: number; words: number; rooms: RoomHealth[] };
+  moderate?: { reports: number; rallies: number; words: number; rooms: RoomHealth[] | null };
 }
 
 const OPEN = `status IN ('open','broadcast','fallback')`; // the same definition as /expert's queue (crisis path, session A)
@@ -59,7 +59,7 @@ export async function staffSummary(s: Session): Promise<StaffSummary | null> {
     out.verify = { pending: n(await op.query(
       `SELECT count(*)::int AS n FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
         WHERE a.role = 'expert' AND a.expert_status = 'pending' AND p.submitted_at IS NOT NULL`)) };
-    const [reports, rallies, words, rooms] = await Promise.all([openReportsWithSubjects(1000), openRallyRequests(), wordsInReview(), roomHealth()]);
+    const [reports, rallies, words, rooms] = await Promise.all([openReportsWithSubjects(1000), openRallyRequests(), wordsInReview(), roomHealth().catch(() => null)]); // review U10: D1 failing never takes D2's counts with it
     out.moderate = { reports: reports.items.length, rallies: rallies.length, words: words.length, rooms }; // U10: D1, counts per room only
   }
   if (isStaff(s, ['moderator', 'expert', 'admin'])) {

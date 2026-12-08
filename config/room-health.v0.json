@@ -4,5 +4,7 @@
   "busyRisePct": 30,
   "needsVisitDropPct": 30,
   "quietBelowPostsPerWeek": 5,
-  "minPriorWeekPostsToCompare": 5
+  "minPriorWeekPostsToCompare": 5,
+  "sensitiveMinCount": 5,
+  "sensitiveNote": "Support rooms (sensitive): a week under sensitiveMinCount posts, and an open-report count under it, are not shown, so a small number never points at one man (review U10). OPS-UNSIGNED like the rest."
 }

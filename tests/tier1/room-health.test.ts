@@ -51,12 +51,14 @@ describe.skipIf(!HAVE_DB)('room health from real data (D1)', () => {
     if (!p.ok || !old.ok) throw new Error('post failed');
     await owner.query(`UPDATE operational.posts SET created_at = now() - interval '8 days' WHERE id = $1`, [old.postId]);
     const demo = await posts.createPost({ accountId: a, roomId: 'father', body: 'rh demo' });
-    if (demo.ok) await owner.query(`UPDATE operational.posts SET is_demo = true WHERE id = $1`, [demo.postId]);
-    await posts.createPost({ accountId: a, roomId: 'father', body: 'a reply', parentId: p.postId }).catch(() => null);
+    if (!demo.ok) throw new Error('demo post failed'); // review U10: the leg must really make one
+    await owner.query(`UPDATE operational.posts SET is_demo = true WHERE id = $1`, [demo.postId]);
+    const reply = await posts.createPost({ accountId: a, roomId: 'father', body: 'a reply', parentId: p.postId });
+    expect(reply.ok).toBe(true); // a real reply exists, and still does not count
     const after = await father();
     expect(after.days[13] - before.days[13]).toBe(1);
-    expect(after.thisWeek - before.thisWeek).toBe(1);
-    expect(after.lastWeek - before.lastWeek).toBe(1);
+    expect(after.thisWeek! - before.thisWeek!).toBe(1);
+    expect(after.lastWeek! - before.lastWeek!).toBe(1);
   });
 
   it('open abuse reports count; a decision sets the last-decision day; the distress queue is never read', async () => {
@@ -65,7 +67,7 @@ describe.skipIf(!HAVE_DB)('room health from real data (D1)', () => {
     if (!p.ok) throw new Error('post failed');
     const before = await father();
     const { rows } = await owner.query(`INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref, room_id) VALUES ($1, 'post', $2, 'father') RETURNING id`, [a, p.postId]);
-    expect((await father()).openReports - before.openReports).toBe(1);
+    expect((await father()).openReports! - before.openReports!).toBe(1);
     await owner.query(`UPDATE operational.reports SET status = 'kept', decided_by = $2, decided_at = now(), decision_note = 'fine' WHERE id = $1`, [rows[0].id, mod]);
     const after = await father();
     expect(after.openReports).toBe(before.openReports);
@@ -84,5 +86,24 @@ describe.skipIf(!HAVE_DB)('room health from real data (D1)', () => {
     expect(text).not.toContain(a);
     const priv = (await owner.query(`SELECT id FROM operational.rooms WHERE tier = 'private'`)).rows.map((r) => r.id);
     for (const pid of priv) expect(all.find((r) => r.id === pid)).toBeUndefined();
+  });
+
+  it('a support room never shows a small number (it could point at one man); the state word stays', async () => {
+    const a = await join();
+    await owner.query(`INSERT INTO operational.room_members (room_id, account_id) VALUES ('bmj', $1) ON CONFLICT DO NOTHING`, [a]);
+    const p = await posts.createPost({ accountId: a, roomId: 'bmj', body: 'rh s ' + randomBytes(3).toString('hex') });
+    if (!p.ok) throw new Error('post failed');
+    await owner.query(`INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref, room_id) VALUES ($1, 'post', $2, 'bmj')`, [a, p.postId]);
+    const bmj = (await rh.roomHealth()).find((r) => r.id === 'bmj')!;
+    if (bmj.suppressed) {
+      expect(bmj.days).toEqual([]);
+      expect(bmj.thisWeek).toBeNull();
+      expect(bmj.changePct).toBeNull();
+    } else {
+      expect(bmj.thisWeek!).toBeGreaterThanOrEqual(5);
+      expect(bmj.lastWeek!).toBeGreaterThanOrEqual(5);
+    }
+    if (bmj.openReports !== null) expect(bmj.openReports === 0 || bmj.openReports >= 5).toBe(true);
+    expect(['Needs a visit', 'Busy', 'Quiet', 'Steady']).toContain(bmj.state);
   });
 });

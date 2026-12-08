@@ -61,7 +61,7 @@ describe.skipIf(!HAVE_DB)('staff summary (counts only, role-gated)', () => {
     const rooms = r?.moderate?.rooms ?? [];
     expect(rooms.length).toBeGreaterThan(0);
     for (const room of rooms) {
-      expect(Object.keys(room).sort()).toEqual(['changePct', 'days', 'id', 'lastDecisionDays', 'lastWeek', 'name', 'openReports', 'state', 'thisWeek']);
+      expect(Object.keys(room).sort()).toEqual(['changePct', 'days', 'id', 'lastDecisionDays', 'lastWeek', 'name', 'openReports', 'state', 'suppressed', 'thisWeek']);
       expect(['Needs a visit', 'Busy', 'Quiet', 'Steady']).toContain(room.state);
       const { id: _i, name: _n, state: _s, ...counts } = room;
       expect(onlyCounts(counts)).toBe(true);

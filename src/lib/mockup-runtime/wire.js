@@ -160,6 +160,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           openRoom: (roomId: string) => void, needSignIn: () => void,
  *           setMembership: (roomId: string, member: boolean) => void,
  *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => void,
+ *           loadSaved: () => void, setSaved: (postId: string, on: boolean) => void,
  *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
  *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void,
  *           whenSessionKnown: (fn: () => void) => void,
@@ -426,6 +427,18 @@ export function wire(logic, host) {
       // L132: and a row withdrawn after a recorded failed check is gone here too
       v.lines = mergeCrisisLines(v.lines, { labelOverrides, extraCrisisLines, withdrawnLines });
     }
+    // U9 (A17): signed in, his saved list is the server's, never the design's; with honest loading, error and empty
+    // states. Signed out, the design's rows stay (behind the demo banner) and saving asks him to sign in.
+    if (host && host.signedIn() && Array.isArray(v.saved)) {
+      const x = s.x_saved ?? { state: 'loading', posts: [] };
+      v.savedState = x.state;
+      v.retrySaved = () => host.loadSaved();
+      v.saved = x.posts.map((/** @type {{ id: string, handle: string, roomName: string, body: string, parent: boolean, mine: boolean }} */ p) => ({
+        id: p.id, name: p.mine ? 'You' : p.handle, av: stockAvatar(p.handle), room: p.roomName, kind: p.parent ? 'Reply' : 'Post', text: p.body,
+        remove: () => host.setSaved(p.id, false)
+      }));
+    }
+    if (host && typeof v.goSaved === 'function') { const baseGo = v.goSaved; v.goSaved = () => { baseGo(); if (host.signedIn()) host.loadSaved(); }; }
     if (Array.isArray(v.saved)) v.saved = dropWithdrawnNumbers(v.saved, withdrawnLines);
 
     // Better Man Journey: its own threads (never the Fatherhood fallback) + honest empty slot
@@ -647,6 +660,9 @@ export function wire(logic, host) {
             ...po,
             respect: () => { po.respect(); host.react(po.id.slice(2), 'respect', !mine.respect); },
             solidarity: () => { po.solidarity(); host.react(po.id.slice(2), 'solidarity', !mine.sol); },
+            // U9: keep it to read again (A17). Saved only once the server says so; private to him.
+            saved: !!(logic.state.savedIds ?? {})[po.id],
+            save: () => host.setSaved(po.id.slice(2), !(logic.state.savedIds ?? {})[po.id]),
             report: () => host.report({ kind: 'post', ref: po.id.slice(2), roomId: po.roomId ?? null }),
             // M5.3: asking for a rally for him is real (a toggle; a moderator decides)
             requestRally: () => { po.requestRally(); host.requestRally(po.id.slice(2), !(logic.state.rallyReqs[po.id]?.mine)); }
@@ -876,9 +892,11 @@ export function applyFeed(logic, posts, myHandle) {
   });
   const reacted = { ...logic.state.reacted };
   const rallyReqs = { ...logic.state.rallyReqs };
+  const savedIds = { ...(logic.state.savedIds ?? {}) };
   for (const p of posts) {
     reacted['r:' + p.id] = { respect: p.myRespect, sol: p.mySolidarity };
     rallyReqs['r:' + p.id] = { n: p.rallyAsked - (p.myRallyRequest ? 1 : 0), mine: p.myRallyRequest };
+    savedIds['r:' + p.id] = !!p.mySaved;
   }
-  logic.setState({ posts: [...real, ...logic.state.posts.filter((x) => !x.real)], reacted, rallyReqs });
+  logic.setState({ posts: [...real, ...logic.state.posts.filter((x) => !x.real)], reacted, rallyReqs, savedIds });
 }

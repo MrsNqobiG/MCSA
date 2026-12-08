@@ -4,6 +4,8 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import copy from '../../../config/copy-overrides.v0.json';
+  const C = copy.additions;
   import Face from '$lib/look/Face.svelte';
   import Photo from '$lib/look/Photo.svelte';
   import Brand from '$lib/look/Brand.svelte';
@@ -72,6 +74,7 @@
               <span class="rw">Solidarity</span><span class="n">{p.solN}</span>
               {#if p.solAvs.length}<span class="faces">{#each p.solAvs as a}<img src={a} alt="" width="20" height="20" />{/each}</span>{/if}
             </button>
+            {#if p.save}<button class="react save" class:on={p.saved} aria-pressed={!!p.saved} data-action="p.save" onclick={p.save}><Icon name="bookmark" size={17} /><span class="rw">{C.saveLabel.value}</span></button>{/if}
             <button class="report" data-action="p.report" onclick={p.report}><Icon name="flag" size={17} />Report</button>
           </div>
           {#if p.stickers?.length}

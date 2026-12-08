@@ -20,6 +20,8 @@ export interface FeedPost {
   respectBy: string[]; solidarityBy: string[];
   /** M5.3 rally: opened by a moderator; how many men asked; whether I asked */
   rallyOpenedAt: string | null; rallyAsked: number; myRallyRequest: boolean;
+  /** U9: he saved it (A17); only ever his own flag, never a count */
+  mySaved: boolean;
 }
 
 // Counts only (NODE A9). These columns are DISPLAY data: the ORDER BY below never reads them.
@@ -34,7 +36,8 @@ const REACTIONS = `
          WHERE x.post_id = p.id AND x.kind = 'solidarity' ORDER BY x.created_at DESC LIMIT 3) AS solidarity_by,
   p.rally_opened_at,
   (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id) AS rally_asked,
-  EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_rally_request`;
+  EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_rally_request,
+  EXISTS (SELECT 1 FROM operational.saved_posts sp WHERE sp.post_id = p.id AND sp.account_id = $1) AS my_saved`;
 
 /**
  * L609 (A5): who may see a post by its visibility. His own always. 'trusted': a man he has messaged (he sent a message in
@@ -69,7 +72,8 @@ const shape = (r: Record<string, unknown>): FeedPost => ({
   solidarityBy: r.solidarity_by as string[],
   rallyOpenedAt: r.rally_opened_at ? (r.rally_opened_at as Date).toISOString() : null,
   rallyAsked: r.rally_asked as number,
-  myRallyRequest: r.my_rally_request as boolean
+  myRallyRequest: r.my_rally_request as boolean,
+  mySaved: r.my_saved as boolean
 });
 
 export async function feedFor(accountId: string, opts: { limit?: number; before?: string } = {}): Promise<FeedPost[]> {

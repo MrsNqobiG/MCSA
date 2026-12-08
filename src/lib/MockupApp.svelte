@@ -432,6 +432,18 @@
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
     raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, // L133: opts.askedNow — he said Yes in the moment
     openRoom: (roomId) => { loadRoom(roomId); },
+    // U9 (A17 Saved): his list and one post in or out of it. The button changes only once the server said yes.
+    loadSaved: () => { void loadSaved(); },
+    setSaved: async (postId, on) => {
+      try {
+        const r = await api('/api/saved', { postId, on });
+        if (!r?.ok) { infoTitle = 'Saved'; infoNotice = copyOverrides.additions.saveFailed.value; return; }
+        logic.setState({ savedIds: { ...(logic.state.savedIds ?? {}), ['r:' + postId]: on } });
+        const x = logic.state.x_saved;
+        if (x && !on) logic.setState({ x_saved: { ...x, posts: x.posts.filter((/** @type {{ id: string }} */ p) => p.id !== postId) } });
+        else if (x && on) void loadSaved();
+      } catch { infoTitle = 'Saved'; infoNotice = copyOverrides.additions.saveFailed.value; }
+    },
     react: (postId, kind, on) => api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).then((r) => { if (r?.ok && on) play('react'); return r; }).catch(() => {}), // L603: returns the save, so a rally can re-read its count after it
     setMembership: async (roomId, member) => {
       try {
@@ -526,6 +538,12 @@
       else fsReq.error = copyOverrides.additions[r?.reason === 'bad_name' ? 'fsReqBadName' : r?.reason === 'too_many_open' ? 'fsReqTooMany' : r?.reason === 'members_only' ? 'fsReqMembersOnly' : 'bookingFailed'].value;
     } catch { if (fsReq) fsReq.error = copyOverrides.additions.bookingFailed.value; }
     finally { busy = false; }
+  }
+  // U9: A17's list, with its state shown on screen (never a silent blank)
+  async function loadSaved() {
+    logic.setState({ x_saved: { state: 'loading', posts: logic.state.x_saved?.posts ?? [] } });
+    const r = await api('/api/saved').catch(() => null);
+    logic.setState({ x_saved: r?.ok ? { state: 'ok', posts: r.posts ?? [] } : { state: 'error', posts: logic.state.x_saved?.posts ?? [] } });
   }
   async function loadDms() {
     const r = await api('/api/dm').catch(() => null);
@@ -711,6 +729,7 @@
       api('/api/learn/progress').then((r) => { if (r?.ok && r.progress && Object.keys(r.progress).length) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
+      if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17
     };
     // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)
     api('/api/me').then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check

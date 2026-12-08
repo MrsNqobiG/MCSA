@@ -97,6 +97,8 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   expect(data.consentHistory.length).toBeGreaterThanOrEqual(7);
   expect(JSON.stringify(data)).not.toContain('$argon2');
 
+  // L402 gate 8 (#5; operator 30 Nov: "a test that fails if the old line stays"): the S2 row itself is honest too
+  await expect(page.getByTestId('privacy-delete-sub')).toHaveText('Most of it goes in 30 days. Help page still works after.');
   await page.locator('[data-action="deleteData"]').click();
   const panel = page.locator('[data-host-screen="delete-confirm"]');
   await expect(panel).toContainText('Most of your data goes in 30 days. The help page still works after.'); // L402: honest copy (config/copy-overrides)

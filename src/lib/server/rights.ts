@@ -89,13 +89,21 @@ export async function exportData(accountId: string) {
   // "Every access to your data is logged and you can read that log" (the design's S2 copy)
   const refs = [accountId, ...ticketRows.map((t) => t.id)];
   const accessLog = (await getPool('audit').query(
-    // L378 (gate LEGAL-1): for his OWN refused staff attempts, the route and method the entry holds (never another's meta)
-    `SELECT at, event_type, (actor = $1) AS by_you,
-            CASE WHEN actor = $1 AND event_type = 'staff.area_refused' THEN meta->>'route' END AS route,
-            CASE WHEN actor = $1 AND event_type = 'staff.area_refused' THEN meta->>'method' END AS method
-       FROM audit.log
-      WHERE actor = $1 OR meta->>'ticketId' = ANY($2) OR meta->>'accountRef' = $1
-      ORDER BY id DESC`, [accountId, refs])).rows; // L380 gate: his own record is never cut (his refusals are unbounded now)
+    // L378 (gate LEGAL-1): for his OWN refused staff attempts, the route and method the entry holds (never another's meta).
+    // L402 gate 8 (#27; operator 29 Nov: "keep every event but de-dup in the VIEW, not the log"): every member can add
+    // refusals without limit, so the export groups HIS refusals by route, method and day with a count (`times`), latest
+    // first; nothing is cut (the counts add up to every entry). Every other entry is listed on its own (times = 1).
+    `SELECT at, event_type, by_you, route, method, times FROM (
+       SELECT id, at, event_type, (actor = $1) AS by_you, NULL::text AS route, NULL::text AS method, 1 AS times
+         FROM audit.log
+        WHERE (actor = $1 OR meta->>'ticketId' = ANY($2) OR meta->>'accountRef' = $1)
+          AND NOT (actor = $1 AND event_type = 'staff.area_refused')
+       UNION ALL
+       SELECT max(id), max(at), 'staff.area_refused', true, meta->>'route', meta->>'method', count(*)::int
+         FROM audit.log
+        WHERE actor = $1 AND event_type = 'staff.area_refused'
+        GROUP BY meta->>'route', meta->>'method', (at AT TIME ZONE 'Africa/Johannesburg')::date
+     ) l ORDER BY id DESC`, [accountId, refs])).rows; // L380 gate: his own record is never cut
 
   const grootman = await grootmanExport(accountId); // L433 — his mentorship and the goals he chose to share (s23)
 

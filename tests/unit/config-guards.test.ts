@@ -77,3 +77,13 @@ describe('L402 gate 8 (#6/#9/#12/#20/#28/#41/#49): the written record says what 
     expect(readFileSync('docs/submission/HONESTY_REPORT.md', 'utf8')).not.toContain('a cancellation that races the purge wins');
   });
 });
+
+describe('L402 gate 8 (#5): the Privacy delete row can never fall back to "Gone in 30 days"', () => {
+  it('the override exists and is honest; the screen has no literal fallback', async () => {
+    const { readFileSync } = await import('node:fs');
+    const o = JSON.parse(readFileSync('config/copy-overrides.v0.json', 'utf8'));
+    expect(typeof o.overrides.privacyDeleteSub?.value).toBe('string');
+    expect(o.overrides.privacyDeleteSub.value).not.toMatch(/^Gone in 30 days/);
+    expect(readFileSync('src/lib/screens/PrivacyScreen.svelte', 'utf8')).not.toContain('Gone in 30 days');
+  });
+});

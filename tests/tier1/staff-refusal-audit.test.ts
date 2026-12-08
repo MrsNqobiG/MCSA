@@ -22,6 +22,8 @@ describe.skipIf(!HAVE_DB)('a refused staff attempt is an audit event (Tier 1)', 
   const rows = async (actor: string) => (await au.query(`SELECT event_type, meta, prev_hash, hash, chain_seq FROM audit.log WHERE actor = $1 ORDER BY id`, [actor])).rows;
   /** each row's prev_hash is the hash of the row just before it in the chain (by chain_seq), not merely present */
   const linked = async (r: { prev_hash: Buffer; chain_seq: string }) => {
+    // the first row of a fresh log has no row before it: its prev_hash is the chain's genesis value (0002_audit_chain.sql)
+    if (Number(r.chain_seq) === 1) return Buffer.compare(Buffer.from([0]), r.prev_hash) === 0;
     const prev = (await au.query(`SELECT hash FROM audit.log WHERE chain_seq = $1`, [Number(r.chain_seq) - 1])).rows[0];
     return Boolean(prev) && Buffer.compare(prev.hash, r.prev_hash) === 0;
   };
@@ -79,5 +81,23 @@ describe.skipIf(!HAVE_DB)('a refused staff attempt is an audit event (Tier 1)', 
     expect(mine).toHaveLength(1);
     expect([mine[0].route, mine[0].method, mine[0].by_you]).toEqual(['/admin/decrypt', 'POST', true]);
     for (const r of out.accessLog.filter((x) => x.event_type !== 'staff.area_refused')) expect([r.route, r.method]).toEqual([null, null]);
+  });
+  it('L402 gate 8 (#27; operator 29 Nov "de-dup in the VIEW, not the log"): his export groups his refused attempts by route, method and day, with a count; the log keeps every one', async () => {
+    const id = await import('../../src/lib/server/identity');
+    const rights = await import('../../src/lib/server/rights');
+    const { randomBytes } = await import('node:crypto');
+    const res = await id.signUp({ handle: 'RG_' + randomBytes(5).toString('hex'), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
+    if (!res.ok) throw new Error('signup failed');
+    const me = { accountId: res.accountId, role: 'member', expertStatus: 'none', mfaEnrolled: false } as unknown as S;
+    for (let i = 0; i < 40; i++) await gateMod.recordRefusal(gateMod.staffGate('/admin', me, 'GET'), me, 'GET', false, '/admin');
+    await gateMod.recordRefusal(gateMod.staffGate('/expert', me, 'GET'), me, 'GET', false, '/expert');
+    const logged = Number((await au.query(`SELECT count(*) FROM audit.log WHERE actor = $1 AND event_type = 'staff.area_refused'`, [res.accountId])).rows[0].count);
+    expect(logged, 'every attempt is in the log').toBe(41);
+    const out = await rights.exportData(res.accountId) as unknown as { accessLog: { event_type: string; route: string | null; method: string | null; by_you: boolean; times: number }[] };
+    const mine = out.accessLog.filter((r) => r.event_type === 'staff.area_refused');
+    expect(mine.reduce((n, r) => n + r.times, 0), 'nothing cut: the counts add up to every attempt').toBe(41);
+    expect(mine.length, 'grouped by route, method and day (a run that crosses midnight makes one more row)').toBeLessThanOrEqual(3);
+    expect(mine.find((r) => r.route === '/expert')).toMatchObject({ method: 'GET', by_you: true, times: 1 });
+    for (const r of out.accessLog.filter((x) => x.event_type !== 'staff.area_refused')) expect(r.times).toBe(1);
   });
 });

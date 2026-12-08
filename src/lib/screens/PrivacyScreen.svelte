@@ -29,7 +29,7 @@
         <div class="lk-row" data-testid="deletion-pending"><span class="lead"><Icon name="flag" /></span><span class="tx"><b>Deletion set for {v.deletionPending.date}</b><small>Your data is removed from that day. Until then you can keep your account.</small></span></div>
         <button class="lk-row" data-action="keepAccount" disabled={v.deletionPending.busy} onclick={v.deletionPending.keep}><span class="lead"><Icon name="shield" /></span><span class="tx"><b>Keep my account</b><small>Cancels the deletion</small></span></button>
       {:else}
-        <button class="lk-row" data-action="deleteData" onclick={v.deleteData}><span class="lead"><Icon name="flag" /></span><span class="tx"><b>Delete your data</b><small>{v.privacyDeleteSub ?? 'Gone in 30 days. Help page still works after.'}</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+        <button class="lk-row" data-action="deleteData" onclick={v.deleteData}><span class="lead"><Icon name="flag" /></span><span class="tx"><b>Delete your data</b><small data-testid="privacy-delete-sub">{v.privacyDeleteSub}</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       {/if}
     </div>
     <p class="lk-note keep" role="status" data-testid="keep-line">{v.keepLine ?? ''}</p>

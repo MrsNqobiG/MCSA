@@ -26,8 +26,7 @@ Included and not extra on Hobby (lines 20-28, 236-247): 5 GB bandwidth/month, cu
 mitigation", Postgres point-in-time recovery with a **3-day** window (Pro: 7 days, $25/month workspace, line 16).
 **Not read:** the price of bandwidth over 5 GB; whether PITR needs a paid database plan.
 
-Not possible on Free (docs `free.md` lines 69-75, 145-159): a Free web service spins down and loses its disk; a Free
-Postgres database **expires after 30 days**. Disks and the pre-deploy command need a paid service.
+The free tier, which the operator chose on 8 Dec, is in §1a.
 
 Things the operator may want, each a cost decision NOT in the totals above (supervisor, 8 Dec: they come here, not
 built ahead): a second instance (impossible with a disk: Render allows one instance with a disk, render-facts), Pro for
@@ -35,6 +34,38 @@ a 7-day PITR window, high availability or read replicas, a larger database plan.
 
 Connection budget: the app opens at most 46 connections per instance (render-facts); the database allows 100 on rows 4
 and the recommended plan alike.
+
+## 1a. The free tier (operator, 8 Dec: "the free one") — what it allows, what breaks
+
+`render.yaml` is now written for the **free** plans (L933). Sources, all read 8 Dec 2026: https://render.com/docs/free
+(as free.md), https://render.com/pricing (pricing.md lines 87, 114), https://render.com/docs/deploys (deploys.md line
+322), https://render.com/docs/blueprint-spec, https://render.com/docs/regions (line 10: Frankfurt is a region; no page
+read limits free plans by region). **Cost: $0 per month**, with the limits below.
+
+| Limit (source) | What it means for MCSA (synthetic demo) |
+|---|---|
+| Web service sleeps after **15 min** with no inbound traffic; waking "takes about one minute", Render shows a loading page meanwhile (free.md 61-63) | **/help on a phone that has opened the app before:** the service worker serves the cached crisis card first, so the numbers show at once, asleep or not. **A first-ever visit while asleep:** a one-minute loading page and no numbers. That breaks "help needs no server" for a first visit; the fix below is free. While asleep, the monitor, the Tier-1 sweep and the alert outbox do not run; a new ticket wakes the service, and its 120 s timeout and 600 s claim lease (config/triage.v0.json) both end inside the 15-minute window, so the sweep still runs for that ticket. |
+| **No pre-deploy command** on free web services (deploys.md 322) | The preflight, migrations and store logins run at every start instead (`dockerCommand`). All three are idempotent; migrate holds a lock. |
+| **No persistent disk** (free.md 73, 135) | The AD1 audit-write queue is kept in `/tmp`: audit events buffered while the audit store was unreachable are **lost** on sleep or restart. |
+| **No shell** (free.md 138) | `node tools/seed-demo.mjs` cannot be run from the dashboard. Run it once from your own computer against the database's **external** URL, adding your own IP to `ipAllowList` for that step and removing it afterwards. |
+| Render "might restart a Free web service at any time" (free.md 132) | Same as a sleep: the queue in `/tmp` is lost; in-flight requests fail and the phone falls back to the cached card. |
+| **750 free instance hours** per workspace per month (free.md 81-85) | One service, always awake, is at most 744 h: it fits, as long as nothing else free runs in the workspace. |
+| Web: **0.1 CPU**, 512 MB (pricing.md 87) | Sign-up and sign-in hash with argon2id; on 0.1 CPU that is slow (not measured). Load shedding may trigger on event-loop lag; /help and the ticket API are never shed. |
+| Postgres free: **one per workspace**, 256 MB, **1 GB**, 100 connections (free.md 151-155; pricing.md 114) | 46 app connections + 3 at start fit. Seven logins and our migrations need only `CREATE ROLE` (same open question as paid: db-preflight answers it at the first start). |
+| Postgres free **expires 30 days after creation**; deleted after a further 14 days; **no backups** (free.md 159-169) | Every month the demo database must be re-created (and re-seeded), or upgraded. Synthetic data only, so nothing real is lost. |
+| Free web services cannot send on ports 25/465/587 (free.md 142) | No SMTP. The alert outbox does not use these ports today. |
+
+**Does it run us?** Yes, for a synthetic demo, with the losses above. It is not fit for real men (Render's own words:
+"Do not use them for production applications", free.md 11) — which matches the s72 gate anyway.
+
+**The free fix for a first visit while asleep** (PROPOSED, not built): publish the plain crisis card (the same file the
+service worker caches, under 50 KB, no JavaScript) as a Render **static site**. Static sites are free (free.md 190-192)
+and the sleep rule is written for web services only. The app's /help would stay as it is; the static card would be a
+second, always-awake address for the numbers. Not verified that static sites never sleep.
+
+**The cheapest paid option that removes the sleep, the start-time migration and the lost queue:** web `0.5c-512mb` $7
+(pricing.md 88) + a 1 GB disk $0.25 + the free database = **$7.25 / month**, still with the 30-day database expiry; with
+a paid database (row 4 below) it is the $13.55 in §1.
 
 ## 2. The lawyer gate (POPIA s72): synthetic data only
 
@@ -46,12 +77,11 @@ sign-off is recorded:
 - it is not shown to, or opened for, real members;
 - `CLINICAL_RULES_MODE=demo` and `AI_MODE=off` stay as `render.yaml` sets them.
 
-**This gate is words, not code.** Nothing in the app today refuses a real sign-up on this deployment: the open sign-up
-page would accept anyone who finds the URL. The build PROPOSES a `DATA_MODE=synthetic` setting that closes sign-up (never
-`/help`, never the crisis card or the numbers) while it is set; it touches the sign-up copy and the consent path, so it
-waits for Crisis and the operator [OPEN-OPERATOR]. Until then, keeping the URL unshared is the only control.
+**The gate in code:** `render.yaml` sets `DATA_MODE=synthetic` (operator, 8 Dec: "Add it"), which closes sign-up while
+it is set and never touches `/help`, the crisis card or the numbers. Until that code is merged (Integration and CI,
+reviewed by Crisis), keeping the URL unshared is the only control.
 
-## 3. The database roles (run as the owner, by the pre-deploy command)
+## 3. The database roles (run as the owner: at every start on the free plan, by the pre-deploy command on a paid one)
 
 There are seven database users: the **owner** (the default user Render creates with the database; its URL reaches the
 service through `fromDatabase`, never typed) and **six store logins** (`mcsa_op`, `mcsa_cl`, `mcsa_an`, `mcsa_au`,
@@ -71,14 +101,15 @@ Steps for the operator (after the yes):
    says it can) or if its connection is not encrypted (not promised either). If it stops: **stop and ask**; do not
    work around it.
 
-## 4. Decisions to bring back (the build did not take them)
+## 4. Decisions (operator, 8 Dec, relayed by the supervisor)
 
-- **Health check on `/ready` (asked) vs liveness (built).** Render stops routing to an instance whose check fails for
-  15 s and restarts it after 60 s (`health-checks.md` lines 128-130). With `/api/health/ready`, one store down would
-  take `/help` off the server. The crisis path must fail open (CLAUDE.md §4-5), so `render.yaml` uses
-  `/api/health` (liveness) and `/api/health/ready` stays for operators and monitors. Changing that is the operator's call.
-- **Frankfurt** itself: the written §12.5 decision.
-- **Plans** in §1.
+- **Health check: "Basic 'alive' check".** `render.yaml` uses `/api/health` (liveness). Render stops routing to an
+  instance whose check fails for 15 s and restarts it after 60 s (`health-checks.md` lines 128-130); on
+  `/api/health/ready`, one store down would take `/help` off the server. `/api/health/ready` stays for monitors.
+- **Frankfurt: "Confirm Frankfurt".** Still to be WRITTEN into `operator/OPERATOR_DECISIONS_2026-10-19.md` (CLAUDE.md
+  §2 is [LOCKED]); until then `render.yaml` stays PROPOSED.
+- **Plan: "the free one".** §1a. Creating anything still waits for the operator's yes to this list.
+- **DATA_MODE=synthetic: "Add it".** Built separately (sign-up closed, /help never closed); Crisis reviews the sign-up path.
 
 ## 5. First-deploy checks (synthetic data only)
 

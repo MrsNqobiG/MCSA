@@ -9,15 +9,21 @@ const envBlock = (key: string) => new RegExp(`- key: ${key}\\n((?: {8}.*\\n)*)`)
 
 describe('render.yaml (L930)', () => {
   it('is marked a proposal, Frankfurt for both service and database', () => {
-    expect(y).toMatch(/PROPOSED, NOT IN FORCE \[OPEN-OPERATOR\] — STOP §12\.5/);
+    expect(y).toMatch(/PROPOSED, NOT IN FORCE — STOP §12\.5/);
     expect(y.match(/^ {4}region: frankfurt\b/gm)?.length).toBe(2);
   });
   it('health check is liveness, never readiness: one store down must not take /help off the server', () => {
     expect(y).toMatch(/^ {4}healthCheckPath: \/api\/health$/m);
     expect(y).not.toMatch(/healthCheckPath: .*ready/);
   });
-  it('pre-deploy runs the preflight, then migrations, then roles', () => {
-    expect(y).toMatch(/^ {4}preDeployCommand: node tools\/db-preflight\.mjs && node tools\/migrate\.mjs && node tools\/provision-db\.mjs$/m);
+  it('L933 free plan: no pre-deploy (paid only), so the start runs preflight, migrations, roles, then exec the server', () => {
+    expect(y).not.toMatch(/^ {4}preDeployCommand:/m);
+    expect(y).toMatch(/^ {4}dockerCommand: sh -c "node tools\/db-preflight\.mjs && node tools\/migrate\.mjs && node tools\/provision-db\.mjs && exec node build\/index\.js"$/m);
+  });
+  it('L933 free plan for both, one instance, no disk', () => {
+    expect(y.match(/^ {4}plan: free\b/gm)?.length).toBe(2);
+    expect(y).toMatch(/^ {4}numInstances: 1\b/m);
+    expect(y).not.toMatch(/^ {4}disk:/m);
   });
   it('secrets are placeholders only (sync: false or from the database), never values', () => {
     for (const k of ['SESSION_SECRET', 'CLINICAL_FIELD_KEY', 'ORIGIN', 'PG_URL_OPERATIONAL', 'PG_URL_CLINICAL', 'PG_URL_ANALYTICS', 'PG_URL_AUDIT', 'PG_URL_CHANNEL', 'PG_URL_MONITOR']) {
@@ -36,8 +42,8 @@ describe('render.yaml (L930)', () => {
     expect(envValue('AGE_POLICY')).toMatch(/^18_PLUS\b/);
     expect(envValue('CLINICAL_RULES_MODE')).toMatch(/^demo\b/);
     expect(envValue('AI_MODE')).toMatch(/^"off"/);
-    expect(y).toMatch(/^ {6}mountPath: \/data\b/m);
-    expect(envValue('AUDIT_QUEUE_PATH')).toMatch(/^\/data\//);
+    expect(envValue('AUDIT_QUEUE_PATH')).toMatch(/^\/tmp\//); // L933: no disk on the free plan
+    expect(envValue('DATA_MODE')).toMatch(/^synthetic\b/);
     expect(envValue('PGSSLMODE')).toMatch(/^require\b/);
   });
 });

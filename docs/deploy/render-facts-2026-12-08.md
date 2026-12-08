@@ -18,6 +18,8 @@ is from memory. If Render changes a page, this file and `render.yaml` are re-che
 | Users made with `CREATE USER` are "not managed by Render" (no superuser is offered) | `tools/provision-db.mjs` creates the six store users | https://render.com/docs/postgresql-credentials |
 | The internal URL works only from the same account and region | `PG_URL_OWNER` via `fromDatabase` | https://render.com/docs/postgresql-creating-connecting |
 
+| Free plans (L933): web sleeps after 15 min idle and wakes in about a minute; no disk, no shell, no pre-deploy; 750 instance hours/month; one free Postgres per workspace, 1 GB, expires after 30 days, no backups | `render.yaml` on `plan: free`; what breaks: `docs/deploy/render-setup.md` §1a | https://render.com/docs/free, https://render.com/docs/deploys (line 322) |
+
 ## Not found (left unset, not guessed)
 - **The client-address header.** No Render page read names the header that carries the client's IP (only a Python
   `FORWARDED_ALLOW_IPS` setting appears). Render's DDoS page says traffic passes through Cloudflare

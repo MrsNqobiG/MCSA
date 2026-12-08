@@ -75,7 +75,7 @@ describe('the stop budget fits the deploy file\'s stop window (L927, L928)', () 
   it('L928b: fly.toml stays the deploy file of record; render.yaml is marked a proposal until the operator writes it down', () => {
     expect(fs.existsSync('render.yaml')).toBe(true);
     expect(fs.existsSync('fly.toml')).toBe(true);
-    expect(fs.readFileSync('render.yaml', 'utf8')).toMatch(/PROPOSED, NOT IN FORCE \[OPEN-OPERATOR\] — STOP §12\.5/);
+    expect(fs.readFileSync('render.yaml', 'utf8')).toMatch(/PROPOSED, NOT IN FORCE — STOP §12\.5/);
   });
 
   it('L928c: fly.toml keeps the settings the crisis path relies on (South Africa, never asleep, migrations before traffic)', () => {

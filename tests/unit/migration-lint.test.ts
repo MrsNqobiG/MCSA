@@ -65,7 +65,12 @@ describe('migration-lint (L924b)', () => {
     ['SAVEPOINT s1;', 'txn-control'],
     ["SELECT E'it\\'s; not the end';\nCREATE INDEX i ON t (c);", 'index'],
     ['ALTER TABLE clinical.ticket ADD COLUMN k uuid DEFAULT coalesce(NULL, gen_random_uuid());', 'rewrite-default'],
-    ["ALTER TABLE clinical.ticket ADD COLUMN k bytea DEFAULT gen_random_bytes(16);", 'rewrite-default']
+    ["ALTER TABLE clinical.ticket ADD COLUMN k bytea DEFAULT gen_random_bytes(16);", 'rewrite-default'],
+    // L924e (re-gate): $ continues an identifier (a$b$ opens no quote); block comments nest; BEGIN ATOMIC is refused
+    ['CREATE TABLE a$b$ (id int); COMMIT;', 'txn-control'],
+    ['CREATE TABLE t_x (x$y$ int);\nCREATE INDEX i ON t_x (x$y$);', 'index'],
+    ['/* a /* nested */ still a comment */ COMMIT;', 'txn-control'],
+    ['CREATE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT 1; END;', 'txn-control']
   ];
   for (const [sql, rule] of bad) {
     it(`fails [${rule}]: ${sql}`, () => {
@@ -89,6 +94,8 @@ describe('migration-lint (L924b)', () => {
       'CREATE TABLE t_new (id bigserial PRIMARY KEY, k uuid DEFAULT gen_random_uuid());',
       'WITH s AS (SELECT 1 AS id) INSERT INTO t_new (id) SELECT id FROM s ON CONFLICT (id) DO UPDATE SET k = EXCLUDED.k;',
       'CREATE FUNCTION f() RETURNS int LANGUAGE plpgsql AS $$\nBEGIN\n  RETURN 1;\nEND;\n$$;',
+      'CREATE RULE r_x AS ON INSERT TO t_new DO ALSO (SELECT 1; DELETE FROM t_old);',
+      '/* outer /* inner */ COMMIT; still the outer comment */',
       '-- CREATE INDEX in a comment is not SQL',
       '/* UPDATE x SET y = 1; */'
     ].join('\n'));

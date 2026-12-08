@@ -6,6 +6,7 @@
  * scripts/audit/store-isolation.mjs connecting as each user in turn.
  */
 import pg from 'pg';
+import { ROLE_TIMEOUTS, ROLE_OVERRIDES } from './role-timeouts.mjs';
 
 const MAP = [
   ['PG_URL_OPERATIONAL', 'mcsa_op_role'],
@@ -16,8 +17,7 @@ const MAP = [
   ['PG_URL_MONITOR', 'mcsa_mon_role']
 ];
 
-const ROLE_TIMEOUTS = { statement_timeout: '10s', idle_in_transaction_session_timeout: '30s', lock_timeout: '5s' };
-
+// L924e: the values live in tools/role-timeouts.mjs, shared with the migration runner's budget ceiling
 const ownerUrl = process.env.PG_URL_OWNER;
 if (!ownerUrl) { console.error('PG_URL_OWNER not set'); process.exit(1); }
 const client = new pg.Client({ connectionString: ownerUrl });
@@ -43,7 +43,7 @@ try {
     // src/lib/server/db.ts) only stops waiting; the query kept running and holding locks. Server-side defaults per login
     // role (a transaction may still SET LOCAL higher, as the audit-chain walk does): a statement over 10 s is cancelled,
     // a transaction left idle over 30 s is ended (its locks released), and a lock wait over 5 s gives up.
-    for (const [k, v] of Object.entries(ROLE_TIMEOUTS)) await client.query(`ALTER ROLE ${ident(user)} SET ${k} = '${v}'`);
+    for (const [k, v] of Object.entries({ ...ROLE_TIMEOUTS, ...(ROLE_OVERRIDES[groupRole] ?? {}) })) await client.query(`ALTER ROLE ${ident(user)} SET ${k} = '${v}'`);
     console.log(`ok   ${user} -> ${groupRole}`);
   }
   console.log('provisioning complete');

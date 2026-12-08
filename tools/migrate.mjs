@@ -12,10 +12,13 @@
  *    gets MIGRATE_TXN_TIMEOUT of wall clock (default 3s), enforced by a watchdog on a second connection that cancels the
  *    migration's backend. statement_timeout is NOT enough on its own: since PostgreSQL 13 it applies to each statement of
  *    a multi-statement message separately (L924c, measured: 3 × 0.8 s ran 2.4 s under a 1 s timeout). Each lock wait is
- *    also cut at MIGRATE_LOCK_TIMEOUT (default 2s). The budget plus a 1 s allowance for the cancel itself stays under the
- *    store roles' own 5 s lock_timeout (L925), so app queries queued behind a migration are not the ones that lose. The
- *    watchdog fails closed (L924d): if it is gone, or cannot confirm its cancel, the migration's connection is dropped and
- *    the server rolls the file back. A file that times out rolls back whole and fails the
+ *    also cut at MIGRATE_LOCK_TIMEOUT (default 2s). The budget plus a 1.5 s allowance for the stop itself (cancel 0.3 s,
+ *    see the statement end 0.3 s, else terminate 0.6 s) stays under the store roles' own 5 s lock_timeout (L925), so app
+ *    queries queued behind a migration are not the ones that lose. The watchdog fails closed (L924d/e): if it is gone,
+ *    cannot confirm its cancel, or the cancelled statement does not end, the migration's connection is dropped, its
+ *    backend terminated, and the server rolls the file back. That bound needs the client to reach the server: under a
+ *    network partition the server-side bounds are statement_timeout per statement and idle_in_transaction_session_timeout
+ *    (1.5 s) once the file stops sending, so a many-statement file can then hold past 5 s. A file that times out rolls back whole and fails the
  *    run. A file may not carry its own transaction control (it would end the bounded transaction early;
  *    tools/sql-scan.mjs). A legitimately long
  *    change is run by hand with a reviewer (docs/runbooks/migrations.md); scripts/audit/migration-lint.mjs flags the
@@ -31,6 +34,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import pg from 'pg';
 import { statements, txnControl } from './sql-scan.mjs';
+import { ROLE_TIMEOUTS } from './role-timeouts.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const dir = process.env.MIGRATIONS_DIR || path.join(ROOT, 'db', 'migrations');
@@ -48,13 +52,19 @@ const WAIT_RAW = process.env.MIGRATE_WAIT_MS ?? '120000';
 const ms = (v) => (/^[1-9]\d*(ms|s)$/.test(v) ? (v.endsWith('ms') ? parseInt(v, 10) : parseInt(v, 10) * 1000) : NaN);
 const LOCK_TIMEOUT = process.env.MIGRATE_LOCK_TIMEOUT ?? '2s';
 const TXN_TIMEOUT = process.env.MIGRATE_TXN_TIMEOUT ?? '3s';
-// L924d: the locks drop only after the budget AND the cancel's own round trip; this allowance is reserved for that, so
-// budget + allowance stays under the store roles' 5 s lock_timeout (L925). A cancel not confirmed within it drops the
-// migration's connection instead, which makes the server roll the file back.
-const CANCEL_ALLOWANCE_MS = 1000;
-const ROLE_LOCK_TIMEOUT_MS = 5000; // tools/provision-db.mjs ROLE_TIMEOUTS.lock_timeout
+// L924e (gate): the locks drop only after the budget AND the stop itself. The stop is three bounded steps, each cut by its
+// own timer: the cancel is confirmed (CANCEL_WAIT_MS), the statement it hit is seen to end (SETTLE_WAIT_MS), and if either
+// fails the backend is ended from a fresh connection (TERMINATE_WAIT_MS). Their sum (1.2 s) plus timer slack is the
+// allowance, and budget + allowance stays under the store roles' lock_timeout (L925, read from tools/role-timeouts.mjs).
+const CANCEL_WAIT_MS = 300;
+const SETTLE_WAIT_MS = 300;
+const TERMINATE_WAIT_MS = 600;
+const CANCEL_ALLOWANCE_MS = 1500;
+const ROLE_LOCK_TIMEOUT_MS = ms(ROLE_TIMEOUTS.lock_timeout);
+const MAX_BUDGET_MS = ROLE_LOCK_TIMEOUT_MS - CANCEL_ALLOWANCE_MS - 1;
+if (!(CANCEL_WAIT_MS + SETTLE_WAIT_MS + TERMINATE_WAIT_MS < CANCEL_ALLOWANCE_MS && MAX_BUDGET_MS > 0)) { console.error('FAIL the stop allowance does not fit under the roles\' lock_timeout'); process.exit(1); }
 for (const [name, v] of [['MIGRATE_LOCK_TIMEOUT', LOCK_TIMEOUT], ['MIGRATE_TXN_TIMEOUT', TXN_TIMEOUT]]) {
-  if (!(ms(v) > 0 && ms(v) + CANCEL_ALLOWANCE_MS < ROLE_LOCK_TIMEOUT_MS)) { console.error(`FAIL ${name} must be 1ms–3999ms, written like 2s or 500ms (0 would disable it; with the 1 s cancel allowance, 4 s or more would outlast the app's own 5 s lock timeout)`); process.exit(1); }
+  if (!(ms(v) > 0 && ms(v) <= MAX_BUDGET_MS)) { console.error(`FAIL ${name} must be 1ms–${MAX_BUDGET_MS}ms, written like 2s or 500ms (0 would disable it; with the ${CANCEL_ALLOWANCE_MS} ms stop allowance, more would outlast the app's own ${ROLE_TIMEOUTS.lock_timeout} lock timeout)`); process.exit(1); }
 }
 const TXN_MS = ms(TXN_TIMEOUT);
 if (!/^[1-9]\d*$/.test(WAIT_RAW)) { console.error('FAIL MIGRATE_WAIT_MS must be a positive whole number of milliseconds'); process.exit(1); }
@@ -73,25 +83,42 @@ const watch = new pg.Client({ connectionString: url, application_name: 'mcsa-mig
 let dropped = '';
 // a dropped socket alone is not enough: a backend busy in a statement does not notice its client is gone until the
 // statement ends (measured, L924d), so the backend is also TERMINATED from a fresh connection, and the session asks the
-// server to check for a vanished client every 500 ms (client_connection_check_interval, PostgreSQL 14+) as a backstop
+// server to check for a vanished client every 500 ms (client_connection_check_interval, PostgreSQL 14+) as a backstop.
+// L924e: under a network partition neither reaches the server; each file's transaction then carries
+// idle_in_transaction_session_timeout, so the server itself ends a transaction left waiting for its next message.
 let stopping;
+let ended = false;
+let pid = null;
 const hardStop = (why) => {
   dropped ||= why;
   client.connection?.stream?.destroy();
   stopping ??= (async () => {
     const fresh = new pg.Client({ connectionString: url, application_name: 'mcsa-migrate-stop' });
     fresh.on('error', () => {});
-    try { await within(fresh.connect().then(() => fresh.query('SELECT pg_terminate_backend($1)', [pid])), CANCEL_ALLOWANCE_MS, 'no answer'); } catch { /* the check interval still ends it */ }
-    await within(fresh.end(), 500, 'end').catch(() => {});
+    try {
+      const r = await within(fresh.connect().then(() => fresh.query('SELECT pg_terminate_backend($1) AS ok', [pid])), TERMINATE_WAIT_MS, 'no answer');
+      ended = r.rows[0].ok === true;
+    } catch { /* the check interval or the idle timeout still ends it */ }
+    within(fresh.end(), 300, 'end').catch(() => {});
   })();
   return stopping;
 };
-client.on('error', (e) => { dropped ||= `the migration's connection failed (${e.code ?? e.message})`; });
+// L924e (gate): the migration's OWN connection failing is a hard stop too (its backend may still hold the locks)
+client.on('error', (e) => hardStop(`the migration's connection failed (${e.code ?? e.message})`));
 watch.on('error', (e) => hardStop(`the watchdog's connection was lost (${e.code ?? e.message})`));
 await client.connect();
 await watch.connect();
-const pid = (await client.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+pid = (await client.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
 await client.query("SET client_connection_check_interval = '500ms'").catch(() => {}); // PostgreSQL 14+ only
+// L924e: once the budget has run out (or the connection is gone), no further statement is SENT for that file
+let fired = false;
+let current = Promise.resolve();
+const STOPPED = 'the budget ran out before the next statement: not sent';
+const q = (text, params) => {
+  if (fired || dropped) return Promise.reject(new Error(dropped || STOPPED));
+  current = client.query(text, params);
+  return current;
+};
 let code = 0;
 try {
   const deadline = Date.now() + WAIT_MS;
@@ -119,37 +146,52 @@ try {
     }
     // L924d: the same scanner as the lint (comments, strings and $$ bodies skipped), so a DO block's BEGIN … END is not
     // mistaken for transaction control, and END; / COMMIT AND CHAIN / a commit after a block comment are not missed
-    if (statements(sql).some((st) => txnControl(st.code))) throw new Error(`${f}: carries its own transaction control (BEGIN/COMMIT/END/ROLLBACK/SAVEPOINT/…); the runner wraps every file in one bounded transaction`);
+    if (statements(sql).some((st) => txnControl(st.code))) throw new Error(`${f}: carries its own transaction control (BEGIN/COMMIT/END/ROLLBACK/SAVEPOINT/…, or a BEGIN ATOMIC body: write the function with a $$ body); the runner wraps every file in one bounded transaction`);
     // the watchdog must answer before a file starts: a dead one would leave the hold unbounded
     await within(watch.query('SELECT 1'), CANCEL_ALLOWANCE_MS, 'the watchdog connection did not answer: no migration starts without it');
-    // armed for the whole transaction, wait and hold: once it fires, this file NEVER commits
-    let fired = false;
+    // armed for the whole transaction, BEGIN to COMMIT: once it fires, no further statement of this file is sent
+    fired = false;
+    let committing = false;
     let cancelled = Promise.resolve();
-    await client.query('BEGIN');
     const dog = setTimeout(() => {
       fired = true;
-      cancelled = within(watch.query('SELECT pg_cancel_backend($1) AS ok', [pid]), CANCEL_ALLOWANCE_MS / 2, 'no answer')
-        .then((r) => { if (r.rows[0].ok !== true) throw new Error('not confirmed'); })
-        .catch(() => hardStop('the watchdog could not confirm its cancel'));
+      cancelled = (async () => {
+        try {
+          const r = await within(watch.query('SELECT pg_cancel_backend($1) AS ok', [pid]), CANCEL_WAIT_MS, 'no answer');
+          if (r.rows[0].ok !== true) throw new Error('not confirmed');
+        } catch { return hardStop('the watchdog could not confirm its cancel'); }
+        // a cancel that reaches the backend between two messages is discarded by the server: "confirmed" only means
+        // delivered, so the statement in flight must also be seen to END
+        try { await within(current.then(() => {}, () => {}), SETTLE_WAIT_MS, 'no end'); } catch { return hardStop('the cancel was delivered but the statement in flight did not end'); }
+      })();
     }, TXN_MS);
     try {
-      await client.query(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT}'`);
-      await client.query(`SET LOCAL statement_timeout = '${TXN_TIMEOUT}'`); // per statement only (PostgreSQL 13+): a backstop
-      await client.query(sql);
-      await client.query('INSERT INTO public.schema_migrations (name, sha256) VALUES ($1, $2)', [f, sha(sql)]);
+      // one message: the transaction and its bounds start together. idle_in_transaction_session_timeout is the
+      // server-side backstop when the client cannot reach the server at all (L924e)
+      await q(`BEGIN; SET LOCAL lock_timeout = '${LOCK_TIMEOUT}'; SET LOCAL statement_timeout = '${TXN_TIMEOUT}'; SET LOCAL idle_in_transaction_session_timeout = '${CANCEL_ALLOWANCE_MS}ms'`);
+      await q(sql);
+      await q('INSERT INTO public.schema_migrations (name, sha256) VALUES ($1, $2)', [f, sha(sql)]);
+      committing = true; // q() refuses COMMIT once the dog has fired: a file over its budget never commits
+      await q('COMMIT');
+      committing = false;
       clearTimeout(dog);
-      await cancelled; // a cancel already sent lands now, never on a later statement
-      if (fired || dropped) throw new Error('canceling statement due to user request');
-      await client.query('COMMIT');
+      await cancelled;
       console.log(`ok   ${f}`);
+      if (fired) console.log(`note ${f}: its budget ran out while COMMIT was in flight; the server committed it`);
     } catch (e) {
       clearTimeout(dog);
       await cancelled;
-      if (dropped) { await stopping; throw new Error(`${f}: ${dropped}; its connection was dropped and its backend ended, so the server rolled the file back (nothing applied)`); }
+      if (dropped) {
+        await stopping;
+        if (committing) throw new Error(`${f}: ${dropped} while its COMMIT was in flight: OUTCOME UNKNOWN — check public.schema_migrations for ${f} before retrying`);
+        const how = ended ? 'its backend was ended' : 'the server ends its backend once it sees the client gone or the transaction idle';
+        throw new Error(`${f}: ${dropped}; its connection was dropped and ${how}; COMMIT was never sent (nothing applied)`);
+      }
       await client.query('ROLLBACK').catch(() => {}); // a dead connection must not hide the migration's own error
       const over = fired ? ` (over the ${TXN_TIMEOUT} budget for one migration, waits and holds together: cancelled, nothing applied)` : '';
       throw new Error(`${f}: ${e.message}${over}`);
     }
+    if (dropped) throw new Error(`${f} was committed, then ${dropped}; the run stops`);
   }
   for (const name of applied.keys()) if (!files.includes(name)) console.log(`note ${name} is applied but its file is gone`);
   console.log('migrations complete');

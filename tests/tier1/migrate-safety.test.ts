@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { execFile } from 'node:child_process';
+import net from 'node:net';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,6 +20,61 @@ const run = (env: Record<string, string>) => new Promise<{ code: number; out: st
     // a process killed by the 60 s timeout is -1, never mistaken for the runner's own exit 1
     resolve({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, out: stdout + stderr }));
 });
+
+/**
+ * L924e (gate): a fault proxy in front of the database, so the stop paths can be driven deterministically without any
+ * test hook in the runner. Each connection is labelled by the application_name in its startup packet ('main' when
+ * none). A rule can BLACKHOLE a label's client→server bytes (and refuse its new connections), or DELAY the server's
+ * next reply, or the client's next message, once that message contains a given text. A blackholed label also keeps its
+ * upstream open when the client closes (a partition: the server never sees the client go).
+ */
+type Rule = { label: string; blackhole?: boolean; refuse?: boolean; delayReplyAfter?: string; delayMsgWith?: string; ms?: number };
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+function faultProxy(target: URL) {
+  const rules: Rule[] = [];
+  const socks = new Set<net.Socket>();
+  const clients: { label: () => string; sock: net.Socket }[] = [];
+  const server = net.createServer((sock) => {
+    socks.add(sock);
+    const up = net.connect(Number(target.port || 5432), target.hostname);
+    socks.add(up);
+    let label = '';
+    let replyDelay = 0;
+    let toServer = Promise.resolve();
+    let toClient = Promise.resolve();
+    const rule = () => rules.find((r) => r.label === label);
+    clients.push({ label: () => label, sock });
+    sock.on('error', () => {}); up.on('error', () => {});
+    sock.on('data', (buf) => {
+      if (!label) {
+        const m = /application_name\0([^\0]*)\0/.exec(buf.toString('latin1'));
+        label = m ? m[1] : 'main';
+        if (rule()?.refuse) { sock.destroy(); up.destroy(); return; }
+      }
+      const r = rule();
+      if (r?.blackhole) return;
+      if (r?.delayReplyAfter && buf.includes(r.delayReplyAfter)) replyDelay = r.ms!;
+      // each direction is a queue, so a delayed chunk also holds back every chunk after it (order is kept)
+      if (r?.delayMsgWith && buf.includes(r.delayMsgWith)) toServer = toServer.then(() => sleep(r.ms!));
+      toServer = toServer.then(() => { if (!rule()?.blackhole) up.write(buf); });
+    });
+    up.on('data', (buf) => {
+      if (replyDelay) { const d = replyDelay; replyDelay = 0; toClient = toClient.then(() => sleep(d)); }
+      toClient = toClient.then(() => { sock.write(buf); });
+    });
+    sock.on('close', () => { if (!rule()?.blackhole && !cut.has(sock)) up.destroy(); });
+    up.on('close', () => sock.destroy());
+  });
+  const cut = new Set<net.Socket>();
+  const ready = new Promise<number>((r) => server.listen(0, '127.0.0.1', () => r((server.address() as net.AddressInfo).port)));
+  return {
+    rules,
+    /** reset a label's client sockets, keeping their server side open: the client sees its connection fail, the server does not */
+    cutClients(label: string) { for (const c of clients) if (c.label() === label) { cut.add(c.sock); c.sock.resetAndDestroy(); } },
+    async url(db: string) { const u = new URL(target.toString()); u.hostname = '127.0.0.1'; u.port = String(await ready); u.pathname = `/${db}`; return u.toString(); },
+    close: () => new Promise<void>((r) => { for (const s of socks) s.destroy(); server.close(() => r()); })
+  };
+}
 
 describe.skipIf(!OWNER)('the migration runner (L924)', () => {
   let admin: pg.Client;
@@ -123,7 +179,7 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
     await c.end();
   };
 
-  it('a migration that HOLDS its lock too long is cancelled within the budget, and traffic then flows', async () => {
+  it('a one-statement hold past the budget is cut (by the watchdog or the per-statement backstop), and traffic then flows', async () => {
     const r = await holdRun('0004_d.sql', 'LOCK TABLE t_a IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(30);', { MIGRATE_TXN_TIMEOUT: '1s' });
     expect(r.code, r.out).toBe(1);
     expect(r.out).toMatch(/0004_d\.sql: canceling statement due to (user request|statement timeout)/);
@@ -183,7 +239,7 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
     for (let i = 0; i < 100 && !held; i++) { held = (await lockState(owner)).some((l) => l.granted && l.mode === 'AccessExclusiveLock'); if (!held) await new Promise((r) => setTimeout(r, 50)); }
     expect(held).toBe(true);
     const t0 = Date.now();
-    const killed = (await owner.query("SELECT count(*)::int AS n FROM (SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'mcsa-migrate-watch') x")).rows[0].n;
+    const killed = (await owner.query(`SELECT count(*)::int AS n FROM (SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'mcsa-migrate-watch' AND datname = '${DB}' AND pid <> pg_backend_pid()) x`)).rows[0].n;
     expect(killed).toBe(1);
     const r = await running;
     const after = Date.now() - t0;
@@ -197,13 +253,114 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
     await notApplied('0004_h.sql');
   });
 
-  it('a budget that runs out after the file has already finished still never commits', async () => {
-    const r = await holdRun('0004_i.sql', 'CREATE TABLE t_i (id int);', { MIGRATE_TXN_TIMEOUT: '1ms' });
-    expect(r.code, r.out).toBe(1);
+  // L924e (gate): the old 1 ms version of this test was satisfied by an ordinary statement cancel. Here the proxy holds
+  // the INSERT's REPLY for 1.15 s with a 1 s budget: the file and the INSERT are done on the server, the dog fires while
+  // the backend is idle (the server discards that cancel), the reply then arrives inside the settle wait, and only the
+  // runner's own refusal to send COMMIT after the budget keeps the file out.
+  it('a budget that runs out after the file has already finished still never commits (the cancel is discarded)', async () => {
+    const fp = faultProxy(new URL(OWNER!));
+    fp.rules.push({ label: 'main', delayReplyAfter: 'schema_migrations (name, sha256)', ms: 1150 });
+    try {
+      const r = await holdRun('0004_i.sql', 'CREATE TABLE t_i (id int);', { PG_URL_OWNER: await fp.url(DB), MIGRATE_TXN_TIMEOUT: '1s' });
+      expect(r.code, r.out).toBe(1);
+      expect(r.out).toContain('0004_i.sql: the budget ran out before the next statement: not sent (over the 1s budget');
+    } finally { await fp.close(); }
     await notApplied('0004_i.sql');
     const c = new pg.Client({ connectionString: url }); await c.connect();
     expect((await c.query("SELECT to_regclass('public.t_i') AS t")).rows[0].t).toBeNull();
     await c.end();
+  });
+
+  const waitFor = async (pred: () => Promise<boolean>, ms = 5_000) => {
+    const end = Date.now() + ms;
+    while (Date.now() < end) { if (await pred()) return true; await new Promise((r) => setTimeout(r, 25)); }
+    return false;
+  };
+  const holdsT_a = async (c: pg.Client) => (await lockState(c)).some((l) => l.granted && l.mode === 'AccessExclusiveLock');
+
+  it('a watchdog that stops answering mid-hold (its cancel never confirmed) ends the hold within the stop allowance', async () => {
+    const fp = faultProxy(new URL(OWNER!));
+    const spy = new pg.Client({ connectionString: url }); await spy.connect();
+    try {
+      const running = holdRun('0004_k.sql', 'LOCK TABLE t_a IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(0.8); SELECT pg_sleep(0.8); SELECT pg_sleep(0.8); SELECT pg_sleep(0.8);', { PG_URL_OWNER: await fp.url(DB), MIGRATE_TXN_TIMEOUT: '1s' });
+      expect(await waitFor(() => holdsT_a(spy)), 'the migration took its lock').toBe(true);
+      const t0 = Date.now();
+      fp.rules.push({ label: 'mcsa-migrate-watch', blackhole: true });
+      expect(await waitFor(async () => !(await holdsT_a(spy)), 4_000), 'the lock was released').toBe(true);
+      const held = Date.now() - t0;
+      const r = await running;
+      expect(r.code, r.out).toBe(1);
+      expect(r.out).toContain('0004_k.sql: the watchdog could not confirm its cancel; its connection was dropped and its backend was ended; COMMIT was never sent (nothing applied)');
+      expect(held, 'budget (≤1 s from the hold) + the 1.5 s stop allowance').toBeLessThan(2_500);
+    } finally { await spy.end(); await fp.close(); }
+    await notApplied('0004_k.sql');
+  });
+
+  it('a cancel that is discarded while COMMIT is held up ends the backend, and the run says the outcome is unknown', async () => {
+    const fp = faultProxy(new URL(OWNER!));
+    fp.rules.push({ label: 'main', delayMsgWith: 'COMMIT', ms: 2_500 });
+    try {
+      const r = await holdRun('0004_l.sql', 'CREATE TABLE t_l (id int);', { PG_URL_OWNER: await fp.url(DB), MIGRATE_TXN_TIMEOUT: '1s' });
+      expect(r.code, r.out).toBe(1);
+      expect(r.out).toContain('0004_l.sql: the cancel was delivered but the statement in flight did not end while its COMMIT was in flight: OUTCOME UNKNOWN');
+      expect(r.ms).toBeLessThan(2_500 + 1_000);
+    } finally { await fp.close(); }
+    // here the backend was terminated before the delayed COMMIT reached it, so nothing was applied
+    await notApplied('0004_l.sql');
+    const c = new pg.Client({ connectionString: url }); await c.connect();
+    expect((await c.query("SELECT to_regclass('public.t_l') AS t")).rows[0].t).toBeNull();
+    await c.end();
+  });
+
+  it("the migration's OWN connection failing mid-hold ends its backend at once (the server never saw the client go)", async () => {
+    const fp = faultProxy(new URL(OWNER!));
+    const spy = new pg.Client({ connectionString: url }); await spy.connect();
+    try {
+      const running = holdRun('0004_o.sql', 'LOCK TABLE t_a IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(0.8); SELECT pg_sleep(0.8); SELECT pg_sleep(0.8); SELECT pg_sleep(0.8);', { PG_URL_OWNER: await fp.url(DB) });
+      expect(await waitFor(() => holdsT_a(spy)), 'the migration took its lock').toBe(true);
+      const t0 = Date.now();
+      fp.cutClients('main');
+      expect(await waitFor(async () => !(await holdsT_a(spy)), 4_000), 'the lock was released').toBe(true);
+      expect(Date.now() - t0, 'ended by the runner, not by the 3 s budget').toBeLessThan(1_500);
+      const r = await running;
+      expect(r.code, r.out).toBe(1);
+      expect(r.out).toContain("0004_o.sql: the migration's connection failed");
+    } finally { await spy.end(); await fp.close(); }
+    await notApplied('0004_o.sql');
+  });
+
+  it('a dead watchdog stops the run before a file starts: nothing applied', async () => {
+    const fp = faultProxy(new URL(OWNER!));
+    const holder = new pg.Client({ connectionString: url }); await holder.connect();
+    await holder.query('SELECT pg_advisory_lock(4207911, 924)'); // the runner connects, then waits here
+    try {
+      const running = holdRun('0004_m.sql', 'CREATE TABLE t_m (id int);', { PG_URL_OWNER: await fp.url(DB) });
+      expect(await waitFor(async () => (await holder.query(`SELECT count(*)::int AS n FROM pg_stat_activity WHERE application_name = 'mcsa-migrate-watch' AND datname = '${DB}'`)).rows[0].n === 1)).toBe(true);
+      fp.rules.push({ label: 'mcsa-migrate-watch', blackhole: true });
+      await holder.query('SELECT pg_advisory_unlock(4207911, 924)');
+      const r = await running;
+      expect(r.code, r.out).toBe(1);
+      expect(r.out).toContain('FAIL the watchdog connection did not answer: no migration starts without it');
+    } finally { await holder.end(); await fp.close(); }
+    await notApplied('0004_m.sql');
+  });
+
+  it('under a partition (the runner cannot reach the server at all), the server itself ends the held transaction', async () => {
+    const fp = faultProxy(new URL(OWNER!));
+    const spy = new pg.Client({ connectionString: url }); await spy.connect();
+    try {
+      // the COMMIT, and everything after it from the runner, never arrives; its terminate cannot connect either
+      fp.rules.push({ label: 'main', blackhole: false, delayMsgWith: 'COMMIT', ms: 60_000 }, { label: 'mcsa-migrate-stop', refuse: true });
+      const t0 = Date.now();
+      const running = holdRun('0004_n.sql', 'LOCK TABLE t_a IN ACCESS EXCLUSIVE MODE;', { PG_URL_OWNER: await fp.url(DB), MIGRATE_TXN_TIMEOUT: '1s' });
+      expect(await waitFor(() => holdsT_a(spy), 3_000), 'the migration took its lock').toBe(true);
+      fp.rules[0].blackhole = true; // from now on the runner's connection is cut off, and its close never reaches the server
+      expect(await waitFor(async () => !(await holdsT_a(spy)), 6_000), 'the idle-in-transaction timeout released the lock').toBe(true);
+      expect(Date.now() - t0, 'the 1.5 s idle timeout, not a client action').toBeLessThan(4_000);
+      const r = await running;
+      expect(r.code, r.out).toBe(1);
+    } finally { await spy.end(); await fp.close(); }
+    await notApplied('0004_n.sql');
   });
 
   for (const [name, sql] of [['END', 'CREATE TABLE t_g (id int); END;'], ['COMMIT AND CHAIN', 'CREATE TABLE t_g (id int);\nCOMMIT AND CHAIN;'], ['a commit after a block comment', 'CREATE TABLE t_g (id int);\n/* done */ COMMIT']] as const) {
@@ -244,15 +401,15 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
     expect(r.out).toContain('another migration run held the lock for over 1000 ms');
   });
 
-  it('refuses a timeout of zero (which disables it), one of 4 s or more, anything not digits+ms/s, and a bad wait', async () => {
+  it('refuses a timeout of zero (which disables it), one over 3499 ms, anything not digits+ms/s, and a bad wait', async () => {
     const bad: Record<string, string>[] = [
       { MIGRATE_LOCK_TIMEOUT: '0s' }, { MIGRATE_LOCK_TIMEOUT: '0ms' }, { MIGRATE_LOCK_TIMEOUT: '5m' },
       { MIGRATE_LOCK_TIMEOUT: '5s' }, { MIGRATE_LOCK_TIMEOUT: '5000ms' }, { MIGRATE_LOCK_TIMEOUT: '61s' },
       { MIGRATE_LOCK_TIMEOUT: "2s'; DROP TABLE t_a; --" }, { MIGRATE_LOCK_TIMEOUT: '1.5s' }, { MIGRATE_LOCK_TIMEOUT: '-1s' },
       { MIGRATE_LOCK_TIMEOUT: '2S' }, { MIGRATE_LOCK_TIMEOUT: '2' }, { MIGRATE_LOCK_TIMEOUT: '' },
       { MIGRATE_TXN_TIMEOUT: '0s' }, { MIGRATE_TXN_TIMEOUT: '5s' }, { MIGRATE_TXN_TIMEOUT: "1s'; SELECT 1; --" },
-      // L924d: budget + the 1 s cancel allowance must stay under the roles' 5 s lock_timeout
-      { MIGRATE_TXN_TIMEOUT: '4s' }, { MIGRATE_TXN_TIMEOUT: '4000ms' }, { MIGRATE_LOCK_TIMEOUT: '4s' },
+      // L924e: budget + the 1.5 s stop allowance must stay under the roles' 5 s lock_timeout
+      { MIGRATE_TXN_TIMEOUT: '4s' }, { MIGRATE_TXN_TIMEOUT: '3500ms' }, { MIGRATE_LOCK_TIMEOUT: '4s' }, { MIGRATE_LOCK_TIMEOUT: '3500ms' },
       { MIGRATE_WAIT_MS: '2m' }, { MIGRATE_WAIT_MS: '0' }
     ];
     for (const b of bad) {
@@ -264,7 +421,7 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
     expect((await c.query("SELECT to_regclass('public.t_a') AS t")).rows[0].t).toBe('t_a');
     await c.end();
     // accepted values with a file actually pending, so PostgreSQL itself takes the SET LOCAL
-    const ok: Record<string, string>[] = [{ MIGRATE_LOCK_TIMEOUT: '3s', MIGRATE_TXN_TIMEOUT: '3999ms' }, { MIGRATE_LOCK_TIMEOUT: '1ms' }];
+    const ok: Record<string, string>[] = [{ MIGRATE_LOCK_TIMEOUT: '3s', MIGRATE_TXN_TIMEOUT: '3499ms' }, { MIGRATE_LOCK_TIMEOUT: '1ms' }];
     for (const [i, o] of ok.entries()) {
       fs.writeFileSync(path.join(dir, `0005_ok${i}.sql`), 'SELECT 1;');
       const r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, ...o });

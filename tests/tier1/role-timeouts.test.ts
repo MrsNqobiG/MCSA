@@ -18,7 +18,9 @@ describe.skipIf(!HAVE_DB)('store roles carry server-side timeouts (L925)', () =>
     for (const s of STORES) {
       const user = decodeURIComponent(new URL(process.env[s]!).username);
       const cfg: string[] = (await owner.query('SELECT rolconfig FROM pg_roles WHERE rolname = $1', [user])).rows[0]?.rolconfig ?? [];
-      expect(cfg, s).toEqual(expect.arrayContaining(['statement_timeout=10s', 'idle_in_transaction_session_timeout=30s', 'lock_timeout=5s']));
+      // L925b: the monitor only reads; its chain walk is linear in the audit log, so its role gets 60 s
+      const statement = s === 'PG_URL_MONITOR' ? 'statement_timeout=60s' : 'statement_timeout=10s';
+      expect(cfg, s).toEqual(expect.arrayContaining([statement, 'idle_in_transaction_session_timeout=30s', 'lock_timeout=5s']));
     }
   });
 
@@ -40,5 +42,18 @@ describe.skipIf(!HAVE_DB)('store roles carry server-side timeouts (L925)', () =>
     const err = await Promise.race([gone, new Promise((r) => setTimeout(() => r(null), 5000))]) as { code?: string } | null;
     await c.end().catch(() => {});
     expect(err?.code).toBe('25P03'); // idle_in_transaction_session_timeout
+  });
+
+  // L925b (gate): the lock limit was only asserted as a setting; here the server gives up the wait itself
+  it('the server gives up a lock wait at the lock timeout (55P03), on a store connection', async () => {
+    const c = new pg.Client({ connectionString: process.env.PG_URL_CLINICAL }); await c.connect();
+    await owner.query('SELECT pg_advisory_lock(925, 2)');
+    try {
+      expect((await c.query('SHOW lock_timeout')).rows[0].lock_timeout).toBe('5s');
+      await c.query("SET lock_timeout = '300ms'"); // the role default is 5 s; shortened here to keep the test fast
+      const t0 = Date.now();
+      await expect(c.query('SELECT pg_advisory_lock(925, 2)')).rejects.toMatchObject({ code: '55P03' });
+      expect(Date.now() - t0).toBeLessThan(2_000);
+    } finally { await owner.query('SELECT pg_advisory_unlock(925, 2)'); await c.end(); }
   });
 });

@@ -76,7 +76,7 @@ jobs:
 
       - id: install
         continue-on-error: true
-        run: npm ci 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
+        run: npm ci --ignore-scripts 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
       - id: depaudit
         continue-on-error: true
         # L64: the dependencies that ship (runtime only). Fails at moderate or worse; lows are logged
@@ -293,7 +293,7 @@ jobs:
       - run: mkdir -p "$RUNNER_TEMP/ci-out"
       - id: install
         continue-on-error: true
-        run: npm ci 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
+        run: npm ci --ignore-scripts 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
       - id: setup
         continue-on-error: true
         run: (npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs && npm run build) 2>&1 | tee "$RUNNER_TEMP/ci-out/02-setup.log"
@@ -352,7 +352,7 @@ jobs:
       - run: mkdir -p "$RUNNER_TEMP/ci-out"
       - id: install
         continue-on-error: true
-        run: npm ci 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
+        run: npm ci --ignore-scripts 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
       - id: setup
         continue-on-error: true
         run: (npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs && npm run build) 2>&1 | tee "$RUNNER_TEMP/ci-out/02-setup.log"

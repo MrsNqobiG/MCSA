@@ -53,7 +53,7 @@ jobs:
           "$PG/initdb" -D "$RUNNER_TEMP/pg" -U postgres --auth=trust > /dev/null
           "$PG/pg_ctl" -D "$RUNNER_TEMP/pg" -l "$RUNNER_TEMP/pg.log" -o "-p 5432" -w start
           "$PG/psql" -U postgres -c "CREATE ROLE mcsa_owner LOGIN SUPERUSER PASSWORD 'ci-owner-pass'" -c "CREATE DATABASE mcsa OWNER mcsa_owner"
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs && npm run build
       - name: crisis path on WebKit (desktop and mobile Safari profiles)
         run: |

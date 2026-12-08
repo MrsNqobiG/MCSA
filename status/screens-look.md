@@ -1,5 +1,5 @@
 # Screens and look: status (8 Dec 2026, cloud session session_017LfS5sDkBbHdUzR7vrUuZ2) — making the mock-up screens fully work (supervisor, operator's 6 Dec order)
-**Now:** `claude/journeys-dec1` @ `64c2db5`. U11 A15 Member profile real: **32 of 40 screens fully working.** Next: U12 A2b consent explainer (operator 8 Dec), then design+psychology audit (operator 8 Dec), then A16 Search. Need operator: A13 map, A4 demo/real mix, A5 feeling pick. Skipped (Crisis/crisis path): E5, D3, A25. Migration 0047.
+**Now:** `claude/journeys-dec1` @ `24fe6fc`. U12 A2b explainer done. **32 of 40 screens fully working.** Now: design + psychology + technology audit (operator 8 Dec, peak mastery), then A16 Search. Need operator: A13 map, A4 demo/real mix, A5 feeling pick; A2b 'your streak' consent line (lawyer). Skipped: E5, D3, A25. Migration 0047.
 **Handed over (operator 6 Dec: "Crisis and security"):** `wip/privacy-wipe-together` @ `23633aa`, left as pushed; handover note sent to Crisis (gate 7 not run; help-request mutation 84.1%, third run unmeasured; device-wipe/private-store/grootman unmeasured; semgrep + coverage not installed here).
 **Design units, `claude/journeys-dec1` @ `6ded269`** (non-crisis: tests + checks + one reviewer):
 - U2a/b/d: eight native pages in the website look via one page shell; help link stays plain. /goals, /journal wait for the privacy merge; /expert, /review are Crisis's.
@@ -11,5 +11,5 @@
 - **U8 (new):** Best-experience motion on 21 member screens (press spring, list rows rise in, newest message). Still on purpose: help, crisis, check-in, composer, rally, consent, privacy, staff. Sound only after the server confirms (reaction on, message or sticker sent), silent while any still screen is on show; no tone for joining a room (support rooms). Reviewer FAIL (rally leak, press delay), fixed + guarded.
 - **U9/U10:** A17 Saved real (save on real posts after the server's yes, private list, s23/s24) and D1 Room health real (moderators; support rooms withhold small numbers; never the distress queue). Reviewers PASS, findings done.
 - **U11 (new):** A15 real: Block = server block (state from server, never says if HE was blocked), Give Respect says it lives on posts, rooms load states in words. Reviewer PASS, fixes done.
-- A2b "What each one means": operator answered 8 Dec (plain explainer + button to full notice), U12 next.
+- **U12 (new):** A2b "What each one means" → plain explainer (each switch in its recorded words + state) and "Read the full notice" (A2's own text). Labels COPY-UNREVIEWED, LAWYER-UNSIGNED. Reviewer PASS, fixes done.
 **Better Man queue (after the privacy gate):** 1–5, 7–10 in Better Man; 6 (sleep course) under Courses. CLINICIAN-UNSIGNED; crisis-path items excluded.

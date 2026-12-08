@@ -16,7 +16,8 @@ const DB = `mcsa_migrate_test_${process.pid}`;
 
 const run = (env: Record<string, string>) => new Promise<{ code: number; out: string }>((resolve) => {
   execFile(process.execPath, ['tools/migrate.mjs'], { env: { ...process.env, ...env }, timeout: 60_000 }, (err, stdout, stderr) =>
-    resolve({ code: err ? (typeof err.code === 'number' ? err.code : 1) : 0, out: stdout + stderr }));
+    // a process killed by the 60 s timeout is -1, never mistaken for the runner's own exit 1
+    resolve({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, out: stdout + stderr }));
 });
 
 describe.skipIf(!OWNER)('the migration runner (L924)', () => {
@@ -44,6 +45,8 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
     const [a, b] = await Promise.all([run(env), run(env)]);
     expect([a.code, b.code], a.out + b.out).toEqual([0, 0]);
     expect((a.out + b.out).match(/^ok {3}0002_b\.sql$/gm)?.length).toBe(1);
+    // the runner that waited found the work done: it skipped, it did not apply again
+    expect((a.out + b.out).match(/^skip 0002_b\.sql \(applied\)$/gm)?.length).toBe(1);
     const c = new pg.Client({ connectionString: url }); await c.connect();
     const rows = (await c.query('SELECT name, sha256 FROM public.schema_migrations ORDER BY name')).rows;
     await c.end();
@@ -51,38 +54,79 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
     for (const r of rows) expect(r.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it('an applied migration whose file changed stops the run', async () => {
-    // a NEW migration that sorts after the changed one must not be applied either (checked before anything is applied)
+  it('an applied migration whose file changed stops the run before anything new is applied', async () => {
+    // the new file sorts BEFORE the changed one, so only an up-front check (not one made in passing) keeps it out
     const original = fs.readFileSync(path.join(dir, '0001_a.sql'), 'utf8');
     fs.writeFileSync(path.join(dir, '0001_a.sql'), 'CREATE TABLE t_a (id int, extra int);');
-    fs.writeFileSync(path.join(dir, '0009_new.sql'), 'CREATE TABLE t_new (id int);');
-    const r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir });
-    fs.writeFileSync(path.join(dir, '0001_a.sql'), original);
-    fs.rmSync(path.join(dir, '0009_new.sql'));
-    expect(r.code).toBe(1);
+    fs.writeFileSync(path.join(dir, '0000_new.sql'), 'CREATE TABLE t_new (id int);');
+    let r: { code: number; out: string };
+    try { r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir }); } finally {
+      fs.writeFileSync(path.join(dir, '0001_a.sql'), original);
+      fs.rmSync(path.join(dir, '0000_new.sql'), { force: true });
+    }
+    expect(r.code, r.out).toBe(1);
     expect(r.out).toContain('0001_a.sql was applied but its file has changed');
+    expect(r.out).not.toMatch(/^ok {3}0000_new\.sql$/m);
     const c = new pg.Client({ connectionString: url }); await c.connect();
     expect((await c.query("SELECT to_regclass('public.t_new') AS t")).rows[0].t).toBeNull();
     await c.end();
   });
 
-  it('a migration that cannot get its table lock gives up within the lock timeout and applies nothing', async () => {
+  const blockedRun = async (env: Record<string, string>) => {
     const holder = new pg.Client({ connectionString: url }); await holder.connect();
     await holder.query('BEGIN'); await holder.query('LOCK TABLE t_a IN ACCESS SHARE MODE'); // live traffic reading t_a
     // t_c is created BEFORE the blocked ALTER, so it exists only if the runner failed to roll the whole file back
     fs.writeFileSync(path.join(dir, '0003_c.sql'), 'CREATE TABLE t_c (id int); ALTER TABLE t_a ADD COLUMN c int;');
     const t0 = Date.now();
-    const r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, MIGRATE_LOCK_TIMEOUT: '500ms' });
-    const ms = Date.now() - t0;
-    await holder.query('ROLLBACK'); await holder.end();
-    expect(r.code).toBe(1);
-    expect(r.out).toMatch(/0003_c\.sql: canceling statement due to lock timeout/);
-    expect(ms).toBeLessThan(15_000);
+    try {
+      const r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, ...env });
+      return { ...r, ms: Date.now() - t0 };
+    } finally {
+      await holder.query('ROLLBACK'); await holder.end();
+      fs.rmSync(path.join(dir, '0003_c.sql'), { force: true });
+    }
+  };
+  const nothingLeft = async () => {
     const c = new pg.Client({ connectionString: url }); await c.connect();
     const left = (await c.query("SELECT to_regclass('public.t_c') AS t, (SELECT count(*) FROM public.schema_migrations WHERE name = '0003_c.sql')::int AS n")).rows[0];
     await c.end();
     expect(left).toEqual({ t: null, n: 0 });
-    fs.rmSync(path.join(dir, '0003_c.sql'));
+  };
+
+  it('a migration that cannot get its table lock gives up within the lock timeout and applies nothing', async () => {
+    const r = await blockedRun({ MIGRATE_LOCK_TIMEOUT: '500ms' });
+    expect(r.code, r.out).toBe(1);
+    expect(r.out).toMatch(/0003_c\.sql: canceling statement due to lock timeout/);
+    expect(r.ms).toBeLessThan(5_000);
+    await nothingLeft();
+  });
+
+  it('with no setting at all, the default lock timeout (2 s) still bounds the wait', async () => {
+    const r = await blockedRun({});
+    expect(r.code, r.out).toBe(1);
+    expect(r.out).toMatch(/0003_c\.sql: canceling statement due to lock timeout/);
+    expect(r.ms).toBeGreaterThanOrEqual(2_000);
+    expect(r.ms).toBeLessThan(8_000);
+    await nothingLeft();
+  });
+
+  it('a migration that HOLDS its lock too long is cancelled by the statement timeout, and traffic then flows', async () => {
+    fs.writeFileSync(path.join(dir, '0004_d.sql'), 'LOCK TABLE t_a IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(30);');
+    const t0 = Date.now();
+    let r: { code: number; out: string };
+    try { r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, MIGRATE_STATEMENT_TIMEOUT: '1s' }); } finally {
+      fs.rmSync(path.join(dir, '0004_d.sql'), { force: true });
+    }
+    const ms = Date.now() - t0;
+    expect(r.code, r.out).toBe(1);
+    expect(r.out).toMatch(/0004_d\.sql: canceling statement due to statement timeout/);
+    expect(ms).toBeLessThan(5_000);
+    const c = new pg.Client({ connectionString: url }); await c.connect();
+    await c.query("SET lock_timeout = '1s'");
+    await c.query('INSERT INTO t_a (id) VALUES (1)'); // the lock was released with the rollback
+    expect((await c.query("SELECT count(*)::int AS n FROM public.schema_migrations WHERE name = '0004_d.sql'")).rows[0].n).toBe(0);
+    await c.query('DELETE FROM t_a');
+    await c.end();
   });
 
   it('a database migrated before L924 (no fingerprints) gets each file\'s SHA-256 recorded on the next run', async () => {
@@ -99,17 +143,28 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
   it('a second runner that waits past MIGRATE_WAIT_MS gives up with a clear error', async () => {
     const holder = new pg.Client({ connectionString: url }); await holder.connect();
     await holder.query('SELECT pg_advisory_lock(4207911, 924)');
-    const r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, MIGRATE_WAIT_MS: '1000' });
-    await holder.end();
+    const t0 = Date.now();
+    let r: { code: number; out: string };
+    try { r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, MIGRATE_WAIT_MS: '1000' }); } finally { await holder.end(); }
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(1_000);
     expect(r.code).toBe(1);
     expect(r.out).toContain('another migration run held the lock for over 1000 ms');
   });
 
-  it('refuses a lock timeout of zero (which would disable it) and a wait that is not a number', async () => {
-    for (const bad of [{ MIGRATE_LOCK_TIMEOUT: '0s' }, { MIGRATE_LOCK_TIMEOUT: '0ms' }, { MIGRATE_LOCK_TIMEOUT: '5m' }, { MIGRATE_WAIT_MS: '2m' }]) {
-      const r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, ...bad });
-      expect(r.code, JSON.stringify(bad)).toBe(1);
-      expect(r.out).toMatch(/FAIL MIGRATE_(LOCK_TIMEOUT|WAIT_MS) must/);
+  it('refuses a timeout of zero (which disables it), one of 5 s or more, and a wait that is not a number', async () => {
+    const bad: Record<string, string>[] = [
+      { MIGRATE_LOCK_TIMEOUT: '0s' }, { MIGRATE_LOCK_TIMEOUT: '0ms' }, { MIGRATE_LOCK_TIMEOUT: '5m' },
+      { MIGRATE_LOCK_TIMEOUT: '5s' }, { MIGRATE_LOCK_TIMEOUT: '5000ms' }, { MIGRATE_LOCK_TIMEOUT: '61s' },
+      { MIGRATE_STATEMENT_TIMEOUT: '0s' }, { MIGRATE_STATEMENT_TIMEOUT: '5s' }, { MIGRATE_WAIT_MS: '2m' }
+    ];
+    for (const b of bad) {
+      const r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, ...b });
+      expect(r.code, JSON.stringify(b)).toBe(1);
+      expect(r.out).toMatch(/FAIL MIGRATE_(LOCK_TIMEOUT|STATEMENT_TIMEOUT|WAIT_MS) must/);
+    }
+    for (const ok of [{ MIGRATE_LOCK_TIMEOUT: '4s', MIGRATE_STATEMENT_TIMEOUT: '4999ms' }, { MIGRATE_LOCK_TIMEOUT: '1ms' }] as Record<string, string>[]) {
+      const r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, ...ok });
+      expect(r.code, JSON.stringify(ok) + r.out).toBe(0);
     }
   });
 });

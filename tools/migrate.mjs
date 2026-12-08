@@ -8,10 +8,11 @@
  * L924 (backend audit, gap 5): safe with more than one runner and next to live traffic.
  *  - One runner at a time: a session advisory lock is held for the whole run; a second runner waits (up to
  *    MIGRATE_WAIT_MS), then finds the work done — or, if the first runs longer than that, FAILS (retry the release).
- *  - A migration never WAITS longer than MIGRATE_LOCK_TIMEOUT (default 5s) for a lock: each runs with SET LOCAL
- *    lock_timeout, and one that cannot get its lock rolls back whole and fails the run. This bounds the WAIT only:
- *    once granted, a lock is held until that migration commits, and while a lock request waits, later queries on the
- *    same table queue behind it. Keeping holds short is the author's job (docs/runbooks/migrations.md).
+ *  - Bounded waits AND holds: each migration runs with SET LOCAL lock_timeout (MIGRATE_LOCK_TIMEOUT, default 2s) and
+ *    statement_timeout (MIGRATE_STATEMENT_TIMEOUT, default 4s; both under the store roles' 5 s lock_timeout, L925). One
+ *    that cannot get its lock, or runs too long, rolls back whole and fails the run. Queries on the same table still
+ *    queue behind it for up to those limits. A legitimately long change is run by hand with a reviewer
+ *    (docs/runbooks/migrations.md); scripts/audit/migration-lint.mjs flags the long-hold patterns.
  *  - An applied migration may not change: its SHA-256 is recorded, and every applied file is checked BEFORE anything new
  *    is applied, so a changed file stops the run with nothing half-advanced. Rows applied before L924 are fingerprinted
  *    from the file as it is on first sight (trust on first use: an edit made before L924 cannot be detected).
@@ -34,10 +35,14 @@ if (!url) {
 // the audit chain), so no app lock can ever collide with the migration runner's
 const LOCK_KEYS = [4207911, 924];
 const WAIT_RAW = process.env.MIGRATE_WAIT_MS ?? '120000';
-const LOCK_TIMEOUT = process.env.MIGRATE_LOCK_TIMEOUT ?? '5s';
-// a zero lock_timeout means NO timeout in PostgreSQL: refused, as is anything over a minute or not a plain number
-const lockMs = /^[1-9]\d*(ms|s)$/.test(LOCK_TIMEOUT) ? (LOCK_TIMEOUT.endsWith('ms') ? parseInt(LOCK_TIMEOUT, 10) : parseInt(LOCK_TIMEOUT, 10) * 1000) : NaN;
-if (!(lockMs > 0 && lockMs <= 60_000)) { console.error('FAIL MIGRATE_LOCK_TIMEOUT must be 1ms–60s, written like 5s or 500ms (0 would disable it)'); process.exit(1); }
+// L924 (re-gate): both limits sit BELOW the store roles' own 5 s lock_timeout (tools/provision-db.mjs, L925), so app
+// queries queued behind a migration are not the ones that lose. A zero means "no limit" in PostgreSQL: refused.
+const ms = (v) => (/^[1-9]\d*(ms|s)$/.test(v) ? (v.endsWith('ms') ? parseInt(v, 10) : parseInt(v, 10) * 1000) : NaN);
+const LOCK_TIMEOUT = process.env.MIGRATE_LOCK_TIMEOUT ?? '2s';
+const STATEMENT_TIMEOUT = process.env.MIGRATE_STATEMENT_TIMEOUT ?? '4s';
+for (const [name, v] of [['MIGRATE_LOCK_TIMEOUT', LOCK_TIMEOUT], ['MIGRATE_STATEMENT_TIMEOUT', STATEMENT_TIMEOUT]]) {
+  if (!(ms(v) > 0 && ms(v) < 5000)) { console.error(`FAIL ${name} must be 1ms–4999ms, written like 2s or 500ms (0 would disable it; 5 s or more would outlast the app's own lock timeout)`); process.exit(1); }
+}
 if (!/^[1-9]\d*$/.test(WAIT_RAW)) { console.error('FAIL MIGRATE_WAIT_MS must be a positive whole number of milliseconds'); process.exit(1); }
 const WAIT_MS = Number(WAIT_RAW);
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -72,12 +77,14 @@ try {
     await client.query('BEGIN');
     try {
       await client.query(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT}'`);
+      // the HOLD is bounded too: the file is sent as one simple-protocol message, and statement_timeout covers all of it
+      await client.query(`SET LOCAL statement_timeout = '${STATEMENT_TIMEOUT}'`);
       await client.query(sql);
       await client.query('INSERT INTO public.schema_migrations (name, sha256) VALUES ($1, $2)', [f, sha(sql)]);
       await client.query('COMMIT');
       console.log(`ok   ${f}`);
     } catch (e) {
-      await client.query('ROLLBACK');
+      await client.query('ROLLBACK').catch(() => {}); // a dead connection must not hide the migration's own error
       throw new Error(`${f}: ${e.message}`);
     }
   }

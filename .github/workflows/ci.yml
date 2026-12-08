@@ -130,6 +130,11 @@ jobs:
           npm run build 2>&1 | tee "$RUNNER_TEMP/ci-out/04-build.log"
           # L86: an unsigned SLSA v1 provenance statement for this build and its SBOM (Build L1; see tools/provenance.mjs)
           node tools/provenance.mjs "$RUNNER_TEMP/ci-out/provenance.json" "$RUNNER_TEMP/ci-out/sbom.cdx.json"
+      # L931: the migration-numbers audit reads every branch head (refs only, depth 1: this checkout is already shallow,
+      # so nothing is truncated). A failed fetch leaves that audit's cross-branch part reported as NOT RUN, never passed.
+      - name: branch heads for migration-numbers
+        continue-on-error: true
+        run: git fetch --no-tags --depth=1 origin '+refs/heads/*:refs/remotes/origin/*'
       - id: audits
         continue-on-error: true
         run: node scripts/audit/run-all.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/05-audits.log"

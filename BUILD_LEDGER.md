@@ -5902,3 +5902,8 @@ docs/deploy/render-setup.md (prices from render.com/pricing read 8 Dec: smallest
 MODE: A · AGENTS: none · SESSION: Integration and CI cloud session · Open: Frankfurt written decision; plans; /ready-vs-liveness; CF-Connecting-IP pass-through.
 GUARD: `tests/unit/client-address.test.ts` (no direct getClientAddress), `tests/tier1/db-preflight.test.ts`, `tests/unit/render-blueprint.test.ts`.
 
+
+## L931 · FEATURE (supervisor 8 Dec, under the operator's "address all"): CI fails a branch that brings a migration number another active branch already uses — 8 Dec 2026 (Integration and CI workstream)
+scripts/audit/migration-numbers.mjs (in audit:all): duplicate numbers in the tree FAIL; across build/wip/claude branches active in 21 days, FAIL only when this branch's not-yet-merged file collides (target origin/build/evidence), else WARN. ci.yml fetches branch heads (refs only, depth 1; CI is already shallow). Found today: wip/staff-deny-default reuses 0040/0041 (WARN here; it fails on that branch). Also: PRO_SIGNOFF_REGISTER regenerated (L930's commit left it stale: the render-setup s72 mark).
+MODE: A · AGENTS: none · SESSION: Integration and CI cloud session · Near-miss: a local `git fetch --depth=1` of all heads made this full clone shallow and cut build/evidence's history; restored with --unshallow (530 commits, fsck clean).
+GUARD: `tests/unit/migration-numbers.test.ts` (collision, blame, no false positive); the near-miss: `.github/workflows/ci.yml` comment (depth-1 fetch only where the checkout is already shallow) — GUARD: none possible for local use beyond that note (operator to review).

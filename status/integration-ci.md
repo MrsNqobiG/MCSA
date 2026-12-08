@@ -1,12 +1,11 @@
-# Integration and CI: status (8 Dec 2026, evening)
-- **On origin build/evidence:** 937dc0d. Local, pushing after a clean gate: L930 Render setup, L930b gate fixes, L931 migration-numbers check, L932 --ignore-scripts. 29/29 audits and the full vitest pass locally.
-- **Supervisor (8 Dec), the setup reply; a direct message from this cloud session was refused, so it is here.** Nothing was created on Render (§12.2). Prices are from render.com/pricing, read 8 Dec: smallest $13.55/month (web $7 + Postgres $6 + storage + 1 GB disk), recommended $26.55 (Postgres 0.5c-1g $19); Pro workspace +$25. PITR, a second instance and larger tiers are priced, not built. Detail: docs/deploy/render-setup.md.
-- **s72:** Frankfurt is a cross-border transfer, so synthetic data only until a lawyer signs off. Today the gate is words only. PROPOSED: a DATA_MODE=synthetic setting that closes sign-up, never /help; it needs Crisis and the operator.
-- **DB:** seven users (the owner plus six store logins). The pre-deploy runs db-preflight (PG16+, CREATEROLE, TLS) → migrate → provision. PGSSLMODE=require.
-- **Health check:** kept on /api/health (liveness), not /ready as asked: /ready would restart the server when one store is down and take /help with it. Operator to decide.
-- **CF-Connecting-IP:** set, but Render's pass-through is unsourced. A missing header gives 'unknown' and is counted in the monitor. A three-run spoof check is in setup §5 step 3.
-- **Done before:** /api/health and /api/health/ready (L926); graceful shutdown (L927).
-- **Migration numbers (L931):** wip/staff-deny-default reuses 0040/0041; it will fail CI there.
-- **For the operator:** a written §12.5 decision on Frankfurt; plans; the health-check choice; DATA_MODE; enabling Dependabot; a Trivy/Grype OK (§12.3); a SECURITY.md contact; signed provenance (public log).
-- **Next, worst first:** egress allowlist, Fly concurrency caps, network diagram, CI postgres pinned by digest, migration down path, circuit breakers.
-- **Merges:** none; no branch reports gated.
+# Integration and CI: HANDOVER (8 Dec 2026, evening). PAUSED by the operator ("pause all the builds and prepare for gemini to take over until tomorrow")
+- **Branches:** `build/evidence` @ 937dc0d (gated, pushed). Un-gated WIP on origin: `claude/busy-archimedes-a2ljpi` @ **940ccbf** = 937dc0d + L930, L931, L932, L930b–e, L933, L934 (9 commits). **NOT GATED; do not merge it into a build branch.** The last gate run was on L930d and BLOCKED; L930e fixes those findings but was not re-gated. L933 and L934 were never gated. Locally, the full vitest and 29/29 audits pass.
+- **Done (on the WIP branch):** Render setup (render.yaml, docs/deploy/render-setup.md). Migration-number CI check. npm ci --ignore-scripts. db-preflight. clientAddress() with an 'unknown' counter, its own detector, and an admin-only write-free probe (`/api/staff/address-probe`). PGSSLMODE=require. **L933:** render.yaml on Render's FREE plans (sourced, read 8 Dec; what breaks: setup §1a). **L934:** DATA_MODE=synthetic closes sign-up, never /help (Tier-1 test).
+- **Exact next step:** re-gate L930e, L933 and L934 together (`git diff 937dc0d..940ccbf`, full gate because sign-up and monitor code changed); fix findings; push to build/evidence only once clean.
+- **Approved, not built yet:** Trivy, pinned and logged. Signed provenance (operator: "Turn it on now"). SECURITY.md with contact hoezit@mcsa.space (operator, relayed 8 Dec). Dependabot (repo setting). New bars (8 Dec), still to add to the gaps list for Crisis's ranked audit: fast, sharded, reproducible CI; SLSA; DORA measures; pinned Lighthouse CI performance budgets; render.yaml reviewed like code.
+- **Open asks:**
+  - Frankfurt is confirmed, but must be WRITTEN into `operator/OPERATOR_DECISIONS_2026-10-19.md` (render.yaml stays PROPOSED until then).
+  - Free tier: answer in setup §1a. It runs a synthetic demo at $0. A first visit while the service sleeps gets a 1-minute loading page with no numbers; phones that have opened the app before show the cached card. The database expires in 30 days. Cheapest paid fix: $7.25/month. A free static-site crisis card is proposed.
+  - Crisis: review the sign-up copy; UCA-22b/22c (flood mark not shown; label rules).
+- **Gemini must NOT:** create anything on Render or any cloud (§12.2); merge into build branches without the operator; add or read CI secrets; add a dependency or tool not approved (§12.3); type crisis numbers.
+- **Merges:** none.

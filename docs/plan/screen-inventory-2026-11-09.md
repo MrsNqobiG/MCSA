@@ -144,8 +144,8 @@ Legend for each control: **S** = server call (route → table), **L** = local on
 - Back, tab filter, open a result (L).
 - The box filters on the phone: rooms, verified experts, tracks, his loaded real posts (L600). Still design copy: the "Recent searches" chips. (Bullet corrected 29 Nov, J6; it described 9 Nov.)
 
-**A17 Saved** · new look · DEMO ONLY · class A (it lists a help number)
-- Back (L). Four fixed demo rows, one of them a helpline row (withdrawn numbers are dropped, `wire.js:339`). Route/table: none.
+**A17 Saved** · new look · WORKS (U9, 8 Dec) · class A (signed out it still lists the design's help-number row)
+- Back (L). Signed in: his saved posts (S: `GET /api/saved` → `operational.saved_posts`, migration 0047), only posts he may still see; Remove (S: `POST /api/saved`); loading, error + Try again, empty said in words. Saved from A4's Save on real posts (S). Signed out: the four design rows behind the DEMO DATA chip (withdrawn numbers dropped).
 
 **A18 Room settings** · new look · WORKS (after L616; this heading corrected 29 Nov, J4) · class B (membership via wire.js: A)
 - Leave / Join this room (S: `POST /api/rooms/join|leave` → `operational.room_members`).

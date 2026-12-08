@@ -502,7 +502,7 @@
   // L425: DEMO ONLY in the screen inventory: built as a design, nothing saved yet. J4 (29 Nov): the list had gone stale; five
   // screens that work (stickers, profile, member, search, the moderator queue's real counts) still said "Not live yet".
   // Now exactly the inventory's DEMO ONLY and ON THE FIRE screens (tests/unit/website-components.test.ts holds the two together).
-  const ON_THE_FIRE = new Set(['map', 'saved', 'bigbro', 'session', 'health', 'escalation']);
+  const ON_THE_FIRE = new Set(['map', 'bigbro', 'session', 'health', 'escalation']); // U9: A17 Saved works now
   let tick = $state(0);
   logic.onChange = () => tick++;
   const v = $derived.by(() => {

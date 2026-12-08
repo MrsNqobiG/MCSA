@@ -6,7 +6,7 @@
   let { v } = $props();
 </script>
 
-<div class="lk" data-screen-label="A10 Room">
+<div class="lk" data-screen-label="A10 Room" data-motion>
   <div role="heading" aria-level="1" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">{v.room.name}</div>
   <header class="head">
     <div class="top">

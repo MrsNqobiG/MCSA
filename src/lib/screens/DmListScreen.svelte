@@ -12,7 +12,7 @@
   const current = $derived(v.dmFilters?.find((/** @type {{bg:string}} */ f) => f.bg === 'var(--t-text)'));
 </script>
 
-<div class="lk" data-screen-label="A19 DM list">
+<div class="lk" data-screen-label="A19 DM list" data-motion>
   <div class="brandbar"><Brand size={28} /></div>
   <div class="lk-bar nobrand"><div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Inbox</div></div></div>
   {#if v.dmOpen}

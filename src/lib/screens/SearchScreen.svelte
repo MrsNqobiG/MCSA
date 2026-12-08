@@ -5,7 +5,7 @@
   let { v } = $props();
 </script>
 
-<div class="lk" data-screen-label="A16 Search">
+<div class="lk" data-screen-label="A16 Search" data-motion>
   <div class="lk-bar back">
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
     <label class="search"><Icon name="search" size={20} /><input placeholder="Search rooms, majita, posts" /></label>

@@ -8,7 +8,7 @@
   let { v } = $props();
 </script>
 
-<div class="lk" data-screen-label="L1 Learn">
+<div class="lk" data-screen-label="L1 Learn" data-motion>
   <div class="lk-scroll" tabindex="0">
     <header class="scene" class:lk-dark-zone={photos()}>
       <Photo slot="learn-head" w={720} h={520} eager />

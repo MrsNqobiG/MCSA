@@ -1,7 +1,8 @@
 // U7: opt-in sounds for Best experience only (operator: "expensive without being expensive" — heavy motion and sound
 // only in Best experience, sound opt-in). Off by default. Synthesised on the phone with WebAudio: no file is ever
-// downloaded, nothing is added to the bundle beyond this. Never played on help or crisis: only the two callers below
-// (a Respect/Solidarity press on A4, a sent message on A20) ever call play(), and neither is a help or crisis surface.
+// downloaded, nothing is added to the bundle beyond this. Played ONLY by the host (MockupApp) after the server confirmed
+// the action (operator 8 Dec: "sound only after a confirmed action"): a reaction turned on, a message or sticker sent, a
+// room joined. Never on help or crisis (tests/unit/sound-gate.test.ts).
 // Calm screen, reduced motion and any plain help or distress card on screen silence it too, and so does Offline-ready or Battery saver (look.mode !== 'best').
 import { look } from './mode.svelte.js';
 
@@ -35,11 +36,11 @@ export function soundAllowed() {
 
 /** @type {AudioContext | null} */
 let ctx = null;
-const TONES = { react: [660, 0.05], send: [520, 0.07] };
+const TONES = { react: [660, 0.05], send: [520, 0.07], join: [440, 0.09] };
 
 /**
  * A short, quiet tone. Fails silent: a sound is never worth an error.
- * @param {'react' | 'send'} kind
+ * @param {'react' | 'send' | 'join'} kind
  */
 export function play(kind) {
   if (!soundAllowed()) return;

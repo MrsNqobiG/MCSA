@@ -8,7 +8,7 @@
   let { v } = $props();
 </script>
 
-<div class="lk" data-screen-label="A18 Room settings">
+<div class="lk" data-screen-label="A18 Room settings" data-motion>
   <div class="lk-bar back">
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
     <div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">{v.room.name}</div><p class="lk-sub">Room settings</p></div>

@@ -6,7 +6,7 @@
   let { v } = $props();
 </script>
 
-<div class="lk" data-screen-label="A23 Expert profile">
+<div class="lk" data-screen-label="A23 Expert profile" data-motion>
   <div class="lk-bar back"><button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button></div>
   <div class="lk-scroll" tabindex="0">
     <div class="me">

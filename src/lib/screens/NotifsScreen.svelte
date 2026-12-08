@@ -10,7 +10,7 @@
   const current = $derived(v.notifFilters?.find((/** @type {{bg:string}} */ f) => f.bg === 'var(--t-text)'));
 </script>
 
-<div class="lk" data-screen-label="A26 Notifications">
+<div class="lk" data-screen-label="A26 Notifications" data-motion>
   <div class="lk-bar back wrap">
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
     <div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Notifications</div></div>

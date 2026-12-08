@@ -7,7 +7,7 @@
   const on = (/** @type {{ border?: string }} */ x) => x.border === 'var(--t-text)';
 </script>
 
-<div class="lk" data-screen-label="A24 Book a session">
+<div class="lk" data-screen-label="A24 Book a session" data-motion>
   <div class="lk-bar back">
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
     <div class="lk-titles"><div class="t" role="heading" aria-level="1">Book with {v.expert.name}</div><p class="lk-sub">45 minutes · free</p></div>

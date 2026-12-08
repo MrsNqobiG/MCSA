@@ -5,7 +5,7 @@
   let { v } = $props();
 </script>
 
-<div class="lk veil" data-screen-label="A6 Sticker picker">
+<div class="lk veil" data-screen-label="A6 Sticker picker" data-motion>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="stk-title">
     <span class="grab" aria-hidden="true"></span>
     <div class="top"><div class="lk-title" id="stk-title" role="heading" aria-level="1">Answer without words</div><button class="lk-btn ghost sm" data-action="closeOverlay" onclick={v.closeOverlay}>Close</button></div>

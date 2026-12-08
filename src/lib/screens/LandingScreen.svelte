@@ -10,7 +10,7 @@
   let { v } = $props();
 </script>
 
-<div class="lk landing" data-screen-label="A0 Landing">
+<div class="lk landing" data-screen-label="A0 Landing" data-motion>
   <div class="lk-scroll" tabindex="0">
     <header class="hero" class:lk-dark-zone={photos()}>
       <Photo slot="today" w={720} h={420} eager />

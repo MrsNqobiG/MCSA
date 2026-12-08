@@ -10,7 +10,7 @@
   const SLOT = new Set(['father', 'mind', 'rel', 'growth', 'money', 'faith', 'bmj']);
 </script>
 
-<div class="lk" data-screen-label="A11 Room discovery">
+<div class="lk" data-screen-label="A11 Room discovery" data-motion>
   <div class="lk-scroll" tabindex="0">
     <div class="brandbar"><Brand size={28} /></div>
     <div class="lk-bar nobrand"><div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Find your room</div><p class="lk-sub">Busier rooms carry more faces. No counts.</p></div></div>

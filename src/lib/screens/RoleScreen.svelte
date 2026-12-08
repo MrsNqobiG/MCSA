@@ -7,7 +7,7 @@
   let { v } = $props();
 </script>
 
-<div class="lk role" data-screen-label="A1 Role fork">
+<div class="lk role" data-screen-label="A1 Role fork" data-motion>
   <div class="lk-scroll" tabindex="0">
     <div class="brandbar"><Brand size={28} /></div>
     <div class="head"><div class="lk-title" role="heading" aria-level="1">Hola, mfethu.</div><p class="lk-sub">What brings you here?</p></div>

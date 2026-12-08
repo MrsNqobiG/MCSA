@@ -10,7 +10,7 @@
   let { v } = $props();
 </script>
 
-<div class="lk" data-screen-label="A20 DM conversation">
+<div class="lk" data-screen-label="A20 DM conversation" data-motion>
   <header class="head">
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
     <span class="ring" style:--ring={v.dmPerson.mood}><img src={v.dmPerson.av} alt="" width="40" height="40" /></span>

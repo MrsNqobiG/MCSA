@@ -327,6 +327,7 @@
       try {
         const r = await api('/api/posts/' + encodeURIComponent(postId) + '/sticker', { category, number });
         if (r?.ok) {
+          play('send');
           const label = category + ' · ' + number;
           logic.setState({ x_recentStickers: [label, ...(logic.state.x_recentStickers ?? []).filter((/** @type {string} */ x) => x !== label)].slice(0, 4) });
           infoTitle = 'Stickers'; infoNotice = copyOverrides.additions.stickerSent.value; // L623: an honest success state (Feaster audit point 4, 7 Nov)
@@ -431,11 +432,12 @@
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
     raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, // L133: opts.askedNow — he said Yes in the moment
     openRoom: (roomId) => { loadRoom(roomId); },
-    react: (postId, kind, on) => api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).catch(() => {}), // L603: returns the save, so a rally can re-read its count after it
+    react: (postId, kind, on) => api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).then((r) => { if (r?.ok && on) play('react'); return r; }).catch(() => {}), // L603: returns the save, so a rally can re-read its count after it
     setMembership: async (roomId, member) => {
       try {
         const res = await api(member ? '/api/rooms/join' : '/api/rooms/leave', { roomId });
         if (!res?.ok) return;
+        if (member) play('join');
         // L628 (MJ-04): on a JOIN, show the room's rules sheet once (who holds it, the rules, the pins)
         logic.setState({ x_myRooms: res.rooms, ...(member ? { x_rulesSheetFor: roomId } : { x_rulesSheetFor: null }) });
         await loadRoom(roomId); // joining reveals a sensitive room's posts; leaving hides them again

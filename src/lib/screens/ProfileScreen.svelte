@@ -10,7 +10,7 @@
   let { v } = $props();
 </script>
 
-<div class="lk" data-screen-label="A14 Profile">
+<div class="lk" data-screen-label="A14 Profile" data-motion>
   <div class="lk-scroll" tabindex="0">
     <div class="band"><Photo slot="profile-band" w={720} h={400} eager /><span class="bmark"><Brand size={30} /></span></div>
     <div class="me">

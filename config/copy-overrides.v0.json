@@ -230,6 +230,6 @@
     "notifsEmpty": { "value": "All quiet for now.", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A26 Notifications, All filter, nothing to show. Wording proposed by the build, no fact in it; the operator may change it." },
     "savedEmpty": { "value": "Nothing saved yet.", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A17 Saved with nothing in it; no 'tap to save' hint, because saving a post is not built. Wording proposed by the build, no fact in it; the operator may change it." },
     "soundsName": { "value": "Sounds", "status": "COPY-UNREVIEWED — U7 (Screens and look, 8 Dec 2026): S1 opt-in sounds switch, Best experience only, off by default. Wording proposed by the build, no fact in it; the operator may change it." },
-    "soundsWhat": { "value": "A soft tap when you react or send. Best experience only.", "status": "COPY-UNREVIEWED — U7 (Screens and look, 8 Dec 2026): S1 opt-in sounds switch, Best experience only, off by default. Wording proposed by the build, no fact in it; the operator may change it." }
+    "soundsWhat": { "value": "A soft tap when a reaction, message or room join goes through. Best experience only.", "status": "COPY-UNREVIEWED — U7 (Screens and look, 8 Dec 2026): S1 opt-in sounds switch, Best experience only, off by default. Wording proposed by the build, no fact in it; the operator may change it." }
   }
 }

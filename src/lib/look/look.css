@@ -149,12 +149,27 @@ html[data-mode] .lk { --lk-hand: "Cormorant Garamond", Georgia, serif; }
   /* review: never a screen that shows a plain help or distress card (data-plain), so it never fades in */
   html:not([data-mode="saver"]):not([data-access-calm]) .phone .lk:not(:has([data-plain])) { transition: opacity 180ms var(--w-ease-house), transform 180ms var(--w-ease-house); }
   @starting-style { html:not([data-mode="saver"]):not([data-access-calm]) .phone .lk:not(:has([data-plain])) { opacity: 0; transform: translateY(6px); } }
-  /* U7: Best experience only (<html> with no data-mode), never Calm screen, never a screen with a help or distress
-     card. A Respect/Solidarity press springs (A4); the newest message in a conversation rises in (A20: one he sends, one that arrives, or the last one when he opens it). Transitions only, no keyframes. */
-  html:not([data-mode]):not([data-access-calm]) [data-screen-label^="A4 "]:not(:has([data-plain])) .react { transition: transform 360ms var(--lk-spring), background-color 0.2s var(--w-ease-house); }
-  html:not([data-mode]):not([data-access-calm]) [data-screen-label^="A4 "]:not(:has([data-plain])) .react:active { transform: scale(0.9); transition-duration: 80ms; }
-  html:not([data-mode]):not([data-access-calm]) [data-screen-label^="A20 "]:not(:has([data-plain])) .msgs > .row:nth-last-child(1 of .row) > .bub { transition: opacity 220ms var(--w-ease-house), transform 340ms var(--lk-spring); transform-origin: bottom right; }
-  @starting-style { html:not([data-mode]):not([data-access-calm]) [data-screen-label^="A20 "]:not(:has([data-plain])) .msgs > .row:nth-last-child(1 of .row) > .bub { opacity: 0; transform: translateY(12px) scale(0.94); } }
+  /* U7 + U8 (operator 8 Dec: "Roll it out"): Best experience only (<html> with no data-mode), never Calm screen,
+     never reduced motion (this block), and only on a member screen marked data-motion (help, crisis, check-in,
+     composer, rally, consent, privacy and staff screens never carry the mark) that shows no plain help or distress
+     card. Transforms and opacity only: no keyframes, no blur, nothing downloaded. */
+  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) :is(.lk-btn, .lk-ibtn, .lk-chip, .lk-seg button, .react) { transition: transform 360ms var(--lk-spring), background-color 0.2s var(--w-ease-house), box-shadow 0.25s var(--w-ease-house), opacity 0.15s var(--w-ease-house); }
+  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) :is(.lk-btn, .lk-ibtn, .lk-chip, .lk-seg button):active { transform: scale(0.94); transition-duration: 80ms; }
+  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) .react:active { transform: scale(0.9); transition-duration: 80ms; }
+  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) :is(.lk-row, .pick):active { transform: scale(0.985); }
+  /* rows arrive: the first eight rows of a list rise in, one after another (30 ms apart), when the list first shows */
+  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) .lk-rows > :nth-child(-n+8) { transition: opacity 240ms var(--w-ease-house), transform 380ms var(--lk-spring), background-color 0.25s var(--w-ease-house); }
+  @starting-style { html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) .lk-rows > :nth-child(-n+8) { opacity: 0; transform: translateY(8px); } }
+  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) .lk-rows > :nth-child(2) { transition-delay: 30ms, 30ms, 0s; }
+  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) .lk-rows > :nth-child(3) { transition-delay: 60ms, 60ms, 0s; }
+  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) .lk-rows > :nth-child(4) { transition-delay: 90ms, 90ms, 0s; }
+  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) .lk-rows > :nth-child(5) { transition-delay: 120ms, 120ms, 0s; }
+  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) .lk-rows > :nth-child(6) { transition-delay: 150ms, 150ms, 0s; }
+  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) .lk-rows > :nth-child(7) { transition-delay: 180ms, 180ms, 0s; }
+  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) .lk-rows > :nth-child(8) { transition-delay: 210ms, 210ms, 0s; }
+  /* A20: the newest message in a conversation rises in (one he sends, one that arrives, or the last one when he opens it) */
+  html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) .msgs > .row:nth-last-child(1 of .row) > .bub { transition: opacity 220ms var(--w-ease-house), transform 340ms var(--lk-spring); transform-origin: bottom right; }
+  @starting-style { html:not([data-mode]):not([data-access-calm]) [data-motion]:not(:has([data-plain])) .msgs > .row:nth-last-child(1 of .row) > .bub { opacity: 0; transform: translateY(12px) scale(0.94); } }
 }
 /* the spring's overshoot curve, named once */
 .lk { --lk-spring: cubic-bezier(0.34, 1.56, 0.64, 1); }

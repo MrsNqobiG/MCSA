@@ -21,7 +21,7 @@
   const doors = $derived((v.doors ?? []).filter((/** @type {{ href: string }} */ d) => /^\/[a-z][a-z/-]*$/.test(String(d?.href ?? ''))));
 </script>
 
-<div class="lk" data-screen-label="S1 Settings">
+<div class="lk" data-screen-label="S1 Settings" data-motion>
   <div class="lk-bar back">
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
     <div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Settings</div></div>

@@ -23,8 +23,10 @@ const byAction = (a) => table.transitions.filter((t) => t.action === a);
 const known = new Set(['raise', 'claim', 'progress', 'timeout', 'leaseLapse', 'close', 'closeUnreachable']);
 for (const t of table.transitions) if (!known.has(t.action)) throw new Error(`gen-alloy: no Alloy template for action "${t.action}" — add one before changing the table`);
 
-const raiseT1 = byAction('raise').find((t) => t.when === 'tier = 1');
-const raiseOther = byAction('raise').find((t) => t.when !== 'tier = 1');
+// L402 gate 8 (#18): the model's T1 is URGENT (Tier 1, or not yet assessed: src/lib/server/urgent.js)
+const URGENT_WHEN = (w) => w.startsWith('urgent');
+const raiseT1 = byAction('raise').find((t) => URGENT_WHEN(t.when));
+const raiseOther = byAction('raise').find((t) => !URGENT_WHEN(t.when));
 const [claim] = byAction('claim');
 const [progress] = byAction('progress');
 const [timeout] = byAction('timeout');

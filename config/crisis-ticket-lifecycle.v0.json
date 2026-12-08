@@ -13,14 +13,14 @@
       "action": "raise",
       "from": [],
       "to": "broadcast",
-      "when": "tier = 1",
+      "when": "urgent (Tier 1, or not yet assessed: operator 8 Dec)",
       "code": "raiseTicket"
     },
     {
       "action": "raise",
       "from": [],
       "to": "open",
-      "when": "tier != 1",
+      "when": "not urgent (an assessed lower tier)",
       "code": "raiseTicket"
     },
     {
@@ -32,7 +32,7 @@
       ],
       "to": "claimed",
       "when": "no other claim won (atomic UPDATE)",
-      "sets": "claimedBy = actor; a lease if tier = 1",
+      "sets": "claimedBy = actor; a lease if urgent",
       "code": "claimTicket"
     },
     {
@@ -51,7 +51,7 @@
         "broadcast"
       ],
       "to": "fallback",
-      "when": "the Tier-1 timeout has passed (sweep)",
+      "when": "the urgent (Tier-1) timeout has passed (sweep)",
       "code": "sweepTimeouts"
     },
     {
@@ -60,7 +60,7 @@
         "claimed"
       ],
       "to": "fallback",
-      "when": "tier = 1 and the lease has passed with no progress (sweep)",
+      "when": "urgent and the lease has passed with no progress (sweep)",
       "sets": "claimedBy cleared",
       "code": "sweepTimeouts"
     },
@@ -88,11 +88,11 @@
   ],
   "properties": {
     "tierFixed": "A ticket's tier never changes after it is raised (reachability never lowers severity, CLAUDE.md §2).",
-    "tier1NeverParked": "A Tier-1 ticket is always broadcast, claimed or fallback, or closed (L391): never 'open' (the slow queue) and never closed by the system. Closed only by the expert who reached him, or (L402, a ticket that names no account) by an admin after it fell back to the backup roster with no contact ever recorded.",
+    "tier1NeverParked": "L402 gate 8 (#18): 'Tier 1' here means URGENT, Tier 1 or not yet assessed (src/lib/server/urgent.js; operator 8 Dec, \"Alert, then closable\"). A Tier-1 ticket is always broadcast, claimed or fallback, or closed (L391): never 'open' (the slow queue) and never closed by the system. Closed only by the expert who reached him, or (L402, a ticket that names no account) by an admin after it fell back to the backup roster with no contact ever recorded.",
     "claimedIffClaimer": "A ticket is claimed exactly when it has a claimer.",
     "oneClaimer": "Two experts claiming at once: exactly one wins.",
     "onlyClaimerProgresses": "Only the expert holding the claim can renew it.",
-    "tier1EventuallyHandled": "Liveness, under a running sweep: a Tier-1 ticket cannot stay broadcast past its timeout, nor claimed past its lease without progress — it returns to fallback, where the backup roster is alerted and anyone may claim. L402: or an admin closed it as not reachable (it names no account), a logged human decision with a typed reason.",
+    "tier1EventuallyHandled": "URGENT as in tier1NeverParked. Liveness, under a running sweep: a Tier-1 ticket cannot stay broadcast past its timeout, nor claimed past its lease without progress — it returns to fallback, where the backup roster is alerted and anyone may claim. L402: or an admin closed it as not reachable (it names no account), a logged human decision with a typed reason.",
     "onlyContactedCloses": "L391/L402: a ticket is closed only by the expert holding the claim after he recorded first contact on it, or, when it names no account, by an admin as not_reachable once its alerts ran out (never while broadcast or claimed, never after any contact). Nothing else ever closes one."
   },
   "knownGap": "Closed since L391 (30 Nov): the expert holding the claim closes a ticket after first contact on that claim (closeTicket). L402 (operator 6 Dec, \"Admin, with a typed reason\"; 8 Dec, \"Only after the alerts ran out\"): a ticket that names no account can be closed by an admin as not_reachable (closeUnreachable) once its alerts ran out; the minimum wait is not modelled (no clock). What 'closed' means clinically, the outcome words (config/triage.v0.json closeOutcomes, not_reachable) and when an unreachable ticket may be closed are ⟦CLINICIAN-UNSIGNED⟧. Not in this table, stated: the hand-back of a HELD expert's claim (handBackHeld, L368: claimed -> fallback for Tier 1, open otherwise), and a non-Tier-1 claim, which has no lease and never returns on its own."

@@ -1,3 +1,4 @@
+import { isUrgent, URGENT } from './urgent.js';
 import triageCfg from '../../../config/triage.v0.json';
 import { getPool } from './db';
 import { encryptField } from './crypto';
@@ -50,7 +51,7 @@ type Q = Pick<pg.PoolClient, 'query'>;
 export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   const tier = defaultTier(opts.source, opts.hint);
   const contentEnc = opts.text ? encryptField(opts.text) : null;
-  const isTier1 = tier === 1;
+  const isTier1 = isUrgent(tier); // L402 gate 8 (#18): Tier 1, or not yet assessed
   const timeoutAt = isTier1 ? new Date(Date.now() + triageCfg.tier1TimeoutSeconds * 1000) : null;
   const ref = opts.clientRef ?? null;
 
@@ -63,7 +64,7 @@ export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   if (!rows.length) {
     // the same request again (a retry, a lost reply, a second tab): answer with the ticket that already exists
     const first = await q.query(`SELECT id, severity_tier FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref]);
-    return { ticketId: first.rows[0].id, tier: first.rows[0].severity_tier, broadcast: first.rows[0].severity_tier === 1, created: false };
+    return { ticketId: first.rows[0].id, tier: first.rows[0].severity_tier, broadcast: isUrgent(first.rows[0].severity_tier), created: false };
   }
   const ticketId: string = rows[0].id;
   await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'created', $2)`, [
@@ -107,7 +108,7 @@ export async function claimTicket(ticketId: string, expertId: string): Promise<b
   const { rowCount } = await clinical.query(
     `UPDATE clinical.crisis_tickets
        SET status = 'claimed', claimed_by = $2, claimed_at = now(),
-           lease_until = CASE WHEN severity_tier = 1 THEN now() + make_interval(secs => $3) ELSE NULL END
+           lease_until = CASE WHEN ${URGENT()} THEN now() + make_interval(secs => $3) ELSE NULL END
      WHERE id = $1 AND status IN ('open','broadcast','fallback')`,
     [ticketId, expertId, claimLeaseSeconds()]
   );
@@ -274,7 +275,7 @@ if (!Number.isInteger(MIN_WAIT_MINUTES) || MIN_WAIT_MINUTES < 1)
 const LATEST_ROUND = (t: string) => `GREATEST(${t}.created_at, ${t}.round_started_at,
                        (SELECT max(f.at) FROM clinical.ticket_events f WHERE f.ticket_id = ${t}.id AND f.kind = 'fallback'))`;
 const CLOSABLE_BY_ADMIN = (w: string) => `t.raised_by IS NULL AND t.status IN ('open','fallback')
-          AND (t.severity_tier IS DISTINCT FROM 1 OR t.status = 'fallback')
+          AND (NOT ${URGENT('t.')} OR t.status = 'fallback')
           AND ${LATEST_ROUND('t')} <= now() - make_interval(mins => ${w})
           AND NOT EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'progress' AND e.meta->>'kind' = 'contact')`;
 export type UnreachableRefusal = 'bad_reason' | 'not_found' | 'reachable' | 'being_worked' | 'contacted' | 'too_soon' | 'closed' | 'held';
@@ -347,7 +348,7 @@ export async function expertQueue(limit = 50, offset = 0, q: { query: (sql: stri
     `SELECT q.id, q.created_at, q.source, q.severity_tier, q.status, q.timeout_at, ${LATEST_ROUND('q')} AS waiting_since
        FROM clinical.crisis_tickets q
       WHERE q.status IN ('open','broadcast','fallback')
-      ORDER BY (q.severity_tier = 1) IS NOT TRUE, CASE WHEN q.severity_tier = 1 THEN ${LATEST_ROUND('q')} END DESC,
+      ORDER BY ${URGENT('q.')} IS NOT TRUE, CASE WHEN ${URGENT('q.')} THEN ${LATEST_ROUND('q')} END DESC,
                q.severity_tier NULLS LAST, q.created_at, q.id
       LIMIT $1 OFFSET $2`, [limit, offset])).rows;
 }
@@ -365,9 +366,9 @@ export async function handBackHeld(ticketId: string, expertId: string): Promise<
   const { rows } = await getPool('clinical').query(
     `WITH back AS (
        UPDATE clinical.crisis_tickets t
-          SET status = CASE WHEN t.severity_tier = 1 THEN 'fallback' ELSE 'open' END,
+          SET status = CASE WHEN ${URGENT('t.')} THEN 'fallback' ELSE 'open' END,
               claimed_by = NULL, claimed_at = NULL, lease_until = NULL,
-              timeout_at = CASE WHEN t.severity_tier = 1 THEN now() ELSE t.timeout_at END,
+              timeout_at = CASE WHEN ${URGENT('t.')} THEN now() ELSE t.timeout_at END,
               alert_round = t.alert_round + 1, round_started_at = now()
         WHERE t.id = $1 AND t.status = 'claimed' AND t.claimed_by = $2
           -- L368 review: never mid-contact. If he has already read this ticket or recorded contact on this claim, he is
@@ -379,7 +380,7 @@ export async function handBackHeld(ticketId: string, expertId: string): Promise<
        INSERT INTO clinical.ticket_events (ticket_id, kind, meta)
        SELECT b.id, v.kind, CASE WHEN v.kind = 'lease_lapsed' THEN jsonb_build_object('expertId', $2::text, 'reason', 'held') ELSE '{}'::jsonb END
          FROM back b CROSS JOIN (VALUES (1, 'lease_lapsed'), (2, 'fallback')) AS v(o, kind)
-        WHERE v.kind = 'lease_lapsed' OR b.severity_tier = 1
+        WHERE v.kind = 'lease_lapsed' OR ${URGENT('b.')}
         ORDER BY b.id, v.o
        RETURNING 1
      )
@@ -390,7 +391,7 @@ export async function handBackHeld(ticketId: string, expertId: string): Promise<
   // the same entries as a lapsed lease (sweepOnce), with the reason
   await auditEvent('system', 'ticket.lease_lapsed', { ticketId, reason: 'held' });
   await auditEvent('system', 'ticket.returned', { ticketId, reason: 'held' });
-  if (rows[0].severity_tier === 1) log.warn('tier1_claims_returned', { count: 1 });
+  if (isUrgent(rows[0].severity_tier)) log.warn('tier1_claims_returned', { count: 1 });
   return true;
 }
 
@@ -463,7 +464,7 @@ async function sweepOnce(clinical: pg.PoolClient): Promise<{ rows: { id: string 
   const { rows: returned } = await clinical.query(
     `WITH due AS (
        SELECT id, claimed_by FROM clinical.crisis_tickets
-        WHERE status = 'claimed' AND severity_tier = 1
+        WHERE status = 'claimed' AND ${URGENT()}
           AND COALESCE(lease_until, claimed_at + make_interval(secs => $1)) < now()
         FOR UPDATE SKIP LOCKED
      ), back AS (

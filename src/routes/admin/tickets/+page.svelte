@@ -46,7 +46,7 @@
     <ul class="list">
       {#each data.tickets as t (t.id)}
         <li>
-          <p><span class="id">Request {t.id.slice(0, 8)}</span> · raised {when(t.createdAt)} · {t.tier === 1 ? 'urgent (Tier 1)' : t.tier ? `Tier ${t.tier}` : 'not yet assessed'} · {t.beingWorked ? 'an expert holds it now' : t.contacted ? 'contact was recorded' : t.closable ? 'alerts have run out: you may close it' : 'alerts still running or waiting time not passed'}</p>
+          <p><span class="id">Request {t.id.slice(0, 8)}</span> · raised {when(t.createdAt)} · {t.tier === 1 ? 'urgent (Tier 1)' : t.tier ? `Tier ${t.tier}` : 'not yet assessed, alerted as urgent'} · {t.beingWorked ? 'an expert holds it now' : t.contacted ? 'contact was recorded' : t.closable ? 'alerts have run out: you may close it' : 'alerts still running or waiting time not passed'}</p>
           {#if t.closable}
             <form method="POST" action="?/close">
               <input type="hidden" name="ticketId" value={t.id} />

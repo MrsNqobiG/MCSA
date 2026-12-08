@@ -55,7 +55,7 @@
     <ul class="tickets">
       {#each data.mine as m (m.id)}
         <li class="ticket mine" class:tier1={m.severity_tier === 1}>
-          <h3>{m.severity_tier ? `Tier ${m.severity_tier}` : 'Unassessed'} ticket from {new Date(m.created_at).toLocaleTimeString()}</h3>
+          <h3>{m.severity_tier ? `Tier ${m.severity_tier}` : 'Unassessed (urgent)'} ticket from {new Date(m.created_at).toLocaleTimeString()}</h3>
           {#if m.lease_until}<p class="meta">Renew by {new Date(m.lease_until).toLocaleTimeString()} — otherwise it returns to the queue so he isn't left waiting.</p>{/if}
           <form method="POST" action="?/progress" class="row">
             <input type="hidden" name="ticketId" value={m.id} />
@@ -158,7 +158,7 @@
   <ul class="tickets">
   {#each data.tickets as t (t.id)}
     <li class="ticket" class:tier1={t.severity_tier === 1} data-tier={t.severity_tier ?? ''}>
-      <h2>{t.severity_tier ? `Tier ${t.severity_tier}` : 'Unassessed'} ticket from {new Date(t.created_at).toLocaleTimeString()}</h2>
+      <h2>{t.severity_tier ? `Tier ${t.severity_tier}` : 'Unassessed (urgent)'} ticket from {new Date(t.created_at).toLocaleTimeString()}</h2>
       <div class="row">
         <span class="src">{t.source}</span>
         <span class="status">{t.status}</span>

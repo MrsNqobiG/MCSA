@@ -48,9 +48,10 @@ async function saveBaseline(q, detector, series, b, now) {
 const DETECTORS = {
   // ---------- net-health: tuned for RECALL ----------
   async tier1_unclaimed({ q, now, c }) {
+    // L402 gate 8 (#18): urgent = Tier 1 or not yet assessed; the same text as URGENT() in urgent.js (tests/unit/urgent.test.ts)
     const { rows } = await q(
       `SELECT count(*)::int AS n FROM clinical.crisis_tickets
-        WHERE severity_tier = 1 AND status IN ('broadcast', 'fallback') AND timeout_at IS NOT NULL
+        WHERE (severity_tier IS NULL OR severity_tier = 1) AND status IN ('broadcast', 'fallback') AND timeout_at IS NOT NULL
           AND timeout_at + make_interval(secs => $2) < $1`, [now, c.graceSeconds]);
     return rows[0].n > 0 ? { unclaimedPastTimeout: rows[0].n } : null;
   },

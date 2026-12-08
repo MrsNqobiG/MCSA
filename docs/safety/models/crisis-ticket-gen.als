@@ -43,14 +43,14 @@ pred progress[t: Ticket, e: Expert] {
   (t.reached' = t.reached or t.reached' = Yes)   -- 'still with him' keeps it; 'contact' records it
   others[t]
 }
--- sweepTimeouts: the Tier-1 timeout has passed (sweep)
+-- sweepTimeouts: the urgent (Tier-1) timeout has passed (sweep)
 pred timeoutEnabled[t: Ticket] { t.status in Broadcast }
 pred timeout[t: Ticket] {
   timeoutEnabled[t]
   t.status' = Fallback and no t.claimer' and no t.reached'
   others[t]
 }
--- sweepTimeouts: tier = 1 and the lease has passed with no progress (sweep)
+-- sweepTimeouts: urgent and the lease has passed with no progress (sweep)
 pred lapseEnabled[t: Ticket] { t.status in Claimed and t.tier = T1 }
 pred leaseLapse[t: Ticket] {
   lapseEnabled[t]
@@ -82,7 +82,7 @@ pred sweepFair {
   all t: Ticket | (eventually always lapseEnabled[t]) implies (always eventually leaseLapse[t])
 }
 
--- A Tier-1 ticket is always broadcast, claimed or fallback, or closed (L391): never 'open' (the slow queue) and never closed by the system. Closed only by the expert who reached him, or (L402, a ticket that names no account) by an admin after it fell back to the backup roster with no contact ever recorded.
+-- L402 gate 8 (#18): 'Tier 1' here means URGENT, Tier 1 or not yet assessed (src/lib/server/urgent.js; operator 8 Dec, "Alert, then closable"). A Tier-1 ticket is always broadcast, claimed or fallback, or closed (L391): never 'open' (the slow queue) and never closed by the system. Closed only by the expert who reached him, or (L402, a ticket that names no account) by an admin after it fell back to the backup roster with no contact ever recorded.
 assert tier1NeverParked { always all t: Ticket | (t.tier = T1 and some t.status) implies (t.status in Broadcast + Claimed + Fallback or (t.status = Closed and (some t.reached or some t.unreachable))) }
 -- L391/L402: a ticket is closed only by the expert holding the claim after he recorded first contact on it, or, when it names no account, by an admin as not_reachable once its alerts ran out (never while broadcast or claimed, never after any contact). Nothing else ever closes one.
 -- L394: the close is only ever taken from a claim on which first contact was recorded (reached is cleared on every claim and
@@ -102,7 +102,7 @@ assert claimedIffClaimer { always all t: Ticket | t.status = Claimed iff some t.
 assert noTakeover { always all t: Ticket | (t.status = Claimed and t.status' = Claimed) implies t.claimer' = t.claimer }
 -- the sweep can always reach a Tier-1 ticket that is waiting (broadcast) or held (claimed): no dead end
 assert sweepReachesTier1 { always all t: Ticket | (t.tier = T1 and t.status in Broadcast + Claimed) implies (timeoutEnabled[t] or lapseEnabled[t]) }
--- Liveness, under a running sweep: a Tier-1 ticket cannot stay broadcast past its timeout, nor claimed past its lease without progress — it returns to fallback, where the backup roster is alerted and anyone may claim. L402: or an admin closed it as not reachable (it names no account), a logged human decision with a typed reason.
+-- URGENT as in tier1NeverParked. Liveness, under a running sweep: a Tier-1 ticket cannot stay broadcast past its timeout, nor claimed past its lease without progress — it returns to fallback, where the backup roster is alerted and anyone may claim. L402: or an admin closed it as not reachable (it names no account), a logged human decision with a typed reason.
 assert tier1EventuallyHandled { sweepFair implies always all t: Ticket | t.status = Broadcast implies eventually (t.status in Claimed + Fallback or (t.status = Closed and some t.unreachable)) }
 -- nothing ever goes back to "not raised"
 assert noUnraise { always all t: Ticket | some t.status implies always some t.status }

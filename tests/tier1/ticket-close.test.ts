@@ -151,6 +151,26 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
     return t.ticketId;
   };
 
+  it('L402 gate 8 (#18; operator 8 Dec "Alert, then closable"): a request never given a severity is urgent: alerted at once, leased when claimed, swept to the backup roster, and an admin may close it only after that', async () => {
+    for (const raise of [{ source: 'manual' as const }, { source: 'help' as const }, { source: 'dm' as const }]) {
+      const t = await triage.raiseTicket({ raisedBy: null, ...raise });
+      expect([t.tier, t.broadcast], `${raise.source}: not yet assessed, alerted like Tier 1`).toEqual([null, true]);
+      expect((await row(t.ticketId)).status).toBe('broadcast');
+      expect((await cl.query(`SELECT count(*)::int n FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'broadcast'`, [t.ticketId])).rows[0].n).toBe(1);
+      await age(t.ticketId, WAIT + 60);
+      expect(await triage.closeUnreachable(t.ticketId, ADMIN, 'nobody could be reached (synthetic)'), 'never while its first alert round runs').toEqual({ ok: false, reason: 'too_soon' });
+    }
+    const u = await triage.raiseTicket({ raisedBy: null, source: 'manual' });
+    await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = now() - interval '1 second' WHERE id = $1`, [u.ticketId]);
+    await triage.sweepTimeouts();
+    expect((await row(u.ticketId)).status, 'its alerts ran out: the backup roster').toBe('fallback');
+    await age(u.ticketId, WAIT + 60);
+    expect(await triage.closeUnreachable(u.ticketId, ADMIN, 'nobody could be reached (synthetic)')).toEqual({ ok: true });
+    const c = await triage.raiseTicket({ raisedBy: null, source: 'manual' });
+    expect(await triage.claimTicket(c.ticketId, EXPERT)).toBe(true);
+    expect((await row(c.ticketId)).lease_until, 'claimed: leased like Tier 1 (silence returns it)').not.toBeNull();
+  });
+
   it('L402 (operator 6 Dec, "Admin, with a typed reason"; 8 Dec, "Only after the alerts ran out"): an admin closes an anonymous urgent request only after the backup round and the wait; the reason is encrypted, the audit gets the id only', async () => {
     const t = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
     const why = 'no route to him: raised signed out, nobody could reach him (synthetic)';
@@ -247,9 +267,11 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
     const waiting = Number((await cl.query(`SELECT count(*) AS n FROM clinical.crisis_tickets WHERE status IN ('open','broadcast','fallback')`)).rows[0].n);
     expect(waiting, 'the backlog is there').toBeGreaterThanOrEqual(55 + 52 + 1);
     expect(q.length, 'every waiting request is on some page').toBe(waiting);
-    const urgent = q.filter((r) => r.severity_tier === 1).map((r) => String(r.id));
+    // gate 8 #18: urgent = Tier 1 or not yet assessed (urgent.js)
+    const isU = (r: Record<string, unknown>) => r.severity_tier === 1 || r.severity_tier === null;
+    const urgent = q.filter(isU).map((r) => String(r.id));
     for (const id of [...old, fresh]) expect(urgent, 'every waiting urgent request is listed').toContain(id);
-    expect(q.findIndex((r) => r.severity_tier !== 1), 'urgent ones all come first').toBe(urgent.length);
+    expect(q.findIndex((r) => !isU(r)), 'urgent ones all come first').toBe(urgent.length);
   });
 
   it('L402 gate 8 (#16): a request moved to the backup roster counts its backup alert as its newest round, in the order and in "waiting since"', async () => {

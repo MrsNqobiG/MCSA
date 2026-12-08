@@ -1,3 +1,4 @@
+import { URGENT } from './urgent.js';
 import cfg from '../../../config/alerting.v0.json';
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
@@ -86,7 +87,7 @@ export async function outboxTick(now: Date = new Date()): Promise<{ planned: num
       `SELECT id, status, alert_round AS round,
               extract(epoch FROM ($1::timestamptz - COALESCE(round_started_at, created_at)))::int AS age
          FROM clinical.crisis_tickets
-        WHERE severity_tier = 1 AND status IN ('broadcast', 'fallback')
+        WHERE ${URGENT()} AND status IN ('broadcast', 'fallback')
           AND COALESCE(round_started_at, created_at) > $1::timestamptz - make_interval(hours => $2)`,
       [now, cfg.lookbackHours])).rows as { id: string; status: string; round: number; age: number }[];
     let planned = 0;

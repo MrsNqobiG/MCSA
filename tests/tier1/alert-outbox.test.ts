@@ -1,3 +1,4 @@
+import triageCfg from '../../config/triage.v0.json';
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
@@ -157,11 +158,19 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     expect(outbox._ticksStarted() - before).toBeLessThanOrEqual(1);
   });
 
-  it('not Tier 1: no alert (the human queue handles it)', async () => {
-    const { ticketId, tier } = await triage.raiseTicket({ raisedBy: null, source: 'manual' });
+  it('a lower tier (assessed, not urgent): no alert (the human queue handles it)', async () => {
+    const { ticketId, tier } = await triage.raiseTicket({ raisedBy: null, source: 'checkin', hint: 'heavy' });
+    expect(tier).toBe(triageCfg.sourceDefaults.checkin_heavy);
     expect(tier).not.toBe(1);
     await outbox.outboxTick(later(3600));
     expect(await rows(ticketId)).toEqual([]);
+  });
+
+  it('L402 gate 8 (#18; operator 8 Dec "Alert, then closable"): not yet assessed is urgent: alerted like Tier 1', async () => {
+    const { ticketId, tier } = await triage.raiseTicket({ raisedBy: null, source: 'manual' });
+    expect(tier).toBeNull();
+    await outbox.outboxTick(new Date());
+    expect((await rows(ticketId)).length, 'the on-call roster is alerted').toBeGreaterThan(0);
   });
 
   it('still unclaimed: SMS after the push window, then escalation — each once', async () => {

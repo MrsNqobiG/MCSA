@@ -89,12 +89,23 @@ describe('background shutdown (L927b)', () => {
     const done = bg.shutdownAndExit('SIGTERM', exit);
     await vi.advanceTimersByTimeAsync(bg.SHUTDOWN_POOL_WAIT_MS);
     await done;
-    expect(exit).toHaveBeenCalledWith(0);
+    expect(exit, 'a forced exit is not reported as a clean stop').toHaveBeenCalledWith(1);
     vi.resetModules(); poolsHang = false;
     const fresh = await import('../../src/lib/server/background');
     const exit2 = vi.fn();
     await fresh.shutdownAndExit('SIGTERM', exit2);
     expect(exit2).not.toHaveBeenCalled();
+  });
+
+  it("L928d: adapter-node's 'sveltekit:shutdown' event is wired to shutdownAndExit (hung pools: the process exits 1)", async () => {
+    poolsHang = true;
+    const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+    try {
+      process.emit('sveltekit:shutdown' as 'beforeExit', 'SIGTERM' as unknown as number);
+      await vi.advanceTimersByTimeAsync(bg.SHUTDOWN_POOL_WAIT_MS);
+      expect(exit).toHaveBeenCalledWith(1);
+      expect(bg.isStopping()).toBe(true);
+    } finally { exit.mockRestore(); }
   });
 
   it('a clean shutdown reports true (the listener does not force an exit)', async () => {

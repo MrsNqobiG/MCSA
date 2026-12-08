@@ -51,6 +51,17 @@ describe.skipIf(!BUILT || !HAVE_DB)('graceful shutdown (L927)', () => {
 /** L928: the stop window Render gives the service (docs/deploy/render-facts-2026-12-08.md): with a disk it is Render's
  * fixed default of 30 s; without one, maxShutdownDelaySeconds (default 30). Read from render.yaml, the deploy file. */
 const RENDER_DEFAULT_STOP_S = 30;
+/** L928d: the lines of one TOML table: '' is the top level (before the first header); a name is that [name] table up to
+ * the next header of any kind. */
+function tomlTable(toml: string, name: string) {
+  const lines = toml.split('\n');
+  let cur = '';
+  return lines.filter((l) => {
+    const h = /^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*(?:#.*)?$/.exec(l);
+    if (h) { cur = l.trim().startsWith('[[') ? `[[${h[1]}]]` : h[1]; return false; }
+    return cur === name;
+  }).join('\n');
+}
 function renderStopWindow(yaml: string) {
   const web = /^ {2}- type: web\n([\s\S]*?)(?=^ {2}- type:|^\S|(?![\s\S]))/m.exec(yaml)?.[1] ?? '';
   const disk = /^ {4}disk:/m.test(web);
@@ -67,10 +78,20 @@ describe('the stop budget fits the deploy file\'s stop window (L927, L928)', () 
 
   it('L928c: fly.toml keeps the settings the crisis path relies on (South Africa, never asleep, migrations before traffic)', () => {
     const fly = fs.readFileSync('fly.toml', 'utf8');
-    expect(fly).toMatch(/^primary_region = "jnb"$/m); // CLAUDE.md §2 [LOCKED]: a South African region
-    expect(fly).toMatch(/^\s*auto_stop_machines = false\b/m);
-    expect(Number(/^\s*min_machines_running = (\d+)/m.exec(fly)?.[1])).toBeGreaterThanOrEqual(1);
-    expect(fly).toMatch(/^\s*release_command = "node tools\/migrate\.mjs && node tools\/provision-db\.mjs"$/m);
+    // TOML: a key belongs to the table above it, so each is looked for in its own table only
+    expect(tomlTable(fly, '')).toMatch(/^primary_region = "jnb"$/m); // CLAUDE.md §2 [LOCKED]: a South African region
+    const http = tomlTable(fly, 'http_service');
+    expect(http).toMatch(/^\s*auto_stop_machines = false\b/m);
+    expect(Number(/^\s*min_machines_running = (\d+)/m.exec(http)?.[1])).toBeGreaterThanOrEqual(1);
+    expect(tomlTable(fly, 'deploy')).toMatch(/^\s*release_command = "node tools\/migrate\.mjs && node tools\/provision-db\.mjs"$/m);
+  });
+
+  it('L928d: the table reader keeps a key in the table it is written under', () => {
+    const t = 'app = "x"\n[deploy]\nkill_timeout = 30\n[http_service]\n  min_machines_running = 1\n[[http_service.checks]]\n  min_machines_running = 9\n';
+    expect(tomlTable(t, '')).not.toMatch(/kill_timeout/); // under [deploy], Fly would not read it as the app's
+    expect(tomlTable(t, 'deploy')).toMatch(/kill_timeout = 30/);
+    expect(tomlTable(t, 'http_service')).toMatch(/= 1/);
+    expect(tomlTable(t, 'http_service')).not.toMatch(/= 9/);
   });
 
   const budget = () => {
@@ -82,7 +103,8 @@ describe('the stop budget fits the deploy file\'s stop window (L927, L928)', () 
   };
 
   it('L928c: the stop budget + a 2 s margin is under fly.toml\'s kill_timeout (Fly\'s default is 5 s; docs/deploy/fly-facts-2026-12-08.md)', () => {
-    const m = /^kill_timeout\s*=\s*"?(\d+)(s?)"?\s*(?:#.*)?$/m.exec(fs.readFileSync('fly.toml', 'utf8'));
+    // top level only (before the first table header), an unquoted integer as Fly's docs show it
+    const m = /^kill_timeout = (\d+)\s*(?:#.*)?$/m.exec(tomlTable(fs.readFileSync('fly.toml', 'utf8'), ''));
     expect(m, 'fly.toml sets kill_timeout at the top level (without it Fly forces the stop after 5 s)').not.toBeNull();
     const kill = Number(m![1]);
     expect(kill, "Fly's maximum is 300 s").toBeLessThanOrEqual(300);

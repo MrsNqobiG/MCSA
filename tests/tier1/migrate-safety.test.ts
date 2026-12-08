@@ -401,7 +401,9 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
   for (const [name, sql] of [['SET lock_timeout = 0', 'SET lock_timeout = 0;\nLOCK TABLE t_a IN ACCESS EXCLUSIVE MODE;'], ['SET SESSION statement_timeout', "SET SESSION statement_timeout = '0';"], ['RESET ALL', 'RESET ALL;'], ['set_config', "SELECT set_config('idle_in_transaction_session_timeout', '0', true);"],
     // L928c (gate): the forms the first version missed
     ['quoted name', 'SET LOCAL "lock_timeout" = 0;'], ['E-string set_config', "SELECT set_config(E'lock_timeout', '0', true);"],
-    ['pg_settings write', "UPDATE pg_settings SET setting = '0' WHERE name = 'lock_timeout';"]] as const) {
+    ['pg_settings write', "UPDATE pg_settings SET setting = '0' WHERE name = 'lock_timeout';"],
+    // L928d: quoted names are the same objects to PostgreSQL
+    ['quoted set_config', `SELECT "set_config"('lock_timeout', '0', true);`], ['quoted pg_settings', `UPDATE ONLY pg_catalog."pg_settings" SET setting = '0' WHERE name = 'lock_timeout';`]] as const) {
     it(`L924f: a file that lifts the runner's bounds is refused: ${name}`, async () => {
       const r = await holdRun('0004_p.sql', sql, {});
       expect(r.code, r.out).toBe(1);
@@ -417,9 +419,12 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
     const c = new pg.Client({ connectionString: url }); await c.connect();
     const v = (await c.query('SELECT v FROM t_s')).rows[0].v as string;
     await c.query('DROP TABLE t_s'); await c.end();
-    expect(v, 'a remaining budget in ms').toMatch(/^\d+ms$/);
-    expect(parseInt(v, 10)).toBeLessThanOrEqual(2_700);
-    expect(parseInt(v, 10)).toBeGreaterThan(0);
+    // PostgreSQL shows a whole number of seconds as '2s', so read the unit
+    const m = /^(\d+)(ms|s|min)$/.exec(v);
+    expect(m, `a duration: ${v}`).not.toBeNull();
+    const got = Number(m![1]) * ({ ms: 1, s: 1_000, min: 60_000 } as const)[m![2] as 'ms' | 's' | 'min'];
+    expect(got, 'what was left, not the whole 3 s again').toBeLessThanOrEqual(2_700);
+    expect(got).toBeGreaterThan(0);
   });
 
   it('a DO block or a function body (BEGIN … END inside $$) is NOT mistaken for transaction control', async () => {

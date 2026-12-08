@@ -86,13 +86,16 @@ export function txnControl(code) {
 }
 
 /** L924f/L928c: a top-level SET / RESET of the bounds the runner sets for each file (or RESET ALL), any set_config()
- * call and any write to pg_settings would lift them. Bodies of DO blocks and functions (EXECUTE '…', a function's own
+ * call and any write to pg_settings would lift them (quoted names too; any mention of pg_settings is refused). Bodies of DO blocks and functions (EXECUTE '…', a function's own
  * SET clause) are NOT scanned: the per-statement timeout and the watchdog still end the file within its budget. */
+const unquoted = (code) => blank(code).replace(/"/g, '');
 const BOUNDS = '"?(?:lock_timeout|statement_timeout|idle_in_transaction_session_timeout|transaction_timeout)"?';
 export function boundsReset(code) {
   const b = blank(code, true);
   return new RegExp(`^\\s*(?:SET\\s+(?:SESSION\\s+|LOCAL\\s+)?|RESET\\s+)${BOUNDS}(?![\\w"])`, 'i').test(b)
     || /^\s*RESET\s+ALL\b/i.test(b)
-    || /\bset_config\s*\(/i.test(blank(code)) // anywhere outside literals, nested parentheses included
-    || /\b(?:UPDATE|INSERT\s+INTO)\s+(?:pg_catalog\s*\.\s*)?pg_settings\b/i.test(blank(code));
+    // L928d: quotes stripped, so "set_config"( and "pg_settings" are the same names they are to PostgreSQL; any mention of
+    // pg_settings at all is refused (UPDATE ONLY, MERGE, a CTE…): a migration has no reason to name it. Fail-closed.
+    || /\bset_config\s*\(/i.test(unquoted(code))
+    || /\bpg_settings\b/i.test(unquoted(code));
 }

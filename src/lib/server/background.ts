@@ -65,12 +65,17 @@ export async function shutdownBackground(reason: string): Promise<boolean> {
 
 // adapter-node's own event after the HTTP server has closed (a custom event name, so the cast)
 // L927c: a tick that still holds a connection keeps the event loop alive; past the bounds the process exits on purpose
+/** L928d: a forced exit (the pools would not close) exits 1, so the platform's log shows it was not a clean stop. */
 export async function shutdownAndExit(reason: string, exit: (code: number) => void = (c) => process.exit(c)) {
-  if (!(await shutdownBackground(reason))) exit(0);
+  if (!(await shutdownBackground(reason))) exit(1);
 }
 process.once('sveltekit:shutdown' as 'beforeExit', (reason: unknown) => { void shutdownAndExit(String(reason)); });
 
+/** For tests only: model shutdown having begun without closing the real pools. Refused in production: setting it
+ * there would stop every background tick, the Tier-1 outbox included. */
+export const _setStoppingForTest = (v: boolean) => {
+  if (process.env.NODE_ENV === 'production') throw new Error('_setStoppingForTest is for tests only');
+  stopping = v;
+};
 /** For tests: is shutdown under way, and how many ticks are running. */
-/** For tests only: model shutdown having begun without closing the real pools. */
-export const _setStoppingForTest = (v: boolean) => { stopping = v; };
 export const _backgroundState = () => ({ stopping, timers: timers.length, inflight: inflight.size });

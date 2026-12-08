@@ -326,6 +326,7 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
 
   it('L928c: the send concurrency is clamped to 1–32 and never 0 or NaN', () => {
     expect([outbox.sendConcurrency(0), outbox.sendConcurrency(-3), outbox.sendConcurrency(1), outbox.sendConcurrency(8), outbox.sendConcurrency(99)]).toEqual([1, 1, 1, 8, 32]);
-    expect([outbox.sendConcurrency(undefined), outbox.sendConcurrency(NaN), outbox.sendConcurrency('4'), outbox.sendConcurrency(2.5)]).toEqual([8, 8, 8, 8]);
+    // null, not undefined: undefined would take the default parameter and read the config, which also says 8
+    expect([outbox.sendConcurrency(null), outbox.sendConcurrency(NaN), outbox.sendConcurrency('4'), outbox.sendConcurrency(2.5)]).toEqual([8, 8, 8, 8]);
   });
 });

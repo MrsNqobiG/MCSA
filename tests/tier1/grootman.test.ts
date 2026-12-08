@@ -180,4 +180,48 @@ describe.skipIf(!HAVE_DB)('grootman mentorship and goal co-signing', () => {
     expect(ex.mentees).toEqual([{ handle: man.handle, status: 'active' }]);
     expect((await gm.myMen(groot.id)).map((m) => m.handle)).toEqual([man.handle]);
   });
+
+  // L402 pre-gate (grootman mutation 89.4%, survivors listed in reports/mutation/grootman.json)
+  it('a co-sign is audited once, as a state change; a repeat or another grootman\'s try is not', async () => {
+    const man = await join(), groot = await join(), other = await join();
+    await mentor(man.id, groot.id);
+    const au = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT });
+    try {
+      const n = async (who: string) => (await au.query(`SELECT count(*)::int AS n, coalesce(jsonb_agg(meta), '[]') AS metas FROM audit.log WHERE event_type = 'goal.cosigned' AND actor = $1`, [who])).rows[0];
+      const r = await gm.shareGoal(man.id, { title: 'Gym twice', step: 'Tue Thu', daysShowedUp: 0, consented: true }) as { shareId: string };
+      expect(await gm.coSign(other.id, r.shareId)).toBe(false);
+      expect((await n(other.id)).n).toBe(0);
+      expect(await gm.coSign(groot.id, r.shareId)).toBe(true);
+      expect(await gm.coSign(groot.id, r.shareId), 'already co-signed').toBe(false);
+      expect(await n(groot.id)).toEqual({ n: 1, metas: [{}] });
+    } finally { await au.end(); }
+  });
+
+  it('a suggested line is kept to 300 characters', async () => {
+    const man = await join(), groot = await join();
+    await mentor(man.id, groot.id);
+    const r = await gm.shareGoal(man.id, { title: 'Long line', step: 'x', daysShowedUp: 0, consented: true }) as { shareId: string };
+    expect(await gm.suggestTweak(groot.id, r.shareId, '  ' + 'a'.repeat(350) + '  ')).toBe(true);
+    expect((await gm.mySharedGoals(man.id))[0].tweak).toBe('a'.repeat(300));
+  });
+
+  it('a share that fails part-way leaves nothing behind: no consent record, no share, and the error is not swallowed', async () => {
+    const man = await join(), groot = await join();
+    await mentor(man.id, groot.id);
+    const consents = async () => (await op.query(`SELECT count(*)::int AS n FROM operational.consent_records WHERE account_id = $1 AND purpose = 'grootman_share'`, [man.id])).rows[0].n;
+    const before = await consents();
+    // a non-number count reaches the insert as NaN, which the database refuses after the consent record was written
+    await expect(gm.shareGoal(man.id, { title: 'Half done', step: 'x', daysShowedUp: Number.NaN, consented: true })).rejects.toThrow();
+    expect(await consents(), 'the consent record went back with the share').toBe(before);
+    expect(await gm.mySharedGoals(man.id)).toEqual([]);
+  });
+
+  it('the same title shared at the same moment from two tabs makes one share', async () => {
+    const man = await join(), groot = await join();
+    await mentor(man.id, groot.id);
+    const rs = await Promise.all(Array.from({ length: 6 }, () => gm.shareGoal(man.id, { title: 'Same moment', step: 'x', daysShowedUp: 0, consented: true })));
+    expect(new Set(rs.map((r) => (r as { shareId: string }).shareId)).size).toBe(1);
+    expect(await gm.mySharedGoals(man.id)).toHaveLength(1);
+  });
 });
+

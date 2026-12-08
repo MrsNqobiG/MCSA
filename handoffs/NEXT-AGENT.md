@@ -54,3 +54,6 @@ Kept current by the supervisor at every decision or state change, so whoever com
 
 ## 7. How to write to this vault
 Work in a throwaway worktree off `origin/kb/vault`, change only files under `status/`, `handoffs/` or `docs/`, commit, then `git push origin HEAD:kb/vault`. Never push code branches unless you're doing Integration's job with the operator's go. **When you stop, update §1 and §5 of this file**, so the next agent can carry on.
+
+6. (8 Dec) SECURITY.md contact address: the operator said they will give one; not yet given.
+7. (8 Dec) Render free tier: Integration checking whether it can run the app; the operator wants free if possible.

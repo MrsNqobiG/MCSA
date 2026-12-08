@@ -107,7 +107,7 @@ describe.skipIf(!HAVE_DB)('/goals holds no personal data in its page', () => {
     await op.query(`INSERT INTO operational.mentorship (member_id, grootman_id) VALUES ($1, $2)`, [man.id, groot2.id]);
     const oldId = body.shares[0].shareId;
     const again = await gm.shareGoal(man.id, { title: marker + ' walk', step: marker + ' step', daysShowedUp: 2, consented: true });
-    expect(again).toEqual({ ok: true, shareId: oldId });
+    expect(again, 'L402 gate 8: marked stale, so the page never says his new grootman has it').toEqual({ ok: true, shareId: oldId, stale: true });
     expect((await op.query(`SELECT count(*)::int AS n FROM operational.goal_shares WHERE member_id = $1`, [man.id])).rows[0].n).toBe(1);
     expect(await gm.stopSharing(man.id, oldId)).toBe(true);
     expect((await op.query(`SELECT 1 FROM operational.goal_shares WHERE id = $1`, [oldId])).rowCount).toBe(0);

@@ -28,8 +28,11 @@ export const actions: Actions = {
     let r: Awaited<ReturnType<typeof shareGoal>>;
     try { r = await shareGoal(locals.session.accountId, { title: parsed.data.title, step: parsed.data.step, daysShowedUp: parsed.data.days, consented: true }); }
     catch { return fail(503, { message: "Sorry, our server couldn't save that. Nothing was shared." }); }
+    // ⟦COPY-UNREVIEWED⟧ the two L402 gate 8 lines below
+    if (r.ok && r.stale) return fail(409, { message: 'You shared this goal with a grootman you no longer have. Stop that share below, then share it again.' });
     if (r.ok) return { message: 'Shared with your grootman. He can co-sign it.' };
     if (r.reason === 'no_grootman') return fail(409, { message: "You don't have a grootman set up yet. Nothing was shared." });
+    if (r.reason === 'deleting') return fail(409, { message: 'You asked us to delete your data, so nothing new is shared. Nothing was sent.' });
     return fail(400, { message: 'Could not share that. Nothing was sent.' });
   },
   stopShare: async ({ locals, request }) => {

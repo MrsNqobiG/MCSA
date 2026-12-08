@@ -14,13 +14,17 @@ export interface SharedGoal {
   shareId: string; memberHandle: string; title: string; step: string; daysShowedUp: number;
   createdAt: string; cosignedAt: string | null; tweak: string | null;
 }
-export type ShareResult = { ok: true; shareId: string } | { ok: false; reason: 'no_grootman' | 'consent' | 'empty' };
+export type ShareResult = { ok: true; shareId: string; stale?: true } | { ok: false; reason: 'no_grootman' | 'consent' | 'empty' | 'deleting' };
+
+/** L402 gate 8 (operator 8 Dec, "Grootman deleting too"): a grootman who has asked for deletion is no grootman: nothing
+ *  new goes to him and he sees nothing of his men's goals. SQL fragment on a mentorship row `m`. */
+const GROOTMAN_STAYING = `NOT EXISTS (SELECT 1 FROM operational.accounts gx WHERE gx.id = m.grootman_id AND gx.deletion_requested_at IS NOT NULL)`;
 
 /** His grootman's handle, if he has an active one. */
 export async function myGrootman(memberId: string): Promise<{ handle: string } | null> {
   const r = await getPool('operational').query(
     `SELECT a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.grootman_id
-      WHERE m.member_id = $1 AND m.status = 'active' ORDER BY m.created LIMIT 1`, [memberId]);
+      WHERE m.member_id = $1 AND m.status = 'active' AND ${GROOTMAN_STAYING} ORDER BY m.created LIMIT 1`, [memberId]);
   return r.rows[0] ? { handle: r.rows[0].handle } : null;
 }
 
@@ -36,7 +40,7 @@ export async function myMen(grootmanId: string): Promise<Mentee[]> {
        FROM operational.mentorship m
        JOIN operational.accounts a ON a.id = m.member_id
        LEFT JOIN operational.goal_shares s ON s.mentorship_id = m.id
-      WHERE m.grootman_id = $1 AND m.status = 'active' AND a.deletion_requested_at IS NULL
+      WHERE m.grootman_id = $1 AND m.status = 'active' AND a.deletion_requested_at IS NULL AND ${GROOTMAN_STAYING}
       GROUP BY m.id, a.handle ORDER BY a.handle`, [grootmanId]);
   return r.rows.map((x: { mentorship_id: string; handle: string; shared: number; to_cosign: number; last_shared: Date | null }) => ({
     mentorshipId: x.mentorship_id, handle: x.handle, sharedGoals: x.shared, toCosign: x.to_cosign,
@@ -51,7 +55,7 @@ export async function sharedForGrootman(grootmanId: string): Promise<SharedGoal[
        FROM operational.goal_shares s
        JOIN operational.mentorship m ON m.id = s.mentorship_id
        JOIN operational.accounts a ON a.id = s.member_id
-      WHERE m.grootman_id = $1 AND m.status = 'active' AND a.deletion_requested_at IS NULL
+      WHERE m.grootman_id = $1 AND m.status = 'active' AND a.deletion_requested_at IS NULL AND ${GROOTMAN_STAYING}
       ORDER BY s.cosigned_at IS NOT NULL, s.created DESC`, [grootmanId]);
   return r.rows.map((x: { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null }) => ({
     shareId: x.id, memberHandle: x.handle, title: decryptField(x.title_enc), step: decryptField(x.step_enc),
@@ -64,7 +68,7 @@ export async function sharedForGrootman(grootmanId: string): Promise<SharedGoal[
 export async function menteeShares(grootmanId: string, mentorshipId: string): Promise<{ handle: string | null; shares: SharedGoal[] } | null> {
   const m = (await getPool('operational').query(
     `SELECT a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.member_id
-      WHERE m.id = $1 AND m.grootman_id = $2 AND m.status = 'active' AND a.deletion_requested_at IS NULL`, [mentorshipId, grootmanId])).rows[0];
+      WHERE m.id = $1 AND m.grootman_id = $2 AND m.status = 'active' AND a.deletion_requested_at IS NULL AND ${GROOTMAN_STAYING}`, [mentorshipId, grootmanId])).rows[0];
   if (!m) return null;
   const r = await getPool('operational').query(
     `SELECT s.id, a.handle, s.title_enc, s.step_enc, s.days_showed_up, s.created, s.cosigned_at, s.tweak_enc
@@ -121,9 +125,9 @@ export async function mySharesForPage(memberId: string): Promise<{ hasGrootman: 
 export async function grootmanExport(accountId: string): Promise<{ grootman: string | null; mentees: { handle: string; status: string }[]; sharedGoals: Omit<SharedGoal, 'memberHandle' | 'shareId'>[] }> {
   const op = getPool('operational');
   const g = (await op.query(
-    `SELECT a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.grootman_id WHERE m.member_id = $1 AND m.status = 'active' LIMIT 1`, [accountId])).rows[0];
+    `SELECT a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.grootman_id WHERE m.member_id = $1 AND m.status = 'active' AND ${GROOTMAN_STAYING} LIMIT 1`, [accountId])).rows[0];
   const mentees = (await op.query(
-    `SELECT a.handle, m.status FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.member_id WHERE m.grootman_id = $1 ORDER BY a.handle`, [accountId])).rows;
+    `SELECT a.handle, m.status FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.member_id WHERE m.grootman_id = $1 AND a.deletion_requested_at IS NULL ORDER BY a.handle` /* L402 gate 8: a man who asked for deletion is not named to his grootman, here either */, [accountId])).rows;
   const shares = await mySharedGoals(accountId);
   return {
     grootman: g ? g.handle : null,
@@ -144,17 +148,23 @@ export async function shareGoal(memberId: string, g: { title: string; step: stri
   try {
     await client.query('BEGIN');
     await client.query(`SELECT pg_advisory_xact_lock(hashtext('grootman:' || $1::text))`, [memberId]);
+    // L402 gate 8 (operator 8 Dec, "Refuse new shares"): nothing new is shared while his deletion is pending (read under
+    // his lock, so a share racing his deletion request is refused or withdrawn by it, never left behind)
+    const leaving = await client.query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND deletion_requested_at IS NOT NULL`, [memberId]);
+    if (leaving.rowCount) { await client.query('ROLLBACK'); return { ok: false, reason: 'deleting' }; }
     const men = await client.query(
-      `SELECT id FROM operational.mentorship WHERE member_id = $1 AND status = 'active' ORDER BY created LIMIT 1`, [memberId]);
+      `SELECT m.id FROM operational.mentorship m WHERE m.member_id = $1 AND m.status = 'active' AND ${GROOTMAN_STAYING} ORDER BY m.created LIMIT 1`, [memberId]);
     if (!men.rowCount) { await client.query('ROLLBACK'); return { ok: false, reason: 'no_grootman' }; }
     // idempotent: the same goal (by title) is not shared twice — return the share he already has (title_enc has a random
     // IV, so a decrypt-compare, not a ciphertext match)
     // L436 re-gate: ONE share per title, whatever the mentorship. A copy kept under an ended mentorship is handed back (the
     // page shows it with Stop, never Share): he stops it first, then shares with his new grootman. Two copies of one title
     // would leave one with no Stop on the page.
-    const existing = await client.query(`SELECT id, title_enc FROM operational.goal_shares WHERE member_id = $1`, [memberId]);
-    const dupe = existing.rows.find((x: { id: string; title_enc: Buffer }) => decryptField(x.title_enc) === title) as { id: string } | undefined;
-    if (dupe) { await client.query('COMMIT'); return { ok: true, shareId: dupe.id }; }
+    const existing = await client.query(`SELECT id, title_enc, mentorship_id FROM operational.goal_shares WHERE member_id = $1`, [memberId]);
+    const dupe = existing.rows.find((x: { id: string; title_enc: Buffer }) => decryptField(x.title_enc) === title) as { id: string; mentorship_id: string } | undefined;
+    // L402 gate 8 (finding #10): a copy kept under an ENDED mentorship is handed back marked stale, so the page never says
+    // his current grootman has it
+    if (dupe) { await client.query('COMMIT'); return dupe.mentorship_id === men.rows[0].id ? { ok: true, shareId: dupe.id } : { ok: true, shareId: dupe.id, stale: true }; }
     await client.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`, [word.version, word.purpose, word.wording]);
     const c = await client.query(`INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version) VALUES ($1, 'grootman_share', true, $2) RETURNING id`, [memberId, word.version]);
     const s = await client.query(
@@ -170,6 +180,32 @@ export async function shareGoal(memberId: string, g: { title: string; step: stri
     client.release();
   }
   return { ok: true, shareId };
+}
+
+/**
+ * L402 gate 8 (operator 8 Dec, "Stop sharing at once" + "Stay stopped on cancel"): asking for deletion withdraws every
+ * share he has, under the same lock as shareGoal, and records ONE withdrawal (s11(2)(b)) when there was anything to
+ * withdraw. A cancelled deletion brings nothing back: he shares again if he wants to. Returns how many were withdrawn.
+ */
+export async function withdrawAllShares(memberId: string): Promise<number> {
+  const word = wordings().get('grootman_share')!;
+  const client = await getPool('operational').connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext('grootman:' || $1::text))`, [memberId]);
+    const gone = await client.query(`DELETE FROM operational.goal_shares WHERE member_id = $1`, [memberId]);
+    if (gone.rowCount) {
+      await client.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`, [word.version, word.purpose, word.wording]);
+      await client.query(`INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version) VALUES ($1, 'grootman_share', false, $2)`, [memberId, word.version]);
+    }
+    await client.query('COMMIT');
+    return gone.rowCount ?? 0;
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
 }
 
 /** Stop sharing a goal: the server copy is deleted, and the withdrawal is recorded (s11(2)(b)). Only his own share. */
@@ -198,7 +234,7 @@ export async function coSign(grootmanId: string, shareId: string): Promise<boole
     `UPDATE operational.goal_shares s SET cosigned_at = now()
       FROM operational.mentorship m
      WHERE s.id = $1 AND s.mentorship_id = m.id AND m.grootman_id = $2 AND m.status = 'active' AND s.cosigned_at IS NULL
-       AND NOT EXISTS (SELECT 1 FROM operational.accounts x WHERE x.id = m.member_id AND x.deletion_requested_at IS NOT NULL)`,
+       AND NOT EXISTS (SELECT 1 FROM operational.accounts x WHERE x.id = m.member_id AND x.deletion_requested_at IS NOT NULL) AND ${GROOTMAN_STAYING}`,
     [shareId, grootmanId]);
   if (r.rowCount) await auditEvent(grootmanId, 'goal.cosigned', {}); // a state change, no content
   return !!r.rowCount;
@@ -212,7 +248,7 @@ export async function suggestTweak(grootmanId: string, shareId: string, tweak: s
     `UPDATE operational.goal_shares s SET tweak_enc = $3
       FROM operational.mentorship m
      WHERE s.id = $1 AND s.mentorship_id = m.id AND m.grootman_id = $2 AND m.status = 'active'
-       AND NOT EXISTS (SELECT 1 FROM operational.accounts x WHERE x.id = m.member_id AND x.deletion_requested_at IS NOT NULL)`,
+       AND NOT EXISTS (SELECT 1 FROM operational.accounts x WHERE x.id = m.member_id AND x.deletion_requested_at IS NOT NULL) AND ${GROOTMAN_STAYING}`,
     [shareId, grootmanId, encryptField(line.slice(0, 300))]);
   return !!r.rowCount;
 }

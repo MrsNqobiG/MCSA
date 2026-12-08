@@ -22,7 +22,7 @@ export type SessionInfo = NonNullable<App.Locals['session']>;
 export async function authenticate(handle: string, passphrase: string): Promise<{ accountId: string; handle: string; mfaEnrolled: boolean } | null> {
   const op = getPool('operational');
   const { rows } = await op.query(
-    `SELECT a.id, a.handle, a.pass_hash, a.role, (a.mfa_totp_enc IS NOT NULL OR EXISTS (SELECT 1 FROM operational.webauthn_credentials w WHERE w.account_id = a.id)) AS mfa FROM operational.accounts a WHERE lower(a.handle) = lower($1)`, // L74: a code OR a passkey
+    `SELECT a.id, a.handle, a.pass_hash, a.role, (a.mfa_totp_enc IS NOT NULL OR EXISTS (SELECT 1 FROM operational.webauthn_credentials w WHERE w.account_id = a.id)) AS mfa, (a.purge_started_at IS NOT NULL) AS purging FROM operational.accounts a WHERE lower(a.handle) = lower($1)`, // L74: a code OR a passkey
     [handle]
   );
   if (!rows.length) {
@@ -30,6 +30,12 @@ export async function authenticate(handle: string, passphrase: string): Promise<
     return null;
   }
   const acc = rows[0];
+  // L402 gate 8 (operator 8 Dec, "Refuse sign-in"): once the purge has started on his account it always finishes, so no
+  // new session is made for it. Refused like a wrong passphrase (the hash still runs): nothing says the account exists.
+  if (acc.purging === true) {
+    await argon2.hash(passphrase);
+    return null;
+  }
   if (!(await argon2.verify(acc.pass_hash, passphrase))) {
     await auditEvent(acc.id, 'auth.failed', {});
     return null;
@@ -112,7 +118,7 @@ export async function getSession(sessionId: string | undefined): Promise<Session
   const { rows } = await op.query(
     `SELECT s.id, a.id AS account_id, a.handle, a.role, a.expert_status, (a.mfa_totp_enc IS NOT NULL OR EXISTS (SELECT 1 FROM operational.webauthn_credentials w WHERE w.account_id = a.id)) AS mfa
        FROM operational.sessions s JOIN operational.accounts a ON a.id = s.account_id
-      WHERE s.id = $1 AND s.expires_at > now()`,
+      WHERE s.id = $1 AND s.expires_at > now() AND a.purge_started_at IS NULL`, // L402 gate 8: no live session once the purge has started
     [sessionId]
   );
   if (!rows.length) return null;

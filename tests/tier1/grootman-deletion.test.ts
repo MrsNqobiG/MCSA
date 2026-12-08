@@ -46,7 +46,9 @@ describe.skipIf(!HAVE_DB)('a deletion request stops goal sharing at once', () =>
     expect(await gm.menteeShares(groot.id, mentorshipId)).toBeNull();
     expect(await gm.coSign(groot.id, shareId)).toBe(false);
     expect(await gm.suggestTweak(groot.id, shareId, 'try mornings')).toBe(false);
-    // the row is untouched until the purge; only its reach to the grootman stopped
-    expect((await op.query(`SELECT cosigned_at, tweak_enc FROM operational.goal_shares WHERE id = $1`, [shareId])).rows[0]).toEqual({ cosigned_at: null, tweak_enc: null });
+    // L402 gate 8 (operator 8 Dec, "Stay stopped on cancel"): the share is withdrawn at once (not only hidden), untouched by
+    // the grootman before it went, and the withdrawal is recorded
+    expect((await op.query(`SELECT 1 FROM operational.goal_shares WHERE id = $1`, [shareId])).rowCount).toBe(0);
+    expect((await op.query(`SELECT granted FROM operational.consent_records WHERE account_id = $1 AND purpose = 'grootman_share' ORDER BY id DESC LIMIT 1`, [man.id])).rows[0].granted).toBe(false);
   });
 });

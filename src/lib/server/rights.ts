@@ -6,7 +6,11 @@ import { decryptField, open as openField } from './crypto';
 import { openMood } from './mood-cipher';
 import { auditEvent } from './audit';
 import { log } from './log';
-import { grootmanExport } from './grootman';
+import { grootmanExport, withdrawAllShares } from './grootman';
+
+/** L402 gate 8 (operator 8 Dec, "Keep, id removed"): the marker that replaces a deleted man's account id on his lines in a
+ *  kept help request's care thread (sender_ref is NOT NULL). No account can have it: uuids are generated v4. */
+export const NIL_REF = '00000000-0000-0000-0000-000000000000';
 
 /**
  * Data-subject rights (POPIA s23 access, s24 deletion; NODE C3). A reasoned engineering
@@ -105,10 +109,15 @@ export async function exportData(accountId: string) {
   };
 }
 
-/** s24 step 1 — the request: recorded, every session revoked at once. */
+/**
+ * s24 step 1 — the request: recorded, every session revoked at once. L402 gate 8 (operator 8 Dec): a second request
+ * keeps the FIRST due date (it never moves a marked purge or restarts the grace period), and every goal he shares is
+ * withdrawn now ("Stop sharing at once"; "Stay stopped on cancel").
+ */
 export async function requestDeletion(accountId: string): Promise<void> {
   const op = getPool('operational');
-  await op.query(`UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1`, [accountId]);
+  await op.query(`UPDATE operational.accounts SET deletion_requested_at = COALESCE(deletion_requested_at, now()) WHERE id = $1`, [accountId]);
+  await withdrawAllShares(accountId);
   await op.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]);
   await auditEvent(accountId, 'subject.deletion_requested', { graceDays: retention.deletionGraceDays });
 }
@@ -195,6 +204,11 @@ async function purgeOnce(lock: pg.PoolClient, now: Date): Promise<{ purged: stri
       // L402 gate 7: no 'tickets_unlinked {accountRef, count}' event: it told the permanent log how many open help
       // requests this account still had. subject.deleted already records the deletion.
       await purgeClinical(id);
+      // L402 gate 8 (operator 8 Dec, "Refuse sign-in"): from the mark on, no sign-in, recovery or session works for him,
+      // but a request that read his session just before the mark can still commit a clinical row after the pass above.
+      // A final pass, right before the account row goes, takes it; while either pass fails the account stays due.
+      step = 'clinical_final';
+      await purgeClinical(id);
       step = 'identity';
       await op.query(`DELETE FROM operational.accounts WHERE id = $1 AND purge_started_at IS NOT NULL`, [id]);
       purged.push(id);
@@ -217,7 +231,7 @@ async function purgeOnce(lock: pg.PoolClient, now: Date): Promise<{ purged: stri
  * close committing during a single snapshot statement could be judged wrongly). L381 (operator 29 Nov, "let it
  * complete") + L402 (operator 6 Dec, "Only his own help requests"): his own help requests that are not closed live on,
  * UNLINKED (raised_by NULL, as a signed-out request is), so an expert still gets them; every other ticket of his goes,
- * with its events. Returns how many were kept. The audit log still holds his account uuid beside a kept ticket's id
+ * with its events. The audit log still holds his account uuid beside a kept ticket's id
  * (append-only: not erased there; HONESTY_REPORT).
  */
 async function purgeClinical(id: string): Promise<void> {
@@ -236,10 +250,14 @@ async function purgeClinical(id: string): Promise<void> {
               mine AS (SELECT id, status, source FROM clinical.crisis_tickets WHERE raised_by = $1 FOR UPDATE),
               k AS (UPDATE clinical.crisis_tickets t SET raised_by = NULL FROM mine
                      WHERE t.id = mine.id AND (mine.status <> 'closed' AND mine.source = ANY($2)) IS TRUE RETURNING t.id),
+              -- L402 gate 8 (operator 8 Dec, "Keep, id removed"): his lines in ANY thread still naming him (a kept request's,
+              -- or one already unlinked by an earlier pass) stay for the expert, with the nil marker for his account id
+              cm AS (UPDATE clinical.care_messages SET sender_ref = $3::uuid
+                      WHERE sender_role = 'member' AND sender_ref = $1 RETURNING 1),
               d AS (DELETE FROM clinical.crisis_tickets t USING mine
                      WHERE t.id = mine.id AND (mine.status <> 'closed' AND mine.source = ANY($2)) IS NOT TRUE RETURNING t.id)
-         SELECT ((SELECT count(*) FROM ci) + (SELECT count(*) FROM ri) + (SELECT count(*) FROM mine))::int AS touched`,
-        [id, KEEP_SOURCES])).rows[0];
+         SELECT ((SELECT count(*) FROM ci) + (SELECT count(*) FROM ri) + (SELECT count(*) FROM mine) + (SELECT count(*) FROM cm))::int AS touched`,
+        [id, KEEP_SOURCES, NIL_REF])).rows[0];
       if (r.touched === 0) break; // nothing of his was left at this pass's snapshot
       if (pass === 3) throw new Error('purge_not_settled');
     }

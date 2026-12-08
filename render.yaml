@@ -1,0 +1,80 @@
+# MCSA on Render — Frankfurt (L928). Operator, 6 Dec 2026 (relayed): "Render Frankfurt + lawyer"; it replaces fly.toml.
+# Every Render fact used here is cited in docs/deploy/render-facts-2026-12-08.md (render.com docs, read 8 Dec 2026).
+#
+# CLAUDE.md §12.2: creating ANY resource from this Blueprint (service, disk, database) is the operator's act, never the
+# build's. This file carries no secret and no account detail.
+# DATA: Frankfurt is outside South Africa. SYNTHETIC DATA ONLY until a lawyer signs off the cross-border transfer
+# (POPIA s72) — docs/submission/HONESTY_REPORT.md lawyer list.
+# [OPEN-OPERATOR] both `plan` values are a cost decision; the ones below are the smallest that allow a disk and a
+# pre-deploy command (both are paid-only on Render).
+services:
+  - type: web
+    name: mcsa
+    runtime: docker
+    region: frankfurt
+    plan: 0.5c-512mb # [OPEN-OPERATOR] cost
+    dockerfilePath: ./Dockerfile
+    # migrations + per-store role provisioning, once per deploy, before the new version takes traffic, as the owner.
+    # Render runs this on separate compute (it cannot see the disk; it does not need to).
+    preDeployCommand: node tools/migrate.mjs && node tools/provision-db.mjs
+    healthCheckPath: /api/health # liveness only, fail-open by design (L926); /api/health/ready is for operators
+    # the help path and the Tier-1 sweeper must never be asleep: one always-on paid instance
+    numInstances: 1
+    # AD1: the durable audit-write queue. A disk keeps it across restarts, and costs (Render docs, disks):
+    #  - no zero-downtime deploys: the old instance stops before the new one starts, a few seconds unavailable;
+    #  - no more than one instance;
+    #  - the shutdown delay is fixed at Render's default, 30 s (it cannot be set with a disk), which is why there is
+    #    no maxShutdownDelaySeconds here. The image's stop budget (Dockerfile SHUTDOWN_TIMEOUT + the 8 s tick wait) is
+    #    checked against this in tests/tier1/graceful-shutdown.test.ts.
+    # Dropping the disk is an operator decision (the queue would then not survive a restart).
+    disk:
+      name: mcsa-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: PORT # Render forwards to the port the app binds; the image listens on 8080
+        value: "8080"
+      - key: AUDIT_QUEUE_PATH
+        value: /data/audit-queue.jsonl
+      - key: AGE_POLICY # operator, 16 Sep 2026 (CLAUDE.md §3)
+        value: 18_PLUS
+      # ST3: the prototype runs on CLINICIAN-UNSIGNED rules, so it is a DEMO. Remove this (production then enforces)
+      # only once a clinician has signed every file with tools/sign-clinical.mjs.
+      - key: CLINICAL_RULES_MODE
+        value: demo
+      - key: AI_MODE # L75: "synthetic" needs ANTHROPIC_API_KEY set by the operator; "live" needs the legal sign-off
+        value: "off"
+      # ORIGIN must match the public URL exactly or SvelteKit rejects every form post (CSRF).
+      - key: ORIGIN
+        sync: false
+      # secrets and the store credentials come from `node tools/deploy-env.mjs …` (docs/DEPLOY.md); typed into the
+      # Render dashboard by the operator, never committed
+      - key: SESSION_SECRET
+        sync: false
+      - key: CLINICAL_FIELD_KEY
+        sync: false
+      - key: PG_URL_OWNER
+        fromDatabase:
+          name: mcsa-db
+          property: connectionString
+      - key: PG_URL_OPERATIONAL
+        sync: false
+      - key: PG_URL_CLINICAL
+        sync: false
+      - key: PG_URL_ANALYTICS
+        sync: false
+      - key: PG_URL_AUDIT
+        sync: false
+      - key: PG_URL_CHANNEL
+        sync: false
+      - key: PG_URL_MONITOR
+        sync: false
+      # ADDRESS_HEADER is deliberately NOT set: no Render page read names the header that carries the client's address
+      # ⟦NEEDS-SOURCE: Render's client-IP header⟧. Until it is sourced, per-IP rate limits see the proxy's address.
+
+databases:
+  - name: mcsa-db
+    region: frankfurt
+    postgresMajorVersion: "16" # the version CI and the tests run against
+    # plan omitted: Render's default [OPEN-OPERATOR] cost and size
+    ipAllowList: [] # private network only: no connection from the internet

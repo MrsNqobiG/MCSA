@@ -4,18 +4,28 @@ import fs from 'node:fs';
 import net from 'node:net';
 
 /**
- * L927 (backend audit gap 3): the production server stops cleanly on SIGTERM (a deploy, a scale-down). adapter-node
- * drains HTTP; then the background ticks stop, running ones finish, every pool closes, and the process exits at once
- * (not after idle connections time out), logging `shutdown_complete`. Runs the real build (CI builds before vitest).
+ * L927 (backend audit gap 3): the production server stops cleanly on SIGTERM (a deploy, a scale-down): it drains HTTP,
+ * closes every pool and exits at once (not after idle connections time out), logging `shutdown_complete`. Runs the real
+ * build (CI builds before vitest). What happens to a tick in flight is tests/unit/background-shutdown.test.ts (L927b).
+ * L928: the stop budget is checked against the deploy file's own stop window (render.yaml), not a number of our own.
  */
 const BUILT = fs.existsSync('build/index.js');
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL);
 if (!BUILT || !HAVE_DB) console.error('TIER-1 graceful-shutdown SKIPPED: no production build or no database. Not closable on a skip.');
 
+/** L927b (gate): the server writes (ensureRooms) on its first request: only a CI database or one named as a test one. */
+const dbName = () => { try { return new URL(process.env.PG_URL_OPERATIONAL!).pathname.slice(1); } catch { return ''; } };
+const safeDb = () => process.env.CI === 'true' || /test/.test(dbName());
+/** L927b (gate): a build older than the sources would test yesterday's code. */
+const newest = (dir: string): number => fs.readdirSync(dir, { withFileTypes: true })
+  .reduce((m, e) => Math.max(m, e.isDirectory() ? newest(`${dir}/${e.name}`) : fs.statSync(`${dir}/${e.name}`).mtimeMs), 0);
+
 const freePort = () => new Promise<number>((resolve) => { const s = net.createServer().listen(0, () => { const p = (s.address() as net.AddressInfo).port; s.close(() => resolve(p)); }); });
 
 describe.skipIf(!BUILT || !HAVE_DB)('graceful shutdown (L927)', () => {
-  it('SIGTERM: in-flight background work finishes, pools close, the process exits 0 promptly and says so', async () => {
+  it('SIGTERM on a live server: it drains, closes its pools, and exits 0 promptly, saying so', async () => {
+    expect(safeDb(), `refusing to start the server against "${dbName()}": not CI and not a test database`).toBe(true);
+    expect(fs.statSync('build/index.js').mtimeMs, 'the build is older than src/: run npm run build').toBeGreaterThanOrEqual(newest('src'));
     const port = await freePort();
     const child = spawn(process.execPath, ['build/index.js'], { env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', ORIGIN: `http://127.0.0.1:${port}` }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
@@ -38,11 +48,37 @@ describe.skipIf(!BUILT || !HAVE_DB)('graceful shutdown (L927)', () => {
   }, 40_000);
 });
 
-describe('the stop budget fits the platform grace (L927)', () => {
-  it('the image drains HTTP for SHUTDOWN_TIMEOUT s plus the 8 s tick wait: under 25 s in all', () => {
+/** L928: the stop window Render gives the service (docs/deploy/render-facts-2026-12-08.md): with a disk it is Render's
+ * fixed default of 30 s; without one, maxShutdownDelaySeconds (default 30). Read from render.yaml, the deploy file. */
+const RENDER_DEFAULT_STOP_S = 30;
+function renderStopWindow(yaml: string) {
+  const web = /^ {2}- type: web\n([\s\S]*?)(?=^ {2}- type:|^\S|(?![\s\S]))/m.exec(yaml)?.[1] ?? '';
+  const disk = /^ {4}disk:/m.test(web);
+  const set = /^ {4}maxShutdownDelaySeconds: (\d+)/m.exec(web)?.[1];
+  return { found: Boolean(web), disk, set: set ? Number(set) : undefined, window: disk ? RENDER_DEFAULT_STOP_S : Number(set ?? RENDER_DEFAULT_STOP_S) };
+}
+
+describe('the stop budget fits the deploy file\'s stop window (L927, L928)', () => {
+  it('render.yaml is the only deploy file (fly.toml retired)', () => {
+    expect(fs.existsSync('render.yaml')).toBe(true);
+    expect(fs.existsSync('fly.toml')).toBe(false);
+  });
+
+  it('SHUTDOWN_TIMEOUT + the tick wait + a 2 s margin is under the window render.yaml gets from Render', () => {
     const drain = Number(/^ENV SHUTDOWN_TIMEOUT=(\d+)$/m.exec(fs.readFileSync('Dockerfile', 'utf8'))?.[1]);
     const tick = Number(/SHUTDOWN_TICK_WAIT_MS = ([\d_]+)/.exec(fs.readFileSync('src/lib/server/background.ts', 'utf8'))?.[1].replace(/_/g, ''));
+    const r = renderStopWindow(fs.readFileSync('render.yaml', 'utf8'));
+    expect(r.found, 'render.yaml has a web service').toBe(true);
     expect(drain, 'the Dockerfile sets SHUTDOWN_TIMEOUT (adapter-node defaults to 30 s)').toBeGreaterThan(0);
-    expect(drain + tick / 1000).toBeLessThan(25);
+    expect(r.disk && r.set !== undefined, 'with a disk Render ignores maxShutdownDelaySeconds: do not pretend it is set').toBe(false);
+    expect(drain + tick / 1000 + 2).toBeLessThan(r.window);
+  });
+
+  it('the window is read the way Render applies it (the parser itself)', () => {
+    const svc = (extra: string) => `services:\n  - type: web\n    name: x\n${extra}databases:\n  - name: d\n`;
+    expect(renderStopWindow(svc('    disk:\n      name: d\n')).window).toBe(30);
+    expect(renderStopWindow(svc('    maxShutdownDelaySeconds: 12\n')).window).toBe(12);
+    expect(renderStopWindow(svc('')).window).toBe(30);
+    expect(renderStopWindow(svc('    disk:\n      name: d\n    maxShutdownDelaySeconds: 120\n'))).toMatchObject({ disk: true, set: 120, window: 30 });
   });
 });

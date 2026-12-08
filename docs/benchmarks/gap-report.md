@@ -84,7 +84,7 @@ The build has no AI or ML component (CLAUDE.md §2: no model on the crisis path;
 | DORA metrics | Every CI run writes `SUMMARY.txt` to the `ci-results` branch | Nothing computes the five metrics. There is no deployment yet, so deployment frequency and recovery time are undefined | code |
 | SLSA v1.2 / Scorecard | Dependencies pinned exactly in `package.json:23-39`; a lock file; the Docker image runs as a non-root user | Actions pinned by tag, not SHA (`ci.yml:52-53`). Workflow-level `permissions: contents: write` (`ci.yml:10-11`), needed to push `ci-results`, but broader than every job needs. Floating image tags (`postgres:16`, `node:22-bookworm-slim`). No provenance attestation | code |
 | SBOM | None found (search: `cyclonedx`, `spdx`) | One per build | code (a new tool is a §12.3 stop) |
-| Dependency audit | Run by hand at submission (ledger L19; L41 after adding otplib: 0 runtime advisories then) | Not run in CI; the Dockerfile skips it (`Dockerfile:6` `--no-audit`) | code |
+| Dependency audit | Run by hand at submission (ledger L19; L41 after adding otplib: 0 runtime advisories then) | Not run in CI; the Dockerfile skips it (`Dockerfile:8` `--no-audit`) | code |
 | OpenTelemetry | None. Server logs are structured; the monitor keeps its own metrics | No traces | code (a §12.3 stop) |
 
 ## §7 Cybersecurity

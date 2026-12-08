@@ -99,6 +99,13 @@ function limiterPool(lane: Lane): pg.Pool | null {
   return p;
 }
 
+/** L927: close the limiter's pools (graceful shutdown). */
+export async function endLimiterPools(): Promise<void> {
+  const all = Object.values(pools).filter((p): p is pg.Pool => Boolean(p));
+  for (const k of Object.keys(pools) as Lane[]) pools[k] = null;
+  await Promise.allSettled(all.map((p) => p.end()));
+}
+
 /** For tests: the two lanes' pools and their queue depth. Numbers only. */
 export function _poolStats() {
   const s = (p: pg.Pool | null) => (p ? { total: p.totalCount, idle: p.idleCount, waiting: p.waitingCount } : null);

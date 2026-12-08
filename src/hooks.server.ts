@@ -2,6 +2,7 @@ import type { Handle } from '@sveltejs/kit/hooks'; // L909b: Kit 3 moved the hoo
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
 import { storeConfigured } from './lib/server/db';
+import { every } from './lib/server/background';
 import { sweepTimeouts } from './lib/server/triage';
 import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
@@ -26,44 +27,38 @@ const BUSY_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><m
 // L46: every background timer is unref()'d — the HTTP server alone keeps the process alive, so SIGTERM
 // (a Fly deploy, a CI tool stopping the server) ends it. Before this the timers kept a stopped server alive forever.
 let initialised = false;
+// L927 (backend audit gap 3): background ticks run through `every` (src/lib/server/background.ts) so a SIGTERM stops
+// them cleanly: no new tick, running ticks finish, pools close.
 function initOnce() {
   if (initialised) return;
   env(); // throws REFUSING TO START if AGE_POLICY / SESSION_SECRET are missing
   lag = startLagSampler(SHED.sampleSeconds);
   setLagGauge(() => ({ eventLoopLagMs: lag!.current(), maxLagMs: lag!.maxSeen() }));
   if (storeConfigured('clinical')) {
-    setInterval(() => {
-      sweepTimeouts().catch(() => { log.error('sweep_failed', {}); recordFailOpen('sweep_failed'); });
-    }, 30_000).unref();
+    every(30_000, () => sweepTimeouts().catch(() => { log.error('sweep_failed', {}); recordFailOpen('sweep_failed'); }));
   }
   // L101: the Tier-1 alert outbox (push → sms → escalation); run once at a time across servers
   if (storeConfigured('clinical') && storeConfigured('operational')) {
-    setInterval(() => {
-      outboxTick().catch(() => { log.error('alert_outbox_failed', {}); recordFailOpen('sweep_failed'); });
-    }, 10_000).unref();
+    every(10_000, () => outboxTick().catch(() => { log.error('alert_outbox_failed', {}); recordFailOpen('sweep_failed'); }));
   }
   // AD1: buffered audit events are replayed in order whenever the audit store answers again
   if (storeConfigured('audit')) {
-    setInterval(() => {
-      drainAuditQueue().catch(() => { log.error('audit_drain_failed', {}); recordFailOpen('audit_drain_failed'); });
-    }, 30_000).unref();
+    every(30_000, () => drainAuditQueue().catch(() => { log.error('audit_drain_failed', {}); recordFailOpen('audit_drain_failed'); }));
   }
   // rooms come from the mock-up's own list + operator-approved additions; idempotent
   if (storeConfigured('operational')) ensureRooms().catch(() => { log.error('ensure_rooms_failed', {}); recordFailOpen('ensure_rooms_failed'); });
   // s24: deletion requests past their grace period are purged (eligibility-checked) hourly
   if (storeConfigured('operational') && storeConfigured('clinical')) {
-    setInterval(() => {
-      purgeDueDeletions().catch(() => { log.error('deletion_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); });
+    every(60 * 60 * 1000, () => Promise.all([
+      purgeDueDeletions().catch(() => { log.error('deletion_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); }),
       // L96: ended rate-limit windows go too (run once at a time, like every sweep here)
-      purgeRateBuckets().catch(() => { log.error('rate_bucket_purge_failed', {}); recordFailOpen('rate_bucket_purge_failed'); });
-    }, 60 * 60 * 1000).unref();
+      purgeRateBuckets().catch(() => { log.error('rate_bucket_purge_failed', {}); recordFailOpen('rate_bucket_purge_failed'); })
+    ]));
   }
   // Block M: the monitor runs BESIDE the sweeper, observe-and-alert only, on its own
   // metadata-only credential. It never touches a ticket.
   if (storeConfigured('monitor')) {
-    setInterval(() => {
-      monitorTick().catch(() => { log.error('monitor_tick_failed', {}); recordFailOpen('monitor_tick_failed'); });
-    }, monitorTickSeconds * 1000).unref();
+    every(monitorTickSeconds * 1000, () => monitorTick().catch(() => { log.error('monitor_tick_failed', {}); recordFailOpen('monitor_tick_failed'); }));
   }
   initialised = true;
 }

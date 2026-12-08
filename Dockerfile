@@ -10,6 +10,9 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0 BODY_SIZE_LIMIT=1048576
+# L927: on SIGTERM, adapter-node drains HTTP for up to SHUTDOWN_TIMEOUT s, then background ticks get up to 8 s
+# (src/lib/server/background.ts): 18 s in all, inside the platform's stop grace (checked in tests/tier1/graceful-shutdown.test.ts)
+ENV SHUTDOWN_TIMEOUT=10
 WORKDIR /app
 RUN groupadd -r mcsa && useradd -r -g mcsa mcsa && mkdir -p /data && chown mcsa:mcsa /data
 COPY --from=build --chown=mcsa:mcsa /app/build ./build

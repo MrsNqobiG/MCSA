@@ -61,3 +61,10 @@ export function getPool(store: Store): pg.Pool {
 export function storeConfigured(store: Store): boolean {
   return Boolean(urlFor(store));
 }
+
+/** L927: close every store pool (graceful shutdown). A pool that is already ending is skipped. */
+export async function endPools(): Promise<void> {
+  const all = [...pools.values()];
+  pools.clear();
+  await Promise.allSettled(all.map((p) => p.end()));
+}

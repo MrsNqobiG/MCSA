@@ -21,7 +21,7 @@ const CLOUDFLARED = 'C:\\Program Files (x86)\\cloudflared\\cloudflared.exe';
 export const LOGS = path.join('scripts', 'dev');
 /** @param {string} s */
 const sha = (s) => createHash('sha256').update(String(s)).digest();
-/** With ADDRESS_HEADER set the app refuses a request without that header (500), so a direct local request must carry one. */
+/** A direct local request carries the header so each synthetic man gets his own limiter bucket; without it the app (L930c) files him under the shared 'unknown' bucket — it no longer answers 500. */
 export const LOCAL_ADDRESS_HEADER = { 'cf-connecting-ip': '127.0.0.1' };
 /** @type {import('node:child_process').ChildProcess[]} */
 const children = [];

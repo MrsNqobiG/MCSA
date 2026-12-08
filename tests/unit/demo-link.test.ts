@@ -41,7 +41,7 @@ describe('repeated wrong passwords are refused', () => {
 });
 
 describe('preparing the men when the app reads addresses from Cloudflare', () => {
-  // the operator's first run: with ADDRESS_HEADER set, a direct local request has no such header, and the app answers 500
+  // the operator's first run (before L930): a request without the header answered 500. Since L930c it would share the 'unknown' bucket; the header keeps one bucket per man
   it('sends the header on direct local requests, so the sign-up and the post are answered', async () => {
     const seen: (string | undefined)[] = [];
     const server = http.createServer((req, res) => {

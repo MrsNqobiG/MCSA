@@ -14,6 +14,8 @@ import { count } from './ratelimit';
  * Behind a proxy that hides client addresses (Fly: ADDRESS_HEADER unset; Render proposal: CF-Connecting-IP, unproven, and a
  * missing header gives 'unknown' via client-address.ts; a client may also forge the header if the edge passes it) every request can share
  * one address, so EVERY ticket could be marked: that is why the mark changes nothing about routing or alerts.
+ * L930c: the mark is RECORDED (clinical.ticket_events.meta) but no screen shows it yet, so it does not yet help a person
+ * see a flood as one group (docs/safety/stpa-crisis-path.md UCA-22, open item for the Crisis workstream).
  * Fails open: if the shared count is slow or down, the request goes unmarked, within the limiter's small budget.
  * The threshold is a build PROPOSAL in config/flood.v0.json.
  */

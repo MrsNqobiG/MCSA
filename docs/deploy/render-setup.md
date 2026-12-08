@@ -84,17 +84,20 @@ Steps for the operator (after the yes):
 
 1. `/help` loads; in flight mode the numbers still show.
 2. `/api/health` is 200; `/api/health/ready` lists each store.
-3. **Client address is not spoofable** ⟦NEEDS-SOURCE: Render forwards CF-Connecting-IP, client copy overwritten⟧:
-   the beacon (`POST /api/telemetry/net`) allows 30 per 10 minutes per address. Three runs, because one run cannot tell
-   "overwritten" from "absent":
-   a. **Forged header, network A**: 31 requests, each with a different forged `CF-Connecting-IP`. If the 31st is not
-      answered `dropped: true`, the client's own header passes through: spoofable. Unset `ADDRESS_HEADER`, report it.
-   b. **No header, network B** (a phone on mobile data, a different real address), straight after (a): one request.
-      If it is answered `dropped: true`, every request shares one bucket: the header is ABSENT (all reads are
-      `'unknown'`). Confirm in the monitor: the background-failures alert shows `addressHeaderMissing` above 0.
-      Unset `ADDRESS_HEADER` and report it (per-IP limits are then global, as on Fly today).
-   c. **Same header, network A**: if (a) dropped and (b) did not, wait 10 minutes and send 31 with the SAME forged
-      value: the 31st must be dropped (the edge's value, not the forged one, keys the bucket).
-   Only (a) dropped + (b) accepted + (c) dropped means "present and overwritten". Record the date and result here;
-   until then the ⟦NEEDS-SOURCE⟧ mark stays.
+3. **Client address is not spoofable** ⟦NEEDS-SOURCE: Render forwards CF-Connecting-IP, client copy overwritten⟧.
+   Use the write-free probe `GET /api/staff/address-probe` (L930c): signed in as an MFA-enrolled admin, it answers
+   `{known, bucket}`. `bucket` is a keyed hash of the address the limiter would use, never the address. It writes
+   nothing: no analytics event, no monitor page, no limiter count. (Do NOT use the beacon `/api/telemetry/net` for this:
+   each accepted beacon records a help-card failure and pages on-call.) In the admin's browser console on the deployed site:
+   ```js
+   const p = (h) => fetch('/api/staff/address-probe', { headers: h }).then((r) => r.json());
+   [await p({}), await p({ 'CF-Connecting-IP': '203.0.113.7' }), await p({ 'CF-Connecting-IP': '198.51.100.9' })]
+   ```
+   - all three `known: true` with the **same** `bucket`: the edge sets the header and replaces the client's copy. Pass.
+   - `bucket` **differs** between the forged values: the client's own header passes through, so it is spoofable.
+     Unset `ADDRESS_HEADER` and report it.
+   - `known: false`: the header never arrives (every request shares `'unknown'`; the monitor's
+     `client_address_unknown` detector also fires). Unset `ADDRESS_HEADER` and report it (per-IP limits are then global,
+     as on Fly today).
+   Record the date and result here; until then the ⟦NEEDS-SOURCE⟧ mark stays.
 4. Logs show `db-preflight: ok` and no message body, check-in value or token.

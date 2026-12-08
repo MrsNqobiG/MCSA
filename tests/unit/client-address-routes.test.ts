@@ -30,7 +30,8 @@ describe('routes with the address header missing (L930b)', () => {
   it("the net beacon answers normally, limited on 'beacon:unknown'", async () => {
     const { POST } = await import('../../src/routes/api/telemetry/net/+server');
     const r = await POST({ request: req({ event: 'help_fetch_failed', deviceClass: 'other' }), getClientAddress: missing } as unknown as Parameters<typeof POST>[0]);
-    expect(r.status).toBeLessThan(500);
+    expect(r.status).toBe(200);
+    expect((await r.json()).ok).toBe(true);
     expect(limited).toHaveBeenCalledWith('beacon:unknown');
   });
   it("a crisis ticket is raised; the flood mark sees 'unknown'", async () => {

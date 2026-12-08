@@ -14,14 +14,20 @@ describe('clientAddress (L930)', () => {
     expect(clientAddress({ getClientAddress: () => '' })).toBe('unknown');
     expect(clientAddress({ getClientAddress: () => 'x'.repeat(65) })).toBe('unknown');
   });
-  it('L930b: a missing header is counted (a number, never the address); a present one is not', () => {
+  it('L930c: only a real IPv4 or IPv6 address is used; anything else is unknown', () => {
+    expect(clientAddress({ getClientAddress: () => '2001:db8::7' })).toBe('2001:db8::7');
+    for (const v of ['not-an-ip', '198.51.100.7:443', '198.51.100.7, 203.0.113.1', ' 198.51.100.7']) expect(clientAddress({ getClientAddress: () => v }), v).toBe('unknown');
+  });
+  it('L930c: every unknown is counted (missing, empty, too long, not an IP); a real address is not; never the value', () => {
     snapshotAndReset();
     clientAddress({ getClientAddress: () => '198.51.100.7' });
     clientAddress({ getClientAddress: () => { throw new Error('absent'); } });
-    clientAddress({ getClientAddress: () => { throw new Error('absent'); } });
+    clientAddress({ getClientAddress: () => '' });
+    clientAddress({ getClientAddress: () => 'x'.repeat(65) });
+    clientAddress({ getClientAddress: () => 'forged-value-xyz' });
     const snap = snapshotAndReset();
-    expect(snap.failOpen.address_header_missing).toBe(2);
-    expect(JSON.stringify(snap)).not.toContain('198.51.100.7');
+    expect(snap.failOpen.client_address_unknown).toBe(4);
+    expect(JSON.stringify(snap)).not.toMatch(/198\.51\.100\.7|forged-value-xyz/);
   });
   it('no route or server module reads getClientAddress() directly', () => {
     const hits: string[] = [];

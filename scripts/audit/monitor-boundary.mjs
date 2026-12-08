@@ -31,7 +31,8 @@ const ALLOWED_ALERT_KEYS = new Set([
   'privilegedEventsInQuietHours', 'quietHoursSAST',
   'auditWriteFailures', 'auditStoreUnavailable', // LF1: counts of lost audit entries, never the entries
   'queuedEvents', 'oldestAgeSeconds', 'lostEvents', 'maxAgeSeconds', // AD1: queue depth/age/lost — counts
-  'sweepFailures', 'deletionSweepFailures', 'auditDrainFailures', 'roomBootstrapFailures', 'dbConnectionsDropped', 'limiterLocalFallbacks', 'rateBucketPurgeFailures', 'decryptGuardBlind', 'addressHeaderMissing', // LF2 + L62 + L95/L96 + L352 + L930b: background fail-open counts
+  'sweepFailures', 'deletionSweepFailures', 'auditDrainFailures', 'roomBootstrapFailures', 'dbConnectionsDropped', 'limiterLocalFallbacks', 'rateBucketPurgeFailures', 'decryptGuardBlind', // LF2 + L62 + L95/L96 + L352: background fail-open counts
+  'unknownClientAddresses', // L930c: a count of 'unknown' client addresses, never an address
   'shedDecorative', 'shedFeedReactions', 'shedEverythingElse', 'eventLoopLagMs', // AD2: shed counts per tier + measured lag
   'hardCeilingHit', 'hardCeiling' // AD4: the human-set absolute limit, and whether it was what fired
 ]);

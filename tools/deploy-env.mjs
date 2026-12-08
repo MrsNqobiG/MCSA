@@ -15,7 +15,7 @@ import { randomBytes } from 'node:crypto';
 
 // L930: `--render` prints KEY=value lines for Render's "Add from .env" box instead of a `fly secrets set` command.
 // L930b: with --render the owner credential is never asked for (render.yaml takes PG_URL_OWNER from the database), and
-// any other flag is refused rather than taken as a host name.
+// any other flag in the first position is refused rather than taken as a host name.
 const args = process.argv.slice(2);
 const render = args[0] === '--render';
 const rest = render ? args.slice(1) : args;
@@ -23,7 +23,8 @@ const usage = () => {
   console.error('usage: node tools/deploy-env.mjs <postgres-host> <database> <owner-user> <owner-password>\n       node tools/deploy-env.mjs --render <postgres-host> <database>');
   process.exit(2);
 };
-if (rest.some((a) => a.startsWith('-'))) usage();
+// L930c: only the first argument may be a flag; an owner user or password may itself start with '-' (base64url)
+if (rest[0]?.startsWith('-')) usage();
 const [host, db, ownerUser, ownerPass] = rest;
 if (!host || !db || (render ? rest.length !== 2 : !ownerUser || !ownerPass || rest.length !== 4)) usage();
 const pw = () => randomBytes(18).toString('base64url');

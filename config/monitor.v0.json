@@ -112,6 +112,13 @@
       "threshold": 1,
       "reads": "in-process fail-open counters (src/lib/server/metrics.ts): sweep, deletion purge, audit-queue drain, room bootstrap, dropped database connections (L62) — counts only"
     },
+    "client_address_unknown": {
+      "class": "investigative",
+      "severity": "review",
+      "method": "threshold rule",
+      "threshold": 20,
+      "reads": "in-process count of requests whose client address was missing or not an IP (src/lib/server/client-address.ts, L930c) — a count only, never an address. Threshold is a build PROPOSAL: a header that never arrives fires every window, an occasional miss does not"
+    },
     "justification_clustering": {
       "class": "investigative",
       "severity": "review",

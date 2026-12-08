@@ -29,4 +29,9 @@ describe('tools/deploy-env.mjs (L930b)', () => {
     expect(r.out).toContain("PG_URL_OWNER='postgres://owner:pass@h:5432/d?sslmode=require'");
     expect((await run(['h', 'd', 'owner'])).code).toBe(2);
   });
+  it('L930c: an owner user or password that starts with "-" is a value, not a flag', async () => {
+    const r = await run(['h', 'd', '-owner', '-abc_9']);
+    expect(r.code, r.err).toBe(0);
+    expect(r.out).toContain("PG_URL_OWNER='postgres://-owner:-abc_9@h:5432/d?sslmode=require'");
+  });
 });

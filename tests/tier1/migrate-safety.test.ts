@@ -110,22 +110,67 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
     await nothingLeft();
   });
 
-  it('a migration that HOLDS its lock too long is cancelled by the statement timeout, and traffic then flows', async () => {
-    fs.writeFileSync(path.join(dir, '0004_d.sql'), 'LOCK TABLE t_a IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(30);');
+  const holdRun = async (name: string, sql: string, env: Record<string, string>) => {
+    fs.writeFileSync(path.join(dir, name), sql);
     const t0 = Date.now();
-    let r: { code: number; out: string };
-    try { r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, MIGRATE_STATEMENT_TIMEOUT: '1s' }); } finally {
-      fs.rmSync(path.join(dir, '0004_d.sql'), { force: true });
+    try { const r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, ...env }); return { ...r, ms: Date.now() - t0 }; } finally {
+      fs.rmSync(path.join(dir, name), { force: true });
     }
-    const ms = Date.now() - t0;
+  };
+  const notApplied = async (name: string) => {
+    const c = new pg.Client({ connectionString: url }); await c.connect();
+    expect((await c.query('SELECT count(*)::int AS n FROM public.schema_migrations WHERE name = $1', [name])).rows[0].n).toBe(0);
+    await c.end();
+  };
+
+  it('a migration that HOLDS its lock too long is cancelled within the budget, and traffic then flows', async () => {
+    const r = await holdRun('0004_d.sql', 'LOCK TABLE t_a IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(30);', { MIGRATE_TXN_TIMEOUT: '1s' });
     expect(r.code, r.out).toBe(1);
-    expect(r.out).toMatch(/0004_d\.sql: canceling statement due to statement timeout/);
-    expect(ms).toBeLessThan(5_000);
+    expect(r.out).toMatch(/0004_d\.sql: canceling statement due to (user request|statement timeout)/);
+    expect(r.ms).toBeLessThan(5_000);
     const c = new pg.Client({ connectionString: url }); await c.connect();
     await c.query("SET lock_timeout = '1s'");
     await c.query('INSERT INTO t_a (id) VALUES (1)'); // the lock was released with the rollback
-    expect((await c.query("SELECT count(*)::int AS n FROM public.schema_migrations WHERE name = '0004_d.sql'")).rows[0].n).toBe(0);
     await c.query('DELETE FROM t_a');
+    await c.end();
+    await notApplied('0004_d.sql');
+  });
+
+  // L924c (re-gate blocker): since PostgreSQL 13 statement_timeout times EACH statement of a multi-statement message, so
+  // many short statements could hold a lock far past it. The watchdog bounds the whole file.
+  it('many short statements that together run past the budget are cancelled as one (not each timed alone)', async () => {
+    const r = await holdRun('0004_e.sql', 'LOCK TABLE t_a IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(0.8); SELECT pg_sleep(0.8); SELECT pg_sleep(0.8);', { MIGRATE_TXN_TIMEOUT: '1s' });
+    expect(r.code, r.out).toBe(1);
+    expect(r.out).toContain('0004_e.sql: canceling statement due to user request (over the 1s budget for one migration');
+    expect(r.ms).toBeLessThan(2_500);
+    await notApplied('0004_e.sql');
+  });
+
+  it('with no setting, the 4 s default budget ends the hold before an app query queued behind it gives up (roles: 5 s)', async () => {
+    const app = new pg.Client({ connectionString: url }); await app.connect();
+    await app.query("SET lock_timeout = '5s'"); // the store roles' own value (L925)
+    const running = holdRun('0004_f.sql', 'LOCK TABLE t_a IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(1.5); SELECT pg_sleep(1.5); SELECT pg_sleep(1.5);', {});
+    await new Promise((r) => setTimeout(r, 700)); // the migration holds its lock now
+    const queued = app.query('INSERT INTO t_a (id) VALUES (2)').then(() => 'written', (e: Error) => e.message);
+    const r = await running;
+    expect(await queued, 'the app write queued behind the migration still lands').toBe('written');
+    await app.query('DELETE FROM t_a'); await app.end();
+    expect(r.code, r.out).toBe(1);
+    expect(r.out).toContain('over the 4s budget');
+    expect(r.ms).toBeGreaterThanOrEqual(4_000);
+    await notApplied('0004_f.sql');
+  });
+
+  it('a file carrying its own COMMIT is refused; the failed run released its lock, so a retry starts at once', async () => {
+    const r = await holdRun('0004_g.sql', 'CREATE TABLE t_g (id int);\nCOMMIT;\nALTER TABLE t_a ADD COLUMN g int;', {});
+    expect(r.code, r.out).toBe(1);
+    expect(r.out).toContain('0004_g.sql: carries its own BEGIN/COMMIT/ROLLBACK');
+    const t0 = Date.now();
+    const again = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, MIGRATE_WAIT_MS: '1000' });
+    expect(again.code, again.out).toBe(0);
+    expect(Date.now() - t0).toBeLessThan(3_000);
+    const c = new pg.Client({ connectionString: url }); await c.connect();
+    expect((await c.query("SELECT to_regclass('public.t_g') AS t")).rows[0].t).toBeNull();
     await c.end();
   });
 
@@ -151,20 +196,49 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
     expect(r.out).toContain('another migration run held the lock for over 1000 ms');
   });
 
-  it('refuses a timeout of zero (which disables it), one of 5 s or more, and a wait that is not a number', async () => {
+  it('refuses a timeout of zero (which disables it), one of 5 s or more, anything not digits+ms/s, and a bad wait', async () => {
     const bad: Record<string, string>[] = [
       { MIGRATE_LOCK_TIMEOUT: '0s' }, { MIGRATE_LOCK_TIMEOUT: '0ms' }, { MIGRATE_LOCK_TIMEOUT: '5m' },
       { MIGRATE_LOCK_TIMEOUT: '5s' }, { MIGRATE_LOCK_TIMEOUT: '5000ms' }, { MIGRATE_LOCK_TIMEOUT: '61s' },
-      { MIGRATE_STATEMENT_TIMEOUT: '0s' }, { MIGRATE_STATEMENT_TIMEOUT: '5s' }, { MIGRATE_WAIT_MS: '2m' }
+      { MIGRATE_LOCK_TIMEOUT: "2s'; DROP TABLE t_a; --" }, { MIGRATE_LOCK_TIMEOUT: '1.5s' }, { MIGRATE_LOCK_TIMEOUT: '-1s' },
+      { MIGRATE_LOCK_TIMEOUT: '2S' }, { MIGRATE_LOCK_TIMEOUT: '2' }, { MIGRATE_LOCK_TIMEOUT: '' },
+      { MIGRATE_TXN_TIMEOUT: '0s' }, { MIGRATE_TXN_TIMEOUT: '5s' }, { MIGRATE_TXN_TIMEOUT: "1s'; SELECT 1; --" },
+      { MIGRATE_WAIT_MS: '2m' }, { MIGRATE_WAIT_MS: '0' }
     ];
     for (const b of bad) {
       const r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, ...b });
       expect(r.code, JSON.stringify(b)).toBe(1);
-      expect(r.out).toMatch(/FAIL MIGRATE_(LOCK_TIMEOUT|STATEMENT_TIMEOUT|WAIT_MS) must/);
+      expect(r.out).toMatch(/FAIL MIGRATE_(LOCK_TIMEOUT|TXN_TIMEOUT|WAIT_MS) must/);
     }
-    for (const ok of [{ MIGRATE_LOCK_TIMEOUT: '4s', MIGRATE_STATEMENT_TIMEOUT: '4999ms' }, { MIGRATE_LOCK_TIMEOUT: '1ms' }] as Record<string, string>[]) {
-      const r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, ...ok });
-      expect(r.code, JSON.stringify(ok) + r.out).toBe(0);
+    const c = new pg.Client({ connectionString: url }); await c.connect();
+    expect((await c.query("SELECT to_regclass('public.t_a') AS t")).rows[0].t).toBe('t_a');
+    await c.end();
+    // accepted values with a file actually pending, so PostgreSQL itself takes the SET LOCAL
+    const ok: Record<string, string>[] = [{ MIGRATE_LOCK_TIMEOUT: '4s', MIGRATE_TXN_TIMEOUT: '4999ms' }, { MIGRATE_LOCK_TIMEOUT: '1ms' }];
+    for (const [i, o] of ok.entries()) {
+      fs.writeFileSync(path.join(dir, `0005_ok${i}.sql`), 'SELECT 1;');
+      const r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, ...o });
+      expect(r.code, JSON.stringify(o) + r.out).toBe(0);
+      expect(r.out).toContain(`ok   0005_ok${i}.sql`);
     }
   });
+});
+
+// L924c (gate): the repo's own migrations, on a fresh database, all apply under the default limits (2 s wait, 4 s budget)
+describe.skipIf(!OWNER)('the real migrations under the default limits (L924c)', () => {
+  const REAL = `mcsa_migrate_real_${process.pid}`;
+  it('db/migrations applies from empty with no MIGRATE_* setting', async () => {
+    const admin = new pg.Client({ connectionString: OWNER }); await admin.connect();
+    await admin.query(`DROP DATABASE IF EXISTS ${REAL} WITH (FORCE)`);
+    await admin.query(`CREATE DATABASE ${REAL}`);
+    try {
+      const u = new URL(OWNER!); u.pathname = `/${REAL}`;
+      const r = await run({ PG_URL_OWNER: u.toString() });
+      expect(r.code, r.out.slice(-1500)).toBe(0);
+      const n = fs.readdirSync('db/migrations').filter((f) => f.endsWith('.sql')).length;
+      expect(r.out.match(/^ok {3}/gm)?.length).toBe(n);
+    } finally {
+      await admin.query(`DROP DATABASE IF EXISTS ${REAL} WITH (FORCE)`); await admin.end();
+    }
+  }, 120_000);
 });

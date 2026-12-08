@@ -360,6 +360,37 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     expect((await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY))).purged, 'the next sweep finishes it').toContain(failedId);
   });
 
+  it('L402 gate 7: if his rows keep appearing (four passes, never settled) the clinical step fails, rolls back, and the account stays due', async () => {
+    const me = await join();
+    await rights.requestDeletion(me.accountId);
+    const { getPool } = await import('../../src/lib/server/db');
+    const pool = getPool('clinical');
+    const real = pool.connect.bind(pool);
+    let passes = 0;
+    const spy = vi.spyOn(pool, 'connect').mockImplementation(((cb?: unknown) => {
+      if (typeof cb === 'function') return (real as (c: unknown) => void)(cb);
+      return real().then((c: pg.PoolClient) => {
+        const q = c.query.bind(c);
+        // every pass of the purge statement reports a row it touched, as if a live session kept adding them
+        c.query = (async (text: unknown, ...rest: unknown[]) => {
+          const out = await (q as (...a: unknown[]) => Promise<pg.QueryResult>)(text, ...rest);
+          if (/AS touched/.test(String(text))) { passes++; return { ...out, rows: [{ touched: 1 }] }; }
+          return out;
+        }) as typeof c.query;
+        const rel = c.release.bind(c);
+        c.release = ((e?: unknown) => { c.query = q as typeof c.query; c.release = rel; return rel(e as Error); }) as typeof c.release;
+        return c;
+      });
+    }) as unknown as typeof pool.connect);
+    let out;
+    try { out = await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY)); } finally { spy.mockRestore(); }
+    expect(out.failed).toContain(me.accountId);
+    expect(passes % 4, 'four passes per attempt, then it gives up').toBe(0);
+    const ev = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'subject.deletion_failed' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
+    expect(ev.map((e) => e.meta)).toEqual([{ accountRef: me.accountId, step: 'clinical' }]);
+    expect((await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY))).purged, 'the next sweep finishes it').toContain(me.accountId);
+  });
+
   it('a purge that fails at the identity step says so, and leaves the account for the next sweep', async () => {
     const me = await join();
     await rights.requestDeletion(me.accountId);

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { wordings } from '../../src/lib/server/consent-wording';
 import copyOverrides from '../../config/copy-overrides.v0.json';
 import { Component } from '../../src/lib/mockup/logic.js';
@@ -34,5 +34,21 @@ describe('consent: the notice he acknowledges', () => {
   });
   it('the other acknowledgements are unchanged (their versions depend only on their own labels)', () => {
     expect(wordings().get('attest_18_plus')!.wording).not.toContain('Responsible party');
+  });
+  it('with no lead or footer override, notice_read carries the design\'s own lead and footer (never an empty line)', async () => {
+    vi.resetModules();
+    const { popiaLead: _l, popiaFooter: _f, ...rest } = copyOverrides.overrides as Record<string, unknown>;
+    vi.doMock('../../config/copy-overrides.v0.json', () => ({ default: { ...copyOverrides, overrides: rest } }));
+    try {
+      const fresh = await import('../../src/lib/server/consent-wording');
+      const defaults = (await import('../../src/lib/mockup/copy-defaults.json')).default as Record<string, string>;
+      const w = fresh.wordings().get('notice_read')!.wording;
+      expect(w).toContain(defaults.popiaLead);
+      expect(w).toContain(defaults.popiaFooter);
+      expect(w).not.toContain(copyOverrides.overrides.popiaFooter.value);
+    } finally {
+      vi.doUnmock('../../config/copy-overrides.v0.json');
+      vi.resetModules();
+    }
   });
 });

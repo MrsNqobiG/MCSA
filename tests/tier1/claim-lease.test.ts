@@ -80,6 +80,14 @@ describe.skipIf(!HAVE_DB)('claim leases (ST5, Tier 1)', () => {
     expect(await triage.recordProgress(id, EXPERT, 'nonsense' as never)).toEqual({ ok: false, reason: 'bad_kind' });
   });
 
+  it('progress after the sweep returned his ticket says "returned" (never "not yours"), fixed order', async () => {
+    const id = await claimed();
+    await lapse(id);
+    await triage.sweepTimeouts();
+    expect(await triage.recordProgress(id, EXPERT, 'still_with_him')).toEqual({ ok: false, reason: 'returned' });
+    expect(await triage.recordProgress(id, OTHER, 'still_with_him'), 'another expert never held it').toEqual({ ok: false, reason: 'not_yours' });
+  });
+
   it('no race: a progress event and the sweep never both win — the lease cannot lapse while progress is recorded', async () => {
     for (let i = 0; i < 20; i++) {
       const id = await claimed();

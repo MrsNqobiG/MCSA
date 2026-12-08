@@ -58,7 +58,8 @@ export function requestTick(): void {
 const sendTimeoutMs = () => Math.min(cfg.sendTimeoutMs, 10_000);
 const tickSendBudgetMs = () => Math.min(cfg.tickSendBudgetMs, 20_000);
 // L925c (gate): sends go out in small concurrent batches, so N hung endpoints cost one send timeout per batch, not N
-const sendConcurrency = () => Math.max(1, Math.min(cfg.sendConcurrency ?? 8, 32));
+/** Sends started together, 1–32; anything missing or not a whole number reads as 8 (L928c: never 0, never NaN). */
+export const sendConcurrency = (v: unknown = cfg.sendConcurrency) => (Number.isInteger(v) ? Math.max(1, Math.min(v as number, 32)) : 8);
 const sendWithin = (d: Delivery): Promise<boolean> => {
   let t: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([send(d), new Promise<boolean>((r) => { t = setTimeout(() => r(false), sendTimeoutMs()); })])
@@ -81,6 +82,7 @@ async function send(d: Delivery): Promise<boolean> {
     // a real sender waits on the network; ALERT_FAKE_DELAY_MS lets a test model that, so concurrent ticks truly overlap
     const delay = Number(process.env.ALERT_FAKE_DELAY_MS ?? 0);
     if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+    if (process.env.ALERT_FAKE_FAIL_FOR === d.recipient) return false; // a test models one endpoint refusing
     fakeSent.push(d);
     return true;
   }

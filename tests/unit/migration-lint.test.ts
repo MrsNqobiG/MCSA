@@ -76,7 +76,14 @@ describe('migration-lint (L924b)', () => {
     ["SET LOCAL statement_timeout TO '0';", 'bounds-reset'],
     ['RESET idle_in_transaction_session_timeout;', 'bounds-reset'],
     ['RESET ALL;', 'bounds-reset'],
-    ["SELECT set_config('lock_timeout', '0', false);", 'bounds-reset']
+    ["SELECT set_config('lock_timeout', '0', false);", 'bounds-reset'],
+    // L928c (gate): quoted name, E-string and dollar-quoted set_config, nested set_config, pg_settings, transaction_timeout
+    ['SET "lock_timeout" = 0;', 'bounds-reset'],
+    ["SELECT set_config(E'lock_timeout', '0', true);", 'bounds-reset'],
+    ["SELECT pg_catalog.set_config($$statement_timeout$$, '0', true);", 'bounds-reset'],
+    ["SELECT (SELECT set_config('lock_timeout', '0', true));", 'bounds-reset'],
+    ["UPDATE pg_settings SET setting = '0' WHERE name = 'lock_timeout';", 'bounds-reset'],
+    ['SET transaction_timeout = 0;', 'bounds-reset']
   ];
   for (const [sql, rule] of bad) {
     it(`fails [${rule}]: ${sql}`, () => {

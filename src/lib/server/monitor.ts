@@ -65,13 +65,17 @@ async function openEvidencePack(q: (s: string, p?: unknown[]) => Promise<{ rows:
   log.error('evidence_pack_opened', { name: trigger, count: 1 });
 }
 
+export const STATUS_QUERY_TIMEOUT_MS = 2_000;
 /** Counts for /api/health (numbers only): what is open, and how long the oldest open pack has been waiting for a person. */
 export async function monitorStatus(): Promise<{ incidentsOpen: number; evidencePacksOpen: number; oldestOpenPackSeconds: number | null; lastTickAgeSeconds: number | null }> {
   const lastTickAgeSeconds = lastTickAt === null ? null : Math.round((Date.now() - lastTickAt) / 1000);
   if (!storeConfigured('monitor')) return { incidentsOpen: 0, evidencePacksOpen: 0, oldestOpenPackSeconds: null, lastTickAgeSeconds };
   const pool = getPool('monitor');
-  const i = await pool.query(`SELECT count(*)::int n FROM monitor.incidents WHERE status = 'open'`);
-  const p = await pool.query(`SELECT count(*)::int n, extract(epoch FROM (now() - min(opened_at)))::int AS oldest FROM monitor.evidence_packs WHERE status = 'open'`);
+  // L925d: the pool's 65 s client cut is for the tick's chain check; a health probe must not hold one of its clients that long
+  // node-pg reads query_timeout from a query's own config (client.js); its type definitions do not list it
+  const bounded = (text: string): { text: string } => ({ text, query_timeout: STATUS_QUERY_TIMEOUT_MS }) as { text: string };
+  const i = await pool.query(bounded(`SELECT count(*)::int n FROM monitor.incidents WHERE status = 'open'`));
+  const p = await pool.query(bounded(`SELECT count(*)::int n, extract(epoch FROM (now() - min(opened_at)))::int AS oldest FROM monitor.evidence_packs WHERE status = 'open'`));
   return { incidentsOpen: i.rows[0].n, evidencePacksOpen: p.rows[0].n, oldestOpenPackSeconds: p.rows[0].n ? p.rows[0].oldest : null, lastTickAgeSeconds };
 }
 

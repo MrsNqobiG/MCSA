@@ -63,15 +63,36 @@ describe('the stop budget fits the deploy file\'s stop window (L927, L928)', () 
     expect(fs.existsSync('render.yaml')).toBe(true);
     expect(fs.existsSync('fly.toml')).toBe(true);
     expect(fs.readFileSync('render.yaml', 'utf8')).toMatch(/PROPOSED, NOT IN FORCE \[OPEN-OPERATOR\] — STOP §12\.5/);
-    // Fly's stop window cannot be read from Fly's docs here: fly.toml must set it, or carry the mark that says so
-    expect(fs.readFileSync('fly.toml', 'utf8')).toMatch(/^kill_timeout\s*=|⟦NEEDS-SOURCE: Fly's default stop timeout \(kill_timeout\)⟧/m);
   });
 
-  it('SHUTDOWN_TIMEOUT + the tick wait + the pool wait + a 2 s margin is under the window render.yaml gets from Render', () => {
+  it('L928c: fly.toml keeps the settings the crisis path relies on (South Africa, never asleep, migrations before traffic)', () => {
+    const fly = fs.readFileSync('fly.toml', 'utf8');
+    expect(fly).toMatch(/^primary_region = "jnb"$/m); // CLAUDE.md §2 [LOCKED]: a South African region
+    expect(fly).toMatch(/^\s*auto_stop_machines = false\b/m);
+    expect(Number(/^\s*min_machines_running = (\d+)/m.exec(fly)?.[1])).toBeGreaterThanOrEqual(1);
+    expect(fly).toMatch(/^\s*release_command = "node tools\/migrate\.mjs && node tools\/provision-db\.mjs"$/m);
+  });
+
+  const budget = () => {
     const drain = Number(/^ENV SHUTDOWN_TIMEOUT=(\d+)$/m.exec(fs.readFileSync('Dockerfile', 'utf8'))?.[1]);
     const bgSrc = fs.readFileSync('src/lib/server/background.ts', 'utf8');
     const tick = Number(/SHUTDOWN_TICK_WAIT_MS = ([\d_]+)/.exec(bgSrc)?.[1].replace(/_/g, ''));
     const pools = Number(/SHUTDOWN_POOL_WAIT_MS = ([\d_]+)/.exec(bgSrc)?.[1].replace(/_/g, ''));
+    return { drain, tick, pools, total: drain + tick / 1000 + pools / 1000 };
+  };
+
+  it('L928c: the stop budget + a 2 s margin is under fly.toml\'s kill_timeout (Fly\'s default is 5 s; docs/deploy/fly-facts-2026-12-08.md)', () => {
+    const m = /^kill_timeout\s*=\s*"?(\d+)(s?)"?\s*(?:#.*)?$/m.exec(fs.readFileSync('fly.toml', 'utf8'));
+    expect(m, 'fly.toml sets kill_timeout at the top level (without it Fly forces the stop after 5 s)').not.toBeNull();
+    const kill = Number(m![1]);
+    expect(kill, "Fly's maximum is 300 s").toBeLessThanOrEqual(300);
+    const b = budget();
+    expect(b.drain).toBeGreaterThan(0);
+    expect(b.total + 2).toBeLessThan(kill);
+  });
+
+  it('SHUTDOWN_TIMEOUT + the tick wait + the pool wait + a 2 s margin is under the window the proposed render.yaml gets from Render', () => {
+    const { drain, tick, pools } = budget();
     expect(pools, 'L927c: closing the pools has its own bound').toBeGreaterThan(0);
     const r = renderStopWindow(fs.readFileSync('render.yaml', 'utf8'));
     expect(r.found, 'render.yaml has a web service').toBe(true);

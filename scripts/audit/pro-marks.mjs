@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = 'docs/submission/PRO_SIGNOFF_REGISTER.md';
-const SCOPE = ['src', 'config', 'static', 'db', 'tools', 'scripts', 'docs'];
+const SCOPE = ['src', 'config', 'static', 'db', 'tools', 'scripts', 'docs', 'fly.toml', 'render.yaml', 'Dockerfile']; // L928c: the deploy files carry marks too
 const EXCLUDE = [/^docs\/converted\//, new RegExp(`^${OUT.replace(/[./]/g, '\\$&')}$`), /^scripts\/audit\/pro-marks\.mjs$/];
 
 /** who must OK it, by the mark's first word(s) */

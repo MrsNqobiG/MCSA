@@ -52,7 +52,7 @@ fly secrets set ORIGIN=https://mcsa.fly.dev
 fly deploy
 ```
 
-The release command runs migrations 0001–0013 and provisions the six store roles before traffic is served. Watch it: `fly logs`.
+The release command runs every migration in `db/migrations` that has not run yet, and provisions the six store roles before traffic is served. Watch it: `fly logs`.
 
 ## 5. Prove the man's path
 

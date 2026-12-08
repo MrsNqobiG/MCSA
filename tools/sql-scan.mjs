@@ -85,10 +85,14 @@ export function txnControl(code) {
   return /^\s*(?:BEGIN|COMMIT|END|ROLLBACK|ABORT|SAVEPOINT|RELEASE|START\s+TRANSACTION|PREPARE\s+TRANSACTION)\b/i.test(b) || /\bBEGIN\s+ATOMIC\b/i.test(b);
 }
 
-/** L924f: a top-level SET / RESET of the bounds the runner sets for each file (or RESET ALL) would lift them. */
+/** L924f/L928c: a top-level SET / RESET of the bounds the runner sets for each file (or RESET ALL), any set_config()
+ * call and any write to pg_settings would lift them. Bodies of DO blocks and functions (EXECUTE '…', a function's own
+ * SET clause) are NOT scanned: the per-statement timeout and the watchdog still end the file within its budget. */
+const BOUNDS = '"?(?:lock_timeout|statement_timeout|idle_in_transaction_session_timeout|transaction_timeout)"?';
 export function boundsReset(code) {
   const b = blank(code, true);
-  return /^\s*(?:SET\s+(?:SESSION\s+|LOCAL\s+)?|RESET\s+)(?:lock_timeout|statement_timeout|idle_in_transaction_session_timeout)\b/i.test(b)
+  return new RegExp(`^\\s*(?:SET\\s+(?:SESSION\\s+|LOCAL\\s+)?|RESET\\s+)${BOUNDS}(?![\\w"])`, 'i').test(b)
     || /^\s*RESET\s+ALL\b/i.test(b)
-    || /\bset_config\s*\(\s*'(?:lock_timeout|statement_timeout|idle_in_transaction_session_timeout)'/i.test(code);
+    || /\bset_config\s*\(/i.test(blank(code)) // anywhere outside literals, nested parentheses included
+    || /\b(?:UPDATE|INSERT\s+INTO)\s+(?:pg_catalog\s*\.\s*)?pg_settings\b/i.test(blank(code));
 }

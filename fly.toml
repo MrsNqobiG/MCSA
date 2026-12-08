@@ -2,10 +2,12 @@
 # The operator creates the app, the volume, the Postgres and the secrets (docs/DEPLOY.md);
 # this file carries no secret and no account detail.
 # L928: the deploy file of record until the operator's written decision on render.yaml (Frankfurt) is recorded.
-# ⟦NEEDS-SOURCE: Fly's default stop timeout (kill_timeout)⟧ — Fly's docs cannot be reached from the build, so the
-# image's 20 s stop budget is NOT checked against Fly; it is checked against render.yaml's 30 s only.
+# L928c: Fly waits kill_timeout seconds after the stop signal, then forces the stop; the default is 5 s and the maximum
+# 300 s (docs/deploy/fly-facts-2026-12-08.md). The image's stop budget is 20 s (Dockerfile), so 30 s gives it room;
+# tests/tier1/graceful-shutdown.test.ts parses this value and checks the budget against it.
 app = "mcsa"
 primary_region = "jnb"
+kill_timeout = 30
 
 [build]
   dockerfile = "Dockerfile"

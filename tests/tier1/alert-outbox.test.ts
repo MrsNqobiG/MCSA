@@ -266,8 +266,8 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     const acfg = (await import('../../config/alerting.v0.json')).default as { sendTimeoutMs: number; tickSendBudgetMs: number; sendConcurrency: number };
     const saved = { ...acfg };
     const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
-    acfg.sendTimeoutMs = 200; acfg.tickSendBudgetMs = 300; acfg.sendConcurrency = 1; // one at a time: the budget fits two
-    process.env.ALERT_FAKE_DELAY_MS = '600';
+    acfg.sendTimeoutMs = 400; acfg.tickSendBudgetMs = 600; acfg.sendConcurrency = 1; // one at a time: sends start at ~0 and ~400 ms, the third at ~800 (past 600)
+    process.env.ALERT_FAKE_DELAY_MS = '1000';
     const t0 = Date.now();
     let second: { status: string; attempts: number }[] = [];
     try {
@@ -283,7 +283,7 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
       second = (await cl.query(`SELECT status, attempts FROM clinical.alert_outbox WHERE ticket_id = $1 AND step = 'push'`, [ticketId])).rows as { status: string; attempts: number }[];
     } finally { Object.assign(acfg, saved); delete process.env.ALERT_FAKE_DELAY_MS; }
     expect(second.every((x) => x.attempts >= 1), 'after two slow ticks every recipient has been tried').toBe(true);
-    await new Promise((res) => setTimeout(res, 700)); // the late fake deliveries land in this process
+    await new Promise((res) => setTimeout(res, 1_100)); // the late fake deliveries land in this process
     await outbox.outboxTick(new Date()); // the next tick, normal sender: everything goes
     expect((await rows(ticketId)).filter((x) => x.step === 'push').every((x) => x.status === 'sent')).toBe(true);
   });
@@ -300,5 +300,32 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     expect(r.every((x) => x.attempts === 1), 'every recipient tried in the first tick, inside one send timeout').toBe(true);
     await new Promise((res) => setTimeout(res, 700));
     await outbox.outboxTick(new Date());
+  });
+
+  it('L928c: once shutdown has begun the tick starts no send; the next instance sends them', async () => {
+    const bg = await import('../../src/lib/server/background');
+    const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    bg._setStoppingForTest(true);
+    try { await outbox.outboxTick(new Date()); } finally { bg._setStoppingForTest(false); }
+    const r = (await cl.query(`SELECT status, attempts FROM clinical.alert_outbox WHERE ticket_id = $1 AND step = 'push'`, [ticketId])).rows as { status: string; attempts: number }[];
+    expect(r.length).toBe(roster.primaries.length);
+    expect(r.every((x) => x.status === 'pending' && x.attempts === 0), 'nothing started, nothing marked').toBe(true);
+    await outbox.outboxTick(new Date());
+    expect((await rows(ticketId)).filter((x) => x.step === 'push').every((x) => x.status === 'sent')).toBe(true);
+  });
+
+  it('L928c: in one batch, a refused send stays pending and only the sends that went are marked sent', async () => {
+    const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    const refused = roster.primaries[1];
+    process.env.ALERT_FAKE_FAIL_FOR = refused;
+    try { await outbox.outboxTick(new Date()); } finally { delete process.env.ALERT_FAKE_FAIL_FOR; }
+    const r = (await cl.query(`SELECT recipient, status, attempts FROM clinical.alert_outbox WHERE ticket_id = $1 AND step = 'push'`, [ticketId])).rows as { recipient: string; status: string; attempts: number }[];
+    for (const x of r) expect([x.recipient === refused ? 'pending' : 'sent', x.attempts]).toEqual([x.status, 1]);
+    await outbox.outboxTick(new Date());
+  });
+
+  it('L928c: the send concurrency is clamped to 1–32 and never 0 or NaN', () => {
+    expect([outbox.sendConcurrency(0), outbox.sendConcurrency(-3), outbox.sendConcurrency(1), outbox.sendConcurrency(8), outbox.sendConcurrency(99)]).toEqual([1, 1, 1, 8, 32]);
+    expect([outbox.sendConcurrency(undefined), outbox.sendConcurrency(NaN), outbox.sendConcurrency('4'), outbox.sendConcurrency(2.5)]).toEqual([8, 8, 8, 8]);
   });
 });

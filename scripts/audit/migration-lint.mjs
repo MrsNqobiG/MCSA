@@ -17,7 +17,8 @@
  *   heavy-lock           TRUNCATE, LOCK, VACUUM, CLUSTER, REINDEX
  *   txn-control          BEGIN / COMMIT / END / ROLLBACK / ABORT / SAVEPOINT / RELEASE / START or PREPARE TRANSACTION at
  *                        the top level; never excusable (the runner refuses these too, with the same scanner)
- *   bounds-reset         SET / RESET of lock_timeout, statement_timeout, idle_in_transaction_session_timeout, RESET ALL
+ *   bounds-reset         SET / RESET of lock_timeout, statement_timeout, idle_in_transaction_session_timeout,
+ *                        transaction_timeout (quoted or not), RESET ALL, any set_config(), a pg_settings write
  *                        or set_config() of them (L924f); never excusable, refused by the runner too
  * The SQL is scanned (tools/sql-scan.mjs, shared with the runner): comments are removed, quoted strings (E'…' escapes too) and $$ bodies are not read as SQL
  * (so a DO block's contents are NOT checked), and parentheses are tracked so clauses split at the top level.

@@ -148,7 +148,7 @@ try {
     // mistaken for transaction control, and END; / COMMIT AND CHAIN / a commit after a block comment are not missed
     const stmts = statements(sql);
     // L924f (gate): a file that lifts the runner's own bounds would run unbounded: refused like transaction control
-    if (stmts.some((st) => boundsReset(st.code))) throw new Error(`${f}: sets or resets lock_timeout / statement_timeout / idle_in_transaction_session_timeout (or RESET ALL); the runner owns those bounds`);
+    if (stmts.some((st) => boundsReset(st.code))) throw new Error(`${f}: sets or resets lock_timeout / statement_timeout / idle_in_transaction_session_timeout / transaction_timeout (or RESET ALL, set_config(), a pg_settings write); the runner owns those bounds`);
     if (stmts.some((st) => txnControl(st.code))) throw new Error(`${f}: carries its own transaction control (BEGIN/COMMIT/END/ROLLBACK/SAVEPOINT/…, or a BEGIN ATOMIC body: write the function with a $$ body); the runner wraps every file in one bounded transaction`);
     // the watchdog must answer before a file starts: a dead one would leave the hold unbounded
     await within(watch.query('SELECT 1'), CANCEL_ALLOWANCE_MS, 'the watchdog connection did not answer: no migration starts without it');

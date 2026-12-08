@@ -398,7 +398,10 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
     });
   }
 
-  for (const [name, sql] of [['SET lock_timeout = 0', 'SET lock_timeout = 0;\nLOCK TABLE t_a IN ACCESS EXCLUSIVE MODE;'], ['SET SESSION statement_timeout', "SET SESSION statement_timeout = '0';"], ['RESET ALL', 'RESET ALL;'], ['set_config', "SELECT set_config('idle_in_transaction_session_timeout', '0', true);"]] as const) {
+  for (const [name, sql] of [['SET lock_timeout = 0', 'SET lock_timeout = 0;\nLOCK TABLE t_a IN ACCESS EXCLUSIVE MODE;'], ['SET SESSION statement_timeout', "SET SESSION statement_timeout = '0';"], ['RESET ALL', 'RESET ALL;'], ['set_config', "SELECT set_config('idle_in_transaction_session_timeout', '0', true);"],
+    // L928c (gate): the forms the first version missed
+    ['quoted name', 'SET LOCAL "lock_timeout" = 0;'], ['E-string set_config', "SELECT set_config(E'lock_timeout', '0', true);"],
+    ['pg_settings write', "UPDATE pg_settings SET setting = '0' WHERE name = 'lock_timeout';"]] as const) {
     it(`L924f: a file that lifts the runner's bounds is refused: ${name}`, async () => {
       const r = await holdRun('0004_p.sql', sql, {});
       expect(r.code, r.out).toBe(1);
@@ -406,6 +409,18 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
       await notApplied('0004_p.sql');
     });
   }
+
+  it('L928c: each statement runs under what is LEFT of the budget, not the whole budget again', async () => {
+    // the statement records the statement_timeout it ran under; without the per-statement cut it would read '3s'
+    const r = await holdRun('0004_s.sql', "SELECT pg_sleep(0.3);\nCREATE TABLE t_s AS SELECT current_setting('statement_timeout') AS v;", { MIGRATE_TXN_TIMEOUT: '3s' });
+    expect(r.code, r.out).toBe(0);
+    const c = new pg.Client({ connectionString: url }); await c.connect();
+    const v = (await c.query('SELECT v FROM t_s')).rows[0].v as string;
+    await c.query('DROP TABLE t_s'); await c.end();
+    expect(v, 'a remaining budget in ms').toMatch(/^\d+ms$/);
+    expect(parseInt(v, 10)).toBeLessThanOrEqual(2_700);
+    expect(parseInt(v, 10)).toBeGreaterThan(0);
+  });
 
   it('a DO block or a function body (BEGIN … END inside $$) is NOT mistaken for transaction control', async () => {
     const r = await holdRun('0004_j.sql', "DO $$ BEGIN PERFORM 1; END $$;\nCREATE FUNCTION f_j() RETURNS int LANGUAGE plpgsql AS $$\nBEGIN\n  RETURN 1;\nEND;\n$$;", {});

@@ -52,4 +52,17 @@ describe('pool timeouts and pools after shutdown (L925c, L927c)', () => {
     expect(rl._poolStats().auth, 'no pool rebuilt').toBeNull();
     expect(rl._queriesIssued()).toBe(before);
   });
+
+  it('L928c: the health status counts on the monitor pool are cut at 2 s, not at the pool\'s 65 s (a probe must not hold the tick\'s clients)', async () => {
+    const db = await import('../../src/lib/server/db');
+    const pool = db.getPool('monitor') as unknown as { query: (q: unknown) => Promise<unknown> };
+    const seen: unknown[] = [];
+    pool.query = async (q: unknown) => { seen.push(q); return { rows: [{ n: 0, oldest: null }] }; };
+    const mon = await import('../../src/lib/server/monitor');
+    await mon.monitorStatus();
+    expect(seen.length).toBe(2);
+    for (const q of seen) expect((q as { query_timeout?: number }).query_timeout).toBe(mon.STATUS_QUERY_TIMEOUT_MS);
+    expect(mon.STATUS_QUERY_TIMEOUT_MS).toBeLessThanOrEqual(2_000);
+    await db.endPools();
+  });
 });

@@ -83,6 +83,20 @@ describe('background shutdown (L927b)', () => {
     expect(bg.isStopping()).toBe(true);
   });
 
+  it('L928c: shutdownAndExit exits the process when the pools hang, and not when they close', async () => {
+    poolsHang = true;
+    const exit = vi.fn();
+    const done = bg.shutdownAndExit('SIGTERM', exit);
+    await vi.advanceTimersByTimeAsync(bg.SHUTDOWN_POOL_WAIT_MS);
+    await done;
+    expect(exit).toHaveBeenCalledWith(0);
+    vi.resetModules(); poolsHang = false;
+    const fresh = await import('../../src/lib/server/background');
+    const exit2 = vi.fn();
+    await fresh.shutdownAndExit('SIGTERM', exit2);
+    expect(exit2).not.toHaveBeenCalled();
+  });
+
   it('a clean shutdown reports true (the listener does not force an exit)', async () => {
     expect(await bg.shutdownBackground('SIGTERM')).toBe(true);
   });

@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
  * itself is proven against the database in tests/tier1/admin-delete-routes.test.ts), its no-store header, the id check's
  * anchors, the refusal's words; the stream's exact headers on refusal and on success. Synthetic ids only.
  */
-const triage = vi.hoisted(() => ({ total: 0, asked: [] as [number, number][], closed: [] as unknown[] }));
+const triage = vi.hoisted(() => ({ total: 0, asked: [] as [number, number][], closed: [] as unknown[], opened: [] as unknown[] }));
 vi.mock('$lib/server/triage', () => ({
   unreachableCount: async () => triage.total,
   unreachableTickets: async (limit: number, offset: number) => { triage.asked.push([limit, offset]); return []; },
@@ -15,7 +15,7 @@ vi.mock('$lib/server/triage', () => ({
 }));
 vi.mock('$lib/server/audit', () => ({ auditEvent: async () => {} }));
 vi.mock('$lib/server/expert-stream', () => ({
-  openExpertStream: async () => new ReadableStream({ start(c) { c.close(); } }),
+  openExpertStream: async (o: unknown) => { triage.opened.push(o); return new ReadableStream({ start(c) { c.close(); } }); },
   isStillVerifiedExpert: async () => true
 }));
 
@@ -29,7 +29,7 @@ const close = async (o: Record<string, string>, session: unknown = admin) => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return ((await route()).actions.close as any)({ locals: { session }, request: new Request('http://x/admin/tickets?/close', { method: 'POST', body: f }) });
 };
-beforeEach(() => { triage.total = 0; triage.asked = []; triage.closed = []; });
+beforeEach(() => { triage.total = 0; triage.asked = []; triage.closed = []; triage.opened = []; });
 
 describe('/admin/tickets: exact paging, header, id check and refusal', () => {
   it('page N asks the store for 50 from (N-1)*50; no page asked is page 1; the list is never cached', async () => {
@@ -54,6 +54,14 @@ describe('/admin/tickets: exact paging, header, id check and refusal', () => {
     expect(await close({ ticketId: t.toUpperCase(), reason: 'a reason long enough', confirmed: 'yes' })).toEqual({ closed: t.toUpperCase() });
     expect(triage.closed).toEqual([[t.toUpperCase(), admin.accountId, 'a reason long enough']]);
   });
+  it('a body that fails the check is refused as not found with no id; a reason must be 10 to 300 characters once trimmed', async () => {
+    const no = await close({ ticketId: 'nope', reason: 'x' });
+    expect([no.status, no.data]).toEqual([400, { error: 'not_found', ticketId: '' }]);
+    const t = randomUUID();
+    for (const n of [9, 301]) expect((await close({ ticketId: t, reason: 'r'.repeat(n) })).data, String(n)).toEqual({ error: 'bad_reason', ticketId: t });
+    for (const n of [10, 300]) expect(await close({ ticketId: t, reason: ` ${'r'.repeat(n)} ` }), String(n)).toEqual({ confirm: { ticketId: t, reason: 'r'.repeat(n) } });
+    expect(triage.closed, 'asking never closes').toEqual([]);
+  });
 });
 
 describe('/expert/stream: exact headers', () => {
@@ -66,5 +74,7 @@ describe('/expert/stream: exact headers', () => {
     expect([ok.status, ok.headers.get('content-type'), ok.headers.get('cache-control'), ok.headers.get('x-accel-buffering')])
       .toEqual([200, 'text/event-stream; charset=utf-8', 'no-store, no-transform', 'no']);
     await ok.body?.cancel();
+    const { isStillVerifiedExpert } = await import('$lib/server/expert-stream');
+    expect(triage.opened, 'one stream, for THIS session, re-checked by the route\'s own rule').toEqual([{ sessionId: admin.id, stillExpert: isStillVerifiedExpert }]);
   });
 });

@@ -46,13 +46,13 @@
     <ul class="list">
       {#each data.tickets as t (t.id)}
         <li>
-          <p><span class="id">Request {t.id.slice(0, 8)}</span> · raised {when(t.createdAt)} · {t.tier === 1 ? 'urgent (Tier 1)' : t.tier ? `Tier ${t.tier}` : 'not yet assessed'} · {t.beingWorked ? 'an expert holds it now' : t.contacted ? 'contact was recorded' : t.closable ? t.status : 'alerts still running or waiting time not passed'}</p>
+          <p><span class="id">Request {t.id.slice(0, 8)}</span> · raised {when(t.createdAt)} · {t.tier === 1 ? 'urgent (Tier 1)' : t.tier ? `Tier ${t.tier}` : 'not yet assessed'} · {t.beingWorked ? 'an expert holds it now' : t.contacted ? 'contact was recorded' : t.closable ? 'alerts have run out: you may close it' : 'alerts still running or waiting time not passed'}</p>
           {#if t.closable}
             <form method="POST" action="?/close">
               <input type="hidden" name="ticketId" value={t.id} />
-              <label for={`r-${t.id}`}>Why nobody can reach him</label>
+              <label for={`r-${t.id}`}>Why nobody can reach him (request {t.id.slice(0, 8)})</label>
               <textarea id={`r-${t.id}`} name="reason" minlength="10" maxlength="300" required></textarea>
-              <button>Close as not reachable</button>
+              <button aria-label={`Close request ${t.id.slice(0, 8)} as not reachable`}>Close as not reachable</button>
             </form>
           {/if}
         </li>

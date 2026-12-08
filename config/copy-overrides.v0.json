@@ -84,6 +84,10 @@
       "value": "A help request you already sent stays with the on-call team, without your name. Nobody can reply to you in this app after that. The help numbers still work.",
       "status": "COPY-UNREVIEWED, ⟦LAWYER⟧ and ⟦CLINICIAN⟧ — new (L402, operator 6 Dec: \"Build + mark for review\"): the delete confirmation, after the list of what is removed. Since L381 an open help request is kept, unlinked, when he deletes his account; the screen must not say everything goes. Written by the build. POPIA s18 wording for the lawyer; crisis surface plain, no kasi. Revised (L402 gate 7): the earlier ending \"so it still reaches someone\" promised a reply the app cannot give once his account is gone."
     },
+    "deleteKeepsHelpIfSent": {
+      "value": "If you sent a help request, it stays with the on-call team, without your name. Nobody can reply to you in this app after that. The help numbers still work.",
+      "status": "COPY-UNREVIEWED, ⟦LAWYER⟧ and ⟦CLINICIAN⟧ — new (L402 gate 8, #34): the delete confirmation shows every man this line, so it no longer assumes he sent one. deleteKeepsHelp (above) stays for the done panels, where he did. Written by the build."
+    },
     "dmBlock": {
       "value": "Block",
       "status": "COPY-UNREVIEWED — new; the design has no block control, the MDR requires an easy one"

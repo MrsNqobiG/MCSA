@@ -148,13 +148,17 @@ test('L638: a log-out that finishes while he is on help never moves him off the 
   await expect(page.locator(NUMBERS).first()).toBeVisible();
   await expect(page.locator('[data-host="help-not-safe"] button'), 'signed in and on help: he can still ask for a person').toBeVisible();
   const url = page.url();
+  const out = page.waitForResponse((r) => r.url().endsWith('/api/auth/signout'));
   release();
-  await page.waitForTimeout(3000); // the sign-out and the wipe finish meanwhile
+  await out; // L402 gate 8 (#52): evidence the sign-out finished, never a fixed sleep
+  await expect.poll(() => storesLeft(page), { timeout: 10_000 }).toEqual([]); // and the wipe
+  await expect(page.locator('[data-host="help-not-safe"] button')).toHaveCount(0); // the signed-out help is drawn: all done
   expect(page.url()).toBe(url); // never moved
   await expect(page.locator(NUMBERS).first()).toBeVisible();
   expect(signouts, 'one log-out at a time').toBe(1);
   // gate 3: he is signed out now, so help is the honest signed-out one: numbers only, no "I'm not safe" that could reach nobody
   await expect(page.locator('[data-host="help-not-safe"] button')).toHaveCount(0);
+  expect(page.url(), 'still never moved').toBe(url);
   await page.locator('[data-action="back"]').first().click(); // he leaves help: now he goes to the start
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect((await call(page, '/api/me')).json.signedIn).toBe(false);
@@ -219,8 +223,13 @@ test('gate 3: a deletion that finishes while he is on help never opens over the 
   await confirm.locator('button.primary').click();
   await page.locator('.help-badge').click();
   await expect(page.locator(NUMBERS).first()).toBeVisible();
+  const gone = page.waitForResponse((r) => r.url().endsWith('/api/me/delete'));
+  const url = page.url();
   release();
-  await page.waitForTimeout(3000); // the delete call and the wipe finish meanwhile
+  await gone; // L402 gate 8 (#52): evidence the delete call finished, never a fixed sleep
+  await expect.poll(() => storesLeft(page), { timeout: 10_000 }).toEqual([]); // and the wipe
+  await expect(page.locator('[data-host="help-not-safe"] button')).toHaveCount(0); // signed out now: the wipe has run
+  expect(page.url()).toBe(url); // never moved
   await expect(page.locator(NUMBERS).first()).toBeVisible();
   await expect(page.locator('[data-host-screen^="delete-"]')).toHaveCount(0); // nothing on top of the numbers
   await page.locator('[data-action="back"]').first().click();

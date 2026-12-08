@@ -44,7 +44,7 @@
   <h1>On-call queue</h1>
   <p class="demo">Demo data — prototype build. Roster is demo-configured.</p>
 
-  {#if form?.message}<p class="err">{form.message}</p>{/if}
+  {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
   {#if form?.booked}<p class="ok" role="status">Session {form.booked}.</p>{/if}
   {#if form?.closed}<p class="ok" role="status">Closed. It is no longer in your list or the queue.</p>{/if}
   {#if form?.progress}<p class="ok" role="status">{form.progress === 'contact' ? 'Recorded: first contact made. The claim stays yours.' : 'Recorded: still with him. The claim stays yours.'}</p>{/if}
@@ -81,6 +81,8 @@
               <button name="confirm" value="yes">Yes, close it</button>
               <a class="ghost" href="/expert">Keep it open</a>
             </form>
+          {:else if !m.contacted}
+            <p class="meta">Close appears once you record first contact on this claim.</p><!-- gate 8 #37 ⟦COPY-UNREVIEWED⟧ -->
           {:else}
             <form method="POST" action="?/close" class="row">
               <input type="hidden" name="ticketId" value={m.id} />

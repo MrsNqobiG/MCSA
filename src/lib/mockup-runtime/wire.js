@@ -146,6 +146,15 @@ function bubbleStyles(logic) {
 
 /** L604 (W5, 7 Nov "don't ask twice"): his language is kept on THIS phone only (never sent), wiped at log-out with the rest. */
 const LANG_KEY = 'mcsa.lang';
+// L402 gate 8 (#23): what he is told after "Keep my account", one line per server answer. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER⟧
+const KEEP_LINES = {
+  busy: 'One moment…',
+  kept: 'Deletion cancelled. Your account stays and nothing was removed.',
+  nothingPending: 'There was no deletion waiting, so nothing changed.',
+  started: 'The deletion has already started and will finish. It cannot be cancelled now.',
+  signedOut: "You're signed out, so nothing changed. Sign in again to keep your account.",
+  failed: 'Could not reach us, so nothing changed. Try again. The help page still works.'
+};
 function keepLang(/** @type {string} */ id) { try { globalThis.localStorage?.setItem(LANG_KEY, id); } catch { /* storage may be blocked */ } }
 function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY); return LOCALES.some((l) => l.id === x) ? x : null; } catch { return null; } }
 
@@ -157,7 +166,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string}) => void,
  *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: () => void,
  *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
- *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
+ *           downloadData: () => void, requestDelete: () => void, keepAccount: () => void, logOut: () => void,
  *           openRoom: (roomId: string) => void, needSignIn: () => void,
  *           setMembership: (roomId: string, member: boolean) => void,
  *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => void,
@@ -747,6 +756,12 @@ export function wire(logic, host) {
       v.ticketLine = key ? copyOverrides.additions[key].value : '';
       v.downloadData = host.downloadData;
       v.deleteData = host.requestDelete;
+      // L402 gate 8 (#23): a pending deletion shows its date and a Keep button instead of the Delete row ⟦COPY-UNREVIEWED⟧
+      const due = host.signedIn() && s.x_deletionDueAt ? new Date(s.x_deletionDueAt) : null;
+      v.deletionPending = due && !Number.isNaN(due.getTime())
+        ? { date: due.toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Johannesburg' }), busy: s.x_keep === 'busy', keep: host.keepAccount }
+        : null;
+      v.keepLine = KEEP_LINES[/** @type {keyof typeof KEEP_LINES} */ (s.x_keep)] ?? '';
       v.logOut = host.logOut;
     }
 

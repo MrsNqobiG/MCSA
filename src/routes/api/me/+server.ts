@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { currentConsents } from '$lib/server/identity';
 import { getPool } from '$lib/server/db';
 import { myRooms } from '$lib/server/posts';
+import { deletionGraceDays } from '$lib/server/rights';
 import gbv from '../../../../config/gbv.v0.json';
 
 export const GET: RequestHandler = async ({ locals }) => {
@@ -37,6 +38,9 @@ export const GET: RequestHandler = async ({ locals }) => {
     rooms: await myRooms(id),
     checkedInToday,
     joinedAt: acc?.created_at ?? null, // L620: A14's "here since"
-    deletionRequestedAt: acc?.deletion_requested_at ?? null
+    deletionRequestedAt: acc?.deletion_requested_at ?? null,
+    // L402 gate 8 (operator 8 Dec, "Build the cancel"): the date his data is first due to go, worked out here (the
+    // server's own grace setting), never on the phone. The sweep removes it on its first run from then.
+    deletionDueAt: acc?.deletion_requested_at ? new Date(new Date(acc.deletion_requested_at).getTime() + deletionGraceDays() * 86_400_000).toISOString() : null
   });
 };

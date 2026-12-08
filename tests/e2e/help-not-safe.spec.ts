@@ -411,3 +411,53 @@ test('L656 (gate 6): the request is refused while the held panel is up: the pane
   await hold.locator('[data-action="logOutAnyway"]').click();
   await expect(page.locator('[data-host-screen="signed-out-notes"]')).toContainText('was not sent', { timeout: 40_000 });
 });
+
+test('L402 gate 8 (#0/#11; operator 1 Dec "Hold the log-out for it", deletion named): a request he starts while the deletion is talking to the server still reaches the team, without his name, and he is told', async ({ page }) => {
+  await join(page, [true, true, false, false]);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=privacy')]);
+  const ids = ticketIds(page);
+  const bodies: { consented?: boolean }[] = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/crisis/tickets')) bodies.push(JSON.parse(r.postData() ?? '{}')); });
+  let release: () => void = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  // his identified request is held at the server's door until the deletion has ended his sessions, so it fails as his
+  await page.route(TICKETS, async (r) => { const b = JSON.parse(r.request().postData() ?? '{}'); if (b.consented) { await held; await r.fulfill({ status: 401, contentType: 'application/json', body: '{"ok":false,"reason":"signed_out","helpUrl":"/help"}' }); } else await r.continue(); });
+  await page.route('**/api/me/delete', async (r) => { await held; await r.continue(); });
+  await page.locator('[data-action="deleteData"]').click();
+  await page.locator('[data-host-screen="delete-confirm"] button.primary').click();
+  await page.locator('.help-badge').click(); // the HELP badge stays up while the deletion talks to the server
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await page.locator(BUTTON).click(); // during the deletion
+  release();
+  await expect(page.locator(STATUS)).toContainText('without your name', { timeout: 30_000 });
+  expect(bodies.some((b) => b.consented !== true), 'an anonymous copy went').toBe(true);
+  await expect.poll(() => ids.size, { timeout: 10_000 }).toBe(1);
+  expect(await signedIn(page)).toBe(false);
+  // leaving help, the deletion's result says the same, never "not sent"
+  await page.locator('[data-action="back"]').first().click();
+  await expect(page.getByTestId('delete-anon')).toContainText('sent to the on-call team without your name');
+  await expect(page.locator('[data-host-screen^="delete-done"]')).not.toContainText('was not sent');
+});
+
+test('L402 gate 8 (#1; operator 30 Nov "Ask him"): deleting when the phone cannot read its storage: he is asked; "No, delete my data" deletes at once, "Yes" waits and never claims it was sent', async ({ page }) => {
+  await join(page, [true, true, false, false]);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=privacy')]);
+  await page.evaluate(() => { (indexedDB as unknown as { databases: () => Promise<never> }).databases = () => Promise.reject(new Error('storage refused')); });
+  const deletes = count(page, '/api/me/delete');
+  await page.locator('[data-action="deleteData"]').click();
+  const panel = page.locator('[data-host-screen="delete-confirm"]');
+  await panel.locator('button.primary').click();
+  await expect(panel.locator('[data-action="askedNo"]')).toBeVisible();
+  await expect(panel).not.toContainText('Sending your help request'); // never claimed for a man who may not have asked
+  await panel.locator('[data-action="askedYes"]').click();
+  await expect(panel).toContainText('cannot tell whether your help request was sent', { timeout: 30_000 });
+  expect(deletes.v, '"Yes" holds the deletion').toBe(0);
+  expect(await signedIn(page)).toBe(true);
+  await panel.getByRole('button', { name: 'Keep my account' }).click();
+  await page.locator('[data-action="deleteData"]').click();
+  await panel.locator('button.primary').click();
+  await panel.locator('[data-action="askedNo"]').click();
+  await expect(page.locator('[data-host-screen="delete-done"], [data-host-screen="delete-done-private-left"]')).toBeVisible({ timeout: 15_000 });
+  expect(deletes.v).toBe(1);
+  expect(await signedIn(page)).toBe(false);
+});

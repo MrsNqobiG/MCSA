@@ -106,8 +106,14 @@ describe.skipIf(!HAVE_DB)('L402 routes: admin unreachable list and the delete en
     expect(req.status).toBe(200);
     expect(await req.json()).toMatchObject({ ok: true, helpUrl: '/help' });
     expect(deleted).toEqual(['mcsa_session']);
+    // L402 gate 8 (#23): /api/me tells him when it is due: the request time plus the server's own grace days, to the ms
+    const me = async () => (await (await import('../../src/routes/api/me/+server')).GET({ locals: { session: s } } as never)).json();
+    const pending = await me();
+    const { deletionGraceDays } = await import('../../src/lib/server/rights');
+    expect(new Date(pending.deletionDueAt).getTime() - new Date(pending.deletionRequestedAt).getTime()).toBe(deletionGraceDays() * 86_400_000);
     const cancel = await call(s, { cancel: true });
     expect(cancel.status).toBe(200);
+    expect(await me(), 'cancelled: nothing due').toMatchObject({ deletionRequestedAt: null, deletionDueAt: null });
     expect(await cancel.json()).toEqual({ ok: true, cancelled: true });
     // L402 gate 8 (#47): once the purge has marked the account, a cancel is refused as 'started' (it always finishes)
     expect((await call(s, { confirm: 'DELETE' })).status).toBe(200);

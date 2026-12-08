@@ -11,7 +11,7 @@ import { randomUUID } from 'node:crypto';
  */
 const st = vi.hoisted(() => ({
   total: 0, tier1: 0, sql: [] as string[], asked: [] as [number, number][], rows: [] as Record<string, unknown>[],
-  sweep: async () => {}, logs: [] as unknown[][], bookings: [] as Record<string, unknown>[], poolSql: [] as string[]
+  sweep: async () => {}, logs: [] as unknown[][], bookings: [] as Record<string, unknown>[], poolSql: [] as string[], contact: true
 }));
 vi.mock('$lib/server/db', () => ({
   getPool: () => ({
@@ -27,7 +27,8 @@ vi.mock('$lib/server/triage', () => ({
   sweepTimeouts: () => st.sweep(),
   claimResult: async () => 'won', recordProgress: async () => ({ ok: true }), closeTicket: async () => ({ ok: true }),
   CLOSE_OUTCOMES: ['reached'], CLOSE_OUTCOME_CHOICES: [{ value: 'reached', label: 'Reached (synthetic)' }],
-  returnedFor: async () => [], handBackHeld: async () => false, heldOutOf: async () => false, RETURNED_LINE: 'returned (synthetic)'
+  returnedFor: async () => [], handBackHeld: async () => false, heldOutOf: async () => false, RETURNED_LINE: 'returned (synthetic)',
+  contactOnClaim: async () => st.contact
 }));
 vi.mock('$lib/server/queue-watch', () => ({ queueMark: async () => ({ open: st.total, latest: null }) }));
 vi.mock('$lib/server/bookings', () => ({ expertBookingsWithMembers: async () => st.bookings, decideBooking: async () => ({ ok: true }), setOnCall: async () => ({ ok: true, active: true }), onCallState: async () => ({ active: false }) }));
@@ -47,7 +48,7 @@ const act = async (name: 'close' | 'view', o: Record<string, string>) => {
   return ((await route()).actions[name] as any)({ locals: { session: expert }, request: new Request('http://x/expert?/' + name, { method: 'POST', body: f }) });
 };
 const row = (i: number) => ({ id: 'r' + i, source: 'help', severity_tier: 1, status: 'broadcast', created_at: new Date(0), timeout_at: null, waiting_since: null });
-beforeEach(() => { Object.assign(st, { total: 0, tier1: 0, sql: [], asked: [], rows: [], sweep: async () => {}, logs: [], bookings: [], poolSql: [] }); });
+beforeEach(() => { Object.assign(st, { total: 0, tier1: 0, sql: [], asked: [], rows: [], sweep: async () => {}, logs: [], bookings: [], poolSql: [], contact: true }); });
 
 describe('/expert load: one snapshot, exact paging and count line', () => {
   it('the count and the page are read in ONE read-only repeatable-read transaction; never cached', async () => {
@@ -102,6 +103,11 @@ describe('/expert close and view: the ticket id must be a whole uuid', () => {
     for (const id of bad) expect((await act('close', { ticketId: id, outcome: 'reached' })).data, id).toEqual({ message: 'Bad request.' });
     expect((await act('close', { ticketId: t, outcome: 'nope' })).data).toEqual({ message: 'Bad request.' });
     expect(await act('close', { ticketId: t.toUpperCase(), outcome: 'reached' })).toEqual({ confirmClose: { ticketId: t.toUpperCase(), outcome: 'reached' } });
+  });
+  it('close (gate 8 #37): with no contact on his claim, the asking step is refused with the reason, never a confirm', async () => {
+    st.contact = false;
+    const r = await act('close', { ticketId: t, outcome: 'reached' });
+    expect([r.status, r.data]).toEqual([409, { message: 'Record first contact before closing: a ticket is never closed on a man nobody has reached.' }]);
   });
   it('view: a part-uuid is "Bad request." and nothing is read; a whole uuid is looked up', async () => {
     for (const id of bad) {

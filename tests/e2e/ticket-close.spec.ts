@@ -24,11 +24,10 @@ test('claim, no close before contact, contact, close with a confirmation step: t
   const mine = page.locator(`li.ticket.mine:has(input[name="ticketId"][value="${ticketId}"])`);
   await expect(mine).toBeVisible();
 
-  // before first contact: asked to confirm, then refused with the reason
-  await submitForm(page, mine.getByRole('button', { name: /^Close: supported/ }));
-  await expect(page.getByText(/cannot be undone/)).toBeVisible();
-  await submitForm(page, page.getByRole('button', { name: 'Yes, close it' }));
-  await expect(page.getByText(/Record first contact before closing/)).toBeVisible();
+  // L402 gate 8 (#37): before first contact there is no close to tap (the server refuses even the asking step:
+  // tests/tier1/expert-queue-failure.test.ts), and he is told why
+  await expect(mine.getByRole('button', { name: /^Close:/ })).toHaveCount(0);
+  await expect(mine).toContainText('Close appears once you record first contact on this claim.');
 
   await page.goto('/expert');
   await submitForm(page, page.locator(`li.ticket.mine:has(input[name="ticketId"][value="${ticketId}"])`).getByRole('button', { name: /^First contact made/ }));

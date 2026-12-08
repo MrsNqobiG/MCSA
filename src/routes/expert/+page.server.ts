@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { expertQueue } from '$lib/server/triage';
+import { expertQueue, contactOnClaim } from '$lib/server/triage';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
@@ -54,6 +54,8 @@ async function queueSnapshot(url: URL): Promise<Snapshot> {
   }
 }
 
+const NO_CONTACT_LINE = 'Record first contact before closing: a ticket is never closed on a man nobody has reached.';
+
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   // L306 (review, 10 Nov): never kept by the browser, so Back on a shared device cannot bring a man's words back
   setHeaders({ 'cache-control': 'no-store' });
@@ -80,14 +82,17 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   const onCall = await onCallState(me.accountId);
   // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
   const mine = (await getPool('clinical').query(
-    `SELECT id, created_at, severity_tier, lease_until FROM clinical.crisis_tickets
-      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId])).rows;
+    `SELECT t.id, t.created_at, t.severity_tier, t.lease_until,
+            EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'progress'
+                      AND e.meta->>'kind' = 'contact' AND e.at >= t.claimed_at) AS contacted
+       FROM clinical.crisis_tickets t
+      WHERE t.status = 'claimed' AND t.claimed_by = $1 ORDER BY t.claimed_at LIMIT 20`, [me.accountId])).rows; // gate 8 #37: contact on THIS claim
   const returned = await returnedFor(me.accountId);
   return {
     closeChoices: CLOSE_OUTCOME_CHOICES, // L402: the close buttons come from config, never hard-coded
     mark,
     tickets: rows.map((r: Record<string, any>) => ({ id: r.id as string, source: r.source as string, severity_tier: r.severity_tier as number | null, status: r.status as string, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null, waiting_since: r.waiting_since?.toISOString() ?? null })),
-    mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
+    mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null, contacted: r.contacted === true })),
     returned, returnedLine: RETURNED_LINE, bookings, onCall,
     queueFailed: snap === null, swept,
     queue: { total: counts.total, tier1: counts.tier1, page, pages, from: rows.length ? (page - 1) * PAGE_SIZE + 1 : 0, to: (page - 1) * PAGE_SIZE + rows.length,
@@ -116,10 +121,11 @@ export const actions: Actions = {
     const ticketId = String(form.get('ticketId') ?? '');
     const outcome = String(form.get('outcome') ?? '');
     if (!/^[0-9a-f-]{36}$/i.test(ticketId) || !CLOSE_OUTCOME_CHOICES.some((o) => o.value === outcome)) return fail(400, { message: 'Bad request.' });
-    if (form.get('confirm') !== 'yes') return { confirmClose: { ticketId, outcome } };
+    // L402 gate 8 (#37): the asking step refuses as the close would, so he is never asked to confirm a close that fails
+    if (form.get('confirm') !== 'yes') return (await contactOnClaim(ticketId, me.accountId)) ? { confirmClose: { ticketId, outcome } } : fail(409, { message: NO_CONTACT_LINE });
     const res = await closeTicket(ticketId, me.accountId, outcome);
     if (res.ok) return { closed: true };
-    if (res.reason === 'no_contact') return fail(409, { message: 'Record first contact before closing: a ticket is never closed on a man nobody has reached.' });
+    if (res.reason === 'no_contact') return fail(409, { message: NO_CONTACT_LINE });
     if (res.reason === 'returned') return fail(409, { message: RETURNED_LINE });
     if (res.reason === 'held') return fail(403, { message: 'Your reads are on hold, so you cannot close tickets. An admin can release the hold.' });
     return fail(400, { message: res.reason === 'bad_outcome' ? 'Bad request.' : 'That ticket is not claimed by you.' });

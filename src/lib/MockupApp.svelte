@@ -38,7 +38,8 @@
   const LOGOUT_UNSENT_LINE = 'Something you changed with no signal (a privacy choice or a check-in) had not reached us, so it was not saved.';
   // ⟦COPY-UNREVIEWED⟧ (L655): before he confirms. Shared goals are deleted with his account (config/retention.v0.json goalSharesNote)
   const WIPE_WARNING = 'Deleting clears your private journal and goals from this phone at once, and they cannot be brought back. Goals you shared stop being shared at once and are deleted with your account.';
-  const DELETE_NO_ANSWER_LINE = 'We got no answer from our server, so we cannot tell whether your deletion started. Open this again when you have signal to check.';
+  // L402 gate 8 (#54): only what the app can do: signed in again, a pending deletion shows its date on Privacy ⟦COPY-UNREVIEWED⟧
+  const DELETE_NO_ANSWER_LINE = 'We got no answer from our server, so we cannot tell whether your deletion started. When you have signal, sign in and open Privacy: if it started, its date shows there and you can still cancel it before then. Your private notes stay on this phone until you clear them.';
   const DELETE_REFUSED_LINE = 'Our server could not start the deletion just now. Nothing was deleted. Try again in a moment.';
   let loggingOutShown = $state(false);
   /**
@@ -55,6 +56,8 @@
   let delHelpSent = $state(false);
   /** L655: what the deletion's last answer was, so the done screen can say a refused request was not sent */
   let delHelpStopped = $state(false);
+  /** L402 gate 8 (#0/#11): what became of a request started while the delete call ran: '' | 'sent' | 'lost' */
+  let delAnon = $state('');
   /** L654/L655: lines for the "Signed out." panel: a help request sent first, kept writes that were not sent */
   /** @type {string[]} */
   let outNotes = $state([]);
@@ -95,6 +98,8 @@
   // operator's 30 Nov "Erase on schedule" is a server change for Crisis and security: until it lands, no timing is promised.
   const HELP_SENT_BEFORE_DELETE = 'Your help request was sent to the on-call team first, and the team keeps it. This app cannot show you their answer after this. If you need someone now, the numbers are on the help page.';
   const HELP_NOT_SENT_BEFORE_DELETE = 'Your help request was not sent. If you need someone now, the numbers are on the help page.';
+  // L402 gate 8 (#0/#11): a request he started while the deletion was running went without his name ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN⟧
+  const HELP_SENT_ANON_DURING_DELETE = 'The help request you made while deleting was sent to the on-call team without your name, because the deletion had just signed you out. This app cannot show you their answer. If you need someone now, the numbers are on the help page.';
   const PRIVATE_STILL_LINE = 'Still not cleared. Close any other tabs of this app and try again. We will also try the next time you open the app.';
   async function clearPrivateNow(/** @type {() => void} */ onDone) {
     privateRetryLine = '';
@@ -503,7 +508,20 @@
         clearTimeout(t);
       }
     },
-    requestDelete: () => { notice = ''; delHeld = ''; delHelpSent = false; delHelpStopped = false; del = signedIn ? 'confirm' : 'signin'; },
+    // L402 gate 8 (#23/#31/#43; operator 8 Dec "Build the cancel"): signed in during the grace days, he can keep his
+    // account. Only the server's answer changes what he is told; once the deletion has started it is refused, plainly.
+    keepAccount: async () => {
+      if (logic.state.x_keep === 'busy') return;
+      logic.setState({ x_keep: 'busy' });
+      let r;
+      try { r = await api('/api/me/delete', { cancel: true }); } catch { r = null; }
+      if (r?.ok && r.cancelled) logic.setState({ x_keep: 'kept', x_deletionDueAt: null });
+      else if (r?.reason === 'nothing_pending') logic.setState({ x_keep: 'nothingPending', x_deletionDueAt: null });
+      else if (r?.reason === 'started') logic.setState({ x_keep: 'started' });
+      else if (r?.reason === 'signed_out') logic.setState({ x_keep: 'signedOut' });
+      else logic.setState({ x_keep: 'failed' });
+    },
+    requestDelete: () => { notice = ''; delHeld = ''; delHelpSent = false; delHelpStopped = false; delAnon = ''; del = signedIn ? 'confirm' : 'signin'; },
     needSignIn: () => { del = 'signin'; },
     // M6: a visible button on every post/message/profile/thread files a report; never a gesture
     report: (target) => { if (!signedIn) { del = 'signin'; return; } notice = ''; repDone = ''; repDemo = false; rep = target; },
@@ -511,7 +529,7 @@
     // A7: a Tier-1 ticket alongside the numbers (never instead of them); best-effort, timed out, silent on failure
     // L93 (F-009 A+B): the numbers are already on screen; the request is kept encrypted on the phone and retried on a
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
-    raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, // L133: opts.askedNow — he said Yes in the moment
+    raiseTicket: (_hint, opts) => { helpTaps++; helpRequester.start(opts); }, // L133: opts.askedNow — he said Yes in the moment
     openRoom: (roomId) => { loadRoom(roomId); },
     react: (postId, kind, on) => api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).catch(() => {}), // L603: returns the save, so a rally can re-read its count after it
     setMembership: async (roomId, member) => {
@@ -538,6 +556,8 @@
     try { const k = await keptByPath(); return Object.entries(k).filter(([p]) => p !== '/api/crisis/tickets').reduce((n, [, c]) => n + c, 0); } catch { return null; }
   }
 
+  /** L402 gate 8 (#13): every "I'm not safe" tap, so a log-out can tell a NEW tap from the request he chose to leave */
+  let helpTaps = 0;
   /**
    * L652–L656: before a log-out or a deletion, let a help request finish. Cancels nothing.
    *  'none'    nothing was going;
@@ -600,6 +620,7 @@
   async function logOut(opts = {}) {
     if (loggingOut) return; // L638: a second tap never starts a second log-out
     loggingOut = true; loggingOutShown = true; lastLogOutOpts = opts;
+    const taps0 = helpTaps;
     try {
       // L652 (operator, 29 Nov, relayed: "Let it complete"): a request still unsent is never cancelled by a log-out on his
       // behalf. 30 Nov: "One more try first" for his "Try once more, then log out"; "Ask him" when the phone cannot tell.
@@ -632,7 +653,9 @@
       }
       // A request he started WHILE the sign-out call was running can no longer go as his. L656 (operator, 1 Dec: "Hold the
       // log-out for it"): it is not dropped: it goes now without his name (the help path's fail-open), and he is told.
-      const started = !helpSent && !opts.anyway && helpRequester.active();
+      // L402 gate 8 (#13): after "Try once more, then log out" the request he chose to leave stays left, but a NEW tap made
+      // during that last try or the sign-out call is a new request, and it goes too.
+      const started = !helpSent && helpRequester.active() && (!opts.anyway || helpTaps > taps0);
       const anonOk = started ? await Promise.race([helpRequester.sendAnonymousNow(), new Promise((r) => setTimeout(() => r(false), HELP_FIRST_WAIT_MS))]) : false;
       const unsentOther = (await otherKept()) ?? 0;
       loggedOutHere = true;
@@ -713,7 +736,9 @@
       // while the account is still his. Not sent yet: nothing is deleted, and there is no "delete anyway"; he can delete once
       // it has gone or been refused. The server removes his account after the grace period; his own open help request is
       // kept with the team without his name (rights.ts purgeClinical, L402); the account is not held for it.
-      const how = opts.asked === 'no' ? 'none' : await helpBeforeLeaving(() => { notice = HELP_FIRST_WAITING; }, { assumeAsked: opts.asked === 'yes' });
+      // L402 gate 8 (#1): his "No" only stops the question about storage the phone cannot read; a request this page is
+      // trying is still waited for (as logOut's 'no')
+      const how = await helpBeforeLeaving(() => { notice = HELP_FIRST_WAITING; }, { assumeAsked: opts.asked === 'yes', ignoreUnreadable: opts.asked === 'no' });
       if (how === 'unknown' && opts.asked !== 'yes') { delHeld = 'ask'; notice = HELP_FIRST_ASK; focusNotice(); return; }
       if (how === 'unknown') { delHeld = 'unsure'; notice = HELP_FIRST_UNSURE_DELETE; holdNow(); focusNotice(); return; }
       if (how === 'kept' || how === 'trying') { const since = how === 'kept' ? await oldestKeptAt() : ''; delHeld = 'held'; notice = (how === 'kept' ? HELP_FIRST_HELD_DELETE_KEPT : HELP_FIRST_HELD_DELETE_TRYING).replace('{from}', since ? ' from ' + since : ''); holdNow(); focusNotice(); return; }
@@ -726,12 +751,23 @@
       // signed in is an EARLIER request, not this one
       if (res === null) { const me = await api('/api/me').catch(() => null); if (me && me.signedIn === false) res = { ok: true }; }
       if (res?.ok) {
-        // a request he started WHILE the delete call was running can no longer go as his: he is told under the numbers
-        const lost = !delHelpSent && (helpRequester.active() || ['sending', 'queued', 'notSaved'].includes(logic.state.x_ticket));
+        // L402 gate 8 (#0, #11; operator 1 Dec "Hold the log-out for it", which names deletion too): a request he started
+        // WHILE the delete call was running can no longer go as his. It is not dropped: it goes now without his name (as on
+        // log-out). A copy only kept on this phone gets one try first (signed out now, it goes without his name). Only a
+        // request that still did not go is "not sent".
+        const started = !delHelpSent && helpRequester.active();
+        let anonOk = started ? await Promise.race([helpRequester.sendAnonymousNow(), new Promise((r) => setTimeout(() => r(false), HELP_FIRST_WAIT_MS))]) : false;
+        if (!delHelpSent && !started && (await helpKept()) === true) {
+          queuedTicketOutcome.v = '';
+          await Promise.race([flushQueue().catch(() => {}), new Promise((r) => setTimeout(r, HELP_FLUSH_WAIT_MS))]);
+          anonOk = /** @type {string} */ (queuedTicketOutcome.v) === 'sent'; // only the server's yes counts: a copy that vanished may have been refused
+        }
+        const lost = !delHelpSent && !anonOk && (started || ['sending', 'queued', 'notSaved'].includes(logic.state.x_ticket));
         loggedOutHere = true;
         signedIn = false; hinted = false; sessionFailed = false; myHandle = '';
         const { privateGone } = await wipeDevice();
-        logic.setState({ x_askNow: '', ...(lost ? { x_ticket: 'signedOut' } : delHelpSent ? { x_ticket: 'sent' } : {}) });
+        delAnon = anonOk && !delHelpSent ? 'sent' : lost ? 'lost' : '';
+        logic.setState({ x_askNow: '', ...(anonOk && !delHelpSent ? { x_ticket: 'sentAnon' } : lost ? { x_ticket: 'signedOut' } : delHelpSent ? { x_ticket: 'sent' } : {}) });
         del = privateGone ? 'done' : 'done-private-left'; // L635: the deletion is requested either way (s24); the server removes the data later
       } else {
         // nothing was deleted (refused) or it cannot be told (no answer): never "nothing was deleted" unless the server said so
@@ -742,7 +778,7 @@
   /** L654: the button he pressed is replaced by the held choices: focus goes to what he must read, never to the page body */
   function focusNotice() { setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector('[data-host-screen="delete-confirm"] [role="alert"]'))?.focus(), 0); }
   /** L654: leaving the delete panel (Keep my account, the HELP badge, opening it again) never leaves a stale "held" behind */
-  function closeDelete() { del = null; notice = ''; delHeld = ''; delHelpSent = false; delHelpStopped = false; }
+  function closeDelete() { del = null; notice = ''; delHeld = ''; delHelpSent = false; delHelpStopped = false; delAnon = ''; }
 
   // L654/L655: the held panels are not frozen. When THIS request is sent after they appeared (never a stale 'sent'), they say so.
   $effect(() => {
@@ -762,6 +798,8 @@
     });
   });
   // L655 (gate 5): a panel that appears takes focus on its heading, so a screen reader starts there, not on what it covers
+  // L402 gate 8 (#32): a finished deletion is said aloud and focus moves to it, never left on a button that is gone
+  $effect(() => { if (del === 'done' || del === 'done-private-left') { const at = del; setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector(`[data-host-screen="delete-${at}"] h1`))?.focus(), 0); } });
   $effect(() => { if (helpFirst && helpFirst !== 'waiting' && helpFirst !== 'trying') setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector('[data-host-screen="logout-help-first"] h1'))?.focus(), 0); });
 
   // Ground rule 3: demo data is always labelled. These screens show no seeded people/posts.
@@ -919,7 +957,8 @@
       x_role: me.role ?? 'member', // L608: experts never send stickers (the server decides; the phone says why)
       consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
       checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn,
-      x_avatar: presetSrc(me.avatarRecipe) // L150: his chosen picture, on any device he signs in on
+      x_avatar: presetSrc(me.avatarRecipe), // L150: his chosen picture, on any device he signs in on
+      x_deletionDueAt: me.deletionDueAt ?? null // L402 gate 8 (#23): a pending deletion's due date, from the server
     });
     // L309 (operator, 10 Nov): the check FAILED (no signal, a timeout, an error body) — not a real "signed out". Is
     // someone known on this phone? The hint read is bounded, and the numbers never wait for it (they are already up).
@@ -1306,7 +1345,7 @@
           <p class="more">{WIPE_WARNING}</p>
           <!-- L402 (operator 8 Dec, "Honest lines, marked for review"): his own open help request is kept, unlinked, at the
                purge (rights.ts purgeClinical); the account itself is no longer held for it. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER⟧ ⟦CLINICIAN⟧ -->
-          <p class="more" data-testid="delete-keeps-help">{copyOverrides.additions.deleteKeepsHelp.value}</p>
+          <p class="more" data-testid="delete-keeps-help">{copyOverrides.additions.deleteKeepsHelpIfSent.value}</p><!-- L402 gate 8 (#34): he may never have asked -->
         </div>
         {#if notice}<p class="error" role="alert" tabindex="-1">{notice}</p>{/if}
         <div class="foot">
@@ -1326,9 +1365,9 @@
         </div>
       {:else if del === 'done-private-left'}
         <div class="head" role="status">
-          <h1>Deletion started.</h1>
+          <h1 tabindex="-1">Deletion started.</h1>
           <p>You're signed out and your data is set to be removed. {PRIVATE_LEFT_LINE}</p>
-          {#if delHelpSent}<p>{HELP_SENT_BEFORE_DELETE}</p><p>{copyOverrides.additions.deleteKeepsHelp.value}</p>{:else if delHelpStopped}<p>{HELP_NOT_SENT_BEFORE_DELETE}</p>{/if}
+          {#if delHelpSent}<p>{HELP_SENT_BEFORE_DELETE}</p><p>{copyOverrides.additions.deleteKeepsHelp.value}</p>{:else if delAnon === 'sent'}<p data-testid="delete-anon">{HELP_SENT_ANON_DURING_DELETE}</p>{:else if delHelpStopped || delAnon === 'lost'}<p>{HELP_NOT_SENT_BEFORE_DELETE}</p>{/if}
           {#if privateRetryLine}<p>{privateRetryLine}</p>{/if}
         </div>
         <div class="foot">
@@ -1337,10 +1376,10 @@
           <a class="ghost link" href="/help">Help — talk to someone now</a>
         </div>
       {:else if del === 'done'}
-        <div class="head">
-          <h1>Done.</h1>
+        <div class="head" role="status">
+          <h1 tabindex="-1">Done.</h1>
           <p>You're signed out and your data is set to be removed. The help page keeps working.</p>
-          {#if delHelpSent}<p>{HELP_SENT_BEFORE_DELETE}</p><p>{copyOverrides.additions.deleteKeepsHelp.value}</p>{:else if delHelpStopped}<p>{HELP_NOT_SENT_BEFORE_DELETE}</p>{/if}
+          {#if delHelpSent}<p>{HELP_SENT_BEFORE_DELETE}</p><p>{copyOverrides.additions.deleteKeepsHelp.value}</p>{:else if delAnon === 'sent'}<p data-testid="delete-anon">{HELP_SENT_ANON_DURING_DELETE}</p>{:else if delHelpStopped || delAnon === 'lost'}<p>{HELP_NOT_SENT_BEFORE_DELETE}</p>{/if}
         </div>
         <div class="foot"><a class="primary link" href="/" data-sveltekit-reload>Back to the start</a></div>
       {:else}

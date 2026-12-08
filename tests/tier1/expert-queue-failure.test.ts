@@ -121,9 +121,15 @@ describe.skipIf(!HAVE_DB)('/expert: a queue failure never hides his claimed tick
     expect(await post('claim', { ticketId: t.ticketId })).toEqual({ claimed: true, already: true, gone: false });
     const outcome = triage.CLOSE_OUTCOME_CHOICES[0].value;
     expect((await post('close', { ticketId: 'x', outcome })).status).toBe(400);
-    expect(await post('close', { ticketId: t.ticketId, outcome })).toEqual({ confirmClose: { ticketId: t.ticketId, outcome } });
+    // gate 8 #37: before contact even the asking step is refused, with the reason (never a confirm that then fails)
+    const ask = await post('close', { ticketId: t.ticketId, outcome });
+    expect([ask.status, ask.data]).toEqual([409, { message: 'Record first contact before closing: a ticket is never closed on a man nobody has reached.' }]);
     expect((await post('close', { ticketId: t.ticketId, outcome, confirm: 'yes' })).status, 'never closed on a man nobody reached').toBe(409);
+    const before = (await (page.load as any)({ locals: { session }, url: new URL('http://x/expert'), setHeaders: () => {} })).mine.find((m: { id: string }) => m.id === t.ticketId); // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(before.contacted, 'the page hides Close until contact').toBe(false);
     expect(await post('progress', { ticketId: t.ticketId, kind: 'contact' })).toEqual({ progress: 'contact' });
+    expect((await (page.load as any)({ locals: { session }, url: new URL('http://x/expert'), setHeaders: () => {} })).mine.find((m: { id: string }) => m.id === t.ticketId).contacted).toBe(true); // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(await post('close', { ticketId: t.ticketId, outcome })).toEqual({ confirmClose: { ticketId: t.ticketId, outcome } });
     expect(await post('close', { ticketId: t.ticketId, outcome, confirm: 'yes' })).toEqual({ closed: true });
     expect(await post('claim', { ticketId: t.ticketId })).toEqual({ claimed: false, already: false, gone: true });
   });

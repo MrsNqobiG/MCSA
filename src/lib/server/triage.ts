@@ -180,6 +180,19 @@ export const CLOSE_OUTCOME_CHOICES: readonly { value: string; label: string }[] 
   .filter((o) => o.label);
 
 /**
+ * L402 gate 8 (#37): has first contact been recorded on THIS expert's current claim of this ticket? Read-only; the
+ * close's first (asking) step uses it so he is never asked to confirm a close the close itself would refuse. The close
+ * still checks on its own (one statement, below): this read only spares him a dead end.
+ */
+export async function contactOnClaim(ticketId: string, expertId: string): Promise<boolean> {
+  if (!TICKET_ID.test(ticketId)) return false;
+  return Number((await getPool('clinical').query(
+    `SELECT 1 FROM clinical.crisis_tickets t WHERE t.id = $1 AND t.status = 'claimed' AND t.claimed_by = $2
+        AND EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'progress'
+                      AND e.meta->>'kind' = 'contact' AND e.at >= t.claimed_at)`, [ticketId, expertId])).rowCount) > 0;
+}
+
+/**
  * L391 (STPA UCA-20, open since L80): close a crisis ticket. L394 (gate): only the expert holding the claim, only after HE
  * recorded first contact on THIS claim (a contact event since the claim began: an earlier claimer's contact before the
  * ticket came back to the queue never counts, as handBackHeld already scopes it), never while his reads are HELD. The

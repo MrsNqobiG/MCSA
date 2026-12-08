@@ -135,11 +135,14 @@ test('an admin closes a request nobody can reach: reason, then "Yes, close it"; 
   await expect(page.locator('main')).not.toContainText(words);
   const waiting = page.locator('li', { hasText: `Request ${String(fresh).slice(0, 8)}` });
   await expect(waiting, 'a request whose alerts still run is listed').toContainText('alerts still running or waiting time not passed');
-  await expect(waiting.getByRole('button', { name: 'Close as not reachable' }), 'and cannot be closed').toHaveCount(0);
+  await expect(waiting.getByRole('button', { name: /as not reachable/ }), 'and cannot be closed').toHaveCount(0);
   const item = page.locator('li', { hasText: `Request ${String(ticketId).slice(0, 8)}` });
   await expect(item).toBeVisible();
-  await item.getByLabel('Why nobody can reach him').fill('raised signed out, nobody can reach him (synthetic)');
-  await item.getByRole('button', { name: 'Close as not reachable' }).click();
+  await expect(item, 'gate 8 #35: said in plain words, never the raw status').toContainText('alerts have run out: you may close it');
+  await expect(item).not.toContainText('fallback');
+  // gate 8 #36: the label and the button name the request
+  await item.getByLabel(`Why nobody can reach him (request ${String(ticketId).slice(0, 8)})`).fill('raised signed out, nobody can reach him (synthetic)');
+  await item.getByRole('button', { name: `Close request ${String(ticketId).slice(0, 8)} as not reachable` }).click();
   await expect(page.getByText(`Close request ${String(ticketId).slice(0, 8)} as not reachable?`), 'the confirm step names the request').toBeVisible();
   await page.getByRole('button', { name: 'Yes, close it' }).click();
   await expect(page.locator('p.ok[role="status"]')).toHaveText('Closed as not reachable.');

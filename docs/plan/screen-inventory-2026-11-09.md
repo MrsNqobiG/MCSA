@@ -39,7 +39,7 @@ Counts after session C's loops (unit-tested; browser specs run in the end regres
 
 - **To WORKS (8):** A6 Stickers (saved on real posts, L608; art placeholder, not yet drawn on the post card: seam requested) · A10 Room (Resources tab: rules, pins, weekly Fireside, L613; Members tab still the design's) · A11 Rooms (approved community rooms, START ONE request, L613) · A18 Room settings (L607, L614) · A22, A23, A24 for real experts (L611; demo experts show only when none is verified) · E4 Expert dashboard (queue → /expert, Session → real thread, L612).
 - **To PARTLY (4):** D1, D2, D3 (their controls open the real /moderate and /review for staff; the in-phone figures stay the design's; L612) · E5 (reached through E4's real "Session"; its own screen is the design's sample; L612).
-- **Still PARTLY:** A4 (demo posts below real ones), A5 (visibility real, L609; the feeling pick waits for the operator), A15, A16.
+- **Still PARTLY:** A4 (demo posts below real ones), A5 (visibility real, L609; the feeling pick waits for the operator), A15 (WORKS since U11, 8 Dec), A16.
 - **Still DEMO ONLY (3):** A13 map (design in `roles-walkthrough-2026-11-10.md`), A17 Saved (W8: a proposal for the operator), A25 grootman (§12.6).
 - Check: WORKS 21 + 8 = 29; PARTLY 11 − 7 + 4 = 8; DEMO ONLY 8 − 5 = 3; 29 + 8 + 3 = 40.
 
@@ -136,9 +136,10 @@ Legend for each control: **S** = server call (route → table), **L** = local on
 - Eight navigation rows (L). His avatar is his choice from A3.
 - "Your rooms" are the rooms he joined, never a private Fireside; the counts are his own from `/api/me` (L601). (Bullet corrected 29 Nov, J6; it described 9 Nov.)
 
-**A15 Member profile** · new look · PARTLY (after L616; this heading corrected 29 Nov, J4) · class A (report path in wire.js)
-- Back (L). Message → demo DM (L).
-- Report (S: `POST /api/reports`, but **the ref sent is the demo person's display name**, `wire.js:459`).
+**A15 Member profile** · new look · WORKS (U11, 8 Dec) · class A (report and block paths in wire.js)
+- Back (L). Message: a real man → his thread (S: `POST /api/dm`, earned-unlock rules); a demo person → demo DM (L).
+- Report (S: `POST /api/reports` by his handle; a demo person files nothing). Block (S: `POST /api/dm { block }`, the same block as A20; label from the server's `blockedByMe`; a failed block says so; a demo person: says there is no one to block).
+- Rooms he shows (S: `GET /api/members/:handle`), with loading / failed + Try again / not available / none shown / sign in, in words. Give Respect says respect goes on a post (respect exists only on posts). Recent: his posts already in the viewer's feed, or a line saying none yet. *(Line above corrected 8 Dec, U11: the Report ref is his handle since L602.)*
 
 **A16 Search** · new look · PARTLY (after L616; this heading corrected 29 Nov, J4) · class B
 - Back, tab filter, open a result (L).

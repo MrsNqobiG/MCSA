@@ -299,7 +299,13 @@
       infoNotice = copyOverrides.additions.bookingFailed.value;
     },
     loadMember: (/** @type {string} */ h) => {
-      api('/api/members/' + encodeURIComponent(h)).then((r) => { logic.setState({ x_memberRooms: { ...(logic.state.x_memberRooms ?? {}), [h]: r?.ok ? r.rooms : [] } }); }).catch(() => {});
+      // U11: the load's state is kept per man, so A15 says when it failed instead of showing nothing
+      const put = (/** @type {Record<string, unknown>} */ x) => logic.setState({ x_member: { ...(logic.state.x_member ?? {}), [h]: { ...(logic.state.x_member?.[h] ?? {}), ...x } } });
+      put({ state: 'loading', said: '' });
+      api('/api/members/' + encodeURIComponent(h)).then((r) => {
+        logic.setState({ x_memberRooms: { ...(logic.state.x_memberRooms ?? {}), [h]: r?.ok ? r.rooms : [] } });
+        put(r?.ok ? { state: 'ok', blocked: !!r.blockedByMe } : { state: r?.reason === 'not_found' ? 'gone' : 'error' });
+      }).catch(() => put({ state: 'error' }));
     },
     info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },
     // L613 (MJ-04, N11): a room's rules, pins and this week's Fireside
@@ -357,7 +363,22 @@
       catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
     },
     blockDm: async (handle, on) => {
-      try { const r = await api('/api/dm', { block: handle, on }); if (r?.ok) { const cur = logic.state.x_dmThread; if (cur) logic.setState({ x_dmThread: { ...cur, blocked: on } }); loadDms(); } } catch { /* unchanged */ }
+      // review U11: A15 shows the block as busy while it travels (no second tap, no guessed label)
+      const mem = (/** @type {Record<string, unknown>} */ x) => { if (logic.state.x_member?.[handle]) logic.setState({ x_member: { ...logic.state.x_member, [handle]: { ...logic.state.x_member[handle], ...x } } }); };
+      mem({ busy: true, said: '' });
+      try {
+        const r = await api('/api/dm', { block: handle, on });
+        mem({ busy: false });
+        if (r?.ok) {
+          const cur = logic.state.x_dmThread; if (cur && (!cur.handle || cur.handle === handle)) logic.setState({ x_dmThread: { ...cur, blocked: on } }); // review U11: only his thread
+          // U11: A15 shows the same truth
+          mem({ blocked: on, said: (on ? copyOverrides.additions.memberBlocked : copyOverrides.additions.memberUnblocked).value });
+          loadDms();
+          return true;
+        }
+      } catch { /* unchanged */ }
+      mem({ busy: false, said: copyOverrides.additions.memberBlockFailed.value });
+      return false;
     },
     // M5.3: the majita rally — ask, read, write a word (words are ordinary replies: same path, same pre-sort)
     requestRally: (postId, on) => { if (!signedIn) { del = 'signin'; return; } api('/api/rally/' + encodeURIComponent(postId), { on }).catch(() => {}); },

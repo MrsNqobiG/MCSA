@@ -171,6 +171,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           setOnCall: (active: boolean) => void,
  *           loadRoomPrefs: (roomId: string) => void, saveRoomPref: (roomId: string, key: string, on: boolean) => void,
  *           loadMember: (handle: string) => void, info: (text: string, title?: string) => void,
+ *           blockDm: (handle: string, on: boolean) => Promise<boolean>,
  *           loadRecentStickers: () => void, sendSticker: (postId: string, category: string, number: number) => void,
  *           loadAvailability: (handle: string) => void, openSession: () => void, openStaffPage: (path: string) => void,
  *           loadStaffSummary: () => void, refreshStaffSummary: () => void,
@@ -734,7 +735,30 @@ export function wire(logic, host) {
           posts: his.slice(0, 10).map((/** @type {any} */ p) => ({ room: p.room, time: p.time, text: p.text })),
           message: () => host.openDm(realMember, true)
         };
-        if (host.signedIn()) askOnce('member:' + realMember, () => host.loadMember(realMember));
+        // U11 (A15): Block is his real block (the same one A20 uses), its label from the server's answer; the rooms say
+        // when they are loading, failed or empty; Give Respect says where respect lives (on a post) instead of doing nothing
+        const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
+        const m = /** @type {{ state?: string, blocked?: boolean, said?: string, busy?: boolean } | undefined} */ (own(s.x_member, realMember));
+        const signed = host.signedIn();
+        v.member.blockLabel = m?.blocked ? add.dmUnblock.value : add.dmBlock.value;
+        v.member.block = () => { if (!host.signedIn()) { host.needSignIn(); return; } if (m?.state !== 'ok' || m.busy) return; host.blockDm(realMember, !m.blocked); };
+        v.member.blockReady = !signed || (m?.state === 'ok' && !m.busy);
+        v.member.said = m?.said ?? '';
+        v.member.roomsState = !signed ? 'signin' : m?.state ?? 'loading';
+        v.member.roomsNote = !signed ? add.memberSignIn.value : m?.state === 'error' ? add.memberRoomsError.value : m?.state === 'gone' ? add.memberGone.value
+          : m?.state === 'ok' ? (v.member.rooms.length ? '' : add.memberNoRooms.value) : add.memberRoomsLoading.value;
+        v.member.retry = m?.state === 'error' ? () => host.loadMember(realMember) : null;
+        v.member.retryLabel = add.memberRoomsRetry.value;
+        v.member.postsNote = v.member.posts.length ? '' : add.memberNoPosts.value;
+        v.member.respect = () => host.info(add.memberRespect.value, 'Give Respect');
+        if (signed) askOnce('member:' + realMember, () => host.loadMember(realMember));
+      } else if (v.member) {
+        // a demo person: Block blocks no one and says so; Give Respect still says where respect lives
+        const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
+        v.member.blockLabel = add.dmBlock.value;
+        v.member.block = () => host.info(add.memberBlockDemo.value, 'Block');
+        v.member.blockReady = true;
+        v.member.respect = () => host.info(add.memberRespect.value, 'Give Respect');
       }
       // A18 (L607, W6): his switches for this room, saved per room. 0 Notify me, 1 colour (off by default: operator 10 Nov),
       // 2 "Let members message me" (not a setting: DMs follow their own safety design), 3 Show this room on my profile

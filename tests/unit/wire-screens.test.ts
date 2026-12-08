@@ -195,6 +195,67 @@ describe('W6 A15: a real member\'s rooms come from the server (what he chose to 
   });
 });
 
+describe('U11 A15: Block is real, Give Respect says where respect lives, the rooms say their state', () => {
+  it('Block waits for the server, then blocks or unblocks by handle with the label from its answer', () => {
+    const { logic, calls, v } = harness({ start: 'member' });
+    logic.setState({ memberId: 'u:Lindani_7', x_member: { Lindani_7: { state: 'loading' } } });
+    expect(v().member.blockReady).toBe(false);
+    calls.length = 0;
+    v().member.block();
+    expect(calls.filter((c) => c[0] === 'blockDm')).toEqual([]); // nothing guessed while loading
+    logic.setState({ x_member: { Lindani_7: { state: 'ok', blocked: false } } });
+    expect(v().member.blockLabel).toBe('Block');
+    v().member.block();
+    expect(calls.filter((c) => c[0] === 'blockDm')).toEqual([['blockDm', 'Lindani_7', true]]);
+    logic.setState({ x_member: { Lindani_7: { state: 'ok', blocked: true, said: 'Blocked.' } } });
+    expect(v().member.blockLabel).toBe('Unblock');
+    expect(v().member.said).toBe('Blocked.');
+    calls.length = 0;
+    v().member.block();
+    expect(calls.filter((c) => c[0] === 'blockDm')).toEqual([['blockDm', 'Lindani_7', false]]);
+    // review U11: while a block travels, a second tap sends nothing
+    logic.setState({ x_member: { Lindani_7: { state: 'ok', blocked: false, busy: true } } });
+    expect(v().member.blockReady).toBe(false);
+    calls.length = 0;
+    v().member.block();
+    expect(calls).toEqual([]);
+  });
+  it('the rooms say loading, failed (with Try again), not available, or none shown — never a blank', () => {
+    const { logic, calls, v } = harness({ start: 'member' });
+    logic.setState({ memberId: 'u:Lindani_7', x_member: { Lindani_7: { state: 'loading' } } });
+    expect(v().member.roomsNote).toMatch(/Getting/);
+    logic.setState({ x_member: { Lindani_7: { state: 'error' } } });
+    expect(v().member.roomsNote).toMatch(/Couldn't load/);
+    calls.length = 0;
+    v().member.retry();
+    expect(calls).toEqual([['loadMember', 'Lindani_7']]);
+    logic.setState({ x_member: { Lindani_7: { state: 'gone' } } });
+    expect(v().member.roomsNote).toMatch(/isn't available/);
+    expect(v().member.retry).toBeNull();
+    logic.setState({ x_member: { Lindani_7: { state: 'ok', blocked: false } }, x_memberRooms: { Lindani_7: [] } });
+    expect(v().member.roomsNote).toMatch(/no rooms/);
+    logic.setState({ x_memberRooms: { Lindani_7: ['money'] } });
+    expect(v().member.roomsNote).toBe('');
+  });
+  it('signed out: the rooms ask him to sign in and Block asks him to sign in', () => {
+    const { logic, calls, v } = harness({ start: 'member', signedIn: false });
+    logic.setState({ memberId: 'u:Lindani_7' });
+    expect(v().member.roomsNote).toMatch(/Sign in/);
+    calls.length = 0;
+    v().member.block();
+    expect(calls.map((c) => c[0])).toEqual(['needSignIn']);
+  });
+  it('Give Respect and a demo person\'s Block say what is true; nothing is sent', () => {
+    const { calls, v } = harness({ start: 'member' });
+    calls.length = 0;
+    v().member.respect();
+    v().member.block();
+    expect(calls.map((c) => c[0])).toEqual(['info', 'info']);
+    expect(String(calls[0][1])).toMatch(/under one of his posts/);
+    expect(String(calls[1][1])).toMatch(/demo person/);
+  });
+});
+
 describe('W7 A6 Stickers: a sent sticker is saved on a real post', () => {
   const realPost = { id: 'r:p7', real: true, who: 'u:Lindani_7', room: 'Fatherhood', roomId: 'father', time: '2h', text: 'Words', respectN: 0, solN: 0, respectAvs: [], solAvs: [] };
   it('on a real post: the tab\'s category and the sticker\'s number go to the server, and the sheet closes', () => {

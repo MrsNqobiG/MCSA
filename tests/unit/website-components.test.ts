@@ -111,7 +111,7 @@ describe('StatusTag on every DEMO ONLY screen', () => {
     const demoOnly = [...inv.matchAll(/^\*\*([A-Z]\d+[a-z]?) [^*]*\*\* · new look · (?:DEMO ONLY|[^\n]*ON THE FIRE)/gm)].map((m) => m[1]).sort();
     expect(demoOnly).toEqual(['A13', 'A25', 'D3', 'E5']); // and nothing that works is tagged "Not live yet"
     const works = [...inv.matchAll(/^\*\*([A-Z]\d+[a-z]?)[^*]*\*\* · (?:new look|plain) · WORKS/gm)].length;
-    expect(works + 1, 'A19 and A21 share one heading: 31 of the 40 screens work (U9: A17, U10: D1)').toBe(31);
+    expect(works + 1, 'A19 and A21 share one heading: 32 of the 40 screens work (U9: A17, U10: D1, U11: A15)').toBe(32);
     const code: Record<string, string> = { sticker: 'A6', map: 'A13', profile: 'A14', member: 'A15', search: 'A16', saved: 'A17', bigbro: 'A25', session: 'E5', health: 'D1', mod: 'D2', escalation: 'D3' };
     expect(ids.map((i) => code[i]).sort()).toEqual(demoOnly);
     expect(app).toContain('Still cooking. Not live yet.');

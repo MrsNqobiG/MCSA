@@ -109,5 +109,11 @@ describe.skipIf(!HAVE_DB)('L402 routes: admin unreachable list and the delete en
     const cancel = await call(s, { cancel: true });
     expect(cancel.status).toBe(200);
     expect(await cancel.json()).toEqual({ ok: true, cancelled: true });
+    // L402 gate 8 (#47): once the purge has marked the account, a cancel is refused as 'started' (it always finishes)
+    expect((await call(s, { confirm: 'DELETE' })).status).toBe(200);
+    const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    try { await owner.query(`UPDATE operational.accounts SET purge_started_at = now() WHERE id = $1`, [res.accountId]); } finally { await owner.end(); }
+    const started = await call(s, { cancel: true });
+    expect([started.status, await started.json()]).toEqual([409, { ok: false, reason: 'started' }]);
   });
 });

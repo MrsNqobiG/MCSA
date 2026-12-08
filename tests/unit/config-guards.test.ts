@@ -24,8 +24,8 @@ describe('the deletion purge refuses to start without its kept sources (L402)', 
       await expect(import('../../src/lib/server/rights')).rejects.toThrow(/REFUSING TO START: config\/retention\.v0\.json inFlightHelp must be "keep_unlinked"/);
     });
   }
-  for (const bad of [undefined, -1, 1.5, '60']) {
-    it(`adminCloseMinWaitMinutes = ${JSON.stringify(bad)}: refuses (L402 gate 7)`, async () => {
+  for (const bad of [undefined, -1, 0, 1.5, '60']) {
+    it(`adminCloseMinWaitMinutes = ${JSON.stringify(bad)}: refuses (L402 gate 7; 0 since gate 8)`, async () => {
       vi.resetModules();
       vi.doMock('../../config/triage.v0.json', () => ({ default: { ...triageCfg, adminCloseMinWaitMinutes: bad } }));
       await expect(import('../../src/lib/server/triage')).rejects.toThrow(/REFUSING TO START: config\/triage\.v0\.json adminCloseMinWaitMinutes/);

@@ -250,13 +250,19 @@ export async function closeTicket(ticketId: string, expertId: string, outcome: s
  */
 export const UNREACHABLE_OUTCOME = 'not_reachable';
 const MIN_WAIT_MINUTES: number = (triageCfg as { adminCloseMinWaitMinutes?: number }).adminCloseMinWaitMinutes ?? NaN;
-if (!Number.isInteger(MIN_WAIT_MINUTES) || MIN_WAIT_MINUTES < 0)
-  throw new Error('REFUSING TO START: config/triage.v0.json adminCloseMinWaitMinutes must be a whole number of minutes');
+// L402 gate 8 (#3): never 0. The wait counts from the backup alert, so a zero wait would let an admin close an urgent
+// request the moment the backup roster is alerted. How long the backup round itself lasts is a clinician item (listed).
+if (!Number.isInteger(MIN_WAIT_MINUTES) || MIN_WAIT_MINUTES < 1)
+  throw new Error('REFUSING TO START: config/triage.v0.json adminCloseMinWaitMinutes must be a whole number of minutes, at least 1');
 /** the SQL test for "an admin may close this now"; `t` is clinical.crisis_tickets, $W the minimum wait in minutes */
+/** when the ticket's LAST alert round began: its creation, its round start, or its last backup alert ('fallback' event:
+ *  the timeout sweep moves it to the backup roster without touching round_started_at). One definition: the admin wait,
+ *  the expert queue's order and its "waiting since" (L402 gate 8, #16). `t` is clinical.crisis_tickets. */
+const LATEST_ROUND = (t: string) => `GREATEST(${t}.created_at, ${t}.round_started_at,
+                       (SELECT max(f.at) FROM clinical.ticket_events f WHERE f.ticket_id = ${t}.id AND f.kind = 'fallback'))`;
 const CLOSABLE_BY_ADMIN = (w: string) => `t.raised_by IS NULL AND t.status IN ('open','fallback')
           AND (t.severity_tier IS DISTINCT FROM 1 OR t.status = 'fallback')
-          AND GREATEST(t.created_at, t.round_started_at,
-                       (SELECT max(f.at) FROM clinical.ticket_events f WHERE f.ticket_id = t.id AND f.kind = 'fallback')) <= now() - make_interval(mins => ${w})
+          AND ${LATEST_ROUND('t')} <= now() - make_interval(mins => ${w})
           AND NOT EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'progress' AND e.meta->>'kind' = 'contact')`;
 export type UnreachableRefusal = 'bad_reason' | 'not_found' | 'reachable' | 'being_worked' | 'contacted' | 'too_soon' | 'closed' | 'held';
 export async function closeUnreachable(ticketId: string, adminId: string, reason: string)
@@ -325,11 +331,11 @@ export async function unreachableTickets(limit = 50, offset = 0): Promise<{ id: 
  */
 export async function expertQueue(limit = 50, offset = 0, q: { query: (sql: string, p: unknown[]) => Promise<{ rows: Record<string, any>[] }> } = getPool('clinical')): Promise<Record<string, any>[]> {
   return (await q.query(
-    `SELECT id, created_at, source, severity_tier, status, timeout_at, COALESCE(round_started_at, created_at) AS waiting_since
-       FROM clinical.crisis_tickets
-      WHERE status IN ('open','broadcast','fallback')
-      ORDER BY (severity_tier = 1) IS NOT TRUE, CASE WHEN severity_tier = 1 THEN COALESCE(round_started_at, created_at) END DESC,
-               severity_tier NULLS LAST, created_at, id
+    `SELECT q.id, q.created_at, q.source, q.severity_tier, q.status, q.timeout_at, ${LATEST_ROUND('q')} AS waiting_since
+       FROM clinical.crisis_tickets q
+      WHERE q.status IN ('open','broadcast','fallback')
+      ORDER BY (q.severity_tier = 1) IS NOT TRUE, CASE WHEN q.severity_tier = 1 THEN ${LATEST_ROUND('q')} END DESC,
+               q.severity_tier NULLS LAST, q.created_at, q.id
       LIMIT $1 OFFSET $2`, [limit, offset])).rows;
 }
 

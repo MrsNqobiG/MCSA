@@ -176,7 +176,7 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     expect((await cl.query('SELECT 1 FROM clinical.crisis_tickets WHERE id = $1', [old.ticketId])).rowCount).toBe(0);
     // the audit says how many were kept, by count only
     const ev = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'subject.deleted' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
-    expect(ev).toHaveLength(1);
+    expect(ev.map((e) => e.meta), 'L402 gate 8 (#51): the id only, never a count of what was kept').toEqual([{ accountRef: me.accountId }]);
     // L402 gate 7: the permanent log never learns how many open help requests he still had
     expect((await au.query(`SELECT 1 FROM audit.log WHERE meta->>'accountRef' = $1 AND event_type NOT IN ('subject.deleted')
       AND event_type LIKE 'subject.%' AND event_type NOT IN ('subject.deletion_requested')`, [me.accountId])).rowCount, 'no count of kept requests').toBe(0);
@@ -385,7 +385,7 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     let out;
     try { out = await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY)); } finally { spy.mockRestore(); }
     expect(out.failed).toContain(me.accountId);
-    expect(passes % 4, 'four passes per attempt, then it gives up').toBe(0);
+    expect(passes, 'four passes (the first clinical pass), then it gives up').toBe(4); // L402 gate 8 (#50): exactly four
     const ev = (await au.query(`SELECT meta FROM audit.log WHERE event_type = 'subject.deletion_failed' AND meta->>'accountRef' = $1`, [me.accountId])).rows;
     expect(ev.map((e) => e.meta)).toEqual([{ accountRef: me.accountId, step: 'clinical' }]);
     expect((await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY))).purged, 'the next sweep finishes it').toContain(me.accountId);

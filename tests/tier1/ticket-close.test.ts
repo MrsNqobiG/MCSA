@@ -252,6 +252,30 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
     expect(q.findIndex((r) => r.severity_tier !== 1), 'urgent ones all come first').toBe(urgent.length);
   });
 
+  it('L402 gate 8 (#16): a request moved to the backup roster counts its backup alert as its newest round, in the order and in "waiting since"', async () => {
+    const a = (await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' })).ticketId;
+    await cl.query(`UPDATE clinical.crisis_tickets SET created_at = now() - interval '3 hours', round_started_at = now() - interval '3 hours', timeout_at = now() - interval '1 second' WHERE id = $1`, [a]);
+    const b = (await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' })).ticketId;
+    await cl.query(`UPDATE clinical.crisis_tickets SET created_at = now() - interval '1 hour', round_started_at = now() - interval '1 hour' WHERE id = $1`, [b]);
+    await triage.sweepTimeouts(); // a's first round ran out: the backup roster is alerted now
+    expect((await row(a)).status).toBe('fallback');
+    const q: Record<string, any>[] = [];
+    for (let off = 0; ; off += 50) { const page = await triage.expertQueue(50, off); q.push(...page); if (page.length < 50) break; }
+    const ia = q.findIndex((r) => String(r.id) === a), ib = q.findIndex((r) => String(r.id) === b);
+    expect(ia, 'its backup alert (just now) is newer than b\'s round (an hour ago)').toBeLessThan(ib);
+    const fb = (await cl.query(`SELECT max(at) AS at FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'fallback'`, [a])).rows[0].at as Date;
+    expect((q[ia].waiting_since as Date).toISOString(), 'waiting since its backup alert').toBe(fb.toISOString());
+  });
+
+  it('L402 gate 8 (#48): the wait counts from the backup alert, even when its creation and round are long past', async () => {
+    const id = await fellBack();
+    const why = 'raised signed out; nobody can reach him (synthetic)';
+    await cl.query(`UPDATE clinical.crisis_tickets SET created_at = created_at - make_interval(mins => $2), round_started_at = round_started_at - make_interval(mins => $2) WHERE id = $1`, [id, WAIT + 60]);
+    expect(await triage.closeUnreachable(id, ADMIN, why), 'its backup alert has only just gone').toEqual({ ok: false, reason: 'too_soon' });
+    await cl.query(`UPDATE clinical.ticket_events SET at = at - make_interval(mins => $2) WHERE ticket_id = $1`, [id, WAIT + 1]);
+    expect(await triage.closeUnreachable(id, ADMIN, why)).toEqual({ ok: true });
+  });
+
   it('L402 (mutation score): the edges of both closes', async () => {
     expect(triage.CLOSE_OUTCOME_CHOICES).toEqual([{ value: 'supported', label: 'supported' }, { value: 'referred_on', label: 'referred on' }]);
     const id = await claimed();

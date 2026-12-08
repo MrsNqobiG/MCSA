@@ -1,3 +1,13 @@
+# Crisis and security: status (8 Dec 2026, evening) — gate-7 fixes DONE (all 57); gate 8 pre-gate running
+**Supervisor messages of 8 Dec: received and acknowledged here** (send_message back fails; this file is the reply).
+- Operator answers (1)–(4): applied. (1) sign-in, recovery and new clinical writes are refused once the purge has started, refused like a wrong passphrase (the user's own option text). The relayed wording "sign-in says the account is being deleted" and "cancel on sign-in" are NOT built: **operator to confirm**; if wanted, the message shows only after the right passphrase (never reveals an account exists), and cancel is today in Privacy (S2) any time before the purge. (2) care-thread lines kept, account id stripped. (3) "Keep my account" in Privacy until the purge starts. (4) shares withdrawn from that moment; earlier consent records kept as proof (LAWYER).
+- #18 (operator, "Alert, then closable"): an unassessed request is now URGENT everywhere (one rule, src/lib/server/urgent.js) — **more on-call alerts than before**.
+- Migrations: 0046 is mine; my raised_by index renumbered to **0048** (Screens owns 0047). On merge keep Screens' `saved` block in rights.ts exportData (s23).
+- "Peak mastery" (three messages): taken into the five-area audit after gate 8, plus a psychology pass on help, A7, A8, crisis card, delete, expert and staff (SAMHSA six principles, no shame, plain, honest states), testing depth (property/model-checked, mutation ≥91, chaos/gameday on the crisis path), data layer + content-free observability, offline card best practice. Visual findings go to Screens. Integration's N1–N6/S1–S5 received; ranked in the same list.
+- DATA_MODE=synthetic sign-up path: will review once Integration points to the commit.
+**Gate 8 pre-gate so far:** coverage on changed lines 100% statements / 97.6% branches (the one miss: `rowCount ?? 0` on a DELETE); semgrep 10/10 rule tests, 0 findings; 25/25 audits, type ratchet unchanged (196 / any 18); Alloy, STPA, clinician sheet PASS. Mutation: part A first pass 77% → tests added + URGENT made one constant; reruns in progress.
+
+## Earlier (gate 7 re-run)
 # Crisis and security: status (8 Dec 2026) — GATE 7 RE-RUN BLOCK (deletion + privacy unit); waiting on operator answers
 **Nothing pushed since 1 Dec** (push only after a clean gate). All work is committed locally on wip/delete-keeps-ticket (a665eae).
 **Operator answers of 8 Dec ("Accept all four") are applied:**

@@ -1,0 +1,38 @@
+# L929 (operator via supervisor, 8 Dec 2026: "Yes, add it"). Dependabot opens update PRs only: each one runs the full CI
+# and goes through the normal merge rules. Nothing here, or anywhere in this repo, auto-merges an update.
+# Grouped and weekly so the PR count stays small. A dependency outside the approved stack still needs the operator
+# (CLAUDE.md §12.3) before it is merged, whoever proposes it.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    labels: [dependencies]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      actions:
+        patterns: ["*"]
+    labels: [dependencies]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    groups:
+      base-image:
+        patterns: ["*"]
+    labels: [dependencies]

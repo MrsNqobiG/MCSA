@@ -12,7 +12,7 @@ import path from 'node:path';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const DOC = path.join(ROOT, 'docs', 'safety', 'stpa-crisis-path.md');
 if (!fs.existsSync(DOC)) { console.log('FAIL stpa-trace — docs/safety/stpa-crisis-path.md is missing'); process.exit(1); }
-const rows = fs.readFileSync(DOC, 'utf8').split('\n').filter((l) => /^\|\s*UCA-\d+\s*\|/.test(l));
+const rows = fs.readFileSync(DOC, 'utf8').split('\n').filter((l) => /^\|\s*UCA-\d+[a-z]?\s*\|/.test(l));
 const fails = [];
 let guarded = 0;
 const open = [];

@@ -16,7 +16,7 @@ describe('tools/deploy-env.mjs (L930b)', () => {
     expect(r.out.match(/@db\.internal:5432\/mcsa\?sslmode=require/g)?.length).toBe(6);
   });
   it('--render refuses an owner credential, a missing database, or an unknown flag', async () => {
-    for (const a of [['--render', 'h', 'd', 'owner', 'pass'], ['--render', 'h'], ['--render', '--verbose', 'h', 'd'], ['--fly', 'h', 'd', 'u', 'p']]) {
+    for (const a of [['--render', 'h', 'd', 'owner', 'pass'], ['--render', 'h'], ['--render', '--verbose', 'h', 'd'], ['--fly', 'h', 'd', 'u', 'p'], ['--render', 'h', '-x'], ['h', 'd', '--render', 'x'], ['h', '-d', 'u', 'p']]) {
       const r = await run(a);
       expect(r.code, a.join(' ')).toBe(2);
       expect(r.out).toBe('');

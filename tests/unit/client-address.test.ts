@@ -16,7 +16,7 @@ describe('clientAddress (L930)', () => {
   });
   it('L930c: only a real IPv4 or IPv6 address is used; anything else is unknown', () => {
     expect(clientAddress({ getClientAddress: () => '2001:db8::7' })).toBe('2001:db8::7');
-    for (const v of ['not-an-ip', '198.51.100.7:443', '198.51.100.7, 203.0.113.1', ' 198.51.100.7']) expect(clientAddress({ getClientAddress: () => v }), v).toBe('unknown');
+    for (const v of ['not-an-ip', '198.51.100.7:443', '198.51.100.7, 203.0.113.1', ' 198.51.100.7', '::1%a1', 'fe80::1%eth0']) expect(clientAddress({ getClientAddress: () => v }), v).toBe('unknown');
   });
   it('L930c: every unknown is counted (missing, empty, too long, not an IP); a real address is not; never the value', () => {
     snapshotAndReset();

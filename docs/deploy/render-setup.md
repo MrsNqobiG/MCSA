@@ -85,19 +85,23 @@ Steps for the operator (after the yes):
 1. `/help` loads; in flight mode the numbers still show.
 2. `/api/health` is 200; `/api/health/ready` lists each store.
 3. **Client address is not spoofable** ⟦NEEDS-SOURCE: Render forwards CF-Connecting-IP, client copy overwritten⟧.
-   Use the write-free probe `GET /api/staff/address-probe` (L930c): signed in as an MFA-enrolled admin, it answers
-   `{known, bucket}`. `bucket` is a keyed hash of the address the limiter would use, never the address. It writes
-   nothing: no analytics event, no monitor page, no limiter count. (Do NOT use the beacon `/api/telemetry/net` for this:
-   each accepted beacon records a help-card failure and pages on-call.) In the admin's browser console on the deployed site:
+   Use the write-free probe `GET /api/staff/address-probe` (L930c/d): signed in as an MFA-enrolled admin, it answers
+   `{known, bucket}`. `bucket` is a keyed hash of the address the limiter would use (the key comes from
+   `SESSION_SECRET`, so it is the same across instances and restarts), never the address. It writes nothing and counts
+   nothing: no store, no monitor alert, no limiter count. (Do NOT use the beacon `/api/telemetry/net` for this: each
+   accepted beacon records a help-card failure and pages on-call.) In the admin's browser console on the deployed site:
    ```js
    const p = (h) => fetch('/api/staff/address-probe', { headers: h }).then((r) => r.json());
    [await p({}), await p({ 'CF-Connecting-IP': '203.0.113.7' }), await p({ 'CF-Connecting-IP': '198.51.100.9' })]
    ```
    - all three `known: true` with the **same** `bucket`: the edge sets the header and replaces the client's copy. Pass.
    - `bucket` **differs** between the forged values: the client's own header passes through, so it is spoofable.
-     Unset `ADDRESS_HEADER` and report it.
-   - `known: false`: the header never arrives (every request shares `'unknown'`; the monitor's
-     `client_address_unknown` detector also fires). Unset `ADDRESS_HEADER` and report it (per-IP limits are then global,
-     as on Fly today).
+     Run it once more to be sure, then report it.
+   - `known: false`: the header never arrives. Every sign-up, beacon and ticket then reads 'unknown' and the monitor's
+     `client_address_unknown` detector raises a review on the first one (threshold 1). Report it.
+   In both failing cases, every request already shares one limiter bucket (that is what 'unknown' means), so per-IP
+   limits act globally, as on Fly today. Unsetting `ADDRESS_HEADER` does NOT fix that: the app would then key on the
+   connection's peer, which behind Render's proxy is probably the proxy (not verified), and the detector would go
+   quiet while the shared bucket stayed. Leave the setting and report; the operator decides.
    Record the date and result here; until then the ⟦NEEDS-SOURCE⟧ mark stays.
 4. Logs show `db-preflight: ok` and no message body, check-in value or token.

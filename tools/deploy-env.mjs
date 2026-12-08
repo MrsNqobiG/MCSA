@@ -23,8 +23,9 @@ const usage = () => {
   console.error('usage: node tools/deploy-env.mjs <postgres-host> <database> <owner-user> <owner-password>\n       node tools/deploy-env.mjs --render <postgres-host> <database>');
   process.exit(2);
 };
-// L930c: only the first argument may be a flag; an owner user or password may itself start with '-' (base64url)
-if (rest[0]?.startsWith('-')) usage();
+// L930c/d: a host or database never starts with '-', so a flag there is refused; '--render' is only ever the first
+// argument; an owner user or password may itself start with '-' (base64url), so those two are not scanned
+if (rest[0]?.startsWith('-') || rest[1]?.startsWith('-') || rest.includes('--render')) usage();
 const [host, db, ownerUser, ownerPass] = rest;
 if (!host || !db || (render ? rest.length !== 2 : !ownerUser || !ownerPass || rest.length !== 4)) usage();
 const pw = () => randomBytes(18).toString('base64url');

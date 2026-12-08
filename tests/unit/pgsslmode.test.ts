@@ -13,7 +13,7 @@ const probe = (env: Record<string, string>) => execFileSync(process.execPath, ['
 
 describe('PGSSLMODE=require reaches the owner connections (L930c)', () => {
   it('node-pg turns on TLS from PGSSLMODE when the URL has no sslmode', () => {
-    expect(JSON.parse(probe({ PGSSLMODE: 'require' }))).toBeTruthy();
+    expect(JSON.parse(probe({ PGSSLMODE: 'require' }))).toBe(true); // true = verify the server (not {rejectUnauthorized: false})
     expect(JSON.parse(probe({}))).toBeFalsy();
   });
   it('db-preflight, migrate and provision-db set no ssl option of their own, and their URLs carry no sslmode override', () => {
@@ -21,7 +21,12 @@ describe('PGSSLMODE=require reaches the owner connections (L930c)', () => {
       const s = fs.readFileSync(f, 'utf8');
       expect(s, f).toMatch(/new pg\.(Client|Pool)\(/);
       expect(s, f).not.toMatch(/new pg\.(Client|Pool)\(\{[^}]*\bssl\s*:/);
-      expect(s, f).not.toMatch(/sslmode=(disable|allow|prefer)/);
+      expect(s, f).not.toMatch(/sslmode=(disable|allow|prefer|no-verify)/);
+    }
+  });
+  it('no tool turns certificate checks off', () => {
+    for (const f of fs.readdirSync('tools').filter((n) => /\.m?js$/.test(n))) {
+      expect(fs.readFileSync(`tools/${f}`, 'utf8'), f).not.toMatch(/rejectUnauthorized\s*:\s*false/);
     }
   });
 });

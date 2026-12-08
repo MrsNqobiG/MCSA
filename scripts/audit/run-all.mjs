@@ -8,7 +8,7 @@ import path from 'node:path';
 import { summarise } from './summary.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
-const AUDITS = ['crisis-override', 'i18n-coverage', 'secret-scan', 'token-diff', 'no-raw-html', 'log-scan', 'bundle-budget', 'monitor-boundary', 'extraction-accuracy', 'screen-parity', 'two-queues', 'staff-authz', 'ratchet', 'prefs-local', 'handover-drift', 'ci-pins', 'store-isolation', 'db-grants', 'ai-boundary', 'stpa-trace', 'plan-tracker', 'no-typed-numbers', 'type-ratchet', 'no-flash', 'security-boundary', 'pro-marks', 'migration-lint'];
+const AUDITS = ['crisis-override', 'i18n-coverage', 'secret-scan', 'token-diff', 'no-raw-html', 'log-scan', 'bundle-budget', 'monitor-boundary', 'extraction-accuracy', 'screen-parity', 'two-queues', 'staff-authz', 'ratchet', 'prefs-local', 'handover-drift', 'ci-pins', 'store-isolation', 'db-grants', 'ai-boundary', 'stpa-trace', 'plan-tracker', 'no-typed-numbers', 'type-ratchet', 'no-flash', 'security-boundary', 'pro-marks', 'migration-lint', 'tier1-skips'];
 
 const results = [];
 for (const name of AUDITS) {

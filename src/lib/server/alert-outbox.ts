@@ -2,6 +2,8 @@ import cfg from '../../../config/alerting.v0.json';
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
 import { runOnce } from './run-once';
+import { track } from './background';
+import { recordFailOpen } from './metrics';
 
 /**
  * L100 — the Tier-1 alert outbox (Amendment 02 Phase 1 item 4; Master Plan §2.2 #7; pre-mortem A5, the #1 risk).
@@ -43,8 +45,23 @@ export function requestTick(): void {
   const now = Date.now();
   if (now - lastRequested < 2000) return;
   lastRequested = now;
-  void outboxTick().catch(() => {});
+  // L927b: tracked, so a shutdown waits for it instead of closing the pools under it; a failure is logged and counted
+  track(() => outboxTick().catch(() => { log.error('alert_outbox_failed', {}); recordFailOpen('sweep_failed'); }));
 }
+
+/** L925b: the whole tick runs inside one clinical transaction, and the store roles end a session idle in a transaction
+ * for 30 s (tools/provision-db.mjs). So each send gets sendTimeoutMs (a send that times out counts as not delivered and
+ * stays pending), and a tick stops starting sends after tickSendBudgetMs — the groups left stay pending, untouched,
+ * for the next tick (10 s later). A real sender (a §12.3 stop) must fit these. A send that times out may still arrive
+ * later and be sent again: at-least-once, as before. */
+// read at call time from config/alerting.v0.json (sendTimeoutMs 5000, tickSendBudgetMs 20000); never above 25 s together
+const sendTimeoutMs = () => Math.min(cfg.sendTimeoutMs, 10_000);
+const tickSendBudgetMs = () => Math.min(cfg.tickSendBudgetMs, 20_000);
+const sendWithin = (d: Delivery): Promise<boolean> => {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([send(d), new Promise<boolean>((r) => { t = setTimeout(() => r(false), sendTimeoutMs()); })])
+    .catch(() => false).finally(() => clearTimeout(t));
+};
 
 const fakeSent: Delivery[] = [];
 /** For tests and the demo: what the fake sender delivered in this process. */
@@ -118,8 +135,10 @@ export async function outboxTick(now: Date = new Date()): Promise<{ planned: num
         WHERE o.status = 'pending' AND t.status IN ('broadcast', 'fallback')
         GROUP BY 1, 2`)).rows as { recipient: string; channel: Channel; n: number; maxId: string; tickets: string[] }[];
     let sent = 0;
+    const deadline = Date.now() + tickSendBudgetMs();
     for (const g of groups) {
-      const ok = await send({ recipient: g.recipient, channel: g.channel, ticketIds: g.tickets, text: textFor(g.n) }).catch(() => false);
+      if (Date.now() > deadline) break; // the rest stay pending, untouched, for the next tick
+      const ok = await sendWithin({ recipient: g.recipient, channel: g.channel, ticketIds: g.tickets, text: textFor(g.n) });
       const r = await cl.query(
         `UPDATE clinical.alert_outbox o SET attempts = attempts + 1${ok ? `, status = 'sent', sent_at = now()` : ''}
            FROM clinical.crisis_tickets t

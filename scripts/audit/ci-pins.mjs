@@ -126,6 +126,7 @@ for (const f of files) {
   // L921 (operator, 8 Dec: "Android nightly"): the emulator job runs nightly and on manual dispatch only, and checks both legs
   if (f === 'android-nightly.yml' && (!/^on:\n  schedule:\n    - cron: '[^']+'.*\n  workflow_dispatch:\n\n/m.test(text) || !text.includes('node tools/android-card-check.mjs online') || !text.includes('node tools/android-card-check.mjs offline'))) fails.push(`${f}: the Android crisis-card job must run nightly and on manual dispatch only, online and offline (L921)`);
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
+  if (f === 'ci.yml' && !text.includes('node scripts/audit/tier1-skips.mjs "$RUNNER_TEMP/ci-out/06-tier1-vitest.log"')) fails.push(`${f}: the Tier-1 skip gate (scripts/audit/tier1-skips.mjs on the vitest log) is missing (L925b)`);
   // L904b: an outcome line with no value (a renamed or deleted step id) must fail the report gate, whatever the floor
   if (f === 'ci.yml' && !text.includes('outcome lines with no value')) fails.push(`${f}: the report gate no longer refuses outcome lines with no value (L904b)`);
   // L904b: the screen pictures run after e2e; Playwright empties its outputDir at the start, so it must never be test-results

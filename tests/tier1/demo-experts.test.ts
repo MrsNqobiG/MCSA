@@ -7,6 +7,7 @@ import { describe, it, expect } from 'vitest';
  * Synthetic only: a profession, a years band and languages; never a registration number.
  */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL);
+if (!HAVE_DB) console.error('TIER-1 demo-experts SKIPPED: database not configured. Not closable on a skip.');
 describe.skipIf(!HAVE_DB)('demo experts are listed (A22)', () => {
   it('both seeded verified experts appear, with a profession and languages, and no registration', async () => {
     const ex = await import('../../src/lib/server/experts');

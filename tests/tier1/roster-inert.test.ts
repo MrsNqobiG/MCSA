@@ -41,6 +41,7 @@ describe('roster simulation is inert (no database)', () => {
   });
 });
 
+if (!process.env.PG_URL_OPERATIONAL) console.error('TIER-1 roster-inert SKIPPED: database not configured. Not closable on a skip.');
 describe.skipIf(!process.env.PG_URL_OPERATIONAL)('roster simulation leaves the real roster alone (Tier 1)', () => {
   it('operational.on_call is identical before and after a run', async () => {
     const op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });

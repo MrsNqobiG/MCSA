@@ -24,10 +24,17 @@ function urlFor(store: Store): string | undefined {
 }
 
 const pools = new Map<Store, pg.Pool>();
+const probes = new Map<Store, pg.Pool>();
+let ended = false;
+const refuseAfterShutdown = (store: Store) => {
+  // L927b: after shutdown a late caller must not quietly build a pool nothing will close (the process would linger)
+  if (ended) throw new Error(`store '${store}' is closed: the server is shutting down`);
+};
 
 export function getPool(store: Store): pg.Pool {
   const existing = pools.get(store);
   if (existing) return existing;
+  refuseAfterShutdown(store);
   const url = urlFor(store);
   if (!url) {
     throw new Error(`store '${store}' is not configured (set PG_URL_${store.toUpperCase()}); ` +
@@ -62,9 +69,29 @@ export function storeConfigured(store: Store): boolean {
   return Boolean(urlFor(store));
 }
 
-/** L927: close every store pool (graceful shutdown). A pool that is already ending is skipped. */
+/**
+ * L926b (gate): the readiness probe's OWN pool per store — one connection, its connect and query cut at `budgetMs` — so a
+ * probe never queues on the app pools that tickets, claims and check-ins use (pg-pool's queue is FIFO and a queued
+ * query cannot be withdrawn).
+ */
+export function probePool(store: Store, budgetMs: number): pg.Pool {
+  const existing = probes.get(store);
+  if (existing) return existing;
+  refuseAfterShutdown(store);
+  const url = urlFor(store);
+  if (!url) throw new Error(`store '${store}' is not configured`);
+  const pool = new pg.Pool({ connectionString: url, max: 1, connectionTimeoutMillis: budgetMs, query_timeout: budgetMs, idleTimeoutMillis: 30_000 });
+  pool.on('error', () => { /* an idle probe connection dropped: the next probe opens a new one and reports what it finds */ });
+  pool.on('connect', (c: pg.PoolClient) => { c.on('error', () => {}); });
+  probes.set(store, pool);
+  return pool;
+}
+
+/** L927: close every store pool (graceful shutdown); after this, getPool() refuses instead of rebuilding (L927b). */
 export async function endPools(): Promise<void> {
-  const all = [...pools.values()];
+  ended = true;
+  const all = [...pools.values(), ...probes.values()];
   pools.clear();
+  probes.clear();
   await Promise.allSettled(all.map((p) => p.end()));
 }

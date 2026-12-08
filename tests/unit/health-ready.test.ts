@@ -7,11 +7,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 type Behaviour = 'ok' | 'reject' | 'hang' | 'wrong';
 let behaviour: Record<string, Behaviour> = {};
 let configured: string[] = [];
+let probeQueries = 0;
+let appPoolUsed = 0;
 
 vi.mock('$lib/server/db', () => ({
   storeConfigured: (s: string) => configured.includes(s),
-  getPool: (s: string) => ({
+  // L926b: the app pools must never be used by the probe
+  getPool: () => { appPoolUsed++; throw new Error('the readiness probe used an app pool'); },
+  probePool: (s: string) => ({
     query: () => {
+      probeQueries++;
       const b = behaviour[s] ?? 'ok';
       if (b === 'reject') return Promise.reject(new Error('connection refused at 10.0.0.1'));
       if (b === 'hang') return new Promise(() => {});
@@ -20,14 +25,16 @@ vi.mock('$lib/server/db', () => ({
   })
 }));
 
-const call = async () => {
-  const { GET } = await import('../../src/routes/api/health/ready/+server');
+const call = async (fresh = true) => {
+  const mod = await import('../../src/routes/api/health/ready/+server');
+  if (fresh) mod._resetReady();
+  const { GET } = mod;
   const res = await (GET as unknown as () => Promise<Response>)();
   return { status: res.status, body: await res.json(), cache: res.headers.get('cache-control') };
 };
 
 describe('/api/health/ready (L926)', () => {
-  beforeEach(() => { behaviour = {}; configured = ['operational', 'clinical', 'analytics', 'audit', 'channel', 'monitor']; });
+  beforeEach(() => { behaviour = {}; probeQueries = 0; appPoolUsed = 0; configured = ['operational', 'clinical', 'analytics', 'audit', 'channel', 'monitor']; });
 
   it('200 when every configured store answers', async () => {
     const r = await call();
@@ -61,8 +68,37 @@ describe('/api/health/ready (L926)', () => {
     expect(await call()).toMatchObject({ status: 503, body: { ready: false, stores: {} } });
   });
 
-  it('the readiness path is never shed (it sits under /api/health)', async () => {
-    const { NEVER_SHED } = await import('../../src/lib/server/load-shed.js');
-    expect(NEVER_SHED.some((p: string) => '/api/health/ready'.startsWith(p))).toBe(true);
+  it('the readiness path is never shed: the real load-shed decision, under maximum lag', async () => {
+    const { decide, loadShedConfig } = await import('../../src/lib/server/load-shed.js');
+    const cfg = loadShedConfig((await import('../../config/load-shed.v0.json')).default);
+    expect(decide('/api/health/ready', 'GET', 60_000, cfg)).toBeNull();
+    expect(decide('/api/rooms', 'GET', 60_000, cfg), 'the same lag does shed an ordinary path').not.toBeNull();
+  });
+
+  // L926b (gate): unauthenticated and never shed, so a flood must not become a flood of store queries
+  it('a flood of 200 callers with a hanging store: one probe query per store, the app pools untouched', async () => {
+    behaviour.clinical = 'hang';
+    const mod = await import('../../src/routes/api/health/ready/+server');
+    mod._resetReady();
+    const res = await Promise.all(Array.from({ length: 200 }, () => (mod.GET as unknown as () => Promise<Response>)()));
+    expect(res.every((r) => r.status === 503)).toBe(true);
+    expect(probeQueries).toBe(configured.length);
+    expect(appPoolUsed).toBe(0);
+    // and for the next 2 s the answer is reused, not asked again
+    await call(false);
+    expect(probeQueries).toBe(configured.length);
+  });
+});
+
+// L926b (gate): the readiness endpoint's own promise — liveness answers 200 with every store down
+describe('/api/health stays liveness (fail-open)', () => {
+  it('200 with ok:true when every store rejects', async () => {
+    vi.doMock('$lib/server/monitor', () => ({ monitorStatus: () => Promise.reject(new Error('down')) }));
+    vi.resetModules();
+    const { GET } = await import('../../src/routes/api/health/+server');
+    behaviour = { operational: 'reject', clinical: 'reject', analytics: 'reject', audit: 'reject', channel: 'reject', monitor: 'reject' };
+    const res = await (GET as unknown as () => Promise<Response>)();
+    expect(res.status).toBe(200);
+    expect((await res.json()).ok).toBe(true);
   });
 });

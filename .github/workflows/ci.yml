@@ -172,6 +172,10 @@ jobs:
       - id: tier1
         continue-on-error: true
         run: npx vitest run 2>&1 | tee "$RUNNER_TEMP/ci-out/06-tier1-vitest.log"
+      # L925b (gates): a Tier-1 suite that skips (no database, no build) is not a pass — "not closable on a skip"
+      - id: tier1skips
+        continue-on-error: true
+        run: node scripts/audit/tier1-skips.mjs "$RUNNER_TEMP/ci-out/06-tier1-vitest.log"
       # L320: vitest leaves ~520 open tickets; e2e must start from a clean seeded DB so the expert
       # queue specs do not depend on page position. Drop and recreate — same as a fresh e2e-browsers job.
       - id: reseed
@@ -247,6 +251,7 @@ jobs:
             echo "formal:    ${{ steps.formal.outcome }}"
             echo "semgrep:   ${{ steps.semgrep.outcome }}"
             echo "tier1:     ${{ steps.tier1.outcome }}"
+            echo "tier1skips: ${{ steps.tier1skips.outcome }}"
             echo "reseed:    ${{ steps.reseed.outcome }}"
             echo "screens:   ${{ steps.screens.outcome }}"
             echo "load:      ${{ steps.load.outcome }}"

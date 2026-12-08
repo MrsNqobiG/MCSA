@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_OWNER);
 const run = () => spawnSync(process.execPath, ['tools/seed-screens-demo.mjs'], { env: process.env, encoding: 'utf8' });
 
+if (!HAVE_DB) console.error('TIER-1 seed-screens-demo SKIPPED: database not configured. Not closable on a skip.');
 describe.skipIf(!HAVE_DB)('demo seed for session C features', () => {
   let owner: pg.Pool;
   const one = async (sql: string, p: unknown[] = []) => (await owner.query(sql, p)).rows;

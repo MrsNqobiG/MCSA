@@ -5,23 +5,34 @@ import { log } from './log';
 /**
  * L927 (backend audit gap 3): graceful shutdown of the background work. adapter-node drains HTTP on SIGTERM/SIGINT
  * (up to SHUTDOWN_TIMEOUT seconds) and then emits 'sveltekit:shutdown'. Then: no new background tick starts, the ticks
- * already running finish (a sweep or a Tier-1 outbox round is not cut between statements by this process; each runs in
- * its own transaction, so even a hard kill leaves no half-applied change), and every pool closes so the process exits
- * at once instead of waiting for idle connections to time out. The audit queue is on disk (audit-queue.ts) and replays
- * on the next start, so nothing buffered is lost.
+ * already running get up to SHUTDOWN_TICK_WAIT_MS to finish, and every pool closes so the process exits at once instead
+ * of waiting for idle connections to time out. Every tick — the timed ones (`every`) AND the Tier-1 "alert now" tick a
+ * new crisis request starts (`track`, alert-outbox.ts requestTick) — is tracked, so none is cut by the pools closing.
+ *
+ * L927b (gate): what a HARD kill (past the platform's grace, or a crash) can still leave, stated plainly:
+ *  - the Tier-1 outbox sends before it commits: an alert sent just before a kill is sent again by the next tick
+ *    (at-least-once, alert-outbox.ts);
+ *  - the timeout sweep commits the fallback, then writes its audit entries to the audit store: a kill between the two
+ *    loses those entries (they never reached the on-disk queue); deletion purges also span two stores;
+ *  - events already on the on-disk audit queue (audit-queue.ts) are replayed on the next start; writes not yet begun
+ *    are not.
+ * The help card and its numbers never depend on any of this (they are served without a database).
  */
 const timers: ReturnType<typeof setInterval>[] = [];
 const inflight = new Set<Promise<unknown>>();
 let stopping = false;
 export const SHUTDOWN_TICK_WAIT_MS = 8_000;
 
+/** Runs `job` once now, tracked so shutdown waits for it; nothing starts once shutdown has begun. */
+export function track(job: () => Promise<unknown>): void {
+  if (stopping) return;
+  const p: Promise<unknown> = job().catch(() => {}).finally(() => inflight.delete(p));
+  inflight.add(p);
+}
+
 /** Runs `job` every `ms` (unref'd: the HTTP server alone keeps the process alive), unless shutdown has begun. */
 export function every(ms: number, job: () => Promise<unknown>) {
-  timers.push(setInterval(() => {
-    if (stopping) return;
-    const p: Promise<unknown> = job().finally(() => inflight.delete(p));
-    inflight.add(p);
-  }, ms).unref());
+  timers.push(setInterval(() => track(job), ms).unref());
 }
 
 export async function shutdownBackground(reason: string) {

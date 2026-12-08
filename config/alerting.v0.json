@@ -8,5 +8,8 @@
   "lookbackHours": 24,
   "alertText": "MCSA: someone is waiting for a person. Open the expert view.",
   "alertTextStatus": "COPY-UNREVIEWED — fixed and content-free: no name, no ticket, no reason, safe on a lock screen (WP-6).",
-  "alertTextMany": "MCSA: {n} people are waiting for a person. Open the expert view."
+  "alertTextMany": "MCSA: {n} people are waiting for a person. Open the expert view.",
+  "sendTimeoutMs": 5000,
+  "tickSendBudgetMs": 20000,
+  "sendBoundsNote": "L925b: the whole tick runs in one clinical transaction and the store roles end a session idle in a transaction for 30 s (tools/provision-db.mjs). Each send gets sendTimeoutMs; a tick stops starting sends after tickSendBudgetMs (the rest wait for the next tick). Both must stay well under 30 s; a real sender (a §12.3 stop) must fit them."
 }

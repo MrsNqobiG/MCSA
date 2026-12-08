@@ -87,9 +87,11 @@ let queriesIssued = 0;
 /** For tests: how many shared-store queries this process has issued. */
 export const _queriesIssued = () => queriesIssued;
 
+let limiterEnded = false;
 function limiterPool(lane: Lane): pg.Pool | null {
   const existing = pools[lane];
   if (existing) return existing;
+  if (limiterEnded) return null; // L927b: after shutdown, count alone rather than build a pool nothing will close
   let url: string | undefined;
   try { url = env().PG_URL_OPERATIONAL; } catch { return null; } // no valid environment (a unit test): this process counts alone
   if (!url) return null;
@@ -101,6 +103,7 @@ function limiterPool(lane: Lane): pg.Pool | null {
 
 /** L927: close the limiter's pools (graceful shutdown). */
 export async function endLimiterPools(): Promise<void> {
+  limiterEnded = true;
   const all = Object.values(pools).filter((p): p is pg.Pool => Boolean(p));
   for (const k of Object.keys(pools) as Lane[]) pools[k] = null;
   await Promise.allSettled(all.map((p) => p.end()));

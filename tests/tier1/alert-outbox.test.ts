@@ -259,4 +259,25 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     }
     expect((await rows(ticketId)).every((x) => x.status === 'sent')).toBe(true);
   });
+
+  // L925b (gate): the tick runs in one clinical transaction; the roles end a session idle in a transaction for 30 s
+  // (L925). A slow sender must not hold it open: each send is cut, and the tick stops starting sends after its budget.
+  it('a slow sender: each send is cut at the send timeout, and sends past the tick budget wait for the next tick', async () => {
+    const acfg = (await import('../../config/alerting.v0.json')).default as { sendTimeoutMs: number; tickSendBudgetMs: number };
+    const saved = { ...acfg };
+    const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    acfg.sendTimeoutMs = 200; acfg.tickSendBudgetMs = 300;
+    process.env.ALERT_FAKE_DELAY_MS = '600';
+    const t0 = Date.now();
+    try { await outbox.outboxTick(new Date()); } finally { Object.assign(acfg, saved); delete process.env.ALERT_FAKE_DELAY_MS; }
+    expect(Date.now() - t0, 'the tick did not wait for the slow sends').toBeLessThan(2_000);
+    const r = (await cl.query(`SELECT status, attempts FROM clinical.alert_outbox WHERE ticket_id = $1 AND step = 'push'`, [ticketId])).rows as { status: string; attempts: number }[];
+    expect(r.length).toBe(roster.primaries.length);
+    expect(r.every((x) => x.status === 'pending'), 'a timed-out send is not marked sent').toBe(true);
+    expect(r.filter((x) => x.attempts === 1).length, 'two sends started inside the budget and timed out').toBe(2);
+    expect(r.filter((x) => x.attempts === 0).length, 'the third waits, untouched, for the next tick').toBe(1);
+    await new Promise((res) => setTimeout(res, 700)); // the late fake deliveries land in this process
+    await outbox.outboxTick(new Date()); // the next tick, normal sender: everything goes
+    expect((await rows(ticketId)).filter((x) => x.step === 'push').every((x) => x.status === 'sent')).toBe(true);
+  });
 });

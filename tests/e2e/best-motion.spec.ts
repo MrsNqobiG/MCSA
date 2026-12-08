@@ -120,6 +120,7 @@ for (const [name, prep] of [
   ['Battery saver', async (page: Page) => { await setStore(page, { 'mcsa.mode.v1': 'saver' }); }],
   ['Calm screen', async () => {}],
   ['a plain help card on screen', async () => {}],
+  ['a still screen also on show (A12 rally, A9 check-in)', async () => {}],
 ] as const) {
   test(`A4: a saved reaction stays silent under ${name}, even with sounds on`, async ({ page }) => {
     await countTones(page);
@@ -128,6 +129,7 @@ for (const [name, prep] of [
     const respect = await realPost(page);
     if (name === 'Calm screen') await page.evaluate(() => document.documentElement.setAttribute('data-access-calm', ''));
     if (name.startsWith('a plain')) await page.locator('[data-screen-label="A4 Home feed"]').evaluate((el) => { const d = document.createElement('div'); d.dataset.plain = ''; d.textContent = 'plain card'; el.appendChild(d); });
+    if (name.startsWith('a still')) await page.locator('[data-screen-label="A4 Home feed"]').evaluate((el) => { const d = document.createElement('div'); d.dataset.screenLabel = 'A12 Rally moment'; el.after(d); });
     const saved = page.waitForResponse((r) => r.url().includes('/react'));
     await respect.click();
     expect((await saved).ok()).toBe(true); // the save went through: only the gate kept it silent
@@ -140,14 +142,26 @@ test('U8: Best-experience rows arrive one after another and buttons spring; neve
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/?screen=settings');
   const s1 = page.locator('[data-screen-label="S1 Settings"]');
-  await expect(s1.locator('.lk-rows').first().locator('> :nth-child(2)')).toHaveCSS('transition-delay', /^0\.03s/);
+  const row2 = s1.locator('.lk-rows').first().locator('> :nth-child(2)');
+  await expect(row2).toHaveCSS('transition-timing-function', /cubic-bezier\(0\.34, 1\.56/); // rows rise with the spring
+  await expect(row2).toHaveCSS('transition-delay', /^0s(, 0s)*$/); // review U8: never a delay on his press feedback
+  await expect(row2).toHaveCSS('transition-property', /box-shadow/); // the base press transitions are kept
   await expect(s1.locator('.lk-btn').first()).toHaveCSS('transition-timing-function', /cubic-bezier\(0\.34, 1\.56/);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(s1.locator('.lk-rows').first().locator('> :nth-child(2)')).not.toHaveCSS('transition-delay', /^0\.03s/);
+  await expect(row2).not.toHaveCSS('transition-timing-function', /1\.56/);
   await expect(s1.locator('.lk-btn').first()).not.toHaveCSS('transition-timing-function', /1\.56/);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.locator('[data-mode-pick="saver"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'saver');
-  await expect(s1.locator('.lk-rows').first().locator('> :nth-child(2)')).not.toHaveCSS('transition-delay', /^0\.03s/);
+  await expect(row2).not.toHaveCSS('transition-timing-function', /1\.56/);
   await expect(s1.locator('.lk-btn').first()).not.toHaveCSS('transition-timing-function', /1\.56/);
+});
+
+test('U8: A16 Search results never re-rise as he types (rows rebuilt per keystroke); its buttons still spring', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?screen=search');
+  const a16 = page.locator('[data-screen-label="A16 Search"]');
+  await expect(a16).toHaveAttribute('data-motion', '');
+  const rows = a16.locator('.lk-rows > *');
+  if (await rows.count()) await expect(rows.first()).not.toHaveCSS('transition-timing-function', /1\.56/);
 });

@@ -437,7 +437,6 @@
       try {
         const res = await api(member ? '/api/rooms/join' : '/api/rooms/leave', { roomId });
         if (!res?.ok) return;
-        if (member) play('join');
         // L628 (MJ-04): on a JOIN, show the room's rules sheet once (who holds it, the rules, the pins)
         logic.setState({ x_myRooms: res.rooms, ...(member ? { x_rulesSheetFor: roomId } : { x_rulesSheetFor: null }) });
         await loadRoom(roomId); // joining reveals a sensitive room's posts; leaving hides them again

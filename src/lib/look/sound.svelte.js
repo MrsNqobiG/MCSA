@@ -1,8 +1,8 @@
 // U7: opt-in sounds for Best experience only (operator: "expensive without being expensive" — heavy motion and sound
 // only in Best experience, sound opt-in). Off by default. Synthesised on the phone with WebAudio: no file is ever
 // downloaded, nothing is added to the bundle beyond this. Played ONLY by the host (MockupApp) after the server confirmed
-// the action (operator 8 Dec: "sound only after a confirmed action"): a reaction turned on, a message or sticker sent, a
-// room joined. Never on help or crisis (tests/unit/sound-gate.test.ts).
+// the action (operator 8 Dec: "sound only after a confirmed action"): a reaction turned on, a message or sticker sent. No
+// tone for joining a room: membership of a support room can imply health status, and a sound is audible (review U8). Never on help or crisis (tests/unit/sound-gate.test.ts).
 // Calm screen, reduced motion and any plain help or distress card on screen silence it too, and so does Offline-ready or Battery saver (look.mode !== 'best').
 import { look } from './mode.svelte.js';
 
@@ -31,16 +31,19 @@ export function soundAllowed() {
   if (document.documentElement.hasAttribute('data-access-calm')) return false;
   // review U7: never while reduced motion is asked for, and never while a plain help or distress card is on screen
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
-  return !document.querySelector('[data-plain]:not([data-warm])'); // the hidden help warm-up box (MockupApp) is not on screen
+  if (document.querySelector('[data-plain]:not([data-warm])')) return false;
+  // review U8: only while every screen on show is a marked member screen (a confirmed reaction on the still A12 rally,
+  // or anything under an unmarked overlay such as the A9 check-in, stays silent)
+  return Boolean(document.querySelector('[data-screen-label][data-motion]')) && !document.querySelector('[data-screen-label]:not([data-motion])'); // the hidden help warm-up box (MockupApp) is not on screen
 }
 
 /** @type {AudioContext | null} */
 let ctx = null;
-const TONES = { react: [660, 0.05], send: [520, 0.07], join: [440, 0.09] };
+const TONES = { react: [660, 0.05], send: [520, 0.07] };
 
 /**
  * A short, quiet tone. Fails silent: a sound is never worth an error.
- * @param {'react' | 'send' | 'join'} kind
+ * @param {'react' | 'send'} kind
  */
 export function play(kind) {
   if (!soundAllowed()) return;

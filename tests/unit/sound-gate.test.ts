@@ -12,11 +12,14 @@ describe('sound: only after the server confirmed, never on help or crisis', () =
   });
   it('every play() in the host sits right after a confirmed reply (r?.ok / res?.ok)', () => {
     const calls = app.map((l, i) => [l, i] as const).filter(([l]) => /\bplay\('/.test(l));
-    expect(calls.map(([l]) => l.match(/play\('(\w+)'\)/)?.[1]).sort()).toEqual(['join', 'react', 'send', 'send']);
+    expect(calls.map(([l]) => l.match(/play\('(\w+)'\)/)?.[1]).sort()).toEqual(['react', 'send', 'send']);
     for (const [line, i] of calls) {
       const before = [app[i - 2], app[i - 1], line.slice(0, line.indexOf('play('))].join('\n');
       expect(before, `play() at MockupApp.svelte:${i + 1}`).toMatch(/(r|res)\?\.ok/);
     }
+  });
+  it('no tone for joining a room (support-room membership can imply health status; review U8)', () => {
+    expect(app.join('\n')).not.toMatch(/play\('join'\)/);
   });
   it('the reaction tone is for turning a reaction ON only', () => {
     expect(app.join('\n')).toMatch(/if \(r\?\.ok && on\) play\('react'\)/);

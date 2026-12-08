@@ -12,9 +12,12 @@
  */
 import { randomBytes } from 'node:crypto';
 
-const [host, db, ownerUser, ownerPass] = process.argv.slice(2);
+// L930: `--render` prints KEY=value lines for Render's "Add from .env" box instead of a `fly secrets set` command
+const args = process.argv.slice(2);
+const render = args[0] === '--render';
+const [host, db, ownerUser, ownerPass] = render ? args.slice(1) : args;
 if (!host || !db || !ownerUser || !ownerPass) {
-  console.error('usage: node tools/deploy-env.mjs <postgres-host> <database> <owner-user> <owner-password>');
+  console.error('usage: node tools/deploy-env.mjs [--render] <postgres-host> <database> <owner-user> <owner-password>');
   process.exit(2);
 }
 const pw = () => randomBytes(18).toString('base64url');
@@ -31,6 +34,12 @@ const lines = [
   ['PG_URL_CHANNEL', url('mcsa_ch', pw())],
   ['PG_URL_MONITOR', url('mcsa_mon', pw())]
 ];
-console.log('# Paste into ONE command (values contain no spaces). ORIGIN is added after `fly launch` gives you the URL.');
-console.log('fly secrets set ' + lines.map(([k, v]) => `${k}='${v}'`).join(' \\\n  '));
+if (render) {
+  // PG_URL_OWNER is NOT printed: render.yaml takes it from the database (fromDatabase), so it is never typed
+  console.log('# Render: paste into the service\'s Environment, "Add from .env". ORIGIN is added once Render gives you the URL.');
+  for (const [k, v] of lines) if (k !== 'PG_URL_OWNER' && k !== 'AGE_POLICY') console.log(`${k}=${v}`); // AGE_POLICY is in render.yaml
+} else {
+  console.log('# Paste into ONE command (values contain no spaces). ORIGIN is added after `fly launch` gives you the URL.');
+  console.log('fly secrets set ' + lines.map(([k, v]) => `${k}='${v}'`).join(' \\\n  '));
+}
 console.log('\n# CLINICAL_FIELD_KEY is the field-encryption key: losing it makes every check-in and ticket unreadable forever. Keep a copy in your password manager. Never commit any of this.');

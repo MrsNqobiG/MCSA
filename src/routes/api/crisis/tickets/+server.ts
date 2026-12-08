@@ -7,6 +7,7 @@ import { ticketIdentity } from '$lib/server/crisis-consent';
 import { queuedByMismatch, NOT_YOURS } from '$lib/server/queued-by';
 import { floodMark } from '$lib/server/flood';
 import { requestTick } from '$lib/server/alert-outbox';
+import { clientAddress } from '$lib/server/client-address';
 
 /**
  * Raise a crisis ticket. DELIBERATELY NO RATE LIMITER on this route — the crisis
@@ -60,7 +61,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
 
     // L95: the flood mark is counted alongside the consent lookup (never after it), within the limiter's small budget;
     // it only labels a burst for the humans and can never refuse, delay or re-route this request
-    const address = (() => { try { return getClientAddress(); } catch { return 'unknown'; } })();
+    const address = clientAddress({ getClientAddress });
     const [who, floodGroup] = await Promise.all([
       ticketIdentity({
         accountId: locals.session?.accountId ?? null, consented: parsed.data.consented === true, askedNow: parsed.data.askedNow === true,

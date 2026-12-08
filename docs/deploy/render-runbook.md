@@ -1,5 +1,7 @@
 # Deploying MCSA on Render, Frankfurt — PROPOSED runbook, not in force
 
+> L930: the priced list, the database roles, the lawyer gate and the first-deploy checks are in `docs/deploy/render-setup.md`; where the two differ, that file is newer.
+
 > **[OPEN-OPERATOR] STOP §12.5.** Hosting outside South Africa departs from CLAUDE.md §2 ("Host in a South African region by default", [LOCKED]). The supervisor relayed the operator's choice on 6 Dec 2026, but no written decision is recorded in `operator/OPERATOR_DECISIONS_2026-10-19.md`. Until it is, `docs/DEPLOY.md` (Fly.io, Johannesburg) is the runbook of record and this one is prepared only.
 
 *CLAUDE.md §12.2: deployment and paid resources are the operator's decision. Relayed by the supervisor, 6 Dec 2026: Render, Frankfurt, to replace the Fly.io/`jnb` plan (23 Sep), once written down. The build prepared everything below; the operator does every account-side step. Nobody but the operator ever sees a secret. Platform facts and their sources: `docs/deploy/render-facts-2026-12-08.md`.*

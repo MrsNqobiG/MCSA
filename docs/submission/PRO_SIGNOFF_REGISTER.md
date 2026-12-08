@@ -178,7 +178,7 @@
 | `docs/submission/HONESTY_REPORT.md` | ⟦NEEDS-SOURCE⟧ |
 | `docs/submission/HONESTY_REPORT.md` | ⟦NEEDS-SOURCE⟧ |
 | `docs/submission/HONESTY_REPORT.md` | ⟦NEEDS-SOURCE⟧ |
-| `render.yaml` | ⟦NEEDS-SOURCE: Render's client-IP header⟧ |
+| `render.yaml` | ⟦NEEDS-SOURCE: Render forwards CF-Connecting-IP, client copy overwritten⟧ |
 | `src/lib/generated/tokens.ts` | ⟦NEEDS-SOURCE: awaiting MCSA_Visual_System_v1.md — mock-up constants are the interim authority (CLAUDE.md §1a)⟧ |
 | `tools/gen-crisis-card.mjs` | ⟦NEEDS-SOURCE: awaiting Build Plan⟧ |
 | `tools/gen-crisis-card.mjs` | ⟦NEEDS-SOURCE: the "checked 4 September 2026" line is the mock-up's copy; the six |

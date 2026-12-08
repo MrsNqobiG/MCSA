@@ -1,0 +1,36 @@
+import { describe, it, expect } from 'vitest';
+import { execFile } from 'node:child_process';
+
+/** L930: the Render pre-deploy check, against the real local database (it only reads; it creates and changes nothing). */
+const OWNER = process.env.PG_URL_OWNER;
+const OP = process.env.PG_URL_OPERATIONAL;
+if (!OWNER || !OP) console.error('TIER-1 db-preflight SKIPPED: database not configured. Not closable on a skip.');
+const run = (env: Record<string, string | undefined>) => new Promise<{ code: number; out: string }>((resolve) => {
+  execFile(process.execPath, ['tools/db-preflight.mjs'], { env: { ...process.env, MCSA_ALLOW_PLAINTEXT_DB: undefined, ...env }, timeout: 30_000 }, (err, so, se) =>
+    resolve({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, out: so + se }));
+});
+
+describe.skipIf(!OWNER || !OP)('db-preflight (L930)', () => {
+  it('an unencrypted owner connection stops the deploy unless plaintext is allowed on purpose', async () => {
+    const plain = await run({ PG_URL_OWNER: OWNER });
+    if (/encrypted: true/.test(plain.out)) return; // a TLS-enabled test database: nothing to refuse here
+    expect(plain.code).toBe(1);
+    expect(plain.out).toContain('STOP — the owner connection is not encrypted');
+    const allowed = await run({ PG_URL_OWNER: OWNER, MCSA_ALLOW_PLAINTEXT_DB: '1' });
+    expect(allowed.code, allowed.out).toBe(0);
+    expect(allowed.out).toContain('db-preflight: ok');
+  });
+
+  it('a user that cannot create roles stops the deploy before any migration runs', async () => {
+    const r = await run({ PG_URL_OWNER: OP, MCSA_ALLOW_PLAINTEXT_DB: '1' });
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('STOP — the owner cannot create roles');
+  });
+
+  it('prints no credentials, even when it cannot connect', async () => {
+    const r = await run({ PG_URL_OWNER: 'postgres://someone:s3cret-pass@127.0.0.1:1/x' });
+    expect(r.code).toBe(1);
+    expect(r.out).not.toContain('s3cret-pass');
+    expect(r.out).not.toContain('someone');
+  });
+});

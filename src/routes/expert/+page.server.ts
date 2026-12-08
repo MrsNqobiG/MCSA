@@ -74,7 +74,9 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   // M3.6/M3.7: his session requests and his on-call switch (plain forms; work without JS)
   const booked = await expertBookingsWithMembers(me.accountId);
   await recordStaffRead(me, booked.map((b: Record<string, any>) => b.memberId as string), 'booking'); // L350: N33; the id stays on the server
-  const bookings = booked.map(({ memberId: _m, ...b }: Record<string, any>) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
+  // named fields, not a spread: a spread of an untyped row reaches the page typed as having only the fields set here
+  const bookings = booked.map((b: Record<string, any>) => ({ id: b.id as string, memberHandle: b.memberHandle as string, mode: b.mode as string, day: b.day as string, time: b.time as string,
+    startsAt: b.startsAt as Date | null, status: b.status as string, createdAt: new Date(b.createdAt).toISOString() })); // memberId stays on the server
   const onCall = await onCallState(me.accountId);
   // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
   const mine = (await getPool('clinical').query(
@@ -84,7 +86,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   return {
     closeChoices: CLOSE_OUTCOME_CHOICES, // L402: the close buttons come from config, never hard-coded
     mark,
-    tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null, waiting_since: r.waiting_since?.toISOString() ?? null })),
+    tickets: rows.map((r: Record<string, any>) => ({ id: r.id as string, source: r.source as string, severity_tier: r.severity_tier as number | null, status: r.status as string, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null, waiting_since: r.waiting_since?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     returned, returnedLine: RETURNED_LINE, bookings, onCall,
     queueFailed: snap === null, swept,

@@ -137,7 +137,7 @@ export function createHelpRequester(deps) {
       } catch { /* not kept: run.kept stays false */ }
       await attempt(run);
     },
-    /** The queue's own flush delivered or refused the kept copy (same ref): the in-app attempts stop. */
+    /** The queue's own flush delivered or refused the kept copy (same ref): the in-app attempts stop. @param {string} ref @param {boolean} sent */
     settledByQueue(ref, sent) {
       if (!cur || cur.ref !== ref) return;
       finish(cur);

@@ -34,10 +34,10 @@ function closeDb(/** @type {IDBDatabase} */ db) { try { db.close(); } catch { /*
  * @param {string} name @param {number} [waitMs] @returns {Promise<boolean>}
  */
 export function wipeDb(name, waitMs = WIPE_WAIT_MS) {
-  for (const db of OPEN_DBS) if (db.name === name) { try { closeDb(db); } catch { /* already closed */ } OPEN_DBS.delete(db); }
+  for (const db of OPEN_DBS) if (db.name === name) closeDb(db);
   return new Promise((resolve) => {
-    let settled = false;
-    const end = (/** @type {boolean} */ ok) => { if (!settled) { settled = true; clearTimeout(timer); resolve(ok); } };
+    // a promise settles once: a late success after the timer said no changes nothing
+    const end = (/** @type {boolean} */ ok) => { clearTimeout(timer); resolve(ok); };
     const timer = setTimeout(() => end(false), waitMs);
     try {
       const req = indexedDB.deleteDatabase(name);
@@ -61,25 +61,27 @@ export async function wipeStale() {
   // while the marker was cleared. Each known store is opened by name instead.
   let all = true;
   for (const name of PRIVATE_DBS) {
-    /** @type {{ absent: boolean, mark?: unknown }} */
+    /** null: no store there; otherwise its own mark (undefined when it has none or it could not be read) */
+    /** @type {{ mark?: unknown } | null} */
     const found = await new Promise((resolve) => {
       try {
         const req = indexedDB.open(name);
         // L651 (gate 3; L650): an open with no version CREATES an absent store, empty and with no tables, and a journal
         // opened in that moment met a store it could not use. Abort the creating upgrade: absent stays absent.
         let absent = false;
-        req.onupgradeneeded = () => { absent = true; try { req.transaction?.abort(); } catch { /* already ended */ } };
+        req.onupgradeneeded = () => { absent = true; try { /** @type {IDBTransaction} */ (req.transaction).abort(); } catch { /* already ended */ } };
         req.onsuccess = () => {
           const db = req.result;
-          if (!db.objectStoreNames.contains(KEYS)) { db.close(); resolve({ absent: false }); return; }
+          const seen = (/** @type {unknown} */ mark) => { db.close(); resolve({ mark }); };
+          if (!db.objectStoreNames.contains(KEYS)) return seen(undefined);
           const g = db.transaction(KEYS).objectStore(KEYS).get('mark');
-          g.onsuccess = () => { db.close(); resolve({ absent: false, mark: g.result }); };
-          g.onerror = () => { db.close(); resolve({ absent: false }); };
+          g.onsuccess = () => seen(g.result);
+          g.onerror = () => seen(undefined);
         };
-        req.onerror = () => resolve({ absent, mark: undefined });
-      } catch { resolve({ absent: false }); }
+        req.onerror = () => resolve(absent ? null : {});
+      } catch { resolve({}); }
     });
-    if (found.absent) continue; // nothing there: nothing to delete, and nothing was created
+    if (!found) continue; // nothing there: nothing to delete, and nothing was created
     // L651 (gate 3): the mark is read again for EACH store, just before it is judged: the wipe of an earlier store can wait
     // seconds, and a store written meanwhile in the new signed-in life carries a mark the first read never saw.
     let current = null;
@@ -116,7 +118,8 @@ function phoneMark() {
     let m = localStorage.getItem(MARK);
     if (!m) { m = crypto.randomUUID(); localStorage.setItem(MARK, m); }
     return m;
-  } catch { return null; }
+  } catch { /* storage blocked: no marker */ }
+  return null;
 }
 
 /** @typedef {{ iv: Uint8Array<ArrayBuffer>, ct: Uint8Array<ArrayBuffer> }} Sealed */
@@ -137,9 +140,8 @@ export function privateStore(name) {
     };
     req.onsuccess = () => {
       const db = req.result;
-      OPEN_DBS.add(db); // L635: a wipe in this page closes it first
-      db.onversionchange = () => { closeDb(db); OPEN_DBS.delete(db); }; // never block a wipe from another tab
-      db.onclose = () => OPEN_DBS.delete(db);
+      OPEN_DBS.add(db); // L635: a wipe in this page closes it first; every use ends in closeDb, which forgets it
+      db.onversionchange = () => closeDb(db); // never block a wipe from another tab
       resolve(db);
     };
     req.onerror = () => reject(req.error);
@@ -154,7 +156,7 @@ export function privateStore(name) {
       // a different marker means localStorage was wiped (log-out) since this store was made: delete it first.
       // (L430 review: two tabs opening at once share one marker, so the second never wipes the first's records.)
       if (mark && stored && stored !== mark) {
-        closeDb(db);
+        // wipeDb closes this page's own connections to it first
         if (!(await wipeDb(name))) throw new Error('could not clear an old store');
         db = await rawOpen();
       }

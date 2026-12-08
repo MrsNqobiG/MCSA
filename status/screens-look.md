@@ -1,5 +1,5 @@
 # Screens and look: status (8 Dec 2026, cloud session session_017LfS5sDkBbHdUzR7vrUuZ2) — making the mock-up screens fully work (supervisor, operator's 6 Dec order)
-**Now:** `claude/journeys-dec1` @ `3b71944`. U9 A17 Saved real. Next: D1 Room health, then A22–A24 experts. Skipped (Crisis/crisis path): E5 care thread, D3 escalation, A25 grootman (goals). Migration 0047 (Crisis holds 0046).
+**Now:** `claude/journeys-dec1` @ `f378700`. U10 D1 Room health real. Next: A15 Member profile, then A16 Search. A22–A24 already WORK. Need operator: A13 map, A4 demo/real mix, A5 feeling pick (health data). Skipped (Crisis/crisis path): E5 care thread, D3 escalation, A25 grootman (goals). Migration 0047 (Crisis holds 0046).
 **Handed over (operator 6 Dec: "Crisis and security"):** `wip/privacy-wipe-together` @ `23633aa`, left as pushed; handover note sent to Crisis (gate 7 not run; help-request mutation 84.1%, third run unmeasured; device-wipe/private-store/grootman unmeasured; semgrep + coverage not installed here).
 **Design units, `claude/journeys-dec1` @ `6ded269`** (non-crisis: tests + checks + one reviewer):
 - U2a/b/d: eight native pages in the website look via one page shell; help link stays plain. /goals, /journal wait for the privacy merge; /expert, /review are Crisis's.
@@ -10,6 +10,7 @@
 - **U7 (new):** Best experience only. A4 Respect/Solidarity spring on press; A20 newest message rises in; S1 'Sounds' switch, off by default, a soft synthesised tone on react and on a send the server took. Never in Offline-ready, Battery saver, Calm screen, reduced motion, or with a help/distress card on screen. Reviewer FAIL (tone before send confirmed, looser sound gates), all fixed + guarded. Copy COPY-UNREVIEWED.
 - **U8 (new):** Best-experience motion on 21 member screens (press spring, list rows rise in, newest message). Still on purpose: help, crisis, check-in, composer, rally, consent, privacy, staff. Sound only after the server confirms (reaction on, message or sticker sent), silent while any still screen is on show; no tone for joining a room (support rooms). Reviewer FAIL (rally leak, press delay), fixed + guarded.
 - **U9 (new):** A17 Saved against the real backend: Save on real A4 posts (only after the server's yes), list only what he may still see, Remove, loading/error/empty in words; s23 export + s24 cascade. Reviewer PASS, findings done.
+- **U10 (new):** D1 Room health from real data (moderators, second factor): posts per day for 14 days, week change, open abuse reports, last decision; state word from OPS-UNSIGNED thresholds. Support rooms withhold small numbers. Never reads the distress queue. Reviewer PASS, findings done.
 - OPEN for operator/lawyer: A2b's "What each one means" link goes nowhere (same in the mock-up); left as is.
 **Better Man queue (after the privacy gate):** 1–5, 7–10 in Better Man; 6 (sleep course) under Courses. CLINICIAN-UNSIGNED; crisis-path items excluded.
-- Screens fully working: 30 of 40 (A17 Saved now real).
+- Screens fully working: 31 of 40 (D1 Room health now real).

@@ -97,5 +97,7 @@ export function boundsReset(code) {
     // L928d: quotes stripped, so "set_config"( and "pg_settings" are the same names they are to PostgreSQL; any mention of
     // pg_settings at all is refused (UPDATE ONLY, MERGE, a CTE…): a migration has no reason to name it. Fail-closed.
     || /\bset_config\s*\(/i.test(unquoted(code))
-    || /\bpg_settings\b/i.test(unquoted(code));
+    || /\bpg_settings\b/i.test(unquoted(code))
+    // L928e: a Unicode-escaped name (U&"set\005fconfig", U&'…') hides the plain name from every check above: refused
+    || /\bU&\s*["']/i.test(code.replace(/'(?:[^']|'')*'/g, (m) => (/^'/.test(m) ? "''" : m)).replace(/--[^\n]*/g, ''));
 }

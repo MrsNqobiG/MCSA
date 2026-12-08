@@ -324,9 +324,16 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     await outbox.outboxTick(new Date());
   });
 
-  it('L928c: the send concurrency is clamped to 1–32 and never 0 or NaN', () => {
+  it('L928c: the send concurrency is clamped to 1–32 and never 0 or NaN', async () => {
     expect([outbox.sendConcurrency(0), outbox.sendConcurrency(-3), outbox.sendConcurrency(1), outbox.sendConcurrency(8), outbox.sendConcurrency(99)]).toEqual([1, 1, 1, 8, 32]);
     // null, not undefined: undefined would take the default parameter and read the config, which also says 8
     expect([outbox.sendConcurrency(null), outbox.sendConcurrency(NaN), outbox.sendConcurrency('4'), outbox.sendConcurrency(2.5)]).toEqual([8, 8, 8, 8]);
+    // L928e: the path the tick uses, no argument, reads the config
+    const acfg = (await import('../../config/alerting.v0.json')).default as { sendConcurrency: unknown };
+    const saved = acfg.sendConcurrency;
+    try {
+      const read = [0, 99, '4', undefined].map((v) => { acfg.sendConcurrency = v; return outbox.sendConcurrency(); });
+      expect(read).toEqual([1, 32, 8, 8]);
+    } finally { acfg.sendConcurrency = saved; }
   });
 });

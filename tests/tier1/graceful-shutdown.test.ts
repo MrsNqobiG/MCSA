@@ -52,8 +52,10 @@ describe.skipIf(!BUILT || !HAVE_DB)('graceful shutdown (L927)', () => {
  * fixed default of 30 s; without one, maxShutdownDelaySeconds (default 30). Read from render.yaml, the deploy file. */
 const RENDER_DEFAULT_STOP_S = 30;
 /** L928d: the lines of one TOML table: '' is the top level (before the first header); a name is that [name] table up to
- * the next header of any kind. */
+ * the next header of any kind. Not a TOML parser (no new dependency, CLAUDE.md §12.3): multi-line arrays and strings are
+ * not supported, so it refuses a file that has one rather than misread it (L928e). */
 function tomlTable(toml: string, name: string) {
+  if (/=\s*(?:\[[^\]\n]*|"""|''')\s*$/m.test(toml)) throw new Error('tomlTable: a multi-line value; read this file with a TOML parser');
   const lines = toml.split('\n');
   let cur = '';
   return lines.filter((l) => {
@@ -92,6 +94,7 @@ describe('the stop budget fits the deploy file\'s stop window (L927, L928)', () 
     expect(tomlTable(t, 'deploy')).toMatch(/kill_timeout = 30/);
     expect(tomlTable(t, 'http_service')).toMatch(/= 1/);
     expect(tomlTable(t, 'http_service')).not.toMatch(/= 9/);
+    expect(() => tomlTable('a = [\n  "[x]"\n]\n', ''), 'a multi-line array is refused, not misread').toThrow(/multi-line/);
   });
 
   const budget = () => {

@@ -108,6 +108,16 @@ describe('background shutdown (L927b)', () => {
     } finally { exit.mockRestore(); }
   });
 
+  it('L928e: the test-only stop switch refuses in production (it would silence every tick, the Tier-1 outbox included)', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      expect(() => bg._setStoppingForTest(true)).toThrow(/for tests only/);
+      expect(bg.isStopping()).toBe(false);
+    } finally { vi.unstubAllEnvs(); }
+    bg._setStoppingForTest(true);
+    expect(bg.isStopping()).toBe(true);
+  });
+
   it('a clean shutdown reports true (the listener does not force an exit)', async () => {
     expect(await bg.shutdownBackground('SIGTERM')).toBe(true);
   });

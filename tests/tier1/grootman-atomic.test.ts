@@ -91,4 +91,17 @@ describe.skipIf(!HAVE_DB)('grootman share and stop are all-or-nothing (Tier 1, L
     expect(await gm.stopSharing(man, r.shareId)).toBe(true);
     expect([await shares(man), await records(man, false)], 'committed: gone for everyone, withdrawal recorded').toEqual([0, 1]);
   });
+
+  it('gate 8: withdrawing every share at deletion is all-or-nothing too: a refused withdrawal leaves his shares and rethrows', async () => {
+    const man = await pair();
+    const r = await gm.shareGoal(man, goal('cook at home'));
+    if (!r.ok) throw new Error('share failed');
+    await refuse('consent_records', man);
+    await expect(gm.withdrawAllShares(man)).rejects.toThrow();
+    expect([await shares(man), await records(man, false)], 'nothing deleted without its withdrawal').toEqual([1, 0]);
+    await unrefuse();
+    expect(await gm.withdrawAllShares(man)).toBe(1);
+    expect(await gm.withdrawAllShares(man), 'nothing left: no second withdrawal recorded').toBe(0);
+    expect([await shares(man), await records(man, false)]).toEqual([0, 1]);
+  });
 });

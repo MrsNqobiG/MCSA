@@ -53,6 +53,12 @@ describe.skipIf(!HAVE_DB)('closing a crisis ticket (Tier 1)', () => {
     const id = await claimed();
     expect(await triage.closeTicket(id, EXPERT, outcome())).toEqual({ ok: false, reason: 'no_contact' });
     expect((await row(id)).status).toBe('claimed');
+    // gate 8 #37: the asking step's read agrees with the close: no contact, not his claim, or not a whole id is false
+    expect(await triage.contactOnClaim(id, EXPERT)).toBe(false);
+    expect((await triage.recordProgress(id, EXPERT, 'contact')).ok).toBe(true);
+    expect(await triage.contactOnClaim(id, EXPERT)).toBe(true);
+    expect(await triage.contactOnClaim(id, crypto.randomUUID())).toBe(false);
+    expect(await triage.contactOnClaim(id + 'x', EXPERT)).toBe(false);
   });
 
   it('only the expert holding the claim; never an unclaimed, waiting or already-closed ticket; never an unknown outcome', async () => {

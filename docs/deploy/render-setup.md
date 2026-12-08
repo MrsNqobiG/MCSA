@@ -46,6 +46,11 @@ sign-off is recorded:
 - it is not shown to, or opened for, real members;
 - `CLINICAL_RULES_MODE=demo` and `AI_MODE=off` stay as `render.yaml` sets them.
 
+**This gate is words, not code.** Nothing in the app today refuses a real sign-up on this deployment: the open sign-up
+page would accept anyone who finds the URL. The build PROPOSES a `DATA_MODE=synthetic` setting that closes sign-up (never
+`/help`, never the crisis card or the numbers) while it is set; it touches the sign-up copy and the consent path, so it
+waits for Crisis and the operator [OPEN-OPERATOR]. Until then, keeping the URL unshared is the only control.
+
 ## 3. The database roles (run as the owner, by the pre-deploy command)
 
 There are seven database users: the **owner** (the default user Render creates with the database; its URL reaches the
@@ -58,7 +63,7 @@ Each deploy runs, as the owner: `db-preflight` → `migrate` (creates the schema
 
 Steps for the operator (after the yes):
 1. Create the Blueprint from `render.yaml`. Render creates the database and the service.
-2. On your own computer: `node tools/deploy-env.mjs --render <internal-db-host> <database> <owner-user> <owner-password>`
+2. On your own computer: `node tools/deploy-env.mjs --render <internal-db-host> <database>` (no owner credential: Render fills `PG_URL_OWNER` itself)
    (values from the database's page). It prints `KEY=value` lines with fresh secrets and the six store logins; paste
    them into the service's Environment ("Add from .env"). Keep `CLINICAL_FIELD_KEY` in a password manager. Never commit
    any of it.
@@ -80,7 +85,16 @@ Steps for the operator (after the yes):
 1. `/help` loads; in flight mode the numbers still show.
 2. `/api/health` is 200; `/api/health/ready` lists each store.
 3. **Client address is not spoofable** ⟦NEEDS-SOURCE: Render forwards CF-Connecting-IP, client copy overwritten⟧:
-   send 31 beacon requests (`POST /api/telemetry/net`, limit 30 per 10 minutes per address) each with a different
-   forged `CF-Connecting-IP`. If the 31st is not answered `dropped: true`, Render passes the client's own header
-   through: unset `ADDRESS_HEADER` and report it.
+   the beacon (`POST /api/telemetry/net`) allows 30 per 10 minutes per address. Three runs, because one run cannot tell
+   "overwritten" from "absent":
+   a. **Forged header, network A**: 31 requests, each with a different forged `CF-Connecting-IP`. If the 31st is not
+      answered `dropped: true`, the client's own header passes through: spoofable. Unset `ADDRESS_HEADER`, report it.
+   b. **No header, network B** (a phone on mobile data, a different real address), straight after (a): one request.
+      If it is answered `dropped: true`, every request shares one bucket: the header is ABSENT (all reads are
+      `'unknown'`). Confirm in the monitor: the background-failures alert shows `addressHeaderMissing` above 0.
+      Unset `ADDRESS_HEADER` and report it (per-IP limits are then global, as on Fly today).
+   c. **Same header, network A**: if (a) dropped and (b) did not, wait 10 minutes and send 31 with the SAME forged
+      value: the 31st must be dropped (the edge's value, not the forged one, keys the bucket).
+   Only (a) dropped + (b) accepted + (c) dropped means "present and overwritten". Record the date and result here;
+   until then the ⟦NEEDS-SOURCE⟧ mark stays.
 4. Logs show `db-preflight: ok` and no message body, check-in value or token.

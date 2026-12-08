@@ -78,6 +78,8 @@ services:
         sync: false
       - key: PG_URL_MONITOR
         sync: false
+      - key: PGSSLMODE # L930b: the owner connections (db-preflight, migrate, provision) encrypt and verify the server, like the store URLs' sslmode=require
+        value: require
       # Operator, 8 Dec 2026 (relayed by the supervisor): the client's address comes from Cloudflare's header. Render's
       # edge is Cloudflare (docs: ddos-protection, line 5), but no Render page read says Render passes CF-Connecting-IP
       # through and overwrites one a client sends ⟦NEEDS-SOURCE: Render forwards CF-Connecting-IP, client copy overwritten⟧.

@@ -6,25 +6,27 @@
  *   1. PostgreSQL 16 or later (CI and the tests run 16);
  *   2. the owner may create roles (migrations 0001/0011 create the six group roles; provision-db creates six logins);
  *   3. the owner's own connection is encrypted (pg_stat_ssl), unless MCSA_ALLOW_PLAINTEXT_DB=1 is set on purpose.
- * Prints facts only: no URL, user name or password.
+ * Prints facts only: no URL, user name or password; a connection error prints its code, never its text (L930b).
+ * render.yaml sets PGSSLMODE=require, so this connection (and migrate/provision after it) is encrypted and the server's
+ * certificate verified, the same as the store URLs' sslmode=require.
  */
 import pg from 'pg';
+import { decide, explain } from './db-preflight-core.mjs';
 
 const url = process.env.PG_URL_OWNER;
 if (!url) { console.error('db-preflight: PG_URL_OWNER not set'); process.exit(1); }
 const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 10_000, query_timeout: 10_000 });
-const fail = [];
+/** @type {string[]} */
+let fail = [];
 try {
   await client.connect();
   const r = (await client.query(`SELECT current_setting('server_version_num')::int AS v,
       (SELECT rolcreaterole OR rolsuper FROM pg_roles WHERE rolname = current_user) AS can_create_roles,
       coalesce((SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()), false) AS ssl`)).rows[0];
   console.log(`db-preflight: server ${r.v}, can create roles: ${r.can_create_roles}, encrypted: ${r.ssl}`);
-  if (r.v < 160000) fail.push('PostgreSQL 16 or later is required (render.yaml postgresMajorVersion "16")');
-  if (!r.can_create_roles) fail.push('the owner cannot create roles: the six store roles cannot be made. Stop and ask (docs/deploy/render-setup.md §3)');
-  if (!r.ssl && process.env.MCSA_ALLOW_PLAINTEXT_DB !== '1') fail.push('the owner connection is not encrypted. Stop and ask; do not set MCSA_ALLOW_PLAINTEXT_DB without a written decision');
+  fail = decide({ v: r.v, canCreateRoles: r.can_create_roles === true, ssl: r.ssl === true }, { allowPlaintext: process.env.MCSA_ALLOW_PLAINTEXT_DB === '1' });
 } catch (e) {
-  fail.push(`could not check: ${e instanceof Error ? e.message.replace(/postgres(ql)?:\/\/\S+/gi, '<url>') : 'error'}`);
+  fail.push(explain(e));
 } finally {
   await client.end().catch(() => {});
 }

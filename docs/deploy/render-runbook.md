@@ -17,15 +17,15 @@ In the Render dashboard: **New → Blueprint**, pick this repository and branch.
 From the database's **Info** page, take the internal host, database name, user and password (the owner credential). Then:
 
 ```bash
-node tools/deploy-env.mjs <internal-host> <database> <owner-user> <owner-password>
+node tools/deploy-env.mjs --render <internal-host> <database>
 ```
 
-It prints one `KEY=value` per line: fresh secrets and six per-store passwords. Type each into the matching field (`SESSION_SECRET`, `CLINICAL_FIELD_KEY`, `PG_URL_OPERATIONAL` … `PG_URL_MONITOR`). `PG_URL_OWNER` is filled by Render from the database itself. Keep `CLINICAL_FIELD_KEY`, and every key in `FIELD_KEYS` if you set a ring, in your password manager — it is the field-encryption key and cannot be regenerated without losing every encrypted record. The URLs carry `sslmode=require`; if the first deploy's log shows the internal connection refusing TLS, that is the one setting to revisit (not verified from Render's docs).
+It prints one `KEY=value` per line: fresh secrets and six per-store passwords (with `--render` it needs no owner credential: Render fills `PG_URL_OWNER` itself). Type each into the matching field (`SESSION_SECRET`, `CLINICAL_FIELD_KEY`, `PG_URL_OPERATIONAL` … `PG_URL_MONITOR`). `PG_URL_OWNER` is filled by Render from the database itself. Keep `CLINICAL_FIELD_KEY`, and every key in `FIELD_KEYS` if you set a ring, in your password manager — it is the field-encryption key and cannot be regenerated without losing every encrypted record. The URLs carry `sslmode=require`; if the first deploy's log shows the internal connection refusing TLS, that is the one setting to revisit (not verified from Render's docs).
 
 `ORIGIN` is the service's public URL exactly (for example `https://mcsa.onrender.com`, or your domain): SvelteKit rejects every form post if it is wrong.
 
 ## 3. Deploy
-Apply the Blueprint. Each deploy runs the **pre-deploy command** (`node tools/migrate.mjs && node tools/provision-db.mjs`) before the new version starts: migrations, then the six store users. Watch the deploy log. If provisioning fails with a permission error, the Render owner user cannot create roles: stop and report it (not yet verified, see the facts file).
+Apply the Blueprint. Each deploy runs the **pre-deploy command** (`node tools/db-preflight.mjs && node tools/migrate.mjs && node tools/provision-db.mjs`) before the new version starts: a check of the database (PostgreSQL 16+, the owner may create roles, the connection is encrypted), migrations, then the six store users. Watch the deploy log. If the preflight or provisioning stops on a permission error, the Render owner user cannot create roles: stop and report it (not yet verified, see the facts file).
 
 ## 4. Prove the man's path
 ```bash
@@ -42,7 +42,7 @@ node tools/seed-demo.mjs
 - Everything the honesty report lists as unsigned, unreviewed or not built stays so.
 - **AI is off (`AI_MODE = "off"`, L75).** To show the moderator assistant on demo content: add `ANTHROPIC_API_KEY` in the dashboard (you type it; never commit it), then set `AI_MODE` to `synthetic`. `live` refuses to start until a lawyer's sign-off is recorded in `config/ai-governance.v0.json` (operator/OPERATOR_AI_v1.md).
 - **The clinical rules are unsigned, so this is a demo deployment.** `render.yaml` sets `CLINICAL_RULES_MODE = "demo"`. Without it a production start refuses (staff-trust addendum ST3) until a clinician has signed every rule set — `node tools/sign-clinical.mjs --check` shows each file's state.
-- **Per-IP rate limits see Render's proxy, not the man**: `ADDRESS_HEADER` is not set because no Render page read names the client-address header (ASVS 15.3.4).
+- **Per-IP rate limits read `CF-Connecting-IP`** (`ADDRESS_HEADER` in `render.yaml`, L930). No Render page names that header, so it is unproven until the first-deploy check in `render-setup.md` §5 step 3; a request without it counts as `'unknown'` and is counted, never refused (ASVS 15.3.4, 4.1.3).
 - **The disk's costs:** one instance only, a few seconds unavailable on every deploy (the old instance stops first), and a fixed 30 s stop window (the app's stop budget is checked against it in CI).
 
 ## Rollback

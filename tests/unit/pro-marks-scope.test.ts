@@ -8,6 +8,6 @@ import fs from 'node:fs';
 describe('pro-marks scope (L928c/L928d)', () => {
   it("a mark in render.yaml (the client-IP header) is in the register", () => {
     const reg = fs.readFileSync('docs/submission/PRO_SIGNOFF_REGISTER.md', 'utf8');
-    expect(reg).toMatch(/^\| `render\.yaml` \| ⟦NEEDS-SOURCE: Render's client-IP header⟧/m);
+    expect(reg).toMatch(/^\| `render\.yaml` \| ⟦NEEDS-SOURCE: Render forwards CF-Connecting-IP, client copy overwritten⟧/m);
   });
 });

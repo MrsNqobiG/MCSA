@@ -12,13 +12,23 @@ const run = (env: Record<string, string | undefined>) => new Promise<{ code: num
 
 describe.skipIf(!OWNER || !OP)('db-preflight (L930)', () => {
   it('an unencrypted owner connection stops the deploy unless plaintext is allowed on purpose', async () => {
-    const plain = await run({ PG_URL_OWNER: OWNER });
-    if (/encrypted: true/.test(plain.out)) return; // a TLS-enabled test database: nothing to refuse here
+    const u = new URL(OWNER!); u.searchParams.set('sslmode', 'disable'); // L930b: forced plaintext, so this never passes vacuously
+    const plain = await run({ PG_URL_OWNER: u.toString() });
+    expect(plain.out).toContain('encrypted: false');
     expect(plain.code).toBe(1);
     expect(plain.out).toContain('STOP — the owner connection is not encrypted');
-    const allowed = await run({ PG_URL_OWNER: OWNER, MCSA_ALLOW_PLAINTEXT_DB: '1' });
+    const allowed = await run({ PG_URL_OWNER: u.toString(), MCSA_ALLOW_PLAINTEXT_DB: '1' });
     expect(allowed.code, allowed.out).toBe(0);
     expect(allowed.out).toContain('db-preflight: ok');
+  });
+
+  it('a wrong password prints the error code, never the user or the password', async () => {
+    const u = new URL(OWNER!); u.password = 'wr0ng-Pass-xyz'; u.searchParams.set('sslmode', 'disable');
+    const r = await run({ PG_URL_OWNER: u.toString() });
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('db-preflight: STOP — could not check');
+    expect(r.out).not.toContain('wr0ng-Pass-xyz');
+    expect(r.out).not.toContain(decodeURIComponent(u.username));
   });
 
   it('a user that cannot create roles stops the deploy before any migration runs', async () => {

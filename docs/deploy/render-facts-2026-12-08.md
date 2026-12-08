@@ -20,8 +20,13 @@ is from memory. If Render changes a page, this file and `render.yaml` are re-che
 
 ## Not found (left unset, not guessed)
 - **The client-address header.** No Render page read names the header that carries the client's IP (only a Python
-  `FORWARDED_ALLOW_IPS` setting appears). `ADDRESS_HEADER` stays unset ⟦NEEDS-SOURCE: Render's client-IP header⟧, so per-IP
-  rate limits see the proxy's address (ASVS 15.3.4 stays a GAP).
+  `FORWARDED_ALLOW_IPS` setting appears). Render's DDoS page says traffic passes through Cloudflare
+  (https://render.com/docs/ddos-protection, line 5, read 8 Dec 2026); Cloudflare's own header for the client address is
+  `CF-Connecting-IP`. L930 therefore SETS `ADDRESS_HEADER=CF-Connecting-IP` in `render.yaml`, marked
+  ⟦NEEDS-SOURCE: Render forwards CF-Connecting-IP, client copy overwritten⟧. Two things stay unproven until the first
+  deploy (`docs/deploy/render-setup.md` §5 step 3): that the header arrives at all, and that a value the client sends is
+  replaced, not passed through. If it is absent, every read gives `'unknown'` (`src/lib/server/client-address.ts`) and is
+  counted (`address_header_missing`, the monitor's background-failures alert); per-IP limits then act as one shared bucket.
 - **Whether the Render owner user may `CREATE ROLE`.** The docs say such users are unmanaged, not that creating them is
   allowed. `provision-db.mjs` needs it; unverified until the first pre-deploy runs ⟦NEEDS-SOURCE: Render owner CREATEROLE⟧.
 - **TLS on the internal connection.** `tools/deploy-env.mjs` writes `sslmode=require`; whether Render's internal URL

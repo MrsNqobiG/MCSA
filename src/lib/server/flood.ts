@@ -11,7 +11,8 @@ import { count } from './ratelimit';
  *     so it cannot be used to follow a source over time;
  *   - goes into the ticket's clinical event only (never the audit log, never the analytics store);
  *   - never takes a ticket out of the Tier-1 broadcast, and never lowers its tier (CLAUDE.md §2).
- * Behind a proxy that hides client addresses (ADDRESS_HEADER not yet set, Amendment 02 Phase 2) every request can share
+ * Behind a proxy that hides client addresses (Fly: ADDRESS_HEADER unset; Render proposal: CF-Connecting-IP, unproven, and a
+ * missing header gives 'unknown' via client-address.ts; a client may also forge the header if the edge passes it) every request can share
  * one address, so EVERY ticket could be marked: that is why the mark changes nothing about routing or alerts.
  * Fails open: if the shared count is slow or down, the request goes unmarked, within the limiter's small budget.
  * The threshold is a build PROPOSAL in config/flood.v0.json.

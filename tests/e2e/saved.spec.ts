@@ -37,6 +37,7 @@ test('A4 → A17: he saves a real post, finds it on Saved, and takes it out', as
   await expect(a17).not.toContainText('Dr Mokoena'); // never the design's rows once signed in
   await a17.locator('article', { hasText: body }).getByRole('button', { name: 'Remove' }).click();
   await expect(a17.locator('[data-empty]')).toContainText('Nothing saved yet.');
+  await expect(a17.locator('.list')).toBeFocused(); // review U9: focus never lost with the removed row
   await page.goto('/?screen=home');
   await expect(page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: body }).locator('[data-action="p.save"]')).toHaveAttribute('aria-pressed', 'false');
 });

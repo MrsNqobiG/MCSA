@@ -435,14 +435,17 @@
     // U9 (A17 Saved): his list and one post in or out of it. The button changes only once the server said yes.
     loadSaved: () => { void loadSaved(); },
     setSaved: async (postId, on) => {
+      if (savingNow.has(postId)) return; // review U9: a double tap sends one request, not two opposite ones
+      savingNow.add(postId);
+      savedSeq++; // a list load already in flight is now stale
       try {
         const r = await api('/api/saved', { postId, on });
         if (!r?.ok) { infoTitle = 'Saved'; infoNotice = copyOverrides.additions.saveFailed.value; return; }
         logic.setState({ savedIds: { ...(logic.state.savedIds ?? {}), ['r:' + postId]: on } });
         const x = logic.state.x_saved;
-        if (x && !on) logic.setState({ x_saved: { ...x, posts: x.posts.filter((/** @type {{ id: string }} */ p) => p.id !== postId) } });
+        if (x && !on) { logic.setState({ x_saved: { ...x, posts: x.posts.filter((/** @type {{ id: string }} */ p) => p.id !== postId) } }); if (x.state === 'loading') void loadSaved(); }
         else if (x && on) void loadSaved();
-      } catch { infoTitle = 'Saved'; infoNotice = copyOverrides.additions.saveFailed.value; }
+      } catch { infoTitle = 'Saved'; infoNotice = copyOverrides.additions.saveFailed.value; } finally { savingNow.delete(postId); }
     },
     react: (postId, kind, on) => api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).then((r) => { if (r?.ok && on) play('react'); return r; }).catch(() => {}), // L603: returns the save, so a rally can re-read its count after it
     setMembership: async (roomId, member) => {
@@ -540,9 +543,13 @@
     finally { busy = false; }
   }
   // U9: A17's list, with its state shown on screen (never a silent blank)
+  const savingNow = new Set();
+  let savedSeq = 0; // review U9: only the newest load may write the list (a slow old one never brings back a removed row)
   async function loadSaved() {
+    const seq = ++savedSeq;
     logic.setState({ x_saved: { state: 'loading', posts: logic.state.x_saved?.posts ?? [] } });
     const r = await api('/api/saved').catch(() => null);
+    if (seq !== savedSeq) return;
     logic.setState({ x_saved: r?.ok ? { state: 'ok', posts: r.posts ?? [] } : { state: 'error', posts: logic.state.x_saved?.posts ?? [] } });
   }
   async function loadDms() {

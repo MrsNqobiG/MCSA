@@ -23,6 +23,7 @@ Kept current by the supervisor at every decision or state change, so whoever com
 - **Bring solutions, not problems:** each problem comes with the expert method and one recommended fix. State limits plainly.
 - **Build it and mark it for the professional.** Don't ask the operator about wording. Build it and tag it `⟦CLINICIAN-UNSIGNED⟧`, `⟦UNREVIEWED⟧`, LAWYER, and so on. §12 stops still ask.
 - **Backend, security, safety, network, full-stack (8 Dec):** "peak mastery by today's standards" in all five. Measured against named standards (OWASP ASVS 5.0, STRIDE, NIST SSDF/SLSA, STPA/FMEA). Crisis audits, ranks the gaps and shows the operator before big rework.
+- **Graphic design + psychology (8 Dec):** "only peak mastery in graphic design and human psychology across all screens and nothing else". Named practice (Gestalt, cognitive load, SAMHSA trauma-informed, SDT, COGA); no dark patterns; crisis screens stay plain.
 - **Design:** "expensive without being expensive", with "peak mastery" on every screen. Rich motion and sound only in Best experience mode, and sound is opt-in. Help and crisis screens stay plain.
 - **Hosting: Render, Frankfurt** (6 Dec). Synthetic data only until a lawyer signs off the POPIA s72 cross-border transfer. Creating any Render resource is a §12.2 stop.
 - Plain, short English to the operator. Relay operator decisions word for word, and mark your own reading as yours.

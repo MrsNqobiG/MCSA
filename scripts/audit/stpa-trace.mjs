@@ -10,7 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
-const DOC = path.join(ROOT, 'docs', 'safety', 'stpa-crisis-path.md');
+// STPA_DOC: tests only (tests/unit/stpa-trace.test.ts), to feed it a table with a bad row
+const DOC = process.env.STPA_DOC ? path.resolve(process.env.STPA_DOC) : path.join(ROOT, 'docs', 'safety', 'stpa-crisis-path.md');
 if (!fs.existsSync(DOC)) { console.log('FAIL stpa-trace — docs/safety/stpa-crisis-path.md is missing'); process.exit(1); }
 const rows = fs.readFileSync(DOC, 'utf8').split('\n').filter((l) => /^\|\s*UCA-\d+[a-z]?\s*\|/.test(l));
 const fails = [];
@@ -36,6 +37,9 @@ for (const row of rows) {
     fails.push(`${id}: no GUARD: and no OPEN: — every unsafe control action needs one`);
   }
 }
+// L930e: a row whose id the parser does not understand must not drop out silently
+const anyUca = fs.readFileSync(DOC, 'utf8').split('\n').filter((l) => /^\|\s*UCA/.test(l)).length;
+if (anyUca !== rows.length) fails.push(`${anyUca - rows.length} table row(s) start with "| UCA" but have an id the audit cannot read (UCA-<number> or UCA-<number><letter>)`);
 if (rows.length < 10) fails.push(`only ${rows.length} unsafe control actions found — the table did not parse`);
 if (fails.length) { console.log('FAIL stpa-trace\n  ' + fails.join('\n  ')); process.exit(1); }
 console.log(`PASS stpa-trace — ${rows.length} unsafe control actions: ${guarded} guarded by existing tests/audits, ${open.length} OPEN with a named decision (${open.join('; ')})`);

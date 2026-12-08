@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 
 /** L930c: the write-free spoof probe — enrolled admins only; a keyed bucket, never the address. */
+// env() reads $app/env/private once per module load; the getter hands each fresh load the secret a test set
+const secret = vi.hoisted(() => ({ v: 'synthetic-test-secret-not-real-0123456789' }));
+vi.mock('$app/env/private', () => ({ AGE_POLICY: '18_PLUS', get SESSION_SECRET() { return secret.v; } }));
 const writes = vi.fn();
 vi.mock('$lib/server/db', () => ({ getPool: () => { writes(); throw new Error('the probe must not touch a store'); } }));
 const { snapshotAndReset } = await import('../../src/lib/server/metrics');
@@ -46,17 +49,23 @@ describe('GET /api/staff/address-probe (L930c)', () => {
       expect(r.headers, String(r.status)).toContainEqual({ 'cache-control': 'no-store' });
     }
   });
-  it('L930d: the bucket key comes from SESSION_SECRET, so a fresh process gives the same bucket', async () => {
-    process.env.SESSION_SECRET = 'synthetic-test-secret-not-real';
+  it('L930d/e: the bucket key comes from SESSION_SECRET (via env()): a fresh process with the same secret gives the same bucket, another secret another', async () => {
+    const before = secret.v;
+    const load = async (value: string) => {
+      secret.v = value;
+      vi.resetModules();
+      const G = (await import('../../src/routes/api/staff/address-probe/+server')).GET;
+      return (await (await G({ locals: { session: session('admin') }, getClientAddress: ip('198.51.100.7'), setHeaders: () => {} } as unknown as Ev)).json()).bucket;
+    };
     try {
-      vi.resetModules();
-      const a = (await import('../../src/routes/api/staff/address-probe/+server')).GET;
-      vi.resetModules();
-      const b = (await import('../../src/routes/api/staff/address-probe/+server')).GET;
-      const ask = async (G: typeof GET) => (await (await G({ locals: { session: session('admin') }, getClientAddress: ip('198.51.100.7'), setHeaders: () => {} } as unknown as Ev)).json()).bucket;
-      expect(await ask(a)).toBe(await ask(b));
+      const a = await load('synthetic-secret-one-not-real-0123456789');
+      const b = await load('synthetic-secret-one-not-real-0123456789');
+      const c = await load('synthetic-secret-two-not-real-0123456789');
+      expect(a).toBe(b);
+      expect(c).not.toBe(a);
     } finally {
-      delete process.env.SESSION_SECRET;
+      secret.v = before;
+      vi.resetModules();
     }
   });
 });

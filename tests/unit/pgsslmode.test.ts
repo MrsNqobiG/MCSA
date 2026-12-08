@@ -24,9 +24,18 @@ describe('PGSSLMODE=require reaches the owner connections (L930c)', () => {
       expect(s, f).not.toMatch(/sslmode=(disable|allow|prefer|no-verify)/);
     }
   });
-  it('no tool turns certificate checks off', () => {
-    for (const f of fs.readdirSync('tools').filter((n) => /\.m?js$/.test(n))) {
-      expect(fs.readFileSync(`tools/${f}`, 'utf8'), f).not.toMatch(/rejectUnauthorized\s*:\s*false/);
-    }
+  it('nothing turns certificate checks off: src, tools, scripts, the Dockerfile and the deploy files', () => {
+    const files: string[] = ['Dockerfile', 'render.yaml', 'fly.toml'];
+    const walk = (d: string) => {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const p = `${d}/${e.name}`;
+        if (e.isDirectory()) walk(p);
+        else if (/\.(m?js|ts|svelte)$/.test(e.name)) files.push(p);
+      }
+    };
+    for (const d of ['src', 'tools', 'scripts']) walk(d);
+    const off = /["']?rejectUnauthorized["']?\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED|sslmode=(disable|allow|prefer|no-verify)|PGSSLMODE\s*[:=]\s*["']?(disable|allow|prefer|no-verify)/;
+    const hits = files.filter((f) => fs.existsSync(f) && off.test(fs.readFileSync(f, 'utf8')));
+    expect(hits).toEqual([]);
   });
 });

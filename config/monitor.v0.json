@@ -115,9 +115,10 @@
     "client_address_unknown": {
       "class": "investigative",
       "severity": "review",
-      "method": "threshold rule",
+      "method": "threshold rule, repeats suppressed",
       "threshold": 1,
-      "reads": "in-process count, per 30 s tick, of requests whose client address was missing or not a plain IP (src/lib/server/client-address.ts, L930c/d) — a count only, never an address. Threshold 1 (L930d): only sign-up, the net beacon and tickets read the address, so at demo traffic a header that never arrives gives one or two per tick at most; any higher threshold would stay silent. A forged garbage header from one client also fires it: a review, never a page"
+      "repeatSeconds": 3600,
+      "reads": "in-process count of requests whose client address was missing or not a plain IP (src/lib/server/client-address.ts, L930c-e) — a count only, never an address. Threshold 1 (L930d): only sign-up, the net beacon and tickets read the address (tests/unit/client-address-detector.test.ts pins that list), so at demo traffic any higher threshold stays silent. The first one raises a review at once; while it continues, one review per repeatSeconds with the count since the last (L930e). A review is a row in monitor.alerts and a warn log line only: no screen shows it, it opens no incident and pages nobody"
     },
     "justification_clustering": {
       "class": "investigative",

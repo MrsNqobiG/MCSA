@@ -45,6 +45,13 @@ async function saveBaseline(q, detector, series, b, now) {
   );
 }
 
+/** L930e: client_address_unknown's count since its last review, and when that was (in-process, like the counters). */
+let unknownSince = 0;
+/** @type {number | null} */
+let unknownFiredAt = null;
+/** For tests: forget the client_address_unknown state. */
+export function _resetUnknownAddressState() { unknownSince = 0; unknownFiredAt = null; }
+
 const DETECTORS = {
   // ---------- net-health: tuned for RECALL ----------
   async tier1_unclaimed({ q, now, c }) {
@@ -99,10 +106,18 @@ const DETECTORS = {
   },
   // L930c: requests whose client address was missing or not an IP share one limiter bucket ('unknown'). Its own
   // detector, never folded into background_failures (that one carries the Tier-1 sweep's failures and must stay quiet).
-  /** @param {{ c: { threshold: number }, metrics?: { failOpen?: Record<string, number> } }} ctx */
-  async client_address_unknown({ c, metrics }) {
-    const n = metrics?.failOpen?.client_address_unknown ?? 0;
-    return n >= c.threshold ? { unknownClientAddresses: n } : null;
+  // L930e: the first unknown raises a review at once; while it continues, one review per repeatSeconds carries the
+  // count since the last one (a header that never arrives would otherwise write a row every 30 s tick).
+  /** @param {{ c: { threshold: number, repeatSeconds: number }, now: Date, metrics?: { failOpen?: Record<string, number> } }} ctx */
+  async client_address_unknown({ c, now, metrics }) {
+    unknownSince += metrics?.failOpen?.client_address_unknown ?? 0;
+    if (unknownSince < c.threshold) return null;
+    const t = new Date(now).getTime();
+    if (unknownFiredAt !== null && t - unknownFiredAt < c.repeatSeconds * 1000) return null;
+    const summary = { unknownClientAddresses: unknownSince };
+    unknownSince = 0;
+    unknownFiredAt = t;
+    return summary;
   },
   // AD2: load shedding happened this window. Two detectors, two classes: shedding art or the feed
   // is a degradation a person reviews; shedding the app itself means men could not open it — page.

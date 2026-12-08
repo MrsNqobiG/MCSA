@@ -126,13 +126,20 @@ Steps for the operator (after the yes):
    [await p({}), await p({ 'CF-Connecting-IP': '203.0.113.7' }), await p({ 'CF-Connecting-IP': '198.51.100.9' })]
    ```
    - all three `known: true` with the **same** `bucket`: the edge sets the header and replaces the client's copy. Pass.
-   - `bucket` **differs** between the forged values: the client's own header passes through, so it is spoofable.
-     Run it once more to be sure, then report it.
-   - `known: false`: the header never arrives. Every sign-up, beacon and ticket then reads 'unknown' and the monitor's
-     `client_address_unknown` detector raises a review on the first one (threshold 1). Report it.
-   In both failing cases, every request already shares one limiter bucket (that is what 'unknown' means), so per-IP
-   limits act globally, as on Fly today. Unsetting `ADDRESS_HEADER` does NOT fix that: the app would then key on the
-   connection's peer, which behind Render's proxy is probably the proxy (not verified), and the detector would go
-   quiet while the shared bucket stayed. Leave the setting and report; the operator decides.
+   - all three `known: true`, **buckets differ** between the forged values: the client's own header passes through.
+     Each forged value is its own bucket, so anyone can **evade** the per-IP sign-up and beacon limits and split a
+     burst into many unmarked tickets (STPA UCA-22b) by rotating the header. Run it once more to be sure. Unsetting
+     `ADDRESS_HEADER` stops the forgery, but the app then keys on the connection's peer, probably Render's proxy (not
+     verified), so everyone shares one bucket and the limits act globally, as on Fly today. Report both consequences;
+     the operator chooses.
+   - the no-header call `known: true` but the forged calls `known: false`: the edge **adds** the client's value to the
+     header instead of replacing it (a list is not an address). A client can push himself into the shared 'unknown'
+     bucket. Report it.
+   - `known: false` on all three: the header never arrives. Every sign-up, beacon and ticket reads 'unknown', so
+     everyone shares one bucket and the limits act globally. Unsetting `ADDRESS_HEADER` would not help (the proxy peer
+     is one address too). Report it.
+   The monitor's `client_address_unknown` detector raises a **review** on the first unknown read, then one an hour
+   while it continues. A review is only a row in `monitor.alerts` and a warn line in the log: no screen shows it, it
+   pages nobody. Read the log after the probe.
    Record the date and result here; until then the ⟦NEEDS-SOURCE⟧ mark stays.
 4. Logs show `db-preflight: ok` and no message body, check-in value or token.

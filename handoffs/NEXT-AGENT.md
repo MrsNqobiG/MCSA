@@ -10,7 +10,7 @@ Kept current by the supervisor at every decision or state change, so whoever com
 - **Waiting on the operator:** the "App experience" consent line still says "Remember your rooms and your streak." (streaks were removed 17 Oct, so it's untrue; changing it makes a new consent version, an operator + lawyer call); the SECURITY.md contact email; the Render free-tier check (Integration was checking; nothing is created on Render without a yes).
 - Where each workstream stopped and what's next: `status/crisis-security.md`, `status/screens-look.md`, `status/integration-ci.md` (this branch). Read those three before doing anything.
 - Every operator decision, word for word and dated: `status/operator-answers.md`. Later entries win.
-- **Screens and look, 8 Dec:** U7 looked at; operator said "Roll it out". U8 done on `claude/journeys-dec1` @ `d36cc38` (motion on 21 member screens, sound only after a confirmed action). Next for that workstream: Better Man content, after the privacy gate. Details: `status/screens-look.md`.
+- **Screens and look, 8 Dec (HANDOVER written):** `claude/journeys-dec1` @ `24fe6fc`, pushed and green. 32 of 40 screens fully working (U9 A17 Saved, U10 D1 Room health, U11 A15 Member profile, U12 A2b explainer). Un-gated WIP: `wip/a16-search-u13` (one failing unit test, the fix is named in the status file). Audit (design, psychology, technology): PARTIAL, method only, at `docs/design/design-psych-audit-2026-12-08.md`. Next step and the don'ts: `status/screens-look.md`.
 
 ## 2. The rules you must follow
 1. **The constitution is `CLAUDE.md` at the repo root** (build branches, not this vault branch). Despite the name, it applies to every agent. Its [LOCKED] items are never changed. Its §12 stop points are hard stops: deployment, paid or cloud resources, new dependencies, crisis numbers, anything that weakens a LOCKED item. Those need the operator's yes.
@@ -53,8 +53,9 @@ Kept current by the supervisor at every decision or state change, so whoever com
 1b. **Crisis, handover push:** WIP-push `wip/delete-keeps-ticket`, `wip/privacy-wipe-together`, `wip/staff-deny-default` (ungated) for Gemini? Asked of the user in the Crisis session.
 2. **Integration, L917:** record and push now, or show the numbers in place (plus ticket replay) first? See `status/integration-ci.md`.
 3. **Integration, re-gate 11:** a CDN in front passing X-MCSA-App? Rolling deploys? (Written for Fly; hosting is now Render.)
-4. **Consent screen:** the "What each one means" link goes nowhere (it does in the mock-up too). Lawyer or operator.
+4. ~~Consent screen, "What each one means"~~ ANSWERED 8 Dec ("plain explainer with an expansion option in a button leading to the full notice"); built as U12 (`24fe6fc`). The labels are still COPY-UNREVIEWED and LAWYER-UNSIGNED.
 5. Not answered yet: the callback feature idea (dial or star-code for a callback, for men without data). Should Crisis write a design-only spec?
+7. **Screens and look:** A13 map (location or design), A4 demo posts mixed with real ones, A5 feeling pick (health data, consent): each needs an operator decision before it can be fully real. E5, D3 and A25 are left to Crisis.
 6. ~~Screens and look, U7~~ ANSWERED 8 Dec ("Roll it out"); done as U8. Still open: review the copy 'Sounds' / 'A soft tap when your reaction or message goes through. Best experience only.'
 
 ## 6. What a non-Claude agent can't reach, and what to use instead

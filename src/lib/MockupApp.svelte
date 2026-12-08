@@ -96,7 +96,8 @@
   const HELP_LATE_DELETE = 'Your help request has now been sent to the on-call team. Nothing has been deleted yet.';
   // L655: true today (the deletion is requested; the server removes his account later; the ticket stays with the team). The
   // operator's 30 Nov "Erase on schedule" is a server change for Crisis and security: until it lands, no timing is promised.
-  const HELP_SENT_BEFORE_DELETE = 'Your help request was sent to the on-call team first, and the team keeps it. This app cannot show you their answer after this. If you need someone now, the numbers are on the help page.';
+  // L402 gate 8 (#17): the purge keeps only a request still open then; a closed one goes with his data ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN⟧
+  const HELP_SENT_BEFORE_DELETE = 'Your help request was sent to the on-call team first, and the team keeps it while it is open. This app cannot show you their answer after this. If you need someone now, the numbers are on the help page.';
   const HELP_NOT_SENT_BEFORE_DELETE = 'Your help request was not sent. If you need someone now, the numbers are on the help page.';
   // L402 gate 8 (#0/#11): a request he started while the deletion was running went without his name ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN⟧
   const HELP_SENT_ANON_DURING_DELETE = 'The help request you made while deleting was sent to the on-call team without your name, because the deletion had just signed you out. This app cannot show you their answer. If you need someone now, the numbers are on the help page.';

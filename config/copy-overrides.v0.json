@@ -39,7 +39,7 @@
       "decision": "L134 (worklist N5; Amendment 02 A2-P1-12; Trust & Maintenance §6: \"a promise found false: change the words the same day\"). The design said \"our hosting is in South Africa\" (nothing is hosted: operator 8 Nov, no hosting), \"we keep data for 12 months after your last visit, then delete it\" (nothing deletes at 12 months; retention durations are OPEN for the lawyer, CLAUDE.md §5: never invent one) and \"Read, correct, download or delete\" (correcting is not built). These say only what is true today. COPY-UNREVIEWED."
     },
     "yourRights": {
-      "value": "Read, download or delete your data at any time from Settings (correcting it is not built yet). If you delete your account, a help request you already sent stays with the on-call team without your name. Withdraw consent whenever you like — the help page keeps working. How long we keep your data is not decided yet: a lawyer sets it, and this notice will say.",
+      "value": "Read, download or delete your data at any time from Settings (correcting it is not built yet). If you delete your account, a help request of yours that is still open when your data is removed stays with the on-call team without your name. Withdraw consent whenever you like — the help page keeps working. How long we keep your data is not decided yet: a lawyer sets it, and this notice will say.",
       "decision": "L134 (worklist N5; Amendment 02 A2-P1-12; Trust & Maintenance §6: \"a promise found false: change the words the same day\"). The design said \"our hosting is in South Africa\" (nothing is hosted: operator 8 Nov, no hosting), \"we keep data for 12 months after your last visit, then delete it\" (nothing deletes at 12 months; retention durations are OPEN for the lawyer, CLAUDE.md §5: never invent one) and \"Read, correct, download or delete\" (correcting is not built). These say only what is true today. COPY-UNREVIEWED. L402 gate 7 (operator 8 Dec, \"Honest lines, marked for review\"): adds that a help request already sent stays, without his name, when he deletes his account (config/retention.v0.json inFlightHelp). ⟦LAWYER⟧ ⟦CLINICIAN⟧"
     },
     "helpSubline": {
@@ -73,7 +73,7 @@
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L656; operator 1 Dec: \"option 1 + or try again\"): the line under the numbers after the server refused his request. \"I'm not safe\" shows again under it, so he can try again. Plain crisis voice."
     },
     "ticketSentAnon": {
-      "value": "Sent to the on-call team without your name, because you had just logged out.",
+      "value": "Sent to the on-call team without your name, because you had just been signed out.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L656; operator 1 Dec: \"Hold the log-out for it\"): a request he started while his log-out was ending the session goes without identity (the help path's fail-open). Never promises contact."
     },
     "ticketNotSaved": {
@@ -81,11 +81,11 @@
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
     },
     "deleteKeepsHelp": {
-      "value": "A help request you already sent stays with the on-call team, without your name. Nobody can reply to you in this app after that. The help numbers still work.",
+      "value": "A help request you sent that is still open when your data is removed stays with the on-call team, without your name. Nobody can reply to you in this app after that. The help numbers still work.",
       "status": "COPY-UNREVIEWED, ⟦LAWYER⟧ and ⟦CLINICIAN⟧ — new (L402, operator 6 Dec: \"Build + mark for review\"): the delete confirmation, after the list of what is removed. Since L381 an open help request is kept, unlinked, when he deletes his account; the screen must not say everything goes. Written by the build. POPIA s18 wording for the lawyer; crisis surface plain, no kasi. Revised (L402 gate 7): the earlier ending \"so it still reaches someone\" promised a reply the app cannot give once his account is gone."
     },
     "deleteKeepsHelpIfSent": {
-      "value": "If you sent a help request, it stays with the on-call team, without your name. Nobody can reply to you in this app after that. The help numbers still work.",
+      "value": "If you sent a help request that is still open when your data is removed, it stays with the on-call team, without your name. Nobody can reply to you in this app after that. The help numbers still work.",
       "status": "COPY-UNREVIEWED, ⟦LAWYER⟧ and ⟦CLINICIAN⟧ — new (L402 gate 8, #34): the delete confirmation shows every man this line, so it no longer assumes he sent one. deleteKeepsHelp (above) stays for the done panels, where he did. Written by the build."
     },
     "dmBlock": {

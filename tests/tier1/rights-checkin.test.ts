@@ -287,6 +287,18 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     expect(await triage.closeTicket(held.ticketId, ex.accountId, triage.CLOSE_OUTCOMES[0]), 'his expert can still close it after the contact he recorded').toEqual({ ok: true });
   });
 
+  it('L402 gate 8 (#15, STPA UCA-32): a ticket that is not his own help request goes at the purge even while an expert holds it (operator 6 Dec); recorded, not silent', async () => {
+    const me = await join();
+    const ex = await join();
+    await op.query(`UPDATE operational.accounts SET role = 'expert', expert_status = 'verified' WHERE id = $1`, [ex.accountId]);
+    const item = await triage.raiseTicket({ raisedBy: me.accountId, source: 'checkin' });
+    expect(await triage.claimTicket(item.ticketId, ex.accountId)).toBe(true);
+    await rights.requestDeletion(me.accountId);
+    expect((await rights.purgeDueDeletions(new Date(Date.now() + (rights.deletionGraceDays() + 1) * DAY))).purged).toContain(me.accountId);
+    expect((await cl.query('SELECT 1 FROM clinical.crisis_tickets WHERE id = $1', [item.ticketId])).rowCount, 'gone from the expert\'s list with him').toBe(0);
+    expect(await triage.closeTicket(item.ticketId, ex.accountId, triage.CLOSE_OUTCOMES[0]), 'nothing left to close').toEqual({ ok: false, reason: 'not_yours' });
+  });
+
   it('L402 (gate 7): a check-in he adds while the purge runs is caught by its next pass; nothing of his is left behind', async () => {
     const me = await join();
     const help = await triage.raiseTicket({ raisedBy: me.accountId, source: 'help', hint: 'not_safe' });

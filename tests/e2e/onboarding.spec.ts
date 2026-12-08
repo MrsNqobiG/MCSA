@@ -12,7 +12,8 @@ test('a man can join: consent is recorded as chosen, codes shown once, avatar sa
   test.skip(!health.accounts, 'NO DATABASE — the onboarding e2e DID NOT RUN');
 
   const handle = 'e2e_' + Math.random().toString(36).slice(2, 10);
-  await page.goto('/');
+  // a tap before hydration is lost (6f5cd5d): wait for the app's own start-up session check, which runs once it is live
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/')]);
   await page.locator('[data-action="goRole"]').click();
   await page.locator('[data-action="goPopiaMember"]').click();
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'popia');

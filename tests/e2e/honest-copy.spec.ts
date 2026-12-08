@@ -36,7 +36,7 @@ for (const [screen, lines] of FALSE_ON_SCREEN) {
 }
 
 test('after a check-in the card does not call any mood "Sharp"', async ({ page }) => {
-  await page.goto('/?screen=home&overlay=checkin');
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home&overlay=checkin')]); // live first: a tap before hydration is lost
   await page.locator('[data-action="m.pickAndClose"]').first().click(); // the heaviest face
   await page.locator('[data-action="back"]').first().click(); // #30: the help card comes first; the check-in card is behind it
   await expect(page.locator('body')).toContainText('Checked in. See you tomorrow.');

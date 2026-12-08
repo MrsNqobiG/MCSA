@@ -22,7 +22,9 @@ export function anonRef(/** @type {string | undefined} */ ref) {
  * One clientRef for every attempt and the queued copy: the server keeps one ticket (L91 DG1).
  * Stops on: the server's yes; a definite refusal (e.g. Crisis-features consent withdrawn — the server reads it at
  * every attempt); a wipe (cancel()), which since L652–L654 a log-out or deletion reaches only after the request was sent,
- * refused, or he chose "Log out anyway" / "Delete anyway"; the page closing.
+ * refused, or he chose "Try once more, then log out" (log-out only: deletion has no "anyway", operator 30 Nov); the
+ * page closing. A request started WHILE the sign-out or delete call runs is sent without his name instead (L656,
+ * L402 gate 8; operator 1 Dec "Hold the log-out for it").
  */
 const TICKET = '/api/crisis/tickets';
 

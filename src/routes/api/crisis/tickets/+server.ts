@@ -51,8 +51,8 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   // L651 (gate 3): the session lookup itself failed, so "is this his?" cannot be answered. 503 is "try again" to the phone
   // (server-answer.js), so his kept request stays kept; a 409 here made the phone DROP it. Only a queued request is held
   // back here. A live request is not raised either while the lookup fails: it carries consented:true, and with no session
-  // ticketIdentity answers 401 'signed_out', also "try again" (gate 5 corrected this comment). Whether to raise it at once
-  // as an anonymous ticket instead is an open operator question (Crisis and security). /help was already on his screen.
+  // ticketIdentity answers 401 'signed_out', also "try again" (gate 5 corrected this comment). The anonymous copy is sent
+  // by the phone (help-request.js L656; operator 1 Dec "do both"); this route only holds back the queued identified copy.
   if (parsed.data.queuedBy !== undefined && !locals.session && locals.sessionError) {
     return json({ ok: false, helpUrl: '/help', reason: 'unavailable' }, { status: 503 });
   }

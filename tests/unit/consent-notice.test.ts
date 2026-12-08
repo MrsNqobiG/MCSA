@@ -27,7 +27,7 @@ describe('consent: the notice he acknowledges', () => {
       const body = shown.find((ps) => ps.title === title)?.body;
       expect(body, title).toBe((copyOverrides.overrides as Record<string, { value: string }>)[key].value);
     }
-    expect(w, 'he is told a help request outlives his deletion').toContain('a help request you already sent stays with the on-call team without your name');
+    expect(w, 'he is told a help request outlives his deletion').toContain('a help request of yours that is still open when your data is removed stays with the on-call team without your name');
     expect(w).not.toMatch(/our hosting is in South Africa|12 months after your last visit/);
     // a section without an override, and an override key with no value, keep the design's words
     expect(effectivePopiaSections([{ title: 'Why', body: 'x' }, { title: 'Who we are', body: 'y' }], {})).toEqual([{ title: 'Why', body: 'x' }, { title: 'Who we are', body: 'y' }]);

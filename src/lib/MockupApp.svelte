@@ -685,7 +685,8 @@
     weak_passphrase: 'Make the passphrase at least 8 characters.',
     handle_taken: 'That handle is taken. Try another.',
     rate_limited: 'Too many tries from here. Give it a while.',
-    unavailable: 'Accounts are down right now. The help button still works.'
+    unavailable: 'Accounts are down right now. The help button still works.',
+    signup_closed: 'Joining is closed on this demo. The help button still works.' // L934: sign-up closed on a synthetic-data deployment
   };
 
   async function submitJoin(e) {

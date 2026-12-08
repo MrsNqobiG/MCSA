@@ -1,3 +1,4 @@
+import { signupClosed } from './data-mode';
 import argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
 import { getPool } from './db';
@@ -25,7 +26,7 @@ const normaliseCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 export type SignUpResult =
   | { ok: true; accountId: string; handle: string; sessionId: string; recoveryCodes: string[] }
-  | { ok: false; reason: 'bad_handle' | 'weak_passphrase' | 'attestation_required' | 'special_consent_required' | 'handle_taken' };
+  | { ok: false; reason: 'bad_handle' | 'weak_passphrase' | 'attestation_required' | 'special_consent_required' | 'handle_taken' | 'signup_closed' };
 
 export async function signUp(input: {
   handle: string;
@@ -34,6 +35,7 @@ export async function signUp(input: {
   acks: boolean[];
   consents: boolean[];
 }): Promise<SignUpResult> {
+  if (signupClosed()) return { ok: false, reason: 'signup_closed' }; // L934: defence in depth behind the route
   if (!HANDLE_RE.test(input.handle)) return { ok: false, reason: 'bad_handle' };
   if (input.passphrase.length < 8) return { ok: false, reason: 'weak_passphrase' };
   // AGE_POLICY gate: under 18_PLUS the 18+ attestation is mandatory. (INCLUDE_16_17 would

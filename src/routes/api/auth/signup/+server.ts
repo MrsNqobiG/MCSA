@@ -6,6 +6,7 @@ import { storeConfigured } from '$lib/server/db';
 import { setSessionCookie } from '$lib/server/http';
 import { limited } from '$lib/server/ratelimit';
 import { clientAddress } from '$lib/server/client-address';
+import { signupClosed } from '$lib/server/data-mode';
 
 const Body = z.object({
   handle: z.string().min(3).max(24),
@@ -16,6 +17,8 @@ const Body = z.object({
 });
 
 export const POST: RequestHandler = async ({ request, cookies, getClientAddress }) => {
+  // L934: synthetic-data deployment (DATA_MODE): no new account, and the way to help is in the answer
+  if (signupClosed()) return json({ ok: false, reason: 'signup_closed', helpUrl: '/help' }, { status: 403 });
   if (!storeConfigured('operational')) return json({ ok: false, reason: 'unavailable' }, { status: 503 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });

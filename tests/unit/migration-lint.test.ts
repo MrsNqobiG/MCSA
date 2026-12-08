@@ -56,7 +56,16 @@ describe('migration-lint (L924b)', () => {
     ['DELETE FROM operational.session', 'whole-table-write'],
     ['TRUNCATE operational.session;', 'heavy-lock'],
     ['LOCK TABLE clinical.ticket IN ACCESS EXCLUSIVE MODE;', 'heavy-lock'],
-    ['CREATE TABLE t_x (id int);\nCOMMIT;', 'txn-control']
+    ['CREATE TABLE t_x (id int);\nCOMMIT;', 'txn-control'],
+    // L924d (re-gate): the forms a line-anchored regex missed
+    ['CREATE TABLE t_x (id int); END;', 'txn-control'],
+    ['CREATE TABLE t_x (id int);\nCOMMIT AND CHAIN;', 'txn-control'],
+    ['/* note */ COMMIT', 'txn-control'],
+    ["PREPARE TRANSACTION 'x';", 'txn-control'],
+    ['SAVEPOINT s1;', 'txn-control'],
+    ["SELECT E'it\\'s; not the end';\nCREATE INDEX i ON t (c);", 'index'],
+    ['ALTER TABLE clinical.ticket ADD COLUMN k uuid DEFAULT coalesce(NULL, gen_random_uuid());', 'rewrite-default'],
+    ["ALTER TABLE clinical.ticket ADD COLUMN k bytea DEFAULT gen_random_bytes(16);", 'rewrite-default']
   ];
   for (const [sql, rule] of bad) {
     it(`fails [${rule}]: ${sql}`, () => {
@@ -78,6 +87,8 @@ describe('migration-lint (L924b)', () => {
       'UPDATE clinical.ticket t SET tier = w.tier FROM w WHERE t.id = w.id;',
       "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname = 'x' AND i.indisvalid) THEN RAISE EXCEPTION 'build it by hand'; END IF; END $$;",
       'CREATE TABLE t_new (id bigserial PRIMARY KEY, k uuid DEFAULT gen_random_uuid());',
+      'WITH s AS (SELECT 1 AS id) INSERT INTO t_new (id) SELECT id FROM s ON CONFLICT (id) DO UPDATE SET k = EXCLUDED.k;',
+      'CREATE FUNCTION f() RETURNS int LANGUAGE plpgsql AS $$\nBEGIN\n  RETURN 1;\nEND;\n$$;',
       '-- CREATE INDEX in a comment is not SQL',
       '/* UPDATE x SET y = 1; */'
     ].join('\n'));
@@ -95,6 +106,14 @@ describe('migration-lint (L924b)', () => {
     const unknown = one('-- migration-lint: reviewed[everything] — this names no rule at all, so it fails\nSELECT 1;');
     expect(unknown.code).toBe(1);
     expect(unknown.out).toContain('unknown rule "everything"');
+    // L924d: transaction control is never excusable (the runner would refuse the file anyway)
+    const txn = one('-- migration-lint: reviewed[txn-control] — I really do want a commit in here\nCOMMIT;');
+    expect(txn.code).toBe(1);
+    expect(txn.out).toContain('[txn-control]');
+    // a failing exception case fails for the rule it names, not by accident
+    const next = one(`${marker}\nCREATE INDEX i ON t_y (id);\nCREATE INDEX j ON clinical.ticket (tier);`);
+    expect(next.out).toMatch(/\[index\] CREATE INDEX j/);
+    expect(next.out).not.toMatch(/\[index\] CREATE INDEX i/);
   });
 
   it('only files named in the baseline list are skipped, not every name that sorts before the last one', () => {

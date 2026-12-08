@@ -11,12 +11,13 @@
  *   constraint-index     ADD [CONSTRAINT x] PRIMARY KEY / UNIQUE / EXCLUDE without USING INDEX, or ADD COLUMN … UNIQUE
  *   set-not-null         SET NOT NULL (a whole-table scan under ACCESS EXCLUSIVE)
  *   rewrite-default      ADD COLUMN with a volatile default (random(), gen_random_uuid(), clock_timestamp(), nextval(),
- *                        …), a serial type, GENERATED … STORED or an identity column (a rewrite). now() is STABLE, not
+ *                        …, anywhere in the DEFAULT), a serial type, GENERATED … STORED or an identity column (a rewrite). now() is STABLE, not
  *                        volatile: PostgreSQL 11+ adds it without a rewrite, so it is allowed.
  *   whole-table-write    an UPDATE / DELETE with no WHERE at its top level (a WHERE inside a subquery does not count)
  *   heavy-lock           TRUNCATE, LOCK, VACUUM, CLUSTER, REINDEX
- *   txn-control          BEGIN / COMMIT / ROLLBACK / END / SAVEPOINT at the top level (the runner refuses these too)
- * The SQL is scanned, not regex-matched whole: comments are removed, quoted strings and $$ bodies are not read as SQL
+ *   txn-control          BEGIN / COMMIT / END / ROLLBACK / ABORT / SAVEPOINT / RELEASE / START or PREPARE TRANSACTION at
+ *                        the top level; never excusable (the runner refuses these too, with the same scanner)
+ * The SQL is scanned (tools/sql-scan.mjs, shared with the runner): comments are removed, quoted strings (E'…' escapes too) and $$ bodies are not read as SQL
  * (so a DO block's contents are NOT checked), and parentheses are tracked so clauses split at the top level.
  * Files in migration-lint.baseline.json (those that existed when this was written) are not linted.
  * A reviewed exception covers ONE statement and the named rules only, as a `--` line directly above it:
@@ -25,71 +26,15 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { statements, blank, txnControl } from '../../tools/sql-scan.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const DIR = process.env.MIGRATION_LINT_DIR || path.join(ROOT, 'db', 'migrations');
 const BASELINE = new Set(JSON.parse(fs.readFileSync(new URL('./migration-lint.baseline.json', import.meta.url), 'utf8')).files);
 
-/** Split SQL into statements: [{ lead: leading `--` lines, code: the statement with comments removed }]. */
-function statements(text) {
-  const out = [];
-  let code = '';
-  let lead = [];
-  let atStart = true;
-  for (let i = 0; i < text.length;) {
-    const c = text[i];
-    const n = text[i + 1];
-    if (c === '-' && n === '-') {
-      const e = text.indexOf('\n', i);
-      const end = e < 0 ? text.length : e;
-      if (atStart) lead.push(text.slice(i, end).trim());
-      i = end;
-      continue;
-    }
-    if (c === '/' && n === '*') { const e = text.indexOf('*/', i + 2); i = e < 0 ? text.length : e + 2; code += ' '; continue; }
-    if (c === "'" || c === '"') {
-      let j = i + 1;
-      while (j < text.length) { if (text[j] === c) { if (text[j + 1] === c) { j += 2; continue; } break; } j++; }
-      code += text.slice(i, j + 1); i = j + 1; atStart = false; continue;
-    }
-    if (c === '$') {
-      const m = /^\$(?:[A-Za-z_]\w*)?\$/.exec(text.slice(i, i + 64));
-      if (m) {
-        const e = text.indexOf(m[0], i + m[0].length);
-        const end = e < 0 ? text.length : e + m[0].length;
-        code += text.slice(i, end); i = end; atStart = false; continue;
-      }
-    }
-    if (c === ';') { if (code.trim()) out.push({ lead, code: code.trim() }); code = ''; lead = []; atStart = true; i++; continue; }
-    if (!/\s/.test(c)) atStart = false;
-    code += c; i++;
-  }
-  if (code.trim()) out.push({ lead, code: code.trim() });
-  return out;
-}
-
-/** Same length as `code`: string literals and $$ bodies blanked; with `parens`, everything inside (…) blanked too. */
-function blank(code, parens) {
-  let o = '';
-  let depth = 0;
-  for (let i = 0; i < code.length;) {
-    const c = code[i];
-    if (c === "'" || (c === '$' && /^\$(?:[A-Za-z_]\w*)?\$/.test(code.slice(i, i + 64)))) {
-      let end;
-      if (c === "'") { let j = i + 1; while (j < code.length) { if (code[j] === "'") { if (code[j + 1] === "'") { j += 2; continue; } break; } j++; } end = Math.min(j + 1, code.length); }
-      else { const tag = /^\$(?:[A-Za-z_]\w*)?\$/.exec(code.slice(i, i + 64))[0]; const e = code.indexOf(tag, i + tag.length); end = e < 0 ? code.length : e + tag.length; }
-      o += ' '.repeat(end - i); i = end; continue;
-    }
-    if (c === '"') { const e = code.indexOf('"', i + 1); const end = e < 0 ? code.length : e + 1; o += depth && parens ? ' '.repeat(end - i) : code.slice(i, end); i = end; continue; }
-    if (c === '(') { depth++; o += parens && depth > 1 ? ' ' : '('; i++; continue; }
-    if (c === ')') { o += parens && depth > 1 ? ' ' : ')'; depth = Math.max(0, depth - 1); i++; continue; }
-    o += parens && depth ? ' ' : c; i++;
-  }
-  return o;
-}
-
 const ID = '(?:"[^"]+"|\\w+)';
-const VOLATILE = /\bDEFAULT\b[\s(]*(?:\w+\.)?(?:random|gen_random_uuid|clock_timestamp|uuid_generate_v4|uuid_generate_v1|nextval|timeofday|txid_current|statement_timestamp)\s*\(/i;
+// L924d: a volatile call ANYWHERE in the DEFAULT expression (not only first) forces the rewrite
+const VOLATILE = /\bDEFAULT\b[\s\S]*\b(?:random|gen_random_uuid|gen_random_bytes|clock_timestamp|uuid_generate_v1|uuid_generate_v1mc|uuid_generate_v4|uuid_generate_v7|uuidv4|uuidv7|nextval|timeofday|txid_current|statement_timestamp|setseed)\s*\(/i;
 
 /** The rule ids one statement breaks. */
 function check(code) {
@@ -113,13 +58,17 @@ function check(code) {
     }
   }
   if (/\bSET\s+NOT\s+NULL\b/i.test(flat)) hits.add('set-not-null');
-  if (/^\s*(?:WITH\b[\s\S]*?\s)?(?:UPDATE|DELETE)\b/i.test(flat) && !/\bWHERE\b/i.test(flat)) hits.add('whole-table-write');
+  // after an optional WITH list (its bodies blanked), the statement itself must BE an UPDATE/DELETE: an
+  // INSERT … ON CONFLICT DO UPDATE is not a whole-table write
+  const main = flat.replace(/^\s*WITH\s+(?:RECURSIVE\s+)?(?:(?:"[^"]+"|\w+)(?:\s*\([^)]*\))?\s+AS\s+(?:(?:NOT\s+)?MATERIALIZED\s+)?\(\s*\)\s*,?\s*)+/i, '');
+  if (/^\s*(?:UPDATE|DELETE)\b/i.test(main) && !/\bWHERE\b/i.test(main)) hits.add('whole-table-write');
   if (/^\s*(?:TRUNCATE|LOCK|VACUUM|CLUSTER|REINDEX)\b/i.test(flat)) hits.add('heavy-lock');
-  if (/^\s*(?:BEGIN|COMMIT|ROLLBACK|END|ABORT|SAVEPOINT|RELEASE|START\s+TRANSACTION)\b/i.test(flat)) hits.add('txn-control');
+  if (txnControl(code)) hits.add('txn-control'); // the runner refuses these too, from the same scanner
   return hits;
 }
 
-const RULES = ['type-change', 'index', 'constraint-validate', 'constraint-index', 'set-not-null', 'rewrite-default', 'whole-table-write', 'heavy-lock', 'txn-control'];
+// txn-control is NOT here: it cannot be excused (the runner would refuse the file anyway)
+const RULES = ['type-change', 'index', 'constraint-validate', 'constraint-index', 'set-not-null', 'rewrite-default', 'whole-table-write', 'heavy-lock'];
 const MARKER = /^--\s*migration-lint:\s*reviewed\[([a-z-]+(?:\s*,\s*[a-z-]+)*)\]\s+—\s+(.{20,})$/;
 
 const all = fs.readdirSync(DIR).filter((f) => f.endsWith('.sql')).sort();

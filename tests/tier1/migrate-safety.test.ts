@@ -146,31 +146,79 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
     await notApplied('0004_e.sql');
   });
 
-  it('with no setting, the 4 s default budget ends the hold before an app query queued behind it gives up (roles: 5 s)', async () => {
+  const lockState = async (c: pg.Client) => (await c.query(
+    "SELECT l.pid, l.granted, l.mode FROM pg_locks l WHERE l.relation = 'public.t_a'::regclass AND l.locktype = 'relation'")).rows as { pid: number; granted: boolean; mode: string }[];
+
+  // L924d (re-gate): the hold is far past 5 s, the write is sent only once the migration HOLDS its lock (polled, not
+  // slept), and the write is seen WAITING — so this passes only if the budget really cut the hold
+  it('with no setting, the 3 s default budget ends a long hold before an app write queued behind it gives up (roles: 5 s)', async () => {
     const app = new pg.Client({ connectionString: url }); await app.connect();
+    const spy = new pg.Client({ connectionString: url }); await spy.connect();
     await app.query("SET lock_timeout = '5s'"); // the store roles' own value (L925)
-    const running = holdRun('0004_f.sql', 'LOCK TABLE t_a IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(1.5); SELECT pg_sleep(1.5); SELECT pg_sleep(1.5);', {});
-    await new Promise((r) => setTimeout(r, 700)); // the migration holds its lock now
+    const appPid = (await app.query('SELECT pg_backend_pid() AS pid')).rows[0].pid as number;
+    const running = holdRun('0004_f.sql', 'LOCK TABLE t_a IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(2.5); SELECT pg_sleep(2.5); SELECT pg_sleep(2.5); SELECT pg_sleep(2.5);', {});
+    let held = false;
+    for (let i = 0; i < 100 && !held; i++) { held = (await lockState(spy)).some((l) => l.granted && l.mode === 'AccessExclusiveLock'); if (!held) await new Promise((r) => setTimeout(r, 50)); }
+    expect(held, 'the migration took its lock').toBe(true);
+    const t0 = Date.now();
     const queued = app.query('INSERT INTO t_a (id) VALUES (2)').then(() => 'written', (e: Error) => e.message);
-    const r = await running;
+    let waited = false;
+    for (let i = 0; i < 40 && !waited; i++) { waited = (await lockState(spy)).some((l) => l.pid === appPid && !l.granted); if (!waited) await new Promise((r) => setTimeout(r, 25)); }
+    expect(waited, 'the app write really queued behind the migration').toBe(true);
     expect(await queued, 'the app write queued behind the migration still lands').toBe('written');
-    await app.query('DELETE FROM t_a'); await app.end();
+    const wait = Date.now() - t0;
+    const r = await running;
+    await app.query('DELETE FROM t_a'); await app.end(); await spy.end();
     expect(r.code, r.out).toBe(1);
-    expect(r.out).toContain('over the 4s budget');
-    expect(r.ms).toBeGreaterThanOrEqual(4_000);
+    expect(r.out).toContain('over the 3s budget');
+    expect(wait).toBeGreaterThan(500);
+    expect(wait).toBeLessThan(5_000);
     await notApplied('0004_f.sql');
   });
 
-  it('a file carrying its own COMMIT is refused; the failed run released its lock, so a retry starts at once', async () => {
-    const r = await holdRun('0004_g.sql', 'CREATE TABLE t_g (id int);\nCOMMIT;\nALTER TABLE t_a ADD COLUMN g int;', {});
-    expect(r.code, r.out).toBe(1);
-    expect(r.out).toContain('0004_g.sql: carries its own BEGIN/COMMIT/ROLLBACK');
+  it('the watchdog fails closed: its connection killed mid-hold drops the migration at once, nothing applied', async () => {
+    const owner = new pg.Client({ connectionString: url }); await owner.connect();
+    const running = holdRun('0004_h.sql', 'LOCK TABLE t_a IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(2.5); SELECT pg_sleep(2.5);', {});
+    let held = false;
+    for (let i = 0; i < 100 && !held; i++) { held = (await lockState(owner)).some((l) => l.granted && l.mode === 'AccessExclusiveLock'); if (!held) await new Promise((r) => setTimeout(r, 50)); }
+    expect(held).toBe(true);
     const t0 = Date.now();
-    const again = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, MIGRATE_WAIT_MS: '1000' });
-    expect(again.code, again.out).toBe(0);
-    expect(Date.now() - t0).toBeLessThan(3_000);
+    const killed = (await owner.query("SELECT count(*)::int AS n FROM (SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'mcsa-migrate-watch') x")).rows[0].n;
+    expect(killed).toBe(1);
+    const r = await running;
+    const after = Date.now() - t0;
+    expect(r.code, r.out).toBe(1);
+    expect(r.out).toContain("0004_h.sql: the watchdog's connection was lost");
+    expect(r.out, 'a clean FAIL, not a crash').not.toMatch(/^\s+at /m);
+    expect(after, 'dropped at once, not at the end of the file').toBeLessThan(1_500);
+    await owner.query("SET lock_timeout = '1s'");
+    await owner.query('INSERT INTO t_a (id) VALUES (3)'); await owner.query('DELETE FROM t_a'); // the lock is gone
+    await owner.end();
+    await notApplied('0004_h.sql');
+  });
+
+  it('a budget that runs out after the file has already finished still never commits', async () => {
+    const r = await holdRun('0004_i.sql', 'CREATE TABLE t_i (id int);', { MIGRATE_TXN_TIMEOUT: '1ms' });
+    expect(r.code, r.out).toBe(1);
+    await notApplied('0004_i.sql');
     const c = new pg.Client({ connectionString: url }); await c.connect();
-    expect((await c.query("SELECT to_regclass('public.t_g') AS t")).rows[0].t).toBeNull();
+    expect((await c.query("SELECT to_regclass('public.t_i') AS t")).rows[0].t).toBeNull();
+    await c.end();
+  });
+
+  for (const [name, sql] of [['END', 'CREATE TABLE t_g (id int); END;'], ['COMMIT AND CHAIN', 'CREATE TABLE t_g (id int);\nCOMMIT AND CHAIN;'], ['a commit after a block comment', 'CREATE TABLE t_g (id int);\n/* done */ COMMIT']] as const) {
+    it(`a file carrying its own transaction control is refused: ${name}`, async () => {
+      const r = await holdRun('0004_g.sql', sql, {});
+      expect(r.code, r.out).toBe(1);
+      expect(r.out).toContain('0004_g.sql: carries its own transaction control');
+    });
+  }
+
+  it('a DO block or a function body (BEGIN … END inside $$) is NOT mistaken for transaction control', async () => {
+    const r = await holdRun('0004_j.sql', "DO $$ BEGIN PERFORM 1; END $$;\nCREATE FUNCTION f_j() RETURNS int LANGUAGE plpgsql AS $$\nBEGIN\n  RETURN 1;\nEND;\n$$;", {});
+    expect(r.code, r.out).toBe(0);
+    const c = new pg.Client({ connectionString: url }); await c.connect();
+    await c.query("DELETE FROM public.schema_migrations WHERE name = '0004_j.sql'"); await c.query('DROP FUNCTION f_j()');
     await c.end();
   });
 
@@ -196,13 +244,15 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
     expect(r.out).toContain('another migration run held the lock for over 1000 ms');
   });
 
-  it('refuses a timeout of zero (which disables it), one of 5 s or more, anything not digits+ms/s, and a bad wait', async () => {
+  it('refuses a timeout of zero (which disables it), one of 4 s or more, anything not digits+ms/s, and a bad wait', async () => {
     const bad: Record<string, string>[] = [
       { MIGRATE_LOCK_TIMEOUT: '0s' }, { MIGRATE_LOCK_TIMEOUT: '0ms' }, { MIGRATE_LOCK_TIMEOUT: '5m' },
       { MIGRATE_LOCK_TIMEOUT: '5s' }, { MIGRATE_LOCK_TIMEOUT: '5000ms' }, { MIGRATE_LOCK_TIMEOUT: '61s' },
       { MIGRATE_LOCK_TIMEOUT: "2s'; DROP TABLE t_a; --" }, { MIGRATE_LOCK_TIMEOUT: '1.5s' }, { MIGRATE_LOCK_TIMEOUT: '-1s' },
       { MIGRATE_LOCK_TIMEOUT: '2S' }, { MIGRATE_LOCK_TIMEOUT: '2' }, { MIGRATE_LOCK_TIMEOUT: '' },
       { MIGRATE_TXN_TIMEOUT: '0s' }, { MIGRATE_TXN_TIMEOUT: '5s' }, { MIGRATE_TXN_TIMEOUT: "1s'; SELECT 1; --" },
+      // L924d: budget + the 1 s cancel allowance must stay under the roles' 5 s lock_timeout
+      { MIGRATE_TXN_TIMEOUT: '4s' }, { MIGRATE_TXN_TIMEOUT: '4000ms' }, { MIGRATE_LOCK_TIMEOUT: '4s' },
       { MIGRATE_WAIT_MS: '2m' }, { MIGRATE_WAIT_MS: '0' }
     ];
     for (const b of bad) {
@@ -214,7 +264,7 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
     expect((await c.query("SELECT to_regclass('public.t_a') AS t")).rows[0].t).toBe('t_a');
     await c.end();
     // accepted values with a file actually pending, so PostgreSQL itself takes the SET LOCAL
-    const ok: Record<string, string>[] = [{ MIGRATE_LOCK_TIMEOUT: '4s', MIGRATE_TXN_TIMEOUT: '4999ms' }, { MIGRATE_LOCK_TIMEOUT: '1ms' }];
+    const ok: Record<string, string>[] = [{ MIGRATE_LOCK_TIMEOUT: '3s', MIGRATE_TXN_TIMEOUT: '3999ms' }, { MIGRATE_LOCK_TIMEOUT: '1ms' }];
     for (const [i, o] of ok.entries()) {
       fs.writeFileSync(path.join(dir, `0005_ok${i}.sql`), 'SELECT 1;');
       const r = await run({ PG_URL_OWNER: url, MIGRATIONS_DIR: dir, ...o });
@@ -224,7 +274,7 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
   });
 });
 
-// L924c (gate): the repo's own migrations, on a fresh database, all apply under the default limits (2 s wait, 4 s budget)
+// L924c/d (gate): the repo's own migrations, on a fresh database, all apply under the default limits (2 s wait, 3 s budget)
 describe.skipIf(!OWNER)('the real migrations under the default limits (L924c)', () => {
   const REAL = `mcsa_migrate_real_${process.pid}`;
   it('db/migrations applies from empty with no MIGRATE_* setting', async () => {

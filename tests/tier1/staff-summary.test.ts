@@ -57,13 +57,23 @@ describe.skipIf(!HAVE_DB)('staff summary (counts only, role-gated)', () => {
     expect(typeof r?.review?.open).toBe('number');
     for (const k of ['reports', 'rallies', 'words'] as const) expect(typeof r?.moderate?.[k]).toBe('number');
     expect(r?.expert).toBeUndefined();
-    expect(onlyCounts(r)).toBe(true);
+    // U10: D1 rooms carry a room's id, its public name and a fixed state word, and otherwise counts only
+    const rooms = r?.moderate?.rooms ?? [];
+    expect(rooms.length).toBeGreaterThan(0);
+    for (const room of rooms) {
+      expect(Object.keys(room).sort()).toEqual(['changePct', 'days', 'id', 'lastDecisionDays', 'lastWeek', 'name', 'openReports', 'state', 'thisWeek']);
+      expect(['Needs a visit', 'Busy', 'Quiet', 'Steady']).toContain(room.state);
+      const { id: _i, name: _n, state: _s, ...counts } = room;
+      expect(onlyCounts(counts)).toBe(true);
+    }
+    expect(onlyCounts({ ...r, moderate: { ...r?.moderate, rooms: [] } })).toBe(true);
   });
 
   it('an admin gets the same blocks as a moderator, counts only', async () => {
     const r = await sum.staffSummary(session('admin') as never);
     expect(r?.verify && r?.review && r?.moderate).toBeTruthy();
     expect(r?.expert).toBeUndefined();
-    expect(onlyCounts(r)).toBe(true);
+    expect(Array.isArray(r?.moderate?.rooms)).toBe(true); // U10: D1, checked leaf by leaf in the moderator case
+    expect(onlyCounts({ ...r, moderate: { ...r?.moderate, rooms: [] } })).toBe(true);
   });
 });

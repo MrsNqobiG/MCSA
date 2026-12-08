@@ -1,0 +1,8 @@
+{
+  "status": "OPS-UNSIGNED — U10 (Screens and look, 8 Dec 2026): D1 Room health state rules. Operations owns these numbers (Axis B is ops-owned; this is not a clinical threshold and never reads distress). The build proposed them from the mock-up's own D1 sample (Busy at +34%, Needs a visit at -41%); the operator or ops lead may change them.",
+  "windowDays": 14,
+  "busyRisePct": 30,
+  "needsVisitDropPct": 30,
+  "quietBelowPostsPerWeek": 5,
+  "minPriorWeekPostsToCompare": 5
+}

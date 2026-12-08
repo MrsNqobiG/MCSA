@@ -196,7 +196,8 @@ Legend for each control: **S** = server call (route → table), **L** = local on
 
 ### Moderator (in-phone views; the real moderator pages are `/moderate` and `/review`, outside the 40)
 
-**D1 Room health** · new look · PARTLY · ON THE FIRE (its controls open the real staff pages; the screen itself is the design's sample; corrected 29 Nov, J4) · class B · no controls.
+**D1 Room health** · new look · WORKS (U10, 8 Dec) · class B
+- Moderators and admins (second factor on): each open or sensitive room (private Firesides left out) from `GET /api/staff/summary` → `moderate.rooms`: 14 days of posts as bars, posts this week and the change, open abuse reports (never the distress queue), the last moderator decision; the state word by config/room-health.v0.json (OPS-UNSIGNED). Refresh (S). Loading and failure said in words. Room moderators per room are not tracked, so that line is not shown. Signed out or not staff: the design's sample behind the DEMO DATA chip.
 
 **D2 Moderator queue** · new look · PARTLY (after L616; this heading corrected 29 Nov, J4) · class A (it mixes rally requests near distress; the two-queue rule)
 - Tabs, filter, Escalation (L). **Approve / decline a rally request (N: local only).**

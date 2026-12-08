@@ -537,10 +537,25 @@ export function wire(logic, host) {
     // Fetched once when the screen opens (never on a timer, §9) and on the shell's Refresh; the component shows a number
     // only when it is a real number (null → nothing, never 0). v.staff = { state, at, mfaEnrolled, expert?, verify?,
     // review?, moderate? }. The counts never change what opens: the queue, every decision and every man's words stay native.
-    if (host && host.signedIn() && (s.screen === 'expert' || s.screen === 'mod') && (s.x_role === 'expert' || s.x_role === 'moderator' || s.x_role === 'admin')) {
+    if (host && host.signedIn() && (s.screen === 'expert' || s.screen === 'mod' || s.screen === 'health') && (s.x_role === 'expert' || s.x_role === 'moderator' || s.x_role === 'admin')) {
       askOnce('staffSummary', () => host.loadStaffSummary());
       v.staff = s.x_staff;
       v.staffRefresh = () => host.refreshStaffSummary();
+    }
+    // U10: D1 Room health from the server (moderators and admins: the summary's moderate.rooms). Counts per room only.
+    // Until it answers, or if it fails, the screen says so; the design's sample rooms are never shown to staff.
+    if (host && v.staff && s.screen === 'health') {
+      const rooms = v.staff.state === 'ok' ? v.staff.moderate?.rooms : null;
+      v.healthRooms = Array.isArray(rooms) ? rooms.map((/** @type {{ name: string, days: number[], thisWeek: number, changePct: number | null, openReports: number, lastDecisionDays: number | null, state: string }} */ r) => {
+        const max = Math.max(1, ...r.days);
+        return {
+          name: r.name, mods: '', state: r.state,
+          a: r.changePct === null ? `${r.thisWeek} posts this week · too few last week to compare` : r.changePct > 0 ? `${r.thisWeek} posts this week · up ${r.changePct}%` : r.changePct < 0 ? `${r.thisWeek} posts this week · down ${-r.changePct}%` : `${r.thisWeek} posts this week · level`,
+          b: `Open reports ${r.openReports}`,
+          c: r.lastDecisionDays === null ? 'No moderator decision yet' : r.lastDecisionDays === 0 ? 'Last moderator decision: today' : r.lastDecisionDays === 1 ? 'Last moderator decision: yesterday' : `Last moderator decision: ${r.lastDecisionDays} days ago`,
+          bars: r.days.map((n) => ({ h: n === 0 ? '2px' : Math.round((n / max) * 100) + '%', c: n / max >= 0.7 ? 'var(--t-text)' : n / max >= 0.4 ? 'var(--t-accent)' : 'var(--t-tint)' }))
+        };
+      }) : [];
     }
 
     // A6 (L608, W7): a sticker sent on a REAL post is saved (placeholder art, real mechanics). The category is the label's own

@@ -13,6 +13,7 @@ import { isStaff, isPendingExpert, needsMfaEnrolment } from './authz';
 import { onCallState } from './bookings';
 import { openReportsWithSubjects } from './reports';
 import { openRallyRequests, wordsInReview } from './rally';
+import { roomHealth, type RoomHealth } from './room-health';
 
 type Session = NonNullable<App.Locals['session']>;
 export type ExpertStatus = 'none' | 'pending' | 'verified' | 'declined';
@@ -22,7 +23,7 @@ export interface StaffSummary {
   expert?: { status: ExpertStatus; onCall: boolean | null; tier1Open: number | null; mineClaimed: number | null; bookingsToday: number | null };
   verify?: { pending: number };
   review?: { open: number };
-  moderate?: { reports: number; rallies: number; words: number };
+  moderate?: { reports: number; rallies: number; words: number; rooms: RoomHealth[] };
 }
 
 const OPEN = `status IN ('open','broadcast','fallback')`; // the same definition as /expert's queue (crisis path, session A)
@@ -58,8 +59,8 @@ export async function staffSummary(s: Session): Promise<StaffSummary | null> {
     out.verify = { pending: n(await op.query(
       `SELECT count(*)::int AS n FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
         WHERE a.role = 'expert' AND a.expert_status = 'pending' AND p.submitted_at IS NOT NULL`)) };
-    const [reports, rallies, words] = await Promise.all([openReportsWithSubjects(1000), openRallyRequests(), wordsInReview()]);
-    out.moderate = { reports: reports.items.length, rallies: rallies.length, words: words.length };
+    const [reports, rallies, words, rooms] = await Promise.all([openReportsWithSubjects(1000), openRallyRequests(), wordsInReview(), roomHealth()]);
+    out.moderate = { reports: reports.items.length, rallies: rallies.length, words: words.length, rooms }; // U10: D1, counts per room only
   }
   if (isStaff(s, ['moderator', 'expert', 'admin'])) {
     out.review = { open: n(await cl.query(`SELECT count(*)::int AS n FROM clinical.review_items WHERE queue = 'distress' AND status = 'open'`)) };

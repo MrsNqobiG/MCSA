@@ -17,6 +17,8 @@
  *   heavy-lock           TRUNCATE, LOCK, VACUUM, CLUSTER, REINDEX
  *   txn-control          BEGIN / COMMIT / END / ROLLBACK / ABORT / SAVEPOINT / RELEASE / START or PREPARE TRANSACTION at
  *                        the top level; never excusable (the runner refuses these too, with the same scanner)
+ *   bounds-reset         SET / RESET of lock_timeout, statement_timeout, idle_in_transaction_session_timeout, RESET ALL
+ *                        or set_config() of them (L924f); never excusable, refused by the runner too
  * The SQL is scanned (tools/sql-scan.mjs, shared with the runner): comments are removed, quoted strings (E'…' escapes too) and $$ bodies are not read as SQL
  * (so a DO block's contents are NOT checked), and parentheses are tracked so clauses split at the top level.
  * Files in migration-lint.baseline.json (those that existed when this was written) are not linted.
@@ -26,7 +28,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { statements, blank, txnControl } from '../../tools/sql-scan.mjs';
+import { statements, blank, txnControl, boundsReset } from '../../tools/sql-scan.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const DIR = process.env.MIGRATION_LINT_DIR || path.join(ROOT, 'db', 'migrations');
@@ -64,10 +66,11 @@ function check(code) {
   if (/^\s*(?:UPDATE|DELETE)\b/i.test(main) && !/\bWHERE\b/i.test(main)) hits.add('whole-table-write');
   if (/^\s*(?:TRUNCATE|LOCK|VACUUM|CLUSTER|REINDEX)\b/i.test(flat)) hits.add('heavy-lock');
   if (txnControl(code)) hits.add('txn-control'); // the runner refuses these too, from the same scanner
+  if (boundsReset(code)) hits.add('bounds-reset'); // L924f: likewise refused by the runner
   return hits;
 }
 
-// txn-control is NOT here: it cannot be excused (the runner would refuse the file anyway)
+// txn-control and bounds-reset are NOT here: they cannot be excused (the runner would refuse the file anyway)
 const RULES = ['type-change', 'index', 'constraint-validate', 'constraint-index', 'set-not-null', 'rewrite-default', 'whole-table-write', 'heavy-lock'];
 const MARKER = /^--\s*migration-lint:\s*reviewed\[([a-z-]+(?:\s*,\s*[a-z-]+)*)\]\s+—\s+(.{20,})$/;
 

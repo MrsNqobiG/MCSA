@@ -1,4 +1,8 @@
-# MCSA on Render — Frankfurt (L928). Operator, 6 Dec 2026 (relayed): "Render Frankfurt + lawyer"; it replaces fly.toml.
+# MCSA on Render — Frankfurt (L928). PROPOSED, NOT IN FORCE [OPEN-OPERATOR] — STOP §12.5.
+# Relayed by the supervisor, 6 Dec 2026: the operator chose "Render Frankfurt + lawyer". CLAUDE.md §2 says "Host in a
+# South African region by default" and that section is [LOCKED]; Frankfurt departs from it, so this file takes effect
+# only once the operator's WRITTEN decision is in operator/OPERATOR_DECISIONS_2026-10-19.md. Until then fly.toml
+# (Johannesburg) stays the deploy file of record, and this one is prepared only.
 # Every Render fact used here is cited in docs/deploy/render-facts-2026-12-08.md (render.com docs, read 8 Dec 2026).
 #
 # CLAUDE.md §12.2: creating ANY resource from this Blueprint (service, disk, database) is the operator's act, never the
@@ -11,7 +15,7 @@ services:
   - type: web
     name: mcsa
     runtime: docker
-    region: frankfurt
+    region: frankfurt # [OPEN-OPERATOR] STOP §12.5: outside South Africa, see the header
     plan: 0.5c-512mb # [OPEN-OPERATOR] cost
     dockerfilePath: ./Dockerfile
     # migrations + per-store role provisioning, once per deploy, before the new version takes traffic, as the owner.
@@ -47,7 +51,7 @@ services:
       # ORIGIN must match the public URL exactly or SvelteKit rejects every form post (CSRF).
       - key: ORIGIN
         sync: false
-      # secrets and the store credentials come from `node tools/deploy-env.mjs …` (docs/DEPLOY.md); typed into the
+      # secrets and the store credentials come from `node tools/deploy-env.mjs …` (docs/deploy/render-runbook.md); typed into the
       # Render dashboard by the operator, never committed
       - key: SESSION_SECRET
         sync: false

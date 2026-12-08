@@ -70,7 +70,13 @@ describe('migration-lint (L924b)', () => {
     ['CREATE TABLE a$b$ (id int); COMMIT;', 'txn-control'],
     ['CREATE TABLE t_x (x$y$ int);\nCREATE INDEX i ON t_x (x$y$);', 'index'],
     ['/* a /* nested */ still a comment */ COMMIT;', 'txn-control'],
-    ['CREATE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT 1; END;', 'txn-control']
+    ['CREATE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT 1; END;', 'txn-control'],
+    // L924f: lifting the runner's own bounds
+    ['SET lock_timeout = 0;', 'bounds-reset'],
+    ["SET LOCAL statement_timeout TO '0';", 'bounds-reset'],
+    ['RESET idle_in_transaction_session_timeout;', 'bounds-reset'],
+    ['RESET ALL;', 'bounds-reset'],
+    ["SELECT set_config('lock_timeout', '0', false);", 'bounds-reset']
   ];
   for (const [sql, rule] of bad) {
     it(`fails [${rule}]: ${sql}`, () => {

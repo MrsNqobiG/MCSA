@@ -1,45 +1,81 @@
-# Deploying MCSA — operator runbook (Render, Frankfurt)
+# Deploying MCSA — operator runbook (Fly.io, Johannesburg)
 
-*CLAUDE.md §12.2: deployment and paid resources are the operator's decision. Operator, 6 Dec 2026 (relayed): Render, Frankfurt, replacing the earlier Fly.io/`jnb` plan (23 Sep). The build prepared everything below; the operator does every account-side step. Nobody but the operator ever sees a secret. Platform facts and their sources: `docs/deploy/render-facts-2026-12-08.md`.*
+*CLAUDE.md §12.2: deployment and paid resources are the operator's decision. Approved in session 23 Sep 2026 for one app + one Postgres in a South African region. The build prepared everything below; the operator runs the account-side commands. Nobody but the operator ever sees a secret.*
 
-**Before anything:** Frankfurt is outside South Africa. **Synthetic data only** until a lawyer has signed off the cross-border transfer ⟦LAWYER-UNSIGNED: POPIA s72 transfer of personal information to Frankfurt (Render)⟧. Both plans in `render.yaml` are a cost choice for you ([OPEN-OPERATOR]): the disk and the pre-deploy command need a paid web service.
+**What you need:** a Fly.io account with a payment method; the `fly` CLI installed and signed in (`fly auth login`); this repo cloned at the frozen commit; Node 22.
 
-**What you need:** a Render account with a payment method; this repo on GitHub at the frozen commit; Node 22 locally (for step 2).
-
-## 1. Create from the Blueprint
-In the Render dashboard: **New → Blueprint**, pick this repository and branch. Render reads `render.yaml` and shows what it will create: the web service `mcsa` (Docker, Frankfurt, one instance, a 1 GB disk at `/data` for the durable audit queue) and the Postgres `mcsa-db` (Frankfurt, PostgreSQL 16, private network only). It then asks for every value marked `sync: false`. **Do not fill them yet if you have not done step 2** — the values come from there.
-
-## 2. Generate the environment (locally, once)
-From the database's **Info** page, take the internal host, database name, user and password (the owner credential). Then:
+## 1. Create the app (no deploy yet)
 
 ```bash
-node tools/deploy-env.mjs <internal-host> <database> <owner-user> <owner-password>
+fly launch --no-deploy --copy-config --name mcsa --region jnb
 ```
 
-It prints one `KEY=value` per line: fresh secrets and six per-store passwords. Type each into the matching field (`SESSION_SECRET`, `CLINICAL_FIELD_KEY`, `PG_URL_OPERATIONAL` … `PG_URL_MONITOR`). `PG_URL_OWNER` is filled by Render from the database itself. Keep `CLINICAL_FIELD_KEY`, and every key in `FIELD_KEYS` if you set a ring, in your password manager — it is the field-encryption key and cannot be regenerated without losing every encrypted record. The URLs carry `sslmode=require`; if the first deploy's log shows the internal connection refusing TLS, that is the one setting to revisit (not verified from Render's docs).
+Answer **no** to "set up a Postgres database now" — we create it explicitly next so the region is right.
 
-`ORIGIN` is the service's public URL exactly (for example `https://mcsa.onrender.com`, or your domain): SvelteKit rejects every form post if it is wrong.
+## 2. Create the database (SA region) and a volume for the audit queue
 
-## 3. Deploy
-Apply the Blueprint. Each deploy runs the **pre-deploy command** (`node tools/migrate.mjs && node tools/provision-db.mjs`) before the new version starts: migrations, then the six store users. Watch the deploy log. If provisioning fails with a permission error, the Render owner user cannot create roles: stop and report it (not yet verified, see the facts file).
-
-## 4. Prove the man's path
 ```bash
-node tools/smoke.mjs https://<your-service-url>
-```
-Then on a phone: open the app once, put it in flight mode, open `/help` — the numbers must still be there (service-worker cache). Only after that, seed demo data if you want the demo state, from the service's **Shell** tab:
-```bash
-node tools/seed-demo.mjs
+fly postgres create --name mcsa-db --region jnb --initial-cluster-size 1 --vm-size shared-cpu-1x --volume-size 10
 ```
 
-## 5. What deployment does NOT change
-- The crisis numbers stay **unverified** until a person dials them (§12.4).
-- The store separation is enforced by the database roles the pre-deploy creates; `scripts/audit/store-isolation.mjs` can be pointed at the live database with the same `PG_URL_*` values to prove it there.
+Note the connection string it prints (the **owner** credential: host, database, user, password). Then the volume the durable audit-write queue (AD1) lives on:
+
+```bash
+fly volumes create mcsa_data --region jnb --size 1
+```
+
+Attach the database to the app's private network:
+
+```bash
+fly postgres attach mcsa-db --app mcsa
+```
+
+(This sets a `DATABASE_URL` secret the app does not use; harmless. The app uses the per-store URLs below.)
+
+## 3. Generate the environment (locally, once)
+
+```bash
+node tools/deploy-env.mjs <postgres-host> <database> <owner-user> <owner-password>
+```
+
+It prints one `fly secrets set …` command with fresh secrets and six per-store passwords. **Run that command.** Keep `CLINICAL_FIELD_KEY`, and every key in `FIELD_KEYS` if you set a ring, in your password manager — it is the field-encryption key and cannot be regenerated without losing every encrypted record. For a Fly-internal host the URL host is `mcsa-db.flycast` (or `mcsa-db.internal`) and `sslmode=disable` is acceptable on the private network — edit the printed URLs accordingly.
+
+Then set the public origin (SvelteKit rejects every form post if this is wrong):
+
+```bash
+fly secrets set ORIGIN=https://mcsa.fly.dev
+```
+
+## 4. Deploy
+
+```bash
+fly deploy
+```
+
+The release command runs migrations 0001–0013 and provisions the six store roles before traffic is served. Watch it: `fly logs`.
+
+## 5. Prove the man's path
+
+```bash
+node tools/smoke.mjs https://mcsa.fly.dev
+```
+
+Then on a phone: open the app once, put it in flight mode, open `/help` — the numbers must still be there (service-worker cache). Only after that, seed demo data if you want the demo state:
+
+```bash
+fly ssh console -C "node tools/seed-demo.mjs"
+```
+
+## 6. What deployment does NOT change
+
+- The seven crisis numbers stay **unverified** until a person dials them (§12.4).
+- The store separation is enforced by the database roles the release command creates; `scripts/audit/store-isolation.mjs` can be pointed at the live database with the same `PG_URL_*` values to prove it there.
 - Everything the honesty report lists as unsigned, unreviewed or not built stays so.
-- **AI is off (`AI_MODE = "off"`, L75).** To show the moderator assistant on demo content: add `ANTHROPIC_API_KEY` in the dashboard (you type it; never commit it), then set `AI_MODE` to `synthetic`. `live` refuses to start until a lawyer's sign-off is recorded in `config/ai-governance.v0.json` (operator/OPERATOR_AI_v1.md).
-- **The clinical rules are unsigned, so this is a demo deployment.** `render.yaml` sets `CLINICAL_RULES_MODE = "demo"`. Without it a production start refuses (staff-trust addendum ST3) until a clinician has signed every rule set — `node tools/sign-clinical.mjs --check` shows each file's state.
-- **Per-IP rate limits see Render's proxy, not the man**: `ADDRESS_HEADER` is not set because no Render page read names the client-address header (ASVS 15.3.4).
-- **The disk's costs:** one instance only, a few seconds unavailable on every deploy (the old instance stops first), and a fixed 30 s stop window (the app's stop budget is checked against it in CI).
+- **AI is off in this deployment (`AI_MODE = "off"`, L75).** To show the moderator assistant on demo content: `fly secrets set ANTHROPIC_API_KEY=…` (you type it; never commit it), then set `AI_MODE = "synthetic"`. `live` refuses to start until a lawyer's sign-off is recorded in `config/ai-governance.v0.json` (operator/OPERATOR_AI_v1.md).
+- **The clinical rules are unsigned, so this is a demo deployment.** `fly.toml` sets `CLINICAL_RULES_MODE = "demo"`. Without that line a production start refuses (staff-trust addendum ST3) until a clinician has signed every rule set — `node tools/sign-clinical.mjs --check` shows each file's state.
 
 ## Rollback
-In the service's **Events** page, roll back to an earlier deploy. Migrations are additive (no destructive migration exists), so rolling the app back never needs a database rollback.
+
+`fly releases` lists versions; `fly deploy --image <previous image>` or `fly releases rollback`. Migrations are additive (no destructive migration exists), so rolling the app back never needs a database rollback.
+
+> L928: a Render (Frankfurt) Blueprint and runbook are prepared as a **proposal** (`render.yaml`, `docs/deploy/render-runbook.md`). They take the place of this one only once the operator's written §12.5 decision to host outside South Africa is recorded. This runbook stays in force until then.

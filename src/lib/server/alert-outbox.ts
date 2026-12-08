@@ -2,7 +2,7 @@ import cfg from '../../../config/alerting.v0.json';
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
 import { runOnce } from './run-once';
-import { track } from './background';
+import { track, isStopping } from './background';
 import { recordFailOpen } from './metrics';
 
 /**
@@ -57,6 +57,8 @@ export function requestTick(): void {
 // read at call time from config/alerting.v0.json (sendTimeoutMs 5000, tickSendBudgetMs 20000); never above 25 s together
 const sendTimeoutMs = () => Math.min(cfg.sendTimeoutMs, 10_000);
 const tickSendBudgetMs = () => Math.min(cfg.tickSendBudgetMs, 20_000);
+// L925c (gate): sends go out in small concurrent batches, so N hung endpoints cost one send timeout per batch, not N
+const sendConcurrency = () => Math.max(1, Math.min(cfg.sendConcurrency ?? 8, 32));
 const sendWithin = (d: Delivery): Promise<boolean> => {
   let t: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([send(d), new Promise<boolean>((r) => { t = setTimeout(() => r(false), sendTimeoutMs()); })])
@@ -133,19 +135,26 @@ export async function outboxTick(now: Date = new Date()): Promise<{ planned: num
               (array_agg(DISTINCT o.ticket_id))[1:1000] AS tickets
          FROM clinical.alert_outbox o JOIN clinical.crisis_tickets t ON t.id = o.ticket_id
         WHERE o.status = 'pending' AND t.status IN ('broadcast', 'fallback')
-        GROUP BY 1, 2`)).rows as { recipient: string; channel: Channel; n: number; maxId: string; tickets: string[] }[];
+        GROUP BY 1, 2
+        -- L925c (gate): the people least tried go first, so a tick's budget can never starve the same tail every time
+        ORDER BY min(o.attempts), min(o.id)`)).rows as { recipient: string; channel: Channel; n: number; maxId: string; tickets: string[] }[];
     let sent = 0;
     const deadline = Date.now() + tickSendBudgetMs();
-    for (const g of groups) {
-      if (Date.now() > deadline) break; // the rest stay pending, untouched, for the next tick
-      const ok = await sendWithin({ recipient: g.recipient, channel: g.channel, ticketIds: g.tickets, text: textFor(g.n) });
-      const r = await cl.query(
-        `UPDATE clinical.alert_outbox o SET attempts = attempts + 1${ok ? `, status = 'sent', sent_at = now()` : ''}
-           FROM clinical.crisis_tickets t
-          WHERE t.id = o.ticket_id AND o.status = 'pending' AND t.status IN ('broadcast', 'fallback')
-            AND o.recipient = $1 AND (CASE WHEN o.step = 'sms' THEN 'sms' ELSE 'push' END) = $2 AND o.id <= $3`,
-        [g.recipient, g.channel, g.maxId]);
-      if (ok) sent += r.rowCount ?? 0;
+    for (let i = 0; i < groups.length; i += sendConcurrency()) {
+      // the rest stay pending, untouched, for the next tick; once shutdown has begun, nothing new is started (L927c)
+      if (Date.now() > deadline || isStopping()) break;
+      const batch = groups.slice(i, i + sendConcurrency());
+      const oks = await Promise.all(batch.map((g) => sendWithin({ recipient: g.recipient, channel: g.channel, ticketIds: g.tickets, text: textFor(g.n) })));
+      for (const [k, g] of batch.entries()) {
+        const ok = oks[k];
+        const r = await cl.query(
+          `UPDATE clinical.alert_outbox o SET attempts = attempts + 1${ok ? `, status = 'sent', sent_at = now()` : ''}
+             FROM clinical.crisis_tickets t
+            WHERE t.id = o.ticket_id AND o.status = 'pending' AND t.status IN ('broadcast', 'fallback')
+              AND o.recipient = $1 AND (CASE WHEN o.step = 'sms' THEN 'sms' ELSE 'push' END) = $2 AND o.id <= $3`,
+          [g.recipient, g.channel, g.maxId]);
+        if (ok) sent += r.rowCount ?? 0;
+      }
     }
     return { planned, cancelled, sent };
   });

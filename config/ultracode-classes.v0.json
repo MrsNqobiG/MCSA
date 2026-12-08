@@ -15,7 +15,7 @@
       "src/hooks.server.ts", "src/lib/passkey-client.ts", "src/lib/ai-governance.js", "src/lib/server/ai/**", "config/ai-governance.v0.json",
       "src/lib/server/auth.ts", "src/lib/server/authz.ts", "src/lib/server/mfa.ts", "src/lib/server/passkeys.ts", "src/lib/server/identity.ts", "src/lib/server/ratelimit.ts", "src/lib/server/crypto.ts", "src/lib/server/env.ts", "src/lib/server/handle.ts", "src/lib/server/http.ts", "src/lib/server/queued-by.ts", "src/lib/server/log.ts", "src/lib/server/db.ts",
       "src/routes/signin/**", "src/routes/mfa/**", "src/routes/recover/**", "src/routes/verify/**", "src/routes/moderate/**", "src/routes/api/auth/**", "src/routes/api/passkeys/**", "src/routes/api/verify/**",
-      ".env.example", "Dockerfile", "render.yaml", "src/env.ts"
+      ".env.example", "Dockerfile", "fly.toml", "render.yaml", "src/env.ts"
     ],
     "consent, audit log, migrations": [
       "src/lib/server/consent-wording.ts", "src/lib/server/rights.ts", "src/lib/server/audit.ts", "src/lib/server/audit-queue.ts", "src/routes/api/consent/**", "src/routes/api/me/**", "src/lib/generated/i18n.ts", "src/lib/generated/i18n.data.json", "src/lib/generated/lang.ts",

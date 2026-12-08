@@ -5866,3 +5866,18 @@ GUARD: `tests/tier1/graceful-shutdown.test.ts` (render.yaml is the deploy file; 
 .github/dependabot.yml (three ecosystems, grouped, Mondays, PR limits 5/3/2); Dockerfile FROM node:22-bookworm-slim@sha256:be979e55… (Docker Hub index digest read today via the registry API). Dockerfile line cites in the ASVS map and gap report repointed (four were already stale). A Dependabot PR for a dependency outside the approved stack still needs the operator (§12.3).
 MODE: A · AGENTS: none · SESSION: Integration and CI cloud session · Not verified: GitHub enabling Dependabot on this repo (a repository setting the operator controls).
 GUARD: `tests/unit/dependabot.test.ts` (ecosystems grouped and weekly; no auto-merge anywhere; every FROM digest-pinned).
+
+## L924f · FIX (gate wg47m2hgy minors): migrations refuse files that set or reset the runner's timeouts; each statement is cut at what is left of the budget; "outcome unknown" only once COMMIT has really left — 8 Dec 2026 (Integration and CI workstream)
+tools/sql-scan.mjs boundsReset; migration-lint rule 'bounds-reset' (never excusable); tools/migrate.mjs per-statement SET LOCAL statement_timeout = remaining budget, `committing` set after COMMIT is sent. Tests 0004_p/q/r added. Mutations: bounds refusal, unconfirmed cancel and idle timeout are red; `committing = true` survives (the guard is redundant with q() refusing, so no test can tell them apart).
+MODE: A · AGENTS: none · SESSION: Integration and CI cloud session · Open: COMMIT-success-with-fired branch untested.
+GUARD: `tests/tier1/migrate-safety.test.ts` (0004_p bounds refusal; 0004_q/r outcome wording under a dropped cancel).
+
+## L925c · FIX (gate wg47m2hgy majors): the alert outbox no longer starves later groups, sends in bounded batches and stops at shutdown; the monitor pool's client timeout outlasts its role's 60 s — 8 Dec 2026 (Integration and CI workstream)
+alert-outbox.ts groups ORDER BY min(attempts), min(id); sendConcurrency (config, 1–32, default 8); stops on isStopping(). db.ts queryTimeoutFor (monitor 65 s, others 8 s). L927c: background.ts SHUTDOWN_POOL_WAIT_MS 2 s, then the listener exits the process; tests cover pools after shutdown.
+MODE: A · AGENTS: none · SESSION: Integration and CI cloud session · Open: the outbox still sends inside its transaction (Crisis workstream).
+GUARD: `tests/unit/pool-timeouts.test.ts` and `tests/unit/background-shutdown.test.ts` (pool wait, forced exit) and `tests/tier1/alert-outbox.test.ts` (starvation, concurrency).
+
+## L928b · FIX (gate wg47m2hgy blocker): Render Frankfurt demoted to a PROPOSAL; fly.toml (Johannesburg) restored as the deploy file of record — 8 Dec 2026 (Integration and CI workstream)
+CLAUDE.md §2 "Host in a South African region by default" is LOCKED and no written §12.5 decision is in OPERATOR_DECISIONS, so a relay is not enough. render.yaml and docs/deploy/render-runbook.md marked PROPOSED, NOT IN FORCE; fly.toml, docs/DEPLOY.md, tools/deploy-env.mjs restored; gate0/01, HONESTY_REPORT §7, ultracode classes, PRO_SIGNOFF_REGISTER updated. fly.toml carries ⟦NEEDS-SOURCE: Fly's default stop timeout⟧ (fly.io unreachable from the build).
+MODE: A · AGENTS: none · SESSION: Integration and CI cloud session · Open: the operator's written decision on Frankfurt.
+GUARD: `tests/tier1/graceful-shutdown.test.ts` (fly.toml present with kill_timeout or its mark; render.yaml marked proposed).

@@ -2,13 +2,13 @@
 /**
  * deploy-env.mjs — prints (to your terminal only; never writes a file, never commits) the
  * environment the app needs in production, with fresh random secrets and per-store database
- * passwords. Type each line into the Render dashboard (docs/DEPLOY.md). Run it once; if you run it
+ * passwords. Copy the lines into `fly secrets set …` (docs/DEPLOY.md). Run it once; if you run it
  * again you get NEW values — do not mix runs.
  *
  *   node tools/deploy-env.mjs <postgres-host> <database> <owner-user> <owner-password>
  *
  * The owner credential is the one your Postgres provider gave you; the six store users are
- * CREATED by `node tools/provision-db.mjs` from the PG_URL_* values below (the pre-deploy command).
+ * CREATED by `node tools/provision-db.mjs` from the PG_URL_* values below (release_command).
  */
 import { randomBytes } from 'node:crypto';
 
@@ -31,6 +31,6 @@ const lines = [
   ['PG_URL_CHANNEL', url('mcsa_ch', pw())],
   ['PG_URL_MONITOR', url('mcsa_mon', pw())]
 ];
-console.log('# One KEY=value per line, for the Render dashboard. PG_URL_OWNER and AGE_POLICY are set by render.yaml; ORIGIN is the public URL.');
-console.log(lines.filter(([k]) => k !== 'PG_URL_OWNER' && k !== 'AGE_POLICY').map(([k, v]) => `${k}=${v}`).join('\n'));
+console.log('# Paste into ONE command (values contain no spaces). ORIGIN is added after `fly launch` gives you the URL.');
+console.log('fly secrets set ' + lines.map(([k, v]) => `${k}='${v}'`).join(' \\\n  '));
 console.log('\n# CLINICAL_FIELD_KEY is the field-encryption key: losing it makes every check-in and ticket unreadable forever. Keep a copy in your password manager. Never commit any of this.');

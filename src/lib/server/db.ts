@@ -31,6 +31,11 @@ const refuseAfterShutdown = (store: Store) => {
   if (ended) throw new Error(`store '${store}' is closed: the server is shutting down`);
 };
 
+/** L925c (gate): the client-side cut per store pool. It must not undercut the role's server-side statement_timeout
+ * (tools/role-timeouts.mjs), or a role override is dead: the monitor's 60 s chain check would be cut at 8 s. Only the
+ * monitor's tick and status use that pool, never the crisis path. Checked in tests/unit/pool-timeouts.test.ts. */
+export const queryTimeoutFor = (store: Store): number => (store === 'monitor' ? 65_000 : 8_000);
+
 export function getPool(store: Store): pg.Pool {
   const existing = pools.get(store);
   if (existing) return existing;
@@ -40,7 +45,7 @@ export function getPool(store: Store): pg.Pool {
     throw new Error(`store '${store}' is not configured (set PG_URL_${store.toUpperCase()}); ` +
       `the crisis help path does not depend on this and keeps working`);
   }
-  const pool = new pg.Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 4000, query_timeout: 8000 });
+  const pool = new pg.Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 4000, query_timeout: queryTimeoutFor(store) });
   // L62: PostgreSQL ending an IDLE connection (restart, failover, pg_terminate_backend) makes the
   // pool emit 'error'. Unheard, Node treats it as fatal and the whole server exits. The pool
   // already discards that client and opens a new one on the next query — so: log the store and

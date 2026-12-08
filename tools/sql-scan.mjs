@@ -84,3 +84,11 @@ export function txnControl(code) {
   const b = blank(code, true);
   return /^\s*(?:BEGIN|COMMIT|END|ROLLBACK|ABORT|SAVEPOINT|RELEASE|START\s+TRANSACTION|PREPARE\s+TRANSACTION)\b/i.test(b) || /\bBEGIN\s+ATOMIC\b/i.test(b);
 }
+
+/** L924f: a top-level SET / RESET of the bounds the runner sets for each file (or RESET ALL) would lift them. */
+export function boundsReset(code) {
+  const b = blank(code, true);
+  return /^\s*(?:SET\s+(?:SESSION\s+|LOCAL\s+)?|RESET\s+)(?:lock_timeout|statement_timeout|idle_in_transaction_session_timeout)\b/i.test(b)
+    || /^\s*RESET\s+ALL\b/i.test(b)
+    || /\bset_config\s*\(\s*'(?:lock_timeout|statement_timeout|idle_in_transaction_session_timeout)'/i.test(code);
+}

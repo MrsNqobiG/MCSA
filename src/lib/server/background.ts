@@ -5,8 +5,8 @@ import { log } from './log';
 /**
  * L927 (backend audit gap 3): graceful shutdown of the background work. adapter-node drains HTTP on SIGTERM/SIGINT
  * (up to SHUTDOWN_TIMEOUT seconds) and then emits 'sveltekit:shutdown'. Then: no new background tick starts, the ticks
- * already running get up to SHUTDOWN_TICK_WAIT_MS to finish, and every pool closes so the process exits at once instead
- * of waiting for idle connections to time out. Every tick — the timed ones (`every`) AND the Tier-1 "alert now" tick a
+ * already running get up to SHUTDOWN_TICK_WAIT_MS to finish, and every pool closes (within SHUTDOWN_POOL_WAIT_MS, L927c)
+ * so the process exits at once instead of waiting for idle connections to time out. Every tick — the timed ones (`every`) AND the Tier-1 "alert now" tick a
  * new crisis request starts (`track`, alert-outbox.ts requestTick) — is tracked, so none is cut by the pools closing.
  *
  * L927b (gate): what a HARD kill (past the platform's grace, or a crash) can still leave, stated plainly:
@@ -22,6 +22,13 @@ const timers: ReturnType<typeof setInterval>[] = [];
 const inflight = new Set<Promise<unknown>>();
 let stopping = false;
 export const SHUTDOWN_TICK_WAIT_MS = 8_000;
+/** L927c (gate): pg-pool's end() waits for every CHECKED-OUT client, and a tick still running past its wait holds one,
+ * so closing the pools gets its own bound; past it the process is told to exit (the database rolls back what that tick
+ * had open). Stop budget: SHUTDOWN_TIMEOUT (drain) + SHUTDOWN_TICK_WAIT_MS + SHUTDOWN_POOL_WAIT_MS. */
+export const SHUTDOWN_POOL_WAIT_MS = 2_000;
+
+/** True once shutdown has begun: long-running ticks (the outbox send loop) stop starting new work. */
+export const isStopping = () => stopping;
 
 /** Runs `job` once now, tracked so shutdown waits for it; nothing starts once shutdown has begun. */
 export function track(job: () => Promise<unknown>): void {
@@ -35,8 +42,9 @@ export function every(ms: number, job: () => Promise<unknown>) {
   timers.push(setInterval(() => track(job), ms).unref());
 }
 
-export async function shutdownBackground(reason: string) {
-  if (stopping) return;
+/** @returns true when every pool closed in time; false when it had to give up (the caller then exits the process). */
+export async function shutdownBackground(reason: string): Promise<boolean> {
+  if (stopping) return true;
   stopping = true;
   const t0 = Date.now();
   for (const t of timers) clearInterval(t);
@@ -44,12 +52,22 @@ export async function shutdownBackground(reason: string) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([Promise.allSettled([...inflight]), new Promise((r) => { timer = setTimeout(r, SHUTDOWN_TICK_WAIT_MS); })]);
   clearTimeout(timer);
-  await Promise.allSettled([endPools(), endLimiterPools()]);
-  log.info('shutdown_complete', { reason, count: waiting, ms: Date.now() - t0 });
+  let poolTimer: ReturnType<typeof setTimeout> | undefined;
+  const closed = await Promise.race([
+    Promise.allSettled([endPools(), endLimiterPools()]).then(() => true),
+    new Promise<boolean>((r) => { poolTimer = setTimeout(() => r(false), SHUTDOWN_POOL_WAIT_MS); })
+  ]);
+  clearTimeout(poolTimer);
+  if (!closed) log.error('shutdown_forced', { reason, count: inflight.size, ms: Date.now() - t0 });
+  else log.info('shutdown_complete', { reason, count: waiting, ms: Date.now() - t0 });
+  return closed;
 }
 
 // adapter-node's own event after the HTTP server has closed (a custom event name, so the cast)
-process.once('sveltekit:shutdown' as 'beforeExit', (reason: unknown) => { void shutdownBackground(String(reason)); });
+// L927c: a tick that still holds a connection keeps the event loop alive; past the bounds the process exits on purpose
+process.once('sveltekit:shutdown' as 'beforeExit', (reason: unknown) => {
+  void shutdownBackground(String(reason)).then((closed) => { if (!closed) process.exit(0); });
+});
 
 /** For tests: is shutdown under way, and how many ticks are running. */
 export const _backgroundState = () => ({ stopping, timers: timers.length, inflight: inflight.size });

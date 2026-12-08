@@ -8,7 +8,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
  *   - a tick that rejects does not stop the pools closing; a second shutdown call does nothing.
  */
 const order: string[] = [];
-vi.mock('../../src/lib/server/db', () => ({ endPools: vi.fn(async () => { order.push('endPools'); }) }));
+let poolsHang = false;
+vi.mock('../../src/lib/server/db', () => ({ endPools: vi.fn(async () => { if (poolsHang) return new Promise(() => {}); order.push('endPools'); }) }));
 vi.mock('../../src/lib/server/ratelimit', () => ({ endLimiterPools: vi.fn(async () => { order.push('endLimiterPools'); }) }));
 vi.mock('../../src/lib/server/log', () => ({ log: { info: vi.fn(), error: vi.fn() } }));
 
@@ -19,6 +20,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   vi.resetModules();
   order.length = 0;
+  poolsHang = false;
   bg = await import('../../src/lib/server/background');
 });
 afterEach(() => { vi.useRealTimers(); });
@@ -67,6 +69,22 @@ describe('background shutdown (L927b)', () => {
     expect(job).toHaveBeenCalledTimes(1);
     expect(tracked).not.toHaveBeenCalled();
     expect(bg._backgroundState()).toMatchObject({ stopping: true, inflight: 0 });
+  });
+
+  it('L927c: pools that cannot close (a tick still holds a client) are given SHUTDOWN_POOL_WAIT_MS, then shutdown reports it must exit', async () => {
+    poolsHang = true;
+    let result: boolean | undefined;
+    const done = bg.shutdownBackground('SIGTERM').then((r) => { result = r; });
+    await vi.advanceTimersByTimeAsync(bg.SHUTDOWN_POOL_WAIT_MS - 1);
+    expect(result).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    await done;
+    expect(result, 'false: the listener then exits the process').toBe(false);
+    expect(bg.isStopping()).toBe(true);
+  });
+
+  it('a clean shutdown reports true (the listener does not force an exit)', async () => {
+    expect(await bg.shutdownBackground('SIGTERM')).toBe(true);
   });
 
   it('a tick that rejects does not stop the pools closing; a second call is a no-op', async () => {

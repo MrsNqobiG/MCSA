@@ -59,19 +59,25 @@ function renderStopWindow(yaml: string) {
 }
 
 describe('the stop budget fits the deploy file\'s stop window (L927, L928)', () => {
-  it('render.yaml is the only deploy file (fly.toml retired)', () => {
+  it('L928b: fly.toml stays the deploy file of record; render.yaml is marked a proposal until the operator writes it down', () => {
     expect(fs.existsSync('render.yaml')).toBe(true);
-    expect(fs.existsSync('fly.toml')).toBe(false);
+    expect(fs.existsSync('fly.toml')).toBe(true);
+    expect(fs.readFileSync('render.yaml', 'utf8')).toMatch(/PROPOSED, NOT IN FORCE \[OPEN-OPERATOR\] — STOP §12\.5/);
+    // Fly's stop window cannot be read from Fly's docs here: fly.toml must set it, or carry the mark that says so
+    expect(fs.readFileSync('fly.toml', 'utf8')).toMatch(/^kill_timeout\s*=|⟦NEEDS-SOURCE: Fly's default stop timeout \(kill_timeout\)⟧/m);
   });
 
-  it('SHUTDOWN_TIMEOUT + the tick wait + a 2 s margin is under the window render.yaml gets from Render', () => {
+  it('SHUTDOWN_TIMEOUT + the tick wait + the pool wait + a 2 s margin is under the window render.yaml gets from Render', () => {
     const drain = Number(/^ENV SHUTDOWN_TIMEOUT=(\d+)$/m.exec(fs.readFileSync('Dockerfile', 'utf8'))?.[1]);
-    const tick = Number(/SHUTDOWN_TICK_WAIT_MS = ([\d_]+)/.exec(fs.readFileSync('src/lib/server/background.ts', 'utf8'))?.[1].replace(/_/g, ''));
+    const bgSrc = fs.readFileSync('src/lib/server/background.ts', 'utf8');
+    const tick = Number(/SHUTDOWN_TICK_WAIT_MS = ([\d_]+)/.exec(bgSrc)?.[1].replace(/_/g, ''));
+    const pools = Number(/SHUTDOWN_POOL_WAIT_MS = ([\d_]+)/.exec(bgSrc)?.[1].replace(/_/g, ''));
+    expect(pools, 'L927c: closing the pools has its own bound').toBeGreaterThan(0);
     const r = renderStopWindow(fs.readFileSync('render.yaml', 'utf8'));
     expect(r.found, 'render.yaml has a web service').toBe(true);
     expect(drain, 'the Dockerfile sets SHUTDOWN_TIMEOUT (adapter-node defaults to 30 s)').toBeGreaterThan(0);
     expect(r.disk && r.set !== undefined, 'with a disk Render ignores maxShutdownDelaySeconds: do not pretend it is set').toBe(false);
-    expect(drain + tick / 1000 + 2).toBeLessThan(r.window);
+    expect(drain + tick / 1000 + pools / 1000 + 2).toBeLessThan(r.window);
   });
 
   it('the window is read the way Render applies it (the parser itself)', () => {

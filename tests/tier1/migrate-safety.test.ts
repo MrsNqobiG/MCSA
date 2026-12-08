@@ -28,7 +28,7 @@ const run = (env: Record<string, string>) => new Promise<{ code: number; out: st
  * next reply, or the client's next message, once that message contains a given text. A blackholed label also keeps its
  * upstream open when the client closes (a partition: the server never sees the client go).
  */
-type Rule = { label: string; blackhole?: boolean; refuse?: boolean; delayReplyAfter?: string; delayMsgWith?: string; ms?: number };
+type Rule = { label: string; blackhole?: boolean; refuse?: boolean; delayReplyAfter?: string; delayMsgWith?: string; dropMsgWith?: string; ms?: number };
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 function faultProxy(target: URL) {
   const rules: Rule[] = [];
@@ -53,6 +53,7 @@ function faultProxy(target: URL) {
       }
       const r = rule();
       if (r?.blackhole) return;
+      if (r?.dropMsgWith && buf.includes(r.dropMsgWith)) return; // that one message is lost
       if (r?.delayReplyAfter && buf.includes(r.delayReplyAfter)) replyDelay = r.ms!;
       // each direction is a queue, so a delayed chunk also holds back every chunk after it (order is kept)
       if (r?.delayMsgWith && buf.includes(r.delayMsgWith)) toServer = toServer.then(() => sleep(r.ms!));
@@ -197,7 +198,7 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
   it('many short statements that together run past the budget are cancelled as one (not each timed alone)', async () => {
     const r = await holdRun('0004_e.sql', 'LOCK TABLE t_a IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(0.8); SELECT pg_sleep(0.8); SELECT pg_sleep(0.8);', { MIGRATE_TXN_TIMEOUT: '1s' });
     expect(r.code, r.out).toBe(1);
-    expect(r.out).toContain('0004_e.sql: canceling statement due to user request (over the 1s budget for one migration');
+    expect(r.out).toMatch(/0004_e\.sql: canceling statement due to (user request|statement timeout) \(over the 1s budget for one migration/);
     expect(r.ms).toBeLessThan(2_500);
     await notApplied('0004_e.sql');
   });
@@ -278,7 +279,7 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
   };
   const holdsT_a = async (c: pg.Client) => (await lockState(c)).some((l) => l.granted && l.mode === 'AccessExclusiveLock');
 
-  it('a watchdog that stops answering mid-hold (its cancel never confirmed) ends the hold within the stop allowance', async () => {
+  it('a watchdog that stops answering mid-hold cannot extend the hold past the stop allowance', async () => {
     const fp = faultProxy(new URL(OWNER!));
     const spy = new pg.Client({ connectionString: url }); await spy.connect();
     try {
@@ -290,10 +291,36 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
       const held = Date.now() - t0;
       const r = await running;
       expect(r.code, r.out).toBe(1);
-      expect(r.out).toContain('0004_k.sql: the watchdog could not confirm its cancel; its connection was dropped and its backend was ended; COMMIT was never sent (nothing applied)');
+      // L924f: each statement is also cut server-side at what is left of the budget, so either that or the watchdog's
+      // stop ends it; what matters is that a stalled watchdog cannot extend the hold
+      expect(r.out).toMatch(/0004_k\.sql: (the watchdog could not confirm its cancel; .*COMMIT was never sent \(nothing applied\)|canceling statement due to statement timeout \(over the 1s budget)/);
       expect(held, 'budget (≤1 s from the hold) + the 1.5 s stop allowance').toBeLessThan(2_500);
     } finally { await spy.end(); await fp.close(); }
     await notApplied('0004_k.sql');
+  });
+
+  it('a cancel that never gets an answer (lost on the way) makes the runner end the backend itself', async () => {
+    const fp = faultProxy(new URL(OWNER!));
+    fp.rules.push({ label: 'main', delayMsgWith: 'COMMIT', ms: 2_500 }, { label: 'mcsa-migrate-watch', dropMsgWith: 'pg_cancel_backend' });
+    try {
+      const r = await holdRun('0004_q.sql', 'CREATE TABLE t_q (id int);', { PG_URL_OWNER: await fp.url(DB), MIGRATE_TXN_TIMEOUT: '1s' });
+      expect(r.code, r.out).toBe(1);
+      expect(r.out).toContain('0004_q.sql: the watchdog could not confirm its cancel while its COMMIT was in flight: OUTCOME UNKNOWN');
+      expect(r.ms).toBeLessThan(2_500 + 1_000);
+    } finally { await fp.close(); }
+    await notApplied('0004_q.sql');
+  });
+
+  it('a budget that runs out while the INSERT is in flight and the cancel is lost: COMMIT is never sent, and the run says so', async () => {
+    const fp = faultProxy(new URL(OWNER!));
+    fp.rules.push({ label: 'main', delayReplyAfter: 'schema_migrations (name, sha256)', ms: 1_500 }, { label: 'mcsa-migrate-watch', dropMsgWith: 'pg_cancel_backend' });
+    try {
+      const r = await holdRun('0004_r.sql', 'CREATE TABLE t_r (id int);', { PG_URL_OWNER: await fp.url(DB), MIGRATE_TXN_TIMEOUT: '1s' });
+      expect(r.code, r.out).toBe(1);
+      expect(r.out).toContain('COMMIT was never sent (nothing applied)');
+      expect(r.out).not.toContain('OUTCOME UNKNOWN');
+    } finally { await fp.close(); }
+    await notApplied('0004_r.sql');
   });
 
   it('a cancel that is discarded while COMMIT is held up ends the backend, and the run says the outcome is unknown', async () => {
@@ -368,6 +395,15 @@ describe.skipIf(!OWNER)('the migration runner (L924)', () => {
       const r = await holdRun('0004_g.sql', sql, {});
       expect(r.code, r.out).toBe(1);
       expect(r.out).toContain('0004_g.sql: carries its own transaction control');
+    });
+  }
+
+  for (const [name, sql] of [['SET lock_timeout = 0', 'SET lock_timeout = 0;\nLOCK TABLE t_a IN ACCESS EXCLUSIVE MODE;'], ['SET SESSION statement_timeout', "SET SESSION statement_timeout = '0';"], ['RESET ALL', 'RESET ALL;'], ['set_config', "SELECT set_config('idle_in_transaction_session_timeout', '0', true);"]] as const) {
+    it(`L924f: a file that lifts the runner's bounds is refused: ${name}`, async () => {
+      const r = await holdRun('0004_p.sql', sql, {});
+      expect(r.code, r.out).toBe(1);
+      expect(r.out).toContain('0004_p.sql: sets or resets lock_timeout');
+      await notApplied('0004_p.sql');
     });
   }
 

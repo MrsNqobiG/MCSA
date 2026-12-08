@@ -33,7 +33,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import pg from 'pg';
-import { statements, txnControl } from './sql-scan.mjs';
+import { statements, txnControl, boundsReset } from './sql-scan.mjs';
 import { ROLE_TIMEOUTS } from './role-timeouts.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
@@ -146,13 +146,17 @@ try {
     }
     // L924d: the same scanner as the lint (comments, strings and $$ bodies skipped), so a DO block's BEGIN … END is not
     // mistaken for transaction control, and END; / COMMIT AND CHAIN / a commit after a block comment are not missed
-    if (statements(sql).some((st) => txnControl(st.code))) throw new Error(`${f}: carries its own transaction control (BEGIN/COMMIT/END/ROLLBACK/SAVEPOINT/…, or a BEGIN ATOMIC body: write the function with a $$ body); the runner wraps every file in one bounded transaction`);
+    const stmts = statements(sql);
+    // L924f (gate): a file that lifts the runner's own bounds would run unbounded: refused like transaction control
+    if (stmts.some((st) => boundsReset(st.code))) throw new Error(`${f}: sets or resets lock_timeout / statement_timeout / idle_in_transaction_session_timeout (or RESET ALL); the runner owns those bounds`);
+    if (stmts.some((st) => txnControl(st.code))) throw new Error(`${f}: carries its own transaction control (BEGIN/COMMIT/END/ROLLBACK/SAVEPOINT/…, or a BEGIN ATOMIC body: write the function with a $$ body); the runner wraps every file in one bounded transaction`);
     // the watchdog must answer before a file starts: a dead one would leave the hold unbounded
     await within(watch.query('SELECT 1'), CANCEL_ALLOWANCE_MS, 'the watchdog connection did not answer: no migration starts without it');
     // armed for the whole transaction, BEGIN to COMMIT: once it fires, no further statement of this file is sent
     fired = false;
     let committing = false;
     let cancelled = Promise.resolve();
+    const deadlineAt = Date.now() + TXN_MS;
     const dog = setTimeout(() => {
       fired = true;
       cancelled = (async () => {
@@ -169,10 +173,15 @@ try {
       // one message: the transaction and its bounds start together. idle_in_transaction_session_timeout is the
       // server-side backstop when the client cannot reach the server at all (L924e)
       await q(`BEGIN; SET LOCAL lock_timeout = '${LOCK_TIMEOUT}'; SET LOCAL statement_timeout = '${TXN_TIMEOUT}'; SET LOCAL idle_in_transaction_session_timeout = '${CANCEL_ALLOWANCE_MS}ms'`);
-      await q(sql);
+      // L924f (gate): one statement per message, each cut at what is LEFT of the budget. Under a partition the server
+      // then finishes at most the statement it has, within the budget, and the idle timeout ends the rest
+      for (const st of stmts) await q(`SET LOCAL statement_timeout = '${Math.max(1, deadlineAt - Date.now())}ms'; ${st.code}`);
       await q('INSERT INTO public.schema_migrations (name, sha256) VALUES ($1, $2)', [f, sha(sql)]);
-      committing = true; // q() refuses COMMIT once the dog has fired: a file over its budget never commits
-      await q('COMMIT');
+      // q() refuses COMMIT once the dog has fired: a file over its budget never commits. `committing` is set only once
+      // COMMIT is really sent (L924f), so "outcome unknown" is never said of a COMMIT that never left
+      const commit = q('COMMIT');
+      committing = !(fired || dropped);
+      await commit;
       committing = false;
       clearTimeout(dog);
       await cancelled;
@@ -188,7 +197,8 @@ try {
         throw new Error(`${f}: ${dropped}; its connection was dropped and ${how}; COMMIT was never sent (nothing applied)`);
       }
       await client.query('ROLLBACK').catch(() => {}); // a dead connection must not hide the migration's own error
-      const over = fired ? ` (over the ${TXN_TIMEOUT} budget for one migration, waits and holds together: cancelled, nothing applied)` : '';
+      // a statement cut at what was left of the budget is the budget running out too (L924f)
+      const over = fired || /statement timeout/.test(e.message) ? ` (over the ${TXN_TIMEOUT} budget for one migration, waits and holds together: cancelled, nothing applied)` : '';
       throw new Error(`${f}: ${e.message}${over}`);
     }
     if (dropped) throw new Error(`${f} was committed, then ${dropped}; the run stops`);

@@ -12,7 +12,7 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
 ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0 BODY_SIZE_LIMIT=1048576
-# L927/L928: on SIGTERM adapter-node drains HTTP for up to SHUTDOWN_TIMEOUT s, then background ticks get up to 8 s: 18 s,
+# L927/L928: on SIGTERM adapter-node drains HTTP for up to SHUTDOWN_TIMEOUT s, then ticks get 8 s and pools 2 s: 20 s,
 # under render.yaml's stop window (30 s, fixed by its disk; docs/deploy/render-facts-2026-12-08.md), with margin (test: graceful-shutdown)
 ENV SHUTDOWN_TIMEOUT=10
 WORKDIR /app

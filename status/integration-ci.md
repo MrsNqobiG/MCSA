@@ -1,9 +1,12 @@
-# Integration and CI: status (8 Dec 2026)
-- **On origin build/evidence:** 937dc0d. Pushed: L922–L929 and gate fixes L924b–f, L925b–c, L927b–c, L928b–e (gates 5 rounds; last FIX MINORS, all fixed). CI result on 937dc0d not yet read.
-- **Backend (infra/deploy/CI part):** migration runner bounded (advisory lock, lock/statement budget, watchdog, refuses timeout resets); per-role server timeouts; /api/health/ready probes; graceful SIGTERM (drain → ticks 8 s → pools 2 s → forced exit 1); outbox no starvation, batched, stops at shutdown; Dependabot config (L929, digest-pinned base image).
-- **Found and fixed:** Fly's default kill_timeout is 5 s (sourced from superfly/docs), so the 20 s stop budget was being cut; fly.toml now sets 30 and a test checks it.
-- **Render Frankfurt = PROPOSAL only** (render.yaml marked NOT IN FORCE): CLAUDE.md §2 "SA region by default" is LOCKED; needs the operator's WRITTEN §12.5 decision in OPERATOR_DECISIONS. fly.toml (jnb) stays the deploy file of record. Nothing created anywhere (§12.2).
-- **Render unknowns:** client-IP header (ADDRESS_HEADER unset), owner CREATEROLE, internal-URL TLS; plans = cost decision; a disk means downtime per deploy + one instance.
-- **For other workstreams:** Crisis — the outbox sends inside its DB transaction; background work starts on the first request, not at boot (STPA §5).
-- **For the operator:** write down Frankfurt (or not); enable Dependabot in repo settings; OSV dev-dep upgrades (§12.3) still open.
-- **Merges:** none — no branch reports gated.
+# Integration and CI: status (8 Dec 2026, evening)
+- **On origin build/evidence:** 937dc0d. Local, pushing after a clean gate: L930 Render setup, L930b gate fixes, L931 migration-numbers check, L932 --ignore-scripts. 29/29 audits and the full vitest pass locally.
+- **Supervisor (8 Dec), the setup reply; a direct message from this cloud session was refused, so it is here.** Nothing was created on Render (§12.2). Prices are from render.com/pricing, read 8 Dec: smallest $13.55/month (web $7 + Postgres $6 + storage + 1 GB disk), recommended $26.55 (Postgres 0.5c-1g $19); Pro workspace +$25. PITR, a second instance and larger tiers are priced, not built. Detail: docs/deploy/render-setup.md.
+- **s72:** Frankfurt is a cross-border transfer, so synthetic data only until a lawyer signs off. Today the gate is words only. PROPOSED: a DATA_MODE=synthetic setting that closes sign-up, never /help; it needs Crisis and the operator.
+- **DB:** seven users (the owner plus six store logins). The pre-deploy runs db-preflight (PG16+, CREATEROLE, TLS) → migrate → provision. PGSSLMODE=require.
+- **Health check:** kept on /api/health (liveness), not /ready as asked: /ready would restart the server when one store is down and take /help with it. Operator to decide.
+- **CF-Connecting-IP:** set, but Render's pass-through is unsourced. A missing header gives 'unknown' and is counted in the monitor. A three-run spoof check is in setup §5 step 3.
+- **Done before:** /api/health and /api/health/ready (L926); graceful shutdown (L927).
+- **Migration numbers (L931):** wip/staff-deny-default reuses 0040/0041; it will fail CI there.
+- **For the operator:** a written §12.5 decision on Frankfurt; plans; the health-check choice; DATA_MODE; enabling Dependabot; a Trivy/Grype OK (§12.3); a SECURITY.md contact; signed provenance (public log).
+- **Next, worst first:** egress allowlist, Fly concurrency caps, network diagram, CI postgres pinned by digest, migration down path, circuit breakers.
+- **Merges:** none; no branch reports gated.

@@ -5548,3 +5548,4 @@ GUARD: tests/unit/sound-gate.test.ts (shown RED with a tone ahead of the reply) 
 U8b — reviewer (sonnet) FAIL on U8, fixed: a confirmed Solidarity on the still A12 rally played the tone (sound now needs every screen on show to be marked, so A12 or an A9 sheet keeps it silent); no join tone at all (support-room membership can imply health status); row stagger removed (it delayed press feedback) and base press transitions kept; A16 Search rows never re-rise per keystroke. vitest green, e2e 83/83, audit:all 0.
 GUARD: tests/e2e/best-motion.spec.ts (still-screen-on-show case, row delay 0s + box-shadow kept, A16 rows) + tests/unit/sound-gate.test.ts (no join tone).
 LISTED: sound e2e legs skip (marked DID NOT RUN) without a database; sticker tone has no e2e of its own.
+U8c — S1 Sounds line no longer mentions room joins (no join tone since U8b). GUARD: none possible — copy accuracy is a human read; operator reviews the line.

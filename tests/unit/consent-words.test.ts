@@ -40,6 +40,26 @@ describe('A2b your data, your call: wording unchanged', () => {
   it('the set-up button keeps goAvatar', () => expect(consent).toContain('data-action="goAvatar"'));
 });
 
+// U12 (operator 8 Dec): "What each one means" opens a plain explainer built only from words already shown — the switches'
+// own title and line, and the A2 notice through the same bindings A2 uses. Nothing retyped here, so nothing can drift.
+describe('A2b explainer: only the words already shown', () => {
+  it('the link is a real control now, not href="#"', () => {
+    expect(consent).not.toContain('href="#"');
+    expect(consent).toContain('data-action="consentExplain"');
+  });
+  it('each switch is explained by its own title and line, and the notice by the A2 bindings', () => {
+    for (const b of ['{c.title}', '{c.sub}', '{v.popiaLead}', '{ps.title}', '{ps.body}', '{v.popiaFooter}', 'v.popiaSections']) expect(consent, b).toContain(b);
+  });
+  it('the only new words are the three labels, from config, marked COPY-UNREVIEWED and LAWYER-UNSIGNED', async () => {
+    const copy = (await import('../../config/copy-overrides.v0.json')).default.additions as Record<string, { value: string; status: string }>;
+    for (const k of ['consentExplainIntro', 'consentNoticeShow', 'consentNoticeHide']) {
+      expect(copy[k].status, k).toMatch(/COPY-UNREVIEWED/);
+      expect(copy[k].status, k).toMatch(/LAWYER-UNSIGNED/);
+      expect(consent, k).toContain(`C.${k}.value`);
+    }
+  });
+});
+
 describe('both consent screens are drawn by Phone.svelte through the seam', () => {
   it('each is imported and placed once', () => {
     for (const c of ['PopiaScreen', 'ConsentScreen']) {

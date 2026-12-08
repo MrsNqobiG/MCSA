@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import pg from 'pg';
 import fs from 'node:fs';
 
@@ -42,7 +42,11 @@ describe.skipIf(!HAVE_DB)('a held expert\'s claimed ticket goes back to the queu
   it('his claimed Tier-1 ticket returns at once: claim cleared, fallback now, recorded with the reason, claimable by another', async () => {
     const id = await claimed();
     expect((await row(id)).severity_tier).toBe(1);
+    const { log } = await import('../../src/lib/server/log');
+    const warn = vi.spyOn(log, 'warn');
     expect(await triage.handBackHeld(id, EXPERT)).toBe(true);
+    expect(warn.mock.calls, 'an urgent claim handed back is counted for the on-call monitor').toEqual([['tier1_claims_returned', { count: 1 }]]);
+    warn.mockRestore();
     const r = await row(id);
     expect(r.status).toBe('fallback');
     expect(r.claimed_by).toBeNull();
@@ -84,7 +88,11 @@ describe.skipIf(!HAVE_DB)('a held expert\'s claimed ticket goes back to the queu
       `INSERT INTO clinical.crisis_tickets (source, severity_tier, status, claimed_by, claimed_at) VALUES ('checkin', 2, 'claimed', $1, now()) RETURNING id`, [EXPERT])).rows[0].id as string;
     made.push(id);
     const before = await row(id);
+    const { log } = await import('../../src/lib/server/log');
+    const warn = vi.spyOn(log, 'warn');
     expect(await triage.handBackHeld(id, EXPERT)).toBe(true);
+    expect(warn, 'a non-urgent hand-back is not an urgent return').not.toHaveBeenCalled();
+    warn.mockRestore();
     const r = await row(id);
     expect(r).toMatchObject({ status: 'open', claimed_by: null, timeout_at: before.timeout_at, alert_round: before.alert_round + 1 });
     expect((await events(id)).map((e) => e.kind)).toEqual(['lease_lapsed']);

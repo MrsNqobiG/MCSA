@@ -7,5 +7,6 @@
 /** @param {number | null | undefined} tier */
 export const isUrgent = (tier) => tier === null || tier === undefined || tier === 1;
 
-/** the same rule in SQL; `a` is the table alias with its dot ('t.'), or '' */
-export const URGENT = (a = '') => `(${a}severity_tier IS NULL OR ${a}severity_tier = 1)`;
+/** the same rule in SQL. Unqualified on purpose: clinical.crisis_tickets is the only table with a severity_tier column
+ *  (guard: tests/unit/urgent.test.ts reads the migrations), so the column always names the ticket in scope. */
+export const URGENT = () => '(severity_tier IS NULL OR severity_tier = 1)';

@@ -275,7 +275,7 @@ if (!Number.isInteger(MIN_WAIT_MINUTES) || MIN_WAIT_MINUTES < 1)
 const LATEST_ROUND = (t: string) => `GREATEST(${t}.created_at, ${t}.round_started_at,
                        (SELECT max(f.at) FROM clinical.ticket_events f WHERE f.ticket_id = ${t}.id AND f.kind = 'fallback'))`;
 const CLOSABLE_BY_ADMIN = (w: string) => `t.raised_by IS NULL AND t.status IN ('open','fallback')
-          AND (NOT ${URGENT('t.')} OR t.status = 'fallback')
+          AND (NOT ${URGENT()} OR t.status = 'fallback')
           AND ${LATEST_ROUND('t')} <= now() - make_interval(mins => ${w})
           AND NOT EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'progress' AND e.meta->>'kind' = 'contact')`;
 export type UnreachableRefusal = 'bad_reason' | 'not_found' | 'reachable' | 'being_worked' | 'contacted' | 'too_soon' | 'closed' | 'held';
@@ -348,7 +348,7 @@ export async function expertQueue(limit = 50, offset = 0, q: { query: (sql: stri
     `SELECT q.id, q.created_at, q.source, q.severity_tier, q.status, q.timeout_at, ${LATEST_ROUND('q')} AS waiting_since
        FROM clinical.crisis_tickets q
       WHERE q.status IN ('open','broadcast','fallback')
-      ORDER BY ${URGENT('q.')} IS NOT TRUE, CASE WHEN ${URGENT('q.')} THEN ${LATEST_ROUND('q')} END DESC,
+      ORDER BY ${URGENT()} IS NOT TRUE, CASE WHEN ${URGENT()} THEN ${LATEST_ROUND('q')} END DESC,
                q.severity_tier NULLS LAST, q.created_at, q.id
       LIMIT $1 OFFSET $2`, [limit, offset])).rows;
 }
@@ -366,9 +366,9 @@ export async function handBackHeld(ticketId: string, expertId: string): Promise<
   const { rows } = await getPool('clinical').query(
     `WITH back AS (
        UPDATE clinical.crisis_tickets t
-          SET status = CASE WHEN ${URGENT('t.')} THEN 'fallback' ELSE 'open' END,
+          SET status = CASE WHEN ${URGENT()} THEN 'fallback' ELSE 'open' END,
               claimed_by = NULL, claimed_at = NULL, lease_until = NULL,
-              timeout_at = CASE WHEN ${URGENT('t.')} THEN now() ELSE t.timeout_at END,
+              timeout_at = CASE WHEN ${URGENT()} THEN now() ELSE t.timeout_at END,
               alert_round = t.alert_round + 1, round_started_at = now()
         WHERE t.id = $1 AND t.status = 'claimed' AND t.claimed_by = $2
           -- L368 review: never mid-contact. If he has already read this ticket or recorded contact on this claim, he is
@@ -380,7 +380,7 @@ export async function handBackHeld(ticketId: string, expertId: string): Promise<
        INSERT INTO clinical.ticket_events (ticket_id, kind, meta)
        SELECT b.id, v.kind, CASE WHEN v.kind = 'lease_lapsed' THEN jsonb_build_object('expertId', $2::text, 'reason', 'held') ELSE '{}'::jsonb END
          FROM back b CROSS JOIN (VALUES (1, 'lease_lapsed'), (2, 'fallback')) AS v(o, kind)
-        WHERE v.kind = 'lease_lapsed' OR ${URGENT('b.')}
+        WHERE v.kind = 'lease_lapsed' OR ${URGENT()}
         ORDER BY b.id, v.o
        RETURNING 1
      )

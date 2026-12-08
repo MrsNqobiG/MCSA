@@ -4,12 +4,12 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
 ## Branches (repo checkout used: a separate worktree; tips below are the truth)
 | Branch | Tip | Pushed? | Gated? |
 |---|---|---|---|
-| `wip/delete-keeps-ticket` (the L402 unit: deletion + privacy, includes `wip/privacy-wipe-together`) | `03d4d84` | **NOT pushed** — origin has `cc17986`, 273 commits behind (see "Push" below) | **NOT gated.** Gate 7 re-run was BLOCK; all its findings are now fixed or answered; gate 8 not run |
-| `wip/privacy-wipe-together` | `322dfc2` | not pushed (6 commits); all of it is inside `wip/delete-keeps-ticket` | not gated on its own (merged into the L402 unit) |
-| `wip/staff-deny-default` (staff refusal logging) | `e588c28` | not pushed (3 commits) | NOT gated; pre-gate not run |
+| `wip/delete-keeps-ticket` (the L402 unit: deletion + privacy, includes `wip/privacy-wipe-together`) | `03d4d84` | pushed as WIP 8 Dec (user's yes) | **NOT gated.** Gate 7 re-run was BLOCK; all its findings are now fixed or answered; gate 8 not run |
+| `wip/privacy-wipe-together` | `322dfc2` | pushed as WIP 8 Dec; all of it is inside `wip/delete-keeps-ticket` | not gated on its own (merged into the L402 unit) |
+| `wip/staff-deny-default` (staff refusal logging) | `e588c28` | pushed as WIP 8 Dec | NOT gated; pre-gate not run |
 | other `wip/*` of this lane (checkin-helpurl, crisis-handle-error, ff-sw-proxy, l322-final, l324-copy, l326-gate-fixes, l328-sw-fallback, o6-queue-alert-3, ticket-lookup-glitch) | — | already on origin, nothing unpushed | as in "Earlier" below |
 
-**Push:** the supervisor asked for WIP pushes of these three branches for Gemini. The user's standing rule for this session is "push only after a clean gate". I have asked the user to confirm the handover push; **until this line says otherwise, the three branches are NOT on origin** and exist only in this container (lost if it is reclaimed). Never merge any of them into a build branch: none is gated.
+**Push:** the user said yes (8 Dec, "Push as WIP"): all three branches are on origin at the tips above, **as ungated WIP for the handover only**. Never merge any of them into a build branch: none is gated.
 
 ## Done since gate 7 (all on `wip/delete-keeps-ticket`, not gated)
 - All 57 gate-7 re-run findings: fixed in code/tests/docs, or answered by the operator (8 Dec "Accept all four"; #18 "Alert, then closable"). Journal saved: `audits/gates/l402-gate7-rerun-2026-12-08.md` (+ `.json`, the full findings and asks).

@@ -52,3 +52,27 @@ describe('consent: the notice he acknowledges', () => {
     }
   });
 });
+
+/** L402 pre-gate (mutation testing on consent-wording.ts): the exact recorded words, separators included. */
+describe('consent: the exact words recorded', () => {
+  it('every purpose, in its order, and each one has a wording', async () => {
+    const m = await import('../../src/lib/server/consent-wording');
+    expect(m.ALL_PURPOSES).toEqual(['attest_18_plus', 'notice_read', 'special_info_feelings', 'app_experience', 'crisis_features', 'research', 'messages',
+      'crisis_request_once', 'fireside_private', 'grootman_share']);
+    expect([...wordings().keys()].sort()).toEqual([...m.ALL_PURPOSES].sort());
+  });
+  it('the notice is its lead, each section and its footer, one per line', () => {
+    const v = new Component({ startScreen: 'popia' }).renderVals();
+    const ov = copyOverrides.overrides as Record<string, { value: string }>;
+    const lines = effectivePopiaSections(v.popiaSections, ov).map((ps: { title: string; body: string }) => `${ps.title}: ${ps.body}`);
+    const w = wordings().get('notice_read')!.wording;
+    expect(w.endsWith(['', ...lines, ov.popiaFooter.value].join('\n'))).toBe(true);
+    expect(w).toContain(`\n${ov.popiaLead.value}\n${lines[0]}\n`);
+  });
+  it('the Fireside and grootman consents are the words shown, then the button pressed, on its own line', async () => {
+    const fs = (await import('../../config/firesides.v0.json')).default as { consent: { wording: string; yes: string } };
+    const gm = (await import('../../config/grootman.v0.json')).default as { consent: { wording: string; yes: string } };
+    expect(wordings().get('fireside_private')!.wording).toBe(`${fs.consent.wording}\n${fs.consent.yes}`);
+    expect(wordings().get('grootman_share')!.wording).toBe(`${gm.consent.wording}\n${gm.consent.yes}`);
+  });
+});

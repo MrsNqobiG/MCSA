@@ -75,6 +75,8 @@ function check(p) {
   while (!fs.existsSync(dir)) dir = path.dirname(dir);
   const real = fs.realpathSync(dir); const root = fs.realpathSync(INTO);
   if (real !== root && !real.startsWith(root + path.sep)) return 'resolves outside the checkout';
+  // …and the file itself must not be a link (a write or delete would follow it).
+  try { if (fs.lstatSync(path.resolve(INTO, p)).isSymbolicLink()) return 'the target is a link'; } catch { /* does not exist yet */ }
   return null;
 }
 

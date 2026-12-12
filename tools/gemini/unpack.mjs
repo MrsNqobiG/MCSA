@@ -66,7 +66,7 @@ function check(p) {
   if (path.isAbsolute(p) || /^[a-z]:/i.test(p) || norm.startsWith('..') || norm !== p) return 'path must be relative and plain';
   // Windows file names ignore case and trailing dots/spaces, and treat ':' as a stream: refuse anything that could
   // name a different file on disk than the one the rules below check.
-  if (p.split('/').some((c) => !c || /[.\s]$/.test(c) || /[:<>|?*"\x00-\x1f]/.test(c))) return 'path has a part Windows would read differently';
+  if (p.split('/').some((c) => !c || /[.\s]$/.test(c) || /[:<>|?*"~\\\x00-\x1f]/.test(c))) return 'path has a part Windows would read differently (trailing dot/space, : stream, ~ short name, backslash)';
   const low = p.toLowerCase();
   for (const [re, why] of DENY) if (re.test(low)) return why;
   if (!ALLOW.test(p)) return 'outside the allowed folders (src, config, tests, db/migrations, docs, static, tools, scripts)';

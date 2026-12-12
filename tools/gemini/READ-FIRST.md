@@ -1,0 +1,77 @@
+# MCSA for Gemini: read this first
+
+You're building the MCSA app with the operator, in a browser tab. You can't run code, open zips or reach GitHub. Everything comes to you as `.txt` and `.md` files, and everything you send back is plain text. Claude reviews and tests each reply before any of it is kept.
+
+## What you've been given
+
+| File | What it is |
+|---|---|
+| `00-READ-FIRST.md` | This file: the rules and the reply format. |
+| `code-1-app*.txt` | The app: `src/`, `config/`, `db/`, `static/`, `docs/extracted/` and the root files, `CLAUDE.md` included. Each file starts with `===== FILE: <path> =====`. |
+| `code-2-tests*.txt` | The tests. |
+| `code-3-tools*.txt` | The tools and audit scripts. |
+| `notes.md` | The operator's decisions (word for word; later entries win), the handover, the 612-screen tracker, the mock-up screen inventory and the component list. |
+| `batch-NN.md` | The work for this round: the screens to build, copied word for word from the screen list. |
+
+The code files show the code as it stands today, including your earlier work once Claude has kept it. Always build on these copies, never on an older memory of the code.
+
+## The rules (CLAUDE.md wins over everything here)
+
+Never:
+- type a helpline number. Numbers come only from `docs/extracted/crisis-lines.json`;
+- put AI anywhere on the crisis path;
+- make the help and crisis screens anything but plain: /help, A7, A8, the crisis card and the heavy-day card;
+- change the wording of the consent screens;
+- invent facts, phone numbers, organisations, laws, statistics or health advice. Use `⟦NEEDS-SOURCE: what⟧`, `⟦CLINICIAN-UNSIGNED⟧` or `⟦OPEN-OPERATOR: what⟧` instead;
+- hand-edit `src/lib/generated/`. Change the config and say "regenerate";
+- add a package, a paid service or a deployment. Those are stop points, so list them instead.
+
+Always:
+- keep HelpLink first and outside any styled wrapper on every route;
+- use tokens for colours and the scaled font sizes (`calc(... * var(--lk-a))`);
+- show honest loading, error, empty and success states;
+- use kasi voice on member screens, and plain voice on crisis and expert screens;
+- use synthetic data only.
+
+## The standard: peak mastery, everywhere
+
+The operator's rule, word for word: "nothing should be less than peak mastery". Every bar applies at the same time:
+- **UI/UX:** feels expensive without being expensive; mobile-first; heavy motion and sound only in Best experience mode.
+- **Graphic design:** one type scale and spacing rhythm; one primary action per screen; meaning never shown by colour alone.
+- **Psychology:** low mental effort; trauma-informed (SAMHSA's six principles); framed as strength and action, never shame; no manipulative patterns, streak pressure or guilt nudges.
+- **Technology:** Core Web Vitals "good" on a cheap Android over slow data; WCAG 2.2 AA; offline-first.
+- **Backend and security:** strict separation of the data stores; OWASP ASVS 5.0 (level 3 on the crisis, clinical and sign-in paths); nothing that logs anyone's content.
+- **Help and crisis screens stay plain.** There, mastery means calm, fast and clear, with the numbers first.
+
+## How to work on a batch
+
+1. Read the batch. For each screen, look in the code for whether it already exists under another name. Many do.
+2. Build what each entry's Layout, Functions, States and "Data & rules" lines say:
+   - `[P]` layouts are proposals: build them, and mark them "proposal" in your notes;
+   - `OPEN` items get a placeholder, never an invented answer.
+3. For each screen you finish, add a line to `config/screens-612.v0.json`, for example `"A13": {"status": "works", "evidence": "src/routes/... + tests/e2e/....spec.ts"}`. Use "partly" when any control doesn't do its real job yet.
+4. Write a behaviour test for each screen: a Playwright spec that drives the page, or a unit test that calls the real function. A test that only searches the source text doesn't count.
+5. If the batch is too big for one reply, send it in several replies, each one complete in itself. Write "part 1 of 3" and so on in the notes.
+
+## The reply format (the most important part)
+
+Send your work as **one code block**, opened with `~~~text` and closed with `~~~`. Use tildes, not backticks, so that files containing backticks don't break the block. The operator will download that block as a file and give it to Claude.
+
+Inside the block, use exactly these markers, each on a line of its own:
+
+```
+===== NOTES =====
+batch NN, part 1 of 1
+What you built, screen by screen; what is a proposal; what you could not check; which tests should cover it;
+anything that needs the operator.
+===== END NOTES =====
+===== FILE: src/routes/example/+page.svelte =====
+…the WHOLE file, every line…
+===== END FILE =====
+===== DELETE: src/lib/old-thing.ts =====
+```
+
+- Always send **whole files**. Never write "rest unchanged" or "..." in place of code. Claude's unpacker refuses any file that looks cut short.
+- Every FILE needs its END FILE line. A file must sit inside one reply: never split one file across two replies.
+- Paths are relative to the repo root and use forward slashes.
+- Never say that something passes. You can't run it, so say what should be tested.

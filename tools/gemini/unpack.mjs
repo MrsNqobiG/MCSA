@@ -37,7 +37,7 @@ const DENY = [
   [/^src\/lib\/generated\//, 'generated file: edit its config and regenerate'],
   [/crisis-lines|crisis-card|^static\/help|heavy-day/i, 'crisis numbers / crisis card: never by an agent'],
   [/^\.github\//, 'CI'], [/(^|\/)package(-lock)?\.json$/, 'dependencies: §12.3 stop'], [/(^|\/)\.env/, 'secrets'],
-  [/^CLAUDE\.md$|^operator\//, 'operator documents']
+  [/^claude\.md$|^operator\//, 'operator documents']
 ];
 const CUT = /(\.\.\.|…)\s*\(?(rest|existing|unchanged|remaining|same as before|other)|\/\/\s*(rest|remaining) of (the )?(file|code)|<!--\s*\.\.\.\s*-->/i;
 

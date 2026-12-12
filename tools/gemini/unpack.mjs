@@ -32,6 +32,7 @@ const files = inputs.flatMap((p) => fs.statSync(p).isDirectory()
   ? fs.readdirSync(p).filter((f) => /\.(txt|md)$/i.test(f)).sort().map((f) => path.join(p, f)) : [p]);
 
 const ALLOW = /^((src|config|tests|db\/migrations|docs|static|tools|scripts)\/|SECURITY\.md$)/;
+// DENY patterns are tested against the lower-cased path.
 const DENY = [
   [/^src\/lib\/generated\//, 'generated file: edit its config and regenerate'],
   [/crisis-lines|crisis-card|^static\/help|heavy-day/i, 'crisis numbers / crisis card: never by an agent'],
@@ -62,9 +63,18 @@ for (const f of files) {
 
 function check(p) {
   const norm = path.posix.normalize(p);
-  if (path.isAbsolute(p) || norm.startsWith('..') || norm !== p) return 'path must be relative and plain';
-  for (const [re, why] of DENY) if (re.test(p)) return why;
+  if (path.isAbsolute(p) || /^[a-z]:/i.test(p) || norm.startsWith('..') || norm !== p) return 'path must be relative and plain';
+  // Windows file names ignore case and trailing dots/spaces, and treat ':' as a stream: refuse anything that could
+  // name a different file on disk than the one the rules below check.
+  if (p.split('/').some((c) => !c || /[.\s]$/.test(c) || /[:<>|?*"\x00-\x1f]/.test(c))) return 'path has a part Windows would read differently';
+  const low = p.toLowerCase();
+  for (const [re, why] of DENY) if (re.test(low)) return why;
   if (!ALLOW.test(p)) return 'outside the allowed folders (src, config, tests, db/migrations, docs, static, tools, scripts)';
+  // The real target must stay inside the checkout even through a link.
+  let dir = path.resolve(INTO, path.dirname(p));
+  while (!fs.existsSync(dir)) dir = path.dirname(dir);
+  const real = fs.realpathSync(dir); const root = fs.realpathSync(INTO);
+  if (real !== root && !real.startsWith(root + path.sep)) return 'resolves outside the checkout';
   return null;
 }
 

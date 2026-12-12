@@ -20,7 +20,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > -1 ? proce
 const OUT = path.resolve(arg('--out', path.join(ROOT, '..', '..', '..', 'gemini-handback', 'out')));
 const PART_MAX = 1_800_000;
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
-const tracked = (...dirs) => execFileSync('git', ['ls-files', '-z', '--', ...dirs], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
+const tracked = (...dirs) => execFileSync('git', ['ls-files', '-z', '-co', '--exclude-standard', '--', ...dirs], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
 
 const TEXT = /\.(svelte|ts|js|mjs|cjs|json|sql|css|html|md|txt|yml|yaml|svg|webmanifest)$/i;
 const SKIP = [/^src\/lib\/generated\//, /package-lock\.json$/, /\.min\./, /^docs\/extracted\/screens\//];

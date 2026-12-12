@@ -38,7 +38,7 @@ function bundle(name, files) {
 }
 
 fs.mkdirSync(OUT, { recursive: true });
-for (const f of fs.readdirSync(OUT)) if (/^(code-|batch-|notes|00-)/.test(f)) fs.rmSync(path.join(OUT, f));
+for (const f of fs.readdirSync(OUT)) if (/^(code-|batch-|notes|00-|ALL-|MASTER-)/.test(f)) fs.rmSync(path.join(OUT, f));
 
 // ---- code parts ---------------------------------------------------------------------------------------------
 const ROOTFILES = ['CLAUDE.md', 'SECURITY.md', 'package.json', 'svelte.config.js', 'vite.config.ts', 'tsconfig.json', 'playwright.config.ts'];
@@ -68,27 +68,40 @@ fs.writeFileSync(path.join(OUT, 'notes.md'), notes); written.push(['notes.md', n
 const first = read('tools/gemini/READ-FIRST.md');
 fs.writeFileSync(path.join(OUT, '00-READ-FIRST.md'), first); written.push(['00-READ-FIRST.md', first.length]);
 
-// ---- the batch ----------------------------------------------------------------------------------------------
+// ---- the batches ---------------------------------------------------------------------------------------------
+// Default (operator, 12 Dec: "a single prompt that prompts all of the batches"): ALL-BATCHES.md holds every batch
+// in order, and MASTER-PROMPT.md is the one prompt that walks Gemini through them. --batch NN writes one batch only.
 const plan = JSON.parse(read('config/gemini-batches.v0.json'));
-const want = arg('--batch', plan.batches.find((b) => b.status !== 'done')?.id);
-const b = plan.batches.find((x) => x.id === want);
-if (!b) { console.error(`pack: no batch "${want}" in config/gemini-batches.v0.json`); process.exit(2); }
 const list = read('handoff/docs/claude/MCSA_Screens_List_v1.md').replace(/\r\n/g, '\n');
 const blocks = list.split(/\n(?=### )/);
 const tracker = JSON.parse(read('docs/plan/screens-612-tracker.json')).rows;
-let entriesText = '';
-for (const idx of b.entries ?? []) {
-  const row = tracker[idx];
-  const block = blocks.find((x, i) => i > 0 && x.startsWith(`### ${row.code} · ${row.name}`)) ?? `### ${row.code} (entry text not found)`;
-  entriesText += `\n---\n**Tracker today:** ${row.status} (${row.how})${row.evidence ? ` — ${row.evidence}` : ''}\n\n${block.split(/\n## /)[0].trim()}\n`;
+const N = plan.batches.length;
+function batchText(b) {
+  let entriesText = '';
+  for (const idx of b.entries ?? []) {
+    const row = tracker[idx];
+    const block = blocks.find((x, i) => i > 0 && x.startsWith(`### ${row.code} · ${row.name}`)) ?? `### ${row.code} (entry text not found)`;
+    entriesText += `\n---\n**Tracker today:** ${row.status} (${row.how})${row.evidence ? ` — ${row.evidence}` : ''}\n\n${block.split(/\n## /)[0].trim()}\n`;
+  }
+  return `# BATCH ${b.id} of ${N - 1}: ${b.title}\n\n` +
+    `${b.brief ? b.brief.trim() + '\n\n' : ''}` +
+    (b.entries?.length ? `## The ${b.entries.length} screens in batch ${b.id} (from MCSA_Screens_List_v1.md, word for word)\n${entriesText}` : '') +
+    `\n## When batch ${b.id} is finished\nReply in the format in 00-READ-FIRST.md. The first line of NOTES is "batch ${b.id}, part X of Y".\n`;
 }
-const batchMd = `# MCSA batch ${b.id} of ${plan.batches.length}: ${b.title}\n\n` +
-  `Upload with this: 00-READ-FIRST.md, notes.md and the code-*.txt parts (only if this chat does not have this week's copy already).\n\n` +
-  `${b.brief ? b.brief.trim() + '\n\n' : ''}` +
-  (b.entries?.length ? `## The ${b.entries.length} screens in this batch (from MCSA_Screens_List_v1.md, word for word)\n${entriesText}` : '') +
-  `\n## When you finish\nReply in the format in 00-READ-FIRST.md (one fenced block, FILE markers). Put "batch ${b.id}" in the first line of NOTES.\n`;
-const bname = `batch-${b.id}.md`;
-fs.writeFileSync(path.join(OUT, bname), batchMd); written.push([bname, batchMd.length]);
+const one = arg('--batch');
+if (one) {
+  const b = plan.batches.find((x) => x.id === one);
+  if (!b) { console.error(`pack: no batch "${one}" in config/gemini-batches.v0.json`); process.exit(2); }
+  const t = batchText(b); fs.writeFileSync(path.join(OUT, `batch-${b.id}.md`), t); written.push([`batch-${b.id}.md`, t.length]);
+} else {
+  const todo = plan.batches.filter((b) => b.status !== 'done');
+  const index = todo.map((b) => `| ${b.id} | ${b.entries?.length || '—'} | ${b.title} |`).join('\n');
+  const all = `# MCSA: every batch, in order (${todo.length} batches)\n\n| Batch | Screens | What |\n|---|---|---|\n${index}\n\n` +
+    todo.map(batchText).join('\n\n=====================================================================\n\n');
+  fs.writeFileSync(path.join(OUT, 'ALL-BATCHES.md'), all); written.push(['ALL-BATCHES.md', all.length]);
+  const master = read('tools/gemini/MASTER-PROMPT.md').replaceAll('{{FIRST}}', todo[0].id).replaceAll('{{LAST}}', todo.at(-1).id).replaceAll('{{COUNT}}', String(todo.length));
+  fs.writeFileSync(path.join(OUT, 'MASTER-PROMPT.md'), master); written.push(['MASTER-PROMPT.md', master.length]);
+}
 
 for (const [f, n] of written) console.log(`${(n / 1e6).toFixed(2).padStart(5)} MB  ${f}`);
 console.log(`pack: wrote ${written.length} files to ${OUT}`);

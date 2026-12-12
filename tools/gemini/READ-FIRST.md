@@ -11,7 +11,7 @@ You're building the MCSA app with the operator, in a browser tab. You can't run 
 | `code-2-tests*.txt` | The tests. |
 | `code-3-tools*.txt` | The tools and audit scripts. |
 | `notes.md` | The operator's decisions (word for word; later entries win), the handover, the 612-screen tracker, the mock-up screen inventory and the component list. |
-| `batch-NN.md` | The work for this round: the screens to build, copied word for word from the screen list. |
+| `ALL-BATCHES.md` + `MASTER-PROMPT.md` | Every batch in order, each with its screens copied word for word from the screen list, and the one prompt that walks you through them. Build one batch per turn. |
 
 The code files show the code as it stands today, including your earlier work once Claude has kept it. Always build on these copies, never on an older memory of the code.
 
@@ -45,7 +45,7 @@ The operator's rule, word for word: "nothing should be less than peak mastery". 
 
 ## How to work on a batch
 
-1. Read the batch. For each screen, look in the code for whether it already exists under another name. Many do.
+1. Read the batch's section of ALL-BATCHES.md. For each screen, look in the code for whether it already exists under another name. Many do.
 2. Build what each entry's Layout, Functions, States and "Data & rules" lines say:
    - `[P]` layouts are proposals: build them, and mark them "proposal" in your notes;
    - `OPEN` items get a placeholder, never an invented answer.

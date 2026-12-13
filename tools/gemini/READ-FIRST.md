@@ -24,7 +24,8 @@ Never:
 - change the wording of the consent screens;
 - invent facts, phone numbers, organisations, laws, statistics or health advice. Use `⟦NEEDS-SOURCE: what⟧`, `⟦CLINICIAN-UNSIGNED⟧` or `⟦OPEN-OPERATOR: what⟧` instead;
 - hand-edit `src/lib/generated/`. Change the config and say "regenerate";
-- add a package, a paid service or a deployment. Those are stop points, so list them instead.
+- add a package, a paid service or a deployment. Those are stop points, so list them instead. The kit below is the approved set;
+- import a UI library directly. Go through the kit.
 
 Always:
 - keep HelpLink first and outside any styled wrapper on every route;
@@ -42,6 +43,18 @@ The operator's rule, word for word: "nothing should be less than peak mastery". 
 - **Technology:** Core Web Vitals "good" on a cheap Android over slow data; WCAG 2.2 AA; offline-first.
 - **Backend and security:** strict separation of the data stores; OWASP ASVS 5.0 (level 3 on the crisis, clinical and sign-in paths); nothing that logs anyone's content.
 - **Help and crisis screens stay plain.** There, mastery means calm, fast and clear, with the numbers first.
+
+## The kit: build screens from these parts (added 13 Dec)
+
+The operator approved a small kit so screens get built faster and still look hand-made. Use it on every member, expert and moderator screen. Never on /help, A7, A8, the crisis card or the heavy-day card: those stay plain.
+
+- Import only from `$lib/look/kit/index.js`: `Sheet`, `ConfirmDialog`, `Tabs`, `Menu` (an action sheet for "more" actions), `Picker` (the phone's own list), `Toggle`, `Field`, `SubmitButton`, `Toaster` and `toast()`. Forms use `kitForm()` from `$lib/look/kit/form.js` on the page and `readForm()` from `$lib/server/forms.ts` in the action, with one zod schema in a `schema.ts` beside the route.
+- Never import `bits-ui`, `sveltekit-superforms`, `@internationalized/date` or `lucide-static` directly, and never add a package. `tests/unit/ui-kit.test.ts` fails the build if you do.
+- Icons: `<Icon name="..." />` from `$lib/look/Icon.svelte`. To add one, put its Lucide name in `config/ui-icons.v0.json` and say "regenerate icons" in your notes. Don't hand-write the data file.
+- Native pages wrap their content in `<div class="phone lk lk-page">` (or `LookPage`), with `HelpLink` before it and outside it.
+- Every button names its action ("Delete post", "Keep it"), never "OK". Waiting, done and failed states show in words (`SubmitButton`, `toast`).
+- Demo data: `makeSynth(seed)` from `tools/synthetic.mjs`. It gives repeatable picks, dates and counts, and handles like `Member004_demo`. Never generate names, phone numbers, places or filler text.
+- `src/routes/showcase/kit/` shows every part in use. Copy its patterns.
 
 ## How to work on a batch
 

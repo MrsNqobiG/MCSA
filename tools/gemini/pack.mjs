@@ -99,7 +99,9 @@ if (one) {
   const all = `# MCSA: every batch, in order (${todo.length} batches)\n\n| Batch | Screens | What |\n|---|---|---|\n${index}\n\n` +
     todo.map(batchText).join('\n\n=====================================================================\n\n');
   fs.writeFileSync(path.join(OUT, 'ALL-BATCHES.md'), all); written.push(['ALL-BATCHES.md', all.length]);
-  const master = read('tools/gemini/MASTER-PROMPT.md').replaceAll('{{FIRST}}', todo[0].id).replaceAll('{{LAST}}', todo.at(-1).id).replaceAll('{{COUNT}}', String(todo.length));
+  const attach = ['00-READ-FIRST.md', 'ALL-BATCHES.md', 'notes.md', ...written.map(([f]) => f).filter((f) => f.startsWith('code-')).sort()];
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  const master = read('tools/gemini/MASTER-PROMPT.md').replaceAll('{{FILES}}', attach.slice(0, -1).join(', ') + ' and ' + attach.at(-1)).replaceAll('{{NFILES}}', words[attach.length] ?? String(attach.length)).replaceAll('{{FIRST}}', todo[0].id).replaceAll('{{LAST}}', todo.at(-1).id).replaceAll('{{COUNT}}', String(todo.length));
   fs.writeFileSync(path.join(OUT, 'MASTER-PROMPT.md'), master); written.push(['MASTER-PROMPT.md', master.length]);
 }
 

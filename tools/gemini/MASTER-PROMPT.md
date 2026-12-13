@@ -1,6 +1,6 @@
 # The one prompt: paste this into Gemini once, with the files attached
 
-Attach these files: 00-READ-FIRST.md, ALL-BATCHES.md, notes.md, code-1-app.txt, code-2-tests.txt and code-3-tools.txt. Then paste everything below the line.
+Attach these {{NFILES}} files: {{FILES}}. Then paste everything below the line.
 
 ---
 
@@ -26,7 +26,10 @@ Never:
 - change consent wording;
 - invent facts;
 - hand-edit src/lib/generated/;
-- add packages, paid services or deployments.
+- add packages, paid services or deployments;
+- import a UI library directly.
+
+Always build screens from the kit ("The kit" in 00-READ-FIRST.md): `$lib/look/kit/index.js` for sheets, dialogs, tabs, menus, pickers, toggles, fields, buttons and toasts, `kitForm()` for forms and `<Icon>` for icons. The finished screens must look hand-made in our look, never like a library's defaults.
 
 You can't run anything, so never say that something passes. Say what should be tested.
 

@@ -1,3 +1,10 @@
+# Crisis and security: RESTARTED 15 Dec 2026 (cloud session) — L402 gate 8 RUNNING
+Operator, 15 Dec (relayed): "finish all remaining crisis path work... with a love progress tracker to show me how far you you", then "i meant the cloud session". Live tracker (operator's artifact; counts only gated-clean units as done): https://claude.ai/artifact/FZVF4RYrK1dxfGZiCPqfA9 — today 0 of 16 done.
+- L402 (`wip/delete-keeps-ticket`): Stryker B's six survivors killed (both runs now 100%); regression 1656 tests, audits 25/25, Alloy PASS, e2e chromium green; ledger entry written; local tip `0d618fd` (origin still `03d4d84`; pushed only on a clean gate or the operator's yes). **Gate 8 running** (wf_bd5c14f4-1d6); the result is reported here.
+- Commit author: the operator chose "MrsNqobiG" in this session when asked (see status/operator-answers.md, 15 Dec); the nqobile-arch relay is not applied in this lane.
+- Order after L402: staff-deny-default, then the November chain rebased onto the current build branch, then L327/L328 and the rest.
+
+## 8 Dec handover (superseded by the lines above where they differ)
 # Crisis and security: HANDOVER (8 Dec 2026, evening) — PAUSED by the operator; nothing restarts without the operator's word
 Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the builds and prepare for gemini to take over until tomorrow". This lane has stopped. No new gate or build was started after that message.
 

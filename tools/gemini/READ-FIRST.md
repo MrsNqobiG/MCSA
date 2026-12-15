@@ -59,12 +59,13 @@ The operator approved a small kit so screens get built faster and still look han
 ## How to work on a batch
 
 1. Read the batch's section of ALL-BATCHES.md. For each screen, look in the code for whether it already exists under another name. Many do.
-2. Build what each entry's Layout, Functions, States and "Data & rules" lines say:
+2. Where a screen goes (operator, 15 Dec): a screen on the 612 list that the mock-up doesn't have gets **its own page** under `src/routes/`. A screen that is only a state of an existing screen (an empty list, an error, a step in a flow) stays **inside** that screen. Some new pages come with a skeleton already made: its files say `// STUB <code>`, it shows "not built yet", and it returns 404 outside demo builds. Replace both of its files with the real screen, keep its address, write its behaviour test, and set its status in `config/screens-612.v0.json` to works or partly, with evidence. Help and crisis pages never get skeletons: they are hand-built and plain.
+3. Build what each entry's Layout, Functions, States and "Data & rules" lines say:
    - `[P]` layouts are proposals: build them, and mark them "proposal" in your notes;
    - `OPEN` items get a placeholder, never an invented answer.
-3. For each screen you finish, add a line to `config/screens-612.v0.json`, for example `"A13": {"status": "works", "evidence": "src/routes/... + tests/e2e/....spec.ts"}`. Use "partly" when any control doesn't do its real job yet.
-4. Write a behaviour test for each screen: a Playwright spec that drives the page, or a unit test that calls the real function. A test that only searches the source text doesn't count.
-5. If the batch is too big for one reply, send it in several replies, each one complete in itself. Write "part 1 of 3" and so on in the notes.
+4. For each screen you finish, add a line to `config/screens-612.v0.json`, for example `"A13": {"status": "works", "evidence": "src/routes/... + tests/e2e/....spec.ts"}`. Use "partly" when any control doesn't do its real job yet.
+5. Write a behaviour test for each screen: a Playwright spec that drives the page, or a unit test that calls the real function. A test that only searches the source text doesn't count.
+6. If the batch is too big for one reply, send it in several replies, each one complete in itself. Write "part 1 of 3" and so on in the notes.
 
 ## The reply format (the most important part)
 

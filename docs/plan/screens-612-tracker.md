@@ -14,8 +14,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | built per the list on 1 Nov (unchecked since) | 20 |
 | named in code and tests (unchecked) | 6 |
 | named in code, no test (unchecked) | 13 |
-| named in a test only | 1 |
-| not found in code | 495 |
+| named in a test only | 3 |
+| not found in code | 493 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
 | **all** | **612** |
@@ -24,10 +24,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 4 | 0 | 0 | 2 | 1 | 2 | 0 | 35 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 4 | 0 | 0 | 2 | 1 | 2 | 1 | 34 | 0 | 5 |
 | §2 Majita: the brotherhood | 7 | 3 | 1 | 1 | 3 | 0 | 1 | 43 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 2 | 0 | 0 | 0 | 1 | 1 | 0 | 48 | 0 | 6 |
-| §4 Help: the human safety net | 5 | 0 | 0 | 0 | 0 | 2 | 0 | 46 | 0 | 2 |
+| §4 Help: the human safety net | 5 | 0 | 0 | 0 | 0 | 2 | 1 | 45 | 0 | 2 |
 | §5 Messages and safety tools | 4 | 0 | 0 | 3 | 0 | 0 | 0 | 26 | 0 | 2 |
 | §6 Profile and Settings | 5 | 0 | 1 | 5 | 0 | 1 | 0 | 43 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 53 | 1 | 0 |
@@ -50,7 +50,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-28 | Welcome story (skippable) | [D] NEW | not found in code | text search |  |
 | ON-31 | Invite code entry (founding cohort) | [P] NEW | not found in code | text search |  |
 | ON-04 | Choose your language | [-] MERGED into ST-04 | removed or merged | list disposition | MERGED into ST-04 |
-| ON-05 | What is MCSA? | [P] keep | not found in code | text search |  |
+| ON-05 | What is MCSA? | [P] keep | named in a test only | text search | tests/unit/screen-stubs.test.ts |
 | N5 | Free webinars, no account | [D] changed | not found in code | text search |  |
 | A1 | Staff paths (from "Joining as a grootman, pro or moderator?") | [B] renamed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-06 | Here for someone else | [P] changed | not found in code | text search |  |
@@ -230,7 +230,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | A7 | Crisis routing: "What do you need right now?" | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N20 | "Is this you?" (merged with the counsellor ask) | [D] changed | not found in code | text search |  |
 | N21 | Request status | [D] changed | not found in code | text search |  |
-| HP-03 | No counsellor free | [D] changed | not found in code | text search |  |
+| HP-03 | No counsellor free | [D] changed | named in a test only | text search | tests/unit/screen-stubs.test.ts |
 | HP-04 | Saved on this phone (offline request) | [D] changed | not found in code | text search |  |
 | HP-05 | Care thread | [D] changed | not found in code | text search |  |
 | HP-06 | Ask-first notice: "Someone from MCSA would like to check in" | [D] changed | not found in code | text search |  |

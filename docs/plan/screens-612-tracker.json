@@ -7,8 +7,9 @@
     "listed-built": 20,
     "code+test": 6,
     "code-only": 13,
-    "test-only": 1,
-    "not-found": 495,
+    "test-only": 3,
+    "not-found": 493,
+    "stub": 0,
     "not-started": 0,
     "blocked": 0,
     "roadmap": 11,
@@ -120,9 +121,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/unit/screen-stubs.test.ts",
       "note": ""
     },
     {
@@ -1935,9 +1936,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/unit/screen-stubs.test.ts",
       "note": ""
     },
     {

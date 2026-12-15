@@ -57,7 +57,7 @@ for (const line of read(INVENTORY).split(/\r?\n/)) {
 // ---- 3. config overrides -----------------------------------------------------------------------------------
 let cfg = { entries: {} };
 if (fs.existsSync(path.join(ROOT, CONFIG))) cfg = JSON.parse(read(CONFIG));
-const ALLOWED = new Set(['works', 'partly', 'demo', 'not-started', 'blocked', 'roadmap', 'closed']);
+const ALLOWED = new Set(['works', 'partly', 'demo', 'stub', 'not-started', 'blocked', 'roadmap', 'closed']); // stub: tools/gemini/scaffold.mjs wrote a hidden skeleton; still to do
 for (const [code, o] of Object.entries(cfg.entries ?? {})) {
   if (!entries.some((e) => e.code === code)) { console.error(`screens-612: ${CONFIG} names ${code}, which is not in the list.`); process.exit(2); }
   if (!ALLOWED.has(o.status)) { console.error(`screens-612: ${CONFIG} ${code} has status "${o.status}"; allowed: ${[...ALLOWED].join(', ')}`); process.exit(2); }
@@ -121,10 +121,10 @@ const rows = entries.map((e) => {
 });
 
 // ---- 6. write -----------------------------------------------------------------------------------------------
-const ORDER = ['works', 'partly', 'demo', 'listed-built', 'code+test', 'code-only', 'test-only', 'not-found', 'not-started', 'blocked', 'roadmap', 'closed'];
+const ORDER = ['works', 'partly', 'demo', 'listed-built', 'code+test', 'code-only', 'test-only', 'not-found', 'stub', 'not-started', 'blocked', 'roadmap', 'closed'];
 const LABEL = {
   works: 'works (checked)', 'listed-built': 'built per the list on 1 Nov (unchecked since)', partly: 'partly works', demo: 'demo only', 'code+test': 'named in code and tests (unchecked)',
-  'code-only': 'named in code, no test (unchecked)', 'test-only': 'named in a test only', 'not-found': 'not found in code',
+  'code-only': 'named in code, no test (unchecked)', 'test-only': 'named in a test only', 'not-found': 'not found in code', stub: 'skeleton only: hidden, not built (still to do)',
   'not-started': 'not started (set by hand)', blocked: 'blocked on a decision', roadmap: 'roadmap, not in scope now', closed: 'removed or merged'
 };
 const count = (list) => Object.fromEntries(ORDER.map((k) => [k, list.filter((r) => r.status === k).length]));

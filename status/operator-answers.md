@@ -2,6 +2,10 @@
 
 Cloud sessions: read this file on each kb/vault fetch. Each entry is the operator's decision, word for word where quoted. Apply and note it in your own ledger/status.
 
+## 15 Dec 2026
+- **CRISIS — restart in the cloud session.** Operator, word for word (relayed by the supervisor): "finish all remaining crisis path work... with a love progress tracker to show me how far you you", then "i meant the cloud session". *Supervisor's reading:* "love" = live. Crisis (cloud) resumes: L402 first (Stryker B survivors, ledger, gate 8), then staff-deny-default, then the November chain rebased onto the current build branch, then L327/L328 and the rest. Tracker counts only "gated clean" as done; person-only items (re-dial, clinician/lawyer sign-off, macOS WebKit CI, merges) never count.
+- **CRISIS — commit author.** Asked in the Crisis session (the supervisor had relayed nqobile-arch for all commits since 8 Dec), the operator chose, word for word: "MrsNqobiG". Crisis keeps authoring its commits as MrsNqobiG.
+
 ## 6 Dec 2026
 - **PRIVACY BUNDLE — supersedes "Screens finishes it" and the full Screens pause.** The other supervisor session relayed the operator's choice "Crisis and security"; asked here which stands, the operator chose, word for word: "Use theirs: Crisis". Crisis and security takes wip/privacy-wipe-together (@ 23633aa) through the 91% pre-gate and gate 7. Screens hands the branch over, keeps the consent screens and its design work (claude/journeys-dec1 @ fa2b1b1), and coordinates the screen parts with Crisis. Foundations keep first call.
 - **SCREENS — privacy bundle.** Screens noted its paused privacy bundle (wip/privacy-wipe-together @ 23633aa: help-request, device-wipe, private-store, grootman) is consent/privacy code, i.e. foundations. Asked who finishes it, the operator chose, word for word: "Screens finishes it". Screens finishes that bundle only (91% pre-gate, gate 7), then pauses again; its design work (claude/journeys-dec1 @ fa2b1b1) stays paused.

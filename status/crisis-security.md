@@ -71,3 +71,12 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
   5. Worker answers: November's styled fallback pages keep their own CSP; nosniff from L359 added to each.
 - **Still open for the operator (asked twice, no answer):** admin close with no delivered alert; log-out waits 19/62 vs 26/89; 6-year record rule; grootman shares after cancel. No code changed for these.
 - Greptile was asked about and not installed (hosted service; CLAUDE.md §4 and §12.3).
+
+## 17 Dec 2026 (later) — four operator decisions built; combined branch state
+- Operator: "Accept all four recommended defaults". Built on `wip/november-chain` (local, commits df2aa96 and 128365f, NOT pushed, NOT gated):
+  1. Admin close of an urgent request is refused `no_alert` until one alert_outbox row for it is 'sent'.
+  2. Log-out/deletion flush wait back to 6 s (19 s in all). The send in flight is stopped at the limit, so the gate-6 defect does not return. **Longest total is 68 s, not the approved 62 s**: gate 5 later added one 6 s try for kept consent changes and check-ins. Operator to confirm 68 s or drop that try.
+  3. Six-year record rule: open lawyer item in config/retention.v0.json and HONESTY_REPORT; no behaviour change.
+  4. A grootman's cancel deletes the shares made to him, in the cancelling transaction; the man's consent record is untouched; the keep line says so.
+- Combined branch checks so far: type ratchet PASS (src 195); unit 98 files pass; Tier 1 80 files pass (run in two halves); audits 25 of 25 (bundle 197.7 KB gz). Browser suite NOT yet run. Pre-gate mutation NOT yet run.
+- L402 server-side mutation: 2 of 6 files done (api/me/delete 100%, care.ts 100%); rest running.

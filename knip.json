@@ -1,0 +1,8 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["tools/**/*.mjs", "scripts/**/*.mjs", "tests/**/*.{ts,mjs}"],
+  "project": ["src/**/*.{js,ts,svelte}", "tools/**/*.mjs", "scripts/**/*.mjs", "tests/**/*.{ts,mjs}"],
+  "ignore": ["src/lib/generated/**"],
+  "ignoreBinaries": ["java", "openssl"],
+  "ignoreDependencies": ["@stryker-mutator/core", "@stryker-mutator/vitest-runner", "svelte-check", "lucide-static", "@lhci/cli", "unlighthouse", "web-push"]
+}

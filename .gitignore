@@ -35,3 +35,8 @@ reports/
 # The operator's pack is in git since 8 Nov 2026 (private repo; operator chose this for cloud sessions) — except the accounts list.
 handoff/ACCOUNTS.md
 .mutation-slots/
+
+# K2 tool reports (local only)
+.lighthouseci/
+test-results/lhci/
+test-results/unlighthouse/

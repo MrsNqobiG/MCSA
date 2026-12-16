@@ -1,0 +1,14 @@
+{
+  "note": "Knip counts; each may only go down (scripts/audit/dead-code.mjs)",
+  "counts": {
+    "files": 0,
+    "dependencies": 0,
+    "devDependencies": 0,
+    "unlisted": 0,
+    "binaries": 0,
+    "unresolved": 0,
+    "exports": 32,
+    "types": 2,
+    "duplicates": 1
+  }
+}

@@ -1,0 +1,17 @@
+# K2 (operator 16 Dec, "Yes, all six"): weekly dependency updates as pull requests. Nothing merges by itself: each PR
+# runs the full CI and waits for a person. Security fixes come as soon as they are published.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    versioning-strategy: increase
+    groups:
+      dev-tools: { dependency-type: development, update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly, day: monday }

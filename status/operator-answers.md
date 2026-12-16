@@ -60,3 +60,8 @@ Cloud sessions: read this file on each kb/vault fetch. Each entry is the operato
   - Scope: L324, L328, L326, L322, L379, L385, L397, L399, L382, L323 go through one combined full gate (scope whole-area). Other units still get their own gate.
 - Operator also said (17 Dec): the system must "display and embody peak mastery by today's standards in efficient system design and coding", may "use whatever third-party tools we can", and "we really need to finish this like yesterday". No specific hosted tool was approved; Greptile was asked about and not installed (CLAUDE.md §4 local-only, §12.3).
 - Still unanswered (question card closed twice): admin close with no delivered alert; log-out waits 19/62 vs 26/89; 6-year record rule; grootman shares after cancel. No code changed for these.
+- 17 Dec, operator: "Accept all four recommended defaults". The four, as asked:
+  1. An urgent help request with no alert delivered to any person: an admin may NOT close it as "not reachable" (refuse the close).
+  2. Log-out waits go back to the approved 19 s / 62 s (not 26 s / 89 s).
+  3. Closed help requests are still deleted 30 days after he asks; the professional spec's 6-year record rule is flagged as an OPEN lawyer item.
+  4. When a grootman cancels his deletion, the men's shares stay hidden from him until each man shares again.

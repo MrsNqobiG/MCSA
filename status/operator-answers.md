@@ -73,3 +73,16 @@ Cloud sessions: read this file on each kb/vault fetch. Each entry is the operato
 ## 16 Dec (session clock) — log-out wait
 - Asked: the longest total log-out wait is 68 s, not the approved 62 s (one extra 6 s try for kept consent changes and check-ins). Keep 68 s, or drop the try?
 - Operator: "Keep 68 s"
+
+## 16 Dec (session clock) — L402 gate 9 questions
+- Operator: "Accept all ten" (the recommended answers, as put in chat):
+  1. Build the passphrase/passkey re-confirm for deletion (31 Oct ruling, C-67, row 180) in this unit, now.
+  2. Lines say plainly "This app cannot show you an answer from the team" (no logged-out condition); ⟦CLINICIAN⟧.
+  3. "Without your name" becomes "the link to your account is removed; what you wrote is kept as written"; LAWYER.
+  4. An expert with a pending deletion: on-call stays off until he cancels.
+  5. A post (any community write) while deletion is pending is refused, with a line pointing to Privacy.
+  6. isiZulu and isiXhosa carry the incomplete mark (the new deletion/help panels are English only).
+  7. When a purge removes an item an expert holds, the expert is told "This request was removed because the account was deleted."; ⟦CLINICIAN⟧.
+  8. A second phone signed in to the same account clears his on-device journal and goals when it learns he is signed out.
+  9. "No severity yet = urgent" stays for every source until a clinician says otherwise.
+  10. Two facts still OPEN (no recommendation could be accepted): has any database other than CI's and the demo's been migrated since 8 Dec at a commit with 0047_raised_by_index.sql? What is the longest one production request may run?

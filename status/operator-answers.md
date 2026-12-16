@@ -86,3 +86,8 @@ Cloud sessions: read this file on each kb/vault fetch. Each entry is the operato
   8. A second phone signed in to the same account clears his on-device journal and goals when it learns he is signed out.
   9. "No severity yet = urgent" stays for every source until a clinician says otherwise.
   10. Two facts still OPEN (no recommendation could be accepted): has any database other than CI's and the demo's been migrated since 8 Dec at a commit with 0047_raised_by_index.sql? What is the longest one production request may run?
+
+## 16-17 Dec - six free quality tools, then push
+- 16 Dec, operator, word for word: "Yes, all six" (Lighthouse CI, Unlighthouse, size-limit, Knip, Trivy, Dependabot; §12.3 yes for each).
+- 16 Dec, operator, word for word: "Also, remove anything that's not actually helping us meet our mastery standards. That is taking tokens and time as well." Done: 14 unused Claude Code plugins switched off in user settings (backup kept). claude.ai account connectors can only be changed by the operator in their account.
+- 17 Dec, operator: "Yes, push it" - `build/quality-tools` @ 599fe43 pushed. Not merged.

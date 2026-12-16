@@ -80,3 +80,9 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
   4. A grootman's cancel deletes the shares made to him, in the cancelling transaction; the man's consent record is untouched; the keep line says so.
 - Combined branch checks so far: type ratchet PASS (src 195); unit 98 files pass; Tier 1 80 files pass (run in two halves); audits 25 of 25 (bundle 197.7 KB gz). Browser suite NOT yet run. Pre-gate mutation NOT yet run.
 - L402 server-side mutation: 2 of 6 files done (api/me/delete 100%, care.ts 100%); rest running.
+
+## 16 Dec (session clock) — L402 pre-gate passed, full gate 9 started
+- L402 at 1888242 (local, not pushed). Pre-gate: unit+Tier 1 172 files / 1798 passed; coverage on changed lines 100% stmts / 98.4% branches; Stryker server 6 files 100% (after new tests/tier1/deletion-records.test.ts), phone 98.62% (3 equivalent mutants in help-request.js:61, listed in the ledger); semgrep clean; 25/25 audits; type ratchet src 196; chromium e2e 453/453.
+- Full quality gate (run wf_30591d43-e73) is running. Result will be reported here; a BLOCK will be reported as a BLOCK.
+- Combined November branch (wip/november-chain, 128365f + a HONESTY_REPORT fix, uncommitted): still needs L402's final commit merged in, e2e, pre-gate, one combined gate.
+- Open with the operator: longest log-out wait is 68 s, not the approved 62 s (one 6 s try for kept consent changes). Keep or drop?

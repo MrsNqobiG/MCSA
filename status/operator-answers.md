@@ -65,3 +65,7 @@ Cloud sessions: read this file on each kb/vault fetch. Each entry is the operato
   2. Log-out waits go back to the approved 19 s / 62 s (not 26 s / 89 s).
   3. Closed help requests are still deleted 30 days after he asks; the professional spec's 6-year record rule is flagged as an OPEN lawyer item.
   4. When a grootman cancels his deletion, the men's shares stay hidden from him until each man shares again.
+
+## 16 Dec (session clock) — log-out wait
+- Asked: the longest total log-out wait is 68 s, not the approved 62 s (one extra 6 s try for kept consent changes and check-ins). Keep 68 s, or drop the try?
+- Operator: "Keep 68 s"

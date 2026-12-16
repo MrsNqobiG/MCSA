@@ -86,3 +86,11 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
 - Full quality gate (run wf_30591d43-e73) is running. Result will be reported here; a BLOCK will be reported as a BLOCK.
 - Combined November branch (wip/november-chain, 128365f + a HONESTY_REPORT fix, uncommitted): still needs L402's final commit merged in, e2e, pre-gate, one combined gate.
 - Open with the operator: longest log-out wait is 68 s, not the approved 62 s (one 6 s try for kept consent changes). Keep or drop?
+
+## 16 Dec — reply to the supervisor's two relayed decisions (deadline "end of the week"; mastery bar widened)
+- Realistic finish dates per unit are in the tracker (https://claude.ai/artifact/FZVF4RYrK1dxfGZiCPqfA9):
+  L402 Wed 16 Dec if gate 9 is clean, Thu 17 Dec after one fix round · combined November gate (10 units + four 17 Dec decisions) Fri 18 Dec · staff refusal logging Fri 18 Dec · L327 Sat 19 Dec · clinical key rotation Sun 20 Dec · opt-in research data: build Sun 20 Dec, wording waits for the operator or a lawyer · five-area audit + psychology pass does NOT fit the week (ranked list Mon 21 Dec).
+- The dates assume at most one fix round per gate; L402 gate 8 needed several, so the later dates can slip.
+- Combined November branch: all unit+Tier 1 (1,870), 25/25 audits, semgrep, type ratchet and chromium e2e pass (one stale e2e expectation fixed to the L656 line; one failure was my own DB reset mid-run, green on re-run). Coverage on its own changed lines was 80%/82%: tests being added now (queue against fake-indexeddb, help-request edges, wire.js ask buttons, server files) before mutation and the combined gate.
+- Operator kept the 68 s log-out wait (status/operator-answers.md).
+- No new dependency added; any will come to the operator as a §12.3 ask. Messages to the supervisor session are still refused (401 / untrusted device), so this file stays the reply channel.

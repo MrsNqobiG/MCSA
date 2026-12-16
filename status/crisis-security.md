@@ -58,3 +58,16 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
 **Open, listed (not fixed):** close buttons shown before first contact (server refuses); sign-in does not refuse an account marked for purge; moderator sign-in flake in long combined e2e runs (likely sign-in rate limit); mobile-safari e2e not run in this container.
 **Next after this unit:** the backend systems-design audit requested by the supervisor (8 Dec) → docs/design/backend-audit-2026-12-08.md; report before any big rework.
 **Other units unchanged:** staff refusal logging (wip/staff-deny-default) pre-gate not run; L323 waits for macOS WebKit CI; L324/L326 proofs held; L399, L379, L385, L382, L322 not gated.
+
+## 17 Dec 2026 — progress (Crisis and Security)
+- **L402 pre-gate (not yet gated, nothing pushed):** phone-side mutation 98.6% (3 equivalent survivors, to be listed); semgrep clean; coverage on changed lines 97.4%; browser suite 453/453 on the production build. Server-side mutation run in progress (10 chunks, about 2.5 h). Then: full unit + Tier 1, audits, ledger, commit, fresh full gate.
+- **Operator, 17 Dec: "Combine November gates".** The ten November units go through ONE combined full gate (recorded in status/operator-answers.md).
+- **Combined branch built locally: `wip/november-chain`** (in /home/user/nov, on top of L402 ea88b31). Merged: l326-gate-fixes (holds L324, L328, L326), l322-final, ticket-lookup-glitch (L397, L399, ff-sw-proxy), o6-queue-alert-3, crisis-handle-error, checkin-helpurl. 59 files, +2607 over L402. NOT tested as a whole yet, NOT pushed.
+- **Merge decisions I took (to confirm, all listed for the gate):**
+  1. A plain refusal of a help request shows the L656 line (operator 1 Dec, "option 1 + or try again") whether or not the phone kept it. L324's "Your saved request for help was not sent." and L397's unsaved twin are dropped as superseded. The consent-refusal lines (saved and unsaved) stay.
+  2. The "copy kept, waiting for his answer" design (older L324) is NOT carried: L392 in the later branch already removed it (kept copy deleted when the server answers).
+  3. A sign-in lookup fault: live request raised anonymously at once and linked later (L399, server); a queued request is still held with 503 and the phone sends an anonymous copy (L656). Both stay.
+  4. STPA numbers that collided were renumbered: the service-worker kept-card row is UCA-37, the stuck-queue beacon row is UCA-38.
+  5. Worker answers: November's styled fallback pages keep their own CSP; nosniff from L359 added to each.
+- **Still open for the operator (asked twice, no answer):** admin close with no delivered alert; log-out waits 19/62 vs 26/89; 6-year record rule; grootman shares after cancel. No code changed for these.
+- Greptile was asked about and not installed (hosted service; CLAUDE.md §4 and §12.3).

@@ -94,3 +94,9 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
 - Combined November branch: all unit+Tier 1 (1,870), 25/25 audits, semgrep, type ratchet and chromium e2e pass (one stale e2e expectation fixed to the L656 line; one failure was my own DB reset mid-run, green on re-run). Coverage on its own changed lines was 80%/82%: tests being added now (queue against fake-indexeddb, help-request edges, wire.js ask buttons, server files) before mutation and the combined gate.
 - Operator kept the 68 s log-out wait (status/operator-answers.md).
 - No new dependency added; any will come to the operator as a §12.3 ask. Messages to the supervisor session are still refused (401 / untrusted device), so this file stays the reply channel.
+
+## 16 Dec — L402 gate 9: BLOCK
+- 59 standing findings (8 blocker, 24 major, 27 minor), 0 refuted, 45 questions for people. Journal: audits/gates/l402-gate9-2026-12-16.{json,md}.
+- Blockers: a new help request during the delete call is not re-checked (and a second one can be dropped while the screen says sent); keepOutcome reports 'started' from the phone clock; the staff export notice is false (misses read and alert records); a sentence in HONESTY_REPORT says a reply can reach the man; the normal export is not "everything" (bookings, DMs, notifications etc. missing); the anonymous copy still sends the session cookie; "Refuse sign-in" is not enforced at the MFA step / createSession.
+- Fixing now in three parallel parts (client flow / server / tests+docs). Questions needing the operator are put to the operator in chat with recommended answers.
+- Combined November branch: coverage on its own changed lines now 99.6% stmts / 97.7% branches (1,903 tests pass); per-file mutation run started.

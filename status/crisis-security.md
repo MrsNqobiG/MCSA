@@ -112,3 +112,9 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
 - November in-place mutation run: 12 of 17 files scored; triage.ts 100%. Below 91 so far: device-class, help-request (82.8), offline-fallback, offline-queue (87.7), check-in route, telemetry/net, hooks (83.3), monitor-core (88.9), rights cancel (75), ticket-link (92.8 ok).
 - Tests for every survivor are written in the scratchpad (7 files), to go in once the run ends (it edits the files in place). Several survivors are equivalent code; those lines get simplified rather than tested.
 - Nothing pushed. L402 heavy checks (browser suite, mutation) still wait for the CPU.
+
+## 18 Dec 03:30 (session clock) — pre-gate progress
+- November (nov, local): mutation on every changed file 98.6–100% after new tests (1,950+ tests pass). The service worker cannot be mutated through unit tests (they only read its text); it is being checked mutant by mutant against the browser specs instead.
+- L402 deletion (del, local): coverage on changed lines 97.6% stmts / 98.4% branches; new tests for the 409s, sign-in purge race, passkey failures, sweep failure, startup refusal; a weak language test fixed. Per-file mutation running.
+- Operator ask (18 Dec): when everything on crisis/security is done, prompt the Integration and CI session to complete its work. Will do at the end.
+- Nothing pushed.

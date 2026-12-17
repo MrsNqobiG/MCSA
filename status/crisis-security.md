@@ -107,3 +107,8 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
 - Not yet run on ff2e224: browser suite (several e2e specs changed, unrun), audits, pre-gate mutation/coverage. They wait for the November mutation run to free the CPU. Then gate 10.
 - Known limits recorded for the ledger: a community write racing a deletion request in the same instant can get through (no row lock; the purge removes it); another phone learns of a pending deletion only when he signs in there.
 - Question 10 (two facts) still open with the operator.
+
+## 18 Dec 01:00 (session clock) — November mutation survivors
+- November in-place mutation run: 12 of 17 files scored; triage.ts 100%. Below 91 so far: device-class, help-request (82.8), offline-fallback, offline-queue (87.7), check-in route, telemetry/net, hooks (83.3), monitor-core (88.9), rights cancel (75), ticket-link (92.8 ok).
+- Tests for every survivor are written in the scratchpad (7 files), to go in once the run ends (it edits the files in place). Several survivors are equivalent code; those lines get simplified rather than tested.
+- Nothing pushed. L402 heavy checks (browser suite, mutation) still wait for the CPU.

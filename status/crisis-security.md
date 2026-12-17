@@ -136,3 +136,10 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
   - Running now: the whole Firefox suite through the proxy. Then ledger and the full gate again.
 - **Key rotation part A (`wip/field-key-rotation`, local):** every new clinical/credential field write is now sealed to its own row under the active key; old values still read. Full suite 1,908 pass; type ratchet PASS; semgrep 0. Next: coverage, mutation, gate; then part B (the re-seal tool).
 - Nothing pushed.
+
+## 17 Dec 23:10 (container clock; the container restarted ~22:58) — L327 gate 2 fixes; a privacy finding
+- **Finding (security, real):** personal `/api` answers (`/api/me`, `/api/dm`, `/api/notifications`, `/api/learn/progress`) carried no Cache-Control. With the network truly cut, Firefox answered them from its own HTTP cache (handle, DM list, notifications), out of the log-out wipe's reach. Fixed on `wip/l327-offline-proof` (uncommitted until the browser runs finish): every `/api` and page-data answer now says `private, no-store` unless its route chose its own caching (the public expert directory). Guards: `tests/unit/api-no-store.test.ts`; `tests/e2e/offline-proof.spec.ts` "cut off, nothing personal is answered from the browser's own cache" — shown red on Firefox without the fix (200 ×4), green with it on Chromium, Firefox, WebKit. Not deployed anywhere, so no real phone holds such entries; entries a test browser kept before the fix are not cleared by it.
+- L327 gate-2 fixes: Firefox server checks in tests now go around the cut (`outside()` in `tests/e2e/offline.ts`); the beacon test expects each phone browser's own device class.
+- Pre-existing, not L327: WebKit/mobile-safari fail 3 `help-not-safe` "storage unreadable" tests (L402 work; taken up there). mobile-chrome `private-wipe:214` failed once (known intermittent).
+- The container restart killed the L402 mutation pass; restarted as pass 5 (whole-file configs 22/27/28/29 now mutate correctly).
+- Next: full five-project run of the changed specs (running), commit, ledger, full gate 3 for L327.

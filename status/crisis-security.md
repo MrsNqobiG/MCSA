@@ -118,3 +118,10 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
 - L402 deletion (del, local): coverage on changed lines 97.6% stmts / 98.4% branches; new tests for the 409s, sign-in purge race, passkey failures, sweep failure, startup refusal; a weak language test fixed. Per-file mutation running.
 - Operator ask (18 Dec): when everything on crisis/security is done, prompt the Integration and CI session to complete its work. Will do at the end.
 - Nothing pushed.
+
+## 17 Dec 06:00 (container clock) — staff refusal logging (`wip/staff-deny-default`, local, not pushed, not gated)
+- Latest deletion branch merged in (053c6bd). Merge faults found and fixed: a missing comma in explain.ts (the security console failed to load); the export's non-refusal rows had lost their empty route/method; the export notice had lost "some recent entries may not show yet"; **vite.config.ts had `setupFiles` twice, so the deletion branch's test-database guard was silently dropped** (caught by the type ratchet; now one list with both guards).
+- A flaky Fireside privacy test was real: a random id in another test's audit row spelt "deaf". The check now removes ids before looking (fixed on both branches).
+- New tests: refusal bounds (address table across hours and when full, shared count, store not configured, checkpoint), audit-queue disk failures and ownership, console lockdown lines, backlog defaults, exact-page export. Unit + Tier 1: 189 files, 1,981 passed. Changed-line coverage vs the deletion branch: **96.8% statements / 94.2% branches** (was 89.0 / 81.7). Type ratchet PASS (src 196); semgrep 0.
+- Still to do: Stryker (after the deletion run; separate database slots), e2e, audits, ledger, full gate.
+- Deletion unit (L402): the mutation driver hit the 2-hour tool limit inside rights.ts; it now runs detached, rights.ts split in three. Found and queued: two route files (react, sticker) and rally had produced EMPTY mutation reports (bracketed paths), so they were never mutated before; now re-running.

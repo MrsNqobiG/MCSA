@@ -91,3 +91,8 @@ Cloud sessions: read this file on each kb/vault fetch. Each entry is the operato
 - 16 Dec, operator, word for word: "Yes, all six" (Lighthouse CI, Unlighthouse, size-limit, Knip, Trivy, Dependabot; §12.3 yes for each).
 - 16 Dec, operator, word for word: "Also, remove anything that's not actually helping us meet our mastery standards. That is taking tokens and time as well." Done: 14 unused Claude Code plugins switched off in user settings (backup kept). claude.ai account connectors can only be changed by the operator in their account.
 - 17 Dec, operator: "Yes, push it" - `build/quality-tools` @ 599fe43 pushed. Not merged.
+
+## 17 Dec — question 10 (the two facts)
+- Operator, word for word: "Look, on the database, you'll have to check. I don't know. And I also don't know what the longest single server request may run is. Like, you recommend one."
+- Checked: the only deploy of record is fly.toml (jnb, migrates on deploy); no record anywhere of a deploy since 8 Dec; no Fly access from the cloud session (and a deploy is a §12.2 stop). Made safe for every database instead: index migrations from 0048 use IF NOT EXISTS (guard: tests/unit/migrations-rerunnable.test.ts).
+- Recommended and built (aad9444): the database itself ends any statement at 8 s (the app's own client limit) and an idle transaction at 15 s, so one request cannot write long after a deletion's mark; the 10-minute purge settle time has a wide margin (guard: tests/tier1/db-server-timeouts.test.ts).

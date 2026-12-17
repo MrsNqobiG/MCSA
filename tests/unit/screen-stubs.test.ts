@@ -11,6 +11,9 @@ const pages = walk('src/routes').filter((f) => f.endsWith('+page.svelte') && /\/
 const cfg = fs.existsSync('config/screens-612.v0.json') ? JSON.parse(fs.readFileSync('config/screens-612.v0.json', 'utf8')).entries ?? {} : {};
 
 describe('every skeleton stays a skeleton until it is built', () => {
+  // With no skeleton left (none made yet, or all built) the suite must still hold a test, or vitest fails it as
+  // empty (seen 17 Dec: this branch has none committed, and Gemini's batches built all five pilot skeletons).
+  if (!pages.length) it('no skeleton pages right now: nothing can pass for a built screen', () => expect(pages).toEqual([]));
   for (const f of pages) {
     const code = /\/\/ STUB (\S+)/.exec(fs.readFileSync(f, 'utf8'))![1];
     const server = f.replace('+page.svelte', '+page.server.ts');

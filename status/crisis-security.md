@@ -100,3 +100,10 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
 - Blockers: a new help request during the delete call is not re-checked (and a second one can be dropped while the screen says sent); keepOutcome reports 'started' from the phone clock; the staff export notice is false (misses read and alert records); a sentence in HONESTY_REPORT says a reply can reach the man; the normal export is not "everything" (bookings, DMs, notifications etc. missing); the anonymous copy still sends the session cookie; "Refuse sign-in" is not enforced at the MFA step / createSession.
 - Fixing now in three parallel parts (client flow / server / tests+docs). Questions needing the operator are put to the operator in chat with recommended answers.
 - Combined November branch: coverage on its own changed lines now 99.6% stmts / 97.7% branches (1,903 tests pass); per-file mutation run started.
+
+## 17 Dec — L402 gate 9 fixes committed (ff2e224, local, not pushed, not gated)
+- All 59 gate 9 findings addressed, plus the operator's 16 Dec answers 1–9 (passphrase/passkey re-confirm C-67; plain "this app cannot show you an answer"; "the link to your account is removed" wording; on-call off and claims refused while deletion pending; community writes refused 409 deletion_pending; all non-English languages marked incomplete; second phone clears journal/goals on learning of a pending deletion; removal marker shown to the expert).
+- Unit + Tier 1: 179 files, 1,863 passed. Type ratchet PASS (src 196). Semgrep clean. Clinician sheet OK.
+- Not yet run on ff2e224: browser suite (several e2e specs changed, unrun), audits, pre-gate mutation/coverage. They wait for the November mutation run to free the CPU. Then gate 10.
+- Known limits recorded for the ledger: a community write racing a deletion request in the same instant can get through (no row lock; the purge removes it); another phone learns of a pending deletion only when he signs in there.
+- Question 10 (two facts) still open with the operator.

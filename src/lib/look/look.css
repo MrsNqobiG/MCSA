@@ -84,6 +84,11 @@ html[data-mode] .lk { --lk-hand: "Cormorant Garamond", Georgia, serif; }
 /* photographs (Best experience only; the plain tone underneath is what the other modes show) */
 .lk-photo { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; }
 .lk-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* K3: the eager hero, in the server HTML. Fetched only when this rule matches: Best experience = no data-mode on <html>
+   (theme-boot.js sets it before first paint). image-set picks AVIF where the phone can show it. */
+.lk-photo-bg { position: absolute; inset: 0; z-index: 0; border-radius: inherit; display: none; }
+html:not([data-mode]) .lk-photo-bg { display: block; background: var(--lk-webp) center / cover no-repeat; background-image: image-set(var(--lk-avif) type("image/avif"), var(--lk-webp) type("image/webp")); }
+html[data-mode] .lk-photo-bg-scrim { display: none; }
 .lk-scrim { position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: linear-gradient(180deg, color-mix(in srgb, var(--z-ink) 0%, transparent) 10%, color-mix(in srgb, var(--z-ink) 30%, transparent) 45%, color-mix(in srgb, var(--z-ink) 92%, transparent) 100%), linear-gradient(90deg, color-mix(in srgb, var(--z-ink) 55%, transparent), transparent 75%); }
 .lk-on-photo { position: relative; z-index: 2; }
 /* type on a photograph is light on a dark scrim in BOTH themes (the website's .dark-zone): --z-* never change */

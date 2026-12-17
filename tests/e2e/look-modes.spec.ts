@@ -36,7 +36,10 @@ for (const [theme, mode, width, bigText] of [
       if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) bad.push(`${s}: overflow at ${width}px`);
       const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
       for (const v of axe.violations) bad.push(`${s} ${theme}/${mode}/${width}: ${v.id} (${v.nodes.length}; first ${v.nodes[0]?.target?.join(' ')})`);
-      if (mode !== 'best') expect(await page.locator('.lk-photo').count(), `${s} photo in ${mode}`).toBe(0);
+      if (mode !== 'best') {
+        expect(await page.locator('.lk-photo').count(), `${s} photo in ${mode}`).toBe(0);
+        expect(await page.evaluate(() => [...document.querySelectorAll('.lk-photo-bg')].map((e) => getComputedStyle(e).backgroundImage).filter((b) => b !== 'none')), `${s} hero in ${mode}`).toEqual([]);
+      }
     }
     expect(bad).toEqual([]);
   });
@@ -91,4 +94,27 @@ test('Best experience shows photographs; switching to Battery saver in Settings 
   await expect(page.getByRole('status').filter({ hasText: 'Battery saver.' })).toContainText('Plainer and stiller to look at.');
   await page.goto('/?screen=rooms');
   await expect(page.locator('.lk-photo')).toHaveCount(0);
+});
+
+// K3: the hero is in the server HTML now, so prove at the network: no photograph request at all outside Best experience,
+// on a fresh load of every screen that has a hero; and in Best the hero paints from the server HTML.
+test('no photograph is requested in Offline-ready or Battery saver, even though the hero is in the server HTML', async ({ page }) => {
+  for (const mode of ['offline', 'saver'] as const) {
+    await setUp(page, 'light', mode);
+    const asked: string[] = [];
+    const onReq = (r: { url(): string }) => { if (r.url().includes('/look/')) asked.push(r.url()); };
+    page.on('request', onReq);
+    for (const s of ['home', 'learn', 'profile']) { await page.goto(`/?screen=${s}`); await page.waitForTimeout(300); }
+    page.off('request', onReq);
+    expect(asked.filter((u) => /\.(avif|webp)/.test(u)), mode).toEqual([]);
+  }
+});
+
+test('in Best experience the hero is a background on the server HTML, and Battery saver removes it at once', async ({ page }) => {
+  await setUp(page, 'light', 'best');
+  await page.goto('/?screen=home');
+  const bg = () => page.evaluate(() => { const e = document.querySelector('.lk-photo-bg'); return e ? getComputedStyle(e).backgroundImage : 'missing'; });
+  await expect.poll(bg).toContain('/look/today.');
+  await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'saver'));
+  expect(await bg()).toBe('none');
 });

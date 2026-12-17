@@ -125,12 +125,26 @@ describe('the generator seam', () => {
 
 describe('Best experience photographs', () => {
   const photo = read('src/lib/look/Photo.svelte');
-  it('render only when photos are allowed, never in the server HTML, decorative, lazy unless asked, AVIF first', () => {
-    expect(photo).toContain('{#if photos()}');
+  it('non-hero photos render only when photos are allowed, never in the server HTML, decorative, lazy, AVIF first', () => {
+    expect(photo).toContain('{:else if photos()}');
     expect(read('src/lib/look/mode.svelte.js')).toMatch(/export const photos = \(\) => env\.ready && photosAllowed\(look\.mode\);/);
     expect(photo).toContain('alt=""');
-    expect(photo).toMatch(/loading=\{eager \? 'eager' : 'lazy'\}/);
-    expect(photo.indexOf('image/avif')).toBeLessThan(photo.indexOf('.webp'));
+    expect(photo).toContain('loading="lazy"');
+    const pic = photo.slice(photo.indexOf('<picture'));
+    expect(pic.indexOf('image/avif')).toBeLessThan(pic.indexOf('.webp'));
+  });
+  // K3: the hero is in the server HTML as a CSS background, so it paints with the page. The guard is the rule's scope:
+  // a CSS background is fetched only when its rule matches, and only Best experience leaves <html> without data-mode.
+  it('the eager hero is a decorative CSS background turned on ONLY by html:not([data-mode]), AVIF first, versioned', () => {
+    const kit = read('src/lib/look/look.css');
+    expect(photo).toMatch(/\{#if eager\}\s*<span class="lk-photo-bg" aria-hidden="true"/);
+    expect(photo).toContain('?v=${LOOK_VERSION}');
+    const rules = [...kit.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)\{([^}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
+    const withBg = rules.filter((r) => r.sel.includes('lk-photo-bg') && /background/.test(r.body));
+    expect(withBg.map((r) => r.sel)).toEqual(['html:not([data-mode]) .lk-photo-bg']);
+    expect(withBg[0].body.indexOf('image/avif')).toBeLessThan(withBg[0].body.indexOf('image/webp'));
+    expect(rules.find((r) => r.sel === '.lk-photo-bg')?.body).toContain('display: none');
+    expect(kit).toContain('html[data-mode] .lk-photo-bg-scrim { display: none; }');
   });
   it('every slot a screen asks for exists on disk in both formats', () => {
     const man = JSON.parse(read('static/look/manifest.json')) as { slots: Record<string, unknown> };

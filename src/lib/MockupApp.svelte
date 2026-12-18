@@ -674,6 +674,11 @@
     document.documentElement.dataset.helpWarm = 'done'; // a marker only (nothing reads it but the tests)
   }
 
+  // K6: a form whose send needs this code is disabled until it runs. Before that a tap is the browser's own form send:
+  // the page reloads and what he typed is lost with no message (a slow phone; the same defect as the journal, K5).
+  let mounted = $state(false);
+  onMount(() => { mounted = true; });
+
   onMount(() => {
     // L311: once, and only when the phone is idle (no deadline: a phone that is never idle is never made to do it); a
     // browser without requestIdleCallback (Safari) waits 2 s instead. Never on the critical path. A tap that lands while
@@ -860,7 +865,7 @@
       <form onsubmit={findAvatar}>
         <label for="describe-text">What does he look like?</label>
         <textarea id="describe-text" rows="3" maxlength="300" bind:value={describeText} placeholder="Dreads and a beard, or grey hair and glasses"></textarea>
-        <button type="submit" class="primary">Find my avatar</button>
+        <button type="submit" class="primary" disabled={!mounted}>Find my avatar</button>
       </form>
       <p class="note"><span class="note-i" aria-hidden="true"><Icon name="info" size={18} /></span><span>Demo: these are pre-made pictures, not made for you yet. What you type stays on this phone.</span></p>
       {#if describeResult}

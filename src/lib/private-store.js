@@ -6,15 +6,15 @@
  *  - nothing is ever sent: no network call in this file (tests/unit/journal.test.ts checks);
  *  - log-out and account deletion clear localStorage (MockupApp wipeDevice). A marker there ties each store to this
  *    phone's signed-in life: when the marker has changed (wiped) the store is deleted before anything is read, so the
- *    next person on a shared phone never sees it. wipeAllPrivate() deletes every store outright (for wipeDevice).
+ *    next person on a shared phone never sees it. wipeAllPrivate() deletes every store outright (MockupApp wipeDevice calls it at log-out and account deletion, K4).
  * What it is NOT: protection from someone holding the unlocked phone (any script on this origin can use the key). It
  * keeps his words unreadable in the browser's files, backups and the dev tools' storage view. That is the whole claim.
  */
 const RECORDS = 'entries';
 const KEYS = 'keys';
-export const MARK = 'mcsa.journal.mark.v1'; // one marker for every private store (its name is kept from L430)
+const MARK = 'mcsa.journal.mark.v1'; // one marker for every private store (its name is kept from L430)
 /** every private store on this phone, for wipeAllPrivate */
-export const PRIVATE_DBS = Object.freeze(['mcsa-journal', 'mcsa-goals']);
+const PRIVATE_DBS = Object.freeze(['mcsa-journal', 'mcsa-goals']);
 
 /** @template T @param {IDBRequest<T>} req @returns {Promise<T>} */
 const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
@@ -24,7 +24,7 @@ const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => r
  * another tab blocks is waited for (that tab closes its connection: onversionchange below).
  * @param {string} name @returns {Promise<boolean>}
  */
-export function wipeDb(name) {
+function wipeDb(name) {
   return new Promise((resolve) => {
     try {
       const req = indexedDB.deleteDatabase(name);

@@ -171,7 +171,7 @@ export async function enqueue(path, body, owner, opts = {}) {
 }
 
 /** How many writes are waiting on this phone (0 if storage is unavailable). */
-export async function pending() {
+async function pending() {
   try {
     const db = await open();
     try { return await done(db.transaction(ITEMS).objectStore(ITEMS).count()); } finally { db.close(); }

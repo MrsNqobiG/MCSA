@@ -54,7 +54,7 @@
  */
 
 /** A2b / S2 switch order → consent purpose (must match src/lib/server/consent-wording.ts). */
-export const SWITCH_PURPOSES = ['app_experience', 'crisis_features', 'research', 'messages'];
+const SWITCH_PURPOSES = ['app_experience', 'crisis_features', 'research', 'messages'];
 import { ROOMS, PEOPLE, LANG } from '../mockup/logic.js';
 import { LOCALES, STRINGS, INCOMPLETE, INCOMPLETE_SUFFIX, A11Y_KEYS } from '../generated/i18n';
 import copyDefaults from '../mockup/copy-defaults.json';
@@ -68,7 +68,7 @@ import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
 import { searchResults, SEARCH_HIDDEN_ROOMS } from './search.js';
 
 /** Screens with no Help tab, no help control and no Back in the design itself. */
-export const NEEDS_HELP_BADGE = new Set(['role', 'consent', 'avatar', 'pro3', 'expert', 'health', 'mod']);
+const NEEDS_HELP_BADGE = new Set(['role', 'consent', 'avatar', 'pro3', 'expert', 'health', 'mod']);
 
 const GBV_ROOM = gbv.room.id;
 /** L618 (safety review of L616): read an own property only; a handle may be "constructor" or "__proto__" */
@@ -101,7 +101,7 @@ function pillStyles(logic) {
 }
 
 /** "now", "5m", "3h", "2d" — the mock-up's own time style */
-export function shortAgo(iso, now = Date.now()) {
+function shortAgo(iso, now = Date.now()) {
   const m = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));
   if (m < 1) return 'now';
   if (m < 60) return m + 'm';
@@ -110,7 +110,7 @@ export function shortAgo(iso, now = Date.now()) {
 }
 
 /** Avatars are static stock art until layered art exists (CLAUDE.md Appendix #7): a stable pick per handle. */
-export function stockAvatar(handle) {
+function stockAvatar(handle) {
   let h = 0;
   for (const ch of String(handle)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return '/avatars/a' + ((h % 10) + 1) + '.png';

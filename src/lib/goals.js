@@ -9,7 +9,6 @@ import cfg from '../../config/goals.v0.json';
 
 export const THEMES = Object.freeze(cfg.themes.map((t) => Object.freeze({ ...t, starters: Object.freeze([...t.starters]) })));
 export const LOOK_BACK = cfg.lookBack;
-export const NOT_BUILT = Object.freeze([...cfg.notBuilt]);
 export const NOT_BUILT_ON_PAGE = cfg.notBuiltOnPage;
 
 /** @typedef {{ when: string, will: string }} Step */

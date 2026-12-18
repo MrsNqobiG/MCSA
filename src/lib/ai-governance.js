@@ -12,8 +12,7 @@
  */
 import { ruleSetState } from './clinical-signature.js';
 
-export const AI_MODES = /** @type {const} */ (['off', 'synthetic', 'live']);
-export const LEGAL_FIELDS = ['s72Basis', 'operatorAgreementRef', 'piaRef', 'privacyNoticeRef', 'dataRetentionAtProvider'];
+const LEGAL_FIELDS = ['s72Basis', 'operatorAgreementRef', 'piaRef', 'privacyNoticeRef', 'dataRetentionAtProvider'];
 
 /**
  * @param {'off' | 'synthetic' | 'live'} mode

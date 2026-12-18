@@ -18,9 +18,9 @@ export const SWITCH_PURPOSES = ['app_experience', 'crisis_features', 'research',
 export const ONCE_PURPOSES = ['crisis_request_once'] as const;
 /** L407: joining a private Fireside (special personal information; the lawyer confirms). Generic on purpose: the words never
  *  name a Fireside, so the append-only consent history says nothing about which one once he has left. Asked at each join. */
-export const FIRESIDE_PURPOSES = ['fireside_private'] as const;
+const FIRESIDE_PURPOSES = ['fireside_private'] as const;
 /** L433: sharing a goal with a grootman to co-sign (opt-in per goal). Generic wording: it never names the goal. */
-export const MENTOR_PURPOSES = ['grootman_share'] as const;
+const MENTOR_PURPOSES = ['grootman_share'] as const;
 export type Purpose = (typeof ACK_PURPOSES)[number] | (typeof SWITCH_PURPOSES)[number] | (typeof ONCE_PURPOSES)[number] | (typeof FIRESIDE_PURPOSES)[number] | (typeof MENTOR_PURPOSES)[number];
 export const ALL_PURPOSES: readonly Purpose[] = [...ACK_PURPOSES, ...SWITCH_PURPOSES, ...ONCE_PURPOSES, ...FIRESIDE_PURPOSES, ...MENTOR_PURPOSES];
 

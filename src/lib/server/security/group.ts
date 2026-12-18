@@ -37,7 +37,7 @@ export function episodesFrom(flags: Flag[], events: Ev[], cfg: WatchCfg): Episod
 }
 
 /** Distance between two episodes' patterns (0 = identical). */
-export function distance(a: Episode, b: Episode, cfg: WatchCfg): number {
+function distance(a: Episode, b: Episode, cfg: WatchCfg): number {
   const w = cfg.group?.weights ?? { kind: 10, speed: 1, rhythm: 2, hours: 0.15 };
   if (a.kind !== b.kind) return w.kind;
   const speed = Math.abs(Math.log((a.medianGapMs + 1) / (b.medianGapMs + 1)));

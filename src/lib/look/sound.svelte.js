@@ -26,7 +26,7 @@ export function setSound(on) {
 }
 
 /** @returns {boolean} whether a sound may play right now */
-export function soundAllowed() {
+function soundAllowed() {
   if (typeof document === 'undefined' || !sound.on || look.mode !== 'best') return false;
   if (document.documentElement.hasAttribute('data-access-calm')) return false;
   // review U7: never while reduced motion is asked for, and never while a plain help or distress card is on screen

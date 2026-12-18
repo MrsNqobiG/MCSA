@@ -9,4 +9,5 @@ export { default as Toggle } from './Toggle.svelte';
 export { default as Field } from './Field.svelte';
 export { default as SubmitButton } from './SubmitButton.svelte';
 export { default as Toaster } from './Toaster.svelte';
+/** @public dismiss is part of the kit's toast API for screens still to be built */
 export { toast, dismiss } from './toast.svelte.js';

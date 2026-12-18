@@ -2,9 +2,8 @@
  * journal-store.js — L430, his journal kept ENCRYPTED on this phone (Better Me Journal spec §4). The storage itself is
  * private-store.js (also used by his goals); this file is the journal's shape. Nothing is ever sent.
  */
-import { privateStore, wipeAllPrivate } from './private-store.js';
+import { privateStore } from './private-store.js';
 
-export { wipeAllPrivate };
 const store = privateStore('mcsa-journal');
 
 /** @typedef {{ id: number, at: number, prompt: string | null, text: string }} Entry */

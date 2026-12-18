@@ -9,7 +9,7 @@ const boot = typeof document === 'undefined' ? null : document.documentElement.g
 export const look = $state({ mode: boot === 'offline' || boot === 'saver' ? boot : 'best' });
 
 /** Read the stored mode again. */
-export function syncMode() { look.mode = readMode(); }
+function syncMode() { look.mode = readMode(); }
 // a switch made in another open tab of the app applies here too (review: the mode was read only once)
 if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === null || e.key === 'mcsa.mode.v1') syncMode(); });
 
@@ -26,6 +26,6 @@ export function chooseMode(id) {
 }
 
 // Photographs show only once the page runs on his phone (never in the server's HTML: the server cannot know his mode).
-export const env = $state({ ready: false });
+const env = $state({ ready: false });
 export function markReady() { env.ready = true; }
 export const photos = () => env.ready && photosAllowed(look.mode);

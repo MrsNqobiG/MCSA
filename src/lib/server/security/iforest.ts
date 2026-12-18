@@ -82,7 +82,7 @@ export function trainForest(sessions: Session[], cfg: WatchCfg, rng: Rng): Fores
 }
 
 /** score in (0, 1]: near 1 = isolated at once (unusual); about 0.5 or less = ordinary */
-export function score(forest: Forest, x: number[]): number {
+function score(forest: Forest, x: number[]): number {
   const mean = forest.trees.reduce((a, t) => a + pathLength(x, t, 0), 0) / forest.trees.length;
   return Math.pow(2, -mean / c(forest.psi));
 }

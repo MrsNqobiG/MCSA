@@ -14,6 +14,7 @@
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
+  import { wipeAllPrivate } from './private-store.js';
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
@@ -495,6 +496,9 @@
     try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage may be blocked */ }
     await hintWrite; // L309 review: a hint still being written must land before the wipe, not after it
     await wipeQueue(); // G1: unsent consent changes and check-ins, and their key, go too
+    // K4: his encrypted journal and goals go now too, not only the next time a store is opened (the marker cleared above
+    // stays the backstop). A store another tab holds open is waited for 3 s at most, so log-out can never hang on it.
+    await Promise.race([wipeAllPrivate(), new Promise((r) => setTimeout(r, 3000))]);
     if (keepCrisisCard || !('caches' in window)) return;
     for (const k of await caches.keys()) await caches.delete(k);
     for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();

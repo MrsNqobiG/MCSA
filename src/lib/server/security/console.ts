@@ -38,8 +38,8 @@ export async function securityOverview(now = Date.now()) {
 
 /** Kept for the callers that cleared the old cache; there is no cache now. */
 export function forgetOverview(): void {}
-/** Tests only. */
-export const _forgetCache = forgetOverview;
+/** Tests only (tests/tier1/security-console.test.ts reads it through a dynamic import Knip cannot follow). @public */
+export function _forgetCache(): void { forgetOverview(); }
 
 async function compute(now: number) {
   const types = Object.values(CFG.kinds).flat();

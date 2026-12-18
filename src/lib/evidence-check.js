@@ -43,7 +43,7 @@ export function verified(pack, checked) {
 }
 
 /** Hex to bytes; a malformed hex string gives bytes that will not match, never an exception. @param {string} hex */
-export function hexBytes(hex) {
+function hexBytes(hex) {
   const s = String(hex);
   const out = new Uint8Array(Math.floor(s.length / 2));
   for (let i = 0; i < out.length; i++) out[i] = parseInt(s.slice(i * 2, i * 2 + 2), 16) || 0;

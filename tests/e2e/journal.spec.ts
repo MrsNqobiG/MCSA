@@ -38,6 +38,33 @@ test('help first; empty state with a way out; save with a prompt; survives a rel
   expect(sent).toEqual([]);
 });
 
+test.describe('before the page\'s code runs (a slow phone)', () => {
+  test('Save is disabled, so a tap cannot reload the page and lose his words', async ({ browser }) => {
+    const ctx = await browser.newContext({ javaScriptEnabled: false });
+    const page = await ctx.newPage();
+    await page.goto('/journal');
+    await page.getByLabel('Write what you want').fill('typed before the code ran');
+    await expect(page.getByRole('button', { name: 'Save to this phone' })).toBeDisabled();
+    expect(page.url()).not.toContain('?');
+    await ctx.close();
+  });
+  test('words typed before the code runs are kept, and Save then saves them', async ({ page }) => {
+    let open!: () => void;
+    const gate = new Promise<void>((r) => { open = r; });
+    // hold the app's code; the two small boot scripts in <head> (theme, hero) block the page from drawing, so they pass
+    await page.route((u) => !/^\/(journal|theme-boot\.js|hero-boot\.js)/.test(u.pathname), async (r) => { if (r.request().resourceType() === 'script') await gate; await r.fallback(); });
+    await page.goto('/journal', { waitUntil: 'commit' });
+    await page.getByLabel('Write what you want').fill('typed before the code ran');
+    await expect(page.getByRole('button', { name: 'Save to this phone' })).toBeDisabled();
+    open();
+    await expect(page.getByRole('button', { name: 'Save to this phone' })).toBeEnabled();
+    await expect(page.getByLabel('Write what you want')).toHaveValue('typed before the code ran');
+    await page.getByRole('button', { name: 'Save to this phone' }).click();
+    await expect(page.getByRole('status')).toHaveText('Saved on this phone.');
+    await expect(page.locator('li .text')).toHaveText('typed before the code ran');
+  });
+});
+
 test('his words are stored encrypted: the plain text is nowhere in the phone\'s storage', async ({ page }) => {
   await page.goto('/journal');
   await page.getByLabel('Write what you want').fill('ZEBRA-SECRET-LINE');
@@ -133,6 +160,13 @@ test.describe('with no signal', () => {
       for (const k of await caches.keys()) if (k.startsWith('mcsa-shell-') && (await (await caches.open(k)).match('/journal'))) return true;
       return false;
     })).toBe(true);
+    if (browserName === 'webkit') {
+      // Probed 1 Oct (crisis-path.spec.ts): in Playwright's WebKit no navigation completes while the network is blocked,
+      // even one the worker would answer. The proof steps down one level, as crisis-path's does, and says so: the
+      // worker's cache holds /journal (checked just above); the offline open itself is proven on Chromium and Firefox.
+      test.info().annotations.push({ type: 'cache-level proof', description: 'WebKit: offline open not run by the test tool; the worker cache holds /journal' });
+      return;
+    }
     await goTrulyOffline(context, page!, browserName);
     // a cold open through the worker, as offline-pages.spec.ts does (Firefox refuses page.goto while offline)
     await page!.evaluate(() => { setTimeout(() => { location.href = '/journal'; }, 0); });

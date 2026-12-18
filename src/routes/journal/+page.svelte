@@ -43,7 +43,10 @@
       view = 'unavailable';
     }
   }
-  onMount(load);
+  // Save works only once this code runs. Before that a tap is the browser's own form send: it reloads the page and his
+  // words are lost with no message (a slow phone, 18 Dec). So Save is disabled until mounted.
+  let mounted = $state(false);
+  onMount(() => { mounted = true; load(); });
 
   function pick(p: string) {
     prompt = prompt === p ? null : p;
@@ -140,7 +143,7 @@
     </fieldset>
     <label for="entry">{prompt ?? 'Write what you want'}</label>
     <textarea id="entry" bind:this={box} bind:value={text} rows="5" aria-invalid={empty} aria-describedby="journal-status"></textarea>
-    <button type="submit" class="primary" disabled={saving}>{saving ? 'Saving…' : 'Save to this phone'}</button>
+    <button type="submit" class="primary" disabled={saving || !mounted}>{saving ? 'Saving…' : 'Save to this phone'}</button>
   </form>
 
   <p id="journal-status" class="status" role="status" aria-live="polite">{status}</p>

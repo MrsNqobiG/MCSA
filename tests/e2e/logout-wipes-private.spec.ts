@@ -17,7 +17,6 @@ const stores = (page: Page) => page.evaluate(async () => ((await indexedDB.datab
 test('log-out removes the journal store from the phone at once', async ({ page }) => {
   await join(page);
   await page.goto('/journal');
-  await page.waitForLoadState('networkidle'); // the page's code must be running: a click before that saves nothing
   await page.getByLabel('Write what you want').fill('Synthetic line for the wipe test.');
   await page.getByRole('button', { name: 'Save to this phone' }).click();
   await expect(page.getByRole('status')).toHaveText('Saved on this phone.');

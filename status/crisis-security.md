@@ -158,3 +158,11 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
 ## 18 Dec 02:30 (container clock) — L327 at gate 3; L402 browser fixes
 - **L327:** committed (`b3a50df`, ledger `cbf9739`) on `wip/l327-offline-proof`, local. Full Chromium 483/483, full Firefox 462/462 (5 older Firefox failures gone), full WebKit 438 + 7 failing: 3 are L402's (fixed below), 3 admin/lockdown WebKit failures also fail on the base commit `bbb7f25` (listed for the security audit), 1 intermittent fault-proxy test. 29 audits pass. Full quality gate 3 running.
 - **L402 (`/home/user/del`, `cf771df`, local):** the 3 WebKit "storage unreadable" failures were the TEST: on WebKit the app reaches `IDBFactory.prototype.databases`, so an instance override never applied; the product asks him correctly. The gate-9 #0/#10 browser test was wrong twice (cookie header invisible to interception; a request finished before the deletion is by design not re-announced) and now passes 8/8 on four engines. New tier-1 test: the sweep's own hand-back failure is logged and counted and the sweep goes on. Route-file mutation on changed lines: 100% (4 files). rights.ts parts re-running; full browser suite running.
+
+## 18 Dec 03:50 (container clock) — operator asks from L327 gate 3 (not decided by me unless said)
+- (1) Approve the corrected man-facing wording on `static/works-offline.html` (offline "I'm not safe" kept only when signed in, after Yes unless Crisis features are on) and the matching TECHNICAL_SUMMARY line. Marked COPY-UNREVIEWED.
+- (2) Confirm no-store on ALL signed-in pages (built that way; costs the browser's instant Back for those pages). Say if you want only personal routes.
+- (3) Is one GUARD line per ledger entry enough for RT1 when an entry closes several defects? (I write one GUARD per defect where a guard exists.)
+- (4) Clinician: should a signed-out man who taps "I'm not safe" offline get a line saying nothing was kept? (Today the numbers show; nothing says it was not kept.)
+- (5) Real-device checks still human: a real phone in flight mode, Back-button memory, TalkBack.
+- L402 full browser runs (cf771df): Chromium 457/458, Firefox 414/442, WebKit 394/404. Checking now which failures also fail on the 26 Nov base `bc82a6f`.

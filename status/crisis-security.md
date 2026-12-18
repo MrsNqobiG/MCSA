@@ -1,3 +1,14 @@
+# Crisis and security: 18 Dec 2026, 03:00 (cloud session) — L327 gate 3 = BLOCK, fixes written; key rotation part B written
+- **L327 gate 3 (18 Dec): BLOCK**, 40 standing findings (23 blocking), 2 refuted, 19 asks. Main ones, all fixed in the worktree, not yet re-gated:
+  - server-rendered personal pages had no no-store (the /mfa/enrol HTML holds a staff TOTP secret). Fixed as worklist #78 says: auth pages and every page answered while a session exists are `private, no-store` unless the route set its own caching (/help, /directory keep theirs). The hook's early /api refusals too. Committed alone, test-first (9 of 13 unit tests RED on the base hook): `dd2c7a9` on `wip/l327-offline-proof` (local, not pushed).
+  - docs overstated the offline "I'm not safe" queue: it is kept only for a signed-in man, after he says Yes unless Crisis features are on; signed out or storage unreadable, nothing is kept. Corrected in TECHNICAL_SUMMARY, SHOWCASE and the man-facing works-offline page (marked COPY-UNREVIEWED: **operator, please approve the wording**).
+  - the offline-cut audit could be bypassed; rewritten (string-aware comment stripping, more catch-all shapes, synthetic online events) with a fixture test. Two endpoint-simulator specs are named, and the honesty report says they are not network cuts.
+  - cut-proxy: cuts now named by process start time and numbered, so a stale or late restore cannot lift a live cut (unit test, RED on the old proxy).
+- **Decision I took where reviewers asked the operator:** no-store on auth pages and all signed-in pages in this unit (worklist #78 as written). Cost: browsers may not keep those pages for an instant Back. Say if you want it narrower.
+- **Key rotation part B (written, not gated):** `tools/rekey-fields.mjs` re-seals every stored field under the active key (check mode, compare-and-swap, counts-only audit entry), and key 1 can be retired once legacy reading is off. Runbook `docs/runbooks/field-key-rotation.md`. Tier-1 tests 8/8 + format tests.
+- **L402:** Chromium full run 457/458; the one failure (privacy-checkin "Keep my account", an info panel over the button) is being re-run; Firefox/WebKit running. Stryker pass 5 running.
+- Container restarted twice (22:58 and about 01:30); runs were restarted.
+
 # Crisis and security: 16 Dec 2026 (cloud session) — L402 gate 8 = BLOCK; fixes written, pre-gate running
 Operator, 15 Dec (relayed): "finish all remaining crisis path work... with a love progress tracker to show me how far you you", then "i meant the cloud session". Live tracker (operator's artifact; counts only gated-clean units as done): https://claude.ai/artifact/FZVF4RYrK1dxfGZiCPqfA9 — today 0 of 16 done.
 - **L402 gate 8 result (15 Dec): BLOCK.** 90 findings (22 blocker, 40 major, 28 minor), 55 asks, 1 refuted. Journal: `audits/gates/l402-gate8-2026-12-15.md` and `.json`. Not recorded as clean anywhere.

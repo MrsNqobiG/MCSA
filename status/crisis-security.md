@@ -166,3 +166,8 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
 - (4) Clinician: should a signed-out man who taps "I'm not safe" offline get a line saying nothing was kept? (Today the numbers show; nothing says it was not kept.)
 - (5) Real-device checks still human: a real phone in flight mode, Back-button memory, TalkBack.
 - L402 full browser runs (cf771df): Chromium 457/458, Firefox 414/442, WebKit 394/404. Checking now which failures also fail on the 26 Nov base `bc82a6f`.
+
+## 18 Dec 03:10 (container clock) — PAUSED by the user
+- L402 (`/home/user/del`, `c5dc3b3`, local): Firefox's 28 and WebKit's 9 other failures also fail on the 26 Nov base `bc82a6f` (pre-existing, same tests). Two test fixes committed: Keep test taps away the gate-9 notice (13/13 since; 2 of 3 failed once under heavy load, cause not found — listed as intermittent); L654 old-shell test runs with the worker on (L327's 17 Dec fix ported; 15/15 on five engines). Stryker pass 5 (g10-30..32) still running.
+- L327: gate-3 #35 fixed in the worktree (WebKit's offline goto refusal excused only for its exact error). Five-engine run of the 20 cut-using specs and Stryker l327-02 still running in the background; results not read yet.
+- Next on resume: read those results, kill survivors, commit, ledger, gate 4.

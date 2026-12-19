@@ -30,9 +30,17 @@ for (const { id } of d.locales) {
   for (const k of have) {
     const s = table[k];
     if (!s.source) failures.push(`${id}.${k} claims a translation with no recorded source`);
-    const crisisUnreviewed = d.crisisKeys.includes(k) && s.review !== 'REVIEWED';
-    if (crisisUnreviewed && !s.display.endsWith(d.unreviewedMark)) failures.push(`${id}.${k} is an unreviewed CRISIS string displayed without its marker`);
-    if (!crisisUnreviewed && d.crisisKeys.includes(k) && s.display !== s.value) failures.push(`${id}.${k} is reviewed but still carries the marker`);
+    // CI-N6 (corrector A, 19 Dec 2026): "REVIEWED" counts only with a named reviewer and a real date (the rule
+    // tools/gen-i18n.mjs:35 applies to the config, now checked on the generated data the app actually displays).
+    const reviewed = s.review === 'REVIEWED' && typeof s.reviewedBy === 'string' && s.reviewedBy.trim() !== '' &&
+      typeof s.reviewedOn === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s.reviewedOn) && !Number.isNaN(Date.parse(s.reviewedOn));
+    if (s.review === 'REVIEWED' && !reviewed) failures.push(`${id}.${k} is marked REVIEWED with no reviewedBy / reviewedOn (only a named person reviews)`);
+    const crisisUnreviewed = d.crisisKeys.includes(k) && !reviewed;
+    // CI-N5: the displayed crisis line must be EXACTLY the supplied words (+ the marker while unreviewed); a different
+    // sentence carrying the marker is not the translation anyone supplied.
+    if (crisisUnreviewed && !String(s.display ?? '').endsWith(d.unreviewedMark)) failures.push(`${id}.${k} is an unreviewed CRISIS string displayed without its marker`);
+    else if (crisisUnreviewed && s.display !== s.value + d.unreviewedMark) failures.push(`${id}.${k}: the displayed CRISIS string is not the supplied words + marker`);
+    if (!crisisUnreviewed && d.crisisKeys.includes(k) && s.display !== s.value) failures.push(`${id}.${k} is reviewed but its display is not exactly the supplied words`);
   }
   // the help card
   const help = table.help;

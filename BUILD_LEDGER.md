@@ -5730,3 +5730,10 @@ Fix: the screen index must list exactly 40 screens (CLAUDE.md §3, the 40 labell
 Limitation: the comment stripper does not parse regex literals; a `//` inside a regex literal in a test file would cut that line short (it can only make a screen look untested, never tested). The real tree is unaffected: 40 of 40 still tested.
 GUARD: `tests/unit/ci-gates-attack-uncovered.test.ts` ("screen-parity": 2 attacks + 4 controls + fixture check pass).
 Checks: real tree PASS (40 routed, 40 tested, 40 in the ledger).
+
+## L728 — CI corrector A: i18n-coverage checks the displayed crisis words and who reviewed them (19 Dec 2026)
+**DEFECT:** i18n-coverage passed an unreviewed crisis string whose display was a different sentence carrying the marker, and a crisis string marked REVIEWED with no `reviewedBy`/`reviewedOn` (shown with no marker) (N5, N6). Root cause: it checked only `display.endsWith(marker)`, and it took `review === 'REVIEWED'` on trust; the generator (`tools/gen-i18n.mjs:35`, :43) enforces both, but the gate that reads the generated data the app displays did not.
+Fix: REVIEWED counts only with a non-empty `reviewedBy` and a real `reviewedOn` date, else it fails and the string is treated as unreviewed; an unreviewed crisis string must display exactly `value + marker`, a reviewed one exactly `value`.
+Severity as graded by corrector B: S3, mitigated in CI because `npm run build` regenerates the data before the audits; the gate now holds without that.
+GUARD: `tests/unit/ci-gates-attack-uncovered.test.ts` ("i18n-coverage": 2 attacks + 5 controls + fixture check pass).
+Checks: real tree `i18n-coverage OK`.

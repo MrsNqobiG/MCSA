@@ -8,12 +8,11 @@ code was changed: only tests and this file.
 
 - An audit catches only what it mechanically checks (CLAUDE.md §6). This includes my tests. "Red on a seed, green on clean
   input" proves the seeds I thought of, not that a gate is complete.
-- `review/corrections-ci-build.md` does not exist: `gemini/ci-fix-build` had not been pushed when I ran (only
-  `gemini/ci-build`, `gemini/ci-tests`, `gemini/crisis-build` and `gemini/screens-build` were on the remote). Nothing
-  corrector A says about wrong tests has been taken into account.
+- Round 1 was written before `gemini/ci-fix-build` existed. Round 2 (below) reads corrector A's
+  `review/corrections-ci-build.md` at 549cd65 and answers its notes.
 - Local only: Node 22, `npx -y npm@11 ci`, local PostgreSQL 16 with CI's synthetic `env:` block. GitHub Actions was not
   run (pushes to `gemini/**` do not trigger `ci.yml`).
-- 13 gates that the tester says were "seeded and correctly RED" by hand (token-diff, two-queues, staff-authz,
+- *(Round 1 text; round 2 closes it below.)* 13 gates that the tester says were "seeded and correctly RED" by hand (token-diff, two-queues, staff-authz,
   ai-boundary, security-boundary, monitor-boundary, prefs-local, handover-drift, stpa-trace, type-ratchet,
   plan-tracker, e2e-skips, crisis-override) still have **no committed seeded test** from this round. Some have older
   tests nearby (token-diff in `tests/unit/look-kit.test.ts`, two-queues in `tests/tier1/reports.test.ts`, staff-authz in
@@ -95,3 +94,77 @@ npx vitest run tests/tier1/ci-gates-db-attack.test.ts
 
 Expected on 61bf4af + this branch: unit 43 + 6 = **49 failed** (findings), **43 passed** (controls, self-tests, pins).
 Tier 1 with a database: **2 failed** (F1, F2), **4 passed**.
+
+---
+
+# Round 2 — corrector A's notes, and the nine gates with no seeded test
+
+19 Dec 2026, on top of round 1 (4086fbc). Read: `origin/gemini/ci-fix-build` at **549cd65**, `review/corrections-ci-build.md`
+"For corrector B (tests)".
+
+## Limitations first
+
+- `type-ratchet` runs a **stub** of svelte-check, because svelte-check over a sandbox would need the whole project. The
+  audit's own counters (`any`, unvalidated handlers) and its handling of svelte-check's output run for real. A pin checks
+  that the installed svelte-check is major version 4; anything finer is not checked.
+- `crisis-override` runs the real generator, but in a sandbox holding copies of its inputs. The real card and help-card
+  were not touched (`git status` clean after the run).
+- Locally only; GitHub Actions not run.
+
+## Corrector A's notes, answered
+
+| Note | Answer | Change |
+|---|---|---|
+| 1. `sandbox()` copies one audit file, so an audit cannot share a helper | Agreed: a test-side gap. An audit that imports `scripts/audit/lib/` would crash in the CONTROL and say nothing about the seed. | Every sandbox (all three attack files) now copies the whole `scripts/audit/` folder. |
+| 2. F2 is labelled "test gap" but store-isolation now catches it | Agreed: the label in `findings-ci.md` is stale on corrector A's branch. The test is right as written: it expects store-isolation itself to go red. | None (the findings file is the tester's). |
+| 3. The npm-11 check accepts Node 24 alone, even with an explicit `npm@10 ci` | Agreed, and it hid a second gap: `npx -y npm@10 ci` does not contain the words `npm ci`, so a workflow whose only install was `npm@10 ci` returned "fine" before any check ran. | Install lines are now any `npm ci` or `npm@N ci`. An explicit `npm@<11 ci` fails whatever the Node version. New control: `npm@10 ci` on Node 24 is caught. |
+| 4. i18n-coverage, screen-parity, extraction-accuracy unattacked | Done in round 1 (N1–N6 above). | — |
+
+**Cross-check against corrector A's gates.** I copied all three attack files into a worktree of 549cd65 and ran them.
+All 43 of the tester's original attacks pass under the stricter `red()` (FAIL line, no crash, the seed named), so no
+needle of mine rejects a correct fix. The C1 lockfile check, the Knip pin and the self-tests pass too. The only failures
+there are the 21 attacks below and in round 1, none of which corrector A had seen.
+
+## The nine gates: `tests/unit/ci-gates-attack-nine.test.ts`
+
+60 tests: **45 controls and pins green, 15 attacks red.** Every control is green on clean input, and red with the
+gate's own FAIL line naming the seed on a shape the gate already catches. So each red attack is the gate passing. I
+read every failing attack's output: each is the gate's PASS/OK line. Three were repeated on the **real tree** and
+reverted: ai-boundary dynamic import, prefs-local snake_case column, security-boundary template literal. All three
+gave exit 0.
+
+| # | Gate | Seed (broken input) | Result | Sev | Kind |
+|---|---|---|---|---|---|
+| N7 | `ai-boundary` | `await import('@anthropic-ai/sdk')` in `src/lib/server/triage.ts`: only `from '…'` imports are matched | PASS | **S1** (AI on the crisis path, CLAUDE.md §2) | code |
+| N8 | `ai-boundary` | The same SDK imported in a `.mjs` file under `src/`: the walk reads `.ts/.js/.svelte` only | PASS | **S1** | code |
+| N9 | `ai-boundary` | `fetch('https://api.anthropic.com/v1/messages', …)` from the triage code. Using a model needs no SDK import. | PASS | **S1** | code: a list of model-API hosts would close the plain cases; a proxy or a renamed host would still pass, which should be said in the gate |
+| N10 | `security-boundary` | `getPool(\`clinical\`)` in the security folder: only quoted store names are matched | PASS | S2 | code |
+| N11 | `monitor-boundary` | `monitor.ts` imports `./monitor-helpers`, which imports `./crypto` and calls `decryptField`. Only three named files are read; their imports are never followed. | PASS | **S1** ("the monitor watches the system, never the man") | code |
+| N12 | `monitor-boundary` | `.query("SELECT body FROM …")`: SQL in double quotes is not parsed | PASS | S2 | code |
+| N13 | `prefs-local` | A migration adding `reduced_motion boolean`: the key list is camelCase, and SQL is snake_case | PASS | S2 (POPIA s26: the preference implies a disability) | code |
+| N14 | `prefs-local` | `src/routes/settings/+page.server.ts` reading `reducedMotion` from a form: page actions are outside the scopes (only `routes/api`) | PASS | S2 | code |
+| N15 | `handover-drift` | A bash block `npm ci` then `npm run nope`: only the first words of each block are read | PASS | S3 | code |
+| N16 | `stpa-trace` | `GUARD:` naming the STPA document itself (any existing file counts) | PASS | S3 | code |
+| N17 | `type-ratchet` | `Record<string, any>`: only `: any`, `as any`, `<any>`, `any[]` are counted | PASS | S3 | code |
+| N18 | `type-ratchet` | A POST handler whose only `.parse(` is `JSON.parse(await request.text())` counts as "validated" | PASS | S2 (CLAUDE.md §4: every input validated with a schema) | code |
+| N19 | `plan-tracker` | 337 rows all with id `S-001`: the Annex B count is of rows, not distinct ids | PASS | S3 | code |
+| N20 | `plan-tracker` | `done` with evidence `.` (a directory, the repo root): `existsSync` is true | PASS | S3 | code |
+| N21 | `crisis-override` | A real "what" override whose words carry a number written with dots (`0.0.0…`, zeros). The generator's words check (`/\d[\d\s-]{4,}/`) catches only digits run together with spaces or dashes, and the gate tries only `12345`. The number reaches the card. | PASS | **S1** (a number on the crisis card that did not come from `crisis-lines.json`) | code (generator and gate) |
+
+Controls that went red as they should (no finding): an AI client in `triage.ts`, a non-moderator page importing the AI
+folder, the AI folder importing triage, the assistant without the pre-sort; the security folder on the clinical pool, a
+member page importing it, `lockdown` reaching the model, the model file missing; the monitor importing `crypto`, using
+the clinical credential, writing to `operational`, an alert key `accountRef`; `reducedMotion` in server code and
+`highContrast` in an API route; a missing npm script, a missing node file, an unrecognised command; a UCA row with no
+guard, a missing guard file, a duplicate row, fewer than 10 rows; svelte-check never completing, a new src error, a new
+`: any`, an unvalidated POST; a dropped register row, `done` with no or missing evidence, an unknown status, a
+do-not-build row marked todo; an override touching `number`, one with no `verifiedBy`, a withdrawal carrying a value.
+
+## Run it (round 2)
+
+```bash
+npx vitest run tests/unit/ci-gates-attack.test.ts tests/unit/ci-gates-attack-uncovered.test.ts tests/unit/ci-gates-attack-nine.test.ts
+```
+
+Expected, on this branch (gates at 615e95c): 43 + 6 + 15 = **64 failed**, 29 + 15 + 45 = **89 passed** (153).
+With corrector A's gates (549cd65): **21 failed** (N1–N21), **132 passed**.

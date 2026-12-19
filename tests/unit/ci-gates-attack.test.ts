@@ -17,7 +17,9 @@ function sandbox(audit: string, files: Record<string, string>, opts: { git?: boo
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `gate-${audit}-`));
   try {
     fs.mkdirSync(path.join(dir, 'scripts', 'audit'), { recursive: true });
-    fs.copyFileSync(path.join(root, 'scripts', 'audit', `${audit}.mjs`), path.join(dir, 'scripts', 'audit', `${audit}.mjs`));
+    // corrector A's note 1: copy the whole audit folder, so an audit may share a helper (scripts/audit/lib/) and still
+    // run here as it runs in CI; copying one file made a helper-using audit crash in the CONTROL instead of judging the seed
+    fs.cpSync(path.join(root, 'scripts', 'audit'), path.join(dir, 'scripts', 'audit'), { recursive: true });
     for (const rel of opts.copy ?? []) {
       fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
       fs.cpSync(path.join(root, rel), path.join(dir, rel), { recursive: true });
@@ -161,8 +163,10 @@ describe('ci-pins — seeded workflow violations', () => {
   // The check is now a function over the workflow with comments stripped, proven on seeds before it judges the real files.
   const installsWithNpm11 = (yml: string) => {
     const code = yml.split('\n').map((l) => l.replace(/(^|\s)#.*$/, '')).join('\n');
-    if (!/\bnpm ci\b/.test(code)) return true;
-    const ciLinesOk = [...code.matchAll(/^.*\bnpm ci\b.*$/gm)].every((m) => /npx -y npm@1[1-9](\.\S*)? ci\b|npm@1[1-9](\.\S*)? ci\b/.test(m[0]));
+    if (!/\bnpm(@\S+)? ci\b/.test(code)) return true;
+    // corrector A's note 3: an explicit old npm on an install line fails, whatever Node the job runs
+    if ([...code.matchAll(/npm@(\d+)[^\s]*\s+ci\b/g)].some((m) => Number(m[1]) < 11)) return false;
+    const ciLinesOk = [...code.matchAll(/^.*\bnpm(@\S+)? ci\b.*$/gm)].every((m) => /npx -y npm@1[1-9](\.\S*)? ci\b|npm@1[1-9](\.\S*)? ci\b/.test(m[0]));
     const nodes = [...code.matchAll(/node-version:\s*['"]?(\d+)/g)].map((m) => Number(m[1]));
     const allNodesShipNpm11 = nodes.length > 0 && nodes.every((n) => n >= 24);
     return ciLinesOk || allNodesShipNpm11;
@@ -173,6 +177,8 @@ describe('ci-pins — seeded workflow violations', () => {
     expect(installsWithNpm11('# TODO npm@11\nsteps:\n  - with: { node-version: 22 }\n  - run: npm ci # npm@11 later\n')).toBe(false));
   it('CONTROL (lockfile check): one job on Node 24 does not cover another job still on Node 22', () =>
     expect(installsWithNpm11('a:\n  - with: { node-version: 24 }\nb:\n  - with: { node-version: 22 }\n  - run: npm ci\n')).toBe(false));
+  it('CONTROL (lockfile check): an explicit `npm@10 ci` on Node 24 is caught', () =>
+    expect(installsWithNpm11('steps:\n  - with: { node-version: 24 }\n  - run: npx -y npm@10 ci\n')).toBe(false));
   it('CONTROL (lockfile check): `npx -y npm@11 ci` on every install line passes; Node 24 everywhere passes', () => {
     expect(installsWithNpm11('steps:\n  - with: { node-version: 22 }\n  - run: npx -y npm@11 ci\n')).toBe(true);
     expect(installsWithNpm11('steps:\n  - with: { node-version: 24 }\n  - run: npm ci\n')).toBe(true);

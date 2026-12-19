@@ -29,7 +29,9 @@ function sandbox(audit: string, copy: string[], files: Record<string, string>): 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `gate-${audit}-`));
   try {
     fs.mkdirSync(path.join(dir, 'scripts', 'audit'), { recursive: true });
-    fs.copyFileSync(path.join(root, 'scripts', 'audit', `${audit}.mjs`), path.join(dir, 'scripts', 'audit', `${audit}.mjs`));
+    // corrector A's note 1: copy the whole audit folder, so an audit may share a helper (scripts/audit/lib/) and still
+    // run here as it runs in CI; copying one file made a helper-using audit crash in the CONTROL instead of judging the seed
+    fs.cpSync(path.join(root, 'scripts', 'audit'), path.join(dir, 'scripts', 'audit'), { recursive: true });
     for (const rel of copy) {
       fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
       fs.cpSync(path.join(root, rel), path.join(dir, rel), { recursive: true });

@@ -1,0 +1,171 @@
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 06 part 2 (N8, MJ-10, MJ-11, MJ-12, MJ-13, N9, MJ-14, MJ-15, MJ-16, N96). Reviewed 19 Dec: report wording now says only that a report was received (as /api/reports does). Zero helpline numbers and zero raw hex colours live here.",
+  "maxPostLength": 1500,
+  "maxNoteLength": 400,
+  "n8": {
+    "title": "Post",
+    "repliesClosedNote": "Replies are closed on this post to keep things safe. Brothers can send gentle stickers, Solidarity, or ask for a rally.",
+    "replyLabel": "Write a reply",
+    "replyHint": "Speak for yourself — no preaching or diagnosing. Typing always works without voice input.",
+    "replySendLabel": "Post reply",
+    "saveLabel": "Save",
+    "savedLabel": "Saved",
+    "respectLabel": "Respect",
+    "solidarityLabel": "Solidarity",
+    "rallyLabel": "Ask for a rally",
+    "moreLabel": "More options",
+    "demoPosts": [
+      {
+        "id": "demo-1",
+        "handle": "Member001_demo",
+        "role": "Member",
+        "room": "Fatherhood",
+        "at": "2 hours ago",
+        "body": "Walked outside for five minutes before answering my son today instead of shouting. Small thing, felt huge.",
+        "edited": false,
+        "repliesLocked": false,
+        "replies": [
+          {
+            "id": "rep-1",
+            "handle": "Member004_demo",
+            "at": "1 hour ago",
+            "body": "That five-minute pause changes the whole evening, mfethu. Respect."
+          }
+        ]
+      },
+      {
+        "id": "demo-heavy",
+        "handle": "Member002_demo",
+        "role": "Member",
+        "room": "Better Man Journey",
+        "at": "4 hours ago",
+        "body": "Carrying a lot this week and finding it hard to switch my head off at night.",
+        "edited": false,
+        "repliesLocked": true,
+        "replies": []
+      }
+    ]
+  },
+  "mj12": {
+    "title": "Edit your post",
+    "lead": "Updated posts carry a small 'Edited' mark so conversations stay honest.",
+    "fieldLabel": "Post text",
+    "saveLabel": "Save changes",
+    "cancelLabel": "Cancel",
+    "heavyNotice": "Those words sound heavy. Your edit is not blocked — and real human help is one tap away right now.",
+    "savedToast": "Changes saved (marked Edited)."
+  },
+  "mj13": {
+    "title": "Delete this post?",
+    "lead": "Deleting removes your post from the Majita feed and its Fireside.",
+    "safetyNote": "If a safety report is already open on this post, staff may keep a locked copy only for that review.",
+    "confirmTitle": "Delete your post?",
+    "confirmDesc": "This cannot be undone. Your post will be removed from public feeds and Firesides.",
+    "deleteLabel": "Delete post",
+    "keepLabel": "Keep my post",
+    "deletedHeadline": "Post deleted.",
+    "offlineNote": "Deleting needs signal. Try again once you are back online."
+  },
+  "n9": {
+    "title": "Report a post or reply",
+    "lead": "Reports go to MCSA moderators. The person you report is never told who reported.",
+    "worrySplitHeading": "Worried a brother is not safe?",
+    "worrySplitBody": "Do not use an abuse report for a brother in pain. Use 'I'm worried about him' instead: a worry never goes to enforcement.",
+    "worrySplitCta": "I'm worried about him",
+    "categories": [
+      {
+        "id": "harassment",
+        "label": "Harassment, bullying, or shaming"
+      },
+      {
+        "id": "hate_or_threats",
+        "label": "Hate speech or threats of harm"
+      },
+      {
+        "id": "identifying_info",
+        "label": "Shares a real name, phone number, or identifying detail"
+      },
+      {
+        "id": "spam_or_scam",
+        "label": "Spam, selling, or scam"
+      },
+      {
+        "id": "other_rule",
+        "label": "Breaks another house rule"
+      }
+    ],
+    "noteLabel": "Optional brief note for moderators",
+    "submitLabel": "Send report",
+    "submittedNotice": "Report received. Nobody is told who reported.",
+    "offlineNote": "No signal: the report was not sent. Try again when you have signal."
+  },
+  "mj15": {
+    "title": "Ask for a rally",
+    "lead": "A rally invites brothers to back a man quietly with encouraging words and gentle stickers — only if he says yes first.",
+    "consentRule": "Nothing opens until @{handle} taps 'Yes, open this rally'. If he taps 'Not now', nobody is notified.",
+    "previewHeading": "What @{handle} will see",
+    "previewLine": "A brother would like to open a quiet rally around your post so the majita can back you. Open to it?",
+    "noteLabel": "Optional opening line for the rally",
+    "sendLabel": "Ask @{handle}",
+    "sentNotice": "Request sent to @{handle}. The rally opens only if he says yes."
+  },
+  "mj16": {
+    "consentTitle": "Open a rally around your post?",
+    "consentLead": "A brother asked to open a quiet rally so the majita can back you. Only you decide.",
+    "yesLabel": "Yes, open this rally",
+    "noLabel": "Not now (quietly)",
+    "declinedNotice": "Declined quietly. Nothing was opened and nobody was told.",
+    "liveTitle": "Brotherhood rally",
+    "liveLead": "Quiet backing for @{handle}. No public count pressure — just brothers showing up.",
+    "backingOptions": [
+      "Standing with you, mfethu",
+      "Proud of how you handled this",
+      "Here if you need a brother"
+    ],
+    "closeLabel": "Close this rally",
+    "closedNotice": "Rally closed by the author. Thank you to everyone who showed up."
+  },
+  "n96": {
+    "title": "Wins wall",
+    "lead": "Real wins shared strictly by choice. Never ranked, never earns extra Man Power, and reaction counts stay hidden by default (Δ133).",
+    "topics": [
+      "All",
+      "Fatherhood",
+      "Money & hustle",
+      "Steady habits",
+      "Brotherhood"
+    ],
+    "shareWinCta": "Share a win",
+    "clearFiltersLabel": "Clear filters",
+    "emptyText": "No wins under that topic yet.",
+    "respectLabel": "Respect",
+    "awehLabel": "Aweh",
+    "demoWins": [
+      {
+        "id": "w-1",
+        "handle": "Member001_demo",
+        "topic": "Fatherhood",
+        "at": "Today",
+        "text": "Put my phone in another room for 30 minutes and helped my daughter with her maths.",
+        "sharedByAuthor": true
+      },
+      {
+        "id": "w-2",
+        "handle": "Member005_demo",
+        "topic": "Money & hustle",
+        "at": "Yesterday",
+        "text": "Wrote down every debit order on one sheet instead of avoiding the bank SMS.",
+        "sharedByAuthor": true
+      },
+      {
+        "id": "w-3",
+        "handle": "Member008_demo",
+        "topic": "Steady habits",
+        "at": "2 days ago",
+        "text": "Three 15-minute walks this week even when my head felt heavy.",
+        "sharedByAuthor": true
+      }
+    ]
+  }
+}

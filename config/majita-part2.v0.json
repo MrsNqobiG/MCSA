@@ -1,0 +1,152 @@
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 06 (§2 Majita, part 2 of 3), reviewed 19 Dec: the MJ-07 heavy-words card copy was removed (crisis path, Crisis team). Zero helpline numbers and zero raw hex colours live here.",
+  "mj30": {
+    "title": "Challenge result",
+    "winHeading": "{winner} took this one!",
+    "winBody": "Seven days of brothers showing up for each other. Well played to everyone who took part.",
+    "lossHeading": "{winner} edged this round",
+    "lossTeamLine": "Solid shift from {team} all week — nobody loses a single point of Man Power.",
+    "lossEncouragement": "Every step you took this week still counts toward the man you are becoming (Δ127).",
+    "drawHeading": "It's a draw!",
+    "drawBody": "Both Firesides matched each other step for step over the 7 days. Warm draw — no tie-breaker.",
+    "supporterWin": "The Fireside you cheered for took this round.",
+    "supporterLoss": "The Fireside you cheered for came up just short — your backing still counted, and nobody lost points.",
+    "supporterDraw": "The Fireside you cheered for finished level in a warm draw.",
+    "noNumbersNote": "Challenge results never show score numbers and never reveal Man Power totals (Δ175).",
+    "leaderboardCta": "See the leaderboard"
+  },
+  "mj31": {
+    "title": "Fireside leaderboard",
+    "seasonLabel": "Season ⟦OPEN-OPERATOR: season dates⟧",
+    "lead": "Qualifying non-sensitive Firesides ranked by challenge record only. Man Power totals stay private, and men are never ranked (Δ125).",
+    "breakMonthNote": "Proposal (Δ137): the leaderboard resets each season, with one quiet break month each year. Declined challenges stay hidden (Δ145).",
+    "demoRows": [
+      {
+        "id": "growth",
+        "name": "Growth & Grind",
+        "wins": 4,
+        "draws": 0,
+        "losses": 2,
+        "winStreak": 2,
+        "sensitive": false,
+        "manPowerHidden": 9999
+      },
+      {
+        "id": "father",
+        "name": "Fatherhood",
+        "wins": 3,
+        "draws": 1,
+        "losses": 1,
+        "winStreak": 3,
+        "sensitive": false,
+        "manPowerHidden": 8888
+      },
+      {
+        "id": "money",
+        "name": "Money & Hustle",
+        "wins": 2,
+        "draws": 2,
+        "losses": 1,
+        "winStreak": 1,
+        "sensitive": false,
+        "manPowerHidden": 7777
+      },
+      {
+        "id": "bmj",
+        "name": "Better Man Journey",
+        "wins": 0,
+        "draws": 0,
+        "losses": 0,
+        "winStreak": 0,
+        "sensitive": true,
+        "manPowerHidden": 0
+      }
+    ]
+  },
+  "mj32": {
+    "title": "Challenge walkthrough",
+    "lead": "Four quick stops on how Fireside challenges work. Optional — joining any challenge is always one tap.",
+    "blockedNotice": "The walkthrough never shows on the help path or during a heavy moment.",
+    "stops": [
+      {
+        "number": 1,
+        "screen": "Pick a rival (MJ-25)",
+        "heading": "Non-sensitive Firesides only",
+        "line": "Pick another open Fireside for a 7-day story match (soccer, rugby, or braai-off). They can decline with zero penalty.",
+        "href": "/challenges/new"
+      },
+      {
+        "number": 2,
+        "screen": "Play or cheer (MJ-27)",
+        "heading": "One tap to join in",
+        "line": "Play counts 100% of your lifetime Man Power. Cheer counts 50%. In both Firesides? Play one and cheer the other.",
+        "href": "/challenges/join"
+      },
+      {
+        "number": 3,
+        "screen": "Challenge in progress (MJ-28)",
+        "heading": "No live scores, no stakes",
+        "line": "During the 7 days you see who is showing up — never live point totals, and nobody ever loses Man Power.",
+        "href": "/challenges/ch-demo-1"
+      },
+      {
+        "number": 4,
+        "screen": "Result & leaderboard (MJ-30 / MJ-31)",
+        "heading": "Win, draw, or warm team finish",
+        "line": "Only Firesides appear on the seasonal record board — individual men are never ranked.",
+        "href": "/challenges/leaderboard"
+      }
+    ]
+  },
+  "n11": {
+    "title": "Weekly Fireside ritual",
+    "lead": "A moderated weekly check-in thread for this Fireside. Text-only for now (audio awaits a call provider, §12.3).",
+    "scheduleLabel": "⟦NEEDS-SOURCE: the ritual's day and time per Fireside⟧",
+    "openingQuestions": [
+      "What was one honest moment from your week?",
+      "Who or what had your back?",
+      "What is one small thing you are taking into next week?"
+    ],
+    "noModNotice": "This ritual does not start until a room moderator is present. Check back shortly.",
+    "upcomingNotice": "Starts at the scheduled time once the room moderator opens the thread.",
+    "endedNotice": "Tonight's ritual has closed. Thanks for showing up, mfethu.",
+    "joinLabel": "Join ritual",
+    "closeLabel": "Close and wrap up",
+    "didThatHelpHeading": "Did that help?",
+    "didThatHelpOptions": [
+      "Yes",
+      "A bit",
+      "Not really"
+    ],
+    "didThatHelpThanks": "Thanks for letting us know."
+  },
+  "mj06": {
+    "title": "Room timeout notice",
+    "lead": "Posting in {room} is paused for now.",
+    "helpSafeNote": "Help is never affected. The help numbers and every other Fireside stay open to you.",
+    "defaultLengthOpen": "⟦OPEN-OPERATOR: default timeout length set by moderation lead⟧",
+    "appealCta": "Ask for a second look",
+    "appealNote": "A staff moderator who did not make this call reviews your appeal.",
+    "appealedStatus": "Second look requested. A different staff moderator will review this and share the outcome with you.",
+    "endedStatus": "This timeout has ended. You can post in {room} again.",
+    "offlineNote": "Showing the last saved timeout details from this phone."
+  },
+  "mj09": {
+    "title": "Post held for a moderator",
+    "angerDraftNotice": "Your post is waiting for a quick check by a person before others see it. You can still see it. If you'd like to talk to someone now, tap here.",
+    "tapHereLabel": "Talk to someone now",
+    "autoReasons": {
+      "link": "Held by a fixed room rule because it includes a web link (auto-rules never remove posts or sanction anyone, Δ045).",
+      "new_account": "Held by a fixed room rule for brand-new accounts to slow down spam (threshold OPEN).",
+      "scam_word": "Held by a fixed room rule because it matched a listed scam word (threshold OPEN)."
+    },
+    "visibilityNote": "Visible only to you and reviewing moderators while held.",
+    "noModNotice": "No moderator is on shift right now — your post stays in the queue for the next person on duty.",
+    "approvedNotice": "Approved by a moderator — your post is now live in the Fireside.",
+    "removedNotice": "Removed by a moderator. You can ask a different staff moderator for a second look.",
+    "editLabel": "Edit post",
+    "deleteLabel": "Delete post",
+    "secondLookLabel": "Ask for a second look"
+  }
+}

@@ -5727,3 +5727,19 @@ Dropped (reasons in `review/screens-build/review-group-F.md`): all /pro and /spo
 - The pro workspace authorised on the client only.
 NOT COUNTED in the tracker: none of these routes has a spec of its own. Only the a11y/early-tap/scan-steps sweeps visit the routes that take no id. This is a known gap.
 GUARD: `tests/unit/batch-02-part1.test.ts` `tests/unit/batch-02-part2.test.ts` `tests/unit/batch-02-part3.test.ts` `tests/unit/directory-filter.test.ts` + `tests/e2e/a11y.spec.ts` `tests/e2e/early-tap.spec.ts` (sweep only).
+
+### G8 — Gemini community screens reviewed: majita, firesides, challenges, posts, wins, crews, rally, events (group B, batches 05–07 + 14; 19 Dec)
+Kept, nearly all labelled demo: N100 strip, MJ-23, A13, N7, MJ-04, MJ-25..32, N11, MJ-06, MJ-09, N8, MJ-10..13, N9, MJ-15/16, N96, MJ-17, N97, N102, N103, N86..N90, MJ-18..21, MJ-33..35, N101, N12.
+Real wiring:
+- N7 calls the existing `requestFireside`.
+- N9 and the Report on /posts/[id] POST to /api/reports.
+- Block goes to the real /safety/block.
+Dropped (reasons in `review/screens-build/review-group-B.md`): composer-feeling, feed-mode, firesides/better-man-journey (MJ-05), events/[id]/feedback.
+**DEFECTS FOUND (Gemini's code):**
+- MJ-05 used a client-side GBV/distress regex to decide hold or reroute. That bypasses the server pre-sort and the human queue (CLAUDE.md §2). Dropped.
+- A private classifier (`classifySensitiveDraft`) in firesides-challenges.js. Removed.
+- Invented ritual time. Now ⟦NEEDS-SOURCE⟧.
+- The event RSVP was kept in localStorage. It is now page state only.
+- The `DEMO_POSTS` export was unused (dead-code audit).
+- Crew chat has no per-message report control (§2): operator item.
+GUARD: `tests/unit/batch-05-part1.test.ts` `tests/unit/batch-05-part2.test.ts` `tests/unit/batch-06-part1.test.ts` `tests/unit/batch-06-part2.test.ts` `tests/unit/batch-07-part1.test.ts` `tests/unit/batch-07-part2.test.ts` (incl. N12 guards: no localStorage.setItem, no Man Power promise) + `tests/e2e/majita-batch-05-part1.spec.ts` … `tests/e2e/majita-batch-07-part2.spec.ts` + `scripts/audit/dead-code.mjs`. chromium pass 19 Dec.

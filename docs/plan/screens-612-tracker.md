@@ -8,215 +8,216 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 32 |
-| partly works | 5 |
-| demo only | 2 |
-| built per the list on 1 Nov (unchecked since) | 20 |
-| named in code and tests (unchecked) | 6 |
-| named in code, no test (unchecked) | 13 |
-| named in a test only | 3 |
-| not found in code | 493 |
+| works (checked) | 33 |
+| partly works | 60 |
+| demo only | 50 |
+| built per the list on 1 Nov (unchecked since) | 18 |
+| named in code and tests (unchecked) | 17 |
+| named in code, no test (unchecked) | 27 |
+| named in a test only | 16 |
+| not found in code | 346 |
+| skeleton only: hidden, not built (still to do) | 7 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
 | **all** | **612** |
 
 ## By journey
 
-| Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | roadmap, not in scope now | removed or merged |
-|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 4 | 0 | 0 | 2 | 1 | 2 | 1 | 34 | 0 | 5 |
-| §2 Majita: the brotherhood | 7 | 3 | 1 | 1 | 3 | 0 | 1 | 43 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 2 | 0 | 0 | 0 | 1 | 1 | 0 | 48 | 0 | 6 |
-| §4 Help: the human safety net | 5 | 0 | 0 | 0 | 0 | 2 | 1 | 45 | 0 | 2 |
-| §5 Messages and safety tools | 4 | 0 | 0 | 3 | 0 | 0 | 0 | 26 | 0 | 2 |
-| §6 Profile and Settings | 5 | 0 | 1 | 5 | 0 | 1 | 0 | 43 | 2 | 2 |
-| §7 Grootman (mentor) journey | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 53 | 1 | 0 |
-| §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 2 | 2 |
-| §9 Moderators | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 34 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 48 | 5 | 3 |
-| §11 Screens and states that cut across every journey | 0 | 0 | 0 | 7 | 0 | 1 | 0 | 41 | 1 | 1 |
-| §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 |
+| Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| §1 A man's first visit: install, welcome and onboarding | 4 | 17 | 0 | 2 | 4 | 3 | 10 | 3 | 1 | 0 | 5 |
+| §2 Majita: the brotherhood | 7 | 7 | 37 | 1 | 2 | 1 | 0 | 3 | 1 | 0 | 1 |
+| §3 Better Man: growth, learning and Man Power | 3 | 22 | 3 | 0 | 0 | 8 | 0 | 12 | 4 | 0 | 6 |
+| §4 Help: the human safety net | 5 | 0 | 0 | 0 | 9 | 4 | 1 | 34 | 0 | 0 | 2 |
+| §5 Messages and safety tools | 4 | 2 | 4 | 3 | 1 | 0 | 2 | 16 | 1 | 0 | 2 |
+| §6 Profile and Settings | 5 | 5 | 6 | 3 | 0 | 4 | 3 | 29 | 0 | 2 | 2 |
+| §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 52 | 0 | 1 | 0 |
+| §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
+| §9 Moderators | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 34 | 0 | 0 | 3 |
+| §10 Admin, partners, sponsors and research | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 48 | 0 | 5 | 3 |
+| §11 Screens and states that cut across every journey | 0 | 4 | 0 | 7 | 0 | 1 | 0 | 37 | 0 | 1 | 1 |
+| §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| ON-01 | Install prompt | [D] changed | not found in code | text search |  |
-| ON-02 | Add to home screen on iPhone | [P] changed | not found in code | text search |  |
-| ON-03 | Getting your phone ready | [P] keep | not found in code | text search |  |
+| ON-01 | Install prompt | [D] changed | partly works | set by hand | /welcome/install — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| ON-02 | Add to home screen on iPhone | [P] changed | partly works | set by hand | /welcome/install/iphone — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| ON-03 | Getting your phone ready | [P] keep | named in a test only | text search | tests/unit/batch-03-part2.test.ts |
 | N1 | Splash / app start | [P] changed | not found in code | text search |  |
 | A0 | Landing | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| ON-27 | 18+ confirmation | [D] NEW | not found in code | text search |  |
-| ON-28 | Welcome story (skippable) | [D] NEW | not found in code | text search |  |
-| ON-31 | Invite code entry (founding cohort) | [P] NEW | not found in code | text search |  |
+| ON-27 | 18+ confirmation | [D] NEW | partly works | set by hand | /welcome/age — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — 18+ gate page; help first, 320 px, axe |
+| ON-28 | Welcome story (skippable) | [D] NEW | partly works | set by hand | /welcome/story — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| ON-31 | Invite code entry (founding cohort) | [P] NEW | named in a test only | text search | tests/e2e/onboarding-batch-03-part1.spec.ts |
 | ON-04 | Choose your language | [-] MERGED into ST-04 | removed or merged | list disposition | MERGED into ST-04 |
-| ON-05 | What is MCSA? | [P] keep | named in a test only | text search | tests/unit/screen-stubs.test.ts |
-| N5 | Free webinars, no account | [D] changed | not found in code | text search |  |
+| ON-05 | What is MCSA? | [P] keep | partly works | set by hand | /welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — no audio/video; read-aloud uses the phone voice |
+| N5 | Free webinars, no account | [D] changed | named in code and tests (unchecked) | text search | src/routes/webinars/+page.svelte, tests/e2e/onboarding-batch-03-part1.spec.ts |
 | A1 | Staff paths (from "Joining as a grootman, pro or moderator?") | [B] renamed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| ON-06 | Here for someone else | [P] changed | not found in code | text search |  |
-| ON-32 | For the people who love him (public page) | [D] NEW | not found in code | text search |  |
+| ON-06 | Here for someone else | [P] changed | partly works | set by hand | /welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — guidance copy CLINICIAN-UNSIGNED |
+| ON-32 | For the people who love him (public page) | [D] NEW | partly works | set by hand | /for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — family guidance removed until a clinician signs it |
 | A2 | The deal (consent) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| ON-29 | Make it work better for me | [D] NEW | not found in code | text search |  |
-| ON-30 | Show me around (offer and stops) | [D] NEW | not found in code | text search |  |
-| ON-07 | Under 18: help for you | [D] changed | not found in code | text search |  |
+| ON-29 | Make it work better for me | [D] NEW | named in a test only | text search | tests/unit/batch-03-part2.test.ts |
+| ON-30 | Show me around (offer and stops) | [D] NEW | partly works | set by hand | /welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — stop 3 copy CLINICIAN-UNSIGNED |
+| ON-07 | Under 18: help for you | [D] changed | partly works | set by hand | /welcome/under-18 — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — plain help page; no form, no storage, works with JS off |
 | A2b | Your data, your call | [-] MERGED into A2 | removed or merged | list disposition | MERGED into A2 |
-| ON-08 | Make it easier to read and hear | [D] changed | named in code and tests (unchecked) | text search | src/lib/access-prefs.js, src/lib/AccessSettings.svelte, tests/unit/access-prefs.test.ts |
-| ON-09 | Privacy and safety on this phone | [D] changed | not found in code | text search |  |
+| ON-08 | Make it easier to read and hear | [D] changed | partly works | set by hand | /welcome/access — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — reuses AccessSettings |
+| ON-09 | Privacy and safety on this phone | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
 | A3 | Describe your avatar | [D] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| ON-10 | Making your avatar | [P] keep | not found in code | text search |  |
-| ON-11 | Pick your avatar | [D] keep | not found in code | text search |  |
-| ON-12 | Ready-made avatars | [D] keep | not found in code | text search |  |
-| ON-13 | Pick your scene | [D] keep | not found in code | text search |  |
-| N2 | Pick your handle and passphrase | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
-| N3 | Your spare keys (recovery codes) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
+| ON-10 | Making your avatar | [P] keep | named in a test only | text search | tests/e2e/onboarding-batch-03-part3.spec.ts |
+| ON-11 | Pick your avatar | [D] keep | named in a test only | text search | tests/unit/batch-03-part3.test.ts |
+| ON-12 | Ready-made avatars | [D] keep | partly works | set by hand | /avatar/gallery — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — real save via /api/profile/avatar (e2e mocks 401/500); placeholder art |
+| ON-13 | Pick your scene | [D] keep | partly works | set by hand | /avatar/scene — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — scene kept on the phone only; no server field |
+| N2 | Pick your handle and passphrase | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | tests/e2e/onboarding-batch-04-part1.spec.ts |
+| N3 | Your spare keys (recovery codes) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | tests/e2e/onboarding-batch-04-part1.spec.ts |
 | ON-14 | Pick your phone mode | [-] REMOVED | removed or merged | list disposition | REMOVED |
-| N98 | What are you working towards? | [D] changed | not found in code | text search |  |
-| ON-15 | Your first crew | [D] changed | not found in code | text search |  |
-| N99 | The walk-out | [D] changed | not found in code | text search |  |
-| N100 | Welcome card ("New Bruuuuu!!") | [D] renamed | not found in code | text search |  |
+| N98 | What are you working towards? | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part1.spec.ts |
+| ON-15 | Your first crew | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part1.spec.ts |
+| N99 | The walk-out | [D] changed | partly works | set by hand | /welcome/walkout — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| N100 | Welcome card ("New Bruuuuu!!") | [D] renamed | partly works | set by hand | /welcome/card + /majita/new-brothers — tests/e2e/onboarding-batch-04-part1..3.spec.ts + tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build) — strip posting not connected; strip data is demo |
 | ON-16 | Quick tour | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | ON-17 | Your first check-in: how it works | [-] MERGED into MJ-01 | removed or merged | list disposition | MERGED into MJ-01 |
-| ON-18 | You're one of N majita (first map reveal) | [D] changed | not found in code | text search |  |
-| ON-19 | Can we let you know? | [P] changed | not found in code | text search |  |
-| ON-20 | Lock MCSA with a PIN? | [P] changed | not found in code | text search |  |
-| N4 | PIN set / PIN unlock | [D] changed | not found in code | text search |  |
-| N101 | First milestone | [D] changed | not found in code | text search |  |
-| ON-21 | Ask the brothers for a new avatar | [D] changed | not found in code | text search |  |
+| ON-18 | You're one of N majita (first map reveal) | [D] changed | named in a test only | text search | tests/unit/batch-04-part1.test.ts |
+| ON-19 | Can we let you know? | [P] changed | named in code and tests (unchecked) | text search | src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts |
+| ON-20 | Lock MCSA with a PIN? | [P] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
+| N4 | PIN set / PIN unlock | [D] changed | skeleton only: hidden, not built (still to do) | set by hand | /lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — PIN lock NOT switched on (operator item) |
+| N101 | First milestone | [D] changed | named in code, no test (unchecked) | text search | src/routes/milestones/[id]/+page.svelte |
+| ON-21 | Ask the brothers for a new avatar | [D] changed | named in code and tests (unchecked) | text search | src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts |
 | ON-22 | Do-over vote card | [D] changed | not found in code | text search |  |
 | ON-23 | Do-over result | [P] keep | not found in code | text search |  |
-| ON-24 | Welcome back | [D] keep | not found in code | text search |  |
+| ON-24 | Welcome back | [D] keep | named in code and tests (unchecked) | text search | src/lib/onboarding-part2.js, tests/e2e/onboarding-batch-04-part3.spec.ts |
 | /signin | Sign in | [B] keep | named in code, no test (unchecked) | route exists | src/routes/signin/+page.svelte |
 | /recover | Get back in | [B] changed | named in code, no test (unchecked) | route exists | src/routes/recover/+page.svelte |
-| ON-25 | Can't get back in | [P] keep | not found in code | text search |  |
-| N6 | Signed out (session expired or elsewhere) | [P] changed | not found in code | text search |  |
-| ON-26 | First visit, no signal | [P] changed | not found in code | text search |  |
+| ON-25 | Can't get back in | [P] keep | partly works | set by hand | /recover/cant-get-in — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| N6 | Signed out (session expired or elsewhere) | [P] changed | partly works | set by hand | /session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — nothing links to it yet |
+| ON-26 | First visit, no signal | [P] changed | partly works | set by hand | /welcome/no-signal — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
 
 ## §2 Majita: the brotherhood
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
 | A4 | Majita home (feed) | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N100 | New majita strip / welcome card | [D] changed | not found in code | text search |  |
+| N100 | New majita strip / welcome card | [D] changed | partly works | set by hand | /welcome/card + /majita/new-brothers — tests/e2e/onboarding-batch-04-part1..3.spec.ts + tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build) — strip posting not connected; strip data is demo |
 | A16 | Search | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A26 | Notifications | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A9 | Daily check-in (overlay) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| MJ-01 | First check-in: what happens to your face | [D] changed | not found in code | text search |  |
+| MJ-01 | First check-in: what happens to your face | [D] changed | named in code and tests (unchecked) | text search | src/lib/majita.js, tests/e2e/majita-batch-05-part1.spec.ts |
 | MJ-02 | Checked in | [D] changed | not found in code | text search |  |
 | MJ-22 | Want to talk about it? (after a check-in) | [D] NEW | not found in code | text search |  |
-| MJ-23 | Your week | [D] NEW | not found in code | text search |  |
-| MJ-24 | Your week in check-ins (opt-in) | [D] NEW | not found in code | text search |  |
+| MJ-23 | Your week | [D] NEW | demo only | set by hand | /majita/week — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-24 | Your week in check-ins (opt-in) | [D] NEW | named in code, no test (unchecked) | text search | src/routes/majita/week/+page.svelte |
 | MJ-03 | Heavy-day help card (heaviest face) | [D] changed | not found in code | text search |  |
-| A13 | Majita map | [B] changed | demo only | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
+| A13 | Majita map | [B] changed | demo only | set by hand | /majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build) — synthetic aggregates; mood layer is the open mood-ring question |
 | A11 | Find a Fireside | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N7 | Start a Fireside (request) [B as a button; flow P] | [-] changed | named in a test only | text search | tests/tier1/firesides-community.test.ts |
+| N7 | Start a Fireside (request) [B as a button; flow P] | [-] changed | partly works | set by hand | /firesides/request — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real requestFireside action; e2e covers the signed-out state only |
 | A10 | Fireside (room view) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| MJ-04 | Fireside rules and pins | [D] keep | named in code and tests (unchecked) | text search | src/lib/mockup-runtime/wire.js, src/lib/MockupApp.svelte, tests/tier1/firesides-community.test.ts |
-| MJ-05 | Better Man Journey (the sensitive Fireside) | [D] changed | not found in code | text search |  |
+| MJ-04 | Fireside rules and pins | [D] keep | partly works | set by hand | /firesides/rules — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-05 | Better Man Journey (the sensitive Fireside) | [D] changed | named in code and tests (unchecked) | text search | src/lib/firesides-challenges.js, tests/e2e/majita-batch-05-part2.spec.ts |
 | A18 | Fireside settings | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| MJ-25 | Fireside challenge: pick a rival | [D] NEW | not found in code | text search |  |
-| MJ-26 | Challenge invite (rival Fireside) | [D] NEW | not found in code | text search |  |
-| MJ-27 | Play or cheer | [D] NEW | not found in code | text search |  |
-| MJ-28 | Challenge in progress | [D] NEW | not found in code | text search |  |
-| MJ-29 | How scoring works | [D] NEW | not found in code | text search |  |
-| MJ-30 | Challenge result card | [D] NEW | not found in code | text search |  |
-| MJ-31 | Fireside leaderboard | [D] NEW | not found in code | text search |  |
-| MJ-32 | Challenge walkthrough | [D] NEW | not found in code | text search |  |
-| N11 | Weekly Fireside ritual | [P] keep | named in code and tests (unchecked) | text search | src/lib/server/fireside-community.ts, tests/tier1/firesides-community.test.ts |
-| MJ-06 | Timeout notice | [D] keep | not found in code | text search |  |
+| MJ-25 | Fireside challenge: pick a rival | [D] NEW | demo only | set by hand | /challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-26 | Challenge invite (rival Fireside) | [D] NEW | demo only | set by hand | /challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-27 | Play or cheer | [D] NEW | demo only | set by hand | /challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-28 | Challenge in progress | [D] NEW | demo only | set by hand | /challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-29 | How scoring works | [D] NEW | demo only | set by hand | /challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-30 | Challenge result card | [D] NEW | demo only | set by hand | /challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-31 | Fireside leaderboard | [D] NEW | demo only | set by hand | /challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-32 | Challenge walkthrough | [D] NEW | demo only | set by hand | /challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| N11 | Weekly Fireside ritual | [P] keep | demo only | set by hand | /firesides/ritual — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) — ritual time NEEDS-SOURCE |
+| MJ-06 | Timeout notice | [D] keep | demo only | set by hand | /firesides/timeout — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
 | A5 | Post composer | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| MJ-07 | Heavy-words card (on-phone pre-sort) | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
+| MJ-07 | Heavy-words card (on-phone pre-sort) | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | src/lib/majita-part2.js, tests/e2e/majita-batch-06-part1.spec.ts |
 | A6 | Sticker picker | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MJ-08 | Voice input: first-use notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
-| MJ-09 | Post held for a moderator | [D] changed | not found in code | text search |  |
-| N8 | Post view and replies [P screen; replies D] | [-] changed | not found in code | text search |  |
-| MJ-10 | Post actions (someone else's post) | [D] keep | not found in code | text search |  |
-| MJ-11 | Your post: options | [D] changed | not found in code | text search |  |
-| MJ-12 | Edit post | [D] keep | not found in code | text search |  |
-| MJ-13 | Delete post | [D] keep | not found in code | text search |  |
-| N9 | Report a post [B text; flow P] | [-] keep | not found in code | text search |  |
-| MJ-14 | "I'm worried about him" | [D] keep | not found in code | text search |  |
-| MJ-15 | Ask for a rally | [D] changed | not found in code | text search |  |
-| MJ-16 | "Brothers want to back you | [-] open a rally?" [D] — keep | not found in code | text search |  |
+| MJ-09 | Post held for a moderator | [D] changed | demo only | set by hand | /posts/held — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) — copy CLINICIAN-UNSIGNED |
+| N8 | Post view and replies [P screen; replies D] | [-] changed | demo only | set by hand | /posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — demo post; Report and Block go to the real endpoints |
+| MJ-10 | Post actions (someone else's post) | [D] keep | demo only | set by hand | /posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — demo post; Report and Block go to the real endpoints |
+| MJ-11 | Your post: options | [D] changed | demo only | set by hand | /posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — demo post; Report and Block go to the real endpoints |
+| MJ-12 | Edit post | [D] keep | demo only | set by hand | /posts/[id]/edit, delete — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — no author edit/delete API exists |
+| MJ-13 | Delete post | [D] keep | demo only | set by hand | /posts/[id]/edit, delete — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — no author edit/delete API exists |
+| N9 | Report a post [B text; flow P] | [-] keep | partly works | set by hand | /posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real POST /api/reports with timeout; e2e covers the no-post panel |
+| MJ-14 | "I'm worried about him" | [D] keep | skeleton only: hidden, not built (still to do) | set by hand | /worried — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — plain page; sending a worry is NOT connected |
+| MJ-15 | Ask for a rally | [D] changed | demo only | set by hand | /rally/request, confirm — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-16 | "Brothers want to back you | [-] open a rally?" [D] — keep | demo only | set by hand | /rally/request, confirm — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
 | A12 | Rally moment | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N96 | Wins wall | [D] changed | not found in code | text search |  |
-| MJ-17 | Post a win | [D] changed | named in code and tests (unchecked) | text search | src/lib/mockup-runtime/wire.js, tests/unit/wire-screens.test.ts |
-| N97 | Pass it down (ask / answer) | [D] changed | not found in code | text search |  |
-| N102 | Shoutout compose | [D] changed | not found in code | text search |  |
-| N103 | Shoutouts received | [D] keep | not found in code | text search |  |
-| N86 | Crews home | [D] changed | not found in code | text search |  |
-| N87 | Join a crew: theme → language → time | [D] changed | not found in code | text search |  |
-| MJ-18 | Browse open crews / join by code | [D] changed | not found in code | text search |  |
-| MJ-19 | Crew charter and small-group privacy [D charter; P privacy note] | [-] changed | not found in code | text search |  |
-| N88 | Start a crew | [D] changed | not found in code | text search |  |
-| N89 | Crew page | [D] changed | not found in code | text search |  |
-| MJ-33 | Crew goal | [D] NEW | not found in code | text search |  |
-| N90 | Crew huddle | [D] changed | not found in code | text search |  |
-| MJ-34 | Huddle awards | [D] NEW | not found in code | text search |  |
-| MJ-35 | Suggest an award (private) | [D] NEW | not found in code | text search |  |
-| MJ-20 | Crew merge offer | [D] keep | not found in code | text search |  |
-| MJ-21 | Leave or move crew | [D] keep | not found in code | text search |  |
+| N96 | Wins wall | [D] changed | demo only | set by hand | /wins — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-17 | Post a win | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| N97 | Pass it down (ask / answer) | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| N102 | Shoutout compose | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| N103 | Shoutouts received | [D] keep | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| N86 | Crews home | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| N87 | Join a crew: theme → language → time | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-18 | Browse open crews / join by code | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-19 | Crew charter and small-group privacy [D charter; P privacy note] | [-] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| N88 | Start a crew | [D] changed | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
+| N89 | Crew page | [D] changed | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
+| MJ-33 | Crew goal | [D] NEW | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
+| N90 | Crew huddle | [D] changed | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
+| MJ-34 | Huddle awards | [D] NEW | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
+| MJ-35 | Suggest an award (private) | [D] NEW | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
+| MJ-20 | Crew merge offer | [D] keep | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
+| MJ-21 | Leave or move crew | [D] keep | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
 
 ## §3 Better Man: growth, learning and Man Power
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| N114 | Better Man home (five parts) | [D] renamed | not found in code | text search |  |
-| BM-01 | First visit: what Better Man is | [P] changed | not found in code | text search |  |
+| N114 | Better Man home (five parts) | [D] renamed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
+| BM-01 | First visit: what Better Man is | [P] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | L1 | Courses (Learn) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| BM-02 | Course page (lessons list) | [P] changed | not found in code | text search |  |
+| BM-02 | Course page (lessons list) | [P] changed | demo only | set by hand | /better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — demo course; Man Power not connected |
 | L2 | Lesson player (read-aloud) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| BM-03 | Lesson complete | [D] changed | not found in code | text search |  |
-| BM-04 | Course finished | [P] changed | not found in code | text search |  |
-| BM-05 | Optional extra (premium course or ebook) | [D] changed | not found in code | text search |  |
+| BM-03 | Lesson complete | [D] changed | demo only | set by hand | /better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — demo course; Man Power not connected |
+| BM-04 | Course finished | [P] changed | demo only | set by hand | /better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — demo course; Man Power not connected |
+| BM-05 | Optional extra (premium course or ebook) | [D] changed | skeleton only: hidden, not built (still to do) | set by hand | /better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — "coming soon" / not connected |
 | BM-06 | Downloads for offline | [P] keep | not found in code | text search |  |
-| N115 | Start a Plan from a lesson | [D] renamed | not found in code | text search |  |
-| N116 | Choose a co-signer | [D] changed | not found in code | text search |  |
-| BM-07 | Co-sign request sent (his waiting view) | [P] changed | not found in code | text search |  |
-| N117 | Co-sign request (co-signer's view) | [D] changed | not found in code | text search |  |
-| BM-08 | Co-sign answer (his view) | [P] keep | not found in code | text search |  |
-| N91 | My plans | [D] renamed | named in code and tests (unchecked) | text search | src/lib/goals.js, src/routes/goals/+page.svelte, tests/e2e/goals.spec.ts |
-| N92 | Start a Plan (goal + if-then step) | [D] renamed | named in code, no test (unchecked) | text search | src/routes/goals/+page.svelte |
-| BM-09 | Plan detail and progress | [D] renamed | not found in code | text search |  |
-| BM-30 | Guided goal journal (WOOP + if-then) | [D] NEW | not found in code | text search |  |
-| BM-31 | Task offer (accept or decline) | [D] NEW | not found in code | text search |  |
-| BM-32 | Confirm a finished task (setter or co-signer) | [D] NEW | not found in code | text search |  |
-| BM-35 | Tools home | [D] NEW | not found in code | text search |  |
-| BM-36 | Tool player (calm shell) | [D] NEW | not found in code | text search |  |
-| BM-37 | Tool evidence and source | [D] NEW | not found in code | text search |  |
-| BM-38 | After a tool (three short questions) | [D] NEW | not found in code | text search |  |
-| BM-39 | "Is this normal?" cards | [D] NEW | not found in code | text search |  |
-| BM-41 | My patterns (on his phone) | [D] NEW | not found in code | text search |  |
+| N115 | Start a Plan from a lesson | [D] renamed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
+| N116 | Choose a co-signer | [D] changed | partly works | set by hand | /better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build) — only a grootman can co-sign; no Seen / decline / change co-signer |
+| BM-07 | Co-sign request sent (his waiting view) | [P] changed | partly works | set by hand | /better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build) — only a grootman can co-sign; no Seen / decline / change co-signer |
+| N117 | Co-sign request (co-signer's view) | [D] changed | partly works | set by hand | /better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build) — only a grootman can co-sign; no Seen / decline / change co-signer |
+| BM-08 | Co-sign answer (his view) | [P] keep | partly works | set by hand | /better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build) — only a grootman can co-sign; no Seen / decline / change co-signer |
+| N91 | My plans | [D] renamed | partly works | set by hand | /better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — reminders, Stuck?, share-to-crew not built |
+| N92 | Start a Plan (goal + if-then step) | [D] renamed | partly works | set by hand | /better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — reminders, Stuck?, share-to-crew not built |
+| BM-09 | Plan detail and progress | [D] renamed | partly works | set by hand | /better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — reminders, Stuck?, share-to-crew not built |
+| BM-30 | Guided goal journal (WOOP + if-then) | [D] NEW | works (checked) | set by hand | /better-man/plans/[id]/journal — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — saved encrypted on the phone; prompts PRO-UNREVIEWED |
+| BM-31 | Task offer (accept or decline) | [D] NEW | skeleton only: hidden, not built (still to do) | set by hand | /better-man/tasks/offer — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — no source of offers: empty state; demo build shows a synthetic offer |
+| BM-32 | Confirm a finished task (setter or co-signer) | [D] NEW | skeleton only: hidden, not built (still to do) | set by hand | /better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — "coming soon" / not connected |
+| BM-35 | Tools home | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
+| BM-36 | Tool player (calm shell) | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
+| BM-37 | Tool evidence and source | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
+| BM-38 | After a tool (three short questions) | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
+| BM-39 | "Is this normal?" cards | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
+| BM-41 | My patterns (on his phone) | [D] NEW | named in code, no test (unchecked) | text search | src/routes/better-man/tools/+page.svelte |
 | N118 | Goal reflection | [-] MERGED into BM-30 | removed or merged | list disposition | MERGED into BM-30 |
-| BM-10 | Plan done | [P] changed | not found in code | text search |  |
-| N93 | Weekly look-back | [D] changed | not found in code | text search |  |
-| N94 | Challenge library | [D] changed | not found in code | text search |  |
-| N95 | Challenge in progress (solo) | [D] changed | not found in code | text search |  |
+| BM-10 | Plan done | [P] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
+| N93 | Weekly look-back | [D] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
+| N94 | Challenge library | [D] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
+| N95 | Challenge in progress (solo) | [D] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | N119 | Journal list | [D] changed | not found in code | text search |  |
 | BM-11 | Journal entry (write and read) | [D] changed | not found in code | text search |  |
 | BM-12 | Quiet help card (journal) | [D] changed | not found in code | text search |  |
-| BM-13 | Journal privacy (first-use notice and privacy page) | [D] changed | not found in code | text search |  |
+| BM-13 | Journal privacy (first-use notice and privacy page) | [D] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | BM-14 | Export or delete journal | [D] keep | not found in code | text search |  |
 | BM-15 | Backup choice (journal and goals) | [D] keep | not found in code | text search |  |
 | BM-33 | Journal request received | [D] NEW | not found in code | text search |  |
 | BM-34 | Choose entries to send | [D] NEW | not found in code | text search |  |
 | BM-42 | Share into my journal (from another app) | [D] NEW | not found in code | text search |  |
-| BM-43 | Share my story (lived-experience consent) | [D] NEW | not found in code | text search |  |
+| BM-43 | Share my story (lived-experience consent) | [D] NEW | named in code, no test (unchecked) | text search | src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.svelte |
 | N26 | Indaba: live talks and webinars | [D] changed | not found in code | text search |  |
-| BM-16 | Talk detail and sign-up | [P] changed | not found in code | text search |  |
-| BM-17 | Live talk | [D] changed | not found in code | text search |  |
-| BM-18 | Recorded talk player | [D] keep | not found in code | text search |  |
-| BM-40 | Better Man: Pros | [D] NEW | not found in code | text search |  |
-| N12 | Events and conferences | [P] changed | not found in code | text search |  |
-| BM-45 | Ask the brother's fund (private) | [D] NEW | not found in code | text search |  |
+| BM-16 | Talk detail and sign-up | [P] changed | named in code, no test (unchecked) | text search | src/routes/events/+page.svelte |
+| BM-17 | Live talk | [D] changed | named in code, no test (unchecked) | text search | src/routes/events/[id]/+page.svelte |
+| BM-18 | Recorded talk player | [D] keep | named in code, no test (unchecked) | text search | src/lib/better-man-more.js, src/routes/events/[id]/rsvp/+page.svelte |
+| BM-40 | Better Man: Pros | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
+| N12 | Events and conferences | [P] changed | named in code, no test (unchecked) | text search | src/routes/events/+page.svelte, src/routes/events/[id]/+page.svelte |
+| BM-45 | Ask the brother's fund (private) | [D] NEW | skeleton only: hidden, not built (still to do) | set by hand | /better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — "coming soon" / not connected |
 | BM-46 | Nominate a brother (private) | [D] NEW | not found in code | text search |  |
-| BM-19 | Event check-in (Man Power) | [P] changed | not found in code | text search |  |
+| BM-19 | Event check-in (Man Power) | [P] changed | named in code, no test (unchecked) | text search | src/routes/events/+page.svelte |
 | BM-20 | Man Power wallet | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | BM-21 | How Man Power works | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | BM-22 | Rewards catalogue | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | BM-23 | Redeem: your one-time code | [-] REMOVED | removed or merged | list disposition | REMOVED |
-| BM-24 | Man Power terms | [P] changed | not found in code | text search |  |
+| BM-24 | Man Power terms | [P] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | BM-25 | Man Power earned notice | [P] changed | not found in code | text search |  |
-| N101 | Milestone card + share | [D] changed | not found in code | text search |  |
+| N101 | Milestone card + share | [D] changed | named in code, no test (unchecked) | text search | src/routes/milestones/[id]/+page.svelte |
 | BM-29 | My milestones | [-] MERGED into PF-06 | removed or merged | list disposition | MERGED into PF-06 |
 
 ## §4 Help: the human safety net
@@ -254,30 +255,30 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-18 | Remove from Net / leave a Net | [D] keep | not found in code | text search |  |
 | N24 | My safety plan (view) | [D] keep | not found in code | text search |  |
 | HP-19 | Safety plan: create or edit a step | [D] keep | not found in code | text search |  |
-| HP-20 | Ask an expert: write a question | [D] changed | not found in code | text search |  |
-| HP-21 | Question sent | [D] keep | not found in code | text search |  |
-| HP-22 | The expert's answer | [D] changed | not found in code | text search |  |
-| HP-23 | My questions | [P] changed | not found in code | text search |  |
+| HP-20 | Ask an expert: write a question | [D] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/routes/ask-expert/+page.svelte, tests/unit/batch-02-part1.test.ts |
+| HP-21 | Question sent | [D] keep | named in code and tests (unchecked) | text search | src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts |
+| HP-22 | The expert's answer | [D] changed | named in code and tests (unchecked) | text search | src/routes/ask-expert/[id]/+page.svelte, tests/unit/batch-02-part1.test.ts |
+| HP-23 | My questions | [P] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts |
 | A22 | Find an expert (directory) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A23 | Expert profile | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | HP-24 | Your free sessions and sponsor code | [D] changed | not found in code | text search |  |
 | HP-25 | No sessions left: waitlist | [D] changed | not found in code | text search |  |
 | A24 | Book a session (slots) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N28 | Share my details with this professional | [D] keep | not found in code | text search |  |
-| HP-26 | Booking confirmation | [P] changed | not found in code | text search |  |
+| HP-26 | Booking confirmation | [P] changed | named in code and tests (unchecked) | text search | src/lib/bookings-flow.js, src/routes/bookings/confirmation/+page.svelte, tests/unit/batch-02-part2.test.ts |
 | HP-31 | Two quick questions (after the first booking) | [D] NEW | not found in code | text search |  |
 | HP-27 | Reminders: push and SMS opt-in | [D] changed | not found in code | text search |  |
-| N29 | My bookings | [P] changed | not found in code | text search |  |
-| HP-28 | Reschedule or cancel | [P] keep | not found in code | text search |  |
+| N29 | My bookings | [P] changed | named in code and tests (unchecked) | text search | src/lib/bookings-flow.js, src/routes/bookings/+page.svelte, tests/unit/batch-02-part2.test.ts |
+| HP-28 | Reschedule or cancel | [P] keep | named in code and tests (unchecked) | text search | src/lib/bookings-flow.js, src/routes/bookings/change/+page.svelte, tests/unit/batch-02-part2.test.ts |
 | N30 | Session (member side) [D hybrid; R in-app] | [-] changed | not found in code | text search |  |
 | HP-29 | After the session ("How was it?") | [P] changed | not found in code | text search |  |
-| HP-30 | Share how it went | [D] NEW | not found in code | text search |  |
+| HP-30 | Share how it went | [D] NEW | named in code, no test (unchecked) | text search | src/routes/better-man/tools/[id]/+page.svelte |
 | N111 | Rate a professional | [-] MERGED into HP-29 | removed or merged | list disposition | MERGED into HP-29 |
 | N110 | Refer a brother to this professional | [D] keep | not found in code | text search |  |
 | /directory | Free services directory | [B] changed | named in code, no test (unchecked) | route exists | src/routes/directory/+page.svelte |
-| HP-32 | Directory entry detail | [P] NEW | not found in code | text search |  |
-| N121 | Community partners directory | [D] moved | not found in code | text search |  |
-| N122 | Partner profile | [D] moved | not found in code | text search |  |
+| HP-32 | Directory entry detail | [P] NEW | named in code, no test (unchecked) | text search | src/routes/directory/[id]/+page.svelte, src/routes/directory/[id]/+page.ts |
+| N121 | Community partners directory | [D] moved | named in code and tests (unchecked) | text search | src/lib/partners.js, src/routes/partners/+page.svelte, tests/unit/batch-02-part3.test.ts |
+| N122 | Partner profile | [D] moved | named in code and tests (unchecked) | text search | src/lib/partners.js, src/routes/partners/[id]/+page.svelte, tests/unit/batch-02-part3.test.ts |
 
 ## §5 Messages and safety tools
 
@@ -299,22 +300,22 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MS-10 | Voice input: first-use notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
 | MS-11 | Heavy-words nudge (writer's side) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | MS-12 | Mute | [D] keep | not found in code | text search |  |
-| N10 | Block confirm [B in A15] | [-] changed | not found in code | text search |  |
+| N10 | Block confirm [B in A15] | [-] changed | partly works | set by hand | /safety/block — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real POST /api/dm block; e2e mocks 200/401/500/abort; not run against the DB |
 | MS-13 | Blocked a crew mate | [D] keep | not found in code | text search |  |
 | N37 | Blocked list | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | MS-14 | Unblock confirm | [P] changed | not found in code | text search |  |
-| N9 | Report sheet [B text; flow P] | [-] keep | not found in code | text search |  |
-| MS-15 | Report sent | [D] keep | not found in code | text search |  |
+| N9 | Report sheet [B text; flow P] | [-] keep | partly works | set by hand | /posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real POST /api/reports with timeout; e2e covers the no-post panel |
+| MS-15 | Report sent | [D] keep | named in code and tests (unchecked) | text search | src/lib/components/ReportSheet.svelte, tests/unit/batch-08-part2.test.ts |
 | MS-16 | "I'm worried about him" | [D] keep | not found in code | text search |  |
 | MS-17 | Worried: sent | [D] keep | not found in code | text search |  |
-| MS-18 | Staff notices | [D] keep | not found in code | text search |  |
-| MS-19 | Decision notice (removal or timeout) | [D] keep | not found in code | text search |  |
-| MS-20 | "Ask for a second look" | [D] keep | not found in code | text search |  |
-| MS-21 | Appeal outcome | [D] keep | not found in code | text search |  |
+| MS-18 | Staff notices | [D] keep | demo only | set by hand | /messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MS-19 | Decision notice (removal or timeout) | [D] keep | demo only | set by hand | /messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MS-20 | "Ask for a second look" | [D] keep | skeleton only: hidden, not built (still to do) | set by hand | /appeals/new — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) — no appeals API; Send always disabled |
+| MS-21 | Appeal outcome | [D] keep | demo only | set by hand | /appeals/outcome — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
 | MS-22 | Ask-an-expert thread | [-] MERGED into HP-22 | removed or merged | list disposition | MERGED into HP-22 |
-| MS-23 | Booking thread (member side) | [P] keep | not found in code | text search |  |
-| MS-24 | "Why am I seeing this?" | [P] changed | not found in code | text search |  |
-| MS-25 | Delete a conversation | [P] keep | not found in code | text search |  |
+| MS-23 | Booking thread (member side) | [P] keep | named in a test only | text search | tests/e2e/messages-batch-08-part3.spec.ts |
+| MS-24 | "Why am I seeing this?" | [P] changed | demo only | set by hand | /messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MS-25 | Delete a conversation | [P] keep | named in a test only | text search | tests/e2e/messages-batch-08-part3.spec.ts |
 | A26 | Notification centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MS-26 | Notification permission ask | [P] keep | not found in code | text search |  |
 | MS-27 | Neutral lock-screen preview | [D] changed | not found in code | text search |  |
@@ -324,26 +325,26 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
 | A14 | My profile | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N27 | Days you showed up (history) | [D] NEW | not found in code | text search |  |
-| PF-01 | How others see me | [P] keep | not found in code | text search |  |
+| N27 | Days you showed up (history) | [D] NEW | demo only | set by hand | /profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| PF-01 | How others see me | [P] keep | demo only | set by hand | /profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
 | A15 | Member profile | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N14 | Edit profile | [P] keep | not found in code | text search |  |
-| PF-02 | My avatar | [D] keep | not found in code | text search |  |
-| PF-03 | My Man Power | [D] changed | not found in code | text search |  |
+| PF-02 | My avatar | [D] keep | demo only | set by hand | /profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| PF-03 | My Man Power | [D] changed | named in a test only | text search | tests/e2e/profile-batch-09-part1.spec.ts |
 | PF-04 | Use my Man Power | [-] REMOVED | removed or merged | list disposition | REMOVED |
-| PF-05 | How Man Power works | [D] changed | not found in code | text search |  |
-| PF-06 | My milestones | [D] changed | not found in code | text search |  |
-| N103 | Shoutouts received | [D] keep | not found in code | text search |  |
-| PF-07 | My pros and bookings | [D] keep | not found in code | text search |  |
+| PF-05 | How Man Power works | [D] changed | named in a test only | text search | tests/e2e/profile-batch-09-part1.spec.ts |
+| PF-06 | My milestones | [D] changed | demo only | set by hand | /profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| N103 | Shoutouts received | [D] keep | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| PF-07 | My pros and bookings | [D] keep | named in a test only | text search | tests/e2e/profile-batch-09-part1.spec.ts |
 | A17 | Saved | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A25 | My grootman | [B] NEW (in the mock-up; no Inventory v2 entry) | demo only | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | S1 | Settings | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N113 | Phone mode | [D] changed | not found in code | text search |  |
+| N113 | Phone mode | [D] changed | partly works | set by hand | /settings/phone-mode — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — uses $lib/phone-mode.js; offline/saver behaviours "Coming" |
 | ST-01 | Switch mode: what changes | [D] keep | not found in code | text search |  |
 | ST-02 | Fine-tune my mode | [P] keep | not found in code | text search |  |
 | ST-03 | Low battery: switch to saver? | [P] keep | not found in code | text search |  |
-| ST-04 | Language | [D] changed | not found in code | text search |  |
-| ST-25 | Pick your area ("Near you") | [D] NEW | not found in code | text search |  |
+| ST-04 | Language | [D] changed | partly works | set by hand | /settings/language — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — translations unreviewed; Setswana/Afrikaans show English |
+| ST-25 | Pick your area ("Near you") | [D] NEW | named in code, no test (unchecked) | text search | src/routes/events/+page.svelte |
 | N31 | Accessibility and read-aloud | [D] changed | named in code, no test (unchecked) | text search | src/lib/access-prefs.js |
 | ST-05 | Voice input: first-time notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
 | ST-06 | Messages and privacy | [D] changed | not found in code | text search |  |
@@ -356,7 +357,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-11 | Join a study (Tier B) | [R] changed | roadmap, not in scope now | list tag [R] |  |
 | ST-12 | Interview or group consent (Tier C) | [R] keep | roadmap, not in scope now | list tag [R] |  |
 | ST-13 | Leave a study | [D] changed | not found in code | text search |  |
-| ST-26 | Research prompt (micro-survey) | [D] NEW | not found in code | text search |  |
+| ST-26 | Research prompt (micro-survey) | [D] NEW | named in code, no test (unchecked) | text search | src/lib/components/ResearchMicroSurveySheet.svelte |
 | ST-14 | Your data helped | [P] keep | not found in code | text search |  |
 | ST-15 | Today's mood on the map | [D] changed | not found in code | text search |  |
 | ST-16 | Back up my journal and goals | [D] keep | not found in code | text search |  |
@@ -366,21 +367,21 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N34 | Consent receipts | [P] keep | not found in code | text search |  |
 | ST-19 | Receipt detail | [P] keep | not found in code | text search |  |
 | N37 | Blocked list | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
-| N35 | Download my data | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
+| N35 | Download my data | [B] changed | partly works | set by hand | /settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — real /api/me/export; no re-confirm step |
 | ST-20 | Sponsor code | [D] changed | not found in code | text search |  |
 | ST-21 | PIN and quick exit | [D] changed | not found in code | text search |  |
 | ST-22 | Shared phone check-up | [P] changed | not found in code | text search |  |
 | ST-24 | Choose an app icon | [D] NEW | not found in code | text search |  |
 | N39 | Devices and sessions | [P] keep | not found in code | text search |  |
 | N40 | Change passphrase / new recovery codes | [P] changed | not found in code | text search |  |
-| N41 | About and legal | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
+| N41 | About and legal | [B] keep | partly works | set by hand | /settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — company and IO details NEEDS-SOURCE |
 | ST-27 | Contact us | [P] NEW | not found in code | text search |  |
 | N38 | Log out | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | N36 | Delete my account | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | ST-23 | Deletion pending | [D] changed | not found in code | text search |  |
-| N104 | Goodbye | [D] changed | not found in code | text search |  |
+| N104 | Goodbye | [D] changed | partly works | set by hand | /goodbye — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
 | BM-26 | Awards (in Profile) | [D] moved from §3; renamed | not found in code | text search |  |
-| BM-27 | Cast a vote | [P] moved from §3 | not found in code | text search |  |
+| BM-27 | Cast a vote | [P] moved from §3 | named in code, no test (unchecked) | text search | src/lib/settings-account.js |
 | BM-28 | Vote saved and results | [P] moved from §3 | not found in code | text search |  |
 
 ## §7 Grootman (mentor) journey
@@ -411,7 +412,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-17 | Crew reports (guide view) | [P] changed | not found in code | text search |  |
 | GM-18 | Rally words waiting (grootman on duty) | [D] keep | not found in code | text search |  |
 | GM-19 | Co-sign requests | [P] keep | not found in code | text search |  |
-| N117 | Co-sign request (co-signer's view) | [D] changed | not found in code | text search |  |
+| N117 | Co-sign request (co-signer's view) | [D] changed | partly works | set by hand | /better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build) — only a grootman can co-sign; no Seen / decline / change co-signer |
 | GM-20 | Suggest a tweak | [D] keep | not found in code | text search |  |
 | GM-21 | I can't co-sign this one | [P] keep | not found in code | text search |  |
 | GM-22 | Co-signed goal progress | [P] keep | not found in code | text search |  |
@@ -648,17 +649,17 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-09 | Dead-zone forecast and "get ready" [D forecast; P prefetch] | [-] keep | not found in code | text search |  |
 | X-10 | Power cut (load-shedding) state [D design; R build] | [-] changed | not found in code | text search |  |
 | N81 | Busy page (server under strain) | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
-| N82 | Update available | [P] keep | not found in code | text search |  |
-| N83 | Storage cleared by the phone | [P] keep | not found in code | text search |  |
+| N82 | Update available | [P] keep | partly works | set by hand | /system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) — pages work; nothing detects the condition yet |
+| N83 | Storage cleared by the phone | [P] keep | partly works | set by hand | /system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) — pages work; nothing detects the condition yet |
 | X-11 | Edited on two phones | [R] keep | roadmap, not in scope now | list tag [R] |  |
 | X-32 | Install to home screen | [-] MERGED into ON-01 | removed or merged | list disposition | MERGED into ON-01 |
-| N6 | Session expired or signed out elsewhere | [P] changed | not found in code | text search |  |
+| N6 | Session expired or signed out elsewhere | [P] changed | partly works | set by hand | /session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — nothing links to it yet |
 | X-12 | Staff idle sign-out | [D] keep | not found in code | text search |  |
 | +error | Something went wrong | [B] keep | named in code, no test (unchecked) | route exists | src/routes/+error.svelte |
 | X-13 | Notification permission prompt | [P] keep | not found in code | text search |  |
 | X-14 | Lock-screen notification text | [D] changed | not found in code | text search |  |
 | X-15 | Page not found (404) | [P] keep | not found in code | text search |  |
-| N84 | Maintenance | [P] keep | not found in code | text search |  |
+| N84 | Maintenance | [P] keep | partly works | set by hand | /system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) — pages work; nothing detects the condition yet |
 | N85 | Empty states for every list [B some; D all] | [-] keep | not found in code | text search |  |
 | X-16 | Language switcher and its effects [B/D] | [-] changed | not found in code | text search |  |
 | X-17 | Read-aloud control | [D] keep | not found in code | text search |  |

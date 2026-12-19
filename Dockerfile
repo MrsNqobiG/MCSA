@@ -3,10 +3,11 @@
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# CI-C1: npm 10 (in node:22) refuses the lockfile; npm 11 is pinned for install and prune
+RUN npx -y npm@11.21.3 ci --no-audit --no-fund
 COPY . .
 # gen-tokens / gen-i18n / gen-crisis-card run inside `npm run build`
-RUN npm run build && npm prune --omit=dev
+RUN npm run build && npx -y npm@11.21.3 prune --omit=dev
 
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0 BODY_SIZE_LIMIT=1048576

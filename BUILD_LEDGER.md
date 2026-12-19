@@ -5689,3 +5689,10 @@ Fix: db-grants flags every view/materialised view in one store schema that depen
 Limitation: a view reading another store through a non-definer FUNCTION is not followed (the function runs with the caller's rights, so the probes cover it); SECURITY DEFINER functions were already flagged.
 GUARD: `tests/tier1/ci-gates-db-attack.test.ts` (5/5 pass against a throwaway database; F1 and F2 failed on 615e95c).
 Checks (local PostgreSQL 16, CI's synthetic env): store-isolation OK; db-grants PASS, 7 flags, 0 unexpected; `docs/audit/U4-db-grants.md` regenerated (one new expected flag).
+
+## L722 — CI corrector A: CI installs again (npm 11 pinned for the install) (19 Dec 2026)
+**DEFECT (C1):** every CI run since 6679c7e failed at `npm ci`: `ci.yml` (both jobs) and `mutation.yml` ran on Node 22, whose npm 10.9 refuses `package-lock.json` (`EUSAGE … Missing: joi@18.3.2`); every later step ran without `node_modules` and the `report` gate failed on `install: failure`. So no CI evidence was produced. The `Dockerfile` build stage (`node:22`, `npm ci`, `npm prune`) had the same fault. Reproduced here: npm 10.9.9 → EUSAGE; `npx -y npm@11 ci --dry-run` → installs.
+Fix: the three install steps run `npx -y npm@11.21.3 ci` (exact version, so a new npm 11 release cannot change what runs), and the Dockerfile runs that version for `ci` and `prune`. Node stays 22 in CI so the tests run on the same major as the production image (`node:22-bookworm-slim`); moving to Node 24 is a separate decision affecting CI and the image together.
+Not verified: GitHub Actions was not run (pushes to `gemini/**` do not trigger `ci.yml`), and there is no Docker in this container, so the image build is untested. The first CI run on a `build/**` or `main` push is the evidence.
+GUARD: `tests/unit/ci-gates-attack.test.ts` ("CI installs with an npm that accepts the lockfile": every workflow that runs `npm ci` must pin npm ≥ 11 or Node ≥ 24; it failed on 615e95c and passes now).
+Checks: both workflows parse as YAML; ci-pins PASS.

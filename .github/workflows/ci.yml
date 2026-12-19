@@ -65,7 +65,9 @@ jobs:
 
       - id: install
         continue-on-error: true
-        run: npm ci 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
+        # CI-C1 (corrector A, 19 Dec 2026): Node 22 ships npm 10.9, which refuses this lockfile (EUSAGE, joi@18 missing),
+        # so every run since 6679c7e failed at install. npm 11 is pinned for the install only; Node stays 22 = the image.
+        run: npx -y npm@11.21.3 ci 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
       - id: depaudit
         continue-on-error: true
         # L64: the dependencies that ship (runtime only). Fails at moderate or worse; lows are logged
@@ -258,7 +260,9 @@ jobs:
       - run: mkdir -p "$RUNNER_TEMP/ci-out"
       - id: install
         continue-on-error: true
-        run: npm ci 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
+        # CI-C1 (corrector A, 19 Dec 2026): Node 22 ships npm 10.9, which refuses this lockfile (EUSAGE, joi@18 missing),
+        # so every run since 6679c7e failed at install. npm 11 is pinned for the install only; Node stays 22 = the image.
+        run: npx -y npm@11.21.3 ci 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
       - id: setup
         continue-on-error: true
         run: (npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs && npm run build) 2>&1 | tee "$RUNNER_TEMP/ci-out/02-setup.log"

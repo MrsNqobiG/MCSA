@@ -5632,3 +5632,17 @@ GUARD: tests/unit/plans.test.ts (journal entry refuses empty/over-long, co-sign 
 ### G0 — DEFECT: merging tools/scaffold put 9 implicit-any parameters into the tools type count (19 Dec)
 Found by the pre-start findings (FINDINGS-BEFORE-START.md on the inbox branch) and confirmed by svelte-check: tools/gemini/scaffold.mjs had 9 untyped parameters, so the type ratchet's tools count would rise on any branch that merges tools/scaffold. Fixed with JSDoc types only; behaviour unchanged.
 GUARD: scripts/audit/type-ratchet.mjs (tools count; it is what caught it) + tests/unit/screen-stubs.test.ts still passes.
+
+### G1 — Gemini onboarding screens reviewed and taken in: welcome, avatar, lock, recover, goodbye (group A, batches 03–04; 19 Dec)
+18 screens kept and fixed: ON-27, ON-07, ON-05, ON-06, ON-01, ON-02, ON-28, ON-30, ON-12, ON-13, ON-08, N99, N100 (welcome card), N4, ON-25, N6, ON-26, N104. 20 dropped. The reasons for each file are in `review/screens-build/review-group-A.md`; the per-file list is in `review/screens-build/dispositions.md`.
+**DEFECTS FOUND (in Gemini's code, fixed or dropped before it entered the branch):**
+- /welcome/join sent hard-coded consents without the A2 screen, and kept recovery codes in sessionStorage. Dropped.
+- striving and customise put health and faith data in plain localStorage. Dropped.
+- The avatar do-over Report sheet sent nothing. Dropped.
+- The PIN lock (N4) was offered as if it worked. It now says "not switched on yet", and submit waits for mount.
+- Mangled `$state` and `<Icon>` lines on the install pages.
+- Quoted component props across the group.
+- Unsourced "verified helplines", "sponsor-funded" and SASL claims removed. The youth helpline and the SASL provider are ⟦NEEDS-SOURCE⟧.
+- `hasHeavyWordsInText` now goes through the one pre-sort (`presortWith`, `src/lib/lexicon.js`). It never blocks or decides.
+Stubbed: N4 lock (off); N100 strip posting (not connected); ON-13 scene is kept on the phone only.
+GUARD: `tests/unit/batch-03-part1.test.ts` `tests/unit/batch-03-part2.test.ts` `tests/unit/batch-03-part3.test.ts` `tests/unit/batch-04-part1.test.ts` `tests/unit/batch-04-part2.test.ts` `tests/unit/batch-04-part3.test.ts` (static: help before main, no storage/@html/hex/tel:/digits/Crisis imports) + `tests/e2e/onboarding-batch-03-part1.spec.ts` … `tests/e2e/onboarding-batch-04-part3.spec.ts` (help first, 320 px, axe incl. target-size, under-18 with JS off, avatar 401/500 shown honestly). chromium pass 19 Dec on the production build.

@@ -40,7 +40,13 @@ for (const f of walk(path.join(ROOT, DIR))) {
   const r = rel(f);
   const text = strip(fs.readFileSync(f, 'utf8'));
   for (const bad of FORBIDDEN) if (bad.test(text)) fails.push(`${r}: the security folder reaches toward content or the crisis path (${bad})`);
-  for (const m of text.matchAll(/getPool\(\s*['"](\w+)['"]\s*\)/g)) if (!ALLOWED_POOLS.has(m[1])) fails.push(`${r}: uses the ${m[1]} store (only audit and operational)`);
+  // CI-R2 (corrector A, 19 Dec 2026): any quote style, and a store name the audit cannot read (a variable or an
+  // interpolated template) fails too — an unreadable store name is not "audit or operational".
+  for (const m of text.matchAll(/getPool\(\s*([^)]*?)\s*\)/g)) {
+    const lit = m[1].match(/^(['"`])(\w+)\1$/);
+    if (!lit) fails.push(`${r}: getPool(${m[1]}) — the store name is not a plain literal, so it cannot be checked (only audit and operational)`);
+    else if (!ALLOWED_POOLS.has(lit[2])) fails.push(`${r}: uses the ${lit[2]} store (only audit and operational)`);
+  }
   if (!/evidence\.ts$/.test(r) && /SELECT[^;`]*\bmeta\b/i.test(text)) fails.push(`${r}: reads the audit log's meta (only evidence.ts may, for a person)`);
 }
 

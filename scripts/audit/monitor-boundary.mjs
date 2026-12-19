@@ -79,7 +79,10 @@ for (const rel of FILES) {
     if (write && write[2].toLowerCase() !== 'monitor') failures.push(`${rel}: WRITES outside its own schema → ${write[2]}.${write[3]}`);
     if (/\bTRUNCATE\b|\bALTER\b|\bDROP\b/i.test(sql)) failures.push(`${rel}: DDL in the monitor`);
   }
-  for (const m of code.matchAll(/getPool\(\s*['"]([a-z]+)['"]\s*\)/g)) if (m[1] !== 'monitor') failures.push(`${rel}: connects with the "${m[1]}" credential — only "monitor" is allowed`);
+  for (const m of code.matchAll(/getPool\(\s*([^)]*?)\s*\)/g)) { // CI-R2: any quote style; a non-literal name fails
+    const lit = m[1].match(/^(['"`])([a-z]+)\1$/);
+    if (!lit || lit[2] !== 'monitor') failures.push(`${rel}: connects with the "${lit ? lit[2] : m[1]}" credential — only "monitor" is allowed`);
+  }
 
   // alert payload keys: every `return … { key: … }` summary literal in the core
   if (rel.endsWith('monitor-core.js')) {

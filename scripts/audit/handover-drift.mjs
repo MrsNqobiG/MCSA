@@ -14,8 +14,19 @@ const devDeps = new Set(Object.keys(pkg.devDependencies ?? {}).map((d) => d.spli
 const blocks = [...doc.matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1].trim());
 const fails = [];
 let checked = 0;
-for (const cmd of blocks) {
-  if (/#\s*operator/.test(cmd)) continue;
+// CI-R2 (corrector A, 19 Dec 2026): EVERY line of a block is a command (a block of two lines was judged by its first
+// word only), `\` continuations are joined, and `cmd1 && cmd2` / `cmd1; cmd2` are each checked.
+// A block marked "# operator" anywhere is still skipped whole (operator-side), as before.
+const lines = [];
+for (const block of blocks) {
+  if (/#\s*operator/.test(block)) continue;
+  for (const raw of block.replace(/\\\n\s*/g, ' ').split('\n')) {
+    const line = raw.replace(/\s+#.*$/, '').trim();
+    if (!line || line.startsWith('#')) continue;
+    for (const part of line.split(/\s*(?:&&|\|\||;)\s*/)) if (part.trim()) lines.push(part.trim());
+  }
+}
+for (const cmd of lines) {
   checked++;
   const words = cmd.split(/\s+/);
   const [bin, sub, arg] = words;
@@ -33,4 +44,4 @@ for (const cmd of blocks) {
   fails.push(`unrecognised command (add it to the audit or mark it # operator): ${cmd}`);
 }
 if (fails.length) { console.error('FAIL handover-drift\n  ' + fails.join('\n  ')); process.exit(1); }
-console.log(`PASS handover-drift — ${checked} documented commands resolve (${blocks.length - checked} operator-side lines skipped)`);
+console.log(`PASS handover-drift — ${checked} documented commands resolve, every line of every block (${blocks.filter((b) => /#\s*operator/.test(b)).length} operator-side block(s) skipped)`);

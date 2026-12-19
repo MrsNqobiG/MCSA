@@ -26,7 +26,7 @@ const MODEL_HOSTS = /\b(?:api\.anthropic\.com|api\.openai\.com|generativelanguag
 const AI_FOLDER_IMPORT = SPEC(`[^'"\`]*\\/server\\/ai(?:\\/[^'"\`]*)?`);
 const FORBIDDEN_IN_AI = [
   SPEC(`[^'"\`]*\\/(?:triage|checkin|crypto|rights|identity|dm|bookings|experts|posts|passkeys|mfa|monitor|monitor-core|reports)(?:\\.ts|\\.js|\\.mjs)?`),
-  /getPool\(\s*['"](clinical|audit|analytics|channel|monitor)['"]\s*\)/,
+  /getPool\(\s*['"`](clinical|audit|analytics|channel|monitor)['"`]\s*\)/, // CI-R2: backticks too
   /\bclinical\./, /review_items/, /crisis_tickets/, /\bcheckins\b/, /mentor/i
 ];
 const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\'"`])\/\/[^\n]*/g, '$1');

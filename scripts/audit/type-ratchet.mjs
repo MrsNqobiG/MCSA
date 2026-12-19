@@ -36,11 +36,13 @@ const walk = (d, out = []) => { for (const e of fs.readdirSync(d, { withFileType
 const unvalidated = [];
 for (const f of walk(path.join(ROOT, 'src'))) {
   const t = fs.readFileSync(f, 'utf8');
-  counts.explicitAny += (t.match(/:\s*any\b|\bas any\b|<any>|\bany\[\]/g) || []).length;
+  // CI-R2 (corrector A, 19 Dec 2026): `any` in ANY type position — after : < , | & or `as`, or as any[] — so
+  // Record<string, any>, Map<K, any>, A | any count; it was only : any / as any / <any> / any[].
+  counts.explicitAny += (t.match(/(?<=[:<,|&]\s*)any\b(?![\w$])|\bas\s+any\b|\bany\[\]/g) || []).length;
   const rel = path.relative(ROOT, f).replace(/\\/g, '/');
   const isEndpoint = /\+server\.ts$/.test(f) && /export const (POST|PUT|PATCH|DELETE)\b/.test(t);
   const isAction = /\+page\.server\.ts$/.test(f) && /export const actions\b/.test(t);
-  if ((isEndpoint || isAction) && /request\.(json|formData|text)\(/.test(t) && !/\.(safeParse|parse)\(/.test(t)) unvalidated.push(rel);
+  if ((isEndpoint || isAction) && /request\.(json|formData|text)\(/.test(t) && !/(?<!JSON)\.(safeParse|parse)\(/.test(t)) unvalidated.push(rel); // CI-R2: JSON.parse is not a schema
 }
 counts.unvalidatedHandlers = unvalidated.length;
 

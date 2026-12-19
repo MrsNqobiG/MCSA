@@ -28,6 +28,10 @@ for (const row of rows) {
   if (/^GUARD:/.test(last)) {
     if (!paths.length) fails.push(`${id}: GUARD names no file`);
     else if (missing.length) fails.push(`${id}: GUARD file(s) missing: ${missing.join(', ')}`);
+    // CI-R2 (corrector A, 19 Dec 2026): a hazard cannot be guarded by the table that lists it, and a guard must be a
+    // check that runs (a test, an audit or a tool), not only a document.
+    else if (paths.includes('docs/safety/stpa-crisis-path.md')) fails.push(`${id}: GUARD names the STPA document itself — a hazard cannot be guarded by the table that lists it`);
+    else if (!paths.some((p) => /^(tests|scripts|tools)\//.test(p))) fails.push(`${id}: GUARD names no test, audit or tool (tests/, scripts/, tools/) — only ${paths.join(', ')}`);
     else guarded++;
   } else if (/^OPEN:/.test(last)) {
     if (!paths.length || missing.length) fails.push(`${id}: OPEN must point at an existing proposal or finding file`);

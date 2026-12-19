@@ -6,7 +6,7 @@
     "tools": 37,
     "other": 1
   },
-  "explicitAny": 18,
+  "explicitAny": 26,
   "unvalidatedHandlers": 10,
   "unvalidatedList": [
     "src/routes/api/expert/credentials/+server.ts",

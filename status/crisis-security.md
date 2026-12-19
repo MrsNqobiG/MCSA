@@ -171,3 +171,8 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
 - L402 (`/home/user/del`, `c5dc3b3`, local): Firefox's 28 and WebKit's 9 other failures also fail on the 26 Nov base `bc82a6f` (pre-existing, same tests). Two test fixes committed: Keep test taps away the gate-9 notice (13/13 since; 2 of 3 failed once under heavy load, cause not found — listed as intermittent); L654 old-shell test runs with the worker on (L327's 17 Dec fix ported; 15/15 on five engines). Stryker pass 5 (g10-30..32) still running.
 - L327: gate-3 #35 fixed in the worktree (WebKit's offline goto refusal excused only for its exact error). Five-engine run of the 20 cut-using specs and Stryker l327-02 still running in the background; results not read yet.
 - Next on resume: read those results, kill survivors, commit, ledger, gate 4.
+
+## 19 Dec 16:20 — L327 fix round done, gate 4 running
+- L327 (wip/l327-offline-proof, local fb68905, not pushed): every gate-3 finding fixed. Mutation l327-04/05: hook 100, offline-cut audit 96+, offline.ts 93.8, cut-proxy 88.9 (one equivalent survivor, ledgered). 26/26 audits, type ratchet, ledger ratchet and semgrep all pass. Full gate 4 running. Push only if it is clean.
+- L402 (del): e2e test fixes committed locally (c5dc3b3); the Firefox/WebKit failures that remain also fail at the 26 Nov base (bc82a6f), so they were not caused by L402. Stryker pass 5 (rights parts) still running.
+- Not done yet: L402 gate 10, staff-deny-default, November combined gate, L328, key rotation, opt-in research, five-area audit.

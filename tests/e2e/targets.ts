@@ -25,6 +25,8 @@ export const TARGETS: Target[] = [
   { name: 'sticker overlay', url: '/?screen=room&overlay=sticker', group: 'mock-up' },
   { name: 'dm locked', url: '/?screen=dm&dm=locked', group: 'mock-up' },
   { name: '/help', url: '/help', group: 'native' },
+  { name: '/help/numbers', url: '/help/numbers', group: 'native' }, // GC1: HP-01 (Gemini batch 01, rewritten)
+  { name: '/help/someone-else', url: '/help/someone-else', group: 'native' }, // GC1: N22
   { name: '/signin', url: '/signin', group: 'native' },
   { name: '/recover', url: '/recover', group: 'native' },
   { name: '/directory', url: '/directory', group: 'native' },

@@ -129,6 +129,20 @@ export const TARGETS: Target[] = [
   { name: '/wins', url: '/wins', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/wins/new', url: '/wins/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/worried', url: '/worried', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  // Screens tester (gemini/screens-tests, 19 Dec): five plan routes the builder added (G12) but left out of this list, and
+  // the id routes with a demo id, so axe, early-tap and scan-steps sweep them too. Routes that need a signed-in member
+  // with a Plan (plans/[id], plans/[id]/journal, grootman/[id]/cosign/[shareId]) stay with plans-batch-12-part2.spec.ts.
+  ...[
+    '/better-man/plans/cosign/answer', '/better-man/plans/cosign/choose', '/better-man/plans/cosign/sent',
+    '/better-man/plans/done', '/better-man/plans/from-lesson',
+    '/ask-expert/q-demo-1', '/better-man/challenges/ch-walk', '/better-man/courses/fatherhood-steady',
+    '/better-man/courses/fatherhood-steady/complete', '/better-man/courses/fatherhood-steady/finished',
+    '/better-man/courses/fatherhood-steady/lesson/l1', '/better-man/tools/grounding', '/better-man/tools/grounding/after',
+    '/better-man/tools/grounding/evidence', '/challenges/demo-1', '/crews/crew-dads-gp', '/crews/crew-dads-gp/awards',
+    '/crews/crew-dads-gp/awards/suggest', '/crews/crew-dads-gp/goal', '/crews/crew-dads-gp/huddle',
+    '/crews/crew-dads-gp/leave', '/crews/crew-dads-gp/merge', '/events/evt-indaba-cpt', '/events/evt-indaba-cpt/rsvp',
+    '/milestones/first-crew', '/partners/partner-faith-1', '/posts/demo-1', '/posts/demo-1/delete', '/posts/demo-1/edit'
+  ].map((url): Target => ({ name: url, url, group: 'native' })),
 ];
 /** Visited only once a synthetic expert session exists (needs the database). */
 export const STAFF_TARGETS: Target[] = [

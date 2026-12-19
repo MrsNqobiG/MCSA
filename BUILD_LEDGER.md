@@ -5764,3 +5764,9 @@ GUARD: `scripts/audit/ratchet.mjs` (now passes: 62 of 62 defect entries guarded)
 - shared chunks: +97 KB, mostly the look kit and the Svelte runtime split into chunks of their own, plus the new configs.
 The audit adds up every chunk, so lazily loaded pages count against the shell. Either the budget measures the shell and the first route, or screens are cut. That is an operator decision; the budget was NOT changed here.
 GUARD: `scripts/audit/bundle-budget.mjs` (it is what caught this; it stays red until the operator decides).
+
+### T1 — screens tester on gemini/screens-build f20c33c (gemini/screens-tests, 19 Dec 2026)
+Tests only. No app code changed. Files: `tests/e2e/screens-claims.spec.ts` (126 new routes: route, h1, help as first Tab stop, 320 px, large font at 320 px), `tests/e2e/screens-actions.spec.ts` (primary action for the 30 routes no spec acted on), `tests/e2e/targets.ts` (+28 routes the sweeps missed: five G12 plan routes and 23 id routes), `review/findings-screens.md`.
+Runs, all on a fresh local Postgres 16 with CI's env and the production build: build ok; vitest 2158 passed; audits 25/26 (bundle-budget known, operator); e2e chromium 759 passed / 100 failed (98 builder-side, 2 environment-only); mobile-chrome matches. Firefox, WebKit and mobile-safari NOT RUN: browser download refused by this container's network policy.
+Open for corrector A (findings F1–F9): help-link contrast on /lock/unlock (3.0:1), /welcome/age and /webinars; demo-chip contrast 4.34:1 on about 60 pages; 31 pages overflow at large text; CSP inline handler on /avatar/gallery; text-spacing clips; three builder specs; the 612 tracker's hand-set evidence fails to reproduce for 86 of 107 rows.
+Audits on this change: type-ratchet, dead-code, no-typed-numbers, secret-scan, log-scan, ratchet, no-raw-html, screen-parity, handover-drift all PASS.

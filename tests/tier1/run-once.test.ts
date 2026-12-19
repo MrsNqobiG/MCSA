@@ -36,8 +36,11 @@ describe.skipIf(!HAVE_DB)('run-once background jobs (Tier 1)', () => {
     const job = 'test-hold-' + randomBytes(3).toString('hex');
     let release!: () => void;
     const held = new Promise<void>((r) => { release = r; });
-    const first = runOnce.runOnce('clinical', job, async () => { await held; return 'first'; });
-    await new Promise((r) => setTimeout(r, 150)); // the first copy is inside its transaction, holding the lock
+    // corrector B: was a fixed 150 ms sleep, guessing when the first copy holds the lock. Now the body says so itself.
+    let entered!: () => void;
+    const inside = new Promise<void>((r) => { entered = r; });
+    const first = runOnce.runOnce('clinical', job, async () => { entered(); await held; return 'first'; });
+    await inside; // the first copy is inside its transaction, holding the lock
     let copyRan = false;
     const t0 = Date.now();
     const copy = await runOnce.runOnce('clinical', job, async () => { copyRan = true; return 'copy'; });
@@ -76,8 +79,10 @@ describe.skipIf(!HAVE_DB)('run-once background jobs (Tier 1)', () => {
     // the help path needs no job and no lock: raising a ticket while a sweep holds its lock is not delayed by it
     let release!: () => void;
     const held = new Promise<void>((r) => { release = r; });
-    const sweeping = runOnce.runOnce('clinical', 'tier1-sweep', async () => { await held; return 0; });
-    await new Promise((r) => setTimeout(r, 100));
+    let entered!: () => void;
+    const inside = new Promise<void>((r) => { entered = r; });
+    const sweeping = runOnce.runOnce('clinical', 'tier1-sweep', async () => { entered(); await held; return 0; });
+    await inside; // corrector B: was a fixed 100 ms sleep; the sweep now holds its lock for certain
     const t0 = Date.now();
     const r = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
     expect(r.ticketId).toBeTruthy();

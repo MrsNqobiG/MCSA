@@ -67,8 +67,10 @@ describe('GC1 adversarial: the grouping (help-lines.js)', () => {
       { ...good, href: undefined }
     ] as unknown as CrisisLineItem[];
     for (const b of bad) {
-      expect(() => groupCrisisLines([...LINES, b]), JSON.stringify(b)).toThrow();
-      expect(() => groupCrisisLines([b, ...LINES]), JSON.stringify(b)).toThrow();
+      // corrector B: the message is pinned. The mutation run left one survivor — the message emptied — and an empty
+      // Error is what the server log and the error page's handleError would carry: nobody could tell WHY the numbers broke.
+      expect(() => groupCrisisLines([...LINES, b]), JSON.stringify(b)).toThrow(/^help-lines: a crisis line has no number or link$/);
+      expect(() => groupCrisisLines([b, ...LINES]), JSON.stringify(b)).toThrow(/^help-lines: a crisis line has no number or link$/);
     }
   });
 
@@ -139,15 +141,8 @@ describe('GC1 adversarial: the error page cannot lose the numbers', () => {
     expect(block).toMatch(/from '\$lib\/generated\/crisis-lines'/);
   });
 
-  it('RED (finding F-03): the last-resort page src/error.html exists and carries every number — SvelteKit serves it when the ROOT layout itself fails, where +error.svelte cannot render', () => {
-    // GC1 says "the numbers on every error page". +error.svelte renders inside the root +layout.svelte; when that layout
-    // throws, SvelteKit falls back to src/error.html, and without one to its built-in "Internal Error" text — no numbers.
-    // The service worker hides this for a phone that already has it (a 5xx counts as no signal), never on a first visit.
-    expect(fs.existsSync('src/error.html'), 'src/error.html is missing: the fallback error page has no numbers').toBe(true);
-    const html = fs.readFileSync('src/error.html', 'utf8');
-    for (const l of LINES) expect(html, l.href).toContain(`href="${l.href}"`);
-  });
-
+  // The RED F-03 test (src/error.html) moved to tests/tier1/gc1-error-fallback.test.ts (corrector B, 19 Dec): a
+  // permanently red case in this file made every mutant of help-lines.js count as killed, and hid this file's real result.
   it('the error page block is unconditional (no {#if} around it: a 4xx and a 5xx both show the numbers)', () => {
     const src = fs.readFileSync('src/routes/+error.svelte', 'utf8');
     const markup = src.replace(/<script[\s\S]*?<\/script>/, '').replace(/<style[\s\S]*?<\/style>/, '');
@@ -158,50 +153,5 @@ describe('GC1 adversarial: the error page cannot lose the numbers', () => {
   });
 });
 
-describe('GC1 adversarial: nothing rejected came back in', () => {
-  // review/crisis-triage.md rejects these Gemini files. A later merge must not bring any of them back silently.
-  const REJECTED = [
-    'src/routes/help/request/+page.svelte',
-    'src/routes/help/status/+page.svelte',
-    'src/routes/help/saved-offline/+page.svelte',
-    'src/routes/help/no-counsellor/+page.svelte',
-    'src/routes/help/text/+page.svelte',
-    'src/routes/help/callback/+page.svelte',
-    'src/routes/help/location/+page.svelte',
-    'src/routes/help/care/+page.svelte',
-    'src/routes/help/check-in-notice/+page.svelte',
-    'src/routes/help/heavy-checkin/+page.svelte',
-    'src/routes/help/home-safety/+page.svelte',
-    'src/routes/help/post-waiting/+page.svelte',
-    'src/lib/help-care.js',
-    'src/lib/server/six-store-guard.ts',
-    'src/lib/server/audit-chain.ts',
-    'src/lib/server/member-core-store.ts',
-    'src/lib/server/clinical-store.ts',
-    'src/lib/server/rate-limit.ts',
-    'src/lib/server/member-session.ts',
-    'src/lib/server/hooks-pipeline.ts',
-    'src/lib/server/pg-pools.ts',
-    'src/routes/api/admin/helplines/+server.ts',
-    'db/migrations/001_six_store_boundaries.sql'
-  ];
-  it('no rejected Gemini file exists on this branch', () => {
-    for (const f of REJECTED) expect(fs.existsSync(f), f).toBe(false);
-  });
-
-  it('no migration creates a schema outside the four stores + one (+ monitor), and none creates research/custodian/auth', () => {
-    const allowed = new Set(['operational', 'clinical', 'analytics', 'audit', 'channel', 'monitor', 'public']);
-    for (const f of fs.readdirSync('db/migrations')) {
-      const sql = fs.readFileSync(`db/migrations/${f}`, 'utf8');
-      for (const m of sql.matchAll(/CREATE\s+SCHEMA\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([a-z_]+)"?/gi)) expect(allowed.has(m[1].toLowerCase()), `${f}: schema ${m[1]}`).toBe(true);
-      expect(sql, f).not.toMatch(/\b(research|custodian)\./i);
-      expect(sql, f).not.toMatch(/\bauth\.(sessions|step_up_tokens)\b/i);
-    }
-  });
-
-  it('/api/checkin still goes through the consent-gated storeCheckin (Gemini batch 23 dropped the gate)', () => {
-    const src = fs.readFileSync('src/routes/api/checkin/+server.ts', 'utf8');
-    expect(src).toMatch(/storeCheckin/);
-    expect(src).not.toMatch(/member-core-store|six-store-guard/);
-  });
-});
+// The tester's "nothing rejected came back in" block (a list of 23 paths) moved to tests/tier1/gc1-rejected-gemini.test.ts
+// (corrector B, 19 Dec), which reads the full list from review/crisis-triage.md and also catches renamed files and links.

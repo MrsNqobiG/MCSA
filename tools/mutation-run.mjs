@@ -37,7 +37,9 @@ export const MODULES = {
   mfa: { file: 'src/lib/server/mfa.ts', tests: [T('mfa'), T('passkeys'), U('mfa-limit')] },
   passkeys: { file: 'src/lib/server/passkeys.ts', tests: [T('passkeys')] },
   identity: { file: 'src/lib/server/identity.ts', tests: [T('identity-consent'), T('rights-checkin'), T('recovery-feed'), T('crisis-spine'), T('staff-authz')] },
-  'moderation-assist': { file: 'src/lib/server/ai/moderation-assist.ts', tests: [T('ai-moderation')] }
+  'moderation-assist': { file: 'src/lib/server/ai/moderation-assist.ts', tests: [T('ai-moderation')] },
+  // gemini/crisis-fix-tests (19 Dec): the GC1 help-number grouping, so its score is a measured, repeatable number
+  'help-lines': { file: 'src/lib/help-lines.js', tests: [T('help-numbers'), T('gc1-help-adversarial')] }
 };
 
 const BASELINE = path.join(ROOT, 'config', 'mutation-baseline.v0.json');
@@ -78,7 +80,7 @@ async function run(key, workers = 1) {
     timeoutMS: 120000,
     reporters: ['clear-text', 'json'],
     jsonReporter: { fileName: `reports/mutation/${key}.json` },
-    ignorePatterns: ['build', 'docs', '.svelte-kit', 'test-results', 'reports', '.certs'],
+    ignorePatterns: ['build', 'docs/*', '!docs/extracted', '.svelte-kit', 'test-results', 'reports', '.certs'],
     tempDirName: '.stryker-tmp',
     cleanTempDir: 'always'
   }, null, 2));

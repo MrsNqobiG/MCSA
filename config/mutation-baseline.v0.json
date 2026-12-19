@@ -55,6 +55,11 @@
     "moderation-assist": {
       "score": null,
       "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+    },
+    "help-lines": {
+      "score": 100,
+      "measured": "2026-12-19",
+      "where": "cloud Linux, PostgreSQL 16, tools/mutation-run.mjs help-lines (34/34; was 97.06 with the tester's tests: the emptied error message survived)"
     }
   }
 }

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 
@@ -56,6 +56,17 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
   const rows = async (ticketId: string) =>
     (await cl.query(`SELECT recipient, step, status FROM clinical.alert_outbox WHERE ticket_id = $1 ORDER BY step, recipient`, [ticketId])).rows as { recipient: string; step: string; status: string }[];
   const later = (s: number) => new Date(Date.now() + s * 1000);
+  // Corrector B (gemini/crisis-fix-tests, 19 Dec): outboxTick SKIPS (returns zeros, the same as "nothing to do") while
+  // another tick holds the run-once lock. The debounce case below starts a fire-and-forget tick; on a database with a
+  // backlog of open Tier-1 tickets that tick outlives the case, and the NEXT cases' explicit ticks skipped silently —
+  // 0 to 5 of them failed at random (finding F-01; reproduced with 1,500 open tickets, and gone when the debounce case
+  // is left out). Every case now starts with the outbox idle: the owner can take and drop the job's lock.
+  const outboxIdle = async () => {
+    await expect.poll(async () => (await owner.query(
+      `SELECT pg_try_advisory_lock(hashtext('mcsa.job.alert-outbox')) AS got`)).rows[0].got as boolean, { timeout: 15_000, interval: 50 }).toBe(true);
+    await owner.query(`SELECT pg_advisory_unlock(hashtext('mcsa.job.alert-outbox'))`);
+  };
+  beforeEach(async () => { await outboxIdle(); });
 
   it('a Tier-1 ticket alerts every active primary on-call expert once by push — no one else', async () => {
     const { ticketId, broadcast } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
@@ -153,8 +164,10 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
   it('the immediate tick on a new request is debounced: a burst starts at most one (L103)', async () => {
     const before = outbox._ticksStarted();
     for (let i = 0; i < 50; i++) outbox.requestTick();
-    await new Promise((r) => setTimeout(r, 300));
-    expect(outbox._ticksStarted() - before).toBeLessThanOrEqual(1);
+    // corrector B: EXACTLY one. "<= 1" passed when requestTick started nothing at all (a new request would then wait
+    // for the timer). The tick starts synchronously, so no wait is needed to count it — and none to count no second.
+    expect(outbox._ticksStarted() - before).toBe(1);
+    await outboxIdle(); // the started tick finishes inside this case, never in the next one
   });
 
   it('not Tier 1: no alert (the human queue handles it)', async () => {

@@ -84,7 +84,12 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
     expect(ev.map((e) => e.event_type)).toContain('room.joined'); // the same event as any room: not even "private" shows (L415)
     expect(ev.map((e) => e.event_type)).not.toContain('fireside.joined');
     for (const e of ev) expect(e.meta).toBe('{}');
-    const any = await audit.query(`SELECT 1 FROM audit.log WHERE meta::text ~* '(fs-|lgbt|deaf|blind|wheelchair)' LIMIT 1`);
+    // corrector B (19 Dec): uuids and hashes are removed before the match — on a filled database a random post id
+    // ("…25fe23deafa1") matched "deaf" and failed this case with no Fireside in it (a false red, not a leak)
+    const any = await audit.query(
+      `SELECT 1 FROM audit.log
+        WHERE regexp_replace(meta::text, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,}', '', 'gi')
+              ~* '(fs-|lgbt|deaf|blind|wheelchair)' LIMIT 1`);
     expect(any.rowCount).toBe(0);
   });
 

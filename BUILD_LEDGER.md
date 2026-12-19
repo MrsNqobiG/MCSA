@@ -5668,3 +5668,10 @@ Fix: src/lib/server/reports.ts — keyset paging on (created_at, id) with micros
 Two-queue separation unchanged (two-queues PASS); this is the abuse queue only.
 GUARD: `tests/tier1/reports-paging.test.ts` + `tests/e2e/moderate-paging.spec.ts` (needs a throwaway DB, like expert-queue-paging).
 Listed for corrector B (not changed): tests/tier1/reports.test.ts:84/:89 look for a new report in `openReports()` page 1, so they still fail on a database holding 50+ older open reports.
+
+### GCF-04 — F-04: every report heading on /moderate is its own, so the AI sections' names never repeat (19 Dec)
+SPEC: review/findings-crisis.md F-04. Stores: none (markup). Done-check: two open post reports on one page pass axe landmark-unique and have distinct headings.
+Root cause: each AI `<section>` was named by "AI suggestion for:" + the report heading, and the heading ("Report about a post") is the same for every post report; the comment's "so two are never alike" did not hold.
+RED first: tests/e2e/moderate-landmarks.spec.ts (two synthetic post reports queued first; headings not unique).
+Fix: src/routes/moderate/+page.svelte — the heading carries the report's number on the page ("Report 2: about a post").
+GUARD: `tests/e2e/moderate-landmarks.spec.ts` (deterministic; no longer depends on how many reports other specs left) + the existing staff a11y sweep.

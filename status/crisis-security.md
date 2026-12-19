@@ -184,3 +184,9 @@ Asks raised by gate 4's reviewers (need people, not code):
 - Operator (Gate 0 §3.5 approval): the new "browser's own HTTP cache" row in docs/gate0/05-device-storage-policy.md (public pages may be kept by the browser, out of the wipe's reach; everything personal is no-store, except the framework's cross-site form-post 403, which holds nothing personal).
 - Lawyer (POPIA s18/s19): must the notice tell him the help card, the directory page (its address can carry his province and language filter) and the app page stay in the phone's browser for offline use?
 Container restarted about 22:07; Postgres and the del Stryker driver restarted.
+
+## 19–20 Dec — L327 gate 5: BLOCK (36 findings); all fixed in the worktree, mutation check running, then gate 6
+Two questions from gate 5 that are the operator's/clinician's to decide (not copy edits):
+- (#24b) A signed-in man's "I'm not safe" request kept on the phone, whose session ends while he has no signal and the phone never used the offline hint: when signal returns the server answers "signed out", the phone keeps retrying it and shows no line. Should it be sent without his name, or dropped with a plain line? (Today: retried, no line.)
+- (#13) Should switching Crisis features off while offline cancel a request already kept on the phone? (Today: it does not; the page now says so under "Not checked by a test yet".)
+Also: /api/experts is no longer publicly cacheable (#78 lists only /help, /directory and static). Say if the expert list should be on that list.

@@ -5689,3 +5689,15 @@ Added `tests/unit/research-disclosure.test.ts`. No route kept. Reasons are in `r
 - The abuse and distress queues were merged, which breaches the two-queue rule.
 - Invented regulator registration numbers. They are redacted in the review copy.
 GUARD: `tests/unit/research-disclosure.test.ts` (small cells hidden, rounding, secondary suppression) + `scripts/audit/staff-authz.mjs` (unchanged: no staff route was added).
+
+### G5 — Gemini system, appeals and shared pieces reviewed (group H, batches 00, 20–22; 19 Dec)
+Kept:
+- N82 /system/update-available, N83 /system/storage-cleared, N84 /system/maintenance. The pages work, but nothing detects these conditions yet.
+- MS-20 /appeals/new: not connected, Send always disabled.
+- MS-21 /appeals/outcome: demo.
+- The A13 map panel and `brotherhood-map.js`, with secondary suppression added.
+Dropped: all public/legal pages (no sourced content), the other system pages, device-wipe / journal-crypto-store / offline-queue-store / phone-mode-runtime / host-navigation (each would be a second copy of a guarded module), and 8 components. All 6 overwrites of tracked files were rejected: wire.js, +error.svelte, admin/+page.svelte, grootman/+page.svelte, copy-overrides.v0.json and grootman.v0.json stay at the git version. Reasons are in `review/screens-build/review-group-H.md`.
+**DEFECTS FOUND (Gemini's code):**
+- "Operator decisions" were cited (12 Dec) that have no record in the repo.
+- A map disclosure rule had no secondary suppression.
+GUARD: `tests/unit/batch-20-part1.test.ts` `tests/unit/batch-00-panels.test.ts` `tests/unit/brotherhood-map.test.ts` + `tests/e2e/system-batch-20-part1.spec.ts`. chromium pass 19 Dec.

@@ -1,0 +1,224 @@
+// CI tester (gemini/ci-tests, 19 Dec 2026): every static gate on gemini/ci-build, attacked with a seeded violation.
+// Findings: review/findings-ci.md. Each describe has a CONTROL (the gate goes red on a shape it already catches, and
+// green on clean input) so a red test below means the GATE passed broken input, not that this harness is broken.
+// The audits read files relative to their own location, so each runs from a throwaway copy holding only the seed:
+// the real tree is never touched. Every number seeded here is all zeros (synthetic, never a real line).
+// A test that fails here is a finding: do not weaken it to make it pass; fix the gate (corrector A's lane).
+import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const root = path.resolve(__dirname, '..', '..');
+
+/** Copy one audit into a fresh sandbox, write the given files, optionally git-track them, run it. */
+function sandbox(audit: string, files: Record<string, string>, opts: { git?: boolean; copy?: string[]; args?: string[] } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `gate-${audit}-`));
+  try {
+    fs.mkdirSync(path.join(dir, 'scripts', 'audit'), { recursive: true });
+    fs.copyFileSync(path.join(root, 'scripts', 'audit', `${audit}.mjs`), path.join(dir, 'scripts', 'audit', `${audit}.mjs`));
+    for (const rel of opts.copy ?? []) {
+      fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+      fs.cpSync(path.join(root, rel), path.join(dir, rel), { recursive: true });
+    }
+    for (const [rel, text] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+      fs.writeFileSync(path.join(dir, rel), text);
+    }
+    if (opts.git) {
+      const g = (...a: string[]) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' });
+      g('init', '-q');
+      g('add', '-A', '-f');
+    }
+    const r = spawnSync(process.execPath, [path.join(dir, 'scripts', 'audit', `${audit}.mjs`), ...(opts.args ?? [])], { cwd: dir, encoding: 'utf8' });
+    return { status: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+const red = (r: { status: number | null; out: string }) => expect(r.status, r.out).toBe(1);
+const green = (r: { status: number | null; out: string }) => expect(r.status, r.out).toBe(0);
+
+// A synthetic credential-shaped value (not a real key of any service).
+const FAKE = 'Zq8vR2mN7pL4xK9tWw';
+// Seeded shapes are built at run time so this file never trips the real gates it tests (no-typed-numbers scans tests/).
+const Z = (n: number) => '0'.repeat(n);
+const PEM = '-----BEGIN ' + 'PRIVATE KEY-----';
+const JWT = ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxIn0', 'c2lnbmF0dXJlLXN5bnRoZXRpYw'].join('.');
+const SPACED = `${Z(3)} ${Z(3)} ${Z(4)}`;
+
+describe('secret-scan — seeded secrets', () => {
+  const run = (files: Record<string, string>) => sandbox('secret-scan', { 'src/ok.ts': 'export const ok = 1;\n', ...files }, { git: true });
+  it('CONTROL: clean passes', () => green(run({})));
+  it('CONTROL: a named password literal in src/ fails', () => red(run({ 'src/a.ts': `const b = { password: '${FAKE}' };\n` })));
+  it('a real secret after an allow-listed one in the same file fails (only the first match per pattern is checked)', () =>
+    red(run({ 'src/a.ts': `const a = { password: 'change-me-please-123' };\nconst b = { password: '${FAKE}' };\n` })));
+  it('a PKCS#8 private key ("BEGIN PRIVATE KEY") fails', () =>
+    red(run({ 'config/k.pem': `${PEM}\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----\n` })));
+  it('a secret in tests/ fails (tests are not in CODE_DIRS)', () => red(run({ 'tests/a.ts': `const api_key = '${FAKE}';\n` })));
+  it('a secret in a workflow fails (.github is not scanned)', () => red(run({ '.github/workflows/x.yml': `env:\n  API_KEY: '${FAKE}'\n` })));
+  it('a tracked .env.production fails (only ".env" exactly is checked)', () => red(run({ '.env.production': `SESSION_SECRET=${FAKE}${FAKE}\n` })));
+  it('a JWT-shaped token (dots) fails', () =>
+    red(run({ 'src/a.ts': `const token = '${JWT}';\n` })));
+  it('a GitHub-token-shaped literal under an innocent name fails', () => red(run({ 'src/a.ts': `const gh = 'ghp_${'Z'.repeat(36)}';\n` })));
+});
+
+describe('no-raw-html — seeded raw-HTML renders', () => {
+  const run = (files: Record<string, string>) => sandbox('no-raw-html', { 'src/lib/A.svelte': '<p>{x}</p>\n', ...files });
+  it('CONTROL: clean passes', () => green(run({})));
+  it('CONTROL: {@html} fails', () => red(run({ 'src/lib/A.svelte': '<p>{@html x}</p>\n' })));
+  it('innerHTML += fails', () => red(run({ 'src/lib/a.ts': 'export const f = (el, x) => { el.innerHTML += x; };\n' })));
+  it('outerHTML = fails', () => red(run({ 'src/lib/a.ts': 'export const f = (el, x) => { el.outerHTML = x; };\n' })));
+  it("el['innerHTML'] = fails", () => red(run({ 'src/lib/a.ts': "export const f = (el, x) => { el['innerHTML'] = x; };\n" })));
+  it('createContextualFragment fails', () => red(run({ 'src/lib/a.ts': 'export const f = (x) => document.createRange().createContextualFragment(x);\n' })));
+  it('iframe srcdoc from a variable fails', () => red(run({ 'src/lib/A.svelte': '<iframe title="t" srcdoc={x}></iframe>\n' })));
+  it('innerHTML = in a .mjs under src/ fails', () => red(run({ 'src/lib/a.mjs': 'export const f = (el, x) => { el.innerHTML = x; };\n' })));
+});
+
+describe('no-typed-numbers — seeded phone-shaped literals (all zeros)', () => {
+  const run = (files: Record<string, string>) => sandbox('no-typed-numbers', { 'src/lib/a.ts': 'export const a = 1;\n', ...files });
+  it('CONTROL: clean passes', () => green(run({})));
+  it('CONTROL: a spaced 3-3-4 number fails', () => red(run({ 'src/lib/a.ts': `export const n = '${SPACED}';\n` })));
+  it('CONTROL: a tel: link with 10 digits fails', () => red(run({ 'src/lib/A.svelte': `<a href="tel:${Z(10)}">x</a>\n` })));
+  it('a contiguous 10-digit number fails', () => red(run({ 'src/lib/a.ts': `export const n = '${Z(10)}';\n` })));
+  it('an international +27 number fails', () => red(run({ 'src/lib/a.ts': `export const n = '+27 ${Z(2)} ${Z(3)} ${Z(4)}';\n` })));
+  it('a 5-digit short code outside tel: fails (the police and ambulance lines are this shape)', () =>
+    red(run({ 'src/lib/a.ts': `export const line = { label: 'synthetic', number: '${Z(5)}' };\n` })));
+  it('a hand-written file under src/lib/mockup/ fails (the whole folder is skipped as generated)', () =>
+    red(run({ 'src/lib/mockup/hand.ts': `export const n = '${SPACED}';\n` })));
+  it('a number in a YAML config fails', () => red(run({ 'config/x.yml': `n: '${SPACED}'\n` })));
+});
+
+describe('log-scan — seeded content-bearing log lines', () => {
+  const run = (files: Record<string, string>) => sandbox('log-scan', { 'src/lib/server/a.ts': 'export const a = 1;\n', ...files });
+  it('CONTROL: clean passes', () => green(run({})));
+  it('CONTROL: console.log(body) fails', () => red(run({ 'src/lib/server/a.ts': 'export const f = (b) => console.log(b);\n' })));
+  it('console.trace(body) fails', () => red(run({ 'src/lib/server/a.ts': 'export const f = (b) => console.trace(b);\n' })));
+  it('process.stdout.write(body) fails', () => red(run({ 'src/lib/server/a.ts': 'export const f = (b) => process.stdout.write(b);\n' })));
+  it('a message body in the sanctioned logger\'s free-text msg fails (msg is never sanitised)', () =>
+    red(run({ 'src/lib/server/a.ts': "import { log } from './log';\nexport const f = (post) => log.info('post saved: ' + post.body);\n" })));
+  it('a message body in a whitelisted field ("reason") fails', () =>
+    red(run({ 'src/lib/server/a.ts': "import { log } from './log';\nexport const f = (post) => log.info('post saved', { reason: post.body });\n" })));
+});
+
+describe('ratchet — seeded ledger defects with no GUARD line', () => {
+  const run = (ledger: string) => sandbox('ratchet', { 'BUILD_LEDGER.md': `# Ledger\n\n${ledger}` });
+  it('CONTROL: a guarded defect passes', () => green(run('## L1 — x\n**DEFECT:** the card lost a line.\nGUARD: `BUILD_LEDGER.md`\n')));
+  it('CONTROL: a bold DEFECT with no GUARD fails', () => red(run('## L1 — x\n**DEFECT:** the card lost a line.\n')));
+  it('an unbolded "DEFECT:" with no GUARD fails', () => red(run('## L1 — x\nDEFECT: the card lost a line.\n')));
+  it('a defect under a ### L heading with no GUARD fails', () => red(run('### L1 — x\n**DEFECT:** the card lost a line.\n')));
+  it('"GUARD: none possible —" with no reason fails', () => red(run('## L1 — x\n**DEFECT:** the card lost a line.\nGUARD: none possible —\n')));
+  it('a GUARD line inside a code fence does not count', () =>
+    red(run('## L1 — x\n**DEFECT:** the card lost a line.\n```\nGUARD: `BUILD_LEDGER.md`\n```\n')));
+});
+
+describe('ci-pins — seeded workflow violations', () => {
+  const copy = ['.github/workflows', 'playwright.config.ts'];
+  const run = (files: Record<string, string>) => sandbox('ci-pins', files, { copy });
+  const HDR = 'name: x\non: { push: { branches: [main] } }\npermissions:\n  contents: read\njobs:\n  j:\n    runs-on: ubuntu-latest\n';
+  it('CONTROL: the committed workflows pass', () => green(run({})));
+  it('CONTROL: an action on a movable tag fails', () => red(run({ '.github/workflows/x.yml': HDR + '    steps:\n      - uses: actions/checkout@v4\n' })));
+  it('an unpinned action in flow style ({ uses: ...@v4 }) fails', () =>
+    red(run({ '.github/workflows/x.yml': HDR + '    steps:\n      - { uses: actions/checkout@v4 }\n' })));
+  it('pull_request_target that checks out the PR head fails', () =>
+    red(run({ '.github/workflows/x.yml': 'name: x\non: pull_request_target\npermissions:\n  contents: read\njobs:\n  j:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0\n        with: { ref: "${{ github.event.pull_request.head.sha }}" }\n      - run: npm ci && npm test\n' })));
+  it('job-level write in a workflow other than ci.yml fails', () =>
+    red(run({ '.github/workflows/x.yml': HDR + '    permissions:\n      contents: write\n    steps:\n      - run: echo hi\n' })));
+  it('job-level write in ci.yml written in flow style fails', () => {
+    const ci = fs.readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8')
+      .replace('  build-audit-test:\n    runs-on: ubuntu-latest\n', '  build-audit-test:\n    runs-on: ubuntu-latest\n    permissions: { contents: write }\n');
+    expect(ci).toContain('permissions: { contents: write }');
+    red(run({ '.github/workflows/ci.yml': ci }));
+  });
+  it('a workflow that is not valid YAML fails', () =>
+    red(run({ '.github/workflows/x.yml': HDR + '    steps:\n      - run: echo hi\n     - run: echo broken-indent\n  : : :\n' })));
+  it('a job that deploys fails (no deploy may run from CI, CLAUDE.md §12.2)', () =>
+    red(run({ '.github/workflows/x.yml': HDR + '    steps:\n      - run: npx vercel deploy --prod\n' })));
+  it('CI installs with an npm that accepts the lockfile (npm 10 refuses it; ci.yml runs Node 22 = npm 10)', () => {
+    // Static half of finding CI-F1: a workflow that runs `npm ci` must pin an npm >= 11 (or a Node that ships one).
+    for (const f of fs.readdirSync(path.join(root, '.github/workflows'))) {
+      const t = fs.readFileSync(path.join(root, '.github/workflows', f), 'utf8');
+      if (!/\bnpm ci\b/.test(t)) continue;
+      const pinsNpm11 = /npm@1[1-9]|npx -y npm@1[1-9]|node-version:\s*['"]?2[4-9]/.test(t);
+      expect(pinsNpm11, `${f} runs npm ci on Node 22's npm 10, which refuses package-lock.json (joi@18 missing)`).toBe(true);
+    }
+  });
+});
+
+describe('prelaunch-gates — seeded manifest/source disagreements', () => {
+  const clean = JSON.parse(fs.readFileSync(path.join(root, 'config', 'prelaunch-gates.v0.json'), 'utf8'));
+  const AUDIT = path.join(root, 'scripts', 'audit', 'prelaunch-gates.mjs');
+  function run(manifest: unknown, ...extra: string[]) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-attack-'));
+    const f = path.join(dir, 'gates.json');
+    fs.writeFileSync(f, JSON.stringify(manifest));
+    const r = spawnSync(process.execPath, [AUDIT, '--file', f, ...extra], { encoding: 'utf8', cwd: root });
+    fs.rmSync(dir, { recursive: true, force: true });
+    return { status: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') };
+  }
+  const m = () => structuredClone(clean);
+  it('CONTROL: the committed manifest passes, and --production is blocked', () => {
+    green(run(m()));
+    red(run(m(), '--production'));
+  });
+  it('CONTROL: a quote its source does not contain fails', () => {
+    const x = m(); x.gates[0].source.quote = 'a sentence no project document contains';
+    red(run(x));
+  });
+  it('a gate citing the manifest itself as its source fails (self-citation)', () => {
+    const x = m(); x.gates[0].source = { file: 'config/prelaunch-gates.v0.json', quote: clean.gates[0].source.quote };
+    red(run(x));
+  });
+  it("a gate citing the builder's own triage notes fails (not a source document)", () => {
+    const x = m(); x.gates[0].source = { file: 'review/ci-triage.md', quote: clean.gates[0].source.quote };
+    red(run(x));
+  });
+  it('a gate whose title says something its quote does not fails (title "crisis numbers re-dialled", quote about the Information Officer)', () => {
+    const x = m(); x.gates[0].title = 'Crisis numbers re-dialled by a human';
+    red(run(x));
+  });
+  it('--production fails when every gate is flipped to non-blocking (the sources call them mandatory)', () => {
+    const x = m(); for (const g of x.gates) g.blockingForProduction = false;
+    red(run(x, '--production'));
+  });
+  it('--production fails when 17 of the 18 gates are deleted and the last is signed', () => {
+    const x = m(); x.gates = [x.gates[0]];
+    x.gates[0].signedOff = true; x.gates[0].signoff = { by: 'Synthetic Signer', on: '2026-12-01', evidence: 'CLAUDE.md' };
+    red(run(x, '--production'));
+  });
+  it('a signoff dated 2026-02-31 (no such day) fails', () => {
+    const x = m(); x.gates[0].signedOff = true; x.gates[0].signoff = { by: 'Synthetic Signer', on: '2026-02-31', evidence: 'CLAUDE.md' };
+    red(run(x));
+  });
+  it('signoff evidence outside the repository fails', () => {
+    const x = m(); x.gates[0].signedOff = true; x.gates[0].signoff = { by: 'Synthetic Signer', on: '2026-12-01', evidence: '../../../../../../etc/hostname' };
+    red(run(x));
+  });
+  it('signoff evidence that is the manifest itself fails', () => {
+    const x = m(); x.gates[0].signedOff = true; x.gates[0].signoff = { by: 'Synthetic Signer', on: '2026-12-01', evidence: 'config/prelaunch-gates.v0.json' };
+    red(run(x));
+  });
+});
+
+describe('dead-code — a new unused file (Knip stubbed with the JSON shape the pinned Knip 6.56.2 emits)', () => {
+  // Captured 19 Dec from `knip --reporter json` with one unused file seeded at src/lib/zz-seed.ts: Knip 6 lists unused
+  // files inside issues[].files; the audit only counts a top-level report.files.
+  const issue = (over: Record<string, unknown>) => ({ file: 'src/lib/zz-seed.ts', binaries: [], dependencies: [], devDependencies: [], duplicates: [], exports: [], files: [], types: [], unlisted: [], unresolved: [], ...over });
+  const run = (report: unknown) => sandbox('dead-code', {
+    'node_modules/knip/bin/knip.js': `process.stdout.write(${JSON.stringify(JSON.stringify(report))});\n`,
+    'config/dead-code-baseline.json': JSON.stringify({ counts: { files: 0, dependencies: 0, devDependencies: 0, unlisted: 0, binaries: 0, unresolved: 0, exports: 0, types: 0, duplicates: 0 } })
+  });
+  it('CONTROL: an empty report passes', () => green(run({ issues: [], suppressed: [] })));
+  it('CONTROL: a new unused export fails', () => red(run({ issues: [issue({ exports: [{ name: 'zzUnused' }] })] })));
+  it('a new unused file fails', () => red(run({ issues: [issue({ files: [{ name: 'src/lib/zz-seed.ts' }] })], suppressed: [] })));
+});
+
+describe('bundle-budget — the served copy of the crisis card', () => {
+  const CLEAN = '<!doctype html><title>help</title><p>numbers</p>\n';
+  const run = (files: Record<string, string>) => sandbox('bundle-budget', { 'src/lib/generated/crisis-card.html': CLEAN, 'static/help-card.html': CLEAN, '.svelte-kit/output/client/a.js': 'export{};\n', ...files });
+  it('CONTROL: clean passes', () => green(run({})));
+  it('CONTROL: a <script> in the generated card fails', () => red(run({ 'src/lib/generated/crisis-card.html': CLEAN.replace('</p>', '</p><script>1</script>') })));
+  it('a <script> in static/help-card.html (the copy served at /help-card.html) fails', () =>
+    red(run({ 'static/help-card.html': CLEAN.replace('</p>', '</p><script>1</script>') })));
+});

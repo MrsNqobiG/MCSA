@@ -5723,3 +5723,10 @@ Round 2: `origin/gemini/ci-fix-tests` (4086fbc, corrector B) merged into `gemini
 Fix: each published number must equal, exactly, the value of a dialled row for the same record with verdict correct/corrected (`correctedValue` if corrected, else `extractedValue`, which is what `tools/directory-verify.mjs` copies), of the same kind when given, signed by the same initials when the row records them. The comparison is exact on purpose: the two seeded numbers have the same digits and differ only in spacing.
 GUARD: `tests/unit/ci-gates-attack-uncovered.test.ts` ("extraction-accuracy": 2 attacks + 4 controls pass) and `tests/unit/extraction-dial-per-number.test.ts` (3 tests: the corrected value publishes; the wrong extracted value and a different signer fail).
 Checks: real tree PASS (3 records, 0 verified, 0 published); `tests/unit/directory.test.ts` end-to-end publish through the real verify tool still PASS.
+
+## L727 — CI corrector A: screen-parity refuses an empty list and a comment as a visit (19 Dec 2026)
+**DEFECT:** screen-parity passed `screens: []` ("0 reconciled screens … PASS"), and counted a screen named only in a comment (`// TODO: visit screen=<id>`) as visited by an e2e test (N3, N4). Root cause: the loop over an empty list had nothing to fail, and the `tested` regex ran over the raw e2e text, comments included.
+Fix: the screen index must list exactly 40 screens (CLAUDE.md §3, the 40 labelled markup blocks); the e2e text has line and block comments removed (quote-aware) before any match.
+Limitation: the comment stripper does not parse regex literals; a `//` inside a regex literal in a test file would cut that line short (it can only make a screen look untested, never tested). The real tree is unaffected: 40 of 40 still tested.
+GUARD: `tests/unit/ci-gates-attack-uncovered.test.ts` ("screen-parity": 2 attacks + 4 controls + fixture check pass).
+Checks: real tree PASS (40 routed, 40 tested, 40 in the ledger).

@@ -16,12 +16,13 @@ import path from 'node:path';
 
 const HERE = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const args = process.argv.slice(2);
+/** @param {string} n */
 const flag = (n) => { const i = args.indexOf(n); if (i < 0) return undefined; const v = args[i + 1]; args.splice(i, 2); return v; };
 const INTO = path.resolve(flag('--into') ?? HERE);
 const DRY = args.includes('--dry'); if (DRY) args.splice(args.indexOf('--dry'), 1);
 
 const tracker = JSON.parse(fs.readFileSync(path.join(HERE, 'docs', 'plan', 'screens-612-tracker.json'), 'utf8'));
-const byCode = new Map(tracker.rows.map((r) => [r.code, r]));
+const byCode = new Map(tracker.rows.map((/** @type {{ code: string }} */ r) => [r.code, r]));
 const CFG = path.join(INTO, 'config', 'screens-612.v0.json');
 const cfg = fs.existsSync(CFG) ? JSON.parse(fs.readFileSync(CFG, 'utf8')) : { entries: {} };
 cfg.entries ??= {};
@@ -29,8 +30,14 @@ cfg.entries ??= {};
 const PLAIN = /(^|\/)(help|crisis|heavy-day|escalat|sos|emergency)/i;
 const ROUTE = /^\/[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)*$/;
 /** text safe inside Svelte markup and a JS string */
+/** @param {string} s */
 const safe = (s) => s.replace(/\[[^\]]*\]/g, '').replace(/[{}<>`\\$]/g, '').replace(/\s+/g, ' ').trim();
 
+/**
+ * @param {string} code
+ * @param {string} route
+ * @param {(p: string) => boolean} [existing]
+ */
 export function check(code, route, existing = (p) => fs.existsSync(p)) {
   const row = byCode.get(code);
   if (!row) return `${code}: not on the 612 list`;
@@ -42,6 +49,7 @@ export function check(code, route, existing = (p) => fs.existsSync(p)) {
   return null;
 }
 
+/** @param {string} code */
 const server = (code) => `import { error } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { showcaseOn } from '$lib/server/showcase';
@@ -53,6 +61,7 @@ export const load = () => {
   return {};
 };
 `;
+/** @param {string} code @param {string} name */
 const page = (code, name) => `<script lang="ts">
   // STUB ${code} · ${name} — skeleton from tools/gemini/scaffold.mjs. Build it from its entry in the 612 list with the
   // kit ($lib/look/kit/index.js); keep HelpLink first and outside the shell.

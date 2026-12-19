@@ -5621,3 +5621,9 @@ Checks (production build, CI=true): early-tap + avatar-describe + session-race-m
 ### S1b — screen-skeleton guard no longer fails when no skeleton is left (17 Dec)
 Defect: tests/unit/screen-stubs.test.ts built its tests from the skeleton pages it found; with none (this branch has none committed; Gemini built all five pilots) vitest failed the suite as empty. Fix: one test that holds when the list is empty. Proven: passes on this branch and on the Gemini review copy; a probe skeleton with no 404 and no "stub" status still fails 2 tests.
 GUARD: tests/unit/screen-stubs.test.ts (the empty-list test; the per-skeleton tests unchanged).
+
+## L712 — CI builder (gemini/ci-build): the merged branch type-checks again (19 Dec 2026)
+Branch `gemini/ci-build` = `origin/build/quality-tools` + `origin/tools/scaffold` (ledger conflict: both sides kept, nothing dropped) + `origin/build/ui-kit` (already contained).
+**DEFECT:** after the merge, type-ratchet failed: svelte-check errors in tools 37 → 46. All 9 new errors were implicit `any` parameters in `tools/gemini/scaffold.mjs` (from tools/scaffold, which never ran type-ratchet against this baseline). Fix: JSDoc types on the six helpers; no behaviour change (screen-stubs tests 4/4; `--dry` usage line unchanged).
+GUARD: `scripts/audit/type-ratchet.mjs` (already in audit:all; it is what caught this — RED before, PASS 274 after).
+Checks (local Postgres 16 with CI's synthetic env, production build present): audit:all 26/26 PASS, 0 SKIP after the fix. LISTED (not mine, pre-existing on build/quality-tools): `npm ci` with npm 10.9 refuses the lockfile (joi@18 missing); npm 11 installs it cleanly — CI's Node 22 image ships npm 10, so CI's own install step may hit this. Not changed here; reported.

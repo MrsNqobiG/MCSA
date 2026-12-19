@@ -5687,3 +5687,7 @@ Root cause: src/lib/components/PlainNumbersBlock.svelte kept `copiedHref` / `cop
 RED first: tests/e2e/help-numbers-copy.spec.ts (two "Copied" buttons).
 Fix: src/lib/components/copy-state.svelte.ts — one shared copy state (href, message, owning block, tap id); only the owning block shows the status line; a slow clipboard answer never overwrites a later tap; the state clears when a block leaves the page. Written only in a click handler, so the server never shares it between requests.
 GUARD: `tests/e2e/help-numbers-copy.spec.ts` (+ the tester's gc1-help-adversarial and help-numbers specs still green: 15/15 chromium).
+
+### GCF-R — crisis corrector A: full regression after GCF-01…06 (19 Dec)
+Fresh seeded DB, CI env, production build. vitest 153 files / 1843 pass (2 skipped, 1 todo); second run on the filled DB: the 5 F-01 alert-outbox tests pass, 2 test-side failures listed for corrector B (reports.test.ts:89 page-1 assumption; firesides.test.ts:87 regex matching "deaf" inside a UUID). audit:all 26/26 with the database. crisis-path e2e 51/51 chromium. Full e2e chromium 548 pass / 1 fail (expert-refresh: another spec closed tickets mid-count, 21→10; 3/3 alone); mobile-chrome 533/533. Firefox/WebKit/mobile-safari not run (download blocked). Record: review/corrections-crisis-build.md.
+GUARD: none possible — a regression record, not a defect; each fix's guard is on its own GCF entry.

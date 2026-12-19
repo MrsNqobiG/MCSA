@@ -5675,3 +5675,17 @@ Everything else is dropped; reasons in `review/screens-build/review-group-D.md`.
 - The settings access log showed invented staff reads to signed-out users.
 - An invented "(Pty) Ltd" company line, now ⟦NEEDS-SOURCE⟧.
 GUARD: `tests/unit/batch-11-part1.test.ts` (N35 copy vs the real export route, N41 links exist, language/mode keys vs the real modules) + `tests/e2e/settings-batch-11-part1.spec.ts` (signed out, export 500, language survives reload, phone mode sets the real mode). chromium pass 19 Dec.
+
+### G4 — Gemini moderator, admin and research screens: 58 of 61 dropped (group G, batches 17–19; 19 Dec)
+Kept, trimmed:
+- `src/lib/research-workspace.js` (disclosure rule only).
+- Its config, with the thresholds marked ⟦OPEN-OPERATOR⟧ ⟦NEEDS-SOURCE⟧.
+- `ResearchMicroSurveySheet` (honest demo).
+Added `tests/unit/research-disclosure.test.ts`. No route kept. Reasons are in `review/screens-build/review-group-G.md`.
+**DEFECTS FOUND (Gemini's code):**
+- Authorisation on staff pages was client-side only.
+- The six-store roles (§12.5 STOP; batches 17–19 assume them too).
+- Fake success on moderation actions.
+- The abuse and distress queues were merged, which breaches the two-queue rule.
+- Invented regulator registration numbers. They are redacted in the review copy.
+GUARD: `tests/unit/research-disclosure.test.ts` (small cells hidden, rounding, secondary suppression) + `scripts/audit/staff-authz.mjs` (unchanged: no staff route was added).

@@ -5622,3 +5622,8 @@ Checks (production build, CI=true): early-tap + avatar-describe + session-race-m
 ### S1b — screen-skeleton guard no longer fails when no skeleton is left (17 Dec)
 Defect: tests/unit/screen-stubs.test.ts built its tests from the skeleton pages it found; with none (this branch has none committed; Gemini built all five pilots) vitest failed the suite as empty. Fix: one test that holds when the list is empty. Proven: passes on this branch and on the Gemini review copy; a probe skeleton with no 404 and no "stub" status still fails 2 tests.
 GUARD: tests/unit/screen-stubs.test.ts (the empty-list test; the per-skeleton tests unchanged).
+
+### GC0 — crisis-build base: tools/scaffold merged; its 9 implicit-any parameters typed (19 Dec)
+Branch gemini/crisis-build = build/quality-tools (6679c7e) + tools/scaffold (bedf66a); build/ui-kit was already contained. The ledger conflict was a union merge (both sides kept), as FINDINGS-BEFORE-START.md advises. The merge pushed svelte-check errors in tools from 37 to 46: the 9 untyped parameters in tools/gemini/scaffold.mjs. Fix: JSDoc types only, no behaviour change.
+Defect class: a merged branch raised a ratchet count. GUARD: scripts/audit/type-ratchet.mjs (it caught this; PASS again at 274, src 212) + tests/unit/screen-stubs.test.ts 4/4.
+Environment (listed for the CI team, not changed): `npm ci` refuses this lockfile under npm 10.9.9 (joi@18 peer); installed here with `npm install` and the lockfile restored unchanged.

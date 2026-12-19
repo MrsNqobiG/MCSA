@@ -56,6 +56,47 @@
 | Actions minutes on a private repo (mutation.yml 12 jobs × up to 240 min weekly) | info | **left** for the operator. It is not a paid-service call. | — | — |
 | Six-store STOP item | — | **not reproduced**: no six-store code on the branch, and none added. | — | — |
 
+## Round 2 (supervisor, corrector B `gemini/ci-fix-tests` 4086fbc)
+
+| # | Gate | Seed | Status | Commit | GUARD |
+|---|---|---|---|---|---|
+| N1 (S1) | extraction-accuracy | a second, undialled number on a dialled record is published | fixed | 74abf99 (L726) | `tests/unit/extraction-dial-per-number.test.ts` + corrector B's seed |
+| N2 (S1) | extraction-accuracy | a number changed after it was dialled is published | fixed | 74abf99 (L726) | same |
+| N3 | screen-parity | an empty screen list passes | fixed: 40 required (CLAUDE.md §3) | ac285ec (L727) | corrector B's seed |
+| N4 | screen-parity | a screen named only in a comment counts as tested | fixed: comments stripped, quote-aware | ac285ec (L727) | corrector B's seed |
+| N5 | i18n-coverage | a swapped crisis string passes | fixed: exact displayed words | 4528bf2 (L728) | corrector B's seed |
+| N6 | i18n-coverage | REVIEWED with no reviewer | fixed: `reviewedBy` + a real `reviewedOn` | 4528bf2 (L728) | corrector B's seed |
+
+## Round 3 (supervisor, corrector B `gemini/ci-fix-tests` 44ddba8, `tests/unit/ci-gates-attack-nine.test.ts`)
+
+Two seeds already went red before any change: the explicit `npx -y npm@10 ci` (ci-pins) and the undialled second number (fixed in N1). Every other attack in the file is below; all now go red and every CONTROL stays green (60 / 60).
+
+| Gate | Seed | Status | Commit | GUARD |
+|---|---|---|---|---|
+| ai-boundary (LOCKED) | dynamic `import()` of an AI client on the crisis path | fixed | e8632de (L729) | `tests/unit/ci-gates-attack-nine.test.ts` |
+| ai-boundary (LOCKED) | AI client imported in a `.mjs` under `src/` | fixed | e8632de (L729) | same |
+| ai-boundary (LOCKED) | raw `fetch` to a model API, no SDK | fixed: model-host list | e8632de (L729) | same |
+| monitor-boundary | decrypting helper imported by the monitor's files | fixed: transitive import walk | e8632de (L729) | same |
+| monitor-boundary | SQL in a double-quoted string reading content | fixed | e8632de (L729) | same |
+| crisis-override (crisis card) | a dotted number in the words reaches the card | fixed in `tools/gen-crisis-card.mjs`; the audit probes it | e8632de (L729) | same + `scripts/audit/crisis-override.mjs` |
+| security-boundary | `getPool` with a template literal | fixed: any quote style; non-literal fails (also monitor- and ai-boundary) | 41e7f0a (L730) | `tests/unit/ci-gates-attack-nine.test.ts` |
+| prefs-local | snake_case `reduced_motion` column in a migration | fixed | 41e7f0a (L730) | same |
+| prefs-local | `+page.server.ts` form action reading `reducedMotion` | fixed: all server files under `src/routes` | 41e7f0a (L730) | same |
+| handover-drift | broken command on the second line of a block | fixed: every line, continuations, `&&`/`\|\|`/`;` | 41e7f0a (L730) | same |
+| stpa-trace | GUARD naming the STPA document itself | fixed | 41e7f0a (L730) | same |
+| type-ratchet | `Record<string, any>` | fixed; **baseline recount** below | 41e7f0a (L730) | same |
+| type-ratchet | handler whose only `.parse(` is `JSON.parse` | fixed | 41e7f0a (L730) | same |
+| plan-tracker | 337 copies of one id | fixed: distinct ids; duplicates fail | 41e7f0a (L730) | same |
+| plan-tracker | evidence `"."` (a directory) | fixed: a file inside the repo | 41e7f0a (L730) | same |
+
+**type-ratchet baseline recount (not a loosening):** the wider counter found 8 explicit anys already in the tree that the old regex missed (`src/lib/ai-governance.js` ×1, `src/lib/server/reports.ts` ×2, `src/routes/expert/+page.server.ts` ×5). `config/type-baseline.json` `explicitAny` was raised by hand from 18 to 26. No other count changed; `unvalidatedHandlers` stays 10. Removing those 8 is open builder work.
+
+### Checks after round 3 (local, 41e7f0a + ledger fix)
+
+- All four attack files: 159 / 159 pass. `CI=true node scripts/audit/run-all.mjs`: 27 / 27 PASS. `npm run build`: OK.
+- Whole `npx vitest run` on a freshly built database: 155 / 155 files, 1982 pass, 2 skipped, 1 todo.
+- On the database reused across all my runs, 3 tier-1 files failed (`alert-outbox`, `firesides`, `reports`). Nothing under `src/` or `db/` changed since round 2. After dropping, migrating, provisioning and seeding a fresh database, all three pass. The cause is state left over between runs, not this branch. One cause is named below (note 5).
+
 ## For corrector B (tests)
 
 No test was wrong enough to stop a fix. Notes:
@@ -64,3 +105,6 @@ No test was wrong enough to stop a fix. Notes:
 2. **F2 is listed as "test gap" in findings-ci.md** but store-isolation itself now catches it, so the test passes. The label is stale.
 3. **The npm-11 check accepts `node-version: 2[4-9]` alone.** A workflow on Node 24 that still ran `npm@10 ci` explicitly would pass. Not a problem today.
 4. **Untested by any attack** (as the findings say): `i18n-coverage`, `screen-parity`, `extraction-accuracy`. Also not attacked: the new runtime half of the log rule beyond `tests/unit/log-sanitise.test.ts`, and the deploy list beyond the one `vercel` seed.
+5. **`tests/tier1/firesides.test.ts:87` is flaky by design.** It asserts no audit row's meta matches `(fs-|lgbt|deaf|blind|wheelchair)`, but ticket UUIDs in meta are hex and can contain `deaf` (seen here: a `ticket.timeout_fallback` row whose ticketId contained `…deaf-…`). The audit log is append-only, so once such a row exists the test fails on every later run against that database. Suggest anchoring the pattern to word boundaries or to the Fireside ids. I did not change the test.
+6. **`alert-outbox` and `reports` also fail on a long-reused database** and pass on a fresh one. I did not trace which leftover rows cause it; CI builds a fresh database each run, so CI is not affected. Worth a look if these tests should be safe to rerun against one database.
+7. **The type-ratchet baseline was recounted (18 → 26)** to match what the wider counter finds in today's tree. If you would rather the 8 existing anys be removed than baselined, that is builder work, not a gate change.

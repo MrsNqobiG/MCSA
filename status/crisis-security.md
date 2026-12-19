@@ -176,3 +176,11 @@ Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the build
 - L327 (wip/l327-offline-proof, local fb68905, not pushed): every gate-3 finding fixed. Mutation l327-04/05: hook 100, offline-cut audit 96+, offline.ts 93.8, cut-proxy 88.9 (one equivalent survivor, ledgered). 26/26 audits, type ratchet, ledger ratchet and semgrep all pass. Full gate 4 running. Push only if it is clean.
 - L402 (del): e2e test fixes committed locally (c5dc3b3); the Firefox/WebKit failures that remain also fail at the 26 Nov base (bc82a6f), so they were not caused by L402. Stryker pass 5 (rights parts) still running.
 - Not done yet: L402 gate 10, staff-deny-default, November combined gate, L328, key rotation, opt-in research, five-area audit.
+
+## 19 Dec 22:20 — L327: gate 4 did not complete (spend limit); its 3 findings fixed (74908e0); gate 5 running
+Asks raised by gate 4's reviewers (need people, not code):
+- Clinician: works-offline.html "I'm not safe" lines (kept request; not kept). Now adds "Do not wait for it: use a number now". Is the wording acceptable for safe messaging? Marked ⟦CLINICIAN-UNSIGNED⟧.
+- Operator: should those lines go on the clinician review sheet, like the 28 Nov ticket-not-sent lines?
+- Operator (Gate 0 §3.5 approval): the new "browser's own HTTP cache" row in docs/gate0/05-device-storage-policy.md (public pages may be kept by the browser, out of the wipe's reach; everything personal is no-store, except the framework's cross-site form-post 403, which holds nothing personal).
+- Lawyer (POPIA s18/s19): must the notice tell him the help card, the directory page (its address can carry his province and language filter) and the app page stay in the phone's browser for offline use?
+Container restarted about 22:07; Postgres and the del Stryker driver restarted.

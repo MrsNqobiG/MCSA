@@ -5713,3 +5713,17 @@ Dropped (reasons in `review/screens-build/review-group-E.md`): `config/better-ma
 - An `EVENT_RSVP_KEY` export was left unused (found by the dead-code audit). Removed.
 Stubbed: BM-38 answers are not kept (there is no third encrypted store; operator item). BM-05 is "coming soon". BM-32 and BM-45 are not connected.
 GUARD: `tests/unit/better-man.test.ts` `tests/unit/batch-12-part1.test.ts` `tests/unit/batch-13-part1.test.ts` `tests/unit/batch-14-part1.test.ts` + `tests/e2e/better-man.spec.ts` (23 routes: help first, 320 px, axe; lesson → real Plan with a Done tick; look-back in the encrypted journal; no server writes) + `scripts/audit/dead-code.mjs`. chromium pass 19 Dec.
+
+### G7 — Gemini bookings, ask-an-expert, partners and webinars reviewed (group F, batch 02; 19 Dec)
+Kept 24 files:
+- Real, through `/api/bookings`: /bookings (N29), /bookings/confirmation (HP-26), /bookings/change (HP-28).
+- Not connected: /ask-expert (HP-20..23).
+- Demo: /partners (N121, N122) and /webinars (N5).
+- /directory/[id] (HP-32) always 404s until directory records exist.
+Dropped (reasons in `review/screens-build/review-group-F.md`): all /pro and /sponsor pages; Gemini's grootman workspace (§12.6); 12 bookings pages (reminders took a phone number).
+**DEFECTS FOUND (Gemini's code):**
+- Booking reminders collected a phone number.
+- A legal rule was cited that is not in /docs.
+- The pro workspace authorised on the client only.
+NOT COUNTED in the tracker: none of these routes has a spec of its own. Only the a11y/early-tap/scan-steps sweeps visit the routes that take no id. This is a known gap.
+GUARD: `tests/unit/batch-02-part1.test.ts` `tests/unit/batch-02-part2.test.ts` `tests/unit/batch-02-part3.test.ts` `tests/unit/directory-filter.test.ts` + `tests/e2e/a11y.spec.ts` `tests/e2e/early-tap.spec.ts` (sweep only).

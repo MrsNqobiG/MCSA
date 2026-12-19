@@ -1,0 +1,16 @@
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Reviewed 19 Dec 2026 from Gemini batch 10. Only the copy still used by screens kept elsewhere: st07 (ReadReceiptsOffSheet) and st16 (better-man/journal/backup), both reviewed in other groups. The rest of Gemini's file was dropped with its settings screens (local-only toggles that changed nothing on the server, invented demo consent receipts, and an unsourced 'cells under 10, rounded to 5' disclosure rule: ⟦OPEN-OPERATOR⟧ ⟦NEEDS-SOURCE⟧).",
+  "st07": {
+    "title": "Turn off read receipts?",
+    "body": "Brothers won't see when you've read their messages. You won't see when they've read yours.",
+    "turnOff": "Turn off",
+    "keepOn": "Keep on"
+  },
+  "st16": {
+    "title": "Back up my journal and goals",
+    "lead": "Your journal and goals are kept on this phone only. Nobody else reads them.",
+    "offTradeoff": "Only on this phone: lose or reset the phone and they're gone.",
+    "onTradeoff": "A backup kept by MCSA is not available yet. Nothing is copied off this phone."
+  }
+}

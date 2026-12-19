@@ -5659,3 +5659,19 @@ Dropped (reasons in `review/screens-build/review-group-C.md`): all of His Net; t
 - An invented legal citation and points scheme (Man Power).
 - A named professional body was attached to a demo person.
 GUARD: `tests/unit/batch-08-part2.test.ts` `tests/unit/batch-08-part3.test.ts` `tests/unit/batch-09-part1.test.ts` `tests/unit/block-filter.test.ts` + `tests/e2e/messages-batch-08-part2.spec.ts` (N10 200/401/500/abort, body checked; /worried sends nothing) `tests/e2e/messages-batch-08-part3.spec.ts` (MS-19 URL-injection guard) `tests/e2e/profile-batch-09-part1.spec.ts`. chromium pass 19 Dec.
+
+### G3 — Gemini settings screens reviewed (group D, batches 10–11; 19 Dec)
+Kept 4:
+- N35 `/settings/download-data`: the real `/api/me/export`, with a 15 s timeout. A button that waits for mount.
+- N41 `/settings/about`.
+- ST-04 `/settings/language`: the app's real `mcsa.lang` key.
+- N113 `/settings/phone-mode`: on the tracked `$lib/phone-mode.js`.
+Everything else is dropped; reasons in `review/screens-build/review-group-D.md`.
+**DEFECTS FOUND (Gemini's code):**
+- sms-reminders collected a phone number and kept it in localStorage while saying "stored encrypted". This breaks pseudonymity.
+- delete-account said "all six stores" (STOP item), faked a re-confirm, and on 401 showed "deletion confirmed".
+- The research prompt passed `ethicsApproved: true` with no study behind it.
+- Settings pages showed "saved" toasts for preferences nothing reads.
+- The settings access log showed invented staff reads to signed-out users.
+- An invented "(Pty) Ltd" company line, now ⟦NEEDS-SOURCE⟧.
+GUARD: `tests/unit/batch-11-part1.test.ts` (N35 copy vs the real export route, N41 links exist, language/mode keys vs the real modules) + `tests/e2e/settings-batch-11-part1.spec.ts` (signed out, export 500, language survives reload, phone mode sets the real mode). chromium pass 19 Dec.

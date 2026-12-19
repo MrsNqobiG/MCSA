@@ -5709,3 +5709,10 @@ Checks: `node scripts/audit/ci-pins.mjs` PASS on the committed workflows.
 **DEFECT (F23):** bundle-budget checked only `src/lib/generated/crisis-card.html`, not `static/help-card.html` (the copy served at `/help-card.html`). Fix: both are required and checked, plus the built copy when present; "zero JS" now also fails an inline `on…=` handler or a `javascript:` URL, not only `<script>`. (CI regenerates both copies in `npm run build` before this audit, so the risk was a hand-edited static copy.)
 GUARD: `tests/unit/ci-gates-attack.test.ts` ("dead-code": 1 attack + 2 controls; "bundle-budget": 1 attack + 2 controls, all pass).
 Checks: dead-code PASS at baseline 0 on the real tree.
+
+## L725 — CI corrector A: the S4 wording findings in the builder's docs (19 Dec 2026)
+Findings-ci.md "Runbook and doc claims" and "Six-store STOP item", all S4 (wording, nothing that runs):
+- `SECURITY.md`: "hybrid post-quantum key-exchange configuration" read as if one existed; it is a planned check (S-544, `docs/plan/v2-worklist.md:348`). Now says so.
+- `SECURITY.md` and `docs/runbooks/breach.md`: the store list left out the `monitor` schema (Block M, `db/migrations/0011_monitor.sql`: incidents, alerts, a hashed view of the audit log). Named, with its source, so an incident touching it has a scope line.
+- `docs/DEPLOY.md`: "migrations 0001–0013" (stale since 23 Sep; there are 43, to 0047) → "every migration in `db/migrations/`"; "six store roles" / "six per-store passwords" and the db-grants header → five stores plus the metadata-only monitor login. These are not Gemini's six-store layout (rejected, operator §12.5); the wording now cannot be read as if they were.
+GUARD: none possible — whether prose matches its sources is a reading task; the mechanical part (no numbers, no secrets) is `scripts/audit/no-typed-numbers.mjs` and `scripts/audit/secret-scan.mjs`, both PASS.

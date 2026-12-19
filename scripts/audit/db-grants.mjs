@@ -3,7 +3,7 @@
  * db-grants — audit plan v3 U4, the database half (L69): role × table × privilege read from the
  * LIVE PostgreSQL catalogue, not from the migrations' intent. Read-only (catalogue queries as owner).
  *
- * For each of the six login roles (one per store) it records the EFFECTIVE privileges — including
+ * For each of the six login roles (one per store, plus the metadata-only monitor login) it records the EFFECTIVE privileges — including
  * those inherited through role membership — on every table and view in the six store schemas, and
  * column-level grants where a role has no table-level SELECT. Then it flags, for a person to judge:
  *   - any privilege outside the role's own store (cross-store);

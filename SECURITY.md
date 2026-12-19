@@ -33,11 +33,11 @@ Until those timeframes are formally signed off by the operator, reports to ⟦OP
 Reports affecting the following invariants are treated as top priority:
 
 1. **Crisis-path availability and fail-open behaviour (STPA / system safety):** anything that blocks, rate-limits, delays, corrupts, or puts AI/ML on `/help`, the offline crisis card (≤50 KB, zero JS), A7/A8 crisis routing, or `/api/crisis/tickets`.
-2. **Store isolation and clinical confidentiality:** any cross-store read/write across the four-plus-one database schemas (`operational`, `clinical`, `analytics`, `audit`, `channel`), any bypass of clinical AES-256-GCM field encryption or decryption holds/lockdowns, or any leakage of message bodies, check-in values, tokens, or sensitive-room membership into logs, analytics, or client caches.
+2. **Store isolation and clinical confidentiality:** any cross-store read/write across the four-plus-one database schemas (`operational`, `clinical`, `analytics`, `audit`, `channel`) or the metadata-only `monitor` schema (`db/migrations/0011_monitor.sql`), any bypass of clinical AES-256-GCM field encryption or decryption holds/lockdowns, or any leakage of message bodies, check-in values, tokens, or sensitive-room membership into logs, analytics, or client caches.
 3. **Authentication, authorisation, and POPIA controls:** any bypass of deny-by-default staff RBAC, MFA/passkey enforcement, session rotation, CSRF/origin checks, explicit special-information consent gates, or s23/s24 access and deletion cascades.
 4. **Audit-log integrity:** any way to alter, reorder, fork, or suppress entries in the append-only hash-chained `audit.log`.
 5. **Communications and offline resilience:** service-worker cache poisoning, stale crisis-card pinning, host/proxy error pages served in place of `/help`, or offline-queue leakage on shared devices.
-6. **Cryptography and post-quantum readiness:** weaknesses in key management, key rotation (`CLINICAL_FIELD_KEY`), session/cookie cryptography, or edge TLS / hybrid post-quantum key-exchange configuration once hosted.
+6. **Cryptography and post-quantum readiness:** weaknesses in key management, key rotation (`CLINICAL_FIELD_KEY`), session/cookie cryptography, or edge TLS configuration once hosted (a hybrid post-quantum key exchange is a planned check, S-544 in `docs/plan/v2-worklist.md`; nothing is configured yet).
 7. **Supply chain and CI/CD (SLSA ⟦NEEDS-SOURCE: NIST SSDF is named in no project document⟧):** unpinned actions/images, install-script execution, dependency vulnerabilities, SBOM/provenance tampering, or workflow permission escalation.
 
 ## Rules of engagement

@@ -9,6 +9,10 @@
  *   3. issues INSERT / UPDATE / DELETE against anything outside its own `monitor` schema;
  *   4. connects with any credential other than the metadata-only `monitor` one;
  *   5. puts a non-whitelisted key (or anything id-shaped) into an alert.
+ * CI-R2 (corrector A, 19 Dec 2026): rule 1 now follows the monitor's own imports TRANSITIVELY (relative and $lib paths,
+ * static, dynamic and require), so a helper file cannot carry the decrypt path in; and SQL in double-quoted strings
+ * is parsed as well as `…` and '…'. Files reached through imports get rule 1 only (shared infrastructure such as
+ * env.ts validates the key's format, which is not decryption); the three monitor files get every rule.
  * This is a static check: it catches what it greps for. The DATABASE is the second, stronger
  * wall — the monitor credential is denied those columns outright, and store-isolation proves it.
  */
@@ -36,6 +40,30 @@ const ALLOWED_ALERT_KEYS = new Set([
   'hardCeilingHit', 'hardCeiling' // AD4: the human-set absolute limit, and whether it was what fired
 ]);
 
+// rule 1, transitively: every local module the monitor reaches
+const SPEC_RE = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"`]([^'"`]+)['"`]/g;
+const resolveLocal = (/** @type {string} */ from, /** @type {string} */ spec) => {
+  const base = spec.startsWith('$lib/') ? path.join('src/lib', spec.slice(5)) : spec.startsWith('.') ? path.join(path.dirname(from), spec) : null;
+  if (!base) return null;
+  for (const c of [base, base + '.ts', base + '.js', base + '.mjs', base + '/index.ts', base + '/index.js'])
+    if (fs.existsSync(path.join(ROOT, c)) && fs.statSync(path.join(ROOT, c)).isFile()) return c.replace(/\\/g, '/');
+  return null;
+};
+// importing crypto.ts or a content module, or CALLING decrypt/encrypt. (env.ts defines parseFieldKeys to validate the
+// key ring at start-up; db.ts imports env.ts, so every server module reaches it. Defining it is not decrypting.)
+const DECRYPT_PATH = [/['"`](?:[^'"`]*\/)crypto(\.[jt]s)?['"`]/, /\b(?:decryptField|encryptField)\s*\(/, FORBIDDEN_IMPORTS[2]];
+{
+  const seen = new Set(), queue = [...FILES], via = new Map();
+  while (queue.length) {
+    const f = queue.shift();
+    if (seen.has(f) || !fs.existsSync(path.join(ROOT, f))) continue;
+    seen.add(f);
+    const code = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    if (!FILES.includes(f)) for (const re of DECRYPT_PATH) if (re.test(code)) failures.push(`${f} (imported by the monitor via ${via.get(f)}): reaches the decrypt path or a content module ${re}`);
+    for (const m of code.matchAll(SPEC_RE)) { const r = resolveLocal(f, m[1]); if (r && /\.(ts|js|mjs)$/.test(r) && !seen.has(r)) { if (!via.has(r)) via.set(r, f); queue.push(r); } }
+  }
+}
+
 for (const rel of FILES) {
   const p = path.join(ROOT, rel);
   if (!fs.existsSync(p)) { failures.push(`${rel} is missing`); continue; }
@@ -44,7 +72,7 @@ for (const rel of FILES) {
   for (const re of FORBIDDEN_IMPORTS) if (re.test(code)) failures.push(`${rel}: forbidden import/reference ${re}`);
   for (const col of FORBIDDEN_COLUMNS) if (new RegExp(`\\b${col}\\b`).test(code)) failures.push(`${rel}: names the content/identity column "${col}"`);
 
-  const sqls = [...code.matchAll(/`([^`]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^`]*)`|'((?:SELECT|INSERT|UPDATE|DELETE)\b[^']*)'/gi)].map((m) => m[1] ?? m[2]);
+  const sqls = [...code.matchAll(/`([^`]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^`]*)`|'((?:SELECT|INSERT|UPDATE|DELETE)\b[^']*)'|"((?:SELECT|INSERT|UPDATE|DELETE)\b[^"]*)"/gi)].map((m) => m[1] ?? m[2] ?? m[3]);
   for (const sql of sqls) {
     for (const re of FORBIDDEN_SQL_TOKENS) if (re.test(sql)) failures.push(`${rel}: SQL touches a content-bearing column (${re}): ${sql.replace(/\s+/g, ' ').slice(0, 90)}…`);
     const write = sql.match(/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+([a-z_]+)\.([a-z_]+)/i);

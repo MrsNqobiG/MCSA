@@ -29,3 +29,27 @@ export const changeGoal = (id, change) => store.update(id, (v) => ({ kind: 'goal
 export const deleteGoal = (id) => store.remove(id);
 /** @param {LookBack} lb */
 export const addLookBack = (lb) => store.add({ kind: 'lookback', lb });
+
+/** @typedef {import('./plans.js').PlanJournal} PlanJournal */
+
+/**
+ * BM-30: a guided-journal entry for Plan `goalId`, encrypted beside it in the same store (so log-out wipes it with
+ * the Plans). @param {number} goalId @param {PlanJournal} entry
+ */
+export const addPlanJournal = (goalId, entry) => store.add({ kind: 'plan-journal', goalId, entry });
+
+/** @param {number} goalId @returns {Promise<PlanJournal[]>} newest first */
+export async function loadPlanJournals(goalId) {
+  const { records } = await store.list();
+  return records
+    .filter((r) => r.value?.kind === 'plan-journal' && r.value.goalId === goalId)
+    .map((r) => /** @type {PlanJournal} */ (r.value.entry))
+    .sort((a, b) => b.at - a.at);
+}
+
+/** Delete a Plan AND its guided-journal entries (BM-09 Delete). @param {number} goalId */
+export async function deletePlan(goalId) {
+  const { records } = await store.list();
+  for (const r of records) if (r.value?.kind === 'plan-journal' && r.value.goalId === goalId) await store.remove(r.id);
+  await store.remove(goalId);
+}

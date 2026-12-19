@@ -1,0 +1,186 @@
+<!-- Batch 12 part 2 · BM-09 Plan detail and progress [D]. Built by the Screens builder, 19 Dec 2026. Goal, its step, Done /
+     Not today / Change the step, days you showed up (no loss, no shaming), co-signer and what they see, guided journal
+     (BM-30), Pause · Delete. Every change is made to the Plan as stored NOW (changeGoal), as /goals does, so another tab's
+     ticks are never undone. Buttons wait for the page's code (they are never a form that could reload). -->
+<script lang="ts">
+  import { onMount, tick as settle } from 'svelte';
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { THEMES, ifThen, tick, changeStep, setPaused, daysShowedUp, doneOn, MAX_WORDS } from '$lib/goals.js';
+  import { changeGoal, loadPlanJournals, deletePlan } from '$lib/goals-store.js';
+  import { cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
+  import { loadPlans, type PlanRow } from '$lib/plans-client';
+
+  let { data } = $props();
+  const id = $derived(planIdOf(page.params.id));
+  let view = $state<'loading' | 'ready' | 'missing' | 'unavailable'>('loading');
+  let row = $state<PlanRow | null>(null);
+  let journals = $state(0);
+  let busy = $state(false);
+  let said = $state('');
+  let editing = $state(false);
+  let edit = $state({ when: '', will: '' });
+  let editError = $state('');
+  let confirmDelete = $state(false);
+  const started = $derived(page.url.searchParams.get('started') === '1');
+
+  const cs = $derived(row && data.signedIn ? cosignState(row.goal, data.shares) : { state: 'none' as const });
+  const doneToday = $derived(row ? doneOn(row.goal, Date.now()) : false);
+
+  async function load() {
+    if (id === null) { view = 'missing'; return; }
+    const r = await loadPlans();
+    if (r.state !== 'ready') { view = 'unavailable'; return; }
+    row = r.rows.find((x) => x.id === id) ?? null;
+    if (!row) { view = 'missing'; return; }
+    try { journals = (await loadPlanJournals(id)).length; } catch { journals = 0; }
+    view = 'ready';
+  }
+  onMount(load);
+
+  async function say(words: string) { said = ''; await settle(); said = words; }
+
+  async function change(job: (g: PlanRow['goal']) => PlanRow['goal'], ok: string) {
+    if (busy || id === null) return;
+    busy = true;
+    try {
+      await changeGoal(id, job);
+      await load();
+      await say(ok);
+    } catch (e) {
+      await load();
+      await say((e as Error).message === 'gone' ? 'This Plan was deleted on this phone in another tab.' : (e as Error).message || 'That did not save. Try again.');
+    } finally { busy = false; }
+  }
+
+  function startEdit() { if (!row) return; edit = { ...row.goal.step }; editError = ''; editing = true; }
+  async function saveEdit(e: SubmitEvent) {
+    e.preventDefault();
+    try { changeStep(row!.goal, edit); } catch (err) { editError = (err as Error).message; return; }
+    editing = false;
+    await change((g) => changeStep(g, edit), 'Step changed.');
+  }
+
+  async function remove() {
+    if (busy || id === null) return;
+    busy = true;
+    try { await deletePlan(id); await goto('/better-man/plans'); }
+    catch { await say('That did not delete. Try again.'); }
+    finally { busy = false; }
+  }
+</script>
+
+<svelte:head><title>Plan · Men's Conference SA</title></svelte:head>
+
+<HelpLink />
+<LookPage>
+<main class="plan" data-screen-code="BM-09">
+  <p class="sr" role="status" aria-live="polite">{said}</p>
+  {#if view === 'loading'}
+    <h1>Plan</h1><p role="status">Loading…</p>
+  {:else if view === 'unavailable'}
+    <h1>Plan</h1><p role="alert">This phone's browser won't open its private storage, so the Plan can't load here. <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
+  {:else if view === 'missing' || !row}
+    <h1>Plan not found</h1><p>This Plan isn't on this phone. It may have been deleted.</p>
+  {:else}
+    {@const g = row.goal}
+    <p class="lk-label">{THEMES.find((t) => t.id === g.theme)?.name ?? ''}</p>
+    <h1>{g.title}</h1>
+    {#if started}<p class="note">Your Plan has started.</p>{/if}
+    {#if said}<p class="note" aria-hidden="true">{said}</p>{/if}
+
+    <section class="lk-card lk-pad" aria-labelledby="bm09-step">
+      <h2 id="bm09-step">Next tiny step</h2>
+      <p class="step">{ifThen(g.step)}</p>
+      {#if g.status === 'paused'}
+        <p class="meta">Paused. Nothing breaks.</p>
+        <button type="button" class="lk-btn wide" disabled={busy} onclick={() => change((x) => setPaused(x, false), 'Picked up again.')}>Pick it up again</button>
+      {:else}
+        {#if doneToday}<p class="meta">Done today. Respect.</p>{/if}
+        <div class="row">
+          <button type="button" class="lk-btn" disabled={busy} onclick={() => change((x) => tick(x, 'done'), 'Marked done for today.')}>Done</button>
+          <button type="button" class="lk-btn ghost" disabled={busy} onclick={() => change((x) => tick(x, 'not_today'), 'Not today. That is fine.')}>Not today</button>
+        </div>
+        {#if editing}
+          <form class="edit" onsubmit={saveEdit} novalidate>
+            <label for="bm09-when">When…</label>
+            <input id="bm09-when" maxlength={MAX_WORDS} bind:value={edit.when} />
+            <label for="bm09-will">I will…</label>
+            <input id="bm09-will" maxlength={MAX_WORDS} bind:value={edit.will} />
+            {#if editError}<p class="err" role="alert">{editError}</p>{/if}
+            <div class="row">
+              <button type="submit" class="lk-btn" disabled={busy}>Save the step</button>
+              <button type="button" class="lk-btn ghost" onclick={() => (editing = false)}>Cancel</button>
+            </div>
+          </form>
+        {:else}
+          <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={startEdit}>Change the step</button>
+        {/if}
+      {/if}
+      <p class="meta">Days you showed up on this Plan: {daysShowedUp([g])}</p>
+    </section>
+
+    <section class="lk-card lk-pad" aria-labelledby="bm09-cosign">
+      <h2 id="bm09-cosign">Co-signer</h2>
+      {#if !data.signedIn}
+        <p>Sign in to ask your grootman to co-sign. Your Plan works without one.</p>
+      {:else if data.sharesFailed}
+        <p role="status">The co-sign news can't load right now.</p>
+      {:else if cs.state === 'none'}
+        <p>Nobody co-signs this Plan. That's fine; it carries on either way.</p>
+        <a class="lk-btn ghost wide" href="/better-man/plans/cosign/choose?plan={row.id}">Add a co-signer</a>
+      {:else if cs.state === 'waiting'}
+        <p>Waiting for your grootman. Your Plan has already started.</p>
+        <a class="lk-btn ghost wide" href="/better-man/plans/cosign/sent?plan={row.id}">See the request</a>
+      {:else}
+        <p>{cs.state === 'cosigned' ? 'Co-signed. Respect.' : 'Your grootman suggested a tweak.'}</p>
+        <a class="lk-btn ghost wide" href="/better-man/plans/cosign/answer?plan={row.id}">See the answer</a>
+      {/if}
+      <p class="meta">{PLANS_COPY.cosign.whatTheySee}</p>
+    </section>
+
+    <section class="lk-card lk-pad" aria-labelledby="bm09-journal">
+      <h2 id="bm09-journal">Guided journal</h2>
+      <p class="meta">{journals === 0 ? 'No entries yet.' : `${journals} ${journals === 1 ? 'entry' : 'entries'}, private on this phone.`}</p>
+      <a class="lk-btn ghost wide" href="/better-man/plans/{row.id}/journal">Open the guided journal</a>
+    </section>
+
+    <section class="manage" aria-label="Manage this Plan">
+      {#if g.status === 'active'}
+        <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => change((x) => setPaused(x, true), 'Paused. Nothing breaks.')}>Pause</button>
+      {/if}
+      {#if confirmDelete}
+        <p role="alert">Delete this Plan and its journal from this phone? This can't be undone.</p>
+        <div class="row">
+          <button type="button" class="lk-btn" disabled={busy} onclick={remove}>Yes, delete it</button>
+          <button type="button" class="lk-btn ghost" onclick={() => (confirmDelete = false)}>Keep it</button>
+        </div>
+      {:else}
+        <button type="button" class="lk-btn ghost wide" onclick={() => (confirmDelete = true)}>Delete</button>
+      {/if}
+      <p class="meta">Not built yet: weekly check-ins from your grootman, "Stuck?", and sharing a step with your crew.</p>
+    </section>
+  {/if}
+  <p><a href="/better-man/plans">Back to My plans</a></p>
+</main>
+</LookPage>
+
+<style>
+  .plan { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px 0 32px; }
+  .plan > :not(.lk-card) { margin-left: 16px; margin-right: 16px; }
+  h1 { font: 500 calc(30px * var(--lk-a)) / 1.05 var(--lk-display); margin: 0; overflow-wrap: anywhere; }
+  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; }
+  .step { margin: 0 0 12px; font-size: calc(16px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
+  .note { margin: 0; font-weight: 700; }
+  .meta { margin: 8px 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .row > * { flex: 1 1 120px; }
+  .edit { display: flex; flex-direction: column; gap: 8px; }
+  .edit label { font-weight: 700; }
+  .edit input { min-height: 48px; padding: 0 12px; border: 1.5px solid var(--t-line); border-radius: var(--lk-radius-btn); background: var(--t-surface); color: var(--t-text); font: inherit; }
+  .manage { display: flex; flex-direction: column; gap: 8px; }
+  .err { margin: 0; font-weight: 700; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>

@@ -1,0 +1,32 @@
+{
+  "version": "0.1.0",
+  "source": "handoff/docs/claude/MCSA_Screens_List_v1.md §Better Man: N91, N92, BM-09, BM-30, N116, BM-07, N117, BM-08, BM-31 (batch 12 part 2, built by the Screens builder 19 Dec 2026 because Gemini's reply for it was never downloaded)",
+  "status": "⟦COPY-UNREVIEWED⟧ every line here is new copy; the WOOP and reflection prompts are ⟦PRO-UNREVIEWED⟧ (BM-30: 'prompts reviewed by a pro')",
+  "journal": {
+    "woop": [
+      { "id": "wish", "label": "Wish", "prompt": "What do you want from this Plan?" },
+      { "id": "outcome", "label": "Outcome", "prompt": "If it works out, what's the best thing about it?" },
+      { "id": "obstacle", "label": "Obstacle", "prompt": "What in you could get in the way?" }
+    ],
+    "ifThen": { "label": "Plan", "ifPrompt": "If…", "thenPrompt": "then I…" },
+    "reflect": [
+      { "id": "did", "prompt": "What did you do?" },
+      { "id": "happened", "prompt": "What happened?" },
+      { "id": "learned", "prompt": "What did you learn?" },
+      { "id": "next", "prompt": "Next step?" }
+    ],
+    "gratitude": { "prompt": "One thing you're grateful for this week (optional)", "note": "⟦NEEDS-SOURCE: the evidence for the gratitude prompt is not yet checked (BM-30)⟧" },
+    "evidenceLine": "These prompts are inspired by evidence-based goal setting (WOOP and if-then plans). Skip any you like."
+  },
+  "cosign": {
+    "whatTheySee": "Your grootman sees the Plan's name, its next step and how many days you showed up. Never your journal, your check-ins or your reflections.",
+    "notBuiltOptions": ["A brother from your crew or the Net", "A moderator", "Myself (small Plans only)"],
+    "notBuiltNote": "Only your grootman can co-sign for now. The other choices are not built yet.",
+    "declineNotBuilt": "Saying 'not me this time' is not built yet. If you can't co-sign, you can leave it; his Plan carries on either way."
+  },
+  "taskOffer": {
+    "demo": { "from": "grootman", "fromHandle": "demo_grootman", "type": "Reach out", "line": "Send one message to a friend you haven't spoken to in a while.", "theme": "family", "when": "after supper on Thursday" },
+    "manPowerLine": "If you have Man Power on, a confirmed real-life action earns 10 points, once a day.",
+    "emptyLine": "No tasks waiting. When your grootman or pro sets you one, it shows here."
+  }
+}

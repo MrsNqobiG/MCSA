@@ -5646,3 +5646,16 @@ GUARD: scripts/audit/type-ratchet.mjs (tools count; it is what caught it) + test
 - `hasHeavyWordsInText` now goes through the one pre-sort (`presortWith`, `src/lib/lexicon.js`). It never blocks or decides.
 Stubbed: N4 lock (off); N100 strip posting (not connected); ON-13 scene is kept on the phone only.
 GUARD: `tests/unit/batch-03-part1.test.ts` `tests/unit/batch-03-part2.test.ts` `tests/unit/batch-03-part3.test.ts` `tests/unit/batch-04-part1.test.ts` `tests/unit/batch-04-part2.test.ts` `tests/unit/batch-04-part3.test.ts` (static: help before main, no storage/@html/hex/tel:/digits/Crisis imports) + `tests/e2e/onboarding-batch-03-part1.spec.ts` … `tests/e2e/onboarding-batch-04-part3.spec.ts` (help first, 320 px, axe incl. target-size, under-18 with JS off, avatar 401/500 shown honestly). chromium pass 19 Dec on the production build.
+
+### G2 — Gemini messages, safety and profile screens reviewed (group C, batches 08–09; 19 Dec)
+Kept:
+- Real: N10 `/safety/block` (POST /api/dm block, with timeout) and the N9/MS-15 ReportSheet (POST /api/reports, `ref` required).
+- Demo-labelled: MS-18, MS-19, MS-24, N27, PF-01, PF-02, PF-06.
+- Plain: MJ-14 `/worried` ("not connected — nothing is sent") and ON-32 `/for-family`. PlainNumbersBlock is replaced by the plain /help block.
+Dropped (reasons in `review/screens-build/review-group-C.md`): all of His Net; the "Can we talk?" DM request flow MS-01..04 (it weakens the LOCKED DM design); message edit, delete, mute and read receipts; profile edit, Man Power and awards; the A25 grootman profile (§12.6); /messages/worried.
+**DEFECTS FOUND (Gemini's code):**
+- Fake success with no backend: "Call my net" said "saved, will send"; the DM request said "Conversation opened".
+- MS-19 read the reason and length from the URL, so a crafted link could show any words as an official notice. Now ignored.
+- An invented legal citation and points scheme (Man Power).
+- A named professional body was attached to a demo person.
+GUARD: `tests/unit/batch-08-part2.test.ts` `tests/unit/batch-08-part3.test.ts` `tests/unit/batch-09-part1.test.ts` `tests/unit/block-filter.test.ts` + `tests/e2e/messages-batch-08-part2.spec.ts` (N10 200/401/500/abort, body checked; /worried sends nothing) `tests/e2e/messages-batch-08-part3.spec.ts` (MS-19 URL-injection guard) `tests/e2e/profile-batch-09-part1.spec.ts`. chromium pass 19 Dec.

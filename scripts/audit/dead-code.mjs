@@ -20,8 +20,16 @@ try { report = JSON.parse(r.stdout); } catch { console.log('FAIL dead-code — K
 const KINDS = ['files', 'dependencies', 'devDependencies', 'unlisted', 'binaries', 'unresolved', 'exports', 'types', 'duplicates'];
 const counts = Object.fromEntries(KINDS.map((k) => [k, 0]));
 const where = Object.fromEntries(KINDS.map((k) => [k, []]));
-for (const f of report.files ?? []) { counts.files++; where.files.push(f); }
+// CI-F22 (corrector A, 19 Dec 2026): Knip 6 reports an unused file INSIDE issues[] (issue.files), not as a
+// top-level report.files, so the "files" count read 0 whatever Knip found. Both shapes are counted now (a file
+// listed in both is counted once), and any top-level array this script does not know fails instead of being ignored.
+const seenFiles = new Set();
+const addFile = (/** @type {any} */ f) => { const n = typeof f === 'string' ? f : f?.name ?? JSON.stringify(f); if (!seenFiles.has(n)) { seenFiles.add(n); counts.files++; where.files.push(n); } };
+for (const f of report.files ?? []) addFile(f);
+const KNOWN_TOP = new Set(['files', 'issues', 'suppressed']);
+for (const [k, v] of Object.entries(report ?? {})) if (!KNOWN_TOP.has(k) && Array.isArray(v) && v.length) { console.log(`FAIL dead-code — Knip reported "${k}" (${v.length}), which this audit does not count; teach it the shape`); process.exit(1); }
 for (const issue of report.issues ?? []) {
+  for (const f of Array.isArray(issue.files) ? issue.files : []) addFile(f); // Knip 6: [{ name: <path> }]
   for (const k of KINDS) {
     if (k === 'files') continue;
     const v = issue[k];

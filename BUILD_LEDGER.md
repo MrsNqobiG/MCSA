@@ -5703,3 +5703,9 @@ Fix: a strict YAML-subset parser inside `scripts/audit/ci-pins.mjs` (self-contai
 Limitation: the deploy list names known tools and actions; a deploy by a plain `curl` to a host API would pass. The PyYAML comparison was run once by hand, not in CI.
 GUARD: `tests/unit/ci-gates-attack.test.ts` ("ci-pins": 6 attacks + 2 controls + the npm-11 check pass).
 Checks: `node scripts/audit/ci-pins.mjs` PASS on the committed workflows.
+
+## L724 — CI corrector A: dead-code counts Knip 6's unused files; bundle-budget checks every copy of the card (19 Dec 2026)
+**DEFECT (F22):** dead-code read unused files only from a top-level `report.files`; Knip 6 (pinned 6.56.2) lists them inside `issues[].files`, so the "files" count was 0 whatever Knip found and a new unused file passed. Fix: both shapes are counted (once each), and an unknown non-empty top-level array from Knip fails, so a future shape change cannot silently zero a count again. Proven with the real Knip: a seeded `src/lib/zz-seed.ts` → `FAIL files: 0 → 1`; removed → PASS at baseline 0.
+**DEFECT (F23):** bundle-budget checked only `src/lib/generated/crisis-card.html`, not `static/help-card.html` (the copy served at `/help-card.html`). Fix: both are required and checked, plus the built copy when present; "zero JS" now also fails an inline `on…=` handler or a `javascript:` URL, not only `<script>`. (CI regenerates both copies in `npm run build` before this audit, so the risk was a hand-edited static copy.)
+GUARD: `tests/unit/ci-gates-attack.test.ts` ("dead-code": 1 attack + 2 controls; "bundle-budget": 1 attack + 2 controls, all pass).
+Checks: dead-code PASS at baseline 0 on the real tree.

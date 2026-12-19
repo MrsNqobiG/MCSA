@@ -12,13 +12,23 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const clientDir = path.join(ROOT, '.svelte-kit', 'output', 'client');
 const failures = [];
 
-// crisis card (independent of the vite build)
-const card = path.join(ROOT, 'src', 'lib', 'generated', 'crisis-card.html');
-if (!fs.existsSync(card)) failures.push('crisis card missing (npm run gen)');
-else {
+// crisis card (independent of the vite build). CI-F23 (corrector A, 19 Dec 2026): every copy is checked — the generated
+// source AND static/help-card.html, the copy actually served at /help-card.html (and the built copy, when present) —
+// and "zero JS" now also means no inline event handler (on…=) and no javascript: URL, not only no <script>.
+const CARDS = [
+  ['src/lib/generated/crisis-card.html', true],
+  ['static/help-card.html', true],
+  ['.svelte-kit/output/client/help-card.html', false]
+];
+for (const [rel, required] of CARDS) {
+  const card = path.join(ROOT, rel);
+  if (!fs.existsSync(card)) { if (required) failures.push(`crisis card missing: ${rel} (npm run gen)`); continue; }
   const html = fs.readFileSync(card);
-  if (html.length > 50 * 1024) failures.push(`crisis card ${html.length} bytes > 50 KB`);
-  if (/<script/i.test(html.toString())) failures.push('crisis card contains <script>');
+  const text = html.toString();
+  if (html.length > 50 * 1024) failures.push(`${rel}: crisis card ${html.length} bytes > 50 KB`);
+  if (/<script/i.test(text)) failures.push(`${rel}: crisis card contains <script>`);
+  if (/<[^>]*\son[a-z]+\s*=/i.test(text)) failures.push(`${rel}: crisis card contains an inline event handler (on…=)`);
+  if (/javascript:/i.test(text)) failures.push(`${rel}: crisis card contains a javascript: URL`);
 }
 
 if (!fs.existsSync(clientDir)) {

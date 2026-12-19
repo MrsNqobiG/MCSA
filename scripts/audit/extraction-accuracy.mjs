@@ -28,7 +28,18 @@ const sources = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'directory-
 const fails = [];
 for (const p of published) {
   if (!records.some((r) => r.id === p.id)) fails.push(`${p.id}: published but never extracted`);
-  for (const n of p.numbers) if (!n.dialledBy || !n.dialledOn || !verified.some((v) => v.recordId === p.id && v.field.startsWith('number:') && v.dialled && (v.verdict === 'correct' || v.verdict === 'corrected'))) fails.push(`${p.id}: number published without a recorded human dial`);
+  // CI-N1/N2 (corrector A, 19 Dec 2026): the dial is checked PER NUMBER, not per record. Each published number must
+  // equal, exactly, the value a dialled-and-verified row for this record published (its correctedValue when the
+  // verdict is "corrected", else its extractedValue — what tools/directory-verify.mjs copies), of the same kind, and
+  // signed by the same initials when the row records them. A second undialled number, or digits changed after the
+  // dial, no longer ride on another number's dial.
+  for (const n of p.numbers) {
+    const dialledValue = (/** @type {any} */ v) => (v.verdict === 'corrected' ? v.correctedValue : v.extractedValue);
+    const row = verified.find((v) => v.recordId === p.id && typeof v.field === 'string' && v.field.startsWith('number:') && v.dialled === true &&
+      (v.verdict === 'correct' || v.verdict === 'corrected') && dialledValue(v) === n.value &&
+      (!n.kind || v.field === 'number:' + n.kind) && (!v.initials || v.initials === n.dialledBy));
+    if (!n.dialledBy || !n.dialledOn || !row) fails.push(`${p.id}: number published without a recorded human dial of that exact number (${String(n.value ?? '').replace(/\d/g, '•')})`);
+  }
   if (p.numberState !== 'dialled' && p.numbers.length) fails.push(`${p.id}: numbers present while numberState = ${p.numberState}`);
   for (const [f, x] of Object.entries(p.fields)) if (x.state === 'auto-accepted' && (!NON_CONTACT_FIELDS.includes(f) || routing.autoAcceptThreshold === null || routing.errorBudget === null)) fails.push(`${p.id}.${f}: auto-accepted outside the routing rules`);
 }

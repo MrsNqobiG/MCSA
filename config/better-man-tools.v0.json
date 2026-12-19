@@ -1,0 +1,196 @@
+{
+  "version": "v0",
+  "source": "handoff/docs/claude/MCSA_Coping_Toolkit_Spec_v1.md (24 Oct 2026) §1 T1–T8, T10, §2, §2b, §7; Screens List §3 BM-35..BM-39, N94, N95",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ every step, wording and evidence line waits for a clinician (Coping Toolkit spec §0: no clinician has reviewed it). Evidence lines and levels are copied from the spec's table; the spec says each figure must be checked against its source before public use. Wellbeing skills only, never treatment; 'evidence-based' or 'common practice', never 'proven'. Left out on review (19 Dec 2026): sleep wind-down (spec T11: not specified yet; sleep tips alone are advised against, §7), anger time-out (§7: documented misuse to control partners; needs GBV-aware wording and sign-off), and the alcohol-free challenge (alcohol wording clinician-UNSIGNED; its progress would be health data in plain phone storage).",
+  "dizzinessLine": "If you feel dizzy, stop and breathe normally.",
+  "notHelpLine": "This is a skill to steady yourself. It is not a replacement for help.",
+  "tools": [
+    {
+      "id": "box-breathing",
+      "name": "Box breathing",
+      "needGroup": "Steady right now",
+      "breathing": true,
+      "player": "/tools/box",
+      "evidenceLevel": "Moderate",
+      "how": "Breathe in for 4, hold for 4, breathe out for 4, hold for 4. Slowly, at your own pace.",
+      "steps": ["Breathe in (4)", "Hold gently (4)", "Breathe out (4)", "Hold gently (4)"],
+      "evidenceText": "Breathwork meta-analysis, 12 RCTs, 785 people: stress g = −0.35, anxiety g = −0.32, mood g = −0.40; most studies at moderate risk of bias (Fincham 2023). Box breathing was one arm of a 108-person, 28-day RCT where all arms lowered anxiety (Balban 2023).",
+      "sources": [
+        { "label": "Fincham 2023", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9828383/" },
+        { "label": "Balban 2023", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947" }
+      ]
+    },
+    {
+      "id": "cyclic-sighing",
+      "name": "Cyclic sighing",
+      "needGroup": "Steady right now",
+      "breathing": true,
+      "player": "/tools/sigh",
+      "evidenceLevel": "Early",
+      "how": "Two breaths in through the nose (the second short, to top up), then one long, slow breath out.",
+      "steps": ["Breathe in through your nose", "A short top-up breath in", "A long, slow breath out"],
+      "evidenceText": "The best mood result in Balban 2023 (exploratory, small arms).",
+      "sources": [{ "label": "Balban 2023", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947" }]
+    },
+    {
+      "id": "grounding",
+      "name": "5-4-3-2-1 grounding",
+      "needGroup": "Steady right now",
+      "breathing": false,
+      "player": "",
+      "evidenceLevel": "Common practice",
+      "how": "Notice 5 things you see, 4 you can touch, 3 you hear, 2 you smell, and take 1 slow breath.",
+      "steps": ["5 things you see", "4 things you can touch", "3 sounds you hear", "2 smells around you", "1 slow breath"],
+      "evidenceText": "No trial found in the spec's search (only practice articles). Included as common practice, with clinician sign-off before release.",
+      "sources": []
+    },
+    {
+      "id": "muscle-relaxation",
+      "name": "Muscle relaxation",
+      "needGroup": "Tension or anger rising",
+      "breathing": false,
+      "player": "",
+      "evidenceLevel": "Moderate",
+      "how": "Gently tighten one group of muscles for about 5 seconds, then let go completely and notice the difference.",
+      "steps": ["Unclench your jaw and drop your shoulders", "Make fists gently, hold, then let go", "Press your feet into the floor, hold, then let go"],
+      "evidenceText": "Systematic review, 46 studies, more than 3,402 adults: effective for stress, anxiety and depression; less consistent in general populations (Khir 2024).",
+      "sources": [{ "label": "Khir 2024", "url": "https://dovepress.com/efficacy-of-progressive-muscle-relaxation-in-adults-for-stress-anxiety-peer-reviewed-fulltext-article-PRBM" }]
+    },
+    {
+      "id": "anger-cool-down",
+      "name": "Cool down the heat",
+      "needGroup": "Tension or anger rising",
+      "breathing": true,
+      "player": "",
+      "evidenceLevel": "Moderate",
+      "how": "Turn your body's dial down before you speak: breathe out longer than you breathe in, and relax your body.",
+      "steps": ["Notice the heat early: jaw, chest, fists", "Breathe out slower and longer than you breathe in, for a minute", "Drop your shoulders and unclench your jaw", "Speak only once your voice is steady"],
+      "evidenceText": "Calming activities (slow breathing, relaxation, mindfulness) lowered anger; venting did not (Kjærvik & Bushman 2024, Clinical Psychology Review). Not men-only, not South African.",
+      "sources": [{ "label": "Kjærvik & Bushman 2024", "url": "https://todayspractitioner.com/wp-content/uploads/2025/03/Kjaervik-Anger.pdf" }]
+    },
+    {
+      "id": "plan-one-thing",
+      "name": "Plan one thing that matters",
+      "needGroup": "Low mood or low energy",
+      "breathing": false,
+      "player": "",
+      "evidenceLevel": "Strong",
+      "how": "Pick one small thing that matters to you today, decide when you'll do it, and tick it off.",
+      "steps": ["Name one small thing that matters today", "Decide the time and place", "Do the first two minutes"],
+      "evidenceText": "26 RCTs, 1,524 people: SMD −0.74 versus controls for depression (Ekers 2014).",
+      "sources": [{ "label": "Ekers 2014", "url": "https://pubmed.ncbi.nlm.nih.gov/24936656/" }]
+    },
+    {
+      "id": "move-body",
+      "name": "Move",
+      "needGroup": "Low mood or low energy",
+      "breathing": false,
+      "player": "",
+      "evidenceLevel": "Moderate",
+      "how": "A walk or an easy jog. Distance doesn't matter, and nothing records where you go.",
+      "steps": ["Stand up and loosen your shoulders", "Walk or jog at an easy pace", "Notice how your breathing feels after"],
+      "evidenceText": "Network meta-analysis, 218 studies, 14,170 people: walking or jogging g ≈ −0.62 for depression, low certainty (Noetel 2024, BMJ).",
+      "sources": [{ "label": "Noetel 2024", "url": "https://fisiologiadelejercicio.com/wp-content/uploads/2024/06/Effect-of-exercise-for-depression.pdf" }]
+    },
+    {
+      "id": "worry-time",
+      "name": "Worry time",
+      "needGroup": "When your head is full",
+      "breathing": false,
+      "player": "",
+      "evidenceLevel": "Early",
+      "how": "Park the worry for now and give it a set time later, when you look at it on purpose.",
+      "steps": ["Write the worry in one line", "Choose your worry time for later", "Come back to what is in front of you now"],
+      "evidenceText": "RCT, 82 adults: lower worry in people with generalised anxiety versus a waitlist; gains held at 4 weeks (Krzikalla 2024).",
+      "sources": [{ "label": "Krzikalla 2024", "url": "https://cpe.psychopen.eu/index.php/cpe/article/view/12741" }]
+    },
+    {
+      "id": "problem-solving",
+      "name": "Problem-solving steps",
+      "needGroup": "When your head is full",
+      "breathing": false,
+      "player": "",
+      "evidenceLevel": "Moderate",
+      "how": "Name one problem, list a few small options, pick one to try, and take the first step.",
+      "steps": ["Name one problem in one sentence", "List three small options", "Pick the easiest one to try this week", "Take the first step"],
+      "evidenceText": "Meta-analysis, 13 studies, 1,133 people: effect size 0.34 (fixed) / 0.83 (random) for depression (Cuijpers 2007).",
+      "sources": [{ "label": "Cuijpers 2007", "url": "https://research.vu.nl/en/publications/problem-solving-therapies-for-depression-a-meta-analysis/" }]
+    },
+    {
+      "id": "body-image",
+      "name": "What my body can do",
+      "needGroup": "Body and habits",
+      "breathing": false,
+      "player": "",
+      "evidenceLevel": "Early",
+      "how": "Shift from how your body looks to what it does: name two things your body let you do today.",
+      "steps": ["Put the comparison feed down for now", "Name two things your body did for you today", "Choose one kind habit: water, rest or a walk"],
+      "evidenceText": "Writing about what your body can do: early evidence for men (Coping Toolkit spec §7). Body dysmorphia needs a professional: the app informs and refers.",
+      "sources": []
+    },
+    {
+      "id": "gratitude-prompt",
+      "name": "One line of thanks",
+      "needGroup": "Body and habits",
+      "breathing": false,
+      "player": "",
+      "evidenceLevel": "Early (wellbeing only)",
+      "how": "Once a week, name one real person, moment or effort you were glad of. No forced positivity.",
+      "steps": ["Name one real thing that held steady this week", "Notice who helped or showed up"],
+      "evidenceText": "One RCT (217 people): improved wellbeing, but not depression or anxiety, versus an active control.",
+      "sources": [{ "label": "RCT, Journal of Happiness Studies", "url": "https://link.springer.com/article/10.1007/s10902-020-00261-5" }]
+    }
+  ],
+  "isThisNormalCards": [
+    {
+      "id": "itn-numb",
+      "title": "Is it normal to feel flat or numb even when nothing big went wrong?",
+      "body": "Many men carry quiet pressure for months until everything goes flat. Feeling numb can be a sign your tank is low, not a sign that you are broken."
+    },
+    {
+      "id": "itn-anger",
+      "title": "Is it normal for stress or sadness to come out as anger?",
+      "body": "For a lot of men, anger feels easier to show than fear, grief or money pressure. Noticing the heat early gives you a choice before anyone gets hurt."
+    },
+    {
+      "id": "itn-sleep",
+      "title": "Is it normal for my mind to race at night about money and family?",
+      "body": "When everything goes quiet at night, worries get loud. Writing them down, or talking them through with a brother or a pro, takes some of the weight off."
+    },
+    {
+      "id": "itn-drinking",
+      "title": "Is it normal to wonder if drinking is how I switch off?",
+      "body": "Asking the question honestly already takes strength. You don't need to hit rock bottom before talking it through with a professional."
+    }
+  ],
+  "soloChallenges": [
+    {
+      "id": "ch-budget",
+      "title": "30-day budget",
+      "theme": "Money & hustle",
+      "weeks": 4,
+      "dailyAction": "Write down today's spending in 2 minutes. A practical habit, not financial advice."
+    },
+    {
+      "id": "ch-dads",
+      "title": "Dad dates",
+      "theme": "Fatherhood",
+      "weeks": 2,
+      "dailyAction": "Spend 15 phone-free minutes talking, walking or playing with your child."
+    },
+    {
+      "id": "ch-walk",
+      "title": "Walk & talk",
+      "theme": "Body & fitness",
+      "weeks": 3,
+      "dailyAction": "Walk 15 minutes outdoors, alone or alongside a brother."
+    },
+    {
+      "id": "ch-teach",
+      "title": "Teach one thing",
+      "theme": "Skills & purpose",
+      "weeks": 2,
+      "dailyAction": "Pass on one practical skill to a younger man or a brother."
+    }
+  ]
+}

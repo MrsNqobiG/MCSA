@@ -5764,3 +5764,20 @@ GUARD: `scripts/audit/ratchet.mjs` (now passes: 62 of 62 defect entries guarded)
 - shared chunks: +97 KB, mostly the look kit and the Svelte runtime split into chunks of their own, plus the new configs.
 The audit adds up every chunk, so lazily loaded pages count against the shell. Either the budget measures the shell and the first route, or screens are cut. That is an operator decision; the budget was NOT changed here.
 GUARD: `scripts/audit/bundle-budget.mjs` (it is what caught this; it stays red until the operator decides).
+
+### G11 — bundle budget measures the first load (operator decision, 20 Dec 2026; 20 Dec)
+Operator, 20 Dec 2026, relayed by the supervisor session: "Measure first load". The CI sessions are stopped, so this builder made the change.
+- **What `scripts/audit/bundle-budget.mjs` now checks:**
+  - **First load per route ≤ 300 KB gz.** First load = the client entry + the app + the root layout + that route's layouts + its page, each with every chunk it imports statically. It is read from the build's `.vite/manifest.json` and the generated route dictionary. Every route is checked, because a man can arrive on any shared link; "/" is the headline. The 300 figure is not raised.
+  - **Lazy-route guard (new).** It fails if the shell (entry + app + root layout + root error) statically imports any page or nested layout, and if any route's first load statically imports another route's page.
+  - **Total of all chunks:** printed as information only.
+  - **Crisis card ≤ 50 KB raw with no `<script>`:** absolute and unchanged. It now covers `static/help-card.html` as well as the generated card.
+- **Before (old measure, every chunk added up):** 476.6 KB gz > 300, FAIL. The base `build/quality-tools` was 233.6 KB.
+- **After, on the same build:**
+  - first load of "/": **138.8 KB gz**, the heaviest of all 152 routes;
+  - shell alone: 48.6 KB gz;
+  - all chunks together: 476.6 KB gz, information only;
+  - bundle-budget PASS.
+- **Note:** Gate 0.1 C2 also names a 150 KB initial-route figure. The old script only mentioned it and never enforced it, and it is not enforced now either. "/" is at 138.8 KB, under it today.
+**FINDING:** the old audit added up every lazily loaded screen, so adding screens failed a budget meant for what a phone downloads on first visit. It also did not look at whether a lazy route's code had leaked into the first load.
+GUARD: `scripts/audit/bundle-budget.mjs` + `tests/unit/bundle-budget.test.ts`. The tests use a fake build and show each rule failing on its own: a route over 300; the shell pulling in a page; one page pulling in another; a dynamic import not counted; 300 and the two 50 KB card limits pinned.

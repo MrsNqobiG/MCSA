@@ -11,7 +11,11 @@
  *   - TRUNCATE, REFERENCES or TRIGGER held by any app role (none should need them);
  *   - anything granted to PUBLIC in the store schemas;
  *   - SECURITY DEFINER functions (they run with their owner's rights) and who may execute them;
- *   - login roles with superuser / createrole / createdb / bypassrls.
+ *   - login roles with superuser / createrole / createdb / bypassrls;
+ *   - CI-F1 (corrector A, 19 Dec 2026): any VIEW or materialised view in one store schema that reads a relation in
+ *     another. A view runs with its OWNER's rights (unless security_invoker), so a role's own-schema SELECT on such a
+ *     view reads the other store — has_table_privilege on the underlying table never shows it. Who can read the view
+ *     is named in the flag, so an exact EXPECTED entry pins both the dependency and the readers.
  * Writes docs/audit/U4-db-grants.md. Exit 1 if a flag is not on the EXPECTED list below.
  */
 import pg from 'pg';
@@ -60,6 +64,21 @@ for (const d of definers) {
   d.who = who; d.pub = pub;
   flags.push(`security definer: ${d.s}.${d.f}() runs as ${d.owner}; executable by ${pub ? 'PUBLIC (everyone)' : who.join(', ') || 'no app role'}`);
 }
+// CI-F1: cross-store views (dependency read from pg_rewrite/pg_depend, not from names)
+const views = await q(`SELECT DISTINCT vn.nspname AS vs, v.relname AS vt, dn.nspname AS ds, d.relname AS dt,
+                              COALESCE('security_invoker=true' = ANY(v.reloptions) OR 'security_invoker=on' = ANY(v.reloptions), false) AS invoker
+                       FROM pg_rewrite r
+                       JOIN pg_class v ON v.oid = r.ev_class JOIN pg_namespace vn ON vn.oid = v.relnamespace
+                       JOIN pg_depend dep ON dep.objid = r.oid AND dep.classid = 'pg_rewrite'::regclass AND dep.refclassid = 'pg_class'::regclass
+                       JOIN pg_class d ON d.oid = dep.refobjid JOIN pg_namespace dn ON dn.oid = d.relnamespace
+                       WHERE v.relkind IN ('v','m') AND vn.nspname = ANY($1) AND dn.nspname <> vn.nspname
+                         AND dn.nspname NOT IN ('pg_catalog','information_schema')
+                       ORDER BY 1, 2, 3, 4`, [SCHEMAS]);
+for (const v of views) {
+  const readers = [];
+  for (const { user } of roles) if ((await q(`SELECT has_table_privilege($1, $2, 'SELECT') AS ok`, [user, `"${v.vs}"."${v.vt}"`]))[0].ok) readers.push(user);
+  flags.push(`cross-store view: ${v.vs}.${v.vt} reads ${v.ds}.${v.dt}${v.invoker ? ' (security_invoker)' : ' with its owner\'s rights'}; readable by ${readers.join(', ') || 'no app role'}`);
+}
 const attrs = await q(`SELECT rolname, rolsuper, rolcreaterole, rolcreatedb, rolbypassrls FROM pg_roles WHERE rolname = ANY($1)`, [roles.map((r) => r.user)]);
 for (const a of attrs) for (const [k, n] of [['rolsuper', 'SUPERUSER'], ['rolcreaterole', 'CREATEROLE'], ['rolcreatedb', 'CREATEDB'], ['rolbypassrls', 'BYPASSRLS']]) if (a[k]) flags.push(`role attribute: ${a.rolname} has ${n}`);
 await c.end();
@@ -78,6 +97,7 @@ const EXPECTED = [
   [`cross-store: ${MON} (monitor) has SELECT(ticket_id,at,kind) on clinical.ticket_events`, 'Block M5 (0011_monitor.sql): event kind and time for the fallback detector — never meta'],
   [`cross-store: ${MON} (monitor) has SELECT(is_backup,active) on operational.on_call`, 'Block M5: roster counts for roster_empty — never who is on call'],
   [`cross-store: ${MON} (monitor) has SELECT(at,event,props) on analytics.events`, 'Block M5 (0011_monitor.sql:42): the net-health detector counts service-worker beacons by device class (monitor-core.js:106); the only writer is the content-free beacon (api/telemetry/net), de-identified at capture'],
+  [`cross-store view: monitor.audit_events reads audit.log with its owner's rights; readable by ${MON}`, 'Block M (0011_monitor.sql): hashed actor and reason only, for the monitor login ONLY — never meta or actor (store-isolation proves both are denied)'],
   [`security definer: monitor.audit_chain_broken_at() runs as ${decodeURIComponent(new URL(OWNER).username)}; executable by ${MON}`, 'Block M5 (0011_monitor.sql): gives the monitor the chain verdict (the first broken id) without reading audit rows; executable by the monitor login ONLY']
 ];
 const judged = flags.map((f) => ({ f, why: EXPECTED.find(([exact]) => exact === f)?.[1] ?? null }));

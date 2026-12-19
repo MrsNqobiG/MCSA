@@ -5,6 +5,9 @@
  *   - every cross-schema read is DENIED (42501 / 3F000)
  *   - audit.log rejects UPDATE and DELETE (append-only)
  *   - the channel schema has ZERO foreign keys to any other schema
+ * CI-F1/F2 (corrector A, 19 Dec 2026): every TABLE and VIEW of every other store is probed (read from the
+ * catalogue), not one table per store; and every view a store login can read in its own schema must not depend on
+ * another store's relation (a view runs with its owner's rights, so it is a cross-store read the probes miss).
  * Connects as each per-store login user in turn. Loudly SKIPs (exit 2) when the
  * database is not configured — a skip is never silently green.
  */
@@ -25,6 +28,31 @@ if (missing.length) {
 }
 
 const failures = [];
+// every relation of the five stores, from the catalogue (owner credential; falls back to the per-store probes)
+/** @type {Record<string, string[]>} */
+const RELS = {};
+/** @type {{vs: string, vt: string, ds: string, dt: string}[]} */
+let VIEWS = [];
+if (process.env.PG_URL_OWNER) {
+  const o = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+  await o.connect();
+  try {
+    const names = STORES.map(([s]) => s);
+    for (const r of (await o.query(`SELECT n.nspname AS s, c.relname AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                                     WHERE n.nspname = ANY($1) AND c.relkind IN ('r','v','m','p') ORDER BY 1, 2`, [names])).rows)
+      (RELS[r.s] ??= []).push(`"${r.s}"."${r.t}"`);
+    VIEWS = (await o.query(`SELECT DISTINCT vn.nspname AS vs, v.relname AS vt, dn.nspname AS ds, d.relname AS dt
+                            FROM pg_rewrite rw JOIN pg_class v ON v.oid = rw.ev_class JOIN pg_namespace vn ON vn.oid = v.relnamespace
+                            JOIN pg_depend dep ON dep.objid = rw.oid AND dep.classid = 'pg_rewrite'::regclass AND dep.refclassid = 'pg_class'::regclass
+                            JOIN pg_class d ON d.oid = dep.refobjid JOIN pg_namespace dn ON dn.oid = d.relnamespace
+                            WHERE v.relkind IN ('v','m') AND vn.nspname = ANY($1) AND dn.nspname <> vn.nspname
+                              AND dn.nspname NOT IN ('pg_catalog','information_schema')`, [names])).rows;
+  } finally {
+    await o.end();
+  }
+} else {
+  failures.push('PG_URL_OWNER not configured — only one probe table per store was checked');
+}
 const expectDenied = async (client, sql, label) => {
   try {
     await client.query(sql);
@@ -44,10 +72,15 @@ for (const [store, envName, ownTable] of STORES) {
     } catch (e) {
       failures.push(`${store}: cannot read own table ${ownTable}: ${e.message}`);
     }
-    // every OTHER schema denied
+    // every OTHER schema denied: every relation in it, not one probe table
     for (const [other, , otherTable] of STORES) {
       if (other === store) continue;
-      await expectDenied(client, `SELECT 1 FROM ${otherTable} LIMIT 1`, `${store} -> ${otherTable}`);
+      for (const rel of RELS[other] ?? [otherTable]) await expectDenied(client, `SELECT 1 FROM ${rel} LIMIT 1`, `${store} -> ${rel}`);
+    }
+    // no view this login can read in its own schema may read another store
+    for (const v of VIEWS.filter((v) => v.vs === store)) {
+      const { rows } = await client.query(`SELECT has_table_privilege(current_user, $1, 'SELECT') AS ok`, [`"${v.vs}"."${v.vt}"`]);
+      if (rows[0].ok) failures.push(`${store}: can read view ${v.vs}.${v.vt}, which reads ${v.ds}.${v.dt} (a cross-store read through a view)`);
     }
     // audit append-only, even for the audit role itself
     if (store === 'audit') {
@@ -125,4 +158,4 @@ if (failures.length) {
   console.error('store-isolation FAIL:\n  ' + failures.join('\n  '));
   process.exit(1);
 }
-console.log('store-isolation OK (5 stores, cross-reads denied, audit append-only, channel FK-free)');
+console.log(`store-isolation OK (5 stores, ${Object.values(RELS).flat().length} relations probed, no cross-store view, audit append-only, channel FK-free)`);

@@ -5640,3 +5640,23 @@ Checks: audit:all 27/27 PASS (local Postgres 16, CI's synthetic env, production 
 - Gemini's `docs/INCIDENT_AND_POPIA_RUNBOOK.md` checked against Data-Lifecycle: 13 claims, table in `review/ci-triage.md`. It duplicates `docs/runbooks/breach.md` and mostly rests on the rejected six-store layer (routes and columns that do not exist). Three sourced rules folded into breach.md (help stays open: CLAUDE.md §4; scope by store: Data-Lifecycle; lock-screen-neutral notice: lock-screen matrix). Two unsourced steps (a write-once copy of the audit log; crisis items drain first) are kept as ⟦NEEDS-SOURCE⟧ notes, not steps.
 GUARD: none possible — whether prose matches its sources is a reading task; `scripts/audit/no-typed-numbers.mjs` and `scripts/audit/secret-scan.mjs` cover the mechanical part (both PASS), and the gate list's citations are machine-checked by `scripts/audit/prelaunch-gates.mjs`.
 - `review/ci-triage.md`: all 9 CI-topic files from Gemini. Accepted 1 (SECURITY.md); folded 4 (release-readiness, prelaunch-gates config, mcsa-verify workflow, POPIA runbook); rejected 3 (verify-six-stores, DEPLOYMENT_SIX_STORES: operator §12.5; src/lib/prelaunch-gates.js: Screens lane). The six-store layer is listed for the operator.
+
+## L715 — CI corrector A: secret-scan sees every tracked file and every match (19 Dec 2026)
+Branch `gemini/ci-fix-build` (= `origin/gemini/ci-build` 615e95c + `origin/gemini/ci-tests` 61bf4af). Findings: `review/findings-ci.md` F3, F4, F5.
+**DEFECT:** secret-scan passed a credential in `tests/`, `.github/`, a tracked `.env.production`, a PKCS#8 `BEGIN PRIVATE KEY` block, a JWT and a GitHub token under an innocent name, and any real secret placed after an allow-listed placeholder in the same file. Root cause: a five-folder scan list (`CODE_DIRS`), a key regex limited to RSA/EC/OPENSSH, `text.match` without `g` (only the first hit per pattern was judged), an exact `.env` check, and no name-independent token shapes.
+Fix: every tracked text file is scanned (binary and the lockfile skipped); every match judged; any tracked `.env*` but `.env.example` fails; PKCS#1/#8/OpenSSH/encrypted key headers, JWT, GitHub, `sk-…`, AWS, Slack and Google key shapes added. The three synthetic `unit-test-session-secret-…` test values are allowed by exact string, not prefix.
+GUARD: `tests/unit/ci-gates-attack.test.ts` ("secret-scan — seeded secrets": 7 attacks + 2 controls, all pass; the 7 attacks failed on 615e95c).
+Checks: `node scripts/audit/secret-scan.mjs` on the real tree PASS (1192 tracked text files).
+
+## L716 — CI corrector A: no-raw-html knows compound, bracket and Range/srcdoc paths (19 Dec 2026)
+**DEFECT:** no-raw-html passed `innerHTML +=`, `outerHTML =`, `el['innerHTML'] =`, `createContextualFragment`, `<iframe srcdoc={x}>` and `innerHTML =` in a `.mjs`. Root cause: one pattern `\binnerHTML\s*=` and a `.svelte|.ts|.js` file filter.
+Fix: inner/outerHTML with `=`, `+=`, `||=`, `??=`, `&&=` (dot or bracket), `document.write/writeln`, `createContextualFragment`, `setHTMLUnsafe`/`parseHTMLUnsafe`, any `srcdoc`; `.mjs/.cjs/.jsx/.tsx/.html` under `src/` scanned too.
+GUARD: `tests/unit/ci-gates-attack.test.ts` ("no-raw-html — seeded raw-HTML renders": 6 attacks + 2 controls pass).
+Checks: real tree PASS.
+
+## L717 — CI corrector A: no-typed-numbers catches contiguous, +27, short-code and YAML numbers (19 Dec 2026)
+**DEFECT:** no-typed-numbers passed a contiguous 10-digit number, a `+27` number, a 5-digit short code outside `tel:` (the police and ambulance lines have this shape), a number in a `.yml`, and any hand-written file under `src/lib/mockup/`. Root cause: only spaced digit groups and `tel:`/`wa.me` were patterns; YAML was not an extension; the whole mockup folder was skipped although only four files there are generated.
+Fix: patterns for a contiguous `0` + 9 digits (not inside an identifier, UUID or hex string), the `+27` form, and a 3–6-digit value under a phone-ish key (`number`, `phone`, `tel`, `dial`, `line`, `sms`, `whatsapp`, `call`); `.yml/.yaml/.toml/.txt/.env` scanned; only `Phone.svelte`, `logic.js`, `copy-defaults.json` and `conversion-report.json` (the outputs `tools/convert-mockup.mjs` writes) are skipped in `src/lib/mockup/`.
+Proof against the real shapes: each numeric field of `docs/extracted/crisis-lines.json` was copied programmatically (not typed) into a throwaway `src/lib/zz-probe.ts`; all 12 were flagged; the file was deleted.
+GUARD: `tests/unit/ci-gates-attack.test.ts` ("no-typed-numbers": 5 attacks + 3 controls pass).
+Checks: real tree PASS (718 files, 3 reviewed exceptions). `src/lib/generated/` is still skipped as a folder (it holds the generated crisis-lines module); not a finding, left as it was.

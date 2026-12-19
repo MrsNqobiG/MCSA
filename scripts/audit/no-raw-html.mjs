@@ -10,13 +10,24 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const failures = [];
-const PATTERNS = [/\{@html/, /\binnerHTML\s*=/, /insertAdjacentHTML/, /document\.write\s*\(/];
+// CI-F6 (corrector A, 19 Dec 2026): compound and bracket assignment, outerHTML, the Range/srcdoc/setHTMLUnsafe
+// routes and .mjs/.cjs/.jsx/.tsx/.html files under src/ were all raw-HTML paths the old list let through.
+const PATTERNS = [
+  /\{@html/,
+  /\b(?:inner|outer)HTML\s*(?:\+|\|\||\?\?|&&)?=(?!=)/, // =, +=, ||=, ??=, &&= (not == / ===)
+  /\[\s*['"`](?:inner|outer)HTML['"`]\s*\]\s*(?:\+|\|\||\?\?|&&)?=(?!=)/, // el['innerHTML'] = x
+  /insertAdjacentHTML/,
+  /document\.(?:write|writeln)\s*\(/,
+  /createContextualFragment/,
+  /\bsetHTMLUnsafe\b|\bparseHTMLUnsafe\b/,
+  /\bsrcdoc\b/i // an iframe document built from a string
+];
 
 function* walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) yield* walk(p);
-    else if (/\.(svelte|ts|js)$/.test(p)) yield p;
+    else if (/\.(svelte|ts|js|mjs|cjs|jsx|tsx|html)$/.test(p)) yield p;
   }
 }
 for (const f of walk(path.join(ROOT, 'src'))) {

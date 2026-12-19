@@ -12,9 +12,24 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const DIRS = ['src', 'tests', 'scripts', 'tools', 'config', 'static', 'db'];
-const SKIP = [/^src[\\/]lib[\\/]generated[\\/]/, /^src[\\/]lib[\\/]mockup[\\/]/, /^static[\\/]help-card\.html$/, /^static[\\/]avatars[\\/]/];
-const EXT = /\.(ts|js|mjs|cjs|svelte|json|html|sql|css)$/;
-const PATTERNS = [/tel:\+?\d{5,}/g, /wa\.me\/\d{8,}/g, /\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/g];
+// CI-F7 (corrector A, 19 Dec 2026): src/lib/mockup is no longer skipped as a folder. Only the four files
+// tools/convert-mockup.mjs writes there are generated; a hand-written file beside them is scanned.
+const SKIP = [
+  /^src[\\/]lib[\\/]generated[\\/]/,
+  /^src[\\/]lib[\\/]mockup[\\/](?:Phone\.svelte|logic\.js|copy-defaults\.json|conversion-report\.json)$/,
+  /^static[\\/]help-card\.html$/,
+  /^static[\\/]avatars[\\/]/
+];
+const EXT = /\.(ts|js|mjs|cjs|svelte|json|html|sql|css|ya?ml|toml|txt|env)$/; // CI-F7: YAML/TOML config too
+const PATTERNS = [
+  /tel:\+?\d{5,}/g,
+  /wa\.me\/\d{8,}/g,
+  /\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/g, // SA-style digit groups
+  /(?<![\w.-])0\d{9}(?![\w.-])/g, // CI-F7: a contiguous 10-digit SA number
+  /\+27[ -]?\(?\d{1,3}\)?[ -]?\d{3}[ -]?\d{3,4}\b/g, // CI-F7: the international form
+  // CI-F7: a short code (3–6 digits) as the value of a phone-ish key: number, phone, tel, dial, line, sms, whatsapp, call
+  /\b(?:number|phone|tel|dial|line|sms|whatsapp|call)[A-Za-z_]*['"]?\s*[:=]\s*['"`]\+?\d[\d ]{2,}['"`]/gi
+];
 /** file → reason. Each entry is reviewed; a new one needs a ledger line. */
 const ALLOW = {
   'tools/extract-mockup.mjs': 'drift guard: the extractor fails if the mock-up\'s six hrefs ever change; an expected value read from its own output would be circular',

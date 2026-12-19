@@ -28,6 +28,14 @@ const node = (script: string, env: Record<string, string>) => {
   return { status: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') };
 };
 
+// Corrector B (gemini/ci-fix-tests): without PG_URL_OWNER the block below skips, and vitest reports a skipped file green.
+// That is fine on a laptop with no database; under CI it would mean the store-isolation attacks never ran. Fail it there.
+describe('the database attacks ran', () => {
+  it('under CI a missing database is a failure, not a skip', () => {
+    if (process.env.CI) expect(HAVE_DB, 'CI=true but PG_URL_OWNER is unset: the store attacks below did not run').toBe(true);
+  });
+});
+
 describe.skipIf(!HAVE_DB)('store-isolation + db-grants — seeded cross-store reads', () => {
   const env = envFor(DB);
   let owner: pg.Client;

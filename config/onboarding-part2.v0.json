@@ -1,0 +1,120 @@
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ §1 First visit, part 2 (Gemini batch 04, reviewed 19 Dec 2026). Kept: N4 PIN (not switched on yet), N99, N100, N101 (used by /milestones), ON-25, N6, ON-26. Dropped with their screens: N2, N3, N98, ON-15, ON-18, ON-19, ON-20, ON-21..23. No helpline numbers live here.",
+  "n4": {
+    "setTitle": "Set an app PIN",
+    "setLead": "Choose 4 to 6 digits. Kept on this phone only. Help never needs your PIN.",
+    "pinLabel": "New PIN (4 to 6 digits)",
+    "confirmLabel": "Enter PIN again",
+    "savePinLabel": "Save PIN on this phone",
+    "savingLabel": "Saving PIN…",
+    "savedNotice": "App PIN saved on this phone only. Help never needs your PIN.",
+    "duressNote": "A duress PIN is not built. ⟦OPEN-OPERATOR: duress PIN, needs clinician and lawyer sign-off⟧",
+    "unlockTitle": "Enter your PIN",
+    "unlockLead": "MCSA is locked on this phone. Help never needs your PIN.",
+    "unlockButtonLabel": "Unlock MCSA",
+    "wrongPinError": "That PIN did not match. Take your time and try again. ⟦OPEN-OPERATOR: wrong-PIN lock-out rule⟧",
+    "noPinSetNote": "No PIN is set on this phone yet.",
+    "notOnYet": "Not switched on yet: setting a PIN here does not lock MCSA yet. The app does not ask for it when it opens. This screen is a preview of the PIN step.",
+    "forgotNote": "Forgot it? While the lock is not switched on, you can turn the PIN off on the Set a PIN page. What happens to a forgotten PIN once the lock is on is not decided yet. ⟦OPEN-OPERATOR⟧"
+  },
+  "n99": {
+    "title": "Welcome to the brotherhood",
+    "cheerLine": "Make some noise for @{handle}!",
+    "subLine": "You showed up. That is already the hardest part.",
+    "skipLabel": "Skip",
+    "firstStepLabel": "Your first tiny step",
+    "fromHelpNotice": "You came here from Help — no fanfare right now. Your entrance waits until you are ready, and the help card stays one tap away.",
+    "cheerLineNoHandle": "Make some noise for the new brother!"
+  },
+  "n100": {
+    "title": "Your welcome card",
+    "lead": "See your card first. Nothing posts in your name.",
+    "cardTitle": "New Bruuuuu!! 🔥🔥🔥",
+    "spokenCardTitle": "New brother welcome card",
+    "shareOutsideLabel": "Share privacy-safe card outside MCSA",
+    "notConnectedNote": "Posting this card to the New majita strip is not connected yet, so nothing was posted. You can share a card outside MCSA below: it carries no handle and no tracking.",
+    "outsideText": "I joined Men's Conference SA: a pseudonymous brotherhood for South African men.",
+    "outsideDoneNotice": "Shared. The card carried no handle and no tracking.",
+    "outsideCopiedNotice": "Share text copied. It carries no handle and no tracking.",
+    "outsideFailedNotice": "This phone could not open sharing. Nothing was shared.",
+    "demoHandleNote": "Demo handle: the real card shows the handle you picked."
+  },
+  "n101": {
+    "title": "Milestone reached",
+    "noManPowerNote": "Milestones mark real moments only and award no extra Man Power of their own.",
+    "shareHeading": "Share this milestone (optional)",
+    "shareLead": "Only shared if you tap Share. Outside cards leave out your handle and carry no tracking.",
+    "shareDestinations": [
+      {
+        "value": "crew",
+        "label": "My crew"
+      },
+      {
+        "value": "wins",
+        "label": "Wins wall"
+      },
+      {
+        "value": "outside",
+        "label": "Share card outside MCSA (no handle)"
+      }
+    ],
+    "shareLabel": "Share milestone",
+    "closeLabel": "Close",
+    "sharedToast": "Milestone shared by your tap.",
+    "offlineNote": "Saved on this phone — will share when you have signal.",
+    "blockedFromHelpNote": "Milestones are never shown right after crisis help.",
+    "milestones": [
+      {
+        "id": "first-crew",
+        "title": "Joined your first crew",
+        "line": "You stepped into a crew of brothers who show up every week."
+      },
+      {
+        "id": "first-plan-step",
+        "title": "First Plan step done",
+        "line": "One concrete step taken in real life — at your own pace."
+      },
+      {
+        "id": "first-fireside",
+        "title": "Joined your first Fireside",
+        "line": "You pulled up a chair where South African men talk straight."
+      },
+      {
+        "id": "ten-days",
+        "title": "10 days showing up",
+        "line": "Ten days on your no-loss total. Nothing ever resets what you did."
+      },
+      {
+        "id": "helped-brother",
+        "title": "Backed a brother",
+        "line": "You showed up for another man when it mattered."
+      }
+    ]
+  },
+  "on25": {
+    "title": "Can't get back in?",
+    "honestLine": "We don't know who you are, so we can't look you up. That's how we keep you safe.",
+    "detail": "Because MCSA never collects your real name, email address, or phone number for sign-in, nobody here can reset or recover an account without a passphrase or one of your five spare keys.",
+    "startFreshLabel": "Start fresh",
+    "helpStillHereLabel": "Help is still here",
+    "tryRecoveryLabel": "I found one of my spare keys"
+  },
+  "n6": {
+    "title": "You're signed out",
+    "expiredReason": "Your session timed out to keep your account safe on this phone.",
+    "elsewhereReason": "You were signed out because your account was signed out on another device or your passphrase was changed.",
+    "safeDataNote": "Sign in again to pick up right where you were. Help stays open without signing in.",
+    "signInLabel": "Sign in again",
+    "recoverLabel": "Use a recovery code",
+    "helpLabel": "Open the help numbers"
+  },
+  "on26": {
+    "title": "No signal on your first visit",
+    "headline": "MCSA isn't fully saved on this phone yet.",
+    "detail": "Your first visit was cut off before the app finished saving itself for offline use. Once you open MCSA once with signal, your core screens open even with no signal.",
+    "cardSavedNote": "The help numbers open from the link above, even with no signal once the help card is saved. A phone call needs no mobile data.",
+    "cardMissingNote": "If the help card did not finish saving yet, the plain help page still opens from the link above whenever you have any signal.",
+    "retryLabel": "Try again when you have signal"
+  }
+}

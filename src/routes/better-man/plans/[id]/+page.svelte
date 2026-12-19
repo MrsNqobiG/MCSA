@@ -148,6 +148,7 @@
     </section>
 
     <section class="manage" aria-label="Manage this Plan">
+      <a class="lk-btn ghost wide" href="/better-man/plans/done?plan={row.id}">I reached this goal</a>
       {#if g.status === 'active'}
         <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => change((x) => setPaused(x, true), 'Paused. Nothing breaks.')}>Pause</button>
       {/if}

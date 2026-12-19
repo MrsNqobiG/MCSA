@@ -4,7 +4,6 @@ import { newGoal } from '$lib/goals.js';
 
 type Goal = ReturnType<typeof newGoal>;
 
-export type { Goal };
 export type PlanRow = { id: number; goal: Goal };
 export type PlanLoad = { state: 'ready'; rows: PlanRow[] } | { state: 'unavailable' };
 

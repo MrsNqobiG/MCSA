@@ -5660,3 +5660,10 @@ Fix: patterns for a contiguous `0` + 9 digits (not inside an identifier, UUID or
 Proof against the real shapes: each numeric field of `docs/extracted/crisis-lines.json` was copied programmatically (not typed) into a throwaway `src/lib/zz-probe.ts`; all 12 were flagged; the file was deleted.
 GUARD: `tests/unit/ci-gates-attack.test.ts` ("no-typed-numbers": 5 attacks + 3 controls pass).
 Checks: real tree PASS (718 files, 3 reviewed exceptions). `src/lib/generated/` is still skipped as a folder (it holds the generated crisis-lines module); not a finding, left as it was.
+
+## L718 — CI corrector A: log-scan closes the free-text msg, whitelisted-field and raw-stream routes (19 Dec 2026)
+**DEFECT:** log-scan passed `log.info('post saved: ' + post.body)`, `log.info('x', { reason: post.body })`, `console.trace(body)` and `process.stdout.write(body)` (findings F8, F9, F10). Root cause: the gate forbade five console methods by name and nothing else; the sanctioned logger's `msg` was never sanitised, and its whitelist judged field NAMES, never VALUES.
+Fix (gate): any `console.<method>(` or `console[…]`, and `process.stdout/stderr.write`, fail in `src/`; every `log.info/warn/error` call must have one snake_case string literal as msg (all 28 existing calls already do); a field value naming content (body, text, content, message, note, words, reply, comment, description, title, passphrase, password, token, cookie, header, authorization, mood, checkin, value, draft, entry) fails.
+Fix (runtime, second line): `src/lib/server/log.ts` writes `unnamed_event` for a msg that is not an event name, and `_redacted` for a whitelisted value that is not a number, boolean or short slug.
+GUARD: `tests/unit/ci-gates-attack.test.ts` ("log-scan": 4 attacks + 2 controls pass) and `tests/unit/log-sanitise.test.ts` (6 tests; it cannot import on 615e95c, where neither export exists).
+Checks: real tree log-scan PASS; dead-code PASS (the two exports are marked `@public` for the test).

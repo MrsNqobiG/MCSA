@@ -24,8 +24,8 @@ CI topic by path: `.github/**`, `tools/**`, `scripts/**`, release/pre-launch gat
 
 | Gemini file | Batch | Reason |
 |---|---|---|
-| `tools/verify-six-stores.mjs` | 27 | Verifies the six-store schema (`auth/operational/clinical/research/custodian/audit`, migrations `001–004_*`). That schema replaces the LOCKED four-stores-plus-one design. **Operator §12.5 decision**, listed below. |
-| `docs/DEPLOYMENT_SIX_STORES.md` | 28 | A deployment runbook for the six-store schema (`DATABASE_URL_<STORE>`, `pg-pools.ts`, `hooks-pipeline.ts`). Six-store, and it describes deploying. **Operator §12.5 decision.** The live runbook stays `docs/DEPLOY.md`. |
+| `tools/verify-six-stores.mjs` | 27 | Verifies the six-store schema (`auth/operational/clinical/research/custodian/audit`, migrations `001–004_*`). That schema replaces the LOCKED four-stores-plus-one design. **Rejected: operator decided 20 Dec 2026, "Keep it out"** (below). |
+| `docs/DEPLOYMENT_SIX_STORES.md` | 28 | A deployment runbook for the six-store schema (`DATABASE_URL_<STORE>`, `pg-pools.ts`, `hooks-pipeline.ts`). Six-store, and it describes deploying. **Rejected: operator decided 20 Dec 2026, "Keep it out".** The live runbook stays `docs/DEPLOY.md`. |
 | `src/lib/prelaunch-gates.js` | 28 | Not CI by path (`src/lib`, not server): the loader for Gemini's AD-14 screen, and AD-14 is not a launch-gate screen. Left to the Screens lane. If a screen ever shows the gates, it can import the rewritten `config/prelaunch-gates.v0.json` (same `gates` key). |
 
 Nothing from Gemini in the CI topic calls a paid service. None stores a secret: secret-scan PASS with everything above in place.
@@ -48,9 +48,9 @@ Nothing from Gemini in the CI topic calls a paid service. None stores a secret: 
 | 12 | Offline queues drain `crisis_ticket` items first when writes resume (SY-01) | none found | `⟦NEEDS-SOURCE⟧`, not a step |
 | 13 | Run `verify-six-stores.mjs` at closure; de-identified post-incident review | six-store tool rejected; the review step is already breach.md step 6 (the ratchet) | Rejected / already covered |
 
-## For the operator (§12.5 — a LOCKED item would change)
+## Operator decision (§12.5): six-store layer kept out — DECIDED 20 Dec 2026
 
-The six-store layer (batches 23–28) is not merged by this lane. CI-topic parts: `tools/verify-six-stores.mjs`, `docs/DEPLOYMENT_SIX_STORES.md`, and the six-store half of `tools/release-readiness.mjs` and `mcsa-verify.yml`. The migrations, `src/lib/server` modules and `/api` folders belong to the Crisis lane's list. If you ever want six stores, that is your written §12.5 decision, and these files would be re-reviewed then.
+Operator, 20 Dec 2026, in their words: "Keep it out" (relayed to this session by the MCSA supervisor session). The LOCKED four-stores-plus-one design stays. The six-store layer (batches 23–28) is not merged. CI-topic parts stay rejected: `tools/verify-six-stores.mjs`, `docs/DEPLOYMENT_SIX_STORES.md`, and the six-store half of `tools/release-readiness.mjs` and `mcsa-verify.yml`. The migrations, `src/lib/server` modules and `/api` folders are on the Crisis lane's list under the same decision.
 
 ## Also found while integrating (not Gemini's files)
 
